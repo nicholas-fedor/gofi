@@ -57,8 +57,8 @@ func mustRun(t *testing.T, dataDir string, args ...string) string {
 	return out.String()
 }
 
-// scannedLibrary returns a data directory whose local.paths holds a copy of the fixture, after
-// one scan.
+// scannedLibrary returns a data directory whose local.paths holds a copy of the fixture, after one
+// scan.
 func scannedLibrary(t *testing.T) string {
 	t.Helper()
 
@@ -107,8 +107,8 @@ func TestLocalSearchReads(t *testing.T) {
 		"the search reads alongside the running gofi")
 }
 
-// TestLocalSearchOutdated covers local search on a database an older gofi wrote. The search
-// refuses and says how to upgrade the database. It migrates nothing.
+// TestLocalSearchOutdated covers local search on a database an older gofi wrote. The search refuses
+// and says how to upgrade the database, migrating nothing.
 func TestLocalSearchOutdated(t *testing.T) {
 	t.Parallel()
 

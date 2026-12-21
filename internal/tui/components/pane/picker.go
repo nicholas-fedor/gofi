@@ -17,7 +17,7 @@ import (
 
 // PickerMenu is the open menu of a picker.
 type PickerMenu struct {
-	// Edit edits the setting in its field, as choosing an entry that is Custom does, or is nil.
+	// Edit edits the setting in its field or is nil.
 	Edit func()
 	// Key is the setting the menu chooses.
 	Key string
@@ -62,13 +62,12 @@ type FieldEdit struct {
 
 // Pickers and their menus, from the Playback and Desktop sections' boards.
 const (
-	// PickerPad is how many cells a picker's fill takes around its value, which are a space
-	// before it and a space, the arrow and a space after it.
+	// PickerPad is how many cells a picker's fill takes around its value, which are a space before
+	// it and a space, the arrow, and a space after it.
 	PickerPad = 4
 	// pickerArrowInset is how far the picker's arrow sits from the fill's right end.
 	pickerArrowInset = 2
-	// MenuInset is how far a menu entry's name starts from the menu's left border, after its
-	// mark.
+	// MenuInset is how far a menu entry's name starts from the menu's left border, after its mark.
 	MenuInset = 4
 	// glyphChosen marks the entry with the setting's value.
 	glyphChosen = "✓"
@@ -76,8 +75,8 @@ const (
 	PickerWidth = 28
 )
 
-// drawPicker draws a picker ending before a column: its text and arrow on the input fill, in the
-// accent while its menu is open. It takes clicks, which open the menu.
+// drawPicker draws a picker ending before a column, with its text and arrow on the input fill, in
+// the accent while its menu is open, which a click opens.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,9 +108,11 @@ func drawPicker(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *st
 }
 
 // drawPickerMenu draws an open picker menu over the pane, with its right border at the picker's
-// end. The menu is above the picker's row, or below it when the pane has no room above. The
-// entry with the setting's value takes a check, and a rule sets a ruled menu's last entry apart.
-// Each entry takes clicks.
+// end.
+//
+// The menu is above the picker's row, or below it when the pane has no room above. The entry with
+// the setting's value takes a check, and a rule sets a ruled menu's last entry apart, and each
+// entry takes clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -175,9 +176,10 @@ func drawPickerMenu(cv *canvas.Canvas, pane, line *layout.Rect, open *PickerMenu
 }
 
 // drawField draws a text setting's field ending before a column: in focus with its caret and the
-// focus line on the row below while it is edited, or its text on the input fill. The field is as
-// wide as the picker it replaces. At that width the focus line ends the hint's row clear of the
-// hint.
+// focus line on the row below while it is edited, or its text on the input fill.
+//
+// The field is as wide as the picker it replaces. At that width the focus line ends the hint's row
+// clear of the hint.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

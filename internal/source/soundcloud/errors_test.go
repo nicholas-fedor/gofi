@@ -36,7 +36,7 @@ func TestAPIAnswer(t *testing.T) {
 	assert.Equal(t, "SoundCloud's API answered HTTP 500", (&apiError{Message: "", Status: 500}).Error())
 }
 
-// TestStreamFailure covers a DRM refusal, which also says errDRM, and any other.
+// TestStreamFailure covers a DRM refusal and any other, the first of which also says errDRM.
 func TestStreamFailure(t *testing.T) {
 	t.Parallel()
 

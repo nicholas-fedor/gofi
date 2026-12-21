@@ -13,15 +13,15 @@ import (
 // ControlZone is a control of a player, or the Queue view's repeat button, which does what its
 // playback key does.
 type ControlZone struct {
-	// Key is the playback key the control stands for: space, n, p, s or r.
+	// Key is the playback key the control stands for: space, n, p, s, or r.
 	Key string
 }
 
 // VolumeZone is the volume of a player, which the wheel turns up and down and a click mutes.
 type VolumeZone struct{}
 
-// EndZone is the time at the end of a player's progress, which a click turns between the length
-// and the time left.
+// EndZone is the time at the end of a player's progress, which a click turns between the length and
+// the time left.
 type EndZone struct{}
 
 // FavoriteZone is the favorite star of a player, which a click turns on and off for what plays.
@@ -31,9 +31,9 @@ type FavoriteZone struct{}
 // next to a narrow glyph then still hits the control.
 const controlPad = 1
 
-// markTransport marks the controls tr places but the favorite star. Shuffle and repeat are marked
-// across their icons, and each skip control with a cell either side. The play/pause button is marked across its box
-// when it has one.
+// markTransport marks the controls tr places but the favorite star. Shuffle and repeat are marked across their
+// icons, and each skip control with a cell either side. The play/pause button is marked across its box when it
+// has one.
 //
 // Parameters:
 //   - cv: the canvas to mark.

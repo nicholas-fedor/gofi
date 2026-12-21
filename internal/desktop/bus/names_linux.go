@@ -26,8 +26,8 @@ var errNameTaken = errors.New("the bus name is taken")
 
 // Own takes the first of the names that the bus grants at once.
 //
-// It never queues for a name another process owns, and it requests the names in order. The later
-// names are fallbacks, such as the instance name MPRIS allows. The requests run for at most 2
+// It never queues for a name another process owns, and it requests the names in order, the later
+// ones as fallbacks, such as the instance name MPRIS allows. The requests run for at most 2
 // seconds, even after the context ends. A name the bus grants is then always known and can be
 // released.
 //
@@ -60,8 +60,8 @@ func Own(ctx context.Context, conn *dbus.Conn, names ...string) (string, error) 
 	return "", errNameTaken
 }
 
-// Release gives up a name, for at most 2 seconds and even after ctx ended. The connection's
-// closing gives it up too, so a failure is only logged at debug level.
+// Release gives up a name, for at most 2 seconds and even after ctx ended. The connection's closing
+// gives it up too, so a failure is only logged at debug level.
 //
 // Parameters:
 //   - ctx: the caller's context, which may have ended.

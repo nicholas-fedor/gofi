@@ -41,7 +41,7 @@ type subscriber struct {
 	ctxs []context.Context
 }
 
-// follower runs as its script says, one result a run. It remembers when each run began.
+// follower runs as its script says, one result a run, and remembers when each run began.
 type follower struct {
 	// script is what each run does: how long it lasts and what it returns.
 	script []step
@@ -116,8 +116,8 @@ func (f *follower) Name() string {
 	return "test"
 }
 
-// Run takes the first snapshot and runs the next step of the script, or returns nil once the
-// script is done.
+// Run takes the first snapshot and runs the next step of the script, or returns nil once the script
+// is done.
 //
 // Parameters:
 //   - ctx: the run's lifetime.
@@ -144,8 +144,7 @@ func (f *follower) Run(ctx context.Context, states <-chan playback.State) error 
 	}
 }
 
-// pauses returns the pauses between the runs: from the end of each run to the start of the
-// next.
+// pauses returns the pauses between the runs, from the end of each run to the start of the next.
 //
 // Parameters:
 //   - lasted: how long each run lasted, in order.
@@ -285,9 +284,10 @@ func TestSuperviseStops(t *testing.T) {
 	})
 }
 
-// TestSuperviseGate covers a follower behind a gate. The follower does not run while the gate is
-// closed. A run starts as it opens and ends as it closes, with nothing logged. A run starts again
-// at once as the gate opens again. A gate that cannot be read counts as open.
+// TestSuperviseGate covers a follower behind a gate.
+//
+// The follower does not run while the gate is closed. A run starts at once each time the gate opens
+// and ends as it closes, with nothing logged. A gate that cannot be read counts as open.
 func TestSuperviseGate(t *testing.T) {
 	t.Parallel()
 

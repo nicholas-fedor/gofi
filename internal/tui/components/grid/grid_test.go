@@ -27,7 +27,7 @@ func newBoardGrid() *State {
 
 // TestGridSizeOf covers the cards that fit the main panel at each design size:
 //   - one row of four in the compact layout's 80x24 panel.
-//   - two rows of five in the full layout's 120x36 panel, as the board shows.
+//   - two rows of five in the full layout's 120x36 panel.
 //   - three rows of seven beside the Up next panel at 200x50.
 //
 // A panel too small for a card still holds one.
@@ -74,7 +74,7 @@ func TestGridSizeOf(t *testing.T) {
 func TestGridMoved(t *testing.T) {
 	t.Parallel()
 
-	// tests list a cursor, a listing's length and a key with where the cursor goes.
+	// tests list a cursor, a listing's length, and a key with where the cursor goes.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -123,8 +123,8 @@ func TestGridMoved(t *testing.T) {
 	}
 }
 
-// TestAlbumGridToggle covers v showing the grid with the list's cursor kept and the pages its
-// cards show asked for, and v again going back to the list with nothing asked for.
+// TestAlbumGridToggle covers v showing the grid with the list's cursor kept and the pages its cards
+// show asked for, and v again going back to the list with nothing asked for.
 func TestAlbumGridToggle(t *testing.T) {
 	t.Parallel()
 
@@ -148,9 +148,9 @@ func TestAlbumGridToggle(t *testing.T) {
 	assert.Equal(t, 1, g.top, "the grid opens scrolled to the cursor's row")
 }
 
-// TestAlbumGridKeysLeftToTheList covers the grid leaving every key but v to the list while it
-// is off. While it shows, it leaves enter, a and the list's other keys to the list, where they
-// act on the shared cursor.
+// TestAlbumGridKeysLeftToTheList covers the grid leaving every key but v to the list while it is
+// off. While it shows, it leaves enter, a, and the list's other keys to the list, where they act on
+// the shared cursor.
 func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 	t.Parallel()
 
@@ -158,7 +158,7 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// key is the key press, as [tea.KeyPressMsg.String] names it.
+		// key is the key press.
 		key string
 		// on reports whether the grid shows.
 		on bool

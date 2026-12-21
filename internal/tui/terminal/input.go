@@ -13,10 +13,11 @@ import (
 // readable.
 //
 // A terminal that reports the pointer in pixels reports a pointer outside its window with a
-// negative coordinate, as a drag that leaves the window does. The decoder takes no minus sign in
-// a report. It gives the report up there and reads the rest as typed keys, the last of them the m
-// that ends a release, which mutes. To prevent that, the input reads each negative coordinate as
-// 0, the window's edge.
+// negative coordinate. The decoder takes no minus sign in a report. It gives the report up there
+// and reads the rest as typed keys.
+//
+// The last of those is the m that ends a release and mutes. To prevent that, the input reads each
+// negative coordinate as 0, the window's edge.
 //
 // It stays a file to the program, which puts the terminal in raw mode through its descriptor.
 type input struct {
@@ -27,7 +28,7 @@ type input struct {
 }
 
 // reportState is where a byte stream stands in an SGR mouse report, which is ESC [ < and three
-// numbers apart by semicolons, then M or m.
+// numbers separated by semicolons and then M or m.
 type reportState int
 
 // Where a byte stream stands in an SGR mouse report.
@@ -50,7 +51,7 @@ const escape = 0x1b
 // newInput returns the input of a terminal.
 //
 // Parameters:
-//   - file: the terminal, which the caller closes.
+//   - file: the terminal. The caller closes it.
 //
 // Returns:
 //   - *input: the input.
@@ -82,8 +83,8 @@ func (i *input) Name() string {
 	return i.file.Name()
 }
 
-// Read reads from the terminal, with each negative coordinate of a mouse report as 0. A report
-// may come apart over several reads.
+// Read reads from the terminal, with each negative coordinate of a mouse report as 0. A report may
+// come apart over several reads.
 //
 // Parameters:
 //   - buf: takes the bytes read.

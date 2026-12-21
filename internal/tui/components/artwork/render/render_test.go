@@ -26,9 +26,9 @@ func opaque(r, g, b uint8) color.RGBA {
 	return color.RGBA{R: r, G: g, B: b, A: 0xFF}
 }
 
-// gradient returns a 4x4 image whose red channel rises by 64 a column and whose green channel
-// rises by 64 a row. Both go from 0 to 192 from the image's origin. Each pixel is set through
-// img.Set, so any image type can hold it.
+// gradient returns a 4x4 image whose red channel rises by 64 a column and whose green channel rises
+// by 64 a row. Both go from 0 to 192 from the image's origin. Each pixel is set through img.Set, so
+// any image type can hold it.
 //
 // Parameters:
 //   - img: the 4x4 image to paint.
@@ -51,7 +51,7 @@ func gradient(img interface {
 	return img
 }
 
-// TestRenderGradient covers area-weighted averaging on a known gradient: each of the four
+// TestRenderGradient covers area-weighted averaging on a known gradient, where each of the four
 // pixels of a 2x1 grid averages a 2x2 block of the image, whatever the image's type.
 func TestRenderGradient(t *testing.T) {
 	t.Parallel()
@@ -88,7 +88,7 @@ func TestRenderGradient(t *testing.T) {
 	}
 }
 
-// TestRenderOnePixelPerCell covers a grid as large as the image: each pixel passes through
+// TestRenderOnePixelPerCell covers a grid as large as the image, whose every pixel passes through
 // unchanged, the even rows on top and the odd rows below.
 func TestRenderOnePixelPerCell(t *testing.T) {
 	t.Parallel()
@@ -107,8 +107,8 @@ func TestRenderOnePixelPerCell(t *testing.T) {
 	}
 }
 
-// TestRenderCropsToShape covers an image of another aspect ratio than the grid. Its center is
-// drawn and its sides are cut. An image smaller than the grid fills it with its own pixels.
+// TestRenderCropsToShape covers an image of another aspect ratio than the grid, whose center is
+// drawn and whose sides are cut. An image smaller than the grid fills it with its own pixels.
 func TestRenderCropsToShape(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +141,8 @@ func TestRenderTransparency(t *testing.T) {
 	assert.Equal(t, opaque(128, 128, 128), grid[0][0].Bottom)
 }
 
-// TestRenderProfiles covers the colors each profile draws: 24-bit colors in truecolor and for
-// a profile that is not set, and palette indexes in 256 colors.
+// TestRenderProfiles covers the colors each profile draws: 24-bit colors in truecolor and for a
+// profile that is not set, and palette indexes in 256 colors.
 func TestRenderProfiles(t *testing.T) {
 	t.Parallel()
 
@@ -179,7 +179,7 @@ func TestRenderEmpty(t *testing.T) {
 // TestSpans covers the source pixels each output pixel covers:
 //   - whole pixels.
 //   - pixels shared between two output pixels.
-//   - a source pixel larger than the output pixels, which each still sample.
+//   - a source pixel larger than the output pixels, which each output pixel still samples.
 func TestSpans(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +190,8 @@ func TestSpans(t *testing.T) {
 	assert.Equal(t, [][]tap{{{at: 0, weight: 0.5}}, {{at: 0, weight: 0.5}}}, spans(1, 2))
 }
 
-// TestRenderSharedPixels covers output pixels that share a source pixel: the shared pixel
-// counts for half of each.
+// TestRenderSharedPixels covers output pixels that share a source pixel, which counts for half of
+// each.
 func TestRenderSharedPixels(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +255,8 @@ func TestTo8(t *testing.T) {
 	assert.Equal(t, uint8(255), to8(300))
 }
 
-// TestPixmapSize covers the picture taking exactly the size asked for, with at least one pixel
-// a side.
+// TestPixmapSize covers the picture taking exactly the size asked for, with at least one pixel a
+// side.
 func TestPixmapSize(t *testing.T) {
 	t.Parallel()
 
@@ -267,10 +267,11 @@ func TestPixmapSize(t *testing.T) {
 	assert.Equal(t, image.Rect(0, 0, 1, 1), Pixmap(img, 0, -3, bg).Bounds())
 }
 
-// TestPixmapSameSize covers a cover whose shorter side is the picture's: the picture shows its
-// pixels as they are, cropped about the center, with none scaled. A cover of the picture's own
-// size, as the art cache keeps it for a tile, is such a cover. It holds for a square cover, a
-// wide one, a tall one and a picture that is not square.
+// TestPixmapSameSize covers a cover whose shorter side is the picture's.
+//
+// The picture shows its pixels as they are, cropped about the center, with none scaled. A cover of
+// the picture's own size is such a cover. It holds for a square cover, a wide one, a tall one, and
+// a picture that is not square.
 func TestPixmapSameSize(t *testing.T) {
 	t.Parallel()
 
@@ -341,8 +342,8 @@ func TestPixmapCrop(t *testing.T) {
 	}
 }
 
-// TestPixmapTransparent covers a transparent cover, which shows the panel's color opaque. It
-// also covers an empty cover, which draws the panel's color alone.
+// TestPixmapTransparent covers a transparent cover, which shows the panel's color opaque. It also
+// covers an empty cover, which draws the panel's color alone.
 func TestPixmapTransparent(t *testing.T) {
 	t.Parallel()
 

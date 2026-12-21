@@ -32,8 +32,8 @@ type Track struct {
 	AlbumArtist string
 	// Genre is the genre tag.
 	Genre string
-	// Codec names the decoder that plays the file, such as "flac", or "ffmpeg" for the formats
-	// only ffmpeg decodes.
+	// Codec names the decoder that plays the file, such as "flac", or "ffmpeg" for the formats only
+	// ffmpeg decodes.
 	Codec string
 	// StreamCodec names the codec the file's stream header declares, in upper case, such as ALAC,
 	// or "" when the header was not recognized.
@@ -68,13 +68,12 @@ const (
 	IndexUnknown = "unknown"
 )
 
-// albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
-// separator, a control character that tags do not contain.
+// albumRefSep separates the artist from the title in an album ref, the ASCII unit separator. It is
+// a control character that tags do not contain.
 const albumRefSep = "\x1f"
 
-// AlbumRef returns the ref of the album the catalog groups the track under, which the
-// catalog's album tracks and cover take. The ref joins the track's [Track.ArtistRef] with its
-// album title.
+// AlbumRef returns the ref of the album the catalog groups the track under, which the catalog's
+// album tracks and cover take. The ref joins the track's [Track.ArtistRef] with its album title.
 //
 // Returns:
 //   - string: the ref, or "" for a track without an album title, which belongs to no album.
@@ -86,8 +85,8 @@ func (t *Track) AlbumRef() string {
 	return AlbumRef(t.ArtistRef(), t.Album)
 }
 
-// ArtistRef returns the ref of the artist the catalog files the track's album under, as its
-// Artists view lists it: the album artist tag, or the artist tag when that is empty.
+// ArtistRef returns the ref of the artist the catalog files the track's album under: the album
+// artist tag, or the artist tag when that is empty.
 //
 // Returns:
 //   - string: the ref, or "" for a track with neither tag.
@@ -95,8 +94,8 @@ func (t *Track) ArtistRef() string {
 	return cmp.Or(t.AlbumArtist, t.Artist)
 }
 
-// AsTrack returns the track that plays the track's file from its path, with all its metadata:
-// the refs of its artist and album, its genre, disc and number, and its ReplayGain data.
+// AsTrack returns the track that plays the track's file from its path, with all its metadata: the
+// refs of its artist and album, its genre, disc, and number, and its ReplayGain data.
 //
 // Returns:
 //   - catalog.Track: the track, from the local files.
@@ -166,9 +165,9 @@ func SplitAlbumRef(ref string) (artist, title string, ok bool) {
 	return artist, title, true
 }
 
-// codecName names an indexed track's codec for display, in upper case, when its stream header
-// named none. A file that ffmpeg decodes, or whose codec is unknown, is named by its extension,
-// such as M4A or OPUS. Its decoder's name says nothing about the file.
+// codecName names an indexed track's codec for display, in upper case, when its stream header named
+// none. A file that ffmpeg decodes, or whose codec is unknown, is named by its extension, such as
+// M4A or OPUS, since its decoder's name says nothing about the file.
 //
 // Parameters:
 //   - track: the indexed track.

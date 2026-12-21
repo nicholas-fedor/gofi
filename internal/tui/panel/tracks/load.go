@@ -17,14 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// pageMsg delivers one page of a source's tracks, or why it could not be loaded. It is the
-// Tracks view's own message, so no other view takes it.
+// pageMsg delivers one page of a source's tracks, or why it could not be loaded. It is the Tracks
+// view's own message, so no other view takes it.
 type pageMsg struct {
 	list.PageMsg[catalog.Track]
 }
 
-// favoriteTracks lists the favorite tracks of one source in the order asked, as the source lists
-// its own tracks.
+// favoriteTracks lists the favorite tracks of one source in the order asked.
 type favoriteTracks struct {
 	// lister lists the favorites.
 	lister view.FavoriteLister
@@ -37,9 +36,11 @@ type favoriteTracks struct {
 // The favorite tracks list as a source lists its own.
 var _ source.TrackBrowser = favoriteTracks{lister: nil, articles: nil, key: ""}
 
-// Update handles the messages of the Tracks view: the pages of tracks, which arrive whether the
-// view shows or not, Play next, which has the track under the cursor play right after what plays,
-// and the active source's listing changing behind the view, which lists it again in place.
+// Update handles the messages of the Tracks view: the pages of tracks, Play next, and the active
+// source's listing changing behind the view.
+//
+// The pages arrive whether the view shows or not. Play next has the track under the cursor play
+// right after what plays. A changed listing is listed again in place.
 //
 // Parameters:
 //   - msg: the message.
@@ -64,8 +65,9 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// Tracks returns one page of the source's favorite tracks in the query's order, either way. By
-// when they were added, the tracks come by when each was marked a favorite. Disc and track
+// Tracks returns one page of the source's favorite tracks in the query's order, either way.
+//
+// By when they were added, the tracks come by when each was marked a favorite. Disc and track
 // numbers are not kept with a favorite, so an album's tracks then come by title.
 //
 // Parameters:
@@ -89,12 +91,18 @@ func (b favoriteTracks) Tracks(ctx context.Context, query catalog.TrackQuery) (c
 	return catalog.SortedTracks(dated, query, b.articles()), nil
 }
 
-// land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.
-// The outcome of a page that counts sets the source's status. Once the total of every track the
-// source lists is known, it is the source's track count. The favorites alone never set the
-// count. A source that turns out to list no tracks, such as a plain Subsonic server answering
+// land takes in a page of tracks, unless it is stale, and asks for the pages still missing.
+//
+// The outcome of a page that counts sets the source's status.
+//
+// Once the total of every track the source lists, not that of the favorites alone, is known, it is
+// the source's track count.
+//
+// A source that turns out to list no tracks, such as a plain Subsonic server answering
 // [errors.ErrUnsupported], shows the note that says so rather than a failure. Any other failure
-// shows where it happened. Every outcome goes to the lineup, which keeps the source's status.
+// shows where it happened.
+//
+// Every outcome goes to the lineup, which keeps the source's status.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.

@@ -24,15 +24,15 @@ import (
 const favoriteColumns = `kind, source, ref, title, artist, artist_ref, album, album_ref, year, duration_ms,
 	added`
 
-// FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells it
-// of their keys. A listing of the stations uses it to mark them and list them first.
+// FavoriteStations reports which of the stations with ids are favorites. A listing of the stations
+// uses it to mark them and list them first.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - ids: the stations' IDs.
 //
 // Returns:
-//   - map[int64]bool: true for each station that is a favorite. One that is not has no entry.
+//   - map[int64]bool: true for each station that is a favorite, and no entry for any other.
 //   - error: the query failure.
 func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]bool, error) {
 	keys := make([]Key, 0, len(ids))
@@ -57,15 +57,18 @@ func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]
 }
 
 // Is reports which of a page of rows are favorites. It makes one query for the whole page, so a
-// listing can mark its rows as it shows them. A station's key has the station's ID, and no later
-// station takes that ID. A removed station's favorite remains a favorite until it is unmarked. A
-// queued radio stream's key ([StreamKey]) is a favorite while the station the user added with its
-// address is one, found as [Library.Current] finds the current item. A stream of no station the
+// listing can mark its rows as it shows them.
+//
+// A station's key has the station's ID, and no later station takes that ID. A removed station's
+// favorite remains a favorite until it is unmarked.
+//
+// A queued radio stream's key ([StreamKey]) is a favorite while the station the user added with its
+// address is one. [Library.Current] finds the current item the same way. A stream of no station the
 // user added is no favorite.
 //
 // Parameters:
 //   - ctx: bounds the lookups and the query.
-//   - keys: the rows' kinds, sources and refs.
+//   - keys: the rows' kinds, sources, and refs.
 //
 // Returns:
 //   - map[Key]bool: true for each key that is a favorite. A key that is not has no entry.
@@ -117,9 +120,9 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 	return found, nil
 }
 
-// From returns one page of the favorites of a kind from one source, newest first. Each comes with
-// whether it can still play. A page shorter than its limit ends the listing, and an offset at or
-// past the end returns an empty page.
+// From returns one page of the favorites of a kind from one source, newest first, each with whether
+// it can still play. A page shorter than its limit ends the listing, and an offset at or past the
+// end returns an empty page.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.
@@ -136,7 +139,7 @@ func (l *Library) From(ctx context.Context, kind Kind, key string, query catalog
 	return l.page(ctx, `WHERE kind = ?1 AND source = ?2`, query, kind.String(), key)
 }
 
-// List returns one page of the favorites of a kind, or of every kind, newest first. Each comes with
+// List returns one page of the favorites of a kind, or of every kind, newest first, each with
 // whether it can still play. A page shorter than its limit ends the listing, and an offset at or
 // past the end returns an empty page.
 //
@@ -153,7 +156,7 @@ func (l *Library) List(ctx context.Context, kind Kind, query catalog.ListQuery) 
 		return catalog.Page[Favorite]{}, errBadKind
 	}
 
-	// AnyKind matches every row, as ?1 = 'any' holds for each.
+	// AnyKind matches every row.
 	return l.page(ctx, `WHERE (?1 = 'any' OR kind = ?1)`, query, kind.String())
 }
 
@@ -161,7 +164,7 @@ func (l *Library) List(ctx context.Context, kind Kind, query catalog.ListQuery) 
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - keys: the rows' kinds, sources and refs, none of them a stream's.
+//   - keys: the rows' kinds, sources, and refs, none of them a stream's.
 //
 // Returns:
 //   - map[Key]bool: true for each key that is a favorite. A key that is not has no entry.
@@ -172,7 +175,7 @@ func (l *Library) marked(ctx context.Context, keys []Key) (map[Key]bool, error) 
 		return found, nil
 	}
 
-	// A ref can be raw bytes, such as a file path that is not UTF-8. Each ref is sent as hex.
+	// A ref can be raw bytes, such as a file path that is not UTF-8, so each ref is sent as hex.
 	rows := make([][3]string, 0, len(keys))
 	for _, key := range keys {
 		rows = append(rows, [3]string{key.Kind.String(), key.Source, hex.EncodeToString([]byte(key.Ref))})
@@ -242,8 +245,8 @@ func (l *Library) markAvailability(ctx context.Context, found []Favorite) error 
 	return nil
 }
 
-// page returns one page of the favorites a filter selects, newest first. Each comes with whether it
-// can still play. It also returns how many the filter selects.
+// page returns one page of the favorites a filter selects, newest first, each with whether it can
+// still play, along with how many the filter selects.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.
@@ -288,7 +291,7 @@ func (l *Library) page(ctx context.Context, filter string, query catalog.ListQue
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - where: the WHERE, ORDER and LIMIT clauses.
+//   - where: the WHERE, ORDER, and LIMIT clauses.
 //   - args: their arguments.
 //
 // Returns:
@@ -337,7 +340,7 @@ func scanFavorite(rows *sql.Rows) (Favorite, error) {
 // kindOf returns the kind a stored name names.
 //
 // Parameters:
-//   - name: the name, as the kind column holds it.
+//   - name: the name.
 //
 // Returns:
 //   - Kind: the kind, or [AnyKind] for a name no kind has.

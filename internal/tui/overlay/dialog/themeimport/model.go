@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Keeper keeps the themes the dialog imports. Its calls run outside the update loop.
+// Keeper keeps the themes the dialog imports, with its calls run outside the update loop.
 type Keeper interface {
-	// KeepTheme keeps an imported theme. The theme picker lists it from then on.
+	// KeepTheme keeps an imported theme, which the theme picker lists from then on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 }
 
@@ -28,21 +28,24 @@ type Keeper interface {
 type deps struct {
 	// Keeper keeps the theme.
 	Keeper Keeper
-	// Read reads a theme file for import, with an ID and a name no theme of taken has, as
-	// [importer.ReadTheme] does. Its calls run outside the update loop.
+	// Read reads a theme file for import, with an ID and a name no theme of taken has, with its
+	// calls run outside the update loop.
 	Read func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// importTheme is the Import theme dialog, which shows over the Settings view. It asks for the file to
-// import. Once the file is read, the dialog shows its format, name and variant and its colors.
-// It also says whether the theme reads well, with the colors the contrast policy changed. Import
-// & apply keeps the adjusted theme, and Keep original the file's colors. Either one then paints
-// the screen with it.
+// importTheme is the Import theme dialog.
 //
-// An importTheme holds no lock, so only the update loop may use it. Its calls run outside the loop and
-// hand their outcome back as messages for Land.
+// It shows over the Settings view, and asks for the file to import. Once the file is read, the
+// dialog shows its format, name, variant, and colors. It also says whether the theme reads well,
+// with the colors the contrast policy changed.
+//
+// Import & apply keeps the adjusted theme, and Keep original the file's colors. Either one then
+// paints the screen with it.
+//
+// An importTheme holds no lock, so only the update loop may use it. Its calls run outside the loop
+// and hand their outcome back as messages for Land.
 type importTheme struct {
 	// deps reads the file and keeps the theme.
 	deps deps
@@ -69,7 +72,7 @@ const (
 	fileControl = 0
 	// originalControl is Keep original.
 	originalControl = 1
-	// cancelControl is Cancel.
+	// cancelControl closes the dialog without importing.
 	cancelControl = 2
 	// importControl is Import & apply.
 	importControl = 3
@@ -115,7 +118,7 @@ func newImportTheme(deps deps, taken []*theme.Theme) *importTheme {
 // Land takes in the outcome of the dialog's calls:
 //   - the pause after an edit, which reads the file.
 //   - the file read.
-//   - the theme kept, which closes the dialog.
+//   - the theme kept closes the dialog.
 //
 // An outcome the dialog no longer waits for is dropped.
 //

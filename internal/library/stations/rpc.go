@@ -9,10 +9,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// Service adds, removes and imports the radio stations as the gofi radio commands ask. It is the
-// local [Library] of a command that runs without gofi, or [Remote] through the running gofi. It
-// has no mock, since a mock of it would import this package back. The tests use the library
-// itself.
+// Service adds, removes, and imports the radio stations as the gofi radio commands ask.
+//
+// It is the local [Library] of a command that runs without gofi, or [Remote] through the running
+// gofi. It has no mock, since a mock of it would import this package back.
 //
 //mockery:generate: false
 type Service interface {
@@ -24,9 +24,9 @@ type Service interface {
 	ImportStations(ctx context.Context, entries []Entry) (Tally, error)
 }
 
-// Remote adds, removes and imports the stations of the running gofi over its socket. Each call's
-// failure is the running gofi's or the connection's. The running gofi's is an [*ipc.Error] that
-// is [ipc.CodeInvalidParams] for the caller's mistake.
+// Remote adds, removes, and imports the stations of the running gofi over its socket. Each call's
+// failure is the running gofi's or the connection's. The running gofi's is an [*ipc.Error] that is
+// [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
@@ -68,7 +68,7 @@ type nameResult struct {
 	Name string `json:"name"`
 }
 
-// entryParams is a station of a playlist, as the client read it.
+// entryParams is a station of a playlist.
 type entryParams struct {
 	// Name is the playlist's title for the station.
 	Name string `json:"name"`
@@ -107,7 +107,7 @@ var (
 	_ Service = Remote{Client: nil}
 )
 
-// Serve registers the station methods of the running gofi, which add, remove and import the
+// Serve registers the station methods of the running gofi, which add, remove, and import the
 // stations of lib.
 //
 // Parameters:
@@ -154,13 +154,13 @@ func Serve(srv *ipc.Server, lib *Library) {
 //   - ctx: bounds the call.
 //   - name: the station's name.
 //   - rawURL: the stream address.
-//   - details: what the user gave and radio-browser lists of the station, each "" or 0 when
-//     not known.
+//   - details: what the user gave and radio-browser lists of the station, each "" or 0 when not
+//     known.
 //
 // Returns:
 //   - Station: the station as added, of which the running gofi tells only the name.
-//   - error: the call failure, or a [ipc.CodeInvalidParams] error for a name taken or a value
-//     the station does not take.
+//   - error: the call failure, or a [ipc.CodeInvalidParams] error for a name taken or a value the
+//     station does not take.
 func (r Remote) AddStation(ctx context.Context, name, rawURL string, details Details) (Station, error) {
 	result, err := ipc.Call(ctx, r.Client, addMethod, addParams{
 		Name: name, URL: rawURL, Genre: details.Genre, Country: details.Country, Codec: details.Codec,
@@ -183,7 +183,7 @@ func (r Remote) AddStation(ctx context.Context, name, rawURL string, details Det
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - entries: the playlist's stations, as [ReadPlaylist] returns them.
+//   - entries: the playlist's stations.
 //
 // Returns:
 //   - Tally: how many were added and how many left out.

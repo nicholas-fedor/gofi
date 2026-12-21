@@ -23,19 +23,19 @@ type Zone struct {
 const (
 	// toastWidth is the width of a toast, including its border.
 	toastWidth = 50
-	// toastHeight is the height of a toast: its top border, its body and its bottom border.
+	// toastHeight is the height of a toast: its top border, its body, and its bottom border.
 	toastHeight = 3
 	// toastInset is how far the stack sits from the right and bottom edges of its panel: the
 	// panel border and one blank cell.
 	toastInset = 2
-	// toastMarkInset is how far the mark sits from a toast's left edge: the corner, one rule
-	// cell and a space.
+	// toastMarkInset is how far the mark sits from a toast's left edge: the corner, one rule cell,
+	// and a space.
 	toastMarkInset = 3
 	// toastTitleInset is how far the title sits from a toast's left edge: the mark and the space
 	// after it follow the mark inset.
 	toastTitleInset = toastMarkInset + 2
 	// toastTitleChrome is how many cells of the top border hold no title: the title inset, the
-	// space after the title, at least one rule cell and the corner.
+	// space after the title, at least one rule cell, and the corner.
 	toastTitleChrome = toastTitleInset + 3
 	// toastBodyInset is how far the body sits from a toast's left edge: the border and a space.
 	toastBodyInset = 2
@@ -45,18 +45,23 @@ const (
 	// toastGutter is the blank cell kept on either side of a toast, so the text under it never
 	// touches its border.
 	toastGutter = 1
-	// BodyWidth is how many cells the body of a toast at its full width shows. A caller can cut
-	// a long body, such as a path, to keep the end that matters.
+	// BodyWidth is how many cells the body of a toast at its full width shows. A caller can cut a
+	// long body, such as a path, to keep the end that matters.
 	BodyWidth = toastWidth - toastBodyChrome
 )
 
-// Draw draws the stack over the bottom right of a panel, the newest toast at the bottom. Each
-// toast is a box in its kind's color on the surface color. The mark and title sit in the top
-// border and the body inside. A blank cell of the panel background is on either side. A panel
-// too short for every toast shows the newest ones that fit, and a panel too narrow for the
-// full width gets narrower toasts with their texts cut short. A toast sliding in or out is drawn
-// right of its place, cut at the panel's right border. Each toast takes the clicks on the cells it
-// shows with its [Zone], which the caller dismisses it on.
+// Draw draws the stack over the bottom right of a panel, the newest toast at the bottom.
+//
+// Each toast is a box in its kind's color on the surface color. The mark and title sit in the top
+// border and the body inside. A blank cell of the panel background is on either side.
+//
+// A panel too short for every toast shows the newest ones that fit, and a panel too narrow for the
+// full width gets narrower toasts with their texts cut short.
+//
+// A toast sliding in or out is drawn right of its place, cut at the panel's right border.
+//
+// Each toast takes the clicks on the cells it shows with its [Zone]. The caller dismisses the toast
+// on such a click.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -65,8 +70,8 @@ const (
 func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	right := area.Col + area.Width - 1 - toastInset
 	bottom := area.Row + area.Height - 1 - toastInset
-	// The toasts fit between the top border and the bottom inset, and between the left border
-	// and the right inset with a gutter cell to spare.
+	// The toasts fit between the top border and the bottom inset, and between the left border and
+	// the right inset with a gutter cell to spare.
 	width := min(toastWidth, right-area.Col-toastGutter)
 	count := min(len(s.shown), (bottom-area.Row)/toastHeight)
 
@@ -105,8 +110,8 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	}
 }
 
-// away returns how far a toast is from its place as it slides in or out: 0 in its place, and 1
-// once it is out of sight. It eases in as it slides out and eases out as it slides in.
+// away returns how far a toast is from its place as it slides in or out: 0 in its place, and 1 once
+// it is out of sight. It eases in as it slides out and eases out as it slides in.
 //
 // Parameters:
 //   - shown: the toast.

@@ -28,8 +28,7 @@ type picker interface {
 	Pick(tag any, pick view.Pick) (tea.Cmd, bool)
 }
 
-// ZoneClick does what a click on a zone of the chrome or of the Add to playlist menu does, as
-// enter does on the sidebar's row under its cursor.
+// ZoneClick does what a click on a zone of the chrome or of the Add to playlist menu does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -45,13 +44,13 @@ func (m *Mouse) ZoneClick(tag any) (tea.Cmd, bool) {
 	return m.playerClick(tag)
 }
 
-// frameClick does what a click on the tab strip, the sidebar or the header does:
-//   - a view's row or tab opens the view, as its number key does.
+// frameClick does what a click on the tab strip, the sidebar, or the header does:
+//   - a view's row or tab opens the view.
 //   - a built-in list opens its detail on the Playlists view.
 //   - a source lists it on the Playlists view or as the active source.
 //   - Add source opens the add source menu over the Sources view.
 //   - Settings opens the Settings view, or closes it while it shows.
-//   - the header's zones go back along the breadcrumb, open the Search view or show the help.
+//   - the header's zones go back along the breadcrumb, open the Search view, or show the help.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -110,16 +109,16 @@ func (m *Mouse) headerClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// playerClick does what a click on a player, a toast or the Add to playlist menu does:
+// playerClick does what a click on a player, a toast, or the Add to playlist menu does:
 //   - a zone of the controls row acts as its control does.
 //   - the art and the title open the Now playing view, or close it while it shows.
-//   - the artist row opens the artist's albums, and the album row the album's detail. Where the
-//     TUI does not list their source, they do what the title does.
+//   - the artist row opens the artist's albums, and the album row the album's detail. Where the TUI
+//     does not list their source, they do what the title does.
 //   - the next track opens the Queue view.
 //   - a row of the mini player's up next list takes the cursor.
 //   - a toast is dismissed. A toast of a failure also opens Settings on its Log section, on the
 //     failure's entry.
-//   - an entry of the menu is chosen, as enter does with the cursor on it.
+//   - an entry of the menu is chosen.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -162,9 +161,8 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 }
 
 // middleClick handles a press of the middle button:
-//   - over a player it plays or pauses, as space and the tray icon's middle click do.
-//   - on a row of the open view it gives the view the focus and adds the row to the queue, as the
-//     row's Add to queue entry does.
+//   - over a player it plays or pauses.
+//   - on a row of the open view it gives the view the focus and adds the row to the queue.
 //
 // A dialog that holds the pointer takes the press, and so does an open menu, which is the zone
 // under the pointer. The help overlay and the menus over the panel keep it from the rows.
@@ -198,7 +196,7 @@ func (m *Mouse) middleClick(at tea.Mouse) tea.Cmd {
 // controlClick does what a click on a player's controls row does:
 //   - a control does what its playback key does, wherever the focus is.
 //   - the favorite star marks what plays as a favorite, or unmarks it.
-//   - the volume mutes or unmutes, as m does.
+//   - the volume mutes or unmutes.
 //   - the time at the end of the progress turns between the length and the time left.
 //
 // Parameters:
@@ -247,8 +245,8 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// viewClick passes a click to the open dialog or the view whose zone it hit, among the dialogs
-// and views that handle their own zones.
+// viewClick passes a click to the open dialog or the view whose zone it hit, among the dialogs and
+// views that handle their own zones.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -310,9 +308,11 @@ func (m *Mouse) viewPick(tag any, mod tea.KeyMod) (tea.Cmd, bool) {
 }
 
 // toggles reports whether a click on a zone of the chrome turns something on or off, so that a
-// double-click on it acts once: Settings, play and pause, shuffle, the favorite star, the mute, the
-// time at the end of the progress and the info block, which shows and hides the Now playing view or
-// opens its artist or album. The skip controls and repeat, which steps through its modes, take every click.
+// double-click on it acts once: Settings, play and pause, shuffle, the favorite star, the mute, the time
+// at the end of the progress, and the info block.
+//
+// The info block shows and hides the Now playing view or opens its artist or album. The skip controls
+// and repeat, which steps through its modes, take every click.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -332,8 +332,7 @@ func toggles(tag any) bool {
 }
 
 // zoneOpen does what the second click of a double-click on a zone of the chrome does, after the
-// first selected it: an entry of the mini player's up next list or of the Up next panel plays, as
-// enter does on it.
+// first selected it: an entry of the mini player's up next list or of the Up next panel plays.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -354,7 +353,7 @@ func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// onPlayer reports whether a zone belongs to a player: its title, artist, album, progress bar or a
+// onPlayer reports whether a zone belongs to a player: its title, artist, album, progress bar, or a
 // control of its button row.
 //
 // Parameters:

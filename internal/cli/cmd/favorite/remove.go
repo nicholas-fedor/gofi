@@ -12,17 +12,16 @@ import (
 )
 
 // removeFavorite unmarks what a target names as a favorite: the item playing, its album or artist,
-// or a station. While gofi runs, the item is the running gofi's. Otherwise it is the saved
-// queue's.
+// or a station. While gofi runs, the item is the running gofi's, or else the saved queue's.
 //
 // Parameters:
-//   - ctx: bounds connecting, the reads and the write.
+//   - ctx: bounds connecting, the reads, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - target: what to unmark.
 //
 // Returns:
-//   - error: a favorites error, or the connect, read or write failure.
+//   - error: a favorites error, or the connect, read, or write failure.
 func removeFavorite(ctx context.Context, out io.Writer, dataDir string, target favorites.Target) error {
 	return withFavorites(ctx, dataDir, func(ctx context.Context, svc favorites.Service) error {
 		fav, removed, err := svc.Unmark(ctx, target)

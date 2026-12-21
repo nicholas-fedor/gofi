@@ -153,9 +153,10 @@ func TestSourcesEnter(t *testing.T) {
 	assertSignIn(t, accounts.PlexKey, cmd())
 }
 
-// TestSourcesToggle covers "i" putting the focused source in search or leaving it out, the
-// local files included. The caller hears that the source list changed. A second "i" waits for
-// the first, and a failed change is logged and keeps the source as it was.
+// TestSourcesToggle covers "i" putting the focused source in search or leaving it out.
+//
+// That includes the local files. The caller hears that the source list changed. A second "i" waits
+// for the first, and a failed change is logged and keeps the source as it was.
 func TestSourcesToggle(t *testing.T) {
 	t.Parallel()
 
@@ -193,9 +194,9 @@ func TestSourcesToggle(t *testing.T) {
 	assert.Empty(t, s.busy)
 }
 
-// TestSourcesRemove covers y and enter in the remove dialog removing the source. It leaves the
-// list and the cards, and the cursor stays on the list. The caller hears whether the active
-// source changed. A failed removal is logged and keeps the source.
+// TestSourcesRemove covers y and enter in the remove dialog removing the source, which leaves the
+// list and the cards. The caller hears whether the active source changed. A failed removal is
+// logged and keeps the source.
 func TestSourcesRemove(t *testing.T) {
 	t.Parallel()
 
@@ -261,7 +262,7 @@ func TestSourcesRemove(t *testing.T) {
 }
 
 // TestSourcesButtons covers the buttons of the cards:
-//   - Edit asks the caller for the source's edit, the local files' too, as e does.
+//   - Edit asks the caller for the source's edit, even the local files.
 //   - Remove opens the remove dialog.
 //   - Sign in asks for the sign-in.
 //   - Test tests the server.
@@ -300,8 +301,8 @@ func TestSourcesButtons(t *testing.T) {
 	assert.Nil(t, empty.pressButton(editButtonCopy))
 }
 
-// assertSignIn checks that a message requests the sign-in to the source with a key again, with
-// the source's account.
+// assertSignIn checks that a message requests the sign-in to the source with a key again, with the
+// source's account.
 //
 // Parameters:
 //   - t: the test.

@@ -54,9 +54,9 @@ type notification struct {
 	Method string `json:"method"`
 }
 
-// streamNote is a notification a method sends ahead of its result, such as a scan's progress,
-// or one that either side of an attached connection sends. It encodes jsonrpc, method and params
-// in that order.
+// streamNote is a notification a method sends ahead of its result, such as a scan's progress, or
+// one that either side of an attached connection sends, encoding jsonrpc, method, and params in
+// that order.
 type streamNote struct {
 	// JSONRPC is always "2.0".
 	JSONRPC string `json:"jsonrpc"`
@@ -77,8 +77,8 @@ type helloParams struct {
 type helloResult struct {
 	// Proto is the protocol version the server speaks.
 	Proto int `json:"proto"`
-	// HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi
-	// serve does. A gofi that runs its own TUI hosts none.
+	// HostsTerminals reports whether the server runs a TUI on the terminals that attach. A gofi
+	// that runs its own TUI hosts none.
 	HostsTerminals bool `json:"hostsTerminals"`
 }
 
@@ -89,11 +89,11 @@ const (
 	protoVersion = 17
 	// jsonrpcVersion is the JSON-RPC version given in every message.
 	jsonrpcVersion = "2.0"
-	// maxMessage is the longest message either side accepts, in bytes: room for the paths of
+	// maxMessage is the longest message either side accepts, in bytes, with room for the paths of
 	// every file of a large library, which play and queue.add carry.
 	maxMessage = 32 << 20
-	// unparsedID is the ID of the server's answer to a message it could not parse, whose own ID
-	// it cannot read. No request takes it, since a client numbers its requests from 1.
+	// unparsedID is the ID of the server's answer to a message it could not parse, whose own ID it
+	// cannot read. No request takes it, since a client numbers its requests from 1.
 	unparsedID = 0
 )
 
@@ -115,8 +115,8 @@ const (
 const (
 	// methodHello opens a connection.
 	methodHello = "hello"
-	// methodAttach hands the connection to the server's takeover, which gofi serve runs the TUI
-	// on the caller's terminal with.
+	// methodAttach hands the connection to the server's takeover, which gofi serve runs the TUI on
+	// the caller's terminal.
 	methodAttach = "attach"
 	// methodQuit stops gofi serve.
 	methodQuit = "quit"
@@ -244,7 +244,7 @@ func errorOf(err error) *Error {
 //   - lines: the scanner reading conn.
 //
 // Returns:
-//   - []byte: the message, valid until the next read.
+//   - []byte: the message, which is valid until the next read.
 //   - error: the deadline or read failure, or a hang-up failure when the client closed.
 func readLine(conn net.Conn, lines *bufio.Scanner) ([]byte, error) {
 	err := conn.SetReadDeadline(time.Now().Add(idleTimeout))

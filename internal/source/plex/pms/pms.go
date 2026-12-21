@@ -37,7 +37,7 @@ type Section struct {
 	Title string `json:"title"`
 	// Type is the library type, artist for music.
 	Type string `json:"type"`
-	// ContentChangedAt changes when the library's content does, as the server counts it.
+	// ContentChangedAt changes when the library's content does.
 	ContentChangedAt int64 `json:"contentChangedAt"`
 	// ScannedAt is when the server last scanned the library, in epoch seconds.
 	ScannedAt int64 `json:"scannedAt"`
@@ -51,7 +51,7 @@ type Media struct {
 	AudioCodec string `json:"audioCodec"`
 	// Part lists the files of the encoding.
 	Part []Part `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Bitrate is the encoding's bitrate in kilobits per second, or 0. Listings include it.
+	// Bitrate is the encoding's bitrate in kilobits per second, as listings include too, or 0.
 	Bitrate int `json:"bitrate"`
 }
 
@@ -61,8 +61,8 @@ type Part struct {
 	Key string `json:"key"`
 	// Container is the file format, such as "flac".
 	Container string `json:"container"`
-	// Stream lists the file's streams. The server lists them for an item's own metadata, and
-	// may leave them out of listings.
+	// Stream lists the file's streams. The server lists them for an item's own metadata, and may
+	// leave them out of listings.
 	Stream []Stream `json:"Stream"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
@@ -82,8 +82,8 @@ type Stream struct {
 	SamplingRate int `json:"samplingRate"`
 	// Bitrate is the stream's bitrate in kilobits per second, or 0.
 	Bitrate int `json:"bitrate"`
-	// Gain is the track's gain in dB from the server's loudness analysis, which brings its
-	// loudness to -18 LUFS, the ReplayGain reference.
+	// Gain is the track's gain in dB from the server's loudness analysis, which brings its loudness
+	// to -18 LUFS, the ReplayGain reference.
 	Gain Level `json:"gain"`
 	// AlbumGain is the gain of the track's album in dB.
 	AlbumGain Level `json:"albumGain"`
@@ -117,7 +117,7 @@ type mediaContainer struct {
 // musicSection is the section type of music libraries, named for the artists at their top.
 const musicSection = ItemArtist
 
-// The kinds of streams, as [Stream.StreamType] names them.
+// The kinds of streams.
 const (
 	// streamAudio is the kind of audio streams.
 	streamAudio = 2
@@ -128,8 +128,8 @@ const (
 // NewMediaServer returns a client for a server at one of its connections.
 //
 // Parameters:
-//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     request has the token in its headers.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every request
+//     has the token in its headers.
 //   - rawURL: the connection's address.
 //   - clientID: the stable client identifier.
 //   - token: the server's access token.
@@ -148,8 +148,8 @@ func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.
 	return &MediaServer{http: httpx.Guard(client), base: base, token: token, id: Identity{ClientID: clientID}}, nil
 }
 
-// FileRange opens part of a track's file by its part key: bytes first through last, with the
-// token in a header and never in the URL.
+// FileRange opens part of a track's file by its part key: bytes first through last, with the token
+// in a header and never in the URL.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must not end before the read does.
@@ -230,7 +230,7 @@ func (s *MediaServer) MusicSections(ctx context.Context) ([]Section, error) {
 //   - partKey: the part's key, such as /library/parts/12/1700000000/file.flac.
 //
 // Returns:
-//   - [io.ReadCloser]: the audio, which the caller closes.
+//   - [io.ReadCloser]: the audio. The caller closes it.
 //   - error: the request failure.
 func (s *MediaServer) Stream(ctx context.Context, partKey string) (io.ReadCloser, error) {
 	target := s.base.JoinPath(partKey) //nolint:gosec // The server gave the part key for its own file.
@@ -243,9 +243,11 @@ func (s *MediaServer) Stream(ctx context.Context, partKey string) (io.ReadCloser
 	return resp.Body, nil
 }
 
-// Transient returns a server that uses a transient token instead of this one. The server issues
-// it and knows it locally, so it never asks plex.tv about it the way it does about account
-// tokens. It has the same access and lasts up to 48 hours. It ends when the server restarts.
+// Transient returns a server that uses a transient token instead of this one.
+//
+// The server issues it and knows it locally, so it never asks plex.tv about it the way it does
+// about account tokens. It has the same access and lasts up to 48 hours, ending when the server
+// restarts.
 //
 // Parameters:
 //   - ctx: bounds the call.

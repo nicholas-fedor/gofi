@@ -24,9 +24,11 @@ import (
 // such as "e2e" occurs in a sandbox's paths and in the fakes' own answers, which gofi keeps.
 const minCredential = 10
 
-// fakeCredentials are the credentials the fakes under e2e/fake accept or hand out, and the
-// prefixes of the tokens they number. gofi keeps them only in the encrypted secrets file. A
-// sandbox's other files, the log and the database among them, must not contain one in plaintext.
+// fakeCredentials are the credentials the fakes under e2e/fake accept or hand out, and the prefixes
+// of the tokens they number.
+//
+// gofi keeps them only in the encrypted secrets file. A sandbox's other files, the log and the
+// database among them, must not contain one in plaintext.
 var fakeCredentials = []string{
 	subsonictest.Password, jellyfintest.Password, jellyfintest.Secret, jellyfintest.Token,
 	lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session,
@@ -48,15 +50,16 @@ var (
 
 // Leaks lists the files in the sandbox that contain one of the values in plaintext.
 //
-// Its log, database and caches are among those files. A value that could match text that is no
+// Its log, database, and caches are among those files. A value that could match text that is no
 // credential is refused before the scan, so a match always means a leak.
 //
 // Parameters:
-//   - values: the credentials to look for. Empty ones are skipped.
+//   - values: the credentials to look for, of which empty ones are skipped.
 //
 // Returns:
 //   - []string: each leak, as the file and the value found in it.
-//   - error: a refusal of an ambiguous credential, or the failure to walk the sandbox or read a file.
+//   - error: a refusal of an ambiguous credential, or the failure to walk the sandbox or read a
+//     file.
 func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 	err := sb.checkUnique(values)
 	if err != nil {
@@ -118,11 +121,11 @@ func (sb *Sandbox) checkLeaks(extra ...string) error {
 	return nil
 }
 
-// checkUnique refuses a credential that could match text that is no credential. That is one
-// shorter than 10 bytes, or one that is part of the sandbox's path.
+// checkUnique refuses a credential that could match text that is no credential. That is one shorter
+// than 10 bytes, or one that is part of the sandbox's path.
 //
 // Parameters:
-//   - values: the credentials. Empty ones are skipped.
+//   - values: the credentials, of which empty ones are skipped.
 //
 // Returns:
 //   - error: a refusal that quotes the first ambiguous credential, or nil.

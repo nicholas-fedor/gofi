@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// focusOrder returns the panels that take focus in a window, from the left: the sidebar, the
-// main panel and the Up next panel where it shows in the full layout, and the main panel alone
-// in every other layout.
+// focusOrder returns the panels that take focus in a window, from the left: the sidebar, the main
+// panel, and the Up next panel where it shows in the full layout, and the main panel alone in every
+// other layout.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -35,10 +35,14 @@ func focusOrder(width, height int) []frame.Focus {
 	}
 }
 
-// focusKey handles the keys of panel focus in the full layout. tab and shift+tab move the focus to
-// the next and the previous panel. The sidebar and the Up next panel take their list keys while
-// they have focus. The keys they leave go on to the open view and the global keys. An open menu or
-// the remove dialog takes every key instead. The other layouts have no panel to move the focus to.
+// focusKey handles the keys of panel focus in the full layout.
+//
+// tab and shift+tab move the focus to the next and the previous panel. The sidebar and the Up next
+// panel take their list keys while they have focus. The keys they leave go on to the open view and
+// the global keys.
+//
+// An open menu or the remove dialog takes every key instead. The other layouts have no panel to
+// move the focus to.
 //
 // Parameters:
 //   - key: the key press.
@@ -70,8 +74,8 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 }
 
 // focusPanel gives a panel the focus. The sidebar takes its cursor on the open view's row, or on
-// Settings while the Settings view shows, and the Up next panel on the current entry, scrolled
-// into view.
+// Settings while the Settings view shows, and the Up next panel on the current entry, scrolled into
+// view.
 //
 // Parameters:
 //   - target: the panel.
@@ -95,10 +99,13 @@ func (m *Model) focusPanel(target frame.Focus) {
 }
 
 // focusPress gives the focus to the panel a press of the mouse hit in the full layout: the main
-// panel, or the Up next panel with its cursor on the entry pressed. A press on the sidebar acts on
-// its row and leaves the focus where it is, and the keys then go to what the row opened. A press
-// outside the panels, such as on the header or the player, leaves the focus too, as does one that
-// closes the help overlay. The other layouts have no panel to move the focus to.
+// panel, or the Up next panel with its cursor on the entry pressed.
+//
+// A press on the sidebar acts on its row and leaves the focus where it is, and the keys then go to
+// what the row opened.
+//
+// A press outside the panels, such as on the header or the player, leaves the focus too. A press
+// that closes the help overlay does too. The other layouts have no panel to move the focus to.
 //
 // Parameters:
 //   - col: the column of the press.
@@ -137,9 +144,10 @@ func (m *Model) moveFocus(step int) {
 	m.focusPanel(order[((at+step)%len(order)+len(order))%len(order)])
 }
 
-// keepFocus gives the focus back to the main panel when the panel that has it stops showing. It
-// does the same while the Search view, a menu, a dialog or a field of the open view takes the keys
-// over the main panel. That way the panel that takes the keys is the one in the focus colors.
+// keepFocus gives the focus back to the main panel when the panel that has it stops showing.
+//
+// It does the same while the Search view, a menu, a dialog, or a field of the open view takes the
+// keys over the main panel. That way the panel that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	over := m.panel.TakesKeys(m.width, m.height) || m.dialogs.Covers()
 
@@ -148,8 +156,8 @@ func (m *Model) keepFocus() {
 	}
 }
 
-// sidebarKey handles a key press while the sidebar has focus. The list keys move its cursor. enter
-// acts on the row under it as a click on the row does:
+// sidebarKey handles a key press while the sidebar has focus. The list keys move its cursor, and
+// enter acts on the row under it as a click on the row does:
 //   - it opens a view or Settings.
 //   - it opens a built-in list's detail.
 //   - it makes a source active.
@@ -172,8 +180,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// sidebarRows returns the rows of the sidebar its cursor stops on, as the window's height fits
-// them.
+// sidebarRows returns the rows of the sidebar its cursor stops on.
 //
 // Returns:
 //   - []any: the zones a click on each row hits, from the top.

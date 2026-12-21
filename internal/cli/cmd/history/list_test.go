@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestList covers listing the newest plays up to a limit, which says how many it left out. It
-// also covers an empty history.
+// TestList covers listing the newest plays up to a limit, which says how many it left out, and an
+// empty history.
 func TestList(t *testing.T) {
 	t.Parallel()
 

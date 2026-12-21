@@ -23,8 +23,8 @@ type saver struct {
 	lastSaved time.Time
 	// db is the store to write.
 	db *store.Store
-	// saved is the player state the last whole save wrote, without its queue, which a save of
-	// the player state alone updates.
+	// saved is the player state the last whole save wrote, without its queue, which a save of the
+	// player state alone updates.
 	saved queue.Saved
 	// last is the latest state received.
 	last playback.State
@@ -45,8 +45,8 @@ const (
 	finalSaveTimeout = 2 * time.Second
 )
 
-// Restore loads the saved queue into the controller, stopped, with the current entry at its
-// saved position for play to resume from.
+// Restore loads the saved queue into the controller, stopped, with the current entry at its saved
+// position for play to resume from.
 //
 // Parameters:
 //   - ctx: cancellation for the load and the restore.
@@ -71,7 +71,7 @@ func Restore(ctx context.Context, ctrl *playback.Controller, db *store.Store) er
 
 // Follow saves the queue as it changes until ctx is canceled, and once more then.
 //
-// Changes to the queue, the current entry or the transport are saved at once. The position is
+// Changes to the queue, the current entry, or the transport are saved at once. The position is
 // saved at most every 5 seconds while playing. Follow logs why the saves stopped if they failed.
 //
 // Parameters:
@@ -86,9 +86,9 @@ func Follow(ctx context.Context, sub playback.Subscriber, db *store.Store, log *
 	}
 }
 
-// run saves the controller's state until ctx is canceled, then saves once more. Changes to the
-// queue, the current entry or the transport are saved at once. The position is saved at most
-// once per interval while playing.
+// run saves the controller's state until ctx is canceled and then saves once more. Changes to the
+// queue, the current entry, or the transport are saved at once. The position is saved at most once
+// per interval while playing.
 func run(ctx context.Context, sub playback.Subscriber, db *store.Store, interval time.Duration) error {
 	states, err := sub.Subscribe(ctx)
 	if err != nil {
@@ -96,8 +96,8 @@ func run(ctx context.Context, sub playback.Subscriber, db *store.Store, interval
 			return fmt.Errorf("subscribe: %w", err)
 		}
 
-		// Canceled before subscribing: still save the current state once, while the controller
-		// runs to tell it.
+		// Canceled before subscribing: still save the current state once, while the controller runs
+		// to tell it.
 		return saveCurrent(ctx, sub, db)
 	}
 
@@ -134,8 +134,8 @@ func run(ctx context.Context, sub playback.Subscriber, db *store.Store, interval
 }
 
 // follow saves each state from states until the subscription closes. Changes other than the
-// position are saved at once, and the position at most once per interval. States that arrive
-// after ctx is canceled are only remembered.
+// position are saved at once, and the position at most once per interval. States that arrive after
+// ctx is canceled are only remembered.
 //
 // Parameters:
 //   - ctx: cancellation for the saves.
@@ -170,8 +170,8 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 	return nil
 }
 
-// save writes state. When the queue is the one the last whole save wrote, it writes the player
-// state alone and leaves the saved queue as it is. Otherwise it writes everything.
+// save writes state: the player state alone when the queue is the one the last whole save wrote, or
+// else everything.
 //
 // Parameters:
 //   - ctx: cancellation for the write.
@@ -204,9 +204,8 @@ func (s *saver) save(ctx context.Context, state *playback.State) error {
 	return nil
 }
 
-// addedIndex returns where the current entry of state was added to the queue, as
-// [playback.State.Saved] numbers it. Entry IDs grow in the order entries are added, so the
-// index is the count of entries with a smaller ID.
+// addedIndex returns where the current entry of state was added to the queue. Entry IDs grow in the
+// order entries are added, so the index is the count of entries with a smaller ID.
 //
 // Parameters:
 //   - state: the state.
@@ -233,11 +232,12 @@ func addedIndex(state *playback.State) int {
 	return index
 }
 
-// saveCurrent saves the controller's current state with a deadline of its own, for use after
-// ctx is canceled. It reads the state as the first snapshot of a subscription of its own, which
-// is the current one. A controller that has already stopped, as it can at a shutdown during
-// startup, no longer tells its state. Its queue is then the one restored at startup, so nothing
-// is lost.
+// saveCurrent saves the controller's current state with a deadline of its own, for use after ctx is
+// canceled.
+//
+// It reads the state as the first snapshot of a subscription of its own, which is the current one.
+// A controller that has already stopped no longer tells its state. Its queue is then the one
+// restored at startup, so nothing is lost.
 func saveCurrent(ctx context.Context, sub playback.Subscriber, db *store.Store) error {
 	final, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalSaveTimeout)
 	defer cancel()
@@ -262,7 +262,7 @@ func saveCurrent(ctx context.Context, sub playback.Subscriber, db *store.Store) 
 	return saveQueue(final, db, &saved)
 }
 
-// changed reports whether anything other than the position differs. The queue differs when its
+// changed reports whether anything other than the position differs, which the queue does when its
 // version does.
 func changed(a, b *playback.State) bool {
 	return a.Current != b.Current || a.Status != b.Status || a.Volume != b.Volume ||

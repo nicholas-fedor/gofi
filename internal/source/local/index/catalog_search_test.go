@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// mezzanineRefs returns the refs of the local tracks of Mezzanine in the small test index, in
-// disc and track order.
+// mezzanineRefs returns the refs of the local tracks of Mezzanine in the small test index, in disc
+// and track order.
 //
 // Returns:
 //   - []string: the refs.
@@ -40,7 +40,7 @@ func searchArtist(name string, albums int) catalog.Artist {
 }
 
 // TestCatalogSearch covers Search over the small test index:
-//   - prefix, multi-word and case-blind matches.
+//   - prefix, multi-word, and case-blind matches.
 //   - diacritic folding.
 //   - the substring fallback for CJK text, with its wildcards escaped.
 //   - which tags find each kind of result.
@@ -182,9 +182,9 @@ func TestCatalogSearch(t *testing.T) {
 	}
 }
 
-// TestCatalogSearchKind covers a search of one kind finding its matches as a search of every
-// kind does, with the other kinds empty. It also covers [catalog.KindAll] returning the matches
-// of each kind, and a blank query returning nothing.
+// TestCatalogSearchKind covers a search of one kind finding its matches as a search of every kind
+// does, with the other kinds empty. It also covers [catalog.KindAll] returning the matches of each
+// kind, and a blank query returning nothing.
 func TestCatalogSearchKind(t *testing.T) {
 	t.Parallel()
 
@@ -220,9 +220,8 @@ func TestCatalogSearchKind(t *testing.T) {
 	}
 }
 
-// TestCatalogSearchLimit covers the limit applying to each kind of result on its own, through
-// the full-text index and the CJK substring fallback alike. It also covers a limit below 1
-// finding nothing.
+// TestCatalogSearchLimit covers the limit applying to each kind of result on its own, through the
+// full-text index and the CJK substring fallback alike, and a limit below 1 finding nothing.
 func TestCatalogSearchLimit(t *testing.T) {
 	t.Parallel()
 
@@ -257,7 +256,7 @@ func TestCatalogSearchLimit(t *testing.T) {
 		query string
 		// limit is the most results of each kind.
 		limit int
-		// want is how many artists, albums and tracks the search should find.
+		// want is how many artists, albums, and tracks the search should find.
 		want int
 	}{
 		{name: "under the limit", query: "alpha", limit: 10, want: 2},
@@ -327,7 +326,7 @@ func TestCatalogSearchRanking(t *testing.T) {
 // TestCatalogSearchRefs covers the refs a search returns opening what they name:
 //   - an artist's ref lists its albums.
 //   - an album's ref lists its tracks.
-//   - a track's album ref lists the tracks of the album it is filed under, itself among them.
+//   - a track's album ref lists the tracks of the album it is filed under, itself included.
 func TestCatalogSearchRefs(t *testing.T) {
 	t.Parallel()
 
@@ -366,7 +365,7 @@ func TestCatalogSearchFormats(t *testing.T) {
 
 	lib := fixtureCatalog(t)
 
-	// tests lists each query, the track it finds first and that track's format.
+	// tests lists each query, the track it finds first, and that track's format.
 	tests := []struct {
 		// query is the search text.
 		query string

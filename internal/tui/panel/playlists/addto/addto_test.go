@@ -44,12 +44,12 @@ import (
 
 // listsRig is the whole TUI at 120x36 over the design albums as the local files'.
 //
-// A database of its own keeps gofi's own playlists, the favorites and the plays. Every design
+// A database of its own keeps gofi's own playlists, the favorites, and the plays. Every design
 // album has the album detail's tracks.
 type listsRig struct {
 	// r is the TUI.
 	r *rig.Rig
-	// own keeps gofi's own playlists, every entry of which can play.
+	// own keeps gofi's own playlists, whose every entry can play.
 	own *playlists.Library
 	// favs keeps the favorites, every one of which can play.
 	favs *favorites.Library
@@ -96,7 +96,7 @@ func (failingTracks) AlbumTracks(context.Context, string) ([]catalog.Track, erro
 
 // newListsRig builds the TUI over the design albums as the local files'.
 //
-// It keeps gofi's own playlists, the favorites and the plays. Each starts empty. It is called
+// It keeps gofi's own playlists, the favorites, and the plays, each starting empty. It is called
 // inside a synctest bubble.
 //
 // Parameters:
@@ -127,7 +127,7 @@ func newListsRig(t *testing.T, wrap func(*library.AlbumsBrowser) source.Browser)
 
 // filesRig builds the TUI over a browser as the local files' and sizes it to the 120x36 board.
 //
-// The local files show as connected and search nothing. Its Sources view lists no servers. The
+// The local files show as connected and search nothing, and its Sources view lists no servers. The
 // rig does not run the toasts' timers, and the toasts the commands raise still show. It is called
 // inside a synctest bubble.
 //
@@ -159,8 +159,7 @@ func filesRig(t *testing.T, browser source.Browser, keep func(opts *assembly.Opt
 	return r
 }
 
-// designFiles returns a browser of the design albums, every one of which has the album detail's
-// tracks.
+// designFiles returns a browser of the design albums, each with the album detail's tracks.
 //
 // Returns:
 //   - *library.AlbumsBrowser: the browser.
@@ -259,7 +258,7 @@ func entryTitles(t *testing.T, lists *listsRig, name string) []string {
 	return titles
 }
 
-// playlist creates one of gofi's own playlists, empty.
+// playlist creates an empty one of gofi's own playlists.
 //
 // Parameters:
 //   - t: the test.
@@ -321,9 +320,9 @@ func playing(item queue.Item) playback.State {
 
 // TestAddToPlaylist covers P adding to one of gofi's own playlists.
 //
-// P on the track under an album detail's cursor opens the menu under the row. The menu lists
-// gofi's own playlists and the row that creates one. enter adds the track to the playlist under
-// the cursor and says so. P on an album of the list adds its tracks, counting them.
+// P on the track under an album detail's cursor opens the menu under the row, with gofi's own
+// playlists and the row that creates one. enter adds the track to the playlist under the cursor and
+// says so. P on an album of the list adds its tracks, counting them.
 func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -413,8 +412,8 @@ func TestAddToWheel(t *testing.T) {
 	})
 }
 
-// TestAddToClick covers a click on an entry of the Add to playlist menu, which adds to its
-// playlist as enter does with the cursor on it.
+// TestAddToClick covers a click on an entry of the Add to playlist menu, which adds to its playlist
+// as enter does with the cursor on it.
 func TestAddToClick(t *testing.T) {
 	t.Parallel()
 
@@ -482,8 +481,8 @@ func TestAddToClosesOutOfBrowsing(t *testing.T) {
 
 // TestAddToRelists covers the views listing gofi's own playlists again once the menu adds to one.
 //
-// The Playlists view under the Now playing view counts the track the menu added to what plays,
-// once the Now playing view closes over it.
+// The Playlists view under the Now playing view counts the track the menu added to what plays, once
+// the Now playing view closes over it.
 func TestAddToRelists(t *testing.T) {
 	t.Parallel()
 
@@ -551,9 +550,9 @@ func TestAddToNewPlaylist(t *testing.T) {
 //
 // It covers these rows:
 //   - the current item in the Now playing view.
-//   - a station, which goes in no playlist and says so.
+//   - a station that goes in no playlist and says so.
 //   - a play in Recently played with no artist, which adds its title alone.
-//   - the rows of Favorites, a track and an album.
+//   - the rows of Favorites, a track, and an album.
 //   - a favorite artist, which opens no menu.
 //   - a favorite album of a source the TUI does not list, which opens no menu.
 func TestAddToRows(t *testing.T) {
@@ -635,8 +634,8 @@ func TestAddToRows(t *testing.T) {
 
 // TestAddToFails covers the failures of the menu.
 //
-// An add that does not go through shows a toast. P on a TUI whose gofi keeps no playlists lists
-// none. The menu opens over no other menu.
+// An add that does not go through shows a toast. P lists none on a TUI whose gofi keeps no
+// playlists, and the menu opens over no other menu.
 func TestAddToFails(t *testing.T) {
 	t.Parallel()
 
@@ -688,8 +687,8 @@ func TestAddToFails(t *testing.T) {
 	})
 }
 
-// TestAddToHover covers the pointer over the open Add to playlist menu: the playlist under it
-// takes the menu's cursor, and a move over anything else leaves the cursor there.
+// TestAddToHover covers the pointer over the open Add to playlist menu, where the playlist under it
+// takes the menu's cursor and a move over anything else leaves the cursor there.
 func TestAddToHover(t *testing.T) {
 	t.Parallel()
 

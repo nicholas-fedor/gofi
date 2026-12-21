@@ -13,13 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// NewCommand creates the doctor command. While gofi runs, it asks it for the audio device and the
-// ffmpeg it plays with. Otherwise it opens the audio device at the audio.sample_rate setting and
-// looks for ffmpeg itself. It checks the OS keyring unless secrets.backend names the encrypted
-// file.
+// NewCommand creates the doctor command.
+//
+// While gofi runs, the command reports the audio device and the ffmpeg the running gofi plays with.
+// Otherwise it opens the audio device at the audio.sample_rate setting and looks for ffmpeg itself.
+// It checks the OS keyring unless secrets.backend names the encrypted file.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the settings.
+//   - rootFlags: the root flags, whose data directory selects the settings.
 //
 // Returns:
 //   - *cobra.Command: the doctor command.

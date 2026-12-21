@@ -32,7 +32,7 @@ import (
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
-// feed is the fake host's feed: two episodes, newest first. %[1]s becomes the host's address.
+// feed is the fake host's feed of two episodes, newest first. %[1]s becomes the host's address.
 const feed = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Song Exploder</title><itunes:author>Hrishikesh Hirway</itunes:author>
@@ -76,7 +76,7 @@ const (
 )
 
 // newHost starts a fake podcast host whose feed is at /feed.xml, sent with an entity tag so a
-// refresh downloads it only when it changed. The test closes it.
+// refresh downloads it only when it changed. The host closes when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -110,9 +110,11 @@ func newHost(t *testing.T) string {
 }
 
 // TestPodcastAddRefusesPrivate covers a private feed's URL on the command line, with gofi running
-// or not. It covers one with a token in its query string or user info, and one given with
-// --private. Each is refused naming podcast add -, without repeating the URL. The refusal comes
-// before any secrets store or database opens.
+// or not.
+//
+// It covers one with a token in its query string or user info, and one given with --private. Each
+// is refused naming podcast add -, without repeating the URL. The refusal comes before any secrets
+// store or database opens.
 func TestPodcastAddRefusesPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -139,7 +141,7 @@ func TestPodcastAddRefusesPrivate(t *testing.T) {
 //   - refreshing it when it has not changed.
 //   - exporting the list readable by the owner only.
 //   - removing it and importing the list back.
-//   - playing, which needs a running gofi.
+//   - playing needs a running gofi.
 func TestPodcastCommands(t *testing.T) {
 	t.Parallel()
 
@@ -190,11 +192,11 @@ func TestPodcastCommands(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 }
 
-// TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs. Adding,
-// refreshing and removing go through the running gofi, which fetches the feed and stores it in
-// its own database. The episodes list reads alongside it. Playing replaces its queue with the
-// episode and resumes it where it stopped. The name play takes is every word given, as the other
-// commands take theirs. The --episode flag takes the episode's number.
+// TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs.
+//
+// Adding, refreshing, and removing go through the running gofi, which fetches the feed and stores
+// it in its own database, and the episodes list reads alongside it. Playing replaces its queue with
+// the episode and resumes it where it stopped.
 func TestPodcastCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 

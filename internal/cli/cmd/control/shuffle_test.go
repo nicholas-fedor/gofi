@@ -14,7 +14,7 @@ import (
 )
 
 // TestSetShuffle covers these cases:
-//   - no argument flipping shuffle, which is on.
+//   - no argument while shuffle is on.
 //   - on and off set as they are.
 //   - an argument that is neither.
 //   - a failed status call naming what failed.

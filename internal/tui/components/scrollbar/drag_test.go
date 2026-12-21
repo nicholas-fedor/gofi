@@ -14,7 +14,7 @@ import (
 )
 
 // barZone returns the zone of a bar of 20 cells from row 2, over a list of 200 rows of which 20
-// show from first. Its thumb covers 2 cells.
+// show from first, so that its thumb covers 2 cells.
 //
 // Parameters:
 //   - first: the first row that shows.
@@ -39,9 +39,10 @@ func cells(row int) Y {
 	return Y{Pos: row, Parts: 1}
 }
 
-// TestDragPixels covers a drag in a terminal that reports the pointer in pixels, 20 to a row. The
-// thumb's 2 cells move over the track's spare 18. A pixel then moves the window half a row where
-// a cell moves it 10. A move that rounds to the same window reports no change.
+// TestDragPixels covers a drag in a terminal that reports the pointer in pixels.
+//
+// A row has 20. The thumb's 2 cells move over the track's spare 18, where a pixel moves the window
+// half a row and a cell moves it 10. A move that rounds to the same window reports no change.
 func TestDragPixels(t *testing.T) {
 	t.Parallel()
 
@@ -69,11 +70,14 @@ func TestDragPixels(t *testing.T) {
 	assert.Equal(t, 10, to.First, "a whole row down moves it as a cell does")
 }
 
-// TestDragThumb covers a press on the thumb in a terminal that reports whole cells. The press
-// keeps the window as it is and grabs the thumb where it was pressed. Moving the pointer then
-// moves the thumb with it, a row at a time, as a window the list shows without loading it. A move
-// that leaves the window as it is asks for nothing. The window where the thumb rests is the one to
-// load. The release ends the drag.
+// TestDragThumb covers a press on the thumb in a terminal that reports whole cells.
+//
+// The press keeps the window as it is and grabs the thumb where it was pressed. Moving the pointer
+// then moves the thumb with it. It moves a row at a time, as a window the list shows without
+// loading it.
+//
+// A move that leaves the window as it is asks for nothing, since the window where the thumb rests
+// is the one to load. The release ends the drag.
 func TestDragThumb(t *testing.T) {
 	t.Parallel()
 

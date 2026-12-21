@@ -34,7 +34,7 @@ const (
 // The API client's unit-test answers. The fuzz target seeds with them so that the server
 // converts every field in them.
 const (
-	// everyKind is a search3 answer with two artists, two albums and two songs. It holds fields
+	// everyKind is a search3 answer with two artists, two albums, and two songs. It holds fields
 	// gofi does not read, and one artist without an album count.
 	everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
 		"artist":[
@@ -84,14 +84,15 @@ const (
 		]}}}`
 )
 
-// FuzzDecode feeds arbitrary bytes to the server as the answer to every call, as any server can
-// send. The client decodes each answer, and the server turns what it decodes into gofi's
-// artists, albums, playlists and tracks. It checks that every converted track has a ref, a
-// bitrate of at least 0 and gain data a source may give.
+// FuzzDecode feeds arbitrary bytes to the server as the answer to every call.
 //
-// The seed corpus holds the search3, getAlbumList2 and getArtists answers of the API client's
-// unit tests, and getAlbum and getPlaylist answers. It also holds a failed answer and replay
-// gain values past their limits. Last, it holds answers whose album or playlist is missing.
+// The client decodes each answer, and the server turns what it decodes into gofi's artists, albums,
+// playlists, and tracks. It checks that every converted track has a ref, a bitrate of at least 0,
+// and gain data a source may give.
+//
+// The seed corpus holds the search3, getAlbumList2, and getArtists answers of the API client's unit
+// tests, and getAlbum and getPlaylist answers. It also holds a failed answer and replay gain values
+// past their limits. Last, it holds answers whose album or playlist is missing.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
 		everyKind, pageOfTwo, pageOfOne, threeGroups,
@@ -135,9 +136,8 @@ func FuzzDecode(f *testing.F) {
 	})
 }
 
-// responseTracks turns the songs of each call that returns songs into tracks, as the
-// server's search, album and playlist listings do. A call whose answer does not decode adds
-// none.
+// responseTracks turns the songs of each call that returns songs into tracks. A call whose answer
+// does not decode adds none.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -166,9 +166,9 @@ func responseTracks(ctx context.Context, server *server) []catalog.Track {
 	return catalog.Playable(songs, server.track)
 }
 
-// convertListings turns the artists, albums and playlists of the calls that return them
-// into gofi's listings, as the server does. Any panic in the converters then shows. A call whose
-// answer does not decode converts nothing.
+// convertListings turns the artists, albums, and playlists of the calls that return them into
+// gofi's listings, so that any panic in the converters shows. A call whose answer does not decode
+// converts nothing.
 //
 // Parameters:
 //   - ctx: bounds the calls.

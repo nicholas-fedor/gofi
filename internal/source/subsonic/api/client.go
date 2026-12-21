@@ -69,9 +69,11 @@ const (
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
-	// objects would decode each 3 bytes into a whole item. Real items take far more than 64
-	// bytes each. getPlaylist and getArtists answer with the whole list, and an OpenSubsonic
-	// song opens about ten. The bound leaves room for a playlist of 100,000 such songs.
+	// objects would decode each 3 bytes into a whole item.
+	//
+	// Real items take far more than 64 bytes each. getPlaylist and getArtists answer with the whole
+	// list, and an OpenSubsonic song opens about ten. The bound leaves room for a playlist of
+	// 100,000 such songs.
 	maxValues = maxResponse / 64
 )
 
@@ -84,13 +86,13 @@ const (
 	// codeMethodUnsupported means the server does not take the sign-in method the request used,
 	// such as a server that takes only API keys.
 	codeMethodUnsupported = 42
-	// codeMethodConflict means the request used more than one sign-in method, such as an API
-	// key with a user name.
+	// codeMethodConflict means the request used more than one sign-in method, such as an API key
+	// with a user name.
 	codeMethodConflict = 43
 	// codeBadAPIKey means the OpenSubsonic API key is not valid.
 	codeBadAPIKey = 44
-	// codeNotAuthorized means the user is not allowed the operation, such as a stream without
-	// the role for it.
+	// codeNotAuthorized means the user is not allowed the operation, such as a stream without the
+	// role for it.
 	codeNotAuthorized = 50
 	// codeNotFound means the item does not exist.
 	codeNotFound = 70
@@ -100,7 +102,7 @@ var (
 	// errBadURL is returned by [New] for a server URL that is not http or https. It is
 	// [accounts.ErrBadURL], the rule of every server address.
 	errBadURL = accounts.ErrBadURL
-	// errBadCredentials is returned when the server refuses the credentials. It matches
+	// errBadCredentials is returned when the server refuses the credentials, and matches
 	// [source.ErrSignIn] and [signin.ErrRefused].
 	errBadCredentials = signin.Failure(
 		"the server refused the user name or password", source.ErrSignIn, signin.ErrRefused,
@@ -110,14 +112,13 @@ var (
 	errTokenUnsupported = signin.Failure(
 		"the server does not accept token logins (try an API key)", source.ErrSignIn,
 	)
-	// errMethodUnsupported is returned when the server does not take the sign-in method the
-	// source uses. It matches [source.ErrSignIn], since a sign-in with the other method fixes it.
+	// errMethodUnsupported is returned when the server does not take the sign-in method the source
+	// uses. It matches [source.ErrSignIn], since a sign-in with the other method fixes it.
 	errMethodUnsupported = signin.Failure(
 		"the server does not accept this sign-in method (try the other one)", source.ErrSignIn,
 	)
-	// errMethodConflict is returned when the server saw more than one sign-in method in a
-	// request. It matches [source.ErrSignIn], since the source's credentials are what the
-	// server refused.
+	// errMethodConflict is returned when the server saw more than one sign-in method in a request.
+	// It matches [source.ErrSignIn], since the source's credentials are what the server refused.
 	errMethodConflict = signin.Failure(
 		"the server received more than one sign-in method", source.ErrSignIn,
 	)

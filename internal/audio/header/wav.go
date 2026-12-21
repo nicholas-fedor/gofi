@@ -8,7 +8,7 @@ import (
 	"fmt"
 )
 
-// The WAV file header: a RIFF WAVE header, then chunks, one of which is the fmt chunk.
+// The WAV file header: a RIFF WAVE header and then chunks, one of which is the fmt chunk.
 const (
 	// riffMagic starts a RIFF file.
 	riffMagic = "RIFF"
@@ -24,8 +24,8 @@ const (
 	chunkSizeAt = 4
 	// chunkAlign is the alignment of chunks, which an odd-sized chunk is padded to.
 	chunkAlign = 2
-	// maxChunks is the most chunks read before the fmt chunk, which a WAV file puts first or
-	// after a few short ones such as JUNK.
+	// maxChunks is the most chunks read before the fmt chunk, which a WAV file puts first or after
+	// a few short ones such as JUNK.
 	maxChunks = 32
 	// fmtSize is the size of a plain fmt chunk.
 	fmtSize = 16
@@ -80,9 +80,9 @@ func (s *source) wav(off int64) (Info, error) {
 	return Info{}, fmt.Errorf("%w: no fmt chunk in the first %d WAV chunks", ErrUnrecognized, maxChunks)
 }
 
-// wavFormat reads a fmt chunk. When the chunk gives a count of a sample's valid bits, that count
-// is the bit depth. Otherwise the bit depth is the size of the sample's container. Formats other
-// than PCM, such as ADPCM, have no bit depth.
+// wavFormat reads a fmt chunk. The bit depth is the count of a sample's valid bits when the chunk
+// gives one, or else the size of the sample's container. Formats other than PCM, such as ADPCM,
+// have no bit depth.
 //
 // Parameters:
 //   - off: the offset of the chunk's body.

@@ -39,7 +39,7 @@ const (
 	pasteMissingCopy = "Paste the address your browser opened"
 )
 
-// New returns the wait for the browser, hidden, with its field empty.
+// New returns the wait for the browser, hidden and with its field empty.
 //
 // Returns:
 //   - State: the wait.
@@ -80,8 +80,8 @@ func (s *State) Prompt() signin.Prompt {
 
 // Resting returns the wait's status line while no call says otherwise.
 //
-// It reads Connecting… while the sign-in starts, then Waiting for approval. When gofi cannot listen
-// for the browser, it says why, which leaves the sign-in to a pasted address.
+// It reads Connecting… while the sign-in starts and then Waiting for approval. When gofi cannot
+// listen for the browser, it says why, and the user pastes the address instead.
 //
 // Parameters:
 //   - flow: the sign-in, or nil while it starts.
@@ -122,7 +122,7 @@ func (s *State) Traded() {
 	s.busy = false
 }
 
-// redirectHost returns the host and port of a redirect address, as the wait names it.
+// redirectHost returns the host and port of a redirect address.
 //
 // Parameters:
 //   - redirect: the redirect address.

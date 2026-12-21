@@ -19,10 +19,11 @@ func (q *Queue) Add(items []Item) []uint64 {
 	return ids
 }
 
-// AddAfter adds items to play right after an entry, in the order given, with shuffle on or off,
-// and returns their entry IDs. When that entry is not queued, such as 0 for no entry, they play
-// first. Turning shuffle off later puts them back in added order, after every entry already
-// queued.
+// AddAfter adds items to play right after an entry, in the order given, with shuffle on or off, and
+// returns their entry IDs.
+//
+// When that entry is not queued, such as 0 for no entry, they play first. Turning shuffle off later
+// puts them back in added order, after every entry already queued.
 func (q *Queue) AddAfter(items []Item, id uint64) []uint64 {
 	at := q.position(id) + 1
 
@@ -51,9 +52,9 @@ func (q *Queue) Replace(items []Item, start int) uint64 {
 	return id
 }
 
-// Restore replaces the queue with items in added order and order as the play order. An order
-// that is not a permutation of the items is replaced by the added order. It returns the new
-// entry IDs, indexed like items.
+// Restore replaces the queue with items in added order and order as the play order. An order that
+// is not a permutation of the items is replaced by the added order, and the new entry IDs come back
+// indexed like items.
 func (q *Queue) Restore(items []Item, order []int, shuffle bool) []uint64 {
 	q.touch()
 

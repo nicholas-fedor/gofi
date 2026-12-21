@@ -16,9 +16,8 @@ import (
 
 // folderDeps is what the Add folder dialog calls outside itself.
 type folderDeps struct {
-	// Check resolves the path the user gave as the music folders setting stores it. It fails
-	// unless a folder exists at the path, as [settings.ExpandFolder] does. It runs outside the
-	// update loop.
+	// Check resolves, outside the update loop, the path the user gave as the music folders setting
+	// stores it, failing unless a folder exists there.
 	Check func(path string) (string, error)
 	// Keep adds a folder that is there to the music folders.
 	Keep func(root string) tea.Cmd
@@ -33,7 +32,7 @@ type folderDeps struct {
 // A folderDialog holds no lock, so only the update loop may use it. Its check runs outside the loop
 // and hands its outcome back as a message for Land.
 type folderDialog struct {
-	// Entry is the path, with the status line and the focus, which takes the keys, the clicks and
+	// Entry is the path, with the status line and the focus, which takes the keys, the clicks, and
 	// the pastes and draws the dialog.
 	*form.Entry
 

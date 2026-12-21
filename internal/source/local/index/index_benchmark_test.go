@@ -12,12 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// benchTracks is how many local tracks the benchmark index holds: 2,000 albums of 10 tracks, by
+// benchTracks is how many local tracks the benchmark index holds, in 2,000 albums of 10 tracks by
 // 200 artists.
 const benchTracks = 20_000
 
-// benchRows returns n local tracks in albums of 10, with 10 albums to an artist. Each album
-// changed after the one before it.
+// benchRows returns n local tracks in albums of 10, with 10 albums to an artist, each album changed
+// after the one before it.
 //
 // Parameters:
 //   - n: how many tracks to return.
@@ -59,10 +59,10 @@ func newBenchCatalog(b *testing.B) *Catalog {
 	return NewCatalog(db, testKey)
 }
 
-// BenchmarkCatalogAlbums measures loading one page of albums from an index of 20,000 local
-// tracks, which the TUI does for each page it shows. The first page, the last page and the page
-// past the end come from the kept listing of every album. An artist's albums are read from the
-// albums table.
+// BenchmarkCatalogAlbums measures loading one page of albums from an index of 20,000 local tracks.
+//
+// The TUI does so for each page it shows. The first page, the last page, and the page past the end
+// come from the kept listing of every album. An artist's albums are read from the albums table.
 func BenchmarkCatalogAlbums(b *testing.B) {
 	lib := newBenchCatalog(b)
 
@@ -90,9 +90,10 @@ func BenchmarkCatalogAlbums(b *testing.B) {
 	}
 }
 
-// BenchmarkCatalogSearch measures one search over an index of 20,000 local tracks, which the
-// TUI runs as the user types. It searches for a word that matches every track and for one that
-// matches a few. It also searches for CJK text that matches none through a scan of every row.
+// BenchmarkCatalogSearch measures one search over an index of 20,000 local tracks.
+//
+// The TUI runs one as the user types. It searches for a word that matches every track and for one
+// that matches a few. It also searches for CJK text that matches none through a scan of every row.
 func BenchmarkCatalogSearch(b *testing.B) {
 	lib := newBenchCatalog(b)
 
@@ -119,7 +120,7 @@ func BenchmarkCatalogSearch(b *testing.B) {
 }
 
 // BenchmarkCatalogArtists measures loading one page of artists from an index of 20,000 local
-// tracks, which the TUI does for each page of its Artists view. Every page groups every track.
+// tracks, which the TUI does for each page of its Artists view, grouping every track each time.
 func BenchmarkCatalogArtists(b *testing.B) {
 	lib := newBenchCatalog(b)
 
@@ -146,9 +147,9 @@ func BenchmarkCatalogArtists(b *testing.B) {
 	}
 }
 
-// BenchmarkCatalogTracks measures loading one page of tracks from an index of 20,000 local
-// tracks, which the TUI does for each page of its Tracks view. Each page reads its tracks by id
-// from the kept order of the listing.
+// BenchmarkCatalogTracks measures loading one page of tracks from an index of 20,000 local tracks,
+// which the TUI does for each page of its Tracks view. Each page reads its tracks by id from the
+// kept order of the listing.
 func BenchmarkCatalogTracks(b *testing.B) {
 	lib := newBenchCatalog(b)
 
@@ -176,8 +177,8 @@ func BenchmarkCatalogTracks(b *testing.B) {
 }
 
 // BenchmarkTracksDeepPage measures one page of 100 tracks from the middle of the 20,000-track
-// listing, by artist, which the tracks table has an index for, and by title, which it has none
-// for. Both read the page by id from the kept order.
+// listing, by artist, which the tracks table has an index for, and by title, which it has none for.
+// Both read the page by id from the kept order.
 func BenchmarkTracksDeepPage(b *testing.B) {
 	for _, sort := range []catalog.TrackSort{catalog.TrackArtist, catalog.TrackTitle} {
 		b.Run(sort.String(), func(b *testing.B) {

@@ -41,8 +41,8 @@ func (d *Detail) editEntry(change func(ctx context.Context, at int) error) tea.C
 // editKey handles the keys that edit the playlist the detail shows.
 //
 // e asks for the Rename playlist dialog, and X asks before the playlist is deleted. Where the user
-// can change the playlist's entries, x removes the entries the user picked, or the entry under
-// the cursor, at once. J and K move the entry under the cursor down and up, and drop the entries
+// can change the playlist's entries, x removes the entries the user picked, or the entry under the
+// cursor, at once. J and K move the entry under the cursor down and up, and drop the entries
 // picked.
 //
 // Parameters:
@@ -161,7 +161,7 @@ func (d *Detail) removeEntries(places []int) tea.Cmd {
 // already last or first.
 //
 // Parameters:
-//   - key: the key, a move down key or a move up key.
+//   - key: the key, a move down key, or a move up key.
 //
 // Returns:
 //   - tea.Cmd: the change, or nil when the entry cannot move that way.

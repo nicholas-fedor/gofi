@@ -85,7 +85,7 @@ func TestSourceAccounts(t *testing.T) {
 	assert.Equal(t, "https://soundcloud.com", sc.URL)
 }
 
-// TestTestedServers covers the fake servers counting their tests and summaries and answering as
+// TestTestedServers covers the fake servers counting their tests and summaries, and answering as
 // they are told to.
 func TestTestedServers(t *testing.T) {
 	t.Parallel()
@@ -112,7 +112,7 @@ func TestTestedServers(t *testing.T) {
 	assert.Equal(t, 1, account.Summaries)
 }
 
-// TestSecretsKeeper covers the store failing each check and each keep with its error and counting
+// TestSecretsKeeper covers the store failing each check and each keep with its error, and counting
 // them apart.
 func TestSecretsKeeper(t *testing.T) {
 	t.Parallel()

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// network is an endless response body that answers each read with up to a network packet's
-// worth of bytes, as a socket does.
+// network is an endless response body that answers each read with up to a network packet's worth of
+// bytes.
 type network struct{}
 
 // Read fills up to 1,448 bytes of p.
@@ -37,9 +37,8 @@ func (network) Read(p []byte) (int, error) {
 //   - error: nil.
 func (network) Close() error { return nil }
 
-// BenchmarkReader measures a decoder reading a stream through the read-ahead buffer in reads
-// of one MP3 frame, about 418 bytes. The buffer is kept full. It reports the cost per megabyte
-// read.
+// BenchmarkReader measures a decoder reading a stream through the read-ahead buffer in reads of one
+// MP3 frame, about 418 bytes. It keeps the buffer full, and reports the cost per megabyte read.
 func BenchmarkReader(b *testing.B) {
 	ahead := New(network{}, defaultLimit)
 	b.Cleanup(func() { _ = ahead.Close() })

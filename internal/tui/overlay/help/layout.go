@@ -24,13 +24,12 @@ type keyColumn struct {
 type spacing struct {
 	// columns is how many columns the groups fill.
 	columns int
-	// keys is how far the descriptions start from the keys, or 0 to start them 2 cells after
-	// the widest key.
+	// keys is how far the descriptions start from the keys, or 0 to start them 2 cells after the
+	// widest key.
 	keys int
 	// gap is the space between columns.
 	gap int
-	// even makes every column as wide as the widest description of any group, as the 120x36
-	// board spaces them.
+	// even makes every column as wide as the widest description of any group.
 	even bool
 }
 
@@ -38,8 +37,8 @@ type spacing struct {
 type arrangement struct {
 	// columns are the columns of keys, from the left.
 	columns []keyColumn
-	// footer holds the mouse line, wrapped to the box. The close hint ends the last line, which
-	// is empty when the hint takes a line of its own.
+	// footer holds the mouse line, wrapped to the box. The close hint ends the last line, which is
+	// empty when the hint takes a line of its own.
 	footer []string
 	// box is the overlay, including its border.
 	box layout.Rect
@@ -61,8 +60,8 @@ const (
 	headRows = 2
 	// groupGap is the blank row between groups stacked in one column.
 	groupGap = 1
-	// footerRows is the least the footer takes, the blank row above it included: the board
-	// keeps one blank row above the mouse line.
+	// footerRows is the least the footer takes, including the blank row above it: the board keeps
+	// one blank row above the mouse line.
 	footerRows = 2
 	// roomyKeys is how far the descriptions start from the keys on the board.
 	roomyKeys = 10
@@ -78,9 +77,10 @@ const (
 	closeGap = 3
 )
 
-// fit fits the help overlay to an area. It takes the first spacing whose columns fit the
-// area's width. It wraps the footer to the box and centers the box in the area. A box still
-// wider or taller than the area is cut to it.
+// fit fits the help overlay to an area.
+//
+// It takes the first spacing whose columns fit the area's width. It wraps the footer to the box and
+// centers the box in the area. A box still wider or taller than the area is cut to it.
 //
 // Parameters:
 //   - area: where to center the overlay.
@@ -110,8 +110,8 @@ func fit(area *layout.Rect, groups []keymap.Group) arrangement {
 	}
 }
 
-// fitColumns lays the groups out in columns with the first spacing that fits a width, or
-// with the narrowest spacing when none does.
+// fitColumns lays the groups out in columns with the first spacing that fits a width, or with the
+// narrowest spacing when none does.
 //
 // Parameters:
 //   - groups: the groups of keys.
@@ -137,9 +137,9 @@ func fitColumns(groups []keymap.Group, width int) ([]keyColumn, int) {
 
 // spacingsFor returns the ways to lay out the columns, from the roomiest:
 //   - the board's spacing, with a column per group.
-//   - packed columns, from one per group down to one. Each count of columns comes first with
-//     the packed gap and then with the tight gap, so the compact layout's 78 cells keep a column
-//     per group.
+//   - packed columns, from one per group down to one. Each count of columns comes first with the
+//     packed gap and then with the tight gap, so the compact layout's 78 cells keep a column per
+//     group.
 //
 // Parameters:
 //   - count: how many groups there are.
@@ -162,8 +162,8 @@ func spacingsFor(count int) []spacing {
 	return spacings
 }
 
-// columnsOf spreads the groups over the spacing's columns in order, filling the left columns
-// first. Then it sizes each column.
+// columnsOf spreads the groups over the spacing's columns in order, filling the left columns first,
+// and sizes each column.
 //
 // Parameters:
 //   - groups: the groups of keys.
@@ -238,7 +238,7 @@ func columnsWidth(columns []keyColumn, gap int) int {
 	return width
 }
 
-// columnsHeight returns how many rows the tallest column takes: a heading, a blank row and the
+// columnsHeight returns how many rows the tallest column takes: a heading, a blank row, and the
 // keys of each group, with a blank row between groups.
 //
 // Parameters:
@@ -262,8 +262,8 @@ func columnsHeight(columns []keyColumn) int {
 	return tallest
 }
 
-// wrapFooter wraps the mouse line to a width between its parts, and adds an empty line for
-// the close hint when the last line has no room for it.
+// wrapFooter wraps the mouse line to a width between its parts, and adds an empty line for the
+// close hint when the last line has no room for it.
 //
 // Parameters:
 //   - width: the width of the footer.

@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSubscribe covers that a subscriber gets the current state first and that a slow
-// subscriber gets only the latest state. Canceling the subscription closes its channel.
+// TestSubscribe covers that a subscriber gets the current state first, that a slow subscriber gets
+// only the latest state, and that canceling the subscription closes its channel.
 func TestSubscribe(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +60,8 @@ func TestSubscribe(t *testing.T) {
 }
 
 // TestSubscribeShutdown covers the controller stopping while some of its subscribers cancel. Every
-// subscriber's channel closes, whether its cancel or the shutdown comes first. The shutdown does
-// not hang. It runs 20 times, so the cancels and the shutdown meet in different orders.
+// subscriber's channel closes, whether its cancel or the shutdown comes first, and the shutdown
+// does not hang. It runs 20 times, so the cancels and the shutdown meet in different orders.
 func TestSubscribeShutdown(t *testing.T) {
 	t.Parallel()
 

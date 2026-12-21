@@ -35,8 +35,7 @@ type Auth struct {
 type Login struct {
 	// Software is what the server says about itself.
 	Software Software
-	// Albums is how many albums the server holds, or [catalog.TotalUnknown] when it does not
-	// say.
+	// Albums is how many albums the server holds, or [catalog.TotalUnknown] when it does not say.
 	Albums int
 }
 
@@ -51,18 +50,18 @@ const (
 // saltBytes is the size of a new salt before hex encoding.
 const saltBytes = 12
 
-// errNoCredentials is returned for an Auth with neither a token nor an API key. It matches
+// errNoCredentials is returned for an Auth with neither a token nor an API key, and matches
 // [source.ErrSignIn].
 var errNoCredentials = signin.Failure("no credentials", source.ErrSignIn)
 
-// TokenAuth turns a password into a salted token. The password itself is not kept.
+// TokenAuth turns a password into a salted token, without keeping the password.
 //
 // Parameters:
 //   - user: the account name.
 //   - password: the account password.
 //
 // Returns:
-//   - Auth: the user, salt and token.
+//   - Auth: the user, salt, and token.
 //   - error: the random source failure.
 func TokenAuth(user string, password secrets.Secret) (Auth, error) {
 	var raw [saltBytes]byte
@@ -103,7 +102,7 @@ func APIKeyAuth(key secrets.Secret) Auth { //nolint:revive // It pairs with Toke
 // Returns:
 //   - Auth: the credentials.
 //   - error: an error matching [source.ErrSignIn] when the fields have no API key and the user
-//     name, the salt or the token is missing.
+//     name, the salt, or the token is missing.
 func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error) {
 	if key, ok := fields[signin.FieldAPIKey]; ok && !key.Empty() {
 		return APIKeyAuth(key), nil
@@ -135,8 +134,8 @@ func (a *Auth) Fields() map[string]secrets.Secret {
 //   - query: the request parameters.
 //
 // Returns:
-//   - error: an error matching [source.ErrSignIn] when the credentials have no API key and the
-//     user name, the token or the salt is missing.
+//   - error: an error matching [source.ErrSignIn] when the credentials have no API key and the user
+//     name, the token, or the salt is missing.
 func (a *Auth) apply(query url.Values) error {
 	switch {
 	case !a.APIKey.Empty():
@@ -152,12 +151,11 @@ func (a *Auth) apply(query url.Values) error {
 	return nil
 }
 
-// LogIn logs in to a Subsonic server and reads what it says about itself and how many
-// albums it holds. It stores nothing, so the add flows can test a login before adding the
-// server.
+// LogIn logs in to a Subsonic server and reads what it says about itself and how many albums it
+// holds. It stores nothing, so the add flows can test a login before adding the server.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - rawURL: the server address.
 //   - auth: the credentials, a salted token or an API key.
 //   - client: the HTTP client.
@@ -180,8 +178,8 @@ func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (
 		return Login{}, fmt.Errorf("log in: %w", err)
 	}
 
-	// A server that will not count its albums still accepted the login, so the count is only
-	// left unknown.
+	// A server that will not count its albums still accepted the login, so the count is only left
+	// unknown.
 	newest := catalog.AlbumQuery{
 		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: catalog.SortAdded, Reversed: false,
 	}

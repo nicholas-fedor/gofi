@@ -19,10 +19,10 @@ import (
 )
 
 // TestAdd covers subscribing to a podcast:
-//   - the feed's title, author and cover art.
+//   - the feed's title, author, and cover art.
 //   - its validators, kept for the next fetch.
-//   - its episodes with audio, recorded newest first with their dates, lengths, sizes, media
-//     types and plain-text descriptions.
+//   - its episodes with audio, recorded newest first with their dates, lengths, sizes, media types,
+//     and plain-text descriptions.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +179,8 @@ func TestRefreshChanged(t *testing.T) {
 	assert.Equal(t, 90*time.Second, two.Position, "a refresh keeps how far the episode played")
 }
 
-// TestRefreshFails covers a refresh whose server refuses the feed. The failure is reported for
-// that podcast. It also covers a name no podcast has, which is refused.
+// TestRefreshFails covers a refresh whose server refuses the feed, a failure reported for that
+// podcast, and a name no podcast has, which is refused.
 func TestRefreshFails(t *testing.T) {
 	t.Parallel()
 

@@ -72,8 +72,8 @@ func TestLyrics(t *testing.T) {
 	}
 }
 
-// TestLyricTimes covers turning ticks into times: a line's start, which is never before the item
-// starts, a line without one, and the offset with or without a value.
+// TestLyricTimes covers turning ticks into times: a line's start, a line without one, and the
+// offset with or without a value, where a start is never before the item starts.
 func TestLyricTimes(t *testing.T) {
 	t.Parallel()
 

@@ -35,8 +35,8 @@ import (
 
 // warmLister is a YouTube source's browser that warms its videos and records each warm.
 //
-// It lists no albums. It serves the first three of the YouTube board's playlists, each holding
-// Liked Music's first twenty videos. It reports the videos a test marks unavailable.
+// It lists no albums. It serves the first three of the YouTube board's playlists, each with Liked
+// Music's first twenty videos, and reports the videos a test marks unavailable.
 type warmLister struct {
 	*library.AlbumsBrowser
 
@@ -52,8 +52,8 @@ type warmLister struct {
 	mu sync.Mutex
 }
 
-// heldSearcher is a SoundCloud source that searches as [library.Searcher] does, and whose
-// listings keep the board's preview and blocked tracks.
+// heldSearcher is a SoundCloud source that searches as [library.Searcher] does, and whose listings
+// keep the board's preview and blocked tracks.
 type heldSearcher struct {
 	library.Searcher
 }
@@ -154,7 +154,7 @@ func (w *warmLister) reset() {
 //   - ref: the track.
 //
 // Returns:
-//   - catalog.Availability: the track's availability, as the SoundCloud source's listings say of it.
+//   - catalog.Availability: the track's availability.
 func (*heldSearcher) Availability(ref string) catalog.Availability {
 	switch ref {
 	case boardPreviewRef:
@@ -168,8 +168,8 @@ func (*heldSearcher) Availability(ref string) catalog.Availability {
 
 // warmModel builds a 120x36 TUI over the board's local albums and a YouTube source that warms.
 //
-// The YouTube source lists playlists alone. The Playlists view is open on the detail of its first
-// playlist. It is called inside a synctest bubble.
+// The YouTube source lists playlists alone, and the Playlists view is open on the detail of its
+// first playlist. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -264,8 +264,8 @@ func TestCursorItem(t *testing.T) {
 
 // TestUnavailableRows covers a YouTube playlist's videos its source found unavailable.
 //
-// Their rows dim with unavailable in place of the channel. Playing the playlist leaves them out and
-// starts from the next video that can play. The TUI requests none of them.
+// Their rows dim with unavailable in place of the channel. Playing the playlist leaves them out,
+// requests none of them, and starts from the next video that can play.
 func TestUnavailableRows(t *testing.T) {
 	t.Parallel()
 

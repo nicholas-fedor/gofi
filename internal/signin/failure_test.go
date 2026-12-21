@@ -14,12 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// errAgain is a category of the test, as a source's sign-in-again sentinel is.
+// errAgain is a category of the test.
 var errAgain = errors.New("sign in again")
 
-// TestFailure covers a failure that shows its message unchanged and matches each of its
-// categories, wrapped or not. It matches no other error, and reads as what its categories say went
-// wrong.
+// TestFailure covers a failure that shows its message unchanged and matches each of its categories,
+// wrapped or not. It matches no other error, and reads as what its categories say went wrong.
 func TestFailure(t *testing.T) {
 	t.Parallel()
 

@@ -26,9 +26,9 @@ type Opener interface {
 	open.ItemOpener
 
 	// Unavailable reports whether item is known to be unable to play, such as a video its source
-	// found removed or private. Playback passes over such an item as it moves forward. It does
-	// not open the item or count it toward the failures in a row that end playback. It must
-	// answer at once and without I/O, since the controller asks on its own goroutine.
+	// found removed or private. Playback passes over such an item as it moves forward, without
+	// opening it or counting it toward the failures in a row that end playback. It must answer at
+	// once and without I/O, since the controller asks on its own goroutine.
 	Unavailable(item *queue.Item) bool
 	// Live reports whether item is a live stream, such as an internet radio station's. The
 	// controller holds such a stream open only while it is about to be heard, since what it holds
@@ -38,8 +38,8 @@ type Opener interface {
 
 // Options configures a [Controller].
 type Options struct {
-	// Resumer says where items resume when playback starts them without an offset of its own,
-	// such as podcast episodes. Nil means every item starts from its start.
+	// Resumer says where items resume when playback starts them without an offset of its own, such
+	// as podcast episodes. Nil means every item starts from its start.
 	Resumer queue.Resumer
 	// Rand shuffles the queue. Nil means a randomly seeded source.
 	Rand *rand.Rand
@@ -58,10 +58,9 @@ type command struct {
 	readOnly bool
 }
 
-// Controller is the one owner of playback state.
-//
-// Only the goroutine running [Controller.Run] reads and writes the state. Other goroutines call
-// the controller's methods, which run on that goroutine and wait for the result.
+// Controller is the one owner of playback state. Only the goroutine running [Controller.Run] reads
+// and writes the state. The controller's methods, which other goroutines call, run on it and wait
+// for the result.
 type Controller struct {
 	sink   output.DeviceSink
 	opener Opener
@@ -69,7 +68,7 @@ type Controller struct {
 	queue  *queue.Queue
 	cmds   chan command
 	done   chan struct{}
-	// tracks keeps the loaded tracks, the entry each one plays and its stream's context.
+	// tracks keeps the loaded tracks, the entry each one plays, and its stream's context.
 	tracks *open.Tracks
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
 	// Auto advance skips these entries rather than opening them again on every command.
@@ -83,19 +82,19 @@ type Controller struct {
 	gains *replaygain.Tracks
 	// workers tracks the open and reopen goroutines and the closes of finished tracks.
 	workers *sync.WaitGroup
-	// ended holds the failures of streams that failed while they played, since the current
-	// entry changed last.
+	// ended holds the failures of streams that failed while they played, since the current entry
+	// changed last.
 	ended []error
 	// subs hands each snapshot to the subscribers.
 	subs  *subscribers
 	state State
 	tick  time.Duration
-	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
-	// gave, or -1 to start it where its item resumes.
+	// resumeAt is where Resume starts the current entry once stopped: the position a Restore gave,
+	// or -1 to start it where its item resumes.
 	resumeAt time.Duration
 }
 
-// Runner runs until ctx is canceled, as [Controller.Run] does.
+// Runner runs until ctx is canceled.
 type Runner interface {
 	// Run runs until ctx is canceled.
 	Run(ctx context.Context) error
@@ -105,8 +104,8 @@ type Runner interface {
 const (
 	// defaultTick is how often the position is refreshed while playing.
 	defaultTick = 250 * time.Millisecond
-	// idleTicks is how many ticks pass between refreshes while nothing plays, when a refresh
-	// only notices a device failure.
+	// idleTicks is how many ticks pass between refreshes while nothing plays, when a refresh only
+	// notices a device failure.
 	idleTicks = 4
 )
 
@@ -120,17 +119,18 @@ var (
 // The controller opens items through the opener that decodes them from their sources.
 var _ Opener = (*open.Opener)(nil)
 
-// errDeferred is returned by a command whose reply is sent later, when work it started on
-// another goroutine finishes. The command loop does not reply for it.
+// errDeferred is returned by a command whose reply is sent later, when work it started on another
+// goroutine finishes. The command loop does not reply for it.
 var errDeferred = errors.New("reply deferred")
 
 // The controller is what [Supervise] runs.
 var _ Runner = (*Controller)(nil)
 
-// New returns a controller. Call [Controller.Run] to start it.
+// New returns a controller, which [Controller.Run] starts.
 //
 // Parameters:
-//   - sink: the audio output, which must pull frames from the engine. Each snapshot has its device.
+//   - sink: the audio output, which must pull frames from the engine, and each snapshot has its
+//     device.
 //   - eng: the audio engine.
 //   - opener: opens queue items.
 //   - opts: optional settings.
@@ -171,8 +171,8 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 	}
 }
 
-// Run owns playback until ctx is canceled. When it returns, playback is stopped and every open
-// has ended. Every open track is closed too.
+// Run owns playback until ctx is canceled. When it returns, playback is stopped, every open has
+// ended, and every open track is closed.
 func (c *Controller) Run(ctx context.Context) error {
 	defer close(c.done)
 
@@ -213,7 +213,7 @@ func (c *Controller) Run(ctx context.Context) error {
 }
 
 // Saved returns the part of the current snapshot that is restored on the next start: the queue in
-// the order it was added, the play order and the current entry, as [State.Saved] gives it.
+// the order it was added, the play order, and the current entry.
 //
 // Parameters:
 //   - ctx: bounds the wait for the snapshot.
@@ -266,14 +266,15 @@ func (c *Controller) changed() {
 	c.publish()
 }
 
-// do runs a function on the controller goroutine with the controller's own context, then
-// publishes a snapshot. It returns the function's error. The caller's context bounds only the wait.
+// do runs a function on the controller goroutine with the controller's own context and then
+// publishes a snapshot, and returns the function's error. The caller's context bounds only the
+// wait.
 func (c *Controller) do(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: false})
 }
 
-// execute runs one command and replies to it, unless its reply comes later. Then it publishes
-// a snapshot for a command that changes state.
+// execute runs one command and replies to it, unless its reply comes later. Then it publishes a
+// snapshot for a command that changes state.
 //
 // Parameters:
 //   - ctx: the controller's context.
@@ -289,8 +290,8 @@ func (c *Controller) execute(ctx context.Context, cmd *command) {
 	}
 }
 
-// interval returns how often the position is refreshed now: every tick while playing, and every
-// 4 ticks otherwise.
+// interval returns how often the position is refreshed now: every tick while playing, and every 4
+// ticks otherwise.
 //
 // Returns:
 //   - [time.Duration]: the refresh interval.
@@ -331,8 +332,8 @@ func (c *Controller) onTick(ctx context.Context) {
 	}
 }
 
-// retime sets ticker to the refresh interval of the state now, since the position moves only
-// while playing.
+// retime sets ticker to the refresh interval of the state now, since the position moves only while
+// playing.
 //
 // Parameters:
 //   - ticker: the refresh ticker.
@@ -375,9 +376,9 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 	}
 }
 
-// shutdown stops playback and abandons a seek waiting for its track and every open. It waits
-// for their goroutines, which close what they opened. Then it closes every track and waits for
-// the closes. Last, it closes the subscriber channels.
+// shutdown stops playback and abandons a seek waiting for its track and every open, whose
+// goroutines it waits for as they close what they opened. Then it closes every track, waits for the
+// closes, and closes the subscriber channels.
 func (c *Controller) shutdown() {
 	c.jobs.CancelReopen(ErrClosed)
 	c.jobs.CancelOpens()

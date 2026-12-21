@@ -18,10 +18,9 @@ const (
 	matchAllQuery = `""`
 )
 
-// search answers search3 with the artists, albums and songs whose name holds the query's text,
-// in any case. Each list is paged by its count and offset, as artistCount and artistOffset page
-// the artists. An empty text and the match-all text of two double quotes match everything, as
-// Navidrome answers them.
+// search answers search3 with the artists, albums, and songs whose name holds the query's text, in
+// any case, with each list paged by its count and offset. An empty text and the match-all text of
+// two double quotes match everything.
 //
 // Parameters:
 //   - resp: the response.
@@ -66,17 +65,16 @@ func (s *Fake) search(resp http.ResponseWriter, query url.Values) {
 	}}))
 }
 
-// searchPage returns the page of a search3 result list its count and offset ask for: kind
-// followed by Count and Offset, as songCount and songOffset page the songs. A missing count
-// means 20, as Navidrome reads it.
+// searchPage returns the page of a search3 result list its count, or 20 when missing, and offset
+// ask for: kind followed by Count and Offset.
 //
 // Parameters:
 //   - found: every match.
 //   - query: the request's query.
-//   - kind: artist, album or song.
+//   - kind: artist, album, or song.
 //
 // Returns:
-//   - []T: the page, empty past the end.
+//   - []T: the page, which is empty past the end.
 func searchPage[T any](found []T, query url.Values, kind string) []T {
 	start := min(max(atoi(query.Get(kind+"Offset"), 0), 0), len(found))
 	end := min(start+max(atoi(query.Get(kind+"Count"), searchPageSize), 0), len(found))

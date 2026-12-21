@@ -41,7 +41,7 @@ type mouseRig struct {
 	admin *accounts.SourceAdmin
 	// srcs are the sources the TUI was built over, the local files first.
 	srcs []source.Connection
-	// accts hands the sign-ins to the fakes of Subsonic, Jellyfin and Plex.
+	// accts hands the sign-ins to the fakes of Subsonic, Jellyfin, and Plex.
 	//
 	// The fakes of SoundCloud and YouTube serve their sign-ins over the network, which keeps a
 	// synctest bubble's clock from moving, so a test that signs in to them builds its own outside
@@ -49,15 +49,15 @@ type mouseRig struct {
 	accts *accounts.Accounts
 }
 
-// tabTitles are the names of the views, as the header and the tab strip name them.
+// tabTitles are the names of the views.
 var tabTitles = map[panelview.TabNumber]string{
 	panelview.TabArtists: "Artists", panelview.TabAlbums: "Albums", panelview.TabTracks: "Tracks",
 	panelview.TabPlaylists: "Playlists", panelview.TabQueue: "Queue", panelview.TabRadio: "Radio",
 	panelview.TabSources: "Sources",
 }
 
-// crumb returns the path to the open view the header shows, such as Albums, Search or
-// Settings › Appearance, or "" in the mini layout, which draws no header.
+// crumb returns the path to the open view the header shows, such as Albums, Search, or Settings ›
+// Appearance, or "" in the mini layout, which draws no header.
 //
 // Parameters:
 //   - r: the rig.
@@ -75,7 +75,7 @@ func crumb(r *rig.Rig) string {
 	return path
 }
 
-// titleOf returns a view's name, as the header and the tab strip name it.
+// titleOf returns a view's name.
 //
 // Parameters:
 //   - open: the view.
@@ -135,7 +135,7 @@ func gridOn(r *rig.Rig) bool {
 }
 
 // selected reports whether the first place text shows on the frame is drawn bold in the selection
-// colors, as the title of the row under a list's cursor is.
+// colors.
 //
 // Parameters:
 //   - t: the test.
@@ -156,8 +156,8 @@ func selected(t *testing.T, r *rig.Rig, text string) bool {
 // newMouseRig builds the TUI with the mouse on over two sources.
 //
 // The local files list the design albums in the four local orders and hold the album detail's
-// tracks. The server holds thirty albums. It sizes the TUI to a window and loads the pages the
-// first frame requests. Then it plays the design state. It is called inside a synctest bubble.
+// tracks, and the server holds thirty albums. It sizes the TUI to a window, loads the pages the
+// first frame requests, and plays the design state. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -188,11 +188,13 @@ func designAlbums() *library.AlbumsBrowser {
 
 // rigOver builds the TUI with the mouse on over the local files and a server.
 //
-// The local files are listed by browser, and the server holds thirty albums.
-// Its sign-ins go to the design fakes, which declare the labels of every kind the add source menu
-// shows and sign in to Subsonic, Jellyfin and Plex. The clock reads the time the design boards
-// count the albums' ages from. It sizes the TUI to a window and loads the pages the first frame
-// requests. Then it plays the design state. It is called inside a synctest bubble.
+// The local files are listed by browser. The server holds thirty albums, and its sign-ins go to the
+// design fakes. Those declare the labels of every kind the add source menu shows and sign in to
+// Subsonic, Jellyfin, and Plex.
+//
+// The clock reads the time the design boards count the albums' ages from. It sizes the TUI to a
+// window, loads the pages the first frame requests, and plays the design state. It is called inside
+// a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -200,8 +202,8 @@ func designAlbums() *library.AlbumsBrowser {
 //   - height: the window height.
 //   - browser: the local files' browser.
 //   - files: the fake that records the local albums' queries, or nil when browser has none.
-//   - extra: settings stored over the rig's own and a change to the options made after the
-//     rig's own, such as one that gives the TUI a fake YouTube, or nil for none.
+//   - extra: settings stored over the rig's own and a change to the options made after the rig's
+//     own, such as one that gives the TUI a fake YouTube, or nil for none.
 //
 // Returns:
 //   - *mouseRig: the rig.

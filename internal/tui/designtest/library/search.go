@@ -31,10 +31,12 @@ type Searcher struct {
 	mu sync.Mutex
 }
 
-// SearchAsker answers each source of a search with the answer scripted for its key, so the
-// answer's time is the one a board shows. A source listed in Pending never answers: its ask
-// waits for its context to end, as a source still searching does. Any other source is asked
-// itself through [search.Ask]. A time scripted for its key replaces the time it took.
+// SearchAsker answers each source of a search with the answer scripted for its key, so the answer's
+// time is the one a board shows.
+//
+// A source listed in Pending never answers, and its ask waits for its context to end. Any other
+// source is asked itself through [search.Ask]. A time scripted for its key replaces the time it
+// took.
 type SearchAsker struct {
 	// Answers holds the scripted answers, by source key.
 	Answers map[string]search.Answer
@@ -44,8 +46,7 @@ type SearchAsker struct {
 	Pending []string
 }
 
-// Keys of the servers the search boards list, as the boards name them. The Jellyfin server is
-// [accounts.JellyfinKey].
+// Keys of the servers the search boards list, where the Jellyfin server is [accounts.JellyfinKey].
 const (
 	// SearchNavidromeKey is the key of the Navidrome server.
 	SearchNavidromeKey = "subsonic:1"
@@ -92,9 +93,9 @@ func (f *Searcher) Search(ctx context.Context, query string, _ catalog.Kind, lim
 	return f.Reply(ctx)
 }
 
-// Ask answers with the answer scripted for the target's key. For a pending source it waits for
-// ctx to end. It asks any other source itself within [search.DefaultTimeout], and gives the answer
-// the time scripted for its key, if any.
+// Ask answers with the answer scripted for the target's key. For a pending source it waits for ctx
+// to end. It asks any other source itself within [search.DefaultTimeout], and gives the answer the
+// time scripted for its key, if any.
 //
 // Parameters:
 //   - ctx: bounds the ask.
@@ -147,7 +148,7 @@ func AnswerWith(delay time.Duration, found catalog.Results, err error) func(cont
 	}
 }
 
-// Hangs is a reply that waits for its context to end, as a server that never answers does.
+// Hangs is a reply that waits for its context to end.
 //
 // Parameters:
 //   - ctx: ends the wait.
@@ -161,8 +162,7 @@ func Hangs(ctx context.Context) (catalog.Results, error) {
 	return catalog.Results{}, fmt.Errorf("fake: %w", ctx.Err())
 }
 
-// TimedOut returns the answer of a source that did not answer a search within its timeout, as
-// [search.Ask] gives it.
+// TimedOut returns the answer of a source that did not answer a search within its timeout.
 //
 // The source waits for its context to end, and the search allows it a nanosecond.
 //
@@ -177,7 +177,7 @@ func TimedOut(ctx context.Context) search.Answer {
 	return search.Ask(ctx, hung, "timed out", catalog.KindAll, 1, time.Nanosecond)
 }
 
-// SearchMembers returns the sources the search boards show, out of order: Local, Jellyfin and
+// SearchMembers returns the sources the search boards show, out of order: Local, Jellyfin, and
 // Navidrome in search, and Plex out of it.
 //
 // Parameters:
@@ -197,8 +197,8 @@ func SearchMembers(local, jellyfin, navidrome, plex source.Searcher) []search.Pa
 	}
 }
 
-// IdleSearchMembers returns the search boards' sources with fakes that find nothing, and Plex as
-// a mock that fails the test if it is asked.
+// IdleSearchMembers returns the search boards' sources with fakes that find nothing, and Plex as a
+// mock that fails the test if it is asked.
 //
 // Parameters:
 //   - t: the test.

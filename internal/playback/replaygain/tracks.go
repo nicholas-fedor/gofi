@@ -8,8 +8,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Tracks keeps the ReplayGain settings and the gain each loaded track plays at. It holds no
-// lock, so only the playback controller's goroutine may use it.
+// Tracks keeps the ReplayGain settings and the gain each loaded track plays at. It holds no lock,
+// so only the playback controller's goroutine may use it.
 type Tracks struct {
 	// applied is the gain each loaded track plays at, with the settings it follows.
 	applied map[*engine.Track]trackGain
@@ -36,8 +36,8 @@ func NewTracks(settings Settings) *Tracks {
 	return &Tracks{applied: make(map[*engine.Track]trackGain), settings: settings.sanitized()}
 }
 
-// For works out the gain that a queue entry plays at under the current settings and queue. In
-// auto mode, album gain plays while an entry of the same album plays beside it, and track gain
+// For works out the gain that a queue entry plays at under the current settings and queue. In auto
+// mode, album gain plays while an entry of the same album plays beside it, and track gain
 // otherwise.
 //
 // Parameters:
@@ -89,7 +89,7 @@ func (t *Tracks) Of(track *engine.Track) Applied {
 	return t.applied[track].gain
 }
 
-// Set changes the settings. The tracks take them on at the next [Tracks.Sync].
+// Set changes the settings, which the tracks take on at the next [Tracks.Sync].
 //
 // Parameters:
 //   - settings: the new settings. A preamp or fallback that is not finite counts as 0 dB.
@@ -97,11 +97,13 @@ func (t *Tracks) Set(settings Settings) {
 	t.settings = settings.sanitized()
 }
 
-// Sync brings the gain of the tracks the engine decodes in line with the settings and the queue,
-// which the last command or track change may have changed. The track being decoded keeps its
-// level from start to end through queue edits, such as a shuffle that leaves it without its album
-// beside it in auto mode. Only a change of the settings moves it, over the engine's ramp. The
-// track queued next is not heard yet, so it follows the queue as well. A track whose entry has
+// Sync brings the gain of the tracks the engine decodes in line with the settings and the queue.
+//
+// The track being decoded keeps its level from start to end through queue edits, such as a shuffle
+// that leaves it without its album beside it in auto mode. Only a change of the settings moves it,
+// over the engine's ramp.
+//
+// The track queued next is not heard yet, so it follows the queue as well. A track whose entry has
 // left the queue keeps its gain.
 //
 // Parameters:

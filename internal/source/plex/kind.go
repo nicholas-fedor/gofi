@@ -73,7 +73,7 @@ func (k Kind) Begin(
 //   - ctx: bounds the calls.
 //   - acct: the account.
 //   - stored: the stored credential fields.
-//   - creds: the secrets store, which keeps renewed tokens.
+//   - creds: the secrets store.
 //   - client: sends the calls.
 //
 // Returns:
@@ -108,18 +108,17 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 	return nil
 }
 
-// Connect builds a Plex server from an account's stored credentials, without contacting it, as
-// [accounts.Serve] lists it.
+// Connect builds a Plex server from an account's stored credentials, without contacting it.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - acct: the account.
-//   - creds: the secrets store, which keeps renewed tokens.
+//   - creds: the secrets store.
 //   - client: the HTTP client.
 //
 // Returns:
 //   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
-//     address or a token missing from the store when it could not be built.
+//     address, or a token missing from the store when it could not be built.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
@@ -139,8 +138,8 @@ func (k Kind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
-// Declaration tells the frontends of Plex servers: a server is named by the user and signs in
-// through plex.tv, with a code or a link. An edit renames it, and may link it again.
+// Declaration tells the frontends of Plex servers, which the user names and signs in to through
+// plex.tv, with a code or a link. An edit renames it, and may link it again.
 //
 // Returns:
 //   - accounts.Declaration: the declaration.
@@ -174,8 +173,8 @@ func (Kind) MethodOf(*accounts.Account) string {
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
 //
 // Returns:
-//   - []signin.Method: a code entered at plex.tv/link, then a link to open. Each takes the
-//     server to add, which the account offers when it is left out.
+//   - []signin.Method: a code entered at plex.tv/link and then a link to open, each of which takes
+//     the server to add. The account offers it when it is left out.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
 		{Name: signin.MethodCode, Label: "Code", Page: tv.LinkPage, Redirect: "", Fields: []signin.Field{
@@ -194,7 +193,7 @@ func (Kind) Methods() []signin.Method {
 }
 
 // PlanEdit plans an edit of a Plex server. An edit that asks to sign in again links the server
-// again through plex.tv with a code. Any other edit renames it alone.
+// again through plex.tv with a code, and any other renames it alone.
 //
 // Parameters:
 //   - _: the account.

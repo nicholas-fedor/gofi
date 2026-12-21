@@ -27,6 +27,7 @@ import (
 )
 
 // TestOpen covers the view opening on the first source it lists and asking for its first page.
+//
 // The page sets the source's status under the lineup's generation and its count of playlists.
 // Opening again with the pages loaded requests nothing. Opening once the source it listed is gone
 // lists the first source again.
@@ -56,9 +57,9 @@ func TestOpen(t *testing.T) {
 	assert.Len(t, server.Pages, 1)
 }
 
-// TestChoose covers choosing the source the view lists apart from the active source: another
-// source lists from its first playlist, while the source listed already and a key no source has
-// change nothing.
+// TestChoose covers choosing the source the view lists apart from the active source: another source
+// lists from its first playlist, while the source listed already and a key no source has change
+// nothing.
 func TestChoose(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +79,8 @@ func TestChoose(t *testing.T) {
 	assert.Equal(t, playlists.ServerPlaylists, r.lineup.tallies[designtest.ServerKey])
 }
 
-// TestStep covers [ and ] stepping through the sources in the source menu's order, wrapping
-// around at either end. They do nothing while the view lists one source.
+// TestStep covers [ and ] stepping through the sources in the source menu's order, wrapping around
+// at either end, and doing nothing while the view lists one source.
 func TestStep(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +132,8 @@ func TestStalePages(t *testing.T) {
 	assert.Equal(t, 14, r.lineup.tallies[accounts.YouTubeKey])
 }
 
-// TestFailedPage covers a page that does not load, whose failure sets the source's status and
-// fails the listing, with no count of playlists.
+// TestFailedPage covers a page that does not load, whose failure sets the source's status and fails
+// the listing, with no count of playlists.
 func TestFailedPage(t *testing.T) {
 	t.Parallel()
 
@@ -150,8 +151,8 @@ func TestFailedPage(t *testing.T) {
 }
 
 // TestRefresh covers ctrl+r. The source drops what it keeps and lists again from its first
-// playlist. The detail remains open and loads its tracks again. The pages and tracks requested
-// before the refresh are dropped.
+// playlist, while the detail remains open and loads its tracks again. The pages and tracks
+// requested before the refresh are dropped.
 func TestRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -197,7 +198,7 @@ func TestRefresh(t *testing.T) {
 }
 
 // TestSourcesReadLive covers the sources read at each call. Once the view's source is no longer
-// among them, loading, fetching, choosing and opening ask it nothing. A source that lists no
+// among them, loading, fetching, choosing, and opening ask it nothing. A source that lists no
 // playlists is asked nothing either.
 func TestSourcesReadLive(t *testing.T) {
 	t.Parallel()
@@ -220,8 +221,8 @@ func TestSourcesReadLive(t *testing.T) {
 	assert.Equal(t, "bare:1", r.s.SourceKey())
 }
 
-// TestResize covers fitting the view to a smaller panel: the list scrolls to keep its cursor in
-// sight, and the open detail fits the panel.
+// TestResize covers fitting the view to a smaller panel, where the list scrolls to keep its cursor
+// in sight and the open detail fits the panel.
 func TestResize(t *testing.T) {
 	t.Parallel()
 
@@ -237,9 +238,11 @@ func TestResize(t *testing.T) {
 	assert.Contains(t, drawnDetail(t, r), "1–15 of 412", "the detail fits the panel")
 }
 
-// TestChanged covers gofi's own playlists changing while the view lists them. A new playlist
-// shows. A renamed one renames the open detail, which keeps its cursor. A deleted one closes the
-// detail without a status. The change lists nothing again while the view lists another source.
+// TestChanged covers gofi's own playlists changing while the view lists them.
+//
+// A new playlist shows. A renamed one renames the open detail, which keeps its cursor. A deleted
+// one closes the detail without a status. The change lists nothing again while the view lists
+// another source.
 func TestChanged(t *testing.T) {
 	t.Parallel()
 
@@ -293,9 +296,8 @@ func TestCreatingRow(t *testing.T) {
 	assert.True(t, r.s.creating())
 }
 
-// TestUpdate covers the messages the view handles whether it shows or not. The pages of playlists
-// ask for the pages still missing. The tracks of the detail land too. The view handles no other
-// message.
+// TestUpdate covers the only messages the view handles, whether it shows or not: the pages of
+// playlists, which ask for the pages still missing, and the tracks of the detail.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -325,7 +327,7 @@ func TestUpdate(t *testing.T) {
 	assert.True(t, ok, "the view lands its edits")
 }
 
-// TestUpdateChanged covers the view following a change to the playlists, the favorites or the
+// TestUpdateChanged covers the view following a change to the playlists, the favorites, or the
 // plays while it lists gofi's own lists, and leaving a change to the stations.
 func TestUpdateChanged(t *testing.T) {
 	t.Parallel()
@@ -342,8 +344,8 @@ func TestUpdateChanged(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestUpdateTabKey covers a tab's key closing the playlist detail, which makes the Playlists key
-// go back to the listing.
+// TestUpdateTabKey covers a tab's key closing the playlist detail, which makes the Playlists key go
+// back to the listing.
 func TestUpdateTabKey(t *testing.T) {
 	t.Parallel()
 

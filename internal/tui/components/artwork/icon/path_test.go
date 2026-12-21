@@ -32,8 +32,7 @@ func TestParse(t *testing.T) {
 	assert.Equal(t, [][]point{{{x: 0, y: 0}, {x: 4, y: 0}, {x: 4, y: 4}}}, lines, "a move's extra numbers are lines")
 }
 
-// TestParseOutlines covers each outline reading whole, into the contours the icons are drawn
-// from.
+// TestParseOutlines covers each outline reading whole, into the contours the icons are drawn from.
 func TestParseOutlines(t *testing.T) {
 	t.Parallel()
 

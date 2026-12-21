@@ -28,8 +28,8 @@ import (
 // plainTerm is a terminal outside tmux.
 var plainTerm = graphics.Terminal{Tmux: false, Hidden: false}
 
-// kittyArt returns covers that draw with kitty graphics in truecolor, their terminal having
-// answered the probe with a 10 by 20 pixel cell.
+// kittyArt returns covers that draw with kitty graphics in truecolor, for a terminal that answered
+// the probe with a 10 by 20 pixel cell.
 //
 // Parameters:
 //   - t: the test.
@@ -91,8 +91,8 @@ func TestImagePoolWide(t *testing.T) {
 	assert.Zero(t, p.takeWide(), "every ID of the run is in use")
 }
 
-// TestImagePoolNarrow covers 8-bit IDs. They go from 16 up, the lowest free first. None is
-// handed out once all 240 are in use.
+// TestImagePoolNarrow covers 8-bit IDs, which go from 16 up, the lowest free one first, and of
+// which none is handed out once all 240 are in use.
 func TestImagePoolNarrow(t *testing.T) {
 	t.Parallel()
 
@@ -112,7 +112,8 @@ func TestImagePoolNarrow(t *testing.T) {
 	assert.GreaterOrEqual(t, p.take(render.TrueColor), graphics.ID(wideFloor))
 }
 
-// TestImagePoolFarewell covers quitting: every ID in use is deleted, loading or uploaded.
+// TestImagePoolFarewell covers quitting. Every ID in use is deleted, whether its image is loading
+// or uploaded.
 func TestImagePoolFarewell(t *testing.T) {
 	t.Parallel()
 
@@ -163,8 +164,8 @@ func TestPaintCover(t *testing.T) {
 	assert.True(t, strings.HasPrefix(tile.sixel, "\x1bP0;1q\"1;1;80;72"), "8x4 cells of 10x19, %.30q", tile.sixel)
 }
 
-// TestInkOf covers the placeholders' ink: the ID's own color in truecolor, and a palette color
-// on a screen of 256 colors.
+// TestInkOf covers the placeholders' ink: the ID's own color in truecolor, and a palette color on a
+// screen of 256 colors.
 func TestInkOf(t *testing.T) {
 	t.Parallel()
 
@@ -225,8 +226,8 @@ func TestKittyCovers(t *testing.T) {
 	assert.Empty(t, none.Farewell(), "no covers")
 }
 
-// TestKittyEviction covers the memo dropping a kitty graphics tile: the next release deletes its
-// image from the terminal.
+// TestKittyEviction covers the memo dropping a kitty graphics tile, whose image the next release
+// deletes from the terminal.
 func TestKittyEviction(t *testing.T) {
 	t.Parallel()
 

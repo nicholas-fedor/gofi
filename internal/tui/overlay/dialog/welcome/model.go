@@ -30,8 +30,8 @@ type appearance struct {
 	label string
 }
 
-// Setup keeps the music folders the first run picks, which it counts and scans. Its calls run
-// outside the update loop.
+// Setup keeps the music folders the first run picks, counts their files, and scans them, with its
+// calls run outside the update loop.
 type Setup interface {
 	// CountFiles counts the audio files a scan of folders would read.
 	CountFiles(ctx context.Context, folders []string) (source.FileCount, error)
@@ -47,9 +47,10 @@ type setter interface {
 	Set(ctx context.Context, key string, args []string) (settings.Value, error)
 }
 
-// Deps is what the Welcome dialog counts, previews and keeps with outside itself.
+// Deps is what the Welcome dialog counts, previews, and keeps with outside itself.
 type Deps struct {
-	// Setup counts, keeps and scans the music folders. The first run does not show without one.
+	// Setup counts, keeps, and scans the music folders, and the first run does not show without
+	// one.
 	Setup Setup
 	// Settings records that the first run was dismissed, or is nil to dismiss it for the session
 	// only.
@@ -69,16 +70,16 @@ type Deps struct {
 // firstRun is the Welcome dialog of the first run: the music folders and how many audio files they
 // hold, the servers to add, and the theme.
 //
-// A firstRun holds no lock, so only the update loop may use it. Its counts run outside the loop
-// and hand their outcome back as messages for Land.
+// A firstRun holds no lock, so only the update loop may use it. Its counts run outside the loop and
+// hand their outcome back as messages for Land.
 type firstRun struct {
 	// rt is the runtime the dialog's counts and writes run under.
 	rt *dialog.Runtime
-	// deps counts, previews and keeps.
+	// deps counts, previews, and keeps.
 	deps Deps
 	// cancel stops the count in flight, or is nil.
 	cancel context.CancelFunc
-	// appearances are the choices of the appearance row, Auto, Dark and Light in that order.
+	// appearances are the choices of the appearance row, Auto, Dark, and Light in that order.
 	appearances []appearance
 	// pick is the theme picked.
 	pick theme.Pick
@@ -120,7 +121,7 @@ const (
 	startControl
 )
 
-// The Welcome dialog is a dialog that lists its blank rows. A short area leaves those out first.
+// The Welcome dialog is a dialog that lists its blank rows, which a short area leaves out first.
 var (
 	_ dialog.Dialog = (*firstRun)(nil)
 	_ box.GapLister = (*firstRun)(nil)
@@ -148,7 +149,8 @@ func newFirstRun(rt *dialog.Runtime, deps *Deps) *firstRun {
 }
 
 // Beneath marks the Welcome dialog as one that shows in place of the open tab, beneath the other
-// dialogs, which open over it and close back to it. Its controls mark [dialog.BeneathZone] zones.
+// dialogs. The others open over it and close back to it, and its controls mark [dialog.BeneathZone]
+// zones.
 func (*firstRun) Beneath() {}
 
 // Release stops the count in flight, if any.
@@ -156,8 +158,8 @@ func (d *firstRun) Release() {
 	d.stopCount()
 }
 
-// controls returns the controls in focus order: each folder, then add folder, the servers, the
-// theme picker and appearances, Skip and Start.
+// controls returns the controls in focus order: each folder and then add folder, the servers, the
+// theme picker and appearances, Skip, and Start.
 //
 // Returns:
 //   - []control: the controls.
@@ -208,11 +210,10 @@ func (d *firstRun) folderTexts() []string {
 	return texts
 }
 
-// appearances returns the choices of the appearance row, as the Settings view's appearance choice
-// names them.
+// appearances returns the choices of the appearance row.
 //
 // Returns:
-//   - []appearance: Auto, Dark and Light.
+//   - []appearance: Auto, Dark, and Light.
 func appearances() []appearance {
 	modes := theme.Modes()
 	choices := make([]appearance, 0, len(modes))

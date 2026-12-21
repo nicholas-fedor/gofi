@@ -20,8 +20,8 @@ import (
 )
 
 // TestArtistsAsk covers what asks a source for rows:
-//   - the pagers of the artists and of an artist's albums, each asking for the page it is given
-//     in its order.
+//   - the pagers of the artists and of an artist's albums, each of which requests the page it is
+//     given in its order.
 //   - the command asking for the picked album's tracks with the pick it was asked for.
 //
 // Each failure is wrapped to say what failed.
@@ -62,8 +62,8 @@ func TestArtistsAsk(t *testing.T) {
 }
 
 // TestArtistsAlbumOrder covers the Albums column asking for an artist's albums in the order the
-// sort menu keeps for one artist's albums when the artist is picked: year by default, and an
-// order chosen in its place for the next pick.
+// sort menu keeps for one artist's albums when the artist is picked: year by default, and an order
+// chosen in its place for the next pick.
 func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +94,7 @@ func TestArtistsAskCanceled(t *testing.T) {
 }
 
 // settleArtists runs a command and every command that the delivered messages start, until no
-// command is left. It gives the Artists view its own messages. It unpacks batches, as the program
-// would.
+// command is left. It gives the Artists view its own messages and unpacks batches.
 //
 // Parameters:
 //   - t: the test.
@@ -137,8 +136,8 @@ func settleArtists(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 	return others
 }
 
-// TestArtistsStaleAnswers covers answers from an older generation, another source or an
-// earlier pick being dropped. The listing is unchanged and reports no failure.
+// TestArtistsStaleAnswers covers answers from an older generation, another source, or an earlier
+// pick being dropped. The listing is unchanged and reports no failure.
 func TestArtistsStaleAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -187,8 +186,8 @@ func TestArtistsStaleAnswers(t *testing.T) {
 }
 
 // TestArtistsBackAndForth covers moving from an artist to the next and back before the first
-// artist's albums land: the canceled answer of the first pick of that artist is dropped rather
-// than failing the column, and the albums of the pick made last load.
+// artist's albums land: the canceled answer of the first pick of that artist is dropped rather than
+// failing the column, and the albums of the pick made last load.
 func TestArtistsBackAndForth(t *testing.T) {
 	t.Parallel()
 
@@ -218,8 +217,8 @@ func TestArtistsBackAndForth(t *testing.T) {
 	assert.Len(t, files.AlbumQueries, 3)
 }
 
-// TestArtistsFailures covers a failed page of artists, albums or tracks. It shows in its column
-// and stops the column from asking again. It marks the source offline.
+// TestArtistsFailures covers a failed page of artists, albums, or tracks. It shows in its column,
+// stops the column from asking again, and marks the source offline.
 func TestArtistsFailures(t *testing.T) {
 	t.Parallel()
 
@@ -247,7 +246,7 @@ func TestArtistsFailures(t *testing.T) {
 }
 
 // TestArtistsPlayNext covers Play next, which has the album under the album cursor, or the track
-// under the track cursor, play right after what plays. On an artist it does nothing.
+// under the track cursor, play right after what plays, and does nothing on an artist.
 func TestArtistsPlayNext(t *testing.T) {
 	t.Parallel()
 
@@ -275,7 +274,8 @@ func TestArtistsPlayNext(t *testing.T) {
 }
 
 // TestArtistsRenewTakesNewOrders covers a source that lists its artists in more orders than before
-// as its listing changes behind the view, as a server does once gofi holds a copy of its albums.
+// as its listing changes behind the view.
+//
 // The cursor keeps its artist while the order in use stays. An order chosen before the source
 // offered it comes into use, and the artists list from the top with nothing picked.
 func TestArtistsRenewTakesNewOrders(t *testing.T) {
@@ -308,11 +308,11 @@ func TestArtistsRenewTakesNewOrders(t *testing.T) {
 	assert.Equal(t, paneArtists, s.focus)
 }
 
-// TestArtistsRenew covers the source's listing changing behind the view, as a scan of the local
-// files or a new copy of a server's listings changes it. The view lists it again in place: the
-// artist cursor follows its artist to the row the artist moved to, the album cursor stays on its
-// album, and the album's tracks are asked for once more. An artist that is gone leaves the cursor
-// on its row, which picks the artist now there.
+// TestArtistsRenew covers the source's listing changing behind the view.
+//
+// The view lists it again in place: the artist cursor follows its artist to the row the artist
+// moved to, the album cursor stays on its album, and the album's tracks are asked for once more. An
+// artist that is gone leaves the cursor on its row, which picks the artist now there.
 func TestArtistsRenew(t *testing.T) {
 	t.Parallel()
 

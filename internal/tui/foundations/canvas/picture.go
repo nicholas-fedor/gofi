@@ -5,10 +5,10 @@ package canvas
 
 import "slices"
 
-// Picture is a picture the terminal draws over a rectangle of cells, outside the grid of text,
-// such as a sixel image. It has a tag that says what it draws.
+// Picture is a picture the terminal draws over a rectangle of cells, outside the grid of text, such
+// as a sixel image, with a tag that says what it draws.
 type Picture struct {
-	// Tag says what the picture draws. The canvas keeps it without reading it.
+	// Tag says what the picture draws, which the canvas keeps without reading.
 	Tag any
 	// Col is the left column.
 	Col int
@@ -24,12 +24,12 @@ type Picture struct {
 type placed struct {
 	// under holds the cells under the picture row by row.
 	under []cell
-	// picture is the picture.
+	// picture is what the terminal draws over the cells.
 	picture Picture
 }
 
 // Picture records a picture over a rectangle, with the cells under it as they are now. The
-// rectangle must lie wholly on the canvas. A rectangle that does not records nothing.
+// rectangle must lie wholly on the canvas, or nothing is recorded.
 //
 // Parameters:
 //   - x: the left column.
@@ -47,9 +47,9 @@ func (c *Canvas) Picture(x, y, w, h int, tag any) {
 	c.pictures = append(c.pictures, placed{under: c.region(&pic), picture: pic})
 }
 
-// Pictures returns the pictures whose cells nothing drew over after they were placed, in the
-// order they were placed. A picture that something covers, such as a dialog, is left out. Then
-// it is not drawn over what covers it.
+// Pictures returns the pictures whose cells nothing drew over after they were placed, in the order
+// they were placed. A picture that something covers, such as a dialog, is left out. Then it is not
+// drawn over what covers it.
 //
 // Returns:
 //   - []Picture: the pictures.

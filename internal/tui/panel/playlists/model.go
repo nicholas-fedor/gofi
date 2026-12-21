@@ -24,24 +24,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// listedSource is a source the Playlists view lists: its key, its display name and its playlists.
+// listedSource is a source the Playlists view lists: its key, its display name, and its playlists.
 type listedSource struct {
 	// Lists is the browser of the source's playlists and their tracks.
 	Lists source.PlaylistBrowser
 	// Editor changes the source's playlists, or is nil for a source whose playlists gofi cannot
-	// change, such as gofi's own lists, which [Deps] edits.
+	// change, since [Deps] edits gofi's own lists.
 	Editor source.PlaylistEditor
-	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
-	// finds out ahead of playing.
+	// Warm knows which of the source's tracks cannot play, or is nil for a source that never finds
+	// out ahead of playing.
 	Warm source.Warmer
-	// Refresh drops what the source's browser keeps, so its listings are asked for again, or is
-	// nil for a source that keeps nothing.
+	// Refresh drops what the source's browser keeps, so its listings are asked for again, or is nil
+	// for a source that keeps nothing.
 	Refresh func()
 	// Key is the source's key, such as "gofi" or "youtube:4".
 	Key string
 	// Name is the source's display name, such as "Navidrome".
 	Name string
-	// Sorts are the orders the source lists its playlists in, in menu order, its default first.
+	// Sorts are the playlist orders of the source in menu order, its default first.
 	Sorts []catalog.PlaylistSort
 	// Paging is how the source's listing of playlists loads.
 	Paging catalog.Paging
@@ -57,17 +57,17 @@ type listedSource struct {
 type Lineup interface {
 	// PlaylistSources returns the sources that keep playlists, in the order of the source menu.
 	PlaylistSources() []source.Connection
-	// PlaylistTotal returns how many playlists the source with key keeps, and whether a listing
-	// has counted them.
+	// PlaylistTotal returns how many playlists the source with key keeps, and whether a listing has
+	// counted them.
 	PlaylistTotal(key string) (int, bool)
 }
 
 // Deps is what the Playlists view lists from and drives outside itself.
 type Deps struct {
-	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
+	// Library is gofi's own playlists, which its keys edit, or nil while gofi keeps none.
 	Library detail.Library
-	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
-	// gofi's own playlists list first. It is nil while gofi keeps no playlists.
+	// Builtins lists the rows of gofi's built-in lists: Favorites and Recently played, which gofi's
+	// own playlists list first. It is nil while gofi keeps no playlists.
 	Builtins detail.Builtins
 	// Sources lists the sources the view lists, in its source menu's order.
 	Sources Lineup
@@ -79,19 +79,22 @@ type Deps struct {
 	Load view.Loader
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
-	// Kinds declares which kinds of source play videos, whose playlists count videos. It is nil to
-	// declare none.
+	// Kinds declares which kinds of source play videos, so that a playlist of one counts videos. A
+	// nil value declares none.
 	Kinds accounts.Declarer
 	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
 	// while gofi keeps no stations here.
 	Stations detail.StationFinder
 }
 
-// State is the state of the Playlists view. It holds the source it lists, which it chooses apart
-// from the active source of the Albums, Artists and Tracks views. It holds its listing of that
-// source's playlists and the playlist detail that opens from it. Its requests run under a
-// generation of their own, so switching the active source never cancels them. Choosing another
-// playlist source or refreshing it cancels the requests before it.
+// State is the state of the Playlists view.
+//
+// It holds the source it lists. The view chooses that source apart from the active source of the
+// Albums, Artists, and Tracks views. It holds its listing of that source's playlists and the
+// playlist detail that opens from it.
+//
+// Its requests run under a generation of their own, so switching the active source never cancels
+// them. Choosing another playlist source or refreshing it cancels the requests before it.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
@@ -99,7 +102,7 @@ type State struct {
 	deps Deps
 	// ctx bounds the requests of the current generation.
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
-	// rt is the view's access to the lineup, the player, the clock and the TUI.
+	// rt is the view's access to the lineup, the player, the clock, and the TUI.
 	rt *view.Runtime
 	// cancel ends ctx.
 	cancel context.CancelFunc
@@ -108,8 +111,8 @@ type State struct {
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *detail.Detail
-	// editor changes the playlists of the source the view lists, or is nil for gofi's own lists
-	// and a source whose playlists gofi cannot change.
+	// editor changes the playlists of the source the view lists, or is nil for gofi's own lists and
+	// a source whose playlists gofi cannot change.
 	editor source.PlaylistEditor
 	// opening is the Ref of the built-in list whose detail opens once its row loads, or "".
 	opening string
@@ -119,8 +122,8 @@ type State struct {
 	source string
 	// pickers is the source and sort pickers in the listing's top border, with their menus.
 	pickers menu.Pickers
-	// order is the order chosen last in the sort menu, which stays for the session, with the
-	// orders the listed source offers. Before any is chosen, each source lists in its default.
+	// order is the order chosen last in the sort menu, which stays for the session, with the orders
+	// the listed source offers. Before any is chosen, each source lists in its default.
 	order menu.Order[catalog.PlaylistSort]
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
@@ -128,14 +131,15 @@ type State struct {
 	gen uint64
 	// height is the height of the main panel, including its border, which the detail fits.
 	height int
-	// creates reports whether the list ends with a row that creates a playlist, as the list of
-	// gofi's own playlists and of a source with an editor does once it has loaded.
+	// creates reports whether the list ends with a row that creates a playlist.
 	creates bool
 }
 
-// sources is the source side of the Playlists view's pickers. Its source menu offers the sources
-// that keep playlists, each with its playlist count, and a pick or a step lists another of them
-// in the view alone, apart from the active source the other tabs list.
+// sources is the source side of the Playlists view's pickers.
+//
+// Its source menu offers the sources that keep playlists, each with its playlist count, and a pick
+// or a step lists another of them in the view alone, apart from the active source the other tabs
+// list.
 type sources struct {
 	// state is the view.
 	state *State
@@ -153,8 +157,8 @@ var _ menu.Sources = sources{state: nil}
 // New returns the Playlists view with no source chosen yet and its first generation started.
 //
 // Parameters:
-//   - rt: the context the generations derive from, the lineup the view reports to, the player
-//     its keys drive, how its work and calls run, which tracks cannot play, and the clock.
+//   - the source it lists from, the lineup the view reports to, the player its keys drive, how its
+//     work and calls run, the tracks that cannot play, and the clock.
 //   - deps: gofi's own playlists, the sources it lists, how its loads run, and the sources'
 //     names.
 //
@@ -187,9 +191,11 @@ func Tab() view.Tab {
 	}
 }
 
-// Help returns the keys of its own the view takes, which the help overlay names after the global
-// groups. Over gofi's own lists, those are the keys that keep the user's playlists. While a detail
-// shows, they are the detail's. Over another source's playlists there are none.
+// Help returns the keys of its own the view takes.
+//
+// The help overlay names them after the global groups. Over gofi's own lists, those are the keys
+// that keep the user's playlists, or the detail's while one shows. Over another source's playlists
+// there are none.
 //
 // Returns:
 //   - keymap.Group: the group, with no entries when the view takes no keys of its own.
@@ -215,7 +221,7 @@ func (s *State) Help() keymap.Group {
 // target.
 //
 // Returns:
-//   - warm.Shown: the detail's row, its playlist, its first track and whether its tracks loaded.
+//   - warm.Shown: the detail's row, its playlist, its first track, and whether its tracks loaded.
 func (s *State) Warms() warm.Shown {
 	shown := warm.Shown{Row: warm.Target{}, Opened: warm.Target{}, First: warm.Target{}, Loaded: false}
 
@@ -286,8 +292,8 @@ func (o sources) Listed() string {
 //   - by: the places.
 //
 // Returns:
-//   - tea.Cmd: the commands for the source's first pages, or nil when the view lists one source
-//     or none.
+//   - tea.Cmd: the commands for the source's first pages, or nil when the view lists one source or
+//     none.
 func (o sources) Step(by int) tea.Cmd {
 	state := o.state
 	listed := state.sources()
@@ -314,14 +320,14 @@ func (s *State) bump() {
 // generation returns the current generation, for the requests made for the view's source.
 //
 // Returns:
-//   - [context.Context]: bounds the generation's requests. It ends at the next bump.
-//   - uint64: the generation, which each answer includes so that stale ones can be dropped.
+//   - [context.Context]: bounds the generation's requests, and ends at the next bump.
+//   - uint64: the generation. Each answer includes it so that stale ones can be dropped.
 func (s *State) generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
 
-// name names the source the view lists and readies the row that creates a playlist, which ends
-// the list of gofi's own playlists and of a source whose playlists gofi changes.
+// name names the source the view lists and readies the row that creates a playlist, which ends the
+// list of gofi's own playlists and of a source whose playlists gofi changes.
 //
 // Parameters:
 //   - src: the source.
@@ -350,9 +356,8 @@ func (s *State) noted(key string, err error) {
 	s.rt.Lineup.Report(gen, key, err)
 }
 
-// show lists another source from its first playlist. It records the source's key and name and
-// empties the listing, the cursor and the scroll position. It closes the detail and starts a new
-// generation.
+// show lists another source from its first playlist. It takes the source's key and name, empties
+// the listing, the cursor, and the scroll position, closes the detail, and starts a new generation.
 // gofi's own playlists end with the row that creates one.
 //
 // Parameters:
@@ -366,7 +371,7 @@ func (s *State) show(src *listedSource) {
 	s.playlists.Reset(src.Key, s.gen, s.pagerOf(src), src.Paging)
 }
 
-// sourceOf returns the source the view lists under key, as the sources read now give it.
+// sourceOf returns the source the view lists under key.
 //
 // Parameters:
 //   - key: the key of the source.

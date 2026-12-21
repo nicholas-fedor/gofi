@@ -21,8 +21,8 @@ import (
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
-// TestDetailContext covers a right click on a track's row selecting it, as a click does, and giving
-// the track's title and the detail's own entries of its menu. A zone that is no row gives none.
+// TestDetailContext covers a right click on a track's row selecting it and giving the track's title
+// and the detail's own entries of its menu. A zone that is no row gives none.
 func TestDetailContext(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +38,11 @@ func TestDetailContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestDetailPick covers clicks with ctrl or shift held on the tracks' rows, which pick them, the
-// menu of a track picked, which acts on them all, and a plain click, which drops them. A zone that
-// is no row is left alone.
+// TestDetailPick covers clicks with ctrl or shift held on the tracks' rows, the menu of a track
+// picked, and a plain click.
+//
+// The first pick tracks, the menu acts on them all, and the plain click drops them. A zone that is
+// no row is left alone.
 func TestDetailPick(t *testing.T) {
 	t.Parallel()
 
@@ -162,7 +164,7 @@ func TestDetailDoubleClick(t *testing.T) {
 }
 
 // TestDetailScroll covers the wheel over a track, which scrolls the tracks 3 rows and leaves the
-// cursor on its track, and the wheel elsewhere.
+// cursor on its track.
 func TestDetailScroll(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +181,8 @@ func TestDetailScroll(t *testing.T) {
 }
 
 // TestDetailScrollTo covers a press or a drag on the detail's scrollbar, drawn where its tracks
-// overflow a short panel. It shows the bar's window, with the cursor left on its track.
-// The window of another bar is not the detail's.
+// overflow a short panel. It shows the bar's window, with the cursor left on its track. The window
+// of another bar is not the detail's.
 func TestDetailScrollTo(t *testing.T) {
 	t.Parallel()
 

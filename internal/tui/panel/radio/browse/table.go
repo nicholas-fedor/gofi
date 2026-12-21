@@ -31,7 +31,7 @@ type marks struct {
 	failed map[string]bool
 }
 
-// rowStyles are the styles of one station row of Browse: the table's, with the country column.
+// rowStyles are the styles of one station row of Browse, the table's with the country column.
 type rowStyles struct { // betteralign:ignore // The lint rule for embedded fields puts the table's styles first.
 	table.Styles
 
@@ -39,7 +39,7 @@ type rowStyles struct { // betteralign:ignore // The lint rule for embedded fiel
 	country canvas.Style
 }
 
-// columns are the columns of Browse's station list, left to right.
+// columns are the columns of Browse's station list from left to right.
 type columns struct {
 	// station is the station's name.
 	station table.Column
@@ -55,7 +55,7 @@ type columns struct {
 	votes table.Column
 }
 
-// Browse list columns, from the 120x36 Browse board. The codec, bitrate, country and votes keep
+// Browse list columns, from the 120x36 Browse board. The codec, bitrate, country, and votes keep
 // their widths, and the station and the tags share what they leave as the board does.
 const (
 	// nameGap is the space between a station's name and its codec, one cell on the board.
@@ -81,7 +81,7 @@ const (
 	tagsJoin = ", "
 )
 
-// all returns the columns, left to right.
+// all returns the columns from left to right.
 //
 // Returns:
 //   - []table.Column: the columns.
@@ -89,9 +89,9 @@ func (c *columns) all() []table.Column {
 	return []table.Column{c.station, c.codec, c.kbps, c.country, c.tags, c.votes}
 }
 
-// drawRows draws the visible stations, or the row that says they are loading, failed to load or
-// that the query found none. A station still loading shows as bars, and the first one that failed
-// to load says so. The marks are:
+// drawRows draws the visible stations, or the row that says they are loading, that they failed to
+// load, or that the query found none. A station still loading shows as bars, and the first one that
+// failed to load says so. The marks are:
 //   - the playing marker on the station that plays.
 //   - the failed mark on a station that would not play, with its row dimmed.
 //   - the favorite's mark on a favorite.
@@ -207,8 +207,8 @@ func offline(pal *style.Palette) []style.Segment {
 }
 
 // plainStyles returns the styles of a station row away from the cursor. The name is in the body
-// text, or in the playing color for the station that plays. The codec, bitrate, tags and votes
-// are in muted text, and the country in text-dim.
+// text, or in the playing color for the station that plays. The codec, bitrate, tags, and votes are
+// in muted text, and the country in text-dim.
 //
 // Parameters:
 //   - found: the station.
@@ -226,8 +226,7 @@ func plainStyles(found *directory.Station, playing *queue.Item, pal *style.Palet
 	return rowStyles{Styles: plain, country: pal.Style(theme.TextDim, theme.Background, false)}
 }
 
-// styledRow returns a station row's styles that keep the country column with the others, as the
-// row under the cursor and a station that would not play do.
+// styledRow returns a station row's styles that keep the country column with the others.
 //
 // Parameters:
 //   - styles: the table's styles of the row.
@@ -238,8 +237,8 @@ func styledRow(styles *table.Styles) rowStyles {
 	return rowStyles{Styles: *styles, country: styles.Other}
 }
 
-// favorite reports whether a station Browse found is a favorite: one of the favorite stations
-// has its stream address.
+// favorite reports whether a station Browse found is a favorite, by whether one of the favorite
+// stations has its stream address.
 //
 // Parameters:
 //   - found: the station.
@@ -286,7 +285,7 @@ func drawCells(cv *canvas.Canvas, row int, cols *columns, found *directory.Stati
 // Returns:
 //   - columns: the columns.
 func layoutColumns(inside *layout.Rect) columns {
-	// The votes end one cell before the border, as the rule below the header does.
+	// The votes end one cell before the border.
 	votesCol := inside.Col + inside.Width - 1 - votesWidth
 	stationCol := inside.Col + layout.Margin
 	fixed := nameGap + codecWidth + table.StationGap + kbpsWidth + table.StationGap + countryWidth +
@@ -345,8 +344,8 @@ func kbpsText(found *directory.Station) string {
 	return strconv.Itoa(found.Bitrate)
 }
 
-// tagsText returns a station's tags as Browse lists them, joined by commas. It cuts them short
-// with an ellipsis as [canvas.Fit] does, leaving out the comma and the space a cut would end on.
+// tagsText returns a station's tags as Browse lists them, joined by commas. It cuts them short with
+// an ellipsis as [canvas.Fit] does, leaving out the comma and the space a cut would end on.
 //
 // Parameters:
 //   - tags: the station's tags, most telling first.
@@ -358,8 +357,8 @@ func tagsText(tags []string, width int) string {
 	return fitCut(strings.Join(tags, tagsJoin), width, tagsJoin)
 }
 
-// fitCut fits text to width cells as [canvas.Fit] does. It leaves out the characters of trim
-// that a cut text would end on before its ellipsis, as the Browse board cuts its names and tags.
+// fitCut fits text to width cells as [canvas.Fit] does. It leaves out the characters of trim that a
+// cut text would end on before its ellipsis.
 //
 // Parameters:
 //   - text: the text.

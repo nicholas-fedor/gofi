@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
-// removeFromPlaylist removes entries from a playlist by their positions. A position named twice
-// removes one entry.
+// removeFromPlaylist removes entries from a playlist by their positions, one for a position named
+// twice.
 //
 // Parameters:
 //   - ctx: bounds connecting and the write.

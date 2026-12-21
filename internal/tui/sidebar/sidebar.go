@@ -11,21 +11,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Values is what the full layout's sidebar lists: the views, gofi's built-in lists, the sources and
-// Settings, and which of them are selected or under the cursor.
+// Values is what the full layout's sidebar lists: the views, gofi's built-in lists, the sources,
+// and Settings, and which of them are selected or under the cursor.
 type Values struct {
 	// OpenList is the Ref of the built-in list whose detail shows, which selects its row in place
 	// of the Playlists view's, or "".
 	OpenList string
-	// Views are the views, in the order of their numbers. The SOURCES header stands for one.
+	// Views are the views, in the order of their numbers, for one of which the SOURCES header
+	// stands.
 	Views []View
-	// Lists are gofi's built-in lists, which follow the views above the SOURCES header, or nil
+	// Lists are gofi's built-in lists, which follow the views above the SOURCES header. It is nil
 	// while gofi keeps no playlists.
 	Lists []List
-	// Sources are the sources, local files first.
+	// Sources are the sources, the local files first.
 	Sources []Source
-	// Cursor is the place of the row under the cursor among the rows [Values.Targets] returns,
-	// or -1 while the sidebar has no focus.
+	// Cursor is the place of the row under the cursor among the rows [Values.Targets] returns, or
+	// -1 while the sidebar has no focus.
 	Cursor int
 	// Open is the number of the view that shows, or 0 while none is selected.
 	Open int
@@ -33,19 +34,19 @@ type Values struct {
 	Active int
 	// Settings reports whether the Settings view shows, which selects its row.
 	Settings bool
-	// Empty reports whether the first run shows before any server was added, so none yet stands
-	// in the sources' place.
+	// Empty reports whether the first run shows before any server was added, so none yet stands in
+	// the sources' place.
 	Empty bool
 }
 
-// ViewZone is a view's row of the sidebar or the SOURCES header, which a click opens the view of.
+// ViewZone is a view's row of the sidebar or the SOURCES header, which a click opens the view.
 type ViewZone struct {
-	// Number is the view's number, the key that opens it.
+	// Number is the view's number, which is the key that opens it.
 	Number int
 }
 
-// SourceZone is a source of the sidebar, which a click lists on the Playlists view or as the
-// active source.
+// SourceZone is a source of the sidebar, which a click lists on the Playlists view or as the active
+// source.
 type SourceZone struct {
 	// Index is the source's position in display order.
 	Index int
@@ -71,9 +72,9 @@ const (
 	sidebarEnds = 2
 )
 
-// Targets returns the rows of the sidebar its cursor stops on, from the top, as the zones a click
-// on each row hits: the views, the built-in lists and the SOURCES header, the sources and the add
-// source row as far as the window's height leaves room above Settings, and Settings.
+// Targets returns the rows of the sidebar its cursor stops on, from the top: the views, the
+// built-in lists, the SOURCES header, the sources, the add source row as far as the window's height
+// leaves room above Settings, and Settings.
 //
 // Parameters:
 //   - height: the window height.
@@ -124,7 +125,7 @@ func (s *Values) cursorTag(height int) any {
 }
 
 // look returns how a row of the sidebar shows: selected for the view that shows, the selected
-// source and Settings while its view shows, under the cursor for the row the cursor is on, and
+// source, and Settings while its view shows, under the cursor for the row the cursor is on, and
 // plain otherwise.
 //
 // Parameters:
@@ -160,7 +161,7 @@ func (s *Values) look(zone, cursor any) rowLook {
 }
 
 // room returns how many rows of the sidebar the sources and the add source row may take: its rows
-// inside the border less the views, the built-in lists, the gap above the SOURCES header and
+// inside the border less the views, the built-in lists, the gap above the SOURCES header, and
 // Settings.
 //
 // Parameters:
@@ -174,14 +175,17 @@ func (s *Values) room(inside int) int {
 
 // Draw draws the sidebar below the header, as tall as the main panel.
 //
-// It draws the views with their icons and keys and gofi's built-in lists, then the sources with
-// their status and their count of what the open view counts, and Settings on the last row. The
-// open view or the built-in list whose detail shows, the selected source and Settings while its
-// view shows are selected. Sources that do not fit above Settings are left out. While the sidebar
-// has focus, its border takes the focus colors. The row under its cursor takes the selection
-// colors without the marker, unless the row is selected. A click on a view's row or the SOURCES
-// header opens the view. A click on a built-in list opens its detail. A click on a source lists it
-// on the Playlists view or as the active source. A click on Settings opens the Settings view.
+// It draws the views with their icons and keys, then gofi's built-in lists, then the sources with
+// their status and count, and Settings on the last row.
+//
+// The open view or the built-in list whose detail shows, the selected source, and Settings while
+// its view shows are selected. Sources that do not fit above Settings are left out.
+//
+// While the sidebar has focus, its border takes the focus colors. The row under its cursor takes
+// the selection colors without the marker, unless the row is selected.
+//
+// A click on a view's row, the SOURCES header, or Settings opens the view, and one on a built-in
+// list its detail. A click on a source lists it on the Playlists view or as the active source.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -226,8 +230,7 @@ func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 	cv.MarkHover(inside.Col, settings, inside.Width, 1, SettingsZone{})
 }
 
-// drawLists draws the built-in lists from a row down, each a row that a click opens the detail
-// of.
+// drawLists draws the built-in lists from a row down, each a row that a click opens the detail of.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -254,12 +257,16 @@ func drawLists(cv *canvas.Canvas, inside *layout.Rect, row int, side *Values, cu
 	return row
 }
 
-// drawSources draws the sources from the top of rows down, as far as rows reaches. The selected
-// source is selected. The row that adds a source comes last. The row under the sidebar's cursor
-// takes the selection colors. A click on a source lists it on the Playlists view or as the active
-// source. A click on the last row asks to add a source. While the first run shows before any
-// server was added, the music folders it is picking are no source yet. Then "none yet" stands in
-// their row.
+// drawSources draws the sources from the top of rows down, as far as rows reaches.
+//
+// The active source is selected, and the row that adds a source comes last. The row under the
+// sidebar's cursor takes the selection colors.
+//
+// A click on a source lists it on the Playlists view or as the active source. A click on the last
+// row asks to add a source.
+//
+// While the first run shows before any server was added, the music folders it is picking are no
+// source yet, and "none yet" stands in their row.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

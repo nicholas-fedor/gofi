@@ -28,19 +28,19 @@ const (
 	fuzzHubLimit = 3
 )
 
-// FuzzDecodeListing feeds arbitrary bytes, as any server can send, to the decoder of a server
-// response. A server returns them both to a listing and to a search. The client decodes them as
-// it decodes every response, within the same limits.
-// Then it turns the items into gofi's artists, albums, playlists and tracks as the server does.
-// It checks that:
+// FuzzDecodeListing feeds arbitrary bytes to the decoder of a server response.
+//
+// A server returns them both to a listing and to a search. The client decodes them as it decodes
+// every response, within the same limits. Then it turns the items into gofi's artists, albums,
+// playlists, and tracks as the server does, and checks that:
 //   - Every listed item has a rating key.
 //   - Each search group kept is a music group of 1 to 3 results with rating keys.
-//   - Every converted track has a ref, a bitrate of at least 0 and gain data a source may give.
+//   - Every converted track has a ref, a bitrate of at least 0, and gain data a source may give.
 //
 // The seed corpus holds:
 //   - The listings of the unit tests with fields hoisted onto the body.
 //   - A track with its file and streams.
-//   - Levels sent as numbers, strings, null and words.
+//   - Levels sent as numbers, strings, null, and words.
 //   - Search groups of every type.
 //   - Bodies that are not responses.
 func FuzzDecodeListing(f *testing.F) {
@@ -115,9 +115,9 @@ func FuzzDecodeListing(f *testing.F) {
 	})
 }
 
-// checkItems fails the test for a listed item without a rating key, or for a track converted
-// from the items that gofi could not open or play. It converts the items into every kind of
-// listing, so that any panic in the converters shows.
+// checkItems fails the test for a listed item without a rating key, or for a track converted from
+// the items that gofi could not open or play. It converts the items into every kind of listing, so
+// that any panic in the converters shows.
 //
 // Parameters:
 //   - t: the test.

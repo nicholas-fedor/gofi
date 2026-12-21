@@ -44,7 +44,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 }
 
 // TestAuthInit covers init refusing an unknown backend, and the file backend failing when no
-// passphrase can be read. Neither touches the OS keyring.
+// passphrase can be read, without touching the OS keyring.
 func TestAuthInit(t *testing.T) {
 	t.Parallel()
 
@@ -61,9 +61,9 @@ func TestAuthInit(t *testing.T) {
 	assert.Contains(t, out, "keyring", "a failed init leaves the backend alone")
 }
 
-// TestAuthStatusWhileRunning covers auth status while gofi runs, which holds the instance lock.
-// The status reads the backend the running gofi's settings name, alongside it. It reports the
-// secrets file missing without unlocking anything. It leaves the OS keyring alone.
+// TestAuthStatusWhileRunning covers auth status while gofi runs, which holds the instance lock. The
+// status reads the backend the running gofi's settings name, alongside it, and reports the secrets
+// file missing without unlocking anything or touching the OS keyring.
 func TestAuthStatusWhileRunning(t *testing.T) {
 	t.Parallel()
 

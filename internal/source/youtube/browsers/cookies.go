@@ -11,13 +11,12 @@ import (
 	"unicode"
 )
 
-// Cookies names the browser, and the profile, whose YouTube session yt-dlp reads. Neither is a
-// secret. The cookies go from the browser to yt-dlp without passing through gofi.
+// Cookies names the browser and the profile whose YouTube session yt-dlp reads. Neither is a
+// secret, and the cookies go from the browser to yt-dlp without passing through gofi.
 type Cookies struct {
 	// Browser is the browser by the name yt-dlp knows it, such as "firefox".
 	Browser string
-	// Profile is the name or path of the browser profile, or "" for the one the browser used
-	// last.
+	// Profile is the name or path of the browser profile, or "" for the one the browser used last.
 	Profile string
 }
 
@@ -28,26 +27,27 @@ var (
 	// ErrUnknown is returned for a browser gofi does not read cookies from.
 	ErrUnknown = errors.New("gofi reads cookies from brave, chrome, chromium, edge, firefox, floorp, librewolf, " +
 		"opera, safari, vivaldi, waterfox, whale or zen")
-	// ErrBadProfile is returned for a browser profile that starts with a dash, or holds a
-	// control character or yt-dlp's container mark, ::.
+	// ErrBadProfile is returned for a browser profile that starts with a dash, or contains a
+	// control character or yt-dlp's container mark of two colons.
 	ErrBadProfile = errors.New("a browser profile cannot start with a dash, or hold control characters or a :: mark")
 	// errForkProfilePath is returned for a Firefox fork's profile given as a path. gofi finds a
 	// fork's profiles itself, by the names its profiles.ini gives them.
 	errForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
 )
 
-// NewCookies checks a browser and a profile that yt-dlp reads cookies from. The browser is one
-// of [Names] or one of [Forks]. The profile of one of [Names] is a name or a path as yt-dlp takes
-// it. A fork's profile is a name its profiles.ini gives.
+// NewCookies checks a browser and a profile that yt-dlp reads cookies from.
+//
+// The browser is one of [Names] or one of [Forks]. The profile of one of [Names] is a name or a
+// path as yt-dlp takes it. A fork's profile is a name its profiles.ini gives.
 //
 // Parameters:
 //   - browser: the browser, in any case, such as Firefox.
-//   - profile: the profile, or "" for the one the browser used last. For a fork, "" is the one
-//     it opens by default.
+//   - profile: the profile, or "" for the one the browser used last. For a fork, "" is the one it
+//     opens by default.
 //
 // Returns:
 //   - Cookies: the browser in lower case, and the profile without its surrounding space.
-//   - error: [ErrUnknown], [ErrBadProfile] or a refusal of a fork profile given as a path.
+//   - error: [ErrUnknown], [ErrBadProfile], or a refusal of a fork profile given as a path.
 func NewCookies(browser, profile string) (Cookies, error) {
 	browser = strings.ToLower(strings.TrimSpace(browser))
 
@@ -75,7 +75,7 @@ func NewCookies(browser, profile string) (Cookies, error) {
 // Only the first colon separates them, so a profile path such as "C:\Users\me" keeps its own.
 //
 // Parameters:
-//   - spec: such as "firefox" or "chrome:Profile 1".
+//   - spec: the browser and profile, such as "firefox" or "chrome:Profile 1".
 //
 // Returns:
 //   - Cookies: the browser and profile.
@@ -107,7 +107,7 @@ func Clone(cookies *Cookies) *Cookies {
 // Spec writes the browser and profile as yt-dlp's option reads them.
 //
 // Returns:
-//   - string: such as "firefox" or "chrome:Profile 1".
+//   - string: the browser and profile, such as "firefox" or "chrome:Profile 1".
 func (c Cookies) Spec() string {
 	if c.Profile == "" {
 		return c.Browser

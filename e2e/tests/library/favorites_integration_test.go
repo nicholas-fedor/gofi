@@ -18,8 +18,7 @@ import (
 )
 
 // TestFavoriteKey covers * on the track that plays. In the Now playing view, * marks it as a
-// favorite. The toast says so, and the player marks it after its title. gofi favorite list holds
-// it.
+// favorite, which the toast says, the player shows after its title, and gofi favorite list lists.
 func TestFavoriteKey(t *testing.T) {
 	t.Parallel()
 
@@ -38,9 +37,9 @@ func TestFavoriteKey(t *testing.T) {
 	assert.Contains(t, out, "Angel")
 }
 
-// TestRecentlyPlayed covers a track heard for 30 seconds, which counts as a play. Recently
-// played, the second of gofi's own lists, lists it at its top. It shows the track from the local
-// files, with when it started.
+// TestRecentlyPlayed covers a track heard for 30 seconds, which counts as a play. Recently played,
+// the second of gofi's own lists, lists it at its top. It shows the track from the local files,
+// with when it started.
 func TestRecentlyPlayed(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +70,8 @@ func TestRecentlyPlayed(t *testing.T) {
 // TestAddToNewPlaylist covers P on a track of an album's detail:
 //   - the Add to playlist menu opens on the row that creates a playlist.
 //   - enter there opens the New playlist dialog.
-//   - Create makes the playlist and adds the track to it. The toast says so, and gofi playlist
-//     show lists the track.
+//   - Create makes the playlist and adds the track to it. The toast says so, and gofi playlist show
+//     lists the track.
 func TestAddToNewPlaylist(t *testing.T) {
 	t.Parallel()
 

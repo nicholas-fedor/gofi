@@ -14,16 +14,17 @@ import (
 var (
 	// link finds the links in a text, such as the signed media URLs yt-dlp may name in an error.
 	link = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>]+`)
-	// browserFolder finds the folders yt-dlp names when it cannot read a browser's cookies, such
-	// as "could not find firefox cookies database in '/home/me/.zen/abcd.Default'", which gofi
-	// never shows.
+	// browserFolder finds the folders yt-dlp names when it cannot read a browser's cookies, such as
+	// "could not find firefox cookies database in '/home/me/.zen/abcd.Default'", which gofi never
+	// shows.
 	browserFolder = regexp.MustCompile(`(?i)\b(cookies database|containers\.json) in .*`)
 )
 
-// scrub cuts every link in a text to its scheme and host, since a media URL has its
-// signature in its query and sometimes in its path. It drops the folders of browsers that yt-dlp mentions
-// when it cannot read cookies. It also drops control characters, such as the escapes of
-// terminal colors.
+// scrub cuts every link in a text to its scheme and host, since a media URL has its signature in its
+// query and sometimes in its path.
+//
+// It drops the folders of browsers that yt-dlp mentions when it cannot read cookies. It also drops
+// control characters, such as the escapes of terminal colors.
 //
 // Parameters:
 //   - text: the text.

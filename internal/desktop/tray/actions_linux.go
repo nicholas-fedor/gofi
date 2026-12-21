@@ -128,8 +128,8 @@ func repeatOf(act action) queue.Repeat {
 	}
 }
 
-// appeared reports whether a NameOwnerChanged signal tells of the tray gaining an owner, as when
-// the desktop's panel starts again.
+// appeared reports whether a NameOwnerChanged signal tells of the tray gaining an owner, such as
+// when the desktop's panel starts again.
 //
 // Parameters:
 //   - signal: the signal.

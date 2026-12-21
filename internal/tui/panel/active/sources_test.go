@@ -30,16 +30,16 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestLineupStep covers next and previous moving the active source by one place and
-// wrapping around at either end. A set of one source or none has nowhere to move, so it keeps
-// its generation, and every move to another source starts a new one.
+// TestLineupStep covers next and previous moving the active source by one place and wrapping around
+// at either end. A set of one source or none has nowhere to move, so it keeps its generation, and
+// every move to another source starts a new one.
 func TestLineupStep(t *testing.T) {
 	t.Parallel()
 
 	next := func(s *Sources) bool { return s.Step(1) }
 	previous := func(s *Sources) bool { return s.Step(-1) }
 
-	// tests lists the sources, the move and where the active source should end up.
+	// tests lists the sources, the move, and where the active source should end up.
 	tests := []struct {
 		// move is the switch to make.
 		move func(s *Sources) bool
@@ -101,10 +101,9 @@ func TestLineupStep(t *testing.T) {
 	}
 }
 
-// TestLineupGeneration covers each way to start a generation canceling the context of the
-// one before it, and handing out a live context and the next generation number. Each
-// generation derives from the parent context of the sources, so canceling the parent ends the
-// current one.
+// TestLineupGeneration covers each way to start a generation canceling the context of the one
+// before it, and handing out a live context and the next generation number. Each generation derives
+// from the parent context of the sources, so canceling the parent ends the current one.
 func TestLineupGeneration(t *testing.T) {
 	t.Parallel()
 
@@ -147,11 +146,11 @@ func TestLineupGeneration(t *testing.T) {
 	}
 }
 
-// TestLineupRefresh covers ctrl+r reaching a server's cache. Albums asked for twice are fetched
-// from the server once. After a refresh the same page is fetched from it again, and the server
-// forgets its lookups.
-// Refreshing a source whose browser keeps nothing, such as the local files, only starts a new
-// generation.
+// TestLineupRefresh covers ctrl+r reaching a server's cache.
+//
+// Albums asked for twice are fetched from the server once. After a refresh the same page is fetched
+// from it again, and the server forgets its lookups. Refreshing a source whose browser keeps
+// nothing, such as the local files, only starts a new generation.
 func TestLineupRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -210,9 +209,9 @@ func TestLineupRefresh(t *testing.T) {
 	})
 }
 
-// TestLineupReport covers the outcome of a call setting the status of its source, and the
-// outcomes that say nothing about the source being dropped: those of an old generation, of a
-// canceled call, and of an unlisted source.
+// TestLineupReport covers the outcome of a call setting the status of its source, and the outcomes
+// that say nothing about the source being dropped: those of an old generation, of a canceled call,
+// and of an unlisted source.
 func TestLineupReport(t *testing.T) {
 	t.Parallel()
 
@@ -276,8 +275,8 @@ func TestLineupReport(t *testing.T) {
 	}
 }
 
-// TestLineupCopies covers the sources copying the list they are given and handing out copies,
-// so neither their caller nor a reader can change what they list.
+// TestLineupCopies covers the sources copying the list they are given and handing out copies, so
+// neither their caller nor a reader can change what they list.
 func TestLineupCopies(t *testing.T) {
 	t.Parallel()
 
@@ -293,8 +292,8 @@ func TestLineupCopies(t *testing.T) {
 }
 
 // TestLineupChoose covers choosing a source by its key. Another source becomes active in a new
-// generation. The active source, a source that keeps playlists alone or an unlisted key
-// changes nothing and keeps the generation.
+// generation, while the active source, a source that keeps playlists alone, or an unlisted key
+// changes nothing.
 func TestLineupChoose(t *testing.T) {
 	t.Parallel()
 
@@ -346,8 +345,8 @@ func TestLineupChoose(t *testing.T) {
 	assert.False(t, NewSources(t.Context(), sourcelist.NewFollower(nil)).Choose("s0"), "an empty set has nothing to choose")
 }
 
-// TestLineupTotals covers the sources remembering each source's album count once it is tallied.
-// A later count replaces an earlier one. A source without a tally has no count.
+// TestLineupTotals covers the sources remembering each source's album count once it is tallied, a
+// later count in place of an earlier one. A source without a tally has no count.
 func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
@@ -370,7 +369,8 @@ func TestLineupTotals(t *testing.T) {
 }
 
 // TestLineupByKey covers finding a source by its key, telling whether it is listed, and activating
-// it in a new generation, even when it is active already. An unlisted key changes nothing.
+// it in a new generation, even when it is active already, and an unlisted key, which changes
+// nothing.
 func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 

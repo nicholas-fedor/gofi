@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// showStatus reports where credentials are stored and whether that store can be used. It does
-// not unlock the file, so it never asks for the passphrase.
+// showStatus reports where credentials are stored and whether that store can be used. It does not
+// unlock the file, so it never asks for the passphrase.
 //
 // Parameters:
 //   - ctx: bounds the keyring check and the settings read.
@@ -25,8 +25,8 @@ import (
 //   - keyring: the OS keyring store.
 //
 // Returns:
-//   - error: [secrets.ErrUnavailable] or [secrets.ErrNoFile] when the store cannot be used, or
-//     the read or write failure.
+//   - error: [secrets.ErrUnavailable] or [secrets.ErrNoFile] when the store cannot be used, or the
+//     read or write failure.
 func showStatus(ctx context.Context, out io.Writer, sess *session.Session, keyring secrets.Store) error {
 	backend, err := sess.Backend(ctx)
 	if err != nil {
@@ -52,8 +52,7 @@ func showStatus(ctx context.Context, out io.Writer, sess *session.Session, keyri
 	return err
 }
 
-// fileStatus returns the path of the secrets file with its permissions. It does not unlock the
-// file.
+// fileStatus returns the path of the secrets file with its permissions, without unlocking it.
 //
 // Parameters:
 //   - path: the secrets file.

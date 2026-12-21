@@ -16,8 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// warmingSource is a source that knows which of its items cannot play, as the YouTube source
-// knows a removed video.
+// warmingSource is a source that knows which of its items cannot play.
 type warmingSource struct {
 	plainSource
 

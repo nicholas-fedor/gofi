@@ -16,8 +16,8 @@ import (
 
 // TestListed covers what a station the directory lists adds with:
 //   - its genre, from its first two tags.
-//   - its country, codec, bitrate, homepage and UUID.
-//   - the resolved stream, preferred.
+//   - its country, codec, bitrate, homepage, and UUID.
+//   - the resolved stream is preferred.
 //   - its bitrate varying, for HLS and FLAC streams.
 func TestListed(t *testing.T) {
 	t.Parallel()
@@ -89,7 +89,7 @@ func TestCodecOf(t *testing.T) {
 	}
 }
 
-// TestFindURL covers finding a station by its stream URL. It finds the first station added with
+// TestFindURL covers finding a station by its stream URL, which finds the first station added with
 // it. A URL no station has gives an error that leaves the URL out.
 func TestFindURL(t *testing.T) {
 	t.Parallel()

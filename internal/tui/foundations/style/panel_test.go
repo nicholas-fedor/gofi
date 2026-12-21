@@ -67,7 +67,7 @@ func TestMarkToolbar(t *testing.T) {
 }
 
 // TestDrawPanel covers a drawn panel:
-//   - its rounded border with the title, the count and the footer in it.
+//   - its rounded border with the title, the count, and the footer in it.
 //   - the inside it returns.
 //   - the focus colors, which a blurred palette leaves out.
 func TestDrawPanel(t *testing.T) {
@@ -123,7 +123,7 @@ func TestDrawPanelPicked(t *testing.T) {
 }
 
 // TestPanelMenus covers the menus at the right of the top border, which end three cells from the
-// right edge. It also covers the cells they take.
+// right edge, and the cells they take.
 func TestPanelMenus(t *testing.T) {
 	t.Parallel()
 
@@ -145,8 +145,8 @@ func TestPanelMenus(t *testing.T) {
 	assert.True(t, strings.HasSuffix(top, " Local ▾ · Year ▾ ─╮"), top)
 }
 
-// TestMenusFit covers menus fitting the top border after the title and the count, or the
-// toolbar, with a cell of the rule between, and menus a cell too wide for it.
+// TestMenusFit covers menus fitting the top border after the title and the count, or the toolbar,
+// with a cell of the rule between, and menus a cell too wide for it.
 func TestMenusFit(t *testing.T) {
 	t.Parallel()
 
@@ -210,8 +210,7 @@ func TestDrawRule(t *testing.T) {
 	assert.Equal(t, pal.Border, cv.StyleAt(1, 0))
 }
 
-// TestFirstFit covers the first text that leaves a cell to spare, and the last text when none
-// fits.
+// TestFirstFit covers the first text that leaves a cell to spare, and the last text when none fits.
 func TestFirstFit(t *testing.T) {
 	t.Parallel()
 
@@ -222,8 +221,8 @@ func TestFirstFit(t *testing.T) {
 	assert.Equal(t, "1:12", FirstFit(texts, 0), "the last text when none fits")
 }
 
-// TestDrawRightAligned covers segments ending before the column given, with the gap between
-// them. It also covers the first column of each.
+// TestDrawRightAligned covers segments ending before the column given, with the gap between them,
+// and the first column of each.
 func TestDrawRightAligned(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +237,7 @@ func TestDrawRightAligned(t *testing.T) {
 	assert.Equal(t, "      Auto   Dark   ", strings.Split(cv.Plain(), "\n")[0])
 }
 
-// TestInside covers the inside of a panel's border: one cell in from each edge, as DrawPanel
-// returns it.
+// TestInside covers the inside of a panel's border, one cell in from each edge.
 func TestInside(t *testing.T) {
 	t.Parallel()
 

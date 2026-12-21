@@ -14,9 +14,11 @@ import (
 )
 
 // TestNamed covers finding a kind's declaration by the name the accounts manager gives it, among
-// the kinds the account dialog serves, and a kind the account dialog does not declare. Declared
-// lists the kinds in the order of the menu that adds a source, each under the name the menu shows.
-// That name is the label the kind declares, or the dialog's own copy, such as Navidrome / Subsonic.
+// the kinds the account dialog serves, and a kind the account dialog does not declare.
+//
+// Declared lists the kinds in the order of the menu that adds a source, each under the name the
+// menu shows. That name is the label the kind declares, or the dialog's own copy, such as Navidrome
+// / Subsonic.
 func TestNamed(t *testing.T) {
 	t.Parallel()
 
@@ -49,10 +51,11 @@ func TestNamed(t *testing.T) {
 	assert.False(t, ok, "a kind with no account dialog")
 }
 
-// TestOpensStore covers which kinds' add and edit open the secrets store first, as each kind
-// declares it once the dialog takes its declaration. A server's do, since its edit signs in again.
-// Plex's do, since its rename offers Link again. SoundCloud's edit does not, since it renames
-// alone. YouTube's add and edit do not, since they reach the store only for a Google sign-in.
+// TestOpensStore covers which kinds' add and edit open the secrets store first.
+//
+// A server's do, since its edit signs in again, and Plex's do, since its rename offers Link again.
+// SoundCloud's edit does not, since it renames alone, nor do YouTube's add and edit, since they
+// reach the store only for a Google sign-in.
 func TestOpensStore(t *testing.T) {
 	t.Parallel()
 

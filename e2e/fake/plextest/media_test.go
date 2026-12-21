@@ -12,17 +12,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFilePart covers a generated track's file, which streams from a part key made from the
-// track's ID.
+// TestFilePart covers a generated track's file, which streams from a part key made from the track's
+// ID.
 func TestFilePart(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, fakePart{Key: "/library/parts/330/1/file.flac", Container: "flac", Size: trackSize}, filePart("330"))
 }
 
-// TestWithStreams covers adding the audio stream to every file of a copy of a track's
-// encodings. The copy keeps their codec and bitrate and gets a gain of the track's own. The
-// encodings themselves still have no streams. It also covers a track without encodings.
+// TestWithStreams covers adding the audio stream to every file of a copy of a track's encodings,
+// whose codec and bitrate it keeps, while the encodings themselves still have none, and a track
+// without encodings.
 func TestWithStreams(t *testing.T) {
 	t.Parallel()
 
@@ -43,9 +43,11 @@ func TestWithStreams(t *testing.T) {
 	assert.Nil(t, withStreams(nil, 1))
 }
 
-// TestRanged covers the parts read by byte ranges. Each sends the range asked for and records
-// the request's Range header. The dropping part sends a third of its file when asked for the
-// whole, and records nothing then. The WAV part is a whole WAV file.
+// TestRanged covers the parts read by byte ranges.
+//
+// Each sends the range asked for and records the request's Range header. The dropping part sends a
+// third of its file when asked for the whole, and records nothing then. The WAV part is a whole WAV
+// file.
 func TestRanged(t *testing.T) {
 	t.Parallel()
 

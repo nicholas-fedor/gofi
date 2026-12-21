@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Format text, from the album detail, Now playing, Radio and 200x50 boards.
+// Format text, from the album detail, Now playing, Radio, and 200x50 boards.
 const (
 	// kiloHertz follows the sample rate in thousands of samples per second, as in 44.1 kHz.
 	kiloHertz = " kHz"
@@ -18,8 +18,8 @@ const (
 	kbpsSuffix = " kbps"
 	// VariableMark comes before a bitrate that follows the music, which is only approximate.
 	VariableMark = "~"
-	// Separator joins the parts of a line of details, such as the parts of a format or an
-	// artist and an album.
+	// Separator joins the parts of a line of details, such as the parts of a format or an artist
+	// and an album.
 	Separator = " · "
 )
 
@@ -54,9 +54,9 @@ func Rate(rate int) string {
 	return strconv.FormatFloat(float64(rate)/hertzPerKilo, 'f', -1, 64) + kiloHertz
 }
 
-// Codec returns a codec label as the boards show it. Labels arrive in upper case. That suits
-// the codecs named by initials, such as MP3 and FLAC. The codecs named by a word show
-// capitalized, such as Vorbis.
+// Codec returns a codec label as the boards show it. Labels arrive in upper case, which suits the
+// codecs named by initials, such as MP3 and FLAC. The codecs named by a word show capitalized, such
+// as Vorbis.
 //
 // Parameters:
 //   - label: the codec label, such as "MP3" or "VORBIS", in any case.

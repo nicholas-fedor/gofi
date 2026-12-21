@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Set holds the fields of every method of a kind, each once, in the order they first appear.
+// Set holds the fields of every method of a kind, once each in the order they first appear.
 //
 // A secret stays in its field only until a call takes it, which wipes it.
 //
@@ -25,11 +25,11 @@ type Set struct {
 	inputs []form.Input
 }
 
-// New returns the fields, each holding what it declares it opens with, with a secret masked unless
-// it shows as it is typed. A secret opens empty.
+// New returns the fields, each starting with the value it declares, with a secret empty, and masked
+// unless it shows as it is typed.
 //
 // Parameters:
-//   - fields: every field of the kind's methods, each once, as [kind.Kind.Fields] gives them.
+//   - fields: every field of the kind's methods once.
 //
 // Returns:
 //   - Set: the fields.
@@ -67,11 +67,11 @@ func (s *Set) Fill(src *ask.Source) {
 	}
 }
 
-// Filled returns what the fields shown hold as the sign-in takes them, or the field left empty
-// that the dialog needs.
+// Filled returns what the fields shown hold as the sign-in takes them, or the field left empty that
+// the dialog needs.
 //
 // Parameters:
-//   - shown: the fields the dialog shows, as the shown method lists them.
+//   - shown: the fields the dialog shows.
 //   - needed: reports whether the dialog needs a field, which an empty one then refuses.
 //
 // Returns:
@@ -108,7 +108,7 @@ func (s *Set) Filled(shown []kind.Field, needed func(field *kind.Field) bool) (*
 // A method that waits on a code takes no secret.
 //
 // Parameters:
-//   - shown: the fields the dialog shows, as the shown method lists them.
+//   - shown: the fields the dialog shows.
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names, or nil when one is empty.
@@ -148,7 +148,7 @@ func (s *Set) Input(name string) *form.Input {
 // SecretGiven reports whether a secret field among those shown holds something.
 //
 // Parameters:
-//   - shown: the fields the dialog shows, as the shown method lists them.
+//   - shown: the fields the dialog shows.
 //
 // Returns:
 //   - bool: whether a secret is given.
@@ -171,11 +171,10 @@ func (s *Set) Wipe() {
 	}
 }
 
-// WipeHidden empties the secret fields that the fields shown leave out, as a switch to another
-// method does.
+// WipeHidden empties the secret fields that the fields shown leave out.
 //
 // Parameters:
-//   - shown: the fields the dialog shows, as the shown method lists them.
+//   - shown: the fields the dialog shows.
 func (s *Set) WipeHidden(shown []kind.Field) {
 	for i, field := range s.fields {
 		if field.Secret && !slices.ContainsFunc(shown, func(now kind.Field) bool { return now.Name == field.Name }) {

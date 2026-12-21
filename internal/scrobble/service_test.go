@@ -19,8 +19,8 @@ import (
 )
 
 // fakeService is a scrobbling service whose sign-in takes one token. A service with an allowed
-// channel shows a page first and then waits until the channel closes, as a service the user
-// allows gofi on does. The credentials it hands out are the token, under each of its items.
+// channel shows a page first and then waits until the channel closes. The credentials it hands out
+// are the token, under each of its items.
 type fakeService struct {
 	// allowed closes once the user allowed gofi, or is nil for a sign-in that shows no page.
 	allowed chan struct{}
@@ -69,8 +69,8 @@ const fakeBatch = 50
 // errBadToken is a fake service's refusal of a token.
 var errBadToken = errors.New("the token was refused")
 
-// newServices returns a service named as ListenBrainz, whose sign-in is done at once, and one
-// named as Last.fm, which shows a page and waits until allowed closes.
+// newServices returns a service named as ListenBrainz and one named as Last.fm, the first of which
+// signs in at once, and the second shows a page and waits until allowed closes.
 //
 // Parameters:
 //   - allowed: closes once the user allowed gofi on the Last.fm one.
@@ -222,7 +222,7 @@ func (*fakeFlow) Close() error {
 //   - ctx: bounds the wait.
 //
 // Returns:
-//   - signin.Step: the page, then [signin.Done].
+//   - signin.Step: the page and then [signin.Done].
 //   - error: the end of ctx.
 func (f *fakeFlow) Next(ctx context.Context) (signin.Step, error) {
 	if !f.shown {

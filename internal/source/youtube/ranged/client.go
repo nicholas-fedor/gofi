@@ -27,8 +27,7 @@ type Client struct {
 	idle time.Duration
 }
 
-// StatusError is a media request YouTube answered with an error status. It matches
-// [ErrRefused].
+// StatusError is a media request YouTube answered with an error status, and matches [ErrRefused].
 type StatusError struct {
 	// Code is the HTTP status.
 	Code int
@@ -42,8 +41,8 @@ var ErrRefused = errors.New("YouTube refused the stream")
 // Parameters:
 //   - client: the HTTP client, pinned to the hosts the source trusts.
 //   - resolver: the source's resolver.
-//   - idle: how long one read may wait before its range is asked for again. A source passes
-//     [readahead.StreamIdle].
+//   - idle: how long one read may wait before its range is asked for again, for which a source
+//     passes [readahead.StreamIdle].
 //
 // Returns:
 //   - *Client: the client.
@@ -60,10 +59,10 @@ func NewClient(client *http.Client, resolver *resolve.Resolver, idle time.Durati
 //   - last: the last byte.
 //
 // Returns:
-//   - *[http.Response]: the 206 response, or a 200 one for a request from byte 0, whose body
-//     the caller closes.
-//   - error: [ErrRefused] with the status, [httpx.ErrNoRanges], or the request failure, with
-//     the URL cut to its host.
+//   - *[http.Response]: the 206 response, or a 200 one for a request from byte 0, whose body the
+//     caller closes.
+//   - error: [ErrRefused] with the status, [httpx.ErrNoRanges], or the request failure, with the
+//     URL cut to its host.
 func (c *Client) Get(ctx context.Context, file *resolve.Audio, first, last int64) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, file.URL, http.NoBody)
 	if err != nil {
@@ -98,8 +97,8 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("%s: HTTP %d", ErrRefused, e.Code)
 }
 
-// Unwrap returns [ErrRefused], which every refusal matches, and the status as a
-// [cause.StatusError].
+// Unwrap returns [ErrRefused] and the status as a [cause.StatusError], both of which every refusal
+// matches.
 //
 // Returns:
 //   - []error: [ErrRefused] and the status.

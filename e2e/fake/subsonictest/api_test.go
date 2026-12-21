@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// sortFixture returns albums newest first. Their names, artists, years and play counts each give
-// a different order. The albums include two never played, and names and artists differ in case.
+// sortFixture returns albums newest first. Their names, artists, years, and play counts each give a
+// different order. The albums include two never played, and names and artists differ in case.
 //
 // Returns:
 //   - []Album: the albums.
@@ -51,14 +51,14 @@ func titles(albums []api.Album) []string {
 	return names
 }
 
-// TestSubsonicAlbumList covers the fake's getAlbumList2 lists through gofi's own Subsonic
-// client, for every album order:
+// TestSubsonicAlbumList covers the fake's getAlbumList2 lists through gofi's own Subsonic client,
+// for every album order:
 //   - the newest, in the fake's own order.
 //   - names and artists, ignoring case.
-//   - years, oldest first.
-//   - play counts, most first, leaving out the albums never played.
+//   - years, the oldest first.
+//   - play counts, the most first, without the albums never played.
 //
-// Each list comes with its total and play counts. A random list has every album once.
+// Each list comes with its total and play counts, and a random list has every album once.
 func TestSubsonicAlbumList(t *testing.T) {
 	t.Parallel()
 
@@ -115,9 +115,9 @@ func TestSubsonicAlbumList(t *testing.T) {
 	})
 }
 
-// TestSubsonicListOrder covers the lists the fake refuses, as Navidrome does: a list type it
-// does not know, and a byYear list without both years. A byYear list from a later year to an
-// earlier one runs newest first, and leaves out the years outside it.
+// TestSubsonicListOrder covers the lists the fake refuses: a list type it does not know, and a
+// byYear list without both years. A byYear list from a later year to an earlier one runs newest
+// first, and leaves out the years outside it.
 func TestSubsonicListOrder(t *testing.T) {
 	t.Parallel()
 

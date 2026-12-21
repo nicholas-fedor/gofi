@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Starred holds the songs, albums and artists the server keeps as its user's favorites.
+// Starred holds the songs, albums, and artists the server keeps as its user's favorites.
 type Starred struct {
 	// Artist are the starred artists.
 	Artist []Artist `json:"artist"`
@@ -21,14 +21,14 @@ type Starred struct {
 	Song []Song `json:"song"`
 }
 
-// Star marks songs, albums and artists as the user's favorites through star.
+// Star marks songs, albums, and artists as the user's favorites through star.
 //
 // See https://opensubsonic.netlify.app/docs/endpoints/star/ for the call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - via: where the request puts its parameters.
-//   - refs: the IDs of the songs, albums and artists.
+//   - refs: the IDs of the songs, albums, and artists.
 //
 // Returns:
 //   - error: the call failure.
@@ -38,7 +38,7 @@ func (c *Client) Star(ctx context.Context, via Encoding, refs *source.StarRefs) 
 	return err
 }
 
-// Starred returns the songs, albums and artists the server keeps as its user's favorites, through
+// Starred returns the songs, albums, and artists the server keeps as its user's favorites, through
 // one getStarred2 call.
 //
 // See https://opensubsonic.netlify.app/docs/endpoints/getstarred2/ for the call.
@@ -48,7 +48,7 @@ func (c *Client) Star(ctx context.Context, via Encoding, refs *source.StarRefs) 
 //
 // Returns:
 //   - Starred: the favorites, in the server's order.
-//   - error: an error for an answer without the list, or the call failure.
+//   - error: an error for an answer with no list, or the call failure.
 func (c *Client) Starred(ctx context.Context) (Starred, error) {
 	resp, err := c.call(ctx, "getStarred2", nil)
 	if err != nil {
@@ -62,14 +62,14 @@ func (c *Client) Starred(ctx context.Context) (Starred, error) {
 	return *resp.Starred2, nil
 }
 
-// Unstar unmarks songs, albums and artists as the user's favorites through unstar.
+// Unstar unmarks songs, albums, and artists as the user's favorites through unstar.
 //
 // See https://opensubsonic.netlify.app/docs/endpoints/unstar/ for the call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - via: where the request puts its parameters.
-//   - refs: the IDs of the songs, albums and artists.
+//   - refs: the IDs of the songs, albums, and artists.
 //
 // Returns:
 //   - error: the call failure.
@@ -79,8 +79,8 @@ func (c *Client) Unstar(ctx context.Context, via Encoding, refs *source.StarRefs
 	return err
 }
 
-// starParams returns the parameters of a star or unstar call: each song as an id, each album as
-// an albumId and each artist as an artistId, as a client that browses by tags names them.
+// starParams returns the parameters of a star or unstar call: each song as an id, each album as an
+// albumId, and each artist as an artistId.
 //
 // Parameters:
 //   - refs: the IDs.

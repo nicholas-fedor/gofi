@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestTerminalPaletteKeepsANSIColors covers New passing the Terminal theme's colors into
-// the cell styles as they are: an ANSI color or nil for the terminal's default, never an RGB
-// approximation.
+// TestTerminalPaletteKeepsANSIColors covers New passing the Terminal theme's colors into the cell
+// styles as they are: an ANSI color or nil for the terminal's default, never an RGB approximation.
 func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +118,8 @@ func TestLift(t *testing.T) {
 	}
 }
 
-// TestCaretColor covers the color of the terminal's cursor: the accent of a theme with its own
-// colors, and none under the Terminal theme, whose accent is one of the terminal's palette colors.
+// TestCaretColor covers the color of the terminal's cursor, which is the accent of a theme with its
+// own colors and none for the Terminal theme, whose accent is one of the terminal's palette colors.
 func TestCaretColor(t *testing.T) {
 	t.Parallel()
 
@@ -170,11 +169,11 @@ func TestDimmer(t *testing.T) {
 	}
 }
 
-// TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme. Its
-// text and backgrounds are the terminal's default, nil in a style. Default text dims to bright
-// black like any theme color. The bright black cursor row turns to the default background of
-// surface-alt. The art tile shares the cursor row's bright black but keeps it, as does the note
-// drawn on it.
+// TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme.
+//
+// Its text and backgrounds are the terminal's default, which are nil in a style. Default text dims
+// to bright black like any theme color. The bright black cursor row turns to the default background
+// of surface-alt. The art tile shares the cursor row's bright black but keeps it.
 func TestDimmerTerminal(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +255,8 @@ func terminalPalette(t *testing.T) *Palette {
 	return &p
 }
 
-// TestDrawUnfolded covers a cut text drawn in full: from its cut on, in its color on
-// surface-alt with a cell of surface-alt after it, moved left where it would run past the edge.
+// TestDrawUnfolded covers a cut text drawn in full: from its cut on, in its color on surface-alt
+// with a cell of surface-alt after it, moved left where it would run past the edge.
 func TestDrawUnfolded(t *testing.T) {
 	t.Parallel()
 

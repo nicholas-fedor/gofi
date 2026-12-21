@@ -44,7 +44,7 @@ func TestFinderSearch(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
-		// query is the query.
+		// query is what the search is asked for.
 		query *Query
 		// path is what the directory is asked for.
 		path string
@@ -159,8 +159,8 @@ func TestResolve(t *testing.T) {
 	}
 }
 
-// TestResolveUnreadable covers a memory file that does not decode naming no station, and one
-// that cannot be read failing.
+// TestResolveUnreadable covers a memory file that does not decode naming no station, and one that
+// cannot be read failing.
 func TestResolveUnreadable(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +178,8 @@ func TestResolveUnreadable(t *testing.T) {
 	require.Error(t, Finder{Client: nil, Memory: blocked}.Remember(nil), "the cache directory is a file")
 }
 
-// TestShortIDs covers the IDs a search shows. Each is eight characters, or more while two
-// stations share their start.
+// TestShortIDs covers the IDs a search shows. Each is eight characters, or more while two stations
+// share their start.
 func TestShortIDs(t *testing.T) {
 	t.Parallel()
 

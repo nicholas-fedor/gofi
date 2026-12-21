@@ -21,9 +21,8 @@ const DefaultSort = catalog.PlaylistAdded
 // A refusal's message is a literal, so [ParseSort] names the orders beside it.
 var ErrBadSort = refusal.New("no such playlist order")
 
-// Sorts returns the orders gofi lists its own playlists in, in menu order: the most recently
-// created first, which is the default, then by name, the most recently changed first, and the
-// most entries first.
+// Sorts returns the orders of gofi's own playlists in menu order: the most recently created first,
+// which is the default, by name, the most recently changed first, and the most entries first.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.
@@ -31,11 +30,11 @@ func Sorts() []catalog.PlaylistSort {
 	return []catalog.PlaylistSort{DefaultSort, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks}
 }
 
-// ParseSort reads an order gofi lists its own playlists in by its name, such as added or tracks,
-// in any case.
+// ParseSort reads an order gofi lists its own playlists in by its name, such as added or tracks, in
+// any case.
 //
 // Parameters:
-//   - name: the order's name, as [catalog.PlaylistSort.String] gives it.
+//   - name: the order's name.
 //
 // Returns:
 //   - catalog.PlaylistSort: the order.
@@ -53,11 +52,11 @@ func ParseSort(name string) (catalog.PlaylistSort, error) {
 	return 0, fmt.Errorf("%w: %q, playlists sort by %s", ErrBadSort, name, SortNames())
 }
 
-// SortNames returns the names of the orders gofi lists its own playlists in, in menu order, as the
-// CLI's help writes them, such as added, name, changed, or tracks.
+// SortNames returns the names of the orders of gofi's own playlists in menu order, such as added,
+// name, changed, or tracks.
 //
 // Returns:
-//   - string: the names, the last joined by or.
+//   - string: the names, the last joined with or.
 func SortNames() string {
 	names := make([]string, 0, len(Sorts()))
 	for _, order := range Sorts() {

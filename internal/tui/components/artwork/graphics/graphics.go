@@ -6,8 +6,8 @@ package graphics
 // Protocol is how the terminal draws cover art.
 type Protocol int
 
-// Mode is the ui.cover_art setting: the protocol to pick, or auto to pick one from the
-// terminal's answers.
+// Mode is the ui.cover_art setting: the protocol to pick, or auto to pick one from the terminal's
+// answers.
 type Mode int
 
 // Protocols.
@@ -22,7 +22,8 @@ const (
 
 // Modes.
 const (
-	// Auto picks the kitty graphics protocol or sixel where the terminal has them, and blocks elsewhere.
+	// Auto picks the kitty graphics protocol or sixel where the terminal has them, and blocks
+	// elsewhere.
 	Auto Mode = iota + 1
 	// forceKitty draws with kitty graphics whatever the terminal answers.
 	forceKitty
@@ -32,7 +33,7 @@ const (
 	ForceBlocks
 )
 
-// Setting values of the modes, as ui.cover_art holds them.
+// Setting values of the modes.
 const (
 	// autoText is the value of [Auto].
 	autoText = "auto"
@@ -44,8 +45,8 @@ const (
 	blocksText = "blocks"
 )
 
-// ParseMode reads a ui.cover_art value. A value it does not know is auto, so a setting written
-// by a newer gofi still draws covers.
+// ParseMode reads a ui.cover_art value. A value it does not know is auto, so a setting written by a
+// newer gofi still draws covers.
 //
 // Parameters:
 //   - text: the setting's value.
@@ -65,7 +66,7 @@ func ParseMode(text string) Mode {
 	}
 }
 
-// String returns the protocol's name: kitty, sixel or blocks.
+// String returns the protocol's name: kitty, sixel, or blocks.
 //
 // Returns:
 //   - string: the name.
@@ -85,7 +86,7 @@ func (p Protocol) String() string {
 // String returns the mode as ui.cover_art holds it.
 //
 // Returns:
-//   - string: auto, kitty, sixel or blocks.
+//   - string: auto, kitty, sixel, or blocks.
 func (m Mode) String() string {
 	switch m {
 	case forceKitty:

@@ -15,31 +15,30 @@ import (
 )
 
 // RunningProbe returns the audio output and ffmpeg checks of the gofi that runs on the data
-// directory, or [ipc.ErrNotRunning] when none runs. [Remote.Checks] gives them.
+// directory, as [Remote.Checks] does, or [ipc.ErrNotRunning] when none runs.
 type RunningProbe func(ctx context.Context) ([]Check, error)
 
-// Player is the running gofi's playback controller, whose state names the output device it
-// plays through.
+// Player is the running gofi's playback controller, whose state has the output device it plays
+// through.
 type Player interface {
 	// State returns the playback state.
 	State(ctx context.Context) (playback.State, error)
 }
 
-// Remote reads what the running gofi plays through, over that gofi's socket. A doctor that uses
-// it opens no second audio device beside the running gofi.
+// Remote reads what the running gofi plays through, over that gofi's socket. A doctor that uses it
+// opens no second audio device beside the running gofi.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
 }
 
-// devicesResult is what the running gofi plays through, as it is sent over the socket.
+// devicesResult is what the running gofi plays through.
 type devicesResult struct {
 	// Backend names the sound system the output plays through and its device, or "".
 	Backend string `json:"backend"`
 	// Format names the sample format the output sends.
 	Format string `json:"format"`
-	// Decoder describes the ffmpeg the running gofi decodes with, as the ffmpeg check shows it, or
-	// is "" when it found none.
+	// Decoder describes the ffmpeg the running gofi decodes with or is "" when it found none.
 	Decoder string `json:"decoder"`
 	// SampleRate is the output rate now, in frames per second.
 	SampleRate int `json:"sampleRate"`
@@ -69,7 +68,7 @@ func Serve(srv *ipc.Server, player Player, ff *ffmpeg.Decoder) {
 	})
 }
 
-// Checks returns the audio output and ffmpeg checks of the running gofi, as it plays through them.
+// Checks returns the audio output and ffmpeg checks of the running gofi.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -88,8 +87,8 @@ func (r Remote) Checks(ctx context.Context) ([]Check, error) {
 	return []Check{audio, ffmpegCheck(found.Decoder)}, nil
 }
 
-// runningDetail describes the output device the running gofi plays through, such as
-// "pulse: Speakers, 48000 Hz, stereo, float32, in the running gofi".
+// runningDetail describes the output device the running gofi plays through, such as Speakers at
+// 48000 Hz through pulse.
 //
 // Parameters:
 //   - found: what the running gofi plays through.

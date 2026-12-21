@@ -29,17 +29,18 @@ type MediaControls struct {
 	log *zerolog.Logger
 }
 
-// Covers are the album covers the art cache keeps, as the media controls show them.
+// Covers are the album covers the art cache keeps.
 type Covers interface {
-	// Path returns the file of an album's cover, once the cover is kept on disk. It never
-	// fetches anything, so it may be called on every snapshot. It takes the key of the album's
-	// source, such as "local" or "subsonic:3", and the album's ref in that source.
+	// Path returns the file of an album's cover, once the cover is kept on disk.
+	//
+	// It never fetches anything, so it may be called on every snapshot. It takes the key of the
+	// album's source, such as "local" or "subsonic:3", and the album's ref in that source.
 	Path(source, album string) (string, bool)
 	// Stored tells of each cover the cache stores from now on, until ctx ends.
 	Stored(ctx context.Context) <-chan struct{}
 }
 
-// Names gives a source the name gofi shows for it on the desktop, as accounts.Names does.
+// Names gives a source the name gofi shows for it on the desktop.
 type Names interface {
 	// Name returns the display name of the source with key, such as Navidrome for subsonic:3.
 	Name(key string) string

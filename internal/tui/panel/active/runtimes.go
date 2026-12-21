@@ -51,7 +51,8 @@ type Runtimes struct {
 // NewRuntimes returns the runtimes of the views.
 //
 // Parameters:
-//   - deps: what the views reach outside themselves through. Articles of nil means the default list.
+//   - deps: what the views reach outside themselves through, where Articles of nil means the default
+//     list.
 //
 // Returns:
 //   - *Runtimes: the runtimes.
@@ -64,9 +65,8 @@ func NewRuntimes(deps *RuntimeDeps) *Runtimes {
 	return &Runtimes{deps: held}
 }
 
-// For returns what a tab's view reaches outside itself through, as [Runtimes.Plain] gives it,
-// with the tab's lineup, which counts what the tab lists and logs the failures of its calls under
-// the tab's title.
+// For returns what a tab's view reaches outside itself through with the tab's lineup, which counts
+// what the tab lists and logs the failures of its calls under the tab's title.
 //
 // Parameters:
 //   - count: what the tab counts of each source.
@@ -82,9 +82,9 @@ func (r *Runtimes) For(count sourcelist.CountKind, title string) *view.Runtime {
 	return rt
 }
 
-// Plain returns what a view reaches outside itself through, but for the lineup: the TUI's
-// context, the player, the work, calls and loads, the playback state, the favorites while gofi
-// keeps them, which items cannot play, and the clock.
+// Plain returns what a view reaches outside itself through, but for the lineup: the TUI's context,
+// the player, the work, calls, and loads, the playback state, the favorites while gofi keeps them,
+// the items that cannot play, and the clock.
 //
 // Returns:
 //   - *view.Runtime: the runtime, with no lineup.

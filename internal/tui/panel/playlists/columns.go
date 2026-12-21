@@ -10,15 +10,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// columnZone is the title of a column of the playlists table whose order the listed source
-// offers. A click lists in that order, or runs it the other way when it is in use.
+// columnZone is the title of a column of the playlists table whose order the listed source offers.
+// A click lists in that order, or runs it the other way when it is in use.
 type columnZone struct {
 	// Order is the order a click on the column lists in.
 	Order catalog.PlaylistSort
 }
 
 // arrowed returns the playlists table's columns with an arrow on the title of the column the
-// listing is ordered by: the playlist's name, A to Z, or its count, the most first.
+// listing is ordered by, which is the playlist's name from A to Z, or its count, the most first.
 //
 // Parameters:
 //   - columns: the table's columns, in the order of a row's cells.

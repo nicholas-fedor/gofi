@@ -27,8 +27,7 @@ var (
 	errLost = errors.New("device lost")
 )
 
-// followingSink is a working device that plays each track at its own rate, as the output for
-// auto does.
+// followingSink is a working device that plays each track at its own rate.
 type followingSink struct {
 	*audiotest.Sink
 }
@@ -47,8 +46,8 @@ func (f followingSink) Device() output.Device {
 	return output.Device{Backend: "PipeWire", Format: "float32", SampleRate: f.SampleRate()}
 }
 
-// TestCheckAudioAuto covers the audio check for auto through an output that plays each track at
-// its own rate, which the detail names with its sound system.
+// TestCheckAudioAuto covers the audio check for auto through an output that plays each track at its
+// own rate, which the detail names with its sound system.
 func TestCheckAudioAuto(t *testing.T) {
 	t.Parallel()
 
@@ -128,8 +127,7 @@ func TestCheckAudio(t *testing.T) {
 	}
 }
 
-// TestReport covers the aligned report for passing and failing checks, and that any failure
-// fails.
+// TestReport covers the aligned report for passing and failing checks, and that any failure fails.
 func TestReport(t *testing.T) {
 	t.Parallel()
 
@@ -201,9 +199,8 @@ func TestFFmpegCheck(t *testing.T) {
 	assert.Empty(t, ffmpegDetail(nil))
 }
 
-// TestCheckDesktop covers the desktop check for each probe result. Only a working bus and
-// service pass with a detail. The rest warn without failing the report, because gofi plays
-// without them.
+// TestCheckDesktop covers the desktop check for each probe result. Only a working bus and service
+// pass with a detail. The rest warn without failing the report, because gofi plays without them.
 func TestCheckDesktop(t *testing.T) {
 	t.Parallel()
 

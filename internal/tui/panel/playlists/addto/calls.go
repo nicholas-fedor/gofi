@@ -98,8 +98,8 @@ func (m *Menu) addTo(chosen entry, request addRequest) tea.Cmd {
 	})
 }
 
-// ask lists the playlists the menu offers for a request, which it opens on once they have listed:
-// gofi's own, and those of the request's server that the user can add to.
+// ask lists the playlists the menu offers for a request: gofi's own, and those of the request's
+// server that the user can add to, and the menu opens on the request once they have listed.
 //
 // Parameters:
 //   - request: what the menu adds.
@@ -145,8 +145,8 @@ func (m *Menu) ask(request addRequest) tea.Cmd {
 	})
 }
 
-// askNew asks for the New playlist dialog of an entry that creates a playlist. One of gofi's own
-// is created, then what the menu adds goes into it. A playlist on the row's server is created with
+// askNew asks for the New playlist dialog of an entry that creates a playlist. One of gofi's own is
+// created and then what the menu adds goes into it. A playlist on the row's server is created with
 // what the menu adds in it.
 //
 // Parameters:

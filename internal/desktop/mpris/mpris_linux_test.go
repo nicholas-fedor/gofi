@@ -30,7 +30,7 @@ import (
 // fakeCovers is the art cache in the tests. Its find function returns the files of the covers it
 // keeps, and its stored channel receives once it stores a cover.
 type fakeCovers struct {
-	// find returns the file of an album's cover, as [Covers.Path] does.
+	// find returns the file of an album's cover.
 	find func(source, album string) (string, bool)
 	// stored receives once a cover is stored.
 	stored chan struct{}
@@ -48,10 +48,11 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestFollowSignals covers the signals clients receive as snapshots arrive. PropertiesChanged
-// has the properties that changed and never the position. Seeked comes when the controller counts
-// a seek. A snapshot that only moves the position sends no signal. The next signal belongs to the
-// snapshot after it.
+// TestFollowSignals covers the signals clients receive as snapshots arrive.
+//
+// PropertiesChanged has the properties that changed and never the position. Seeked comes when the
+// controller counts a seek. A snapshot that only moves the position sends no signal, and the next
+// signal belongs to the snapshot after it.
 func TestFollowSignals(t *testing.T) {
 	t.Parallel()
 
@@ -124,8 +125,8 @@ func TestFollowStoredCover(t *testing.T) {
 
 	f.waitOwner(t, busName)
 
-	// A change the player signals shows it follows the snapshots, so it already told the
-	// metadata without the cover.
+	// A change the player signals shows it follows the snapshots, so it already told the metadata
+	// without the cover.
 	louder := *paused
 	louder.Volume = 0.9
 	f.push(&louder)
@@ -157,9 +158,9 @@ func TestServeReleasesName(t *testing.T) {
 	assert.False(t, hasOwner(t, f.client, busName))
 }
 
-// TestServeInstanceName covers a second gofi on one bus, whose player takes the instance name
-// the spec allows and runs on without gofi's own name, which the first keeps. It also covers a
-// third, for which no name is left.
+// TestServeInstanceName covers a second gofi on one bus, whose player takes the instance name the
+// spec allows and runs on without gofi's own name, which the first keeps. It also covers a third,
+// for which no name is left.
 func TestServeInstanceName(t *testing.T) {
 	t.Parallel()
 
@@ -194,7 +195,7 @@ func TestServeInstanceName(t *testing.T) {
 	require.NoError(t, <-done)
 }
 
-// TestServeLostBus covers a connection that closes under the player, as when the bus daemon
+// TestServeLostBus covers a connection that closes under the player, such as when the bus daemon
 // stops. serve returns an error, so that its supervisor connects again.
 func TestServeLostBus(t *testing.T) {
 	t.Parallel()
@@ -220,8 +221,8 @@ func TestServeLostBus(t *testing.T) {
 	}
 }
 
-// TestServeFailures covers a player that cannot start or has nothing to follow: a subscription
-// that closed at once, and a closed connection.
+// TestServeFailures covers a player that cannot start or has nothing to follow: a subscription that
+// closed at once, and a closed connection.
 func TestServeFailures(t *testing.T) {
 	t.Parallel()
 
@@ -249,9 +250,9 @@ func TestServeFailures(t *testing.T) {
 	})
 }
 
-// TestRun covers the whole player on the shared session connection, which serves until its
-// context ends. After that the connection is still open, with the name released and the player
-// taken off it. A later run serves on the same connection.
+// TestRun covers the whole player on the shared session connection, which serves until its context
+// ends. After that the connection is still open, with the name released and the player taken off
+// it. A later run serves on the same connection.
 func TestRun(t *testing.T) {
 	t.Parallel()
 
@@ -294,8 +295,8 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// TestRunNoBus covers a session without a bus, which Run reports as unreachable so that gofi
-// runs on without media controls.
+// TestRunNoBus covers a session without a bus, which Run reports as unreachable so that gofi runs
+// on without media controls.
 func TestRunNoBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
@@ -306,7 +307,7 @@ func TestRunNoBus(t *testing.T) {
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 
-// Path returns the file of an album's cover, as find has it.
+// Path returns the file of an album's cover.
 //
 // Parameters:
 //   - source: the key of the album's source.
@@ -327,8 +328,8 @@ func (c fakeCovers) Stored(context.Context) <-chan struct{} {
 	return c.stored
 }
 
-// finder returns covers that know the file of one local album's cover, and record the albums
-// they are asked about.
+// finder returns covers that know the file of one local album's cover, and record the albums they
+// are asked about.
 //
 // Parameters:
 //   - asked: receives each source and album asked about.
@@ -343,8 +344,8 @@ func finder(asked *[]string) fakeCovers {
 	}, stored: nil}
 }
 
-// withAlbum returns the snapshot of one local song, playing from its start, with its entry's
-// album ref set.
+// withAlbum returns the snapshot of one local song, playing from its start, with its entry's album
+// ref set.
 //
 // Parameters:
 //   - ref: the album ref.
@@ -358,9 +359,9 @@ func withAlbum(ref string) *playback.State {
 	return st
 }
 
-// TestArtURL covers the cover's file URL. It is the escaped file URL of the file the finder
-// returns for the current entry's album. The function returns no URL without a finder, a current
-// entry, an album ref, a kept cover or an absolute path.
+// TestArtURL covers the cover's file URL. It is the escaped file URL of the file the finder returns
+// for the current entry's album. The function returns no URL without a finder, a current entry, an
+// album ref, a kept cover, or an absolute path.
 func TestArtURL(t *testing.T) {
 	t.Parallel()
 

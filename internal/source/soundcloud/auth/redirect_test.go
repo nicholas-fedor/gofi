@@ -11,10 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPasted covers the address a user pastes. One from the sign-in gives its code, with or
-// without its scheme and with a trailing slash. Every other is refused, without the error
-// quoting it:
-//   - another host, port or path.
+// TestPasted covers the address a user pastes. One from the sign-in gives its code, with or without
+// its scheme and with a trailing slash. Every other is refused, without the error quoting it:
+//   - another host, port, or path.
 //   - another state or none.
 //   - no code.
 //   - a refusal.

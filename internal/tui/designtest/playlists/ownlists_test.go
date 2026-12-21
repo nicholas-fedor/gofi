@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
-// TestOwnLists covers the boards of gofi's own lists. The built-in lists come first and Late Night
-// is under the cursor. Late Night's entries have Glory Box's server gone and Dissolved Girl third.
+// TestOwnLists covers the boards of gofi's own lists. The built-in lists come first, Late Night is
+// under the cursor, and Late Night's entries have Glory Box's server gone and Dissolved Girl third.
 // It also covers the playback state that plays from Late Night.
 func TestOwnLists(t *testing.T) {
 	t.Parallel()

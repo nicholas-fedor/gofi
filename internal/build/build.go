@@ -64,7 +64,7 @@ func Version() string {
 // Read returns the description of the binary.
 //
 // Returns:
-//   - Info: the name, version, commit, build time, toolchain and platform.
+//   - Info: the name, version, commit, build time, toolchain, and platform.
 func Read() Info {
 	return Info{
 		Name:      Name,
@@ -85,7 +85,7 @@ func UserAgent() string {
 	return Name + "/" + Version()
 }
 
-// String returns the one-line description: the name, the version and the commit when known.
+// String returns the one-line description: the name, the version, and the commit when known.
 //
 // Returns:
 //   - string: such as gofi v1.2.3 (abc123).

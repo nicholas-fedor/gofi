@@ -26,7 +26,7 @@ type fakeStream struct {
 	fill func(samples []float32)
 	// rate is the stream's rate.
 	rate int
-	// mu guards err, stopped and closed, which the test and the output's pump share.
+	// mu guards err, stopped, and closed, which the test and the output's pump share.
 	mu sync.Mutex
 	// stopped reports whether the stream stopped asking for frames.
 	stopped bool

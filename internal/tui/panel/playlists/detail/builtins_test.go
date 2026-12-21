@@ -57,7 +57,7 @@ func TestLoadBuiltin(t *testing.T) {
 }
 
 // TestBuiltinRows covers the rows of Favorites and Recently played:
-//   - A favorite's icon, title, artist, source and length.
+//   - A favorite's icon, title, artist, source, and length.
 //   - An album's length in total minutes.
 //   - The playing marker on the favorite track and the favorite station that play.
 //   - Dim rows for favorites and plays that cannot play.
@@ -97,7 +97,7 @@ func TestBuiltinRows(t *testing.T) {
 	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }
 
-// TestBuiltinMeta covers the meta row of Favorites, which counts its favorites of each kind.
+// TestBuiltinMeta covers the meta row of Favorites, with the count of favorites of each kind.
 //
 // The meta row of Recently played counts the plays. Either one's meta row is blank before it loads.
 func TestBuiltinMeta(t *testing.T) {
@@ -129,12 +129,16 @@ func TestBuiltinEmptyCopy(t *testing.T) {
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is.
 //
-// Favorites and Recently played are built in. Their rows show their sources and their kinds'
-// icons. Each queues its tracks that can still play, and each item records the list as where it was
-// queued from. Favorites queues from the station's row the first track after it that can play.
-// Recently played queues nothing for a station's play, a play whose source is gone, or a play
-// whose availability is not known. One of the user's own playlists has a key line that lists its
-// keys. Any other playlist is neither.
+// Favorites and Recently played are built in, and their rows show their sources and their kinds'
+// icons.
+//
+// Each queues its tracks that can still play, and each item records the list as where it was queued
+// from. Favorites queues from the station's row the first track after it that can play. Recently
+// played queues nothing for a station's play, a play whose source is gone, or a play whose
+// availability is not known.
+//
+// One of the user's own playlists has a key line that lists its keys, and any other playlist is
+// neither.
 func TestBuiltinDetail(t *testing.T) {
 	t.Parallel()
 
@@ -226,8 +230,8 @@ func TestFavoriteLength(t *testing.T) {
 	assert.Empty(t, favoriteLength(&artist))
 }
 
-// TestFavoritePlays covers which favorites the current item plays: a track by its source and
-// Ref, a station by its name, and never an album, an artist or a kind gofi does not know.
+// TestFavoritePlays covers which favorites the current item plays: a track by its source and Ref, a
+// station by its name, and never an album, an artist, or a kind gofi does not know.
 func TestFavoritePlays(t *testing.T) {
 	t.Parallel()
 
@@ -242,8 +246,7 @@ func TestFavoritePlays(t *testing.T) {
 	assert.False(t, favoritePlays(&favorites.Favorite{Kind: favorites.Kind(9)}, &queue.Item{}))
 }
 
-// TestKindIcon covers the icon of a favorite's kind, as the sidebar shows the view of that kind,
-// and the track's for a kind gofi does not know.
+// TestKindIcon covers the icon of a favorite's kind, and the track's for a kind gofi does not know.
 func TestKindIcon(t *testing.T) {
 	t.Parallel()
 

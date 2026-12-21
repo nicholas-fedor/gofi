@@ -15,15 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 )
 
-// Copy of the dialog that asks before a music folder is removed, in the voice of the flow
-// dialogs.
+// Copy of the dialog that asks before a music folder is removed, in the voice of the flow dialogs.
 const (
 	// removeFolderCopy is the dialog's first line.
 	removeFolderCopy = "gofi stops scanning this folder."
-	// droppedTracksCopy says the removed folder's tracks leave the library, as the rescan of the
-	// other folders drops them.
+	// droppedTracksCopy says the removed folder's tracks leave the library.
 	droppedTracksCopy = "Its tracks leave the library."
-	// keptTracksCopy says the tracks stay, as no folder is left to rescan.
+	// keptTracksCopy says the tracks stay.
 	keptTracksCopy = "Its tracks stay in the library."
 )
 
@@ -39,7 +37,7 @@ func Spec() dialog.Spec {
 //   - the Add folder dialog, which checks a folder as the music folders setting reads it and gives
 //     it to the function the ask supplies to keep it.
 //   - the question before a folder is removed, which says whether the folder's tracks leave the
-//     library. They do while other folders stay to rescan.
+//     library, which they do while other folders stay to rescan.
 //
 // Parameters:
 //   - rt: runs the dialog's calls.

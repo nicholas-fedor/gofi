@@ -14,12 +14,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// start starts the shown method's sign-in, which waits on a code, for the browser or for the user
-// on a page. It takes the sign-in's first step, which gives the code or the page. It starts nothing
-// when a field it needs or an edit's name is empty, or while one is starting. An edit and a sign-in
-// again sign in to the source they name, as the device its credentials are tied to. A form that
-// waits for the browser keeps its fields and its status line while the sign-in starts. A method
-// that waits for the user on a page hands its secrets over as the sign-in starts, which wipes them.
+// start starts the shown method's sign-in. It takes the sign-in's first step, which gives the code
+// or the page.
+//
+// It starts nothing when a field it needs or an edit's name is empty, or while one is starting.
+//
+// An edit and a sign-in again sign in to the source they name, as the device its credentials are
+// tied to.
+//
+// A form that waits for the browser keeps its fields and its status line while the sign-in starts.
+// A method that waits for the user on a page hands its secrets over as the sign-in starts, which
+// wipes them.
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a [call.StartedMsg], or nil.
@@ -64,9 +69,8 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 	return d.account().Start(d.gen, method, in)
 }
 
-// startStatus puts in the status line what a start reads: the wait for the browser's own line,
-// or Connecting… for a code. A form that waits for the browser keeps its line, as its board shows
-// none while the sign-in starts.
+// startStatus puts in the status line what a start reads: the wait for the browser's own line, or
+// Connecting… for a code. A form that waits for the browser keeps its line.
 func (d *Dialog) startStatus() {
 	switch {
 	case d.paste.Shown():
@@ -79,10 +83,14 @@ func (d *Dialog) startStatus() {
 }
 
 // started takes in a started sign-in. Its code shows and waits for approval, or the wait for the
-// browser or for the user on a page shows. The code shows alone, with the focus on Copy link, when
-// the kind's own form asked for it. When the sign-in did not start, the status line says why, and a
-// method that waits for the user on a page has the focus on its first field again. A closed
-// secrets store hands over to the flow that opens it, but over a target.
+// browser or for the user on a page shows.
+//
+// The code shows alone, with the focus on Copy link, when the kind's own form asked for it.
+//
+// When the sign-in did not start, the status line says why, and a method that waits for the user on
+// a page has the focus on its first field again.
+//
+// A closed secrets store hands over to the flow that opens it, but over a target.
 //
 // Parameters:
 //   - msg: the outcome of the start.
@@ -122,10 +130,11 @@ func (d *Dialog) started(msg *call.StartedMsg) tea.Cmd {
 }
 
 // startInputs returns what a start gives the sign-in, or puts in the status line the first field
-// left empty. A method that waits on a code gives its fields as text. A new source that waits for
-// the browser, and a method that waits for the user on a page, give every field, with their secrets
-// as secrets. A sign-in again that waits for the
-// browser gives nothing, since the source keeps its app.
+// left empty.
+//
+// A method that waits on a code gives its fields as text. A new source that waits for the browser,
+// and a method that waits for the user on a page, give every field, with their secrets as secrets.
+// A sign-in again that waits for the browser gives nothing, since the source keeps its app.
 //
 // Returns:
 //   - *signin.Inputs: what the start gives.
@@ -148,8 +157,8 @@ func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 	}
 }
 
-// pageFailed moves the focus to the first field of a method that waits for the user on a page,
-// once its start failed, since the start took what was in the fields.
+// pageFailed moves the focus to the first field of a method that waits for the user on a page, once
+// its start failed, since the start took what was in the fields.
 func (d *Dialog) pageFailed() {
 	if d.shown().Page != nil {
 		d.focus.At = d.offset()

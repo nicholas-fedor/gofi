@@ -29,8 +29,8 @@ import (
 // trackLength is how long the fake's audio lasts, to within a frame.
 const trackLength = 4 * time.Second
 
-// registered returns a registry with the source registered under its key, and the item of a
-// track of the fake's catalog.
+// registered returns a registry with the source registered under its key, and the item of a track
+// of the fake's catalog.
 //
 // Parameters:
 //   - src: the source.
@@ -46,8 +46,8 @@ func registered(src *service, id int) (*source.Registry, *queue.Item) {
 	return reg, &queue.Item{Source: src.key, Ref: soundcloudtest.TrackURN(id)}
 }
 
-// played decodes a stream to its end. A remote track plays silence while it waits for the
-// server, which does not count.
+// played decodes a stream to its end. A remote track plays silence while it waits for the server,
+// which does not count.
 //
 // Parameters:
 //   - t: the test.
@@ -133,9 +133,9 @@ func TestOpenHLS(t *testing.T) {
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.15)
 }
 
-// TestOpenAtHLS covers a seek in an HLS track. The stream starts at the segment that holds the
-// new position, which it reports. With ffmpeg installed, the registry decodes from there to the
-// position exactly.
+// TestOpenAtHLS covers a seek in an HLS track. The stream starts at the segment that holds the new
+// position, and reports where that is. With ffmpeg installed, the registry decodes from there to
+// the position exactly.
 func TestOpenAtHLS(t *testing.T) {
 	t.Parallel()
 
@@ -158,9 +158,9 @@ func TestOpenAtHLS(t *testing.T) {
 	assert.InDelta(t, 1.5, played(t, dec).Seconds(), 0.15)
 }
 
-// TestOpenAAC covers tracks that have AAC over HLS alone, at 160 or 96 kbit/s. The stream sends
-// the fragmented MP4's initialization section, then its segments, named .m4a for ffmpeg. With
-// ffmpeg installed, it decodes the whole track.
+// TestOpenAAC covers tracks that have AAC over HLS alone, at 160 or 96 kbit/s. The stream sends the
+// fragmented MP4's initialization section and then its segments, named .m4a for ffmpeg. With ffmpeg
+// installed, it decodes the whole track.
 func TestOpenAAC(t *testing.T) {
 	t.Parallel()
 
@@ -244,9 +244,9 @@ func TestOpenRefuses(t *testing.T) {
 
 // TestArt covers artwork:
 //   - a listed track's own, asked for at 500 pixels.
-//   - a track without its own artwork, which shows its uploader's avatar.
+//   - a track without its own artwork shows its uploader's avatar.
 //   - a track and a playlist that were not listed, which are looked up first.
-//   - Likes, which has none.
+//   - Likes, which a like has none of.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -281,8 +281,8 @@ func TestArt(t *testing.T) {
 	assert.Zero(t, fake.Leaks())
 }
 
-// TestArtHosts covers the hosts an artwork comes from: SoundCloud's CDN over https. An artwork
-// a listing names anywhere else, or over plain http, shows none, and nothing is sent for it.
+// TestArtHosts covers the hosts an artwork comes from, SoundCloud's CDN over https. An artwork a
+// listing names anywhere else, or over plain http, shows none, and nothing is sent for it.
 func TestArtHosts(t *testing.T) {
 	t.Parallel()
 
@@ -303,9 +303,8 @@ func TestArtHosts(t *testing.T) {
 	assert.Empty(t, fake.CDNCalls())
 }
 
-// TestPinnedMedia covers the client the source fetches its media with: it reaches SoundCloud's
-// CDN hosts over https, and refuses any other address before anything is sent, as a playlist's
-// segment or a redirect could name.
+// TestPinnedMedia covers the client the source fetches its media with, which reaches SoundCloud's
+// CDN hosts over https and refuses any other address before anything is sent.
 func TestPinnedMedia(t *testing.T) {
 	t.Parallel()
 

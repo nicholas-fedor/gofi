@@ -84,7 +84,7 @@ func unixPair(t *testing.T) (*net.UnixConn, *net.UnixConn) {
 //   - file: one end of the pipe.
 //
 // Returns:
-//   - int: the descriptors open on the pipe, both ends counted.
+//   - int: the descriptors open on the pipe, counting both ends.
 func openCopies(t *testing.T, file *os.File) int {
 	t.Helper()
 

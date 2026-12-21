@@ -27,7 +27,7 @@ type Card struct {
 	Details string
 	// Stored names where the source's credentials are kept, or "" while it is not known.
 	Stored string
-	// Buttons are the buttons at the right of the second row, from the left, such as Test, Edit
+	// Buttons are the buttons at the right of the second row, from the left, such as Test, Edit,
 	// and Remove.
 	Buttons []string
 	// Focused draws the card in the focus colors.
@@ -61,12 +61,12 @@ const (
 	// kindInset is how far the kind starts from the rule cell after the name: the rule cell
 	// and a space.
 	kindInset = 2
-	// cardTitleChrome is how many cells of the top border are outside the name, the kind and
-	// the status:
-	//   - the corner, a rule cell and a space before the name.
-	//   - the space, rule cell and space before the kind.
-	//   - the space after the kind, one cell of rule and the space before the status.
-	//   - the space, rule cell and corner after the status.
+	// cardTitleChrome is how many cells of the top border are outside the name, the kind, and the
+	// status:
+	//   - the corner, a rule cell, and a space before the name.
+	//   - the space, rule cell, and space before the kind.
+	//   - the space after the kind, one cell of rule, and the space before the status.
+	//   - the space, rule cell, and corner after the status.
 	cardTitleChrome = 12
 )
 
@@ -75,10 +75,9 @@ const credentialsCopy = "Credentials"
 
 // Draw draws one source's card.
 //
-// Its name, kind and status go in the top border. Its details go on the first row. Where its
-// credentials are kept goes on the second row, with its buttons at the right. Each button is on
-// the input fill, with [box.ButtonGap] cells between them. A name too long for the border is cut
-// short.
+// Its name, kind, and status go in the top border, its details on the first row, and where its
+// credentials are kept on the second row, with its buttons at the right. Each button is on the
+// input fill, with [box.ButtonGap] cells between them. A name too long for the border is cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -103,8 +102,8 @@ func Draw(cv *canvas.Canvas, rect *layout.Rect, item *Card, pal *style.Palette) 
 	if item.Focused {
 		edge = pal.Style(theme.BorderFocus, theme.Background, false)
 	} else {
-		// A card away from the focus keeps its name in the body text, as the Sources board draws
-		// it. That is brighter than the muted title of a panel without focus.
+		// A card away from the focus keeps its name in the body text. That is brighter than the
+		// muted title of a panel without focus.
 		cv.Text(rect.Col+layout.Margin+1, rect.Row, name, pal.Title, -1)
 	}
 
@@ -148,7 +147,7 @@ func Draw(cv *canvas.Canvas, rect *layout.Rect, item *Card, pal *style.Palette) 
 //   - item: the card.
 //
 // Returns:
-//   - string: the row, which gives no place while it is not known.
+//   - string: the row, without the place while it is not known.
 func CredentialsLine(item *Card) string {
 	if item.Stored == "" {
 		return credentialsCopy

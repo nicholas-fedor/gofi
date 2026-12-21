@@ -36,8 +36,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// privateFeed is a private podcast's feed, whose cover art and episode addresses include the
-// token. %[1]s becomes the host's address and %[2]s the token.
+// privateFeed is a private podcast's feed, whose cover art and episode addresses include the token.
+// %[1]s becomes the host's address and %[2]s the token.
 const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Members Only</title><itunes:author>Gofi Radio</itunes:author>
@@ -52,7 +52,7 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 //   - the entry keeps the episode's ID as its ref.
 //   - a radio station and an address ref that includes the token are left out.
 //   - once the database is closed, the token is in none of the files in its directory: the
-//     database, its WAL, its shared memory or a backup.
+//     database, its WAL, its shared memory, or a backup.
 func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +118,8 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	assert.Empty(t, holding(t, dir, token), "no file of the database holds the token")
 }
 
-// TestRemovedPodcastLeavesEntries covers an entry whose podcast the user removed. The entry stays
-// and is listed as missing. Playing the playlist skips it.
+// TestRemovedPodcastLeavesEntries covers an entry whose podcast the user removed, which stays and
+// is listed as missing, and which playing the playlist skips.
 func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	t.Parallel()
 

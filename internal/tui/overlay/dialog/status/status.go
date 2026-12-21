@@ -26,12 +26,12 @@ const (
 	AddingCopy = "Adding…"
 	// SavingCopy is the status line while a save is in flight.
 	SavingCopy = "Saving…"
-	// NewUserSignsInCopy is the status line of an edit that changes the user without a new
-	// sign-in, which the stored token cannot follow.
+	// NewUserSignsInCopy is the status line of an edit that changes the user without a new sign-in,
+	// which the stored token cannot follow.
 	NewUserSignsInCopy = "Sign in again to change the user"
 	// CodeExpiredCopy is the status line of a sign-in code that expired before its approval.
 	CodeExpiredCopy = "The code expired"
-	// NameTakenCopy is the status line of a name another source, playlist or theme has.
+	// NameTakenCopy is the status line of a name another source, playlist, or theme has.
 	NameTakenCopy = "That name is taken"
 	// FolderMissingCopy is the status line of a path where no folder exists.
 	FolderMissingCopy = "Folder not found"
@@ -53,8 +53,8 @@ const (
 	badNameCopy = "Use letters, digits, dots, dashes and underscores"
 	// reservedNameCopy is the status line of a name gofi keeps for its own sources.
 	reservedNameCopy = "The names local and gofi are taken"
-	// keyNoUserCopy is the status line of a user name given to a Subsonic source that logs in
-	// with an API key, without a password.
+	// keyNoUserCopy is the status line of a user name given to a Subsonic source that logs in with
+	// an API key, without a password.
 	keyNoUserCopy = "A source with an API key takes no username"
 )
 
@@ -69,9 +69,11 @@ const (
 	belowPolicyCopy = " below the contrast policy"
 )
 
-// Failed returns the status line of a failed call. The failures gofi knows show in the dialogs'
-// own words. Any other shows the error's text with its first letter in capitals. An error's text
-// never includes a password or a token, because the clients redact the addresses they report.
+// Failed returns the status line of a failed call.
+//
+// The failures gofi knows show in the dialogs' own words. Any other shows the error's text with its
+// first letter in capitals. An error's text never includes a password or a token, because the
+// clients redact the addresses they report.
 //
 // Parameters:
 //   - err: the failure.
@@ -105,7 +107,7 @@ func Failed(err error) form.Status {
 }
 
 // editFailure returns the status line of an edit the sources refused, in the edit dialogs' own
-// words. It has words for these refusals:
+// words for these refusals:
 //   - a name another source has or that gofi keeps.
 //   - a name outside the allowed form.
 //   - an address that is not http or https.
@@ -136,8 +138,8 @@ func editFailure(err error) (string, bool) {
 	}
 }
 
-// HardToRead returns the status line of a theme with pairs below the contrast policy, such as
-// "Hard to read · 2 pairs below the contrast policy".
+// HardToRead returns the status line of a theme with pairs below the contrast policy, with how many
+// there are.
 //
 // Parameters:
 //   - pairs: how many pairs are below the policy.

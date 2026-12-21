@@ -15,13 +15,13 @@ import (
 type Tab struct {
 	// Title names the view, such as Albums.
 	Title string
-	// Number is the view's number, the key that opens it.
+	// Number is the view's number, which is the key that opens it.
 	Number int
 }
 
-// Zone is a tab of the tab strip, which a click opens the view of.
+// Zone is a tab of the tab strip, which a click opens the view.
 type Zone struct {
-	// Number is the view's number, the key that opens it.
+	// Number is the view's number, which is the key that opens it.
 	Number int
 }
 
@@ -31,7 +31,7 @@ const tabsCol = 2
 // Draw draws the tab strip on a row.
 //
 // Each tab shows as " N Name " with no cells between them, which fits the seven tabs in 80 columns.
-// The open tab shows in the selection colors. A click on a tab opens its view.
+// The open tab shows in the selection colors, and a click on a tab opens its view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

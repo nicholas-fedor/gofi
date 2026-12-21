@@ -27,7 +27,7 @@ type Column struct {
 
 // Table is everything Draw needs for one list.
 type Table struct {
-	// Columns are the columns, left to right.
+	// Columns are the columns from left to right.
 	Columns []Column
 	// Rows are the visible rows, from the top one down.
 	Rows []Row
@@ -35,33 +35,33 @@ type Table struct {
 	MarkerCol int
 	// Cursor is the position of the highlighted row in rows, which may fall outside them.
 	Cursor int
-	// Others is the first column drawn in the row's other style, which is the muted one away
-	// from the cursor. The columns between the first and it take the secondary style.
+	// Others is the first column drawn in the row's other style, which is the muted one away from
+	// the cursor. The columns between the first and it take the secondary style.
 	Others int
-	// Title is the column of the row's title, which scrolls where it is cut while the row's
-	// styles say so. Most tables show the title first, at 0.
+	// Title is the column of the row's title, which scrolls where it is cut while the row's styles
+	// say so. Most tables show the title first, at 0.
 	Title int
 }
 
-// CursorZone marks where the row under the cursor shows its title. A menu that acts on the row,
-// such as the Add to playlist menu, hangs under that mark. A click on the mark does nothing, since
-// the row's own zone takes the click. That zone is marked after it.
+// CursorZone marks where the row under the cursor shows its title.
+//
+// A menu that acts on the row, such as the Add to playlist menu, hangs under that mark. A click on
+// the mark does nothing, since the row's own zone takes the click, which is marked after it.
 type CursorZone struct{}
 
 // Table layout inside a panel.
 const (
 	// HeaderRows is the header and the rule below it.
 	HeaderRows = 2
-	// MutedFrom is where most tables start their muted columns: after the primary column and
-	// one secondary column, as the Albums board shows the album and the artist.
+	// MutedFrom is where most tables start their muted columns: after the primary column and one
+	// secondary column, as the Albums board shows the album and the artist.
 	MutedFrom = 2
 )
 
-// Columns more than one table lays out, from the 80x24, 120x36 and 200x50 design boards.
+// Columns more than one table lays out, from the 80x24, 120x36, and 200x50 design boards.
 const (
-	// AlbumMaxWidth caps the album column of an album table without the genre column, as the
-	// 120x36 board does. With the cap, the artist shows next to the album. A table of playlists
-	// caps its playlist column the same.
+	// AlbumMaxWidth caps the album column of an album table without the genre column. With the cap,
+	// the artist shows next to the album. A table of playlists caps its playlist column the same.
 	AlbumMaxWidth = 38
 	// ArtistMaxWidth caps the artist column of an album table without the genre column, and the
 	// owner column of a table of playlists.
@@ -74,14 +74,13 @@ const (
 	LengthTitle = "Length"
 	// LengthGap is the space between the length and the column before it, such as the year.
 	LengthGap = 2
-	// StationGap is the space between two columns of a station list, the Radio list's or
-	// Browse's.
+	// StationGap is the space between two columns of the Radio list or Browse.
 	StationGap = 2
 	// LoadingTracks follows style.GlyphLoading while an album's tracks load, in the album detail
 	// and in the Artists view's Tracks column.
 	LoadingTracks = " loading tracks"
-	// Unavailable reads in the length column in place of the length of a track, a video or a
-	// queue entry that its source found cannot play. No board shows it.
+	// Unavailable reads in the length column in place of the length of a track, a video, or a queue
+	// entry that its source found cannot play, which no board shows.
 	Unavailable = "unavailable"
 )
 
@@ -129,7 +128,7 @@ func (c Column) drawTagged(cv *canvas.Canvas, row int, text, tag string, paint, 
 	cv.Text(c.Col+written+tagGap, row, tag, tagPaint, c.Width-written-tagGap)
 }
 
-// Draw draws the header, the rule and the visible rows of a table inside an area. A right-aligned
+// Draw draws the header, the rule, and the visible rows of a table inside an area. A right-aligned
 // column's title ends where its values do. The cursor row marks where its title shows, for a menu
 // that hangs under it.
 //
@@ -150,7 +149,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 		cv.Text(start, area.Row, col.Title, header, -1)
 	}
 
-	// The rule leaves the last inside cell free, as the design does.
+	// The rule leaves the last inside cell free.
 	style.DrawRule(cv, area.Col, area.Row+1, area.Width-1, pal.Style(theme.Border, theme.Background, false))
 
 	visible := area.Height - HeaderRows
@@ -181,8 +180,8 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 	}
 }
 
-// Gutter returns the cells beside a table's rows that its rule and its rows leave free: the last
-// column of the area, from the first row down. A scrollbar runs there.
+// Gutter returns the cells beside a table's rows that its rule and its rows leave free for a
+// scrollbar: the last column of the area, from the first row down.
 //
 // Parameters:
 //   - area: the area the table takes, its header and rule included.
@@ -216,9 +215,9 @@ func MarkRows(cv *canvas.Canvas, area *layout.Rect, tbl *Table, first int, tag f
 	}
 }
 
-// Arrowed returns a table's columns with an arrow on the title of the column a list is ordered
-// by: up while its lowest value comes first, down while its highest does. The arrow follows a
-// title aligned left and comes before one aligned right.
+// Arrowed returns a table's columns with an arrow on the title of the column a list is ordered by:
+// up while its lowest value comes first, down while its highest does. The arrow follows a title
+// aligned left and comes before one aligned right.
 //
 // Parameters:
 //   - columns: the table's columns, in the order of a row's cells.

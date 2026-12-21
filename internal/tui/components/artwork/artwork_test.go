@@ -48,14 +48,14 @@ var (
 	playerSize = TileSize{Cols: 8, Rows: 4}
 )
 
-// TestMain points the home and XDG directories at a temporary directory, since the TUI the
-// cover tests run opens a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the TUI the cover
+// tests run opens a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// newArt returns the covers of a TUI before anything of its terminal is known, under the auto
-// mode. They log nothing.
+// newArt returns the covers of a TUI before anything of its terminal is known, under the auto mode,
+// which log nothing.
 //
 // Parameters:
 //   - t: the test.
@@ -127,9 +127,8 @@ func truecolorArt(t *testing.T, covers CoverLoader) *Artwork {
 	return a
 }
 
-// TestArtworkKey covers which tiles draw a cover. A tile draws for an album with a ref over a
-// panel of a fixed color, once the terminal's color depth and protocol are known. A tile never
-// draws:
+// TestArtworkKey covers which tiles draw a cover. A tile draws for an album with a ref over a panel
+// of a fixed color, once the terminal's color depth and protocol are known. A tile never draws:
 //   - without covers or a loader.
 //   - without a known depth or protocol.
 //   - without an album ref.
@@ -143,7 +142,7 @@ func TestArtworkKey(t *testing.T) {
 	unprobed := truecolorArt(t, coverstest.Known())
 	unprobed.gfx.protocol = 0
 
-	// tests lists each artwork, album and panel color, and whether a tile draws.
+	// tests lists each artwork, album, and panel color, and whether a tile draws.
 	tests := []struct {
 		// bg is the panel's color.
 		bg color.Color
@@ -184,9 +183,9 @@ func TestArtworkKey(t *testing.T) {
 	}
 }
 
-// TestArtworkDepth covers the color depths. Truecolor and 256 colors draw covers in their own
-// colors. Fewer colors draw none. A depth that changes starts a new generation that cancels the
-// loads in flight. The same depth again changes nothing.
+// TestArtworkDepth covers the color depths: truecolor and 256 colors draw covers in their own
+// colors, and fewer colors draw none. A depth that changes starts a new generation that cancels the
+// loads in flight, and the same depth again changes nothing.
 func TestArtworkDepth(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +232,8 @@ func TestArtworkDepth(t *testing.T) {
 	}
 }
 
-// TestArtworkReattach covers the covers moving to another terminal. The loads in flight stop and
-// the probe starts again under the same mode. The depth, the waits and the images go.
+// TestArtworkReattach covers moving the covers to another terminal. The loads in flight stop and
+// the probe starts again under the same mode. The depth, the waits, and the images go.
 func TestArtworkReattach(t *testing.T) {
 	t.Parallel()
 
@@ -258,7 +257,7 @@ func TestArtworkReattach(t *testing.T) {
 	assert.Nil(t, a.PlanSixels(nil), "the sixel painter forgets the terminal before")
 }
 
-// TestGraphicsMsgWithoutArtwork covers a TUI drawing no covers leaving the messages, the paints
+// TestGraphicsMsgWithoutArtwork covers a TUI drawing no covers leaving the messages, the paints,
 // and the reattach alone.
 func TestGraphicsMsgWithoutArtwork(t *testing.T) {
 	t.Parallel()
@@ -289,11 +288,11 @@ func sixelPictures() []canvas.Picture {
 	return []canvas.Picture{{Col: 0, Row: 0, Tag: tile}}
 }
 
-// TestSixelStalePaint covers a paint that a later plan replaced drawing nothing, and the paint of
-// a frame that no longer places an image being dropped.
+// TestSixelStalePaint covers a paint that a later plan replaced drawing nothing, and the paint of a
+// frame that no longer places an image being dropped.
 //
-// The stale paint arrives while the later plan's image shows, so only its generation keeps it
-// from drawing.
+// The stale paint arrives while the later plan's image shows, so only its generation keeps it from
+// drawing.
 func TestSixelStalePaint(t *testing.T) {
 	t.Parallel()
 
@@ -352,8 +351,8 @@ func TestPlanSixelsAfterResize(t *testing.T) {
 	})
 }
 
-// TestArtworkFollow covers the theme: a new theme starts a new generation, and the same theme
-// again does not.
+// TestArtworkFollow covers a new theme starting a new generation, and the same theme again starting
+// none.
 func TestArtworkFollow(t *testing.T) {
 	t.Parallel()
 
@@ -396,9 +395,9 @@ func TestArtworkPlaying(t *testing.T) {
 // TestTake covers the covers' messages:
 //   - the color depth.
 //   - a landed tile.
-//   - a failure, which is logged.
+//   - a failure that is logged.
 //   - an album without a cover, which is not logged.
-//   - other messages, which are left to the rest of the TUI.
+//   - other messages are left to the rest of the TUI.
 func TestTake(t *testing.T) {
 	t.Parallel()
 
@@ -430,8 +429,8 @@ func TestTake(t *testing.T) {
 	assert.False(t, taken(a.Update(tea.WindowSizeMsg{Width: 80, Height: 24})))
 }
 
-// TestLoads covers which artwork loads covers: one with a loader, and neither one without nor a
-// nil artwork.
+// TestLoads covers which artwork loads covers: one with a loader, and neither one without nor a nil
+// artwork.
 func TestLoads(t *testing.T) {
 	t.Parallel()
 

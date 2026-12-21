@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestStart covers a private bus. Clients connect to it. It can start no services. A call to a
-// name that is free on the bus fails instead of starting the desktop's own service.
+// TestStart covers a private bus, which clients can connect to but cannot start services on. A call
+// to a name that is free on the bus fails instead of starting the desktop's own service.
 func TestStart(t *testing.T) {
 	t.Parallel()
 

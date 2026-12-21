@@ -60,8 +60,8 @@ const (
 	DiskFull
 )
 
-// Of returns what went wrong in a failure. A kind marked with [Mark], [New] or [Status] comes
-// before what the standard library's errors in the chain say. Of the marks, the outermost counts.
+// Of returns what went wrong in a failure. The outermost kind marked with [Mark], [New], or
+// [Status] comes before what the standard library's errors in the chain say.
 //
 // Parameters:
 //   - err: the failure, or nil.
@@ -96,8 +96,8 @@ func Of(err error) Kind {
 	return ofSystem(err)
 }
 
-// New returns a sentinel failure of a kind, for a package to define its own failures where it
-// knows what went wrong.
+// New returns a sentinel failure of a kind, for a package to define its own failures where it knows
+// what went wrong.
 //
 // Parameters:
 //   - text: the failure's message.

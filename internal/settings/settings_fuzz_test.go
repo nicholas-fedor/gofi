@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-// FuzzReadTOML feeds arbitrary bytes to the settings importer, as gofi config import reads from a
-// file. It checks that the importer fails with an import error or reads settings by dotted keys.
-// A key is never empty, and it never starts or ends with a dot.
+// FuzzReadTOML feeds arbitrary bytes to the settings importer. It checks that the importer fails
+// with an import error or reads settings by dotted keys. A key is never empty, and it never starts
+// or ends with a dot.
 //
-// The seed corpus has an export with every kind of value, nested tables, an array of tables
-// and a value of a type that settings do not take.
+// The seed corpus has an export with every kind of value, nested tables, an array of tables, and a
+// value of a type that settings do not take.
 func FuzzReadTOML(f *testing.F) {
 	for _, seed := range []string{
 		"[ui]\ntheme = \"gofi\"\nmouse = true\n[audio]\nsample_rate = 48000\n[local]\nfolders = [\"/a\", \"/b\"]\n",

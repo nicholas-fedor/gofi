@@ -28,25 +28,25 @@ type play struct {
 	length time.Duration
 	// heard is how long the entry has been heard.
 	heard time.Duration
-	// hearing reports whether the last snapshot was heard: playing, opened and not redialing.
+	// hearing reports whether the last snapshot was heard: playing, opened, and not redialing.
 	hearing bool
 	// counted reports whether the play counted.
 	counted bool
 }
 
-// counter turns snapshots into the plays that count. It applies the play rule:
+// counter turns snapshots into the plays that count by the play rule:
 //
-//   - A play is one start of a queue entry: the entry becoming current, playing again after a
-//     stop, or starting over from its last seconds, as repeat one does. Any other seek within the
-//     entry, back to its start included, is no new start.
+//   - A play is one start of a queue entry: the entry becoming current, playing again after a stop,
+//     or starting over from its last seconds. Any other seek within the entry, back to its start
+//     included, is no new start.
 //   - Only time heard counts: the moves of the position between two snapshots while the first was
-//     heard. A heard snapshot played, had opened and was not redialing a dropped stream. The time
+//     heard. A heard snapshot played, had opened, and was not redialing a dropped stream. The time
 //     an entry spends loading does not count. A move further than the time between the snapshots is
 //     a seek, which adds nothing.
 //   - A play counts once it was heard for 30 seconds. An entry shorter than that counts once it was
 //     heard to its end, within a second. An entry of unknown length, such as a station, needs 30
 //     seconds.
-//   - A play counts once per start. A seek never counts it again.
+//   - A play counts once per start, whatever is sought in it.
 //   - When the entry stops or another takes its place while it was heard, the time since the last
 //     snapshot was heard too. That time runs up to the entry's end, so the last tick of a short
 //     track still counts it.
@@ -63,13 +63,13 @@ type counter struct {
 const (
 	// countAfter is how long a play is heard before it counts.
 	countAfter = 30 * time.Second
-	// endMargin is how near its end a short entry counts, as the snapshots come a tick apart.
+	// endMargin is how near its end a short entry counts.
 	endMargin = time.Second
 	// restartWindow is how near its end and its start the position must be on either side of a
 	// jump back for the entry to start over.
 	restartWindow = 5 * time.Second
-	// restartShare caps the restart window of a short entry at one over this share of its
-	// length, half of it.
+	// restartShare caps the restart window of a short entry at one over this share of its length,
+	// which is half of it.
 	restartShare = 2
 )
 
@@ -177,8 +177,7 @@ func (p *play) leave(since time.Duration) (Heard, bool) {
 }
 
 // restarted reports whether a snapshot shows the entry starting over: a jump back from its last
-// seconds to its first, as repeat one plays it again. For an entry under ten seconds, the window
-// is half its length.
+// seconds to its first. For an entry under ten seconds, the window is half its length.
 //
 // Parameters:
 //   - snap: the snapshot.

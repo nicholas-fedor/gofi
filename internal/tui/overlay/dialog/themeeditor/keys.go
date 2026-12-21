@@ -111,8 +111,8 @@ func (d *editor) controlKey(key, text string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// fieldKey handles a key press in a field. Enter moves the focus to the token list. The cursor
-// keys move in the text, and every other key edits it.
+// fieldKey handles a key press in a field. Enter moves the focus to the token list, the cursor keys
+// move in the text, and every other key edits it.
 //
 // Parameters:
 //   - field: the field.
@@ -132,8 +132,8 @@ func (d *editor) fieldKey(field *form.Input, key, text string, edited func()) {
 }
 
 // listKey handles a key press while the token list has focus:
-//   - up and down move between the tokens in design order, from the bottom of the first column
-//     to the top of the second.
+//   - up and down move between the tokens in design order, from the bottom of the first column to
+//     the top of the second.
 //   - left and right move to the other column.
 //   - enter edits the color in the hex field.
 //

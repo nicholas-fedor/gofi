@@ -18,7 +18,7 @@ import (
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 )
 
-// TestWaysOf covers the ways of each sign-in: none, the browser's cookies, the Google account and
+// TestWaysOf covers the ways of each sign-in: none, the browser's cookies, the Google account, and
 // both.
 func TestWaysOf(t *testing.T) {
 	t.Parallel()
@@ -31,8 +31,8 @@ func TestWaysOf(t *testing.T) {
 	assert.Equal(t, Ways{Cookies: true, Google: true}, WaysOf(youtubelogin.Login{Cookies: cookies, Google: true}))
 }
 
-// googleInputs returns the inputs of a Google sign-in with a client the fake records and
-// replaces with its own. The inputs take cookies from browser, or none for "".
+// googleInputs returns the inputs of a Google sign-in with a client the fake records and replaces
+// with its own. The inputs take cookies from browser, or none for "".
 //
 // Parameters:
 //   - browser: the browser.
@@ -69,10 +69,12 @@ func started(t *testing.T, flow signin.Flow, err error) signin.Flow {
 	return flow
 }
 
-// TestYouTube covers the fake checking the boards' yt-dlp and browsers. It covers adding sources
-// with no account, with cookies and with a Google sign-in against its Google. It covers signing
-// in again, and editing with and without a sign-in. It covers reading the client ID and recording
-// each call. It also covers a held wait ending with its context, and the failures it is given.
+// TestYouTube covers the fake checking the boards' yt-dlp and browsers.
+//
+// It covers adding sources with no account, with cookies, and with a Google sign-in against its
+// Google, signing in again, and editing with and without a sign-in. It also covers reading the
+// client ID, recording each call, a held wait ending with its context, and the failures it is
+// given.
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 

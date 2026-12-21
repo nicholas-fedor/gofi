@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// themeBackground returns the background color of a built-in theme, as a dark terminal shows it.
+// themeBackground returns the background color of a built-in theme.
 //
 // Parameters:
 //   - t: the test.
@@ -42,8 +42,8 @@ func themeBackground(t *testing.T, name string) color.Color {
 // through its own settings. Set this way:
 //   - a ReplayGain mode reads back from the running gofi.
 //   - a theme repaints the whole TUI at once, from the gofi background to the Nord one.
-//   - search.local takes the music folders out of search and puts them back at once. The Local
-//     card says so. The search asks no source, then the music folders again.
+//   - search.local takes the music folders out of search and puts them back at once, which the
+//     Local card says. The search asks no source and then the music folders again.
 func TestConfigWhileRunning(t *testing.T) {
 	t.Parallel()
 

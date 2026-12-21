@@ -31,8 +31,7 @@ func themesDir(rootFlags *root.Flags) (string, error) {
 	return resolved.Themes(), nil
 }
 
-// loadThemes returns the built-in themes and the kept ones, reporting kept files that do not
-// load.
+// loadThemes returns the built-in themes and the kept ones, reporting kept files that do not load.
 //
 // Parameters:
 //   - errOut: where the failures are reported.

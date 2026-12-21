@@ -94,8 +94,8 @@ func (w *tones) Stream(samples [][2]float64) (int, bool) {
 //   - error: nil.
 func (w *tones) Err() error { return nil }
 
-// rms returns the root mean square of the left channel of frames. It leaves out skip frames at
-// each end, where a wave that starts or stops at once is not band-limited.
+// rms returns the root mean square of the left channel of frames. It leaves out skip frames at each
+// end, where a wave that starts or stops at once is not band-limited.
 //
 // Parameters:
 //   - frames: the frames.
@@ -138,8 +138,8 @@ func drainAll(s beep.Streamer, size int) [][2]float64 {
 }
 
 // TestResamplerStopband covers what lies above the lower rate's Nyquist frequency being filtered
-// out before it can fold back into the audible band. Ultrasonic waves in a 192 kHz stream, as
-// high resolution recordings carry, come out at least 80 dB down at 96 kHz and at 44.1 kHz.
+// out before it can fold back into the audible band. Ultrasonic waves in a 192 kHz stream come out
+// at least 80 dB down at 96 kHz and at 44.1 kHz.
 func TestResamplerStopband(t *testing.T) {
 	t.Parallel()
 
@@ -167,7 +167,7 @@ func TestResamplerStopband(t *testing.T) {
 }
 
 // TestResamplerPassband covers the audible band passing through flat, to within 0.01 dB. It
-// converts down from 192 kHz and 96 kHz and up from 44.1 kHz.
+// converts down from 192 kHz and 96 kHz, and up from 44.1 kHz.
 func TestResamplerPassband(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +195,8 @@ func TestResamplerPassband(t *testing.T) {
 	}
 }
 
-// TestResamplerLength covers how many frames are made. The count is what the ratio gives,
-// whatever size the reads are. An empty stream makes none.
+// TestResamplerLength covers how many frames are made, which is what the ratio gives whatever size
+// the reads are, or none for an empty stream.
 func TestResamplerLength(t *testing.T) {
 	t.Parallel()
 
@@ -226,7 +226,7 @@ func TestResamplerLength(t *testing.T) {
 }
 
 // TestResamplerKeepsLevelAtEdges covers a track's first and last frames. Because the stream is
-// mirrored at its edges, a level that lasts up to the end, as at a gapless change of track, is
+// mirrored at its edges, a level that lasts up to the end, such as at a gapless change of track, is
 // kept in the last frames made rather than fading toward silence.
 func TestResamplerKeepsLevelAtEdges(t *testing.T) {
 	t.Parallel()
@@ -263,8 +263,8 @@ func TestBesselI0(t *testing.T) {
 	assert.InDelta(t, 1093.5883545113745, besselI0(9), 1e-9)
 }
 
-// TestResamplerStreamAllocs covers streaming without allocating, as the audio goroutine needs.
-// testing.AllocsPerRun refuses a parallel test, so it runs alone.
+// TestResamplerStreamAllocs covers streaming without allocating. testing.AllocsPerRun refuses a
+// parallel test, so it runs alone.
 func TestResamplerStreamAllocs(t *testing.T) {
 	resampled := New(192_000, 44_100, &noise{seed: 1, left: math.MaxInt})
 	buf := make([][2]float64, 4096)

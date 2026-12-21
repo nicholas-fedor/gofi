@@ -20,12 +20,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// fakeBrowser is a [source.Browser] that also lists its artists and tracks. Its answers follow
-// from each request alone, which lets a test tell what any call should return. A page has the
-// entries at its offset and limit out of 1,000, and an album has two tracks. The fake counts the
-// calls for each request. It can fail every call, or block every call until the test releases
-// it. It ignores its context, like a source that finishes an answer after a cancel, which shows
-// tests what the cache does with such an answer.
+// fakeBrowser is a [source.Browser] that also lists its artists and tracks. Its answers follow from
+// each request alone, which lets a test tell what any call should return.
+//
+// A page has the entries at its offset and limit out of 1,000, and an album has two tracks.
+//
+// The fake counts the calls for each request. It can fail every call, or block every call until the
+// test releases it. It ignores its context, like a source that finishes an answer after a cancel.
 type fakeBrowser struct {
 	// calls counts the calls by request.
 	calls map[request]int
@@ -33,7 +34,7 @@ type fakeBrowser struct {
 	fail error
 	// hold, when set, blocks every call until it is closed.
 	hold chan struct{}
-	// mu guards calls, fail and hold.
+	// mu guards calls, fail, and hold.
 	mu sync.Mutex
 }
 
@@ -219,10 +220,11 @@ func tracksReq(album string) request {
 	return request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindAlbumTracks}
 }
 
-// answerTo returns what the fake browser returns for a request. A page of albums, artists or
-// tracks has up to its limit of entries. They are numbered from its offset out of 1,000 entries,
-// so a page at or past the end is empty. A page of albums in an order other than the default
-// titles its albums after the order. An album has two tracks.
+// answerTo returns what the fake browser returns for a request.
+//
+// A page of albums, artists, or tracks has up to its limit of entries, numbered from its offset out
+// of 1,000. A page of albums in an order other than the default titles its albums, of two tracks
+// each, after the order.
 //
 // Parameters:
 //   - req: the request.
@@ -298,8 +300,7 @@ func fakePage[T any](req request, entry func(n int) T) catalog.Page[T] {
 //
 // Returns:
 //   - answer: what the call returned.
-//   - error: the call's failure, or a failure that says the connection lacks the requested
-//     listing.
+//   - error: the call's failure, or a failure that says the connection lacks the requested listing.
 func ask(ctx context.Context, conn source.Connection, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
@@ -356,7 +357,7 @@ func askAll(t *testing.T, conn source.Connection, reqs ...request) {
 	}
 }
 
-// browsing returns a connection that only browses b, as a cache built over b alone does.
+// browsing returns a connection that only browses b.
 //
 // Parameters:
 //   - b: the cache.
@@ -403,7 +404,7 @@ func assertBounded(t *testing.T, b *browser) {
 	assert.LessOrEqual(t, b.held, max(b.rows, 0))
 }
 
-// scribble changes every album, artist and track in a, as a careless caller might.
+// scribble changes every album, artist, and track in a.
 //
 // Parameters:
 //   - a: the answer to change.

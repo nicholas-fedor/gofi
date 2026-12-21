@@ -26,7 +26,7 @@ const mpegWindow = 4 << 10
 //   - off: the offset of the audio stream, past any ID3v2 tag.
 //
 // Returns:
-//   - Info: the codec, the sample rate and the length a Xing, Info or VBRI tag gives.
+//   - Info: the codec, the sample rate, and the length a Xing, Info, or VBRI tag gives.
 //   - error: [ErrUnrecognized], or the read failure.
 func (s *source) mpeg(off int64) (Info, error) {
 	window, err := s.readUpTo(off, min(mpegWindow, s.left))
@@ -57,7 +57,7 @@ func (s *source) mpeg(off int64) (Info, error) {
 //   - layer: the layer.
 //
 // Returns:
-//   - string: MP1 for Layer I, MP2 for Layer II and MP3 for Layer III.
+//   - string: MP1 for Layer I, MP2 for Layer II, and MP3 for Layer III.
 func mpegCodec(layer frame.Layer) string {
 	switch layer {
 	case frame.Layer1:

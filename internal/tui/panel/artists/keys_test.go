@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// loadedMsg is how the test's load reports loading the tracks a key acts on and handing them
-// to the controller, as the caller's load does.
+// loadedMsg is how the test's load reports loading the tracks a key acts on and handing them to the
+// controller.
 type loadedMsg struct {
 	// loadErr is why the tracks could not be loaded, or nil.
 	loadErr error
@@ -36,8 +36,8 @@ type failMsg struct {
 	err error
 }
 
-// artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each with
-// its place on the album.
+// artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each with its
+// place on the album.
 func artistsMezzanineItems() []queue.Item {
 	return queue.Of(library.MezzanineTracks())
 }
@@ -47,7 +47,7 @@ func artistsMezzanineItems() []queue.Item {
 // Parameters:
 //   - t: the test.
 //   - s: the view.
-//   - keys: the key presses, as [tea.KeyPressMsg.String] names them, in order.
+//   - keys: the key presses in order.
 //
 // Returns:
 //   - []tea.Msg: the messages that were not the view's, in order.
@@ -66,14 +66,14 @@ func pressArtists(t *testing.T, s *State, keys ...string) []tea.Msg {
 	return others
 }
 
-// TestArtistsKeyClaims covers the view taking the list keys, the arrows and the source keys, and
+// TestArtistsKeyClaims covers the view taking the list keys, the arrows, and the source keys, and
 // leaving the global and playback keys to the TUI.
 func TestArtistsKeyClaims(t *testing.T) {
 	t.Parallel()
 
 	// tests lists a key press and whether the view takes it.
 	tests := []struct {
-		// key is the key press, as [tea.KeyPressMsg.String] names it.
+		// key is the key press.
 		key string
 		// taken reports whether the view takes it.
 		taken bool
@@ -184,8 +184,8 @@ func TestArtistsPlay(t *testing.T) {
 }
 
 // TestArtistsAdd covers a and A adding every album of the artist, the album, the track, or the
-// track's album, as the column in focus has it. An artist's add lists the albums in the order the
-// view is given. A press on the artist being added lets the add go on.
+// track's album. An artist's add lists the albums in the order the view is given. A press on the
+// artist being added lets the add go on.
 func TestArtistsAdd(t *testing.T) {
 	t.Parallel()
 
@@ -231,9 +231,9 @@ func TestArtistsAdd(t *testing.T) {
 	})
 }
 
-// TestArtistsKeyFailures covers the controller refusing the tracks a key passes to it, which
-// comes back as the call's failure. It also covers a failure to load an album, which comes back
-// from the load.
+// TestArtistsKeyFailures covers the controller refusing the tracks a key passes to it, which comes
+// back as the call's failure. It also covers a failure to load an album, which comes back from the
+// load.
 func TestArtistsKeyFailures(t *testing.T) {
 	t.Parallel()
 
@@ -261,7 +261,7 @@ func TestArtistsKeyFailures(t *testing.T) {
 	assert.NoError(t, failed.playErr)
 }
 
-// TestArtistsKeysOnNothing covers enter, a and A doing nothing while the cursor is on nothing
+// TestArtistsKeysOnNothing covers enter, a, and A doing nothing while the cursor is on nothing
 // loaded, in every column.
 func TestArtistsKeysOnNothing(t *testing.T) {
 	t.Parallel()

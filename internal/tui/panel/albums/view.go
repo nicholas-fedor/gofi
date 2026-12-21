@@ -27,8 +27,8 @@ type look struct {
 	favorites view.Marks
 	// cover returns the cover of a card's album, or nil while the placeholder shows.
 	cover func(album *catalog.Album) *artwork.Tile
-	// menus are the source and sort pickers and their labels in a wide panel. The sort picker is
-	// last.
+	// menus are the source and sort pickers, the sort picker last, and their labels in a wide
+	// panel.
 	menus []style.Segment
 }
 
@@ -36,15 +36,17 @@ type look struct {
 const (
 	// title names the Albums view and its panel.
 	title = "Albums"
-	// countCells is how many cells the album count keeps free in the title: a space and five
-	// characters, such as 1,046, as the boards show.
+	// countCells is how many cells the album count keeps free in the title, a space and five
+	// characters, such as 1,046.
 	countCells = 6
 )
 
 // Draw draws the Albums panel: the album detail while it shows, or else the list of albums, or the
-// grid of their covers while it is on. The top border has the List and Grid buttons and the
-// source and sort pickers, and the open menu hangs over the panel under its picker. It changes
-// nothing in state: drawing only makes sure the cursor row shows. The panel takes these clicks:
+// grid of their covers while it is on.
+//
+// The top border has the List and Grid buttons and the source and sort pickers, and the open menu
+// hangs over the panel under its picker. It changes nothing in state, and drawing only makes sure
+// the cursor row shows. The panel takes these clicks:
 //   - a click on a row or a card selects it, and a double-click opens it.
 //   - a click on a button shows the list or the grid.
 //   - a click on the title of a column whose order the source offers lists the albums in that
@@ -54,8 +56,8 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - frame: the playback state, which marks the playing album, which albums are favorites, and
-//     the covers.
+//   - frame: the playback state, which marks the playing album, which albums are favorites, and the
+//     covers.
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	if s.detail.Showing() {
@@ -86,8 +88,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
-// ends returns the rows the Albums view's listing shows where it has no album: the loading row,
-// which has the source's name, and the row of an empty listing.
+// ends returns the rows the Albums view's listing shows where it has no album: the loading row with
+// the source's name and the row of an empty listing.
 //
 // Returns:
 //   - *Ends: the rows.
@@ -95,7 +97,7 @@ func (s *State) ends() *grid.Ends {
 	return &grid.Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
 }
 
-// orderName returns the sort picker's text: the order in use.
+// orderName returns the sort picker's text, the order in use.
 //
 // Returns:
 //   - string: the text.
@@ -110,7 +112,7 @@ func (s *State) orderName() string {
 //   - area: where the panel goes, including its border.
 //   - playing: the current item, or the zero item, which marks the playing album.
 //   - state: the Albums view.
-//   - look: which albums are favorites, the pickers and the covers.
+//   - look: which albums are favorites, the pickers, and the covers.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -143,7 +145,7 @@ func drawGrid(
 //   - area: where the panel goes, including its border.
 //   - playing: the current item, or the zero item, which marks the playing album.
 //   - state: the Albums view.
-//   - look: which albums are favorites, the pickers and the covers.
+//   - look: which albums are favorites, the pickers, and the covers.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -202,7 +204,7 @@ func drawList(
 //   - gridOn: whether the grid shows.
 //
 // Returns:
-//   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
+//   - *grid.Head: the title, the room the count keeps, the pickers, and the active button.
 func headOf(look *look, gridOn bool) *grid.Head {
 	return &grid.Head{Title: title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
 }

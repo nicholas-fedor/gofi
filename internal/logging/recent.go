@@ -15,7 +15,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Entry is one entry of the log, as the TUI shows it.
+// Entry is one entry of the log.
 type Entry struct {
 	// Time is when gofi logged the entry.
 	Time time.Time
@@ -101,7 +101,7 @@ func (r *Recent) Entries() ([]Entry, int) {
 // Write keeps an entry whose level it reads from the entry itself.
 //
 // Parameters:
-//   - line: the entry, as zerolog writes it.
+//   - line: the entry.
 //
 // Returns:
 //   - int: len(line).
@@ -119,7 +119,7 @@ func (r *Recent) Write(line []byte) (int, error) {
 //
 // Parameters:
 //   - level: the entry's level.
-//   - line: the entry, as zerolog writes it.
+//   - line: the entry.
 //
 // Returns:
 //   - int: len(line).

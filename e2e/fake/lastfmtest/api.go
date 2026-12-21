@@ -174,8 +174,8 @@ func (f *Fake) track(resp http.ResponseWriter, form url.Values) {
 }
 
 // Sign returns the signature Last.fm expects for a call. It is the MD5 of every parameter but
-// api_sig, format and callback, sorted by name. Each name is followed by its value, and the
-// shared secret comes last.
+// api_sig, format, and callback, sorted by name. Each name is followed by its value, and the shared
+// secret comes last.
 //
 // Parameters:
 //   - form: the call's parameters.

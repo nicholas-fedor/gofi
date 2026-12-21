@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Album is one album on the server, as the ID3 browse and search calls describe it.
+// Album is one album on the server.
 type Album struct {
 	// ID identifies the album on the server.
 	ID string `json:"id"`
@@ -32,8 +32,8 @@ type Album struct {
 	// Created is when the server added the album in ISO 8601, or "". It stays text so that a
 	// server's odd date cannot fail the whole response.
 	Created string `json:"created"`
-	// Starred is when the user marked the album as a favorite in ISO 8601, or "" for an album that is no
-	// favorite. It stays text so that a server's odd date cannot fail the whole response.
+	// Starred is when the user marked the album as a favorite in ISO 8601, or "" for an album that is
+	// no favorite. It stays text so that a server's odd date cannot fail the whole response.
 	Starred string `json:"starred"`
 	// Year is the release year, or 0.
 	Year int `json:"year"`
@@ -68,8 +68,7 @@ type artistWithAlbums struct {
 
 // Album list paging.
 const (
-	// maxPage is the most items one list or search call asks for, which is the getAlbumList2
-	// limit.
+	// maxPage is the most items one list or search call asks for, the limit of getAlbumList2.
 	maxPage = 500
 	// totalHeader is the response header in which Navidrome sends a list's total.
 	totalHeader = "X-Total-Count"
@@ -78,8 +77,8 @@ const (
 // Added returns when the server added the album.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
-//     is not RFC 3339.
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that is
+//     not RFC 3339.
 func (a Album) Added() time.Time {
 	return parseDate(a.Created)
 }
@@ -87,7 +86,7 @@ func (a Album) Added() time.Time {
 // Length returns the album's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
+//   - [time.Duration]: the length, or 0 when unknown, negative, or too long for a duration.
 func (a Album) Length() time.Duration {
 	length, ok := audio.FrameTime(int64(a.Duration), 1)
 	if !ok {
@@ -106,8 +105,7 @@ func (a Album) StarredAt() time.Time {
 	return parseDate(a.Starred)
 }
 
-// Album returns an album and its songs in the server's order, which is by disc and then by
-// track.
+// Album returns an album and its songs in the server's order, which is by disc and then by track.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -132,22 +130,24 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 }
 
 // AlbumList returns one page of an album list through getAlbumList2: the newest,
-// alphabeticalByName, alphabeticalByArtist, byYear, frequent or random list for an order, where
-// the byYear list spans every year, oldest first. A genre's albums come from the byGenre list and a
-// decade's from the byYear list of its years, each in the server's order.
+// alphabeticalByName, alphabeticalByArtist, byYear, frequent, or random list for an order, where
+// the byYear list spans every year, oldest first.
+//
+// A genre's albums come from the byGenre list and a decade's from the byYear list of its years,
+// each in the server's order.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - query: the listing's genre, decade and order. Its offset and limit are not read.
+//   - query: the listing's genre, decade, and order, without its offset and limit being read.
 //   - offset: how many albums to skip, where below 0 counts as 0.
 //   - size: the page size, clamped to 1 through 500.
 //
 // Returns:
-//   - []Album: the page, shorter than size at the end of the list.
-//   - int: how many albums the list holds, from the x-total-count header Navidrome sends. It
-//     is [catalog.TotalUnknown] when the server sends none.
+//   - []Album: the page. It is shorter than size at the end of the list.
+//   - int: how many albums the list holds, from the x-total-count header Navidrome sends, or
+//     [catalog.TotalUnknown] when the server sends none.
 //   - error: [catalog.ErrUnsupportedSort] for an order without a list, unless the query gives a
-//     genre or a decade. It is returned before any request. Otherwise the call failure.
+//     genre or a decade, before any request, or the call failure.
 func (c *Client) AlbumList(
 	ctx context.Context, query *catalog.AlbumQuery, offset, size int,
 ) ([]Album, int, error) {
@@ -222,8 +222,8 @@ func (c *Client) Song(ctx context.Context, id string) (Song, error) {
 	return *resp.Song, nil
 }
 
-// head returns at most limit items from the front of items, so a server that sends more than
-// it was asked for cannot overfill a page.
+// head returns at most limit items from the front of items, so a server that sends more than it was
+// asked for cannot overfill a page.
 //
 // Parameters:
 //   - items: the items.
@@ -245,7 +245,8 @@ func head[T any](items []T, limit int) []T {
 //   - header: the response headers.
 //
 // Returns:
-//   - int: the total, or [catalog.TotalUnknown] when the header is missing or does not hold a count.
+//   - int: the total, or [catalog.TotalUnknown] when the header is missing or does not hold a
+//     count.
 func listTotal(header http.Header) int {
 	total, err := strconv.Atoi(header.Get(totalHeader))
 	if err != nil || total < 0 {

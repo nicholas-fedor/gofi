@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
-// ThemeFiles reads every theme file as imported, as the Import theme board's files answer.
+// ThemeFiles reads every theme file as imported.
 //
 // It records the paths it reads and the themes it keeps. It also records the themes the theme
 // editor saves and the Settings view exports, and counts the loads of the themes directory.

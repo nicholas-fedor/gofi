@@ -16,10 +16,10 @@ import (
 const (
 	// kindDRM is the path of AAC under a DRM key.
 	kindDRM = "aacdrm"
-	// drmKey is the key tag the DRM stream's playlist names, as a Widevine stream's does.
+	// drmKey is the key tag the DRM stream's playlist names.
 	drmKey = "#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"data:text/plain;base64,AAAA\"," +
 		"KEYFORMAT=\"urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed\",KEYFORMATVERSIONS=\"1\"\n"
-	// fakeJPEG is the artwork the CDN serves: the start of a JPEG.
+	// fakeJPEG is the artwork the CDN serves, which is the start of a JPEG.
 	fakeJPEG = "\xff\xd8\xff\xe0\x00\x10JFIF\x00"
 	// previewPath is the CDN path of the preview.
 	previewPath = "/media/preview/track.mp3"
@@ -31,8 +31,8 @@ var (
 	//go:embed testdata/*.mp3 testdata/*.m3u8 testdata/*.mp4 testdata/*.m4s
 	media embed.FS
 	// links are the stream links the streams answer names, by the transcoding's own field: the
-	// field the link goes under, and its path after /streams/. The DRM stream goes under the
-	// AAC field, as a DRM transcoding would.
+	// field the link goes under, and its path after /streams/. The DRM stream goes under the AAC
+	// field.
 	links = map[string][2]string{
 		streamAAC: {streamAAC, "aac160/hls"}, streamAAC96: {streamAAC96, "aac96/hls"},
 		streamPreview: {streamPreview, "mp3/http-preview"}, streamDRM: {streamAAC, kindDRM + "/hls"},
@@ -67,8 +67,8 @@ func (f *Fake) Leaks() int {
 	return f.leaks
 }
 
-// streams answers /tracks/{urn}/streams with the links of the track's transcodings. Each link is
-// on the API host, where the account's token opens it. A blocked track gets HTTP 403.
+// streams answers /tracks/{urn}/streams with the links of the track's transcodings, or HTTP 403 for
+// a blocked track. Each link is on the API host, where the account's token opens it.
 //
 // Parameters:
 //   - resp: the response.
@@ -100,8 +100,7 @@ func (f *Fake) streams(resp http.ResponseWriter, req *http.Request) {
 	reply(resp, http.StatusOK, named)
 }
 
-// streamLink answers a stream link with a redirect to the signed CDN address of its media, as
-// SoundCloud's links do for a request with the account's token.
+// streamLink answers a stream link with a redirect to the signed CDN address of its media.
 //
 // Parameters:
 //   - resp: the response.
@@ -121,8 +120,8 @@ func (f *Fake) streamLink(resp http.ResponseWriter, req *http.Request) {
 	http.Redirect(resp, req, signed, http.StatusFound)
 }
 
-// cdnHandler serves the media and the artwork, and refuses any request that has an
-// Authorization header, which counts as a leak.
+// cdnHandler serves the media and the artwork, and refuses any request that has an Authorization
+// header, which counts as a leak.
 //
 // Returns:
 //   - [http.Handler]: the handler.
@@ -169,8 +168,8 @@ func InitSection() ([]byte, error) {
 	return data, nil
 }
 
-// serveMedia serves a playlist or a segment under /media/<kind>/, the DRM stream's playlist with
-// its key tag.
+// serveMedia serves a playlist or a segment under /media/<kind>/, with the DRM stream's key tag in
+// its playlist.
 //
 // Parameters:
 //   - resp: the response.

@@ -59,12 +59,12 @@ const (
 	menuExtras = 2
 )
 
-// loadTerminals reads the terminals the Terminal picker offers outside the update loop, the
-// first time the Desktop section shows.
+// loadTerminals reads the terminals the Terminal picker offers outside the update loop, the first
+// time the Desktop section shows.
 //
 // Returns:
-//   - tea.Cmd: the read, which delivers a TerminalsMsg, or nil when it ran already or the view
-//     has nothing to read them with.
+//   - tea.Cmd: the read, which delivers a TerminalsMsg, or nil when it ran already or the view has
+//     nothing to read them with.
 func (s *State) loadTerminals() tea.Cmd {
 	finder := s.deps.Terminals
 	if finder == nil || s.terminals.asked {
@@ -170,8 +170,7 @@ func (s *State) terminalMenu() *pane.PickerMenu {
 	}
 }
 
-// editCommand edits the custom command in the Terminal row's field, from the one held, as Custom
-// command in the menu does.
+// editCommand edits the custom command in the Terminal row's field, from the one held.
 func (s *State) editCommand() {
 	held := s.host.Values().Text(settings.TerminalKey)
 	if held == "" || strings.HasSuffix(held, ".desktop") {

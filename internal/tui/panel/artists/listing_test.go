@@ -99,7 +99,7 @@ func TestMarked(t *testing.T) {
 }
 
 // TestArtistOrders covers the Artists view's orders on a source that lists its artists in each:
-//   - the sort menu offers "Name", "Albums" and "Recently added", with "Name" in use.
+//   - the sort menu offers "Name", "Albums", and "Recently added", with "Name" in use.
 //   - choosing an order lists again from the top in it, with the Artists column in focus.
 //   - choosing the order in use again runs it the other way.
 //   - the Artists column's title shows an arrow while the artists list by name, and a click on

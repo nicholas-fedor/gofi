@@ -16,17 +16,18 @@ type execSplitter struct {
 	current strings.Builder
 	// quoted reports whether the reader is inside double quotes.
 	quoted bool
-	// started reports whether an argument was begun, an empty quoted one too.
+	// started reports whether an argument was begun, even an empty quoted one.
 	started bool
 }
 
 // errBadExec is returned for an Exec line whose quoting does not parse.
 var errBadExec = errors.New("desktop entry Exec does not parse")
 
-// splitExec splits an Exec value, its string escapes already expanded, into its arguments, as
-// the Desktop Entry Specification quotes them. A double-quoted argument takes \", \`, \$ and \\
-// as the character after the backslash. The field codes, which gofi fills with nothing, are
-// left out. An argument that was only a field code goes, and %% stands for %.
+// splitExec splits an Exec value into its arguments.
+//
+// The value has its string escapes already expanded. A double-quoted argument takes \", \`, \$, and
+// \\ as the character after the backslash. The field codes, and an argument that was only a field
+// code, are left out because gofi fills them with nothing, and %% stands for %.
 //
 // Parameters:
 //   - line: the Exec value.

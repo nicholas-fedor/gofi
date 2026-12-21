@@ -23,18 +23,19 @@ type trackListing struct {
 
 const (
 	// listedTracks selects the tracks of a source's copy under the names the track orders sort by,
-	// given the source and the generation. The time the order by when a track was added sorts by
-	// is when the server added the track, or 0 for a track the server gave no time for.
+	// given the source and the generation.
+	//
+	// The time the order by when a track was added sorts by is when the server added the track, or
+	// 0 for a track the server gave no time for.
 	listedTracks = `(SELECT id, title, title_key, artist, artist_key, album, album_key, disc AS disc_no,
 		track_number AS track_no, duration_ms, added AS mtime, ref AS path FROM mirror_tracks
 		WHERE source = ? AND gen = ?) t`
-	// trackRow lists the columns of a track row: the snapshot the store scans, then the genre.
+	// trackRow lists the columns of a track row: the snapshot the store scans and then the genre.
 	trackRow = store.TrackColumns + ", genre"
 )
 
-// Tracks returns one page of the source's tracks in the query's order, either way. By when they
-// were added, the tracks come by when the server added each, and the tracks the server gave no
-// time for come last, whichever way the order runs.
+// Tracks returns one page of the source's tracks in the query's order, either way. Listed by when
+// the server added them, the tracks it gave no time for come last whichever way the order runs.
 //
 // Parameters:
 //   - ctx: bounds the queries.

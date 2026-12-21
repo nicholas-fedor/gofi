@@ -12,16 +12,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// LibraryScanner indexes the music folders, as gofi local scan asks: the [Indexer] of the
-// running gofi or of a command that runs without it, or [Remote] through the running gofi.
+// LibraryScanner indexes the music folders: the [Indexer] of the running gofi or of a command that
+// runs without it, or [Remote] through the running gofi.
 type LibraryScanner interface {
-	// ScanLibrary indexes the music folders. As it goes, it hands progress how many audio files
-	// it has come to and how many there are, on the goroutine that called it.
+	// ScanLibrary indexes the music folders. As it goes, it hands progress how many audio files it
+	// has come to and how many there are, on the goroutine that called it.
 	ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
-// Remote indexes the music folders of the running gofi over its socket. Its failure is the
-// running gofi's or the connection's. The running gofi's failure is an [*ipc.Error], which is
+// Remote indexes the music folders of the running gofi over its socket, and fails as the running
+// gofi or the connection does. The running gofi's failure is an [*ipc.Error], whose code is
 // [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
@@ -36,7 +36,7 @@ type scanProgress struct {
 	Total int `json:"total"`
 }
 
-// scanResult is what a scan found, as it is sent over the socket.
+// scanResult is what a scan found.
 type scanResult struct {
 	// Errors are the messages of the first failures.
 	Errors []string `json:"errors"`
@@ -69,10 +69,11 @@ var (
 	_ LibraryScanner = Remote{Client: nil}
 )
 
-// Serve registers the scan method of the running gofi, which indexes its music folders through
-// scanner. The method sends how far the scan has come at most once every 250 ms before the
-// result. A client that hangs up stops the scan at the next note, as canceling gofi local scan
-// stops it without the running gofi.
+// Serve registers the scan method of the running gofi.
+//
+// The method indexes its music folders through scanner. The method sends how far the scan has come
+// at most once every 250 ms before the result. A client that hangs up stops the scan at the next
+// note.
 //
 // Parameters:
 //   - srv: the server.
@@ -108,8 +109,8 @@ func Serve(srv *ipc.Server, scanner LibraryScanner) {
 		})
 }
 
-// ScanLibrary indexes the music folders of the running gofi, as gofi local scan does without
-// it. While it waits, it hands progress how far the scan has come, a few times a second.
+// ScanLibrary indexes the music folders of the running gofi. While it waits, it hands progress how
+// far the scan has come, a few times a second.
 //
 // Parameters:
 //   - ctx: bounds the call. Canceling it closes the connection, which stops the scan.

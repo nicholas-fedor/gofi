@@ -59,8 +59,8 @@ func TestAdd(t *testing.T) {
 	assert.Equal(t, []string{folder}, *kept)
 }
 
-// TestAddRefuses covers the paths the dialog refuses: an empty one, one where nothing exists and a
-// file. Each says why and keeps nothing. Editing the path clears the status.
+// TestAddRefuses covers the paths the dialog refuses, each with the reason, until the path is
+// edited, and nothing kept: an empty one, one where nothing exists, and a file.
 func TestAddRefuses(t *testing.T) {
 	t.Parallel()
 

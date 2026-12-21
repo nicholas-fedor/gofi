@@ -51,10 +51,11 @@ func TestSpec(t *testing.T) {
 	assert.False(t, spec.Stray(ask.StopMsg{}, nil))
 }
 
-// TestSpecCounts covers the counts the dialog reads as it opens: gofi's history by the
-// track's source and Ref, and the server of a source that counts. A server that does not have the
-// track counts nothing there, and one that fails is left out. A source gofi does not list has no
-// server count.
+// TestSpecCounts covers the counts the dialog reads as it opens: gofi's history by the track's
+// source and Ref, and the server of a source that counts.
+//
+// A server that does not have the track counts nothing there, and one that fails is left out. A
+// source gofi does not list has no server count.
 func TestSpecCounts(t *testing.T) {
 	t.Parallel()
 

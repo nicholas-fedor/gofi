@@ -14,8 +14,8 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Wait is a sign-in that waits for the user to approve it: the sign-in, the code it shows, how
-// long the code is valid, and the wait for its approval, which runs under a context of its own.
+// Wait is a sign-in that waits for the user to approve it: the sign-in, the code it shows, how long
+// the code is valid, and the wait for its approval, which runs under a context of its own.
 //
 // A Wait holds no lock, so only the update loop may use it.
 type Wait struct {
@@ -152,7 +152,7 @@ func (w *Wait) Stop() {
 	w.flow, w.code, w.expires = nil, "", time.Time{}
 }
 
-// Take returns the sign-in and lets go of it, as a call that finishes it and closes it takes it.
+// Take returns the sign-in and lets go of it.
 //
 // Returns:
 //   - signin.Flow: the sign-in, or nil.

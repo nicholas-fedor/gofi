@@ -34,8 +34,8 @@ import (
 )
 
 // TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, so no
-// test runs the real yt-dlp or reaches YouTube.
-// Otherwise it runs the tests away from the real home directory and browser profiles.
+// test runs the real yt-dlp or reaches YouTube. Otherwise it runs the tests away from the real home
+// directory and browser profiles.
 func TestMain(m *testing.M) {
 	if code, faking := ytdlptest.AnswerRun(); faking {
 		os.Exit(code)
@@ -44,9 +44,11 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestOpen covers playing a video. yt-dlp resolves it once, and gofi fetches the file itself in
-// ranges with the format's headers. The stream is named so ffmpeg decodes it. It starts at 0 and
-// lasts the video's length. The signed URL is in no argument of any run.
+// TestOpen covers playing a video.
+//
+// yt-dlp resolves it once, and gofi fetches the file itself in ranges with the format's headers.
+// The stream is named so ffmpeg decodes it, starts at 0, and lasts the video's length. The signed
+// URL is in no argument of any run.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -107,10 +109,11 @@ func TestOpenFails(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestBrowse covers browsing without an account. The albums are empty in the one order a YouTube
-// source lists, and so are the playlists. A playlist's videos list as an album's tracks. A YouTube
-// source lists no artists or tracks of its own in any mode, since yt-dlp cannot read YouTube
-// Music's library.
+// TestBrowse covers browsing without an account.
+//
+// The albums are empty in the one order a YouTube source lists, and so are the playlists. A
+// playlist's videos list as an album's tracks. A YouTube source lists no artists or tracks of its
+// own in any mode, since yt-dlp cannot read YouTube Music's library.
 func TestBrowse(t *testing.T) {
 	t.Parallel()
 
@@ -219,9 +222,9 @@ func TestConnect(t *testing.T) {
 // offHost is how a pinned client words an address off the hosts it may connect to.
 const offHost = "refused an address off the hosts the service serves its media from"
 
-// TestMediaClientPinned covers the client the source fetches audio with: it reaches YouTube's
-// media hosts over https and refuses any other address before anything is sent, as a redirect
-// could name. The end-to-end tests' loopback media is reached only when the endpoints allow it.
+// TestMediaClientPinned covers the client the source fetches audio with, which reaches YouTube's
+// media hosts over https and refuses any other address before anything is sent. The end-to-end
+// tests' loopback media is reached only when the endpoints allow it.
 func TestMediaClientPinned(t *testing.T) {
 	t.Parallel()
 
@@ -252,9 +255,9 @@ func TestMediaClientPinned(t *testing.T) {
 	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))
 }
 
-// TestSourceArgs covers the argument lists of a source reading a sign-in's cookies, as the
-// browser's places resolve them. A browser profile that cannot be found fails every run. The
-// argument lists of a source with no cookies have no cookie option.
+// TestSourceArgs covers the argument lists of a source reading a sign-in's cookies. A browser
+// profile that cannot be found fails every run. The argument lists of a source with no cookies have
+// no cookie option.
 func TestSourceArgs(t *testing.T) {
 	t.Parallel()
 
@@ -296,8 +299,8 @@ func TestSourceArgs(t *testing.T) {
 }
 
 // TestResolverCookies covers the resolver of each source reading the account's cookies. For a
-// cookie account that Connect builds, an age-restricted video resolves without the cookies
-// first, then with the account's browser and profile. A source with no account never reads them.
+// cookie account that Connect builds, an age-restricted video resolves without the cookies first
+// and then with the account's browser and profile. A source with no account never reads them.
 func TestResolverCookies(t *testing.T) {
 	t.Parallel()
 

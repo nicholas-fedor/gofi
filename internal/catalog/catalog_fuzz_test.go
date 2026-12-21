@@ -12,13 +12,14 @@ import (
 // the fuzzer down.
 const maxFuzzLyrics = 1 << 16
 
-// FuzzLRC feeds arbitrary text to the lyrics parser. It checks that synced lyrics come in time
-// order and start no earlier than the track. It checks that lyrics that are not synced have no
-// times and neither start nor end with a blank line. It also checks that a line contains no line
-// break, and no space at either end.
+// FuzzLRC feeds arbitrary text to the lyrics parser.
 //
-// The seed corpus is a synced file with tags, an offset and word stamps, plain lyrics with
-// section names, and stamps that are almost valid.
+// It checks that synced lyrics come in time order and start no earlier than the track. It checks
+// that lyrics that are not synced have no times and neither start nor end with a blank line. It
+// also checks that a line contains no line break, and no space at either end.
+//
+// The seed corpus is a synced file with tags, an offset, and word stamps, plain lyrics with section
+// names, and stamps that are almost valid.
 func FuzzLRC(f *testing.F) {
 	f.Add("[ar:Portishead]\n[offset:+200]\n[00:01.50][00:30.00]Roads\n[00:02.00]<00:02.00>Oh <00:02.50>can't\n")
 	f.Add("[Chorus]\nLet us have peace\n\nLet us have life\n")

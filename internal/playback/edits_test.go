@@ -15,10 +15,10 @@ import (
 // unknownID is a queue entry ID that no entry of a test's queue has.
 const unknownID = 999
 
-// TestMove covers moving entries while the third of five plays, with shuffle off and on. Entries
-// move up and down and stop at both ends. The playing entry itself moves too, and an unknown ID
-// fails. Playback is never interrupted. Turning shuffle off afterwards returns to the added
-// order.
+// TestMove covers moving entries while the third of five plays, with shuffle off and on.
+//
+// Entries move up and down and stop at both ends, the playing one included, without interrupting
+// playback. An unknown ID fails, and turning shuffle off afterwards returns to the added order.
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +93,9 @@ func TestMove(t *testing.T) {
 	}
 }
 
-// TestClear covers that Clear removes each entry but the current one, whether that one is
-// playing, paused or stopped. It does not reopen that entry or move its position. It empties a
-// queue with no current entry.
+// TestClear covers that Clear removes each entry but the current one, whether that one is playing,
+// paused, or stopped. It does not reopen that entry or move its position. It empties a queue with
+// no current entry.
 func TestClear(t *testing.T) {
 	t.Parallel()
 
@@ -199,9 +199,10 @@ func TestClear(t *testing.T) {
 	}
 }
 
-// TestReshuffle covers that Reshuffle shuffles the entries after the current one once. It keeps
-// the played entries and the current one in place, and keeps the up next entries as a set. It
-// leaves the shuffle mode and playback alone. With no current entry it shuffles everything.
+// TestReshuffle covers that Reshuffle shuffles the entries after the current one once.
+//
+// It keeps the played entries and the current one in place, and the up next entries as a set, or
+// shuffles everything with no current entry. It leaves the shuffle mode and playback alone.
 func TestReshuffle(t *testing.T) {
 	t.Parallel()
 
@@ -252,7 +253,7 @@ func TestReshuffle(t *testing.T) {
 	}
 }
 
-// TestQueueEditsChangeWhatPlaysNext covers that Move, Reshuffle and Clear replace the track
+// TestQueueEditsChangeWhatPlaysNext covers that Move, Reshuffle, and Clear replace the track
 // already opened to follow the current one, so the edited order is what plays.
 func TestQueueEditsChangeWhatPlaysNext(t *testing.T) {
 	t.Parallel()
@@ -310,9 +311,10 @@ func TestQueueEditsChangeWhatPlaysNext(t *testing.T) {
 	})
 }
 
-// TestPlayNext covers items added to play next. While the first of three plays, they follow it
-// in the order given, playback goes on, and the first of them is opened to follow. They then play
-// in that order. With nothing current they play first, and nothing starts.
+// TestPlayNext covers items added to play next.
+//
+// While the first of three plays, they follow it and play in the order given, playback goes on, and
+// the first of them is opened to follow. With nothing current they play first, and nothing starts.
 func TestPlayNext(t *testing.T) {
 	t.Parallel()
 
@@ -351,7 +353,7 @@ func TestPlayNext(t *testing.T) {
 	})
 }
 
-// TestQueueEditsPublish covers that Move, Clear and Reshuffle each publish a newer snapshot with
+// TestQueueEditsPublish covers that Move, Clear, and Reshuffle each publish a newer snapshot with
 // the edited queue, which is what subscribers such as the resume saver receive.
 func TestQueueEditsPublish(t *testing.T) {
 	t.Parallel()
@@ -406,9 +408,11 @@ func TestQueueEditsPublish(t *testing.T) {
 	}
 }
 
-// TestRemoveEntries covers removing the entries the user picked in one command. The others stay in
-// their order, and an ID the queue no longer holds is passed over. When the current entry is among
-// them, it goes last, so the entry after it that stays plays. When none follows, playback stops.
+// TestRemoveEntries covers removing the entries the user picked in one command.
+//
+// The others stay in their order, and an ID the queue no longer holds is passed over. When the
+// current entry is among them, it goes last, so the entry after it that stays plays, or playback
+// stops when none follows.
 func TestRemoveEntries(t *testing.T) {
 	t.Parallel()
 
@@ -461,8 +465,8 @@ func TestRemoveEntries(t *testing.T) {
 }
 
 // TestRemoveSource covers removing a removed source's entries in one command. Entries of other
-// sources stay in their order. When the current entry is the source's, it goes last, so the
-// entry of another source after it plays. When none follows, playback stops.
+// sources stay in their order. When the current entry is the source's, it goes last, so the entry
+// of another source after it plays, or playback stops when none follows.
 func TestRemoveSource(t *testing.T) {
 	t.Parallel()
 

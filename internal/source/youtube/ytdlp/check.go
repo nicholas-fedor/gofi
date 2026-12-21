@@ -15,10 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
-// lookFunc finds a program on the PATH, as [exec.LookPath] does.
+// lookFunc finds a program on the PATH.
 type lookFunc func(file string) (string, error)
 
-// runtimeSpec is a JavaScript runtime yt-dlp supports, as its EJS guide lists it.
+// runtimeSpec is a JavaScript runtime yt-dlp supports.
 type runtimeSpec struct {
 	// name names it.
 	name string
@@ -51,9 +51,9 @@ var (
 	ejsLibrary = regexp.MustCompile(`yt_dlp_ejs-(\d[0-9A-Za-z.]*)`)
 )
 
-// Probe finds yt-dlp, the yt-dlp-ejs scripts it loads, and the JavaScript runtimes on the
-// PATH. It runs yt-dlp only for its version and its debug header, which reach nothing. It runs
-// each runtime only with --version, and QuickJS not at all.
+// Probe finds yt-dlp, the yt-dlp-ejs scripts it loads, and the JavaScript runtimes on the PATH. It
+// runs yt-dlp only for its version and its debug header, which contact nothing. It runs each
+// runtime only with --version, and QuickJS not at all.
 //
 // Parameters:
 //   - ctx: bounds the runs.
@@ -165,9 +165,9 @@ func askVersion(ctx context.Context, command CommandFunc, path, prefix string) (
 	return version, nil
 }
 
-// probeArgs returns the run that prints yt-dlp's debug header and reaches nothing. The header
-// names yt-dlp's version and the optional libraries it loads, such as yt-dlp-ejs. The run
-// enables no JavaScript runtime, so no runtime runs. It reads no cookies and loads no plugins.
+// probeArgs returns the run that prints yt-dlp's debug header and contacts nothing. The header
+// names yt-dlp's version and the optional libraries it loads, such as yt-dlp-ejs. The run enables
+// no JavaScript runtime, reads no cookies, and loads no plugins.
 //
 // Returns:
 //   - []string: the arguments.

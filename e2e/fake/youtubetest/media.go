@@ -15,8 +15,8 @@ import (
 	"time"
 )
 
-// Media serves an audio file by byte ranges under any path, as YouTube's media hosts do, and
-// records what each request asked for. A test can have it refuse, drop or stall a request.
+// Media serves an audio file by byte ranges under any path and records what each request asked for.
+// A test can have it refuse, drop, or stall a request.
 type Media struct {
 	// server is the HTTP server, or nil while [Fake] serves the file through its own.
 	server *httptest.Server
@@ -34,12 +34,12 @@ type Media struct {
 	cookies []string
 	// mu guards everything the requests change.
 	mu sync.Mutex
-	// cut drops the next response after this many bytes, then is 0.
+	// cut drops the next response after this many bytes and then is 0.
 	cut int
-	// stall holds the next response after this many bytes until its request ends, then is 0.
+	// stall holds the next response after this many bytes until its request ends and then is 0.
 	stall int
-	// served is how many requests are answered before refuseStatus refuses the rest, or 0 for
-	// none refused that way.
+	// served is how many requests are answered before refuseStatus refuses the rest, or 0 for none
+	// refused that way.
 	served int
 	// refuseStatus is the status of the requests after the first served.
 	refuseStatus int
@@ -82,7 +82,7 @@ func mediaFile(data []byte) *Media {
 // CookieHeaders returns the Cookie headers of the requests so far.
 //
 // Returns:
-//   - []string: the headers, "" for a request without one, in order.
+//   - []string: the headers, "" for a request without one.
 func (m *Media) CookieHeaders() []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -113,9 +113,8 @@ func (m *Media) Refuse(sig string, status int) {
 	m.refused[sig] = status
 }
 
-// RefuseAfter makes the server answer its first requests, as many as the caller sets, and refuse
-// the rest with one status. YouTube now and then refuses a range of a URL it served moments
-// before.
+// RefuseAfter makes the server answer as many requests as the caller sets, and refuse the rest with
+// one status. YouTube now and then refuses a range of a URL it served moments before.
 //
 // Parameters:
 //   - n: how many requests to answer.
@@ -160,8 +159,7 @@ func (m *Media) Server() *httptest.Server {
 	return m.server
 }
 
-// StallAfter holds the next response after n bytes of its body until its request ends, as a
-// connection that stops sending does.
+// StallAfter holds the next response after n bytes of its body until its request ends.
 //
 // Parameters:
 //   - n: the bytes sent before the response stalls.
@@ -212,7 +210,7 @@ func (m *Media) serve(resp http.ResponseWriter, req *http.Request) {
 	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(m.data))
 }
 
-// writePart answers a range request with fewer bytes than it promises, which leave the response
+// writePart answers a range request with fewer bytes than it promises, which leaves the response
 // unfinished.
 //
 // Parameters:

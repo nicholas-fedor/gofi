@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// Art returns an album's or a playlist's primary image, scaled to at most [source.ArtSize]
-// pixels a side. The token goes in the Authorization header only.
+// Art returns an album's or a playlist's primary image, scaled to at most [source.ArtSize] pixels a
+// side. The token goes in the Authorization header only.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -23,7 +23,7 @@ import (
 // Returns:
 //   - [io.ReadCloser]: the image, read whole.
 //   - string: the media type the server sent.
-//   - error: [source.ErrNoArt] for an item without a primary image, or the call failure.
+//   - error: [source.ErrNoArt] for an item with no primary image, or the call failure.
 func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -33,8 +33,7 @@ func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 	return source.Cover(img, err, api.ErrNotFound)
 }
 
-// PlayCount returns the user's play count and last play of the item, as the server keeps them in
-// the user's data of the item.
+// PlayCount returns the user's play count and last play of the item.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -71,8 +70,8 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 	return source.UnknownTrack(s.client.ReportProgress(ctx, play.Ref, play.Position), api.ErrNotFound)
 }
 
-// ReportPlayed marks the item played for the user at the time the play started. That adds one
-// to its play count.
+// ReportPlayed marks the item played for the user at the time the play started, which adds one to
+// its play count.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -87,7 +86,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	return source.UnknownTrack(s.client.MarkPlayed(ctx, s.userID, play.Ref, play.At), api.ErrNotFound)
 }
 
-// ReportStopped clears the item from playing now on the server and sends where it stopped. That
+// ReportStopped clears the item from playing now on the server and sends where it stopped, which
 // counts no play.
 //
 // Parameters:

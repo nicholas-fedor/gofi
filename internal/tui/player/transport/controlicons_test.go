@@ -23,7 +23,7 @@ import (
 // controlRow is the controls row of the transports in the control icon tests, whose canvas has five rows.
 const controlRow = 2
 
-// TestControlIconColumns covers where the shuffle, repeat and favorite icons go at each size the
+// TestControlIconColumns covers where the shuffle, repeat, and favorite icons go at each size the
 // boards draw them:
 //   - shuffle and repeat two cells from their skip controls, and the star two cells after repeat.
 //   - two cells wide, with their glyphs in their first cells.
@@ -77,7 +77,7 @@ func TestControlIconColumns(t *testing.T) {
 //   - each in its icon's first cell, with repeat one's 1 in the second.
 //   - in the accent while the mode is on, and in text-dim while it is off.
 //   - the filled star in the accent for a favorite, and its outline in text-dim otherwise.
-//   - in the border color while nothing is current, as the idle play/pause box is drawn.
+//   - in the border color while nothing is current.
 //
 // Nothing is drawn on the rows above and below them.
 func TestControlIconGlyphs(t *testing.T) {
@@ -159,8 +159,8 @@ func TestControlIconGlyphs(t *testing.T) {
 	}
 }
 
-// TestControlZones covers the shuffle, repeat and favorite zones taking their whole icons and nothing
-// more, with no zone sharing a cell with another control's.
+// TestControlZones covers the shuffle, repeat, and favorite zones taking their whole icons and
+// nothing more, with no zone sharing a cell with another control's.
 func TestControlZones(t *testing.T) {
 	t.Parallel()
 

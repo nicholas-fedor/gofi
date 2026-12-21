@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// webmIndex is what the start of a WebM file says about where to start it partway through. It
+// webmIndex is what the start of a WebM file says about where to start it partway through, and
 // holds the header up to the first Cluster. It holds the cue points from the file's Cues, which
 // give the Clusters a decoder can start at.
 type webmIndex struct {
@@ -17,12 +17,13 @@ type webmIndex struct {
 	cues []cuePoint
 	// segment is where the Segment's data starts, which every position counts from.
 	segment int
-	// cluster is where the first Cluster starts. The bytes before it are the header.
+	// cluster is where the first Cluster starts, which the header lies before.
 	cluster int
 	// cuesAt is where the SeekHead says the Cues start, counted from segment, or -1.
 	cuesAt int
 	// scale is the length of one timestamp tick in nanoseconds. It is 0 for a file that names 0,
-	// which RFC 9559 forbids, and -1 for one too large for an int. A scale below 1 drops the cues.
+	// although RFC 9559 forbids that, and -1 for one too large for an int. A scale below 1 drops
+	// the cues.
 	scale int
 	// sizeAt is where the Segment's size field lies.
 	sizeAt int
@@ -60,7 +61,7 @@ const (
 	idCueClusterPosition = 0xF1
 	// idCluster is one Cluster of frames.
 	idCluster = 0x1F43B675
-	// defaultScale is the timestamp tick when the file names none: a millisecond.
+	// defaultScale is the timestamp tick when the file names none, a millisecond.
 	defaultScale = 1_000_000
 )
 
@@ -92,8 +93,8 @@ func parseWebM(head []byte) (webmIndex, bool) {
 	return index, index.cluster > 0
 }
 
-// header returns the bytes before the first Cluster, with the Segment's size marked unknown,
-// since a stream started partway through has fewer bytes than the size says.
+// header returns the bytes before the first Cluster, with the Segment's size marked unknown, since
+// a stream started partway through has fewer bytes than the size says.
 //
 // Parameters:
 //   - head: the file's first bytes.
@@ -120,7 +121,7 @@ func (w *webmIndex) read(data []byte, id int) {
 		w.cuesAt = seekPosition(data, idCues)
 	case idInfo:
 		for _, child := range children(data) {
-			// An empty TimestampScale reads as its default, as RFC 8794 has an empty element read.
+			// An empty TimestampScale reads as its default.
 			if child.id == idTimecodeScale && child.size > 0 {
 				w.scale = readUint(data[child.data : child.data+child.size])
 			}

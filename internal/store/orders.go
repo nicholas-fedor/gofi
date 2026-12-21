@@ -18,9 +18,9 @@ type orderTerms struct {
 }
 
 // The ORDER BY terms of the artist orders, over a table of albums aliased a and grouped by artist,
-// with the artist's name in who, the key it sorts under in who_key and the album's change time in
-// added. Each ends with the key ignoring ASCII case, then the exact key and name, so every page of a
-// listing is stable.
+// with the artist's name in who, the key it sorts under in who_key, and the album's change time in
+// added. Each ends with the key ignoring ASCII case, and then the exact key and name, so every page
+// of a listing is stable.
 const (
 	// artistNameOrder sorts artists by name from A to Z.
 	artistNameOrder = "a.who_key COLLATE NOCASE, a.who_key, a.who"
@@ -32,20 +32,23 @@ const (
 	artistAlbumsReversed = "COUNT(*), " + artistNameOrder
 	// artistAddedOrder sorts artists by their latest album, newest first.
 	artistAddedOrder = "MAX(a.added) DESC, " + artistNameOrder
-	// artistAddedReversed sorts artists by their latest album, oldest first, the artists whose
+	// artistAddedReversed sorts artists by their latest album, oldest first, with those whose
 	// albums have no time last.
 	artistAddedReversed = "MAX(a.added) = 0, MAX(a.added), " + artistNameOrder
 )
 
-// The ORDER BY terms of the track orders, over a table of tracks aliased t with the columns
-// artist, album, title, their keys artist_key, album_key and title_key, disc_no, track_no,
-// duration_ms, mtime and path. Each ends with the path, so every page of a listing is stable. A name
-// sorts by its key ignoring ASCII case, then by the exact key and name. A track missing what an
-// order sorts by comes after the tracks that have it, whichever way the order runs.
+// The ORDER BY terms of the track orders, over a table of tracks aliased t with the columns artist,
+// album, title, their keys artist_key, album_key, and title_key, disc_no, track_no, duration_ms,
+// mtime, and path. Each ends with the path, so every page of a listing is stable.
+//
+// A name sorts by its key ignoring ASCII case, and then by the exact key and name. A track missing
+// what an order sorts by comes after the tracks that have it, whichever way the order runs.
 const (
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
-	// album, with the tracks without an artist last. Disc and track number follow, so the tracks of
-	// an artist's album stay in their order. The tracks_listing index has the same terms.
+	// album, with the tracks without an artist last.
+	//
+	// Disc and track number follow, as in the tracks_listing index, so the tracks of an artist's
+	// album stay in their order.
 	trackOrder = "t.artist = '', t.artist_key COLLATE NOCASE, t.artist_key, t.artist, t.album_key COLLATE NOCASE, " +
 		"t.album_key, t.album, t.disc_no, t.track_no, t.path"
 	// trackArtistReversed sorts tracks by their own artist from Z to A, each artist's albums and
@@ -62,46 +65,48 @@ const (
 	// trackAlbumReversed sorts tracks by album from Z to A, each album's tracks by disc and number.
 	trackAlbumReversed = "t.album = '', t.album_key COLLATE NOCASE DESC, t.album_key DESC, t.album DESC, " +
 		"t.disc_no, t.track_no, t.path"
-	// trackAddedOrder sorts tracks by the time in mtime, newest first, the tracks without one last.
+	// trackAddedOrder sorts tracks by the time in mtime, newest first, with those without one last.
 	// That time is when a local file last changed, or when a server added a track.
 	trackAddedOrder = "t.mtime DESC, t.path"
-	// trackAddedReversed sorts tracks by the time in mtime, oldest first, the tracks without one
+	// trackAddedReversed sorts tracks by the time in mtime, oldest first, with those without one
 	// last.
 	trackAddedReversed = "t.mtime = 0, t.mtime, t.path"
-	// trackLengthOrder sorts tracks by length, shortest first, the tracks of no known length last.
+	// trackLengthOrder sorts tracks by length, shortest first, with those of no known length last.
 	trackLengthOrder = "t.duration_ms = 0, t.duration_ms, t.path"
-	// trackLengthReversed sorts tracks by length, longest first, the tracks of no known length last.
+	// trackLengthReversed sorts tracks by length, longest first, with those of no known length
+	// last.
 	trackLengthReversed = "t.duration_ms = 0, t.duration_ms DESC, t.path"
 )
 
 // The ORDER BY terms of the album orders, over a table of albums aliased a with the columns who,
-// album, their keys who_key and album_key, year, genre, tracks, duration_ms and added. Each ends
+// album, their keys who_key and album_key, year, genre, tracks, duration_ms, and added. Each ends
 // with the artist order below, so every page of a listing is stable. A name sorts by its key
-// ignoring ASCII case, then by the exact key and name. A genre compares ignoring ASCII case, and
-// then exactly. An album missing what an order sorts by comes after the albums that have it.
+// ignoring ASCII case, and then by the exact key and name.
+//
+// A genre compares ignoring ASCII case, and then exactly. An album missing what an order sorts by
+// comes after the albums that have it.
 const (
-	// artistOrder lists the albums by artist and then title, the albums without an artist last.
+	// artistOrder lists the albums by artist and then title, with those without an artist last.
 	artistOrder = "a.who = '', a.who_key COLLATE NOCASE, a.album_key COLLATE NOCASE, a.who_key, a.album_key, " +
 		"a.who, a.album"
 	// addedOrder lists the albums with the latest change to any of their files first.
 	addedOrder = "a.added DESC, " + artistOrder
-	// nameOrder lists the albums by title, the albums without a title last.
+	// nameOrder lists the albums by title, with those without a title last.
 	nameOrder = "a.album = '', a.album_key COLLATE NOCASE, a.album_key, a.album, " + artistOrder
 	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
-	// has. It lists the oldest first and then by title. Albums without a year have year 0, and
-	// come last.
+	// has, the oldest first and then by title. Albums without a year have year 0, and come last.
 	yearOrder = "a.year = 0, a.year, " + nameOrder
-	// genreOrder lists the albums by genre from A to Z, each genre's albums by artist and title,
-	// the albums without a genre last.
+	// genreOrder lists the albums by genre from A to Z, each genre's by artist and title, with
+	// those without a genre last.
 	genreOrder = "a.genre = '', a.genre COLLATE NOCASE, a.genre, " + artistOrder
 	// tracksOrder lists the albums with the most tracks first.
 	tracksOrder = "a.tracks DESC, " + artistOrder
-	// lengthOrder lists the longest albums first, the albums of no known length last.
+	// lengthOrder lists the longest albums first, with those of no known length last.
 	lengthOrder = "a.duration_ms = 0, a.duration_ms DESC, " + artistOrder
 )
 
-// The ORDER BY terms of the album orders run the other way. The albums missing what an order
-// sorts by still come last, and ties still break by artist and title A to Z.
+// The ORDER BY terms of the album orders run the other way. The albums missing what an order sorts
+// by still come last, and ties still break by artist and title A to Z.
 const (
 	// artistReversed lists the albums by artist from Z to A, each artist's albums by title.
 	artistReversed = "a.who = '', a.who_key COLLATE NOCASE DESC, a.who_key DESC, a.who DESC, " +
@@ -110,20 +115,19 @@ const (
 	addedReversed = "a.added = 0, a.added, " + artistOrder
 	// nameReversed lists the albums by title from Z to A.
 	nameReversed = "a.album = '', a.album_key COLLATE NOCASE DESC, a.album_key DESC, a.album DESC, " + artistOrder
-	// yearReversed lists the albums by year with the newest first, and then by title.
+	// yearReversed lists the albums by year, the newest first, and then by title.
 	yearReversed = "a.year = 0, a.year DESC, " + nameOrder
 	// genreReversed lists the albums by genre from Z to A.
 	genreReversed = "a.genre = '', a.genre COLLATE NOCASE DESC, a.genre DESC, " + artistOrder
 	// tracksReversed lists the albums with the fewest tracks first.
 	tracksReversed = "a.tracks, " + artistOrder
-	// lengthReversed lists the shortest albums first, the albums of no known length last.
+	// lengthReversed lists the shortest albums first, with those of no known length last.
 	lengthReversed = "a.duration_ms = 0, a.duration_ms, " + artistOrder
 )
 
-// AlbumOrders returns the album orders [AlbumOrderBy] has terms for, in menu order: recently
-// added, name, artist, year, genre, tracks and length, each of which runs both ways. A stored
-// listing keeps no play counts, so [catalog.SortPlays] is not among them. Neither is
-// [catalog.SortRandom].
+// AlbumOrders returns the album orders [AlbumOrderBy] has terms for, in menu order: recently added,
+// name, artist, year, genre, tracks, and length, each of which runs both ways. A stored listing
+// keeps no play counts, so [catalog.SortPlays] is not among them, nor is [catalog.SortRandom].
 //
 // Returns:
 //   - []catalog.AlbumSort: the orders, in a new slice.

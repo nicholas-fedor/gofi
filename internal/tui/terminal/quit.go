@@ -9,21 +9,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// DetachMsg quits the TUI without a quit key, as when another terminal takes it over or gofi stops.
-// It stops nothing but the TUI.
+// DetachMsg quits the TUI without a quit key, such as when another terminal takes it over or gofi
+// stops, without stopping anything else.
 type DetachMsg struct{}
 
-// Quit holds the quit rules of a TUI: the last key press, which tells a quit from a close, and
-// what q does.
+// Quit holds the quit rules of a TUI: the last key press, which tells a quit from a close.
 //
 // An attached TUI stops gofi serve as it quits on Q or ctrl+c, or on q while ui.q says q quits
-// gofi. Any other way out stops nothing.
+// gofi, and never on any other way out.
 type Quit struct {
 	// stopServe stops gofi serve, or is nil for a TUI that is gofi itself.
 	stopServe func()
 	// lastKey is the last key press, which tells a quit from a close.
 	lastKey string
-	// quits reports whether the "q" key quits gofi serve, as the ui.q setting last said.
+	// quits reports whether the "q" key quits gofi serve.
 	quits bool
 }
 
@@ -31,7 +30,7 @@ type Quit struct {
 //
 // Parameters:
 //   - stopServe: stops gofi serve, or nil for a TUI that is gofi itself.
-//   - quits: the ui.q setting as the TUI starts, true when q quits gofi serve rather than
+//   - quits: the ui.q setting as the TUI starts, or true when q quits gofi serve rather than
 //     closing the TUI.
 //
 // Returns:
@@ -40,8 +39,8 @@ func NewQuit(stopServe func(), quits bool) *Quit {
 	return &Quit{stopServe: stopServe, lastKey: "", quits: quits}
 }
 
-// Filter decides, as the TUI quits, whether gofi serve stops with it. Run hands it to
-// [tea.WithFilter]. Every message but the quit passes untouched.
+// Filter decides whether gofi serve stops with it, and Run hands it to [tea.WithFilter]. Every
+// message but the quit passes untouched.
 //
 // Parameters:
 //   - msg: the message.
@@ -58,7 +57,7 @@ func (q *Quit) Filter(msg tea.Msg) tea.Msg {
 	return msg
 }
 
-// Note keeps the last key press, which tells a quit from a close. It quits the TUI on a
+// Note keeps the last key press. The key tells a quit from a close, and quits the TUI on a
 // DetachMsg.
 //
 // Parameters:
@@ -80,7 +79,7 @@ func (q *Quit) Note(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// Reset forgets the last key press, as for a TUI that opens on another terminal. What q does
+// Reset forgets the last key press, such as for a TUI that opens on another terminal. What q does
 // stays as the settings last said.
 func (q *Quit) Reset() {
 	q.lastKey = ""

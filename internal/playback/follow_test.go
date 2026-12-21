@@ -66,7 +66,7 @@ func TestSeekAfterEngineMovedOn(t *testing.T) {
 	h := newHarness(t, map[string]int{"a": 100, "b": 1000})
 	require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
 
-	// The engine has decoded past the end of a, but a is still being heard.
+	// The engine has decoded past the end of a, which is still being heard.
 	st := h.play(t, 80)
 	require.Equal(t, "a", current(&st))
 
@@ -78,9 +78,9 @@ func TestSeekAfterEngineMovedOn(t *testing.T) {
 	assert.Equal(t, "b", current(new(h.play(t, 100))))
 }
 
-// TestOpenErrors covers how a track that fails to open is handled. A manual play shows it in the
-// state once the open fails. Auto advance skips it. An empty queue reports the matching sentinel
-// errors.
+// TestOpenErrors covers how a track that fails to open is handled: a manual play shows it in the
+// state once the open fails, auto advance skips it, and an empty queue reports the matching
+// sentinel errors.
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
 
@@ -201,7 +201,7 @@ func (waitingRedialer) Redial(ctx context.Context) (decode.Feed, error) {
 	return decode.Feed{}, ctx.Err()
 }
 
-// TestReconnectingState covers a live stream whose connection ended: the state reports it as
+// TestReconnectingState covers a live stream whose connection ended, which the state reports as
 // reconnecting while it redials.
 func TestReconnectingState(t *testing.T) {
 	t.Parallel()
@@ -215,8 +215,8 @@ func TestReconnectingState(t *testing.T) {
 	assert.Equal(t, StatusPlaying, st.Status)
 }
 
-// TestLiveGiveUpStops covers a live stream whose redials give up. The stream ends with the
-// redial's error, which the state reports. Playback stops, as for a track that fails.
+// TestLiveGiveUpStops covers a live stream whose redials give up. The stream ends with the redial's
+// error, which the state reports, and playback stops as for a track that fails.
 func TestLiveGiveUpStops(t *testing.T) {
 	t.Parallel()
 
@@ -241,9 +241,8 @@ func TestLiveGiveUpStops(t *testing.T) {
 	assert.False(t, st.Reconnecting)
 }
 
-// TestCollectClosesOffTheLoop covers a finished track whose decoder takes long to close, as an
-// ffmpeg decoder waits for its process. The controller answers at once meanwhile. The decoder
-// closes once it can.
+// TestCollectClosesOffTheLoop covers a finished track whose decoder takes long to close, which it
+// does once it can while the controller answers at once.
 func TestCollectClosesOffTheLoop(t *testing.T) {
 	t.Parallel()
 
@@ -277,11 +276,12 @@ func TestCollectClosesOffTheLoop(t *testing.T) {
 	}, time.Second, time.Millisecond, "the finished track's decoder closes")
 }
 
-// TestSleepAtTrackEnd covers a sleep timer set for the end of the track. The controller opens no
-// track ahead. The track plays to its end, and playback stops there with the queue kept and the
-// entry that follows current. Resume starts that entry. Turning the timer off opens the next
-// track ahead again. On the last entry the queue ends as it would without the timer, and the
-// timer turns off.
+// TestSleepAtTrackEnd covers a sleep timer set for the end of the track.
+//
+// The controller opens no track ahead. The track plays to its end, and playback stops there with
+// the queue kept and the entry that follows current, which Resume starts. Turning the timer off
+// opens the next track ahead again. On the last entry the queue ends as it would without the timer,
+// and the timer turns off.
 func TestSleepAtTrackEnd(t *testing.T) {
 	t.Parallel()
 

@@ -16,9 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDrawLinkIntro covers the line that gives the page to visit. Its text is in the body text
-// on the surface. The page is in the accent, bold and underlined, as the Link Plex dialog draws
-// its page.
+// TestDrawLinkIntro covers the line that gives the page to visit. Its text is in the body text on
+// the surface. The page is in the accent, bold, and underlined.
 func TestDrawLinkIntro(t *testing.T) {
 	t.Parallel()
 
@@ -36,8 +35,8 @@ func TestDrawLinkIntro(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, row, " and allow"))
 }
 
-// TestLinkFormLayout covers a link dialog's form as the link boards draw it. It is below its
-// intro line, two rows below where a form starts:
+// TestLinkFormLayout covers a link dialog's form as the link boards draw it, below its intro line
+// and two rows below where a form starts:
 //   - the form is two rows taller.
 //   - its blank rows below the intro line are two rows lower.
 //   - the one below the top border is where it was.
@@ -50,8 +49,8 @@ func TestLinkFormLayout(t *testing.T) {
 	assert.Equal(t, []int{9, 1, 8, 11, 3}, LinkFormGaps(1), "the rows the board leaves blank")
 }
 
-// TestDrawLinkForm covers a link dialog's form drawn two rows below where a form starts, its
-// field's label on the row below the intro line's blank row.
+// TestDrawLinkForm covers a link dialog's form drawn two rows below where a form starts. Its
+// field's label is on the row below the intro line's blank row.
 func TestDrawLinkForm(t *testing.T) {
 	t.Parallel()
 

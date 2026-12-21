@@ -22,20 +22,19 @@ const (
 	CodecMP3
 	// CodecFLAC is FLAC in its own container.
 	CodecFLAC
-	// CodecOgg is an Ogg stream whose codec its first page names: Vorbis unless it says
-	// otherwise.
+	// CodecOgg is an Ogg stream whose codec its first page names, or Vorbis when it names none.
 	CodecOgg
-	// CodecVorbis is Vorbis in Ogg, as the first page of an Ogg stream names it.
+	// CodecVorbis is Vorbis in Ogg.
 	CodecVorbis
 	// CodecOpus is Opus, in an .opus file or as the first page of an Ogg stream names it.
 	CodecOpus
-	// CodecOggFLAC is FLAC in Ogg, as the first page of an Ogg stream names it.
+	// CodecOggFLAC is FLAC in Ogg.
 	CodecOggFLAC
 	// CodecWAV is PCM in a WAV file.
 	CodecWAV
 	// CodecAAC is AAC in ADTS.
 	CodecAAC
-	// CodecALAC is Apple Lossless, as a server names it.
+	// CodecALAC is Apple Lossless.
 	CodecALAC
 	// CodecM4A is audio in an MP4 file named .m4a.
 	CodecM4A
@@ -151,11 +150,11 @@ func CodecForName(name string) Codec {
 }
 
 // CodecForLabel returns the codec a label names, in any case. A label is a codec name or a file
-// extension without its dot. Codec names are as servers report codecs and as
-// [Codec.String] gives them.
+// extension without its dot. Codec names are as servers report codecs and as [Codec.String] gives
+// them.
 //
 // Parameters:
-//   - label: the label, such as "FLAC", "vorbis" or "m4a".
+//   - label: the label, such as "FLAC", "vorbis", or "m4a".
 //
 // Returns:
 //   - Codec: the codec, or [CodecUnknown].

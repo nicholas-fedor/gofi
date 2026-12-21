@@ -28,8 +28,8 @@ var errNoDatabase = errors.New("database is locked")
 
 // TestRun covers the report following the settings:
 //   - the audio device opens at the audio.sample_rate setting.
-//   - the keyring is checked while secrets.backend names it. It fails the report when it does
-//     not answer.
+//   - the keyring is checked while secrets.backend names it, and fails the report when it does not
+//     answer.
 //   - the keyring is left alone while the credentials are in the encrypted file.
 //   - settings that cannot be read keep their defaults with a warning, and the checks still run.
 func TestRun(t *testing.T) {
@@ -173,9 +173,11 @@ func failing(t *testing.T) Settings {
 }
 
 // TestRunAsksRunningGofi covers the audio output and ffmpeg checks while a gofi runs on the data
-// directory. The report shows the running gofi's, and the doctor opens no audio device. With no
-// gofi running, the doctor opens the device itself. A running gofi that cannot be asked fails
-// the report, and the doctor still opens no device beside it.
+// directory.
+//
+// The report shows the running gofi's, and the doctor opens no audio device. With no gofi running,
+// the doctor opens the device itself. A running gofi that cannot be asked fails the report, and the
+// doctor still opens no device beside it.
 func TestRunAsksRunningGofi(t *testing.T) {
 	t.Parallel()
 

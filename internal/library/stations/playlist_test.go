@@ -16,7 +16,7 @@ import (
 //   - names from #EXTINF lines.
 //   - names made from URLs.
 //   - a URL that leaves no name and names itself.
-//   - comments, a byte order mark, duplicates and lines that are not stream URLs.
+//   - comments, a byte order mark, duplicates, and lines that are not stream URLs.
 func TestReadM3U(t *testing.T) {
 	t.Parallel()
 

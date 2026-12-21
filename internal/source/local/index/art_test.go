@@ -120,8 +120,7 @@ func TestArtEmbedded(t *testing.T) {
 	}
 }
 
-// TestArtFolder covers a track without a picture beside an image whose name is in upper case,
-// which is opened rather than read.
+// TestArtFolder covers a track without a picture beside an image whose name is in upper case.
 func TestArtFolder(t *testing.T) {
 	t.Parallel()
 
@@ -172,7 +171,7 @@ func TestArtMissing(t *testing.T) {
 
 // TestFolderCover covers choosing the cover in a folder:
 //   - cover before folder before front, in any case and with any image extension.
-//   - skipping other names, other extensions and folders named like images.
+//   - skipping other names, other extensions, and folders named like images.
 //   - a folder that cannot be read.
 func TestFolderCover(t *testing.T) {
 	t.Parallel()

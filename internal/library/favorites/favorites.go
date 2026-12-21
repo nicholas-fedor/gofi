@@ -23,19 +23,18 @@ import (
 type Favorite struct {
 	// Added is when the user marked it.
 	Added time.Time
-	// Source is the key of the source it plays from, such as local, subsonic:3, podcast or
-	// radio.
+	// Source is the key of the source it plays from, such as local, subsonic:3, podcast, or radio.
 	Source string
-	// Ref identifies it within its source: a track's ref in the queue, an album's ref, an
-	// artist's ref or name, or a station's ID. It is opaque and never an address.
+	// Ref identifies it within its source: a track's ref in the queue, an album's ref, an artist's
+	// ref or name, or a station's ID. It is opaque and never an address.
 	Ref string
 	// Title is a track's or an album's title, an artist's name, or a station's name.
 	Title string
 	// Artist is the track's or the album's artist, or "" when unknown or for an artist or a
 	// station.
 	Artist string
-	// ArtistRef is a track's or an album's album artist ref in its source, or "" when unknown or for
-	// an artist or a station.
+	// ArtistRef is a track's or an album's album artist ref in its source, or "" when unknown or
+	// for an artist or a station.
 	ArtistRef string
 	// Album is a track's album, or "" when unknown.
 	Album string
@@ -51,7 +50,7 @@ type Favorite struct {
 	Availability availability.Availability
 }
 
-// Key identifies a favorite, as the rows of a listing name what they show.
+// Key identifies a favorite.
 type Key struct {
 	// Source is the key of the source.
 	Source string
@@ -61,8 +60,8 @@ type Key struct {
 	Kind Kind
 }
 
-// Library keeps the favorites of a database. The running gofi holds one, and so does a command
-// that runs without it, under the instance lock.
+// Library keeps the favorites of a database. The running gofi holds one, and so does a command that
+// runs without it, under the instance lock.
 type Library struct {
 	// db is the database.
 	db *store.Store
@@ -88,16 +87,16 @@ const (
 	AnyKind Kind = iota
 	// KindTrack is a track or a podcast episode.
 	KindTrack
-	// KindAlbum is an album.
+	// KindAlbum marks an album of a source.
 	KindAlbum
-	// KindArtist is an artist.
+	// KindArtist marks an album artist of a source.
 	KindArtist
 	// KindStation is a radio station the user added.
 	KindStation
 )
 
 var (
-	// errBadKind is returned for a kind other than track, album, artist and station.
+	// errBadKind is returned for a kind other than track, album, artist, and station.
 	errBadKind = refusal.New("a favorite is a track, an album, an artist or a station")
 	// errNotKept is returned for an item that cannot be a favorite of its kind, such as one of no
 	// source, or a radio stream as a track.
@@ -127,8 +126,9 @@ func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, e
 	return &Library{db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved, servers: nil}
 }
 
-// OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
-// favorites again. It is set before the library is used, and a library without one tells nothing.
+// OnChange names what hears of each change the library makes, such as the TUI, which lists the
+// favorites again. It is called before the library is used, and a library without one tells
+// nothing.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -140,7 +140,7 @@ func (l *Library) OnChange(changed func()) {
 //
 // Parameters:
 //   - ctx: bounds the requests and the write.
-//   - key: the favorite's kind, source and ref.
+//   - key: the favorite's kind, source, and ref.
 //
 // Returns:
 //   - bool: whether it was a favorite.
@@ -177,7 +177,7 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 //
 // Parameters:
 //   - ctx: bounds the requests and the write.
-//   - fav: the favorite, as [Resolve], [FromAlbum] or [FromStation] make it.
+//   - fav: the favorite from [Resolve], [FromAlbum], or [FromStation].
 //
 // Returns:
 //   - bool: whether it was not a favorite before.
@@ -214,8 +214,8 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	return added > 0, nil
 }
 
-// insertRow writes a favorite in a transaction unless it is one already. It is marked when the
-// favorite says, or now.
+// insertRow writes a favorite in a transaction unless it is one already, marked when the favorite
+// says, or now.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -223,7 +223,7 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 //   - fav: the favorite, checked.
 //
 // Returns:
-//   - int64: 1 for a favorite written, 0 for one that was a favorite before.
+//   - int64: 1 for a favorite written, or 0 for one that was a favorite before.
 //   - error: the write failure.
 func (l *Library) insertRow(ctx context.Context, tx *sql.Tx, fav *Favorite) (int64, error) {
 	added, err := store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, artist_ref,
@@ -238,7 +238,7 @@ func (l *Library) insertRow(ctx context.Context, tx *sql.Tx, fav *Favorite) (int
 	return added, nil
 }
 
-// Key returns the favorite's kind, source and ref.
+// Key returns the favorite's kind, source, and ref.
 //
 // Returns:
 //   - Key: the key.
@@ -249,7 +249,7 @@ func (f *Favorite) Key() Key {
 // Kinds lists the kinds of favorite, in the order a listing of every kind groups them.
 //
 // Returns:
-//   - []Kind: track, album, artist and station.
+//   - []Kind: track, album, artist, and station.
 func Kinds() []Kind {
 	return []Kind{KindTrack, KindAlbum, KindArtist, KindStation}
 }
@@ -257,7 +257,7 @@ func Kinds() []Kind {
 // ParseKind returns the kind a name names.
 //
 // Parameters:
-//   - name: track, album, artist or station.
+//   - name: track, album, artist, or station.
 //
 // Returns:
 //   - Kind: the kind.
@@ -272,7 +272,7 @@ func ParseKind(name string) (Kind, error) {
 	return AnyKind, fmt.Errorf("%w: %q", errBadKind, name)
 }
 
-// String names a kind as the database, the IPC protocol and the CLI name it.
+// String names a kind as the database, the IPC protocol, and the CLI name it.
 //
 // Returns:
 //   - string: track, album, artist, station, or any for [AnyKind].
@@ -298,10 +298,10 @@ func (k Kind) String() string {
 // Parameters:
 //   - ctx: bounds the write.
 //   - tx: the transaction.
-//   - key: the favorite's kind, source and ref.
+//   - key: the favorite's kind, source, and ref.
 //
 // Returns:
-//   - int64: 1 for a favorite deleted, 0 for none.
+//   - int64: 1 for a favorite deleted, or 0 for none.
 //   - error: the write failure.
 func deleteRow(ctx context.Context, tx *sql.Tx, key Key) (int64, error) {
 	removed, err := store.Affected(ctx, tx, `DELETE FROM favorites WHERE kind = ? AND source = ? AND ref = ?`,
@@ -347,12 +347,12 @@ func ArtistKey(artist *catalog.Artist) Key {
 	return Key{Source: artist.Source, Ref: artist.Ref, Kind: KindArtist}
 }
 
-// StreamKey returns the key a queued radio stream is marked under. The key has the stream's
-// address as its ref, in the place of a station's ID. No station's ID takes that place, since an
-// ID is digits alone.
+// StreamKey returns the key a queued radio stream is marked under. The key has the stream's address
+// as its ref, in the place of a station's ID. No station's ID takes that place, since an ID is
+// digits alone.
 //
 // Parameters:
-//   - rawURL: the stream address, as the queue item holds it.
+//   - rawURL: the stream address.
 //
 // Returns:
 //   - Key: the key.
@@ -360,8 +360,7 @@ func StreamKey(rawURL string) Key {
 	return Key{Source: source.RadioKey, Ref: rawURL, Kind: KindStation}
 }
 
-// stream reports whether a key is a queued radio stream's, as [StreamKey] returns it: a station's
-// key whose ref is no station's ID.
+// stream reports whether a key is a queued radio stream's.
 //
 // Returns:
 //   - bool: whether it is.

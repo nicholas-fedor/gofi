@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestDrawBoxFits covers a dialog larger than its area being cut to the area, with its borders
-// on the canvas and its title in the top border.
+// TestDrawBoxFits covers a dialog larger than its area being cut to the area, with its borders on
+// the canvas and its title in the top border.
 func TestDrawBoxFits(t *testing.T) {
 	t.Parallel()
 
@@ -31,8 +31,8 @@ func TestDrawBoxFits(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[7], "╰"), rows[7])
 }
 
-// TestDrawBoxCenters covers a dialog smaller than its area showing in its middle, its box
-// marked so Drawn finds it again.
+// TestDrawBoxCenters covers a dialog smaller than its area showing in its middle, with its box
+// marked so that Drawn finds it again.
 func TestDrawBoxCenters(t *testing.T) {
 	t.Parallel()
 

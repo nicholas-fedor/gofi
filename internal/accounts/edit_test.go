@@ -14,8 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestCheckURL covers the server addresses an edit accepts, as the server clients accept them
-// on an add, and the ones it refuses.
+// TestCheckURL covers the server addresses an edit accepts and the ones it refuses.
 func TestCheckURL(t *testing.T) {
 	t.Parallel()
 
@@ -46,8 +45,8 @@ func TestCheckURL(t *testing.T) {
 	}
 }
 
-// TestRename covers renaming a source. The source keeps its ID and credentials and may change
-// its own name's case. Rename refuses these names and changes nothing then:
+// TestRename covers renaming a source, which keeps its ID and credentials and may change its own
+// name's case. Rename refuses these names and changes nothing then:
 //   - a name another source has in any case.
 //   - a reserved name.
 //   - a name outside the allowed form.
@@ -114,9 +113,9 @@ func TestRename(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoAccount)
 }
 
-// TestUpdate covers recording a server's new address, user and details, which keeps its ID,
-// name and credentials. It also covers refusing an address that the server clients reject, or a
-// source that has been removed.
+// TestUpdate covers recording a server's new address, user, and details, which keeps its ID, name,
+// and credentials. It also covers refusing an address that the server clients reject, or a source
+// that has been removed.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +160,7 @@ func TestUpdate(t *testing.T) {
 }
 
 // TestRevise covers recording an edit through a kind:
-//   - an edit that changes nothing, which checks nothing.
+//   - an edit that changes nothing.
 //   - a new address that keeps the user and the credentials once the kind accepts them.
 //   - a refused check and an address that holds credentials, which change nothing.
 //   - a new password, which signs in again and stores what the sign-in found.
@@ -224,7 +223,7 @@ func TestRevise(t *testing.T) {
 	assert.Equal(t, "n3w", token.Reveal())
 }
 
-// detailKind is a kind whose edits change an account's details alone, as YouTube's ways do.
+// detailKind is a kind whose edits change an account's details alone.
 type detailKind struct {
 	*fakeKind
 }
@@ -245,8 +244,8 @@ func (detailKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
 	return edited, nil
 }
 
-// TestReviseDetails covers an edit that changes an account's details alone, which records them
-// with no sign-in.
+// TestReviseDetails covers an edit that changes an account's details alone, which records them with
+// no sign-in.
 func TestReviseDetails(t *testing.T) {
 	t.Parallel()
 

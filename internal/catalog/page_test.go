@@ -16,9 +16,10 @@ import (
 )
 
 // TestCheckAlbumQuery covers the album pages every source refuses before it lists: a page that
-// starts before the first album or has none, a value that is no order, and a random order
-// run the other way. Every order is accepted, from Recently added to Length, and any other order
-// run the other way.
+// starts before the first album or has none, a value that is no order, and a random order run the
+// other way.
+//
+// Every order is accepted, from Recently added to Length, and any other order run the other way.
 func TestCheckAlbumQuery(t *testing.T) {
 	t.Parallel()
 
@@ -126,9 +127,9 @@ func TestConverters(t *testing.T) {
 	assert.Empty(t, Playable([]int(nil), odd))
 }
 
-// TestDatedTracks covers the tracks a server lists with when it added each: the ones it can play
-// keep their order, their times and their sort titles, the rest are left out, and the tracks come back without their
-// times in the same order.
+// TestDatedTracks covers the tracks a server lists with when it added each: the ones it can play keep their order,
+// their times, and their sort titles, the rest are left out, and the tracks come back without their times in the
+// same order.
 func TestDatedTracks(t *testing.T) {
 	t.Parallel()
 
@@ -158,10 +159,11 @@ func TestDatedTracks(t *testing.T) {
 	assert.Empty(t, Undated(nil))
 }
 
-// TestCollect covers a listing read whole. A short page ends it, and so does reaching the total a
-// page names. A listing whose source counts nothing, or counts 0, ends only on a short page. A
-// source that keeps sending full pages is read up to 100,000 entries, and a failed read fails
-// the whole listing.
+// TestCollect covers a listing read whole.
+//
+// A short page ends it, and so does reaching the total a page names. A listing whose source counts
+// nothing, or counts 0, ends only on a short page. A source that keeps sending full pages is read
+// up to 100,000 entries, and a failed read fails the whole listing.
 func TestCollect(t *testing.T) {
 	t.Parallel()
 

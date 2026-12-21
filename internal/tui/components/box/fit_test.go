@@ -21,7 +21,7 @@ import (
 func TestKeptRows(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each dialog height, room and gaps with the rows kept.
+	// tests lists each dialog height, room, and gaps with the rows kept.
 	tests := []struct {
 		// name names the case.
 		name string

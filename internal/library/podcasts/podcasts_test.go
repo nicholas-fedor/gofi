@@ -21,7 +21,7 @@ import (
 //   - a part of it that only one title holds.
 //   - its feed address.
 //   - a part that several titles hold, refused with the titles it matches.
-//   - a name nothing matches, refused.
+//   - a name nothing matches is refused.
 func TestFind(t *testing.T) {
 	t.Parallel()
 
@@ -69,8 +69,8 @@ func TestFind(t *testing.T) {
 	require.ErrorContains(t, err, "Song Exploder, Song Exploder Extra")
 }
 
-// TestListAndGet covers listing the podcasts by title with their episode counts. It also covers
-// getting one by its ID.
+// TestListAndGet covers listing the podcasts by title with their episode counts, and getting one by
+// its ID.
 func TestListAndGet(t *testing.T) {
 	t.Parallel()
 
@@ -104,9 +104,8 @@ func TestUnixTime(t *testing.T) {
 	assert.Equal(t, int64(1000), unixSeconds(unixTime(1000)))
 }
 
-// TestShareable covers the feeds a list has by default, which are the public podcasts'. A
-// private podcast and a row that still has an address with credentials in it are left out and
-// counted.
+// TestShareable covers the feeds a list has by default, which are the public podcasts'. A private
+// podcast and a row that still has an address with credentials in it are left out and counted.
 func TestShareable(t *testing.T) {
 	t.Parallel()
 
@@ -125,7 +124,7 @@ func TestShareable(t *testing.T) {
 //   - each private podcast's feed gets its full address from the secrets store.
 //   - a podcast whose row has its own address keeps it.
 //   - the podcasts given stay as they were.
-//   - a missing item fails, naming the podcast without an address.
+//   - a missing item fails, naming the podcast's title without an address.
 func TestRevealed(t *testing.T) {
 	t.Parallel()
 

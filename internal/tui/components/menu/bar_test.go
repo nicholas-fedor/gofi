@@ -30,7 +30,7 @@ func texts(menus []style.Segment) []string {
 // TestBarKey covers the keys of an open menu:
 //   - the list keys move the cursor, kept within the entries.
 //   - enter closes the menu and chooses the entry under the cursor, or none past the entries.
-//   - esc closes the menu, as the open menu's own key does. The other menu's key does nothing.
+//   - esc closes the menu, and the other menu's key does nothing.
 //   - the quit keys are left to the caller, and every other key does nothing.
 func TestBarKey(t *testing.T) {
 	t.Parallel()
@@ -112,9 +112,9 @@ func TestBarOpen(t *testing.T) {
 	assert.Equal(t, noPicker, b.showing())
 }
 
-// TestBarSegments covers the pickers in a panel's top border. The source picker comes first, then
-// the separator and the sort picker. A wide panel labels both, and a panel with the source picker
-// alone shows no separator. The open menu's picker takes the accent.
+// TestBarSegments covers the pickers in a panel's top border: the source picker, the separator, and
+// the sort picker. A wide panel labels both, and a panel with the source picker alone shows no
+// separator. The open menu's picker takes the accent.
 func TestBarSegments(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +152,9 @@ func styles(menus []style.Segment) []canvas.Style {
 }
 
 // TestBarDraw covers the open menu over a panel: the source menu with its marks and labels under
-// the source picker, and the sort menu with its rule under the sort picker. Each entry takes the
-// clicks on it, and the box those between them. No menu draws nothing.
+// the source picker, and the sort menu with its rule under the sort picker.
+//
+// Each entry takes the clicks on it, and the box those between them, while no menu draws nothing.
 func TestBarDraw(t *testing.T) {
 	t.Parallel()
 
@@ -196,8 +197,8 @@ func TestBarDraw(t *testing.T) {
 }
 
 // TestBarToggle covers the favorites toggle after the sort picker: an outline star in text-muted
-// while off and a filled star in the accent while on, labeled favorites on a wide panel. Its
-// span starts after the second separator, and the sort picker's ends before it.
+// while off and a filled star in the accent while on, labeled favorites on a wide panel. Its span
+// starts after the second separator, and the sort picker's ends before it.
 func TestBarToggle(t *testing.T) {
 	t.Parallel()
 

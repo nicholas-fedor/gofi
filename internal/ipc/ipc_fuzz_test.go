@@ -8,14 +8,14 @@ import (
 	"testing"
 )
 
-// FuzzDecode feeds arbitrary lines to the request decoder and the hello handshake, as any local
-// client can send. The decoder refuses exactly the lines that are not a JSON request. Its
-// refusal is a parse error response with ID 0. The handshake always returns a JSON-RPC 2.0
-// response. It opens the connection only for a hello in this protocol version. It refuses
-// everything else with an error that closes it.
+// FuzzDecode feeds arbitrary lines to the request decoder and the hello handshake.
+//
+// The decoder refuses exactly the lines that are not a JSON request, with a parse error response
+// with ID 0. The handshake always returns a JSON-RPC 2.0 response. It opens the connection only for
+// a hello in this protocol version, and refuses everything else with an error that closes it.
 //
 // The seed corpus has a good hello, a hello in another version, a request before the hello, an
-// empty object, a request with a huge ID, broken JSON and an empty line.
+// empty object, a request with a huge ID, broken JSON, and an empty line.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
 		`{"jsonrpc":"2.0","method":"hello","params":{"proto":17},"id":1}`,

@@ -9,12 +9,12 @@ import (
 	"unicode/utf8"
 )
 
-// FLAC fixture values. A file is mono 16-bit silence at 8 kHz, in frames of 4,096 samples, each
-// one constant subframe. It has a STREAMINFO block and nothing else, so it has no seek table.
+// FLAC fixture values. A file is mono 16-bit silence at 8 kHz, in frames of 4,096 samples, each one
+// constant subframe. It has a STREAMINFO block and nothing else, so it has no seek table.
 const (
 	// flacRate is the sample rate.
 	flacRate = 8000
-	// flacBlock is how many samples one frame holds, the last frame excepted.
+	// flacBlock is how many samples one frame holds except the last frame.
 	flacBlock = 4096
 	// flacBits is the sample size.
 	flacBits = 16
@@ -22,7 +22,7 @@ const (
 	flacStreamInfoSize = 34
 	// flacMD5Size is the size of the STREAMINFO block's MD5 of the samples, all zero for none.
 	flacMD5Size = 16
-	// byteBits is how many bits a byte holds, which each CRC steps through.
+	// byteBits is how many bits a byte has.
 	byteBits = 8
 	// flacLastBlock marks the last metadata block in its header's first byte.
 	flacLastBlock = 0x80
@@ -63,7 +63,7 @@ func FLACFile(length time.Duration) []byte {
 	file = binary.BigEndian.AppendUint16(file, flacBlock)
 	file = binary.BigEndian.AppendUint16(file, flacBlock)
 	file = append(file, 0, 0, 0, 0, 0, 0)
-	// The sample rate takes 20 bits, the channels less one 3 and the sample size less one 5,
+	// The sample rate takes 20 bits, the channels less one 3, and the sample size less one 5,
 	// before the 36 bits of the sample count.
 	//nolint:gosec // Fixtures are short.
 	file = binary.BigEndian.AppendUint64(file, flacRate<<44|(flacBits-1)<<36|uint64(samples))
@@ -96,8 +96,8 @@ func flacFrame(number rune, samples int) []byte {
 		frame = binary.BigEndian.AppendUint16(frame, uint16(samples-1)) //nolint:gosec // At most 4,095.
 	}
 
-	// The header's CRC follows it. The subframe is a constant one of 0, with no wasted bits,
-	// whose value takes 16 bits.
+	// The header's CRC follows it. The subframe is a constant one of 0 with no wasted bits, whose
+	// value takes 16 bits.
 	frame = append(frame, flacCRC8(frame), 0, 0, 0)
 
 	return binary.BigEndian.AppendUint16(frame, flacCRC16(frame))

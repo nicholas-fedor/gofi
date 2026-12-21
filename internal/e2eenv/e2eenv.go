@@ -3,8 +3,8 @@
 
 package e2eenv
 
-// Overrides are what a gofi built for the end-to-end tests takes in place of the real services
-// and devices. An empty address means the real service.
+// Overrides are what a gofi built for the end-to-end tests takes in place of the real services and
+// devices, where an empty address means the real service.
 type Overrides struct {
 	// ListenBrainz is the API root of a fake ListenBrainz.
 	ListenBrainz string
@@ -14,17 +14,17 @@ type Overrides struct {
 	PlexTV string
 	// RadioBrowser is the base URL of a fake radio-browser.info server.
 	RadioBrowser string
-	// Google is the base URL of a fake Google, which serves the sign-in and the YouTube Data API
-	// on Google's paths.
+	// Google is the base URL of a fake Google, which serves the sign-in and the YouTube Data API on
+	// Google's paths.
 	Google string
-	// SoundCloud is the base URL of a fake SoundCloud, which serves the sign-in, the API and the
+	// SoundCloud is the base URL of a fake SoundCloud, which serves the sign-in, the API, and the
 	// streams on SoundCloud's paths.
 	SoundCloud string
-	// NullAudio plays into a null output that opens no device, on machines without one. Only the
-	// e2e build sets it, always.
+	// NullAudio plays into a null output that opens no device, on machines without one, always in
+	// the e2e build and never elsewhere.
 	NullAudio bool
-	// LoopbackMedia lets YouTube fetch media over plain http from the loopback address, where
-	// the tests' fake media server listens. Only the e2e build sets it, always.
+	// LoopbackMedia lets YouTube fetch media over plain http from the loopback address, where the
+	// tests' fake media server listens, always in the e2e build and never elsewhere.
 	LoopbackMedia bool
 }
 

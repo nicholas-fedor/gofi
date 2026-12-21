@@ -26,9 +26,11 @@ import (
 var sgrPattern = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 
 // TestTerminalFrameUsesBasicSGR covers a whole frame drawn with the Terminal theme at 120x36 with
-// the design state. It covers the frame again with the help overlay dimming it. Every escape
-// sequence uses only the basic SGR codes, with no 24-bit or 256-color code. The frame so takes on
-// the terminal's own palette.
+// the design state.
+//
+// It covers the frame again with the help overlay dimming it. Every escape sequence uses only the
+// basic SGR codes, with no 24-bit or 256-color code. That gives the frame the terminal's own
+// palette.
 func TestTerminalFrameUsesBasicSGR(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +86,7 @@ func terminalModel(t *testing.T) *rig.Rig {
 func assertBasicSGR(t *testing.T, frame string) {
 	t.Helper()
 
-	// basic holds the reset, bold, italic and underline, the defaults, and the four ranges of
+	// basic holds the reset, bold, italic, and underline, the defaults, and the four ranges of
 	// eight basic colors.
 	basic := make([]int, 0, 6+4*8)
 	basic = append(basic, 0, 1, 3, 4, 39, 49)
@@ -110,7 +112,7 @@ func assertBasicSGR(t *testing.T, frame string) {
 //   - frame: the rendered frame.
 //
 // Returns:
-//   - []int: the parameters of every SGR sequence, an empty parameter counting as 0.
+//   - []int: the parameters of every SGR sequence, an empty one as 0.
 func sgrCodes(frame string) []int {
 	var codes []int
 

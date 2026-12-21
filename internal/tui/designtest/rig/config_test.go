@@ -207,7 +207,8 @@ func TestNewThemes(t *testing.T) {
 func TestNewYouTubeTools(t *testing.T) {
 	t.Parallel()
 
-	// The fake Google listens on the network, which a bubble cannot wait on, so it starts out of it.
+	// The fake Google listens on the network, which a bubble cannot wait on, so it starts out of
+	// it.
 	youtube := accountstest.NewYouTube(t, new(accountstest.ServerConn(accountstest.YouTubeKey, "YouTube",
 		accounts.KindYouTube)))
 
@@ -227,7 +228,7 @@ func TestNewYouTubeTools(t *testing.T) {
 //
 // The rig hands over these:
 //   - the directories and the log level the Advanced section names.
-//   - the platform, terminals and desktop check of the Desktop section.
+//   - the platform, terminals, and desktop check of the Desktop section.
 //   - the links the Scrobbling section reads.
 func TestNewSettingsHooks(t *testing.T) {
 	t.Parallel()
@@ -340,8 +341,8 @@ func TestNewDirectory(t *testing.T) {
 	}
 }
 
-// TestNewFFmpeg covers the ffmpeg a rig gives the TUI, which the Radio view says decodes an AAC
-// station, and the station needing ffmpeg without it.
+// TestNewFFmpeg covers the ffmpeg a rig gives the TUI. With it, the Radio view says it decodes an
+// AAC station, and without it, that the station needs ffmpeg.
 func TestNewFFmpeg(t *testing.T) {
 	t.Parallel()
 

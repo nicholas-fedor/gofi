@@ -57,7 +57,7 @@ func withPlaylist(t *testing.T, names ...string) *Library {
 
 // TestAdd covers adding to the end:
 //   - items go after the entries in their order.
-//   - the playlist's count, length and update time follow.
+//   - the playlist's count, length, and update time follow.
 //   - radio stations and other address refs are left out and counted.
 //   - an add of nothing, of only stations, or to no playlist is refused.
 func TestAdd(t *testing.T) {
@@ -93,7 +93,7 @@ func TestAdd(t *testing.T) {
 	assert.Equal(t, []string{"A", "B", "C"}, titles(t, lib, "Mix"))
 }
 
-// TestAddFull covers the most entries a playlist has. An add past it is refused whole.
+// TestAddFull covers the most entries a playlist has, past which an add is refused whole.
 func TestAddFull(t *testing.T) {
 	t.Parallel()
 
@@ -139,8 +139,8 @@ func TestRemove(t *testing.T) {
 	assert.Zero(t, removed.Count)
 }
 
-// TestMove covers moving an entry first to last, last to first, within the middle and onto itself.
-// The positions are dense after each. A position outside the playlist is refused.
+// TestMove covers moving an entry first to last, last to first, within the middle, and onto itself,
+// each of which leaves the positions dense. A position outside the playlist is refused.
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -187,9 +187,8 @@ func TestMove(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestChangesAreTransactions covers an add that fails partway, as a trigger refuses the second
-// item. The playlist is left as it was: its entries where they were, nothing added and its update
-// time unchanged.
+// TestChangesAreTransactions covers an add that fails partway. The playlist is left as it was: its
+// entries where they were, nothing added, and its update time unchanged.
 func TestChangesAreTransactions(t *testing.T) {
 	t.Parallel()
 

@@ -54,7 +54,7 @@ type ScrobbleLinks struct {
 }
 
 // BoardTerminals finds the terminals the Desktop section's boards show: Konsole as the system
-// default, and Alacritty, Ghostty, kitty, Konsole and WezTerm installed.
+// default, and Alacritty, Ghostty, kitty, Konsole, and WezTerm installed.
 type BoardTerminals struct{}
 
 // Sample data of the settings section boards.
@@ -102,9 +102,9 @@ func NewSettingsStore() *Store {
 	return &Store{Err: nil, writes: nil, mu: sync.Mutex{}}
 }
 
-// Values returns every built-in setting as the settings section boards show it. Each is
-// at its default, but for the album ReplayGain, the fallback gain of -6 dB and the music folders
-// ~/Music and [BoardNASFolder].
+// Values returns every built-in setting as the settings section boards show it. Each is at its
+// default, but for the album ReplayGain, the fallback gain of -6 dB, and the music folders ~/Music
+// and [BoardNASFolder].
 //
 // Returns:
 //   - []settings.Value: the settings, in registry order.
@@ -129,8 +129,7 @@ func Values() []settings.Value {
 	return values
 }
 
-// Themes returns the first nine built-in themes in the order gofi lists them, as the Settings ›
-// Appearance board shows them.
+// Themes returns the first nine built-in themes in the order gofi lists them.
 //
 // Parameters:
 //   - t: the test.
@@ -146,8 +145,7 @@ func Themes(t *testing.T) []*theme.Theme {
 	return builtin[:boardThemes]
 }
 
-// Panel returns where the settings boards' main panel is in their frames, border
-// included.
+// Panel returns where the settings boards' main panel is in their frames, border included.
 //
 // Returns:
 //   - layout.Rect: the panel.
@@ -155,8 +153,8 @@ func Panel() layout.Rect {
 	return layout.Rect{Col: settingsCol, Row: settingsTop, Width: settingsWidth, Height: settingsHeight}
 }
 
-// BoardLinks returns how the Scrobbling board's services are linked: ListenBrainz as
-// [BoardUser], and Last.fm not at all.
+// BoardLinks returns how the Scrobbling board's services are linked: ListenBrainz as [BoardUser],
+// and Last.fm not at all.
 //
 // Returns:
 //   - []scrobble.Status: the links.
@@ -170,8 +168,7 @@ func BoardLinks() []scrobble.Status {
 	}
 }
 
-// BoardDirs returns gofi's directories as the Advanced board shows them, under the home
-// directory.
+// BoardDirs returns gofi's directories as the Advanced board shows them, under the home directory.
 //
 // Returns:
 //   - dirs.Dirs: the directories.
@@ -191,8 +188,8 @@ func BoardOutput() output.Device {
 	return output.Device{Backend: "", Format: "float32", SampleRate: boardSampleRate}
 }
 
-// BoardProbe checks the desktop as the Notifications board shows it: the session bus answers,
-// and the boards' notifier shows the notifications.
+// BoardProbe checks the desktop as the Notifications board shows it, with the session bus answering
+// and the boards' notifier showing the notifications.
 //
 // Returns:
 //   - string: the boards' notifier, dunst 1.12.2.
@@ -241,7 +238,7 @@ func (f *ScrobbleLinks) UnlinkScrobble(_ context.Context, service string) error 
 //
 // Parameters:
 //   - key: the setting.
-//   - args: the new value, as gofi config set takes it.
+//   - args: the new value.
 //
 // Returns:
 //   - settings.Value: the setting as the built-in settings parse it.
@@ -316,8 +313,8 @@ func boardTerminal(id, name string) terminal.Entry {
 	}
 }
 
-// UserTheme returns a theme the user saved. It is a copy of gofi Dark under an ID and a name of
-// its own: dusk, named Dusk.
+// UserTheme returns a theme the user saved. It is a copy of gofi Dark with the ID dusk and the name
+// Dusk.
 //
 // Parameters:
 //   - t: the test.

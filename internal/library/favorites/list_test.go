@@ -201,7 +201,7 @@ func TestIs(t *testing.T) {
 // TestIsStreams covers the keys of queued radio streams, each a favorite while its station is:
 //   - a stream of a favorite station, asked with that station's own key.
 //   - one of a station that is no favorite.
-//   - one of no station the user added, which is no favorite.
+//   - a stream of no station the user added, which is no favorite.
 //   - a library that cannot read.
 func TestIsStreams(t *testing.T) {
 	t.Parallel()

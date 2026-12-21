@@ -32,7 +32,7 @@ const coverArtMethod = "getCoverArt"
 //
 // Returns:
 //   - []string: the extensions' names.
-//   - error: an [*APIError] from a server without the OpenSubsonic extensions, or the call
+//   - error: an [*APIError] from a server that lacks the OpenSubsonic extensions, or the call
 //     failure.
 func (c *Client) Extensions(ctx context.Context) ([]string, error) {
 	resp, err := c.call(ctx, "getOpenSubsonicExtensions", nil)
@@ -48,8 +48,8 @@ func (c *Client) Extensions(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// FileRange opens part of a song's original file: the raw stream with a Range header, which
-// Navidrome answers with the bytes asked for.
+// FileRange opens part of a song's original file, through the raw stream with a Range header, which
+// Navidrome serves the requested bytes for.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, and must not end before the read does.
@@ -65,12 +65,15 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 	return c.streamRange(ctx, url.Values{"id": {id}, "format": {"raw"}}, first, last)
 }
 
-// StreamAt opens a song's audio transcoded to MP3 from offset whole seconds in, from byte first
-// of that transcode to its end. A server with the transcodeOffset extension starts the
-// transcode there. A server sends a song in the format asked for as it is, from its start.
-// Only songs in another format start partway through. A server transcoding as it sends ignores
-// the Range header and sends the whole transcode with status 200, as Navidrome does.
-// One serving a finished transcode from its cache sends the bytes asked for.
+// StreamAt opens a song's audio transcoded to MP3 from offset whole seconds in, from byte first of
+// that transcode to its end.
+//
+// A server with the transcodeOffset extension starts the transcode there. A server sends a song in
+// the format asked for as it is, from its start. Only songs in another format start partway
+// through.
+//
+// A server transcoding as it sends ignores the Range header and sends the whole transcode with
+// status 200. One serving a finished transcode from its cache sends the bytes asked for.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, and must not end before the read does.
@@ -121,13 +124,13 @@ func (c *Client) streamRange(ctx context.Context, params url.Values, first, last
 	}
 }
 
-// CoverArt downloads the cover art of a song, an album or an artist. The Subsonic API accepts
+// CoverArt downloads the cover art of a song, an album, or an artist. The Subsonic API accepts
 // their IDs as the cover art ID. It reads the image whole, and the image can be used after the
 // context ends.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - id: the ID of the album, song or artist.
+//   - id: the ID of the album, song, or artist.
 //   - size: the side in pixels to scale the image to, or 0 for the stored image.
 //
 // Returns:

@@ -29,16 +29,18 @@ type pulseStream struct {
 
 // Tuning of the PulseAudio output.
 const (
-	// pulseLatency is how much audio the sound server holds when the options set no length. It
-	// is the amount oto requests.
+	// pulseLatency is how much audio the sound server holds when the options set no length, the
+	// amount oto requests.
 	pulseLatency = 100 * time.Millisecond
 	// pulseTimeout bounds each request to the sound server.
 	pulseTimeout = 5 * time.Second
-	// pulseStartTimeout bounds the wait for a new stream to start playing. Starting sends two
-	// requests, each bounded by 5 seconds, before it waits on the sound server. A start still
-	// waiting after 15 seconds waits on the server alone, and its stream can be closed.
+	// pulseStartTimeout bounds the wait for a new stream to start playing.
+	//
+	// Starting sends two requests. Each is bounded by 5 seconds, before it waits on the sound
+	// server. A start still waiting after 15 seconds waits on the server alone, and its stream can
+	// be closed.
 	pulseStartTimeout = 3 * pulseTimeout
-	// pipeWire names PipeWire, which says so in its server name.
+	// pipeWire names PipeWire, as its server name does.
 	pipeWire = "PipeWire"
 	// pulseAudio names PulseAudio.
 	pulseAudio = "PulseAudio"
@@ -53,13 +55,13 @@ var (
 
 var _ deviceStream = (*pulseStream)(nil)
 
-// OpenFollowing opens an output that follows its source's rate, through PulseAudio or PipeWire.
-// It returns the output paused. It plays each stream at the rate the source requests. The sound
-// server switches the device to that rate when it can, or else resamples.
+// OpenFollowing opens an output that follows its source's rate, through PulseAudio or PipeWire, and
+// returns the output paused. It plays each stream at the rate the source requests. The sound server
+// switches the device to that rate when it can, or else resamples.
 //
 // Parameters:
 //   - ctx: the lifetime of the output, which closes the device as it ends.
-//   - opts: output configuration: the first rate, the server's buffer and the ring's.
+//   - opts: output configuration: the first rate, the server's buffer, and the ring's.
 //   - src: the frame source, called from the output's pump.
 //
 // Returns:
@@ -148,8 +150,8 @@ func (p *pulseStream) Stop() {
 	p.stream.Stop()
 }
 
-// serverName names the sound server: PipeWire, which speaks the PulseAudio protocol, or
-// PulseAudio.
+// serverName names the sound server, which is PipeWire, which speaks the PulseAudio protocol, or
+// PulseAudio itself.
 //
 // Parameters:
 //   - client: the connection.
@@ -167,11 +169,14 @@ func serverName(client *pulse.Client) string {
 	return pulseAudio
 }
 
-// within runs start and waits for it up to limit. The call start waits on the sound server with
-// no timeout of its own. A start that is still waiting then is left on its own goroutine. The
-// library gives no way to end it, so it waits as long as the process runs. That is the cost of a
-// sound server that never starts a stream. The output then fails rather than trying again, so it
-// happens no more than twice: at a new rate, and again at the old one.
+// within runs start and waits for it up to limit. The call waits on the sound server with no
+// timeout of its own.
+//
+// A start that is still waiting then is left on its own goroutine. The library gives no way to end
+// it, so it waits as long as the process runs.
+//
+// The output then fails rather than trying again, so it happens no more than twice: at a new rate,
+// and again at the old one.
 //
 // Parameters:
 //   - start: the call that waits.

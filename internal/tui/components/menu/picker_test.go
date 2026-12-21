@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestFieldMenuBox covers where a field's menu goes, always one cell left of the fill and inside
-// the area:
+// TestFieldMenuBox covers where a field's menu goes, which is always one cell left of the fill and
+// inside the area:
 //   - below the field when the area has room.
 //   - above it when it does not.
 //   - as low as the area lets it, cut to the area, when neither side has room.

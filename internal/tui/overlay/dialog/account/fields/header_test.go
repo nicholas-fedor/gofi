@@ -20,7 +20,7 @@ import (
 // TestHeaderRows covers the rows of a form under a header with two fields.
 //
 // The status line follows the fields. The buttons follow it right after while the line is blank, or
-// two rows lower while it says something. The blank rows follow the buttons.
+// two rows lower while it says something, and then the blank rows.
 func TestHeaderRows(t *testing.T) {
 	t.Parallel()
 
@@ -34,7 +34,7 @@ func TestHeaderRows(t *testing.T) {
 }
 
 // TestDrawIntro covers the form of a kind with an intro line. The line that shows the page comes
-// first, then the fields with their labels and the buttons at the right.
+// first and then the fields with their labels and the buttons at the right.
 func TestDrawIntro(t *testing.T) {
 	t.Parallel()
 

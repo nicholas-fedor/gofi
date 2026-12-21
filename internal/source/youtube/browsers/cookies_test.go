@@ -11,9 +11,10 @@ import (
 )
 
 // TestNewCookies covers the browsers and profiles yt-dlp reads cookies from: every browser it
-// supports, in any case, and a profile kept as given. A browser it does not support is refused,
-// and so is a profile that would read as an option, hold a control character or pick a Firefox
-// container.
+// supports, in any case, and a profile kept as given.
+//
+// A browser it does not support is refused, and so is a profile that would read as an option, hold
+// a control character, or pick a Firefox container.
 func TestNewCookies(t *testing.T) {
 	t.Parallel()
 
@@ -63,8 +64,8 @@ func TestNewCookies(t *testing.T) {
 	}
 }
 
-// TestParseCookies covers the option as the command line takes it: the browser, then the
-// profile after the first colon only.
+// TestParseCookies covers the option as the command line takes it: the browser and then the profile
+// after the first colon only.
 func TestParseCookies(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +93,8 @@ func TestCookiesSummary(t *testing.T) {
 	assert.Equal(t, "cookies from Chrome (Profile 1)", Cookies{Browser: "chrome", Profile: "Profile 1"}.Summary())
 }
 
-// TestClone covers the copy of a browser and profile, which a change to the original leaves
-// alone, and the copy of nil, which is nil.
+// TestClone covers the copy of a browser and profile, which a change to the original leaves alone,
+// and the copy of nil, which is nil, and the copy of nil is nil.
 func TestClone(t *testing.T) {
 	t.Parallel()
 

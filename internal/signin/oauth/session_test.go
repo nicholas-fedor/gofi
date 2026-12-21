@@ -19,8 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
-// rotating is a token endpoint whose refresh tokens are single use, as SoundCloud's are: every
-// renewal spends the one it is sent and answers with a new one.
+// rotating is a token endpoint whose refresh tokens are single use.
 type rotating struct {
 	// valid holds the refresh tokens it accepts.
 	valid map[string]bool
@@ -61,8 +60,8 @@ func newRotating(expiresIn time.Duration) *rotating {
 	return r
 }
 
-// Refresh spends refresh and answers with a new access token and a new refresh token, or refuses
-// a token it does not accept. It fails as ctx does once ctx ends during the renewal.
+// Refresh spends refresh and answers with a new access token and a new refresh token, or refuses a
+// token it does not accept. It fails as ctx does once ctx ends during the renewal.
 //
 // Parameters:
 //   - ctx: bounds the renewal.
@@ -180,7 +179,8 @@ func TestSessionRotates(t *testing.T) {
 	assert.Equal(t, latest, stored(t, creds))
 	require.NoError(t, sess.Unsaved())
 
-	// An access token that lasts 30 seconds is within a minute of its expiry. Every call renews it.
+	// An access token that lasts 30 seconds is within a minute of its expiry, and every call renews
+	// it.
 	again, err := sess.Access(t.Context(), secrets.Secret{})
 	require.NoError(t, err)
 	assert.NotEqual(t, access.Reveal(), again.Reveal())
@@ -204,8 +204,8 @@ func TestSessionRotates(t *testing.T) {
 	assert.NotEqual(t, same.Reveal(), renewed.Reveal(), "a refused access token is renewed")
 }
 
-// TestSessionRenewsOnce covers calls that need a renewal at once. One renewal runs, and the
-// others use the token it gave. No call spends a refresh token another already spent.
+// TestSessionRenewsOnce covers calls that need a renewal at once. One renewal runs, and the others
+// use the token it gave. No call spends a refresh token another already spent.
 func TestSessionRenewsOnce(t *testing.T) {
 	t.Parallel()
 
@@ -237,8 +237,8 @@ func TestSessionRenewsOnce(t *testing.T) {
 }
 
 // TestSessionOutlivesCancel covers a caller whose context ends at the moment of the service's
-// answer to a renewal, as a skipped track's does. The renewal still finishes and the store keeps
-// the new refresh token. The one the service spent is never the one left.
+// answer to a renewal. The renewal still finishes and the store keeps the new refresh token. The
+// one the service spent is never the one left.
 func TestSessionOutlivesCancel(t *testing.T) {
 	t.Parallel()
 
@@ -257,8 +257,7 @@ func TestSessionOutlivesCancel(t *testing.T) {
 	assert.Equal(t, latest, stored(t, creds), "the renewal was kept after the caller left")
 }
 
-// TestSessionStoreDown covers a store that cannot take the renewed refresh token, as a locked
-// keyring cannot:
+// TestSessionStoreDown covers a store that cannot take the renewed refresh token:
 //   - the session keeps the new token in memory and works on.
 //   - the spent one is never sent again.
 //   - Unsaved says why.
@@ -294,8 +293,8 @@ func TestSessionStoreDown(t *testing.T) {
 }
 
 // TestSessionCrashBeforeWrite covers the moment gofi cannot cover, a crash between the service's
-// answer and the write. The store keeps the spent token, and a session built from it is refused
-// as signed out. Signing in again fixes that.
+// answer and the write. The store keeps the spent token, and a session built from it is refused as
+// signed out, which signing in again fixes.
 func TestSessionCrashBeforeWrite(t *testing.T) {
 	t.Parallel()
 
@@ -303,7 +302,7 @@ func TestSessionCrashBeforeWrite(t *testing.T) {
 	sess, creds := session(t, endpoint)
 	spent := stored(t, creds)
 
-	// This is the renewal of the crashed process. The service answers, and nothing is written.
+	// This is the renewal of the crashed process, which the service answers and nothing writes.
 	_, err := endpoint.Refresh(t.Context(), secrets.New(spent))
 	require.NoError(t, err)
 
@@ -312,9 +311,9 @@ func TestSessionCrashBeforeWrite(t *testing.T) {
 	assert.Equal(t, spent, stored(t, creds))
 }
 
-// TestSessionAdoptsStored covers a refresh token another session kept in the store, as a sign-in
-// again from the Sources view does. The renewal the service refuses tries the stored token once,
-// which works. A store with the same refused token leaves the session signed out.
+// TestSessionAdoptsStored covers a refresh token another session kept in the store. The renewal the
+// service refuses tries the stored token once, which works. A store with the same refused token
+// leaves the session signed out.
 func TestSessionAdoptsStored(t *testing.T) {
 	t.Parallel()
 
@@ -342,8 +341,8 @@ func TestSessionAdoptsStored(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 }
 
-// TestSessionWaitEnds covers a call that waits for another's renewal while its own context ends:
-// it gives up with the context's cause.
+// TestSessionWaitEnds covers a call that waits for another's renewal while its own context ends,
+// which gives up with the context's cause.
 func TestSessionWaitEnds(t *testing.T) {
 	t.Parallel()
 

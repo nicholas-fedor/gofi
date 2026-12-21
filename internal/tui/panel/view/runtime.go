@@ -41,12 +41,10 @@ type Player interface {
 	RemoveEntries(ctx context.Context, ids []uint64) error
 }
 
-// Enqueue hands items to a player's queue, as [AddToQueue] and [PlayNext] do, and reports the
-// player's refusal.
+// Enqueue hands items to a player's queue and reports the player's refusal.
 type Enqueue func(ctx context.Context, player Player, items []queue.Item) error
 
-// FavoriteLister lists the favorites of one source, as the favorites library does. Its calls run
-// outside the update loop.
+// FavoriteLister lists the favorites of one source, with its calls run outside the update loop.
 type FavoriteLister interface {
 	// From returns one page of the favorites of a kind from the source with key, newest first.
 	From(ctx context.Context, kind favorites.Kind, key string, query catalog.ListQuery) (
@@ -56,9 +54,9 @@ type FavoriteLister interface {
 
 // Loader turns a load of what a key acts on into a command that runs outside the update loop.
 //
-// Its first function loads the tracks as queue items, and its second passes them to the player.
-// The command reports how both went for the source and the generation passed in. That outcome
-// sets the source's status.
+// Its first function loads the tracks as queue items, and its second passes them to the player. The
+// command reports how both went for the source and the generation passed in, which sets the
+// source's status.
 type Loader func(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -105,19 +103,21 @@ type Marks interface {
 	Queued(item *queue.Item) bool
 }
 
-// UnfavorMsg asks the TUI to unmark favorites at once, as x does on a row of Favorites or on the
-// rows the user picked there. Their marks follow, and a toast says what changed.
+// UnfavorMsg asks the TUI to unmark favorites at once, where their marks follow and a toast says
+// what changed.
 type UnfavorMsg struct {
-	// Favorites are the favorites.
+	// Favorites are what to unmark.
 	Favorites []favorites.Favorite
 }
 
-// Lineup is the TUI's sources as a view lists from them: the generation of the requests made
-// for the active source, and the outcome of each call. A source switch or a refresh starts a new
-// generation, and an answer from an old one is stale. Only the update loop calls it.
+// Lineup is the TUI's sources as a view lists from them: the generation of the requests made for
+// the active source, and the outcome of each call.
+//
+// A source switch or a refresh, which only the update loop calls for, starts a new generation, and
+// an answer from an old one is stale.
 type Lineup interface {
-	// Generation returns the current generation's context and number. The context ends when
-	// the next generation starts. Answers include the number so stale ones can be dropped.
+	// Generation returns the current generation's context and number. The context ends when the
+	// next generation starts, and answers include the number so stale ones can be dropped.
 	Generation() (context.Context, uint64)
 	// Report sets the status of the source with key from the outcome of a call made for it in
 	// generation gen. The outcome of a call from an old generation or of a canceled call says
@@ -130,27 +130,28 @@ type Lineup interface {
 type CountingLineup interface {
 	Lineup
 
-	// Tallied records the total of what the view lists in one source, once a listing has
-	// reported it.
+	// Tallied records the total of what the view lists in one source, once a listing has reported
+	// it.
 	Tallied(key string, total int)
 }
 
 // Catalog is the lineup as a tab that lists the active source reads it: the active source, the
-// sources its source menu offers, and the generations, outcomes and tallies of its calls. The
-// TUI hands each such tab its own Catalog, which tallies what that tab lists.
+// sources its source menu offers, and the generations, outcomes, and tallies of its calls.
+//
+// The TUI hands each such tab its own Catalog, which tallies what that tab lists.
 type Catalog interface {
 	CountingLineup
 
 	// Active returns the active source, which the tabs that list a source list.
 	Active() (source.Connection, bool)
-	// Choices returns the sources a source menu offers, in the lineup's order, each with how
-	// many albums it holds as far as gofi has counted.
+	// Choices returns the sources a source menu offers, in the lineup's order, each with how many
+	// albums it holds as far as gofi has counted.
 	Choices() []sourcelist.Choice
 }
 
-// ActiveSources is the source side of the pickers of a tab that lists the active source. Its
-// source menu offers the lineup's sources, and a pick or a step requests another active source
-// from the TUI.
+// ActiveSources is the source side of the pickers of a tab that lists the active source. Its source
+// menu offers the lineup's sources, and a pick or a step requests another active source from the
+// TUI.
 type ActiveSources struct {
 	// Lineup holds the sources and the active one.
 	Lineup Catalog
@@ -162,7 +163,7 @@ var _ Player = (*playback.Controller)(nil)
 // The active sources serve the pickers.
 var _ menu.Sources = ActiveSources{Lineup: nil}
 
-// AddToQueue appends items to the queue, as a does.
+// AddToQueue appends items to the queue.
 //
 // Parameters:
 //   - ctx: bounds the player's call.
@@ -180,7 +181,7 @@ func AddToQueue(ctx context.Context, player Player, items []queue.Item) error {
 	return nil
 }
 
-// PlayNext has items play right after what plays, as a context menu's Play next entry does.
+// PlayNext has items play right after what plays.
 //
 // Parameters:
 //   - ctx: bounds the player's call.
@@ -199,11 +200,11 @@ func PlayNext(ctx context.Context, player Player, items []queue.Item) error {
 }
 
 // AlbumPager returns what asks a source for a page of the albums a query names, such as one
-// artist's, one genre's or every album, in its order.
+// artist's, one genre's, or every album, in its order.
 //
 // Parameters:
 //   - browser: the source's browser.
-//   - query: the listing: its filter and its order. The pager sets its offset and limit.
+//   - query: the listing: its filter and its order, whose offset and limit the pager sets.
 //
 // Returns:
 //   - list.Pager[catalog.Album]: the pager.
@@ -220,7 +221,7 @@ func AlbumPager(browser source.Browser, query catalog.AlbumQuery) list.Pager[cat
 	}
 }
 
-// AlbumKeys appends the favorites' keys of albums to keys, as [View.Marked] gathers them.
+// AlbumKeys appends the favorites' keys of albums to keys.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -236,7 +237,7 @@ func AlbumKeys(keys []favorites.Key, albums iter.Seq[catalog.Album]) []favorites
 	return keys
 }
 
-// TrackKeys appends the favorites' keys of tracks to keys, as [View.Marked] gathers them.
+// TrackKeys appends the favorites' keys of tracks to keys.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -292,7 +293,7 @@ func (a ActiveSources) Listed() string {
 // lineup.
 //
 // Parameters:
-//   - by: the places, negative for a source before the active one.
+//   - by: the places. It is negative for a source before the active one.
 //
 // Returns:
 //   - tea.Cmd: the command, whose message is an [ActivateSourceMsg].

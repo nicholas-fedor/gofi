@@ -10,13 +10,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// ProbeID is the image ID of the kitty graphics query the probe sends. The query stores no
-// image. The ID serves only to tell its answer apart from the answers to gofi's uploads.
+// ProbeID is the image ID of the kitty graphics query the probe sends, which stores no image. The
+// ID serves only to tell its answer apart from the answers to gofi's uploads.
 const ProbeID = 0x676f6669
 
 // Parts of the probe.
 const (
-	// CellQuery asks for the cell size in pixels: CSI 16 t.
+	// CellQuery asks for the cell size in pixels, with CSI 16 t.
 	CellQuery = "\x1b[16t"
 	// tmuxOpen starts a sequence tmux passes through to the terminal it runs in.
 	tmuxOpen = "\x1bPtmux;"
@@ -26,11 +26,13 @@ const (
 	escape = "\x1b"
 )
 
-// Probe returns the sequences that query the terminal for how it draws pictures. They query whether
-// it takes kitty graphics, its name and version, its cell size in pixels and its primary device
-// attributes. The answer to the attributes comes last and ends the probe. Inside tmux, tmux
-// answers the cell size and its own attributes. The rest passes through to the terminal tmux
-// runs in, so the attributes that terminal answers end the probe.
+// Probe returns the sequences that query the terminal for how it draws pictures.
+//
+// They query whether it takes kitty graphics, its name and version, its cell size in pixels, and
+// its primary device attributes. The answer to the attributes comes last and ends the probe.
+//
+// Inside tmux, tmux answers the cell size and its own attributes. The rest passes through to the
+// terminal tmux runs in, so the attributes that terminal answers end the probe.
 //
 // Parameters:
 //   - term: where gofi runs.
@@ -49,9 +51,9 @@ func Probe(term Terminal) string {
 	return CellQuery + ansi.RequestPrimaryDeviceAttributes + passthrough(outer+ansi.RequestPrimaryDeviceAttributes)
 }
 
-// passthrough wraps sequences so tmux passes them to the terminal it runs in, doubling each
-// escape inside them. tmux passes them only with its allow-passthrough option on, and drops
-// them otherwise.
+// passthrough wraps sequences so tmux passes them to the terminal it runs in, doubling each escape
+// inside them. tmux passes them only with its allow-passthrough option on, and drops them
+// otherwise.
 //
 // Parameters:
 //   - seq: the sequences.

@@ -41,11 +41,11 @@ const (
 var errRefused = errors.New("refused")
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
-// [catalog.DefaultPageSize] albums does. It fails the pages given.
+// [catalog.DefaultPageSize] albums does, except the pages given, which fail.
 //
 // Parameters:
 //   - albums: the albums of the listing.
-//   - total: the listing's total, as the source reports it.
+//   - total: the listing's total.
 //   - failed: the pages that fail.
 //
 // Returns:
@@ -64,8 +64,8 @@ func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalo
 	}
 }
 
-// listOf returns a list of albums of the local files in generation 1 that loads its pages from
-// the pager, with nothing asked for yet. It loads only the pages around what shows. The pages a
+// listOf returns a list of albums of the local files in generation 1 that loads its pages from the
+// pager, with nothing asked for yet, and that loads only the pages around what shows. The pages a
 // test finds asked for are then the grid's alone.
 //
 // Parameters:
@@ -108,8 +108,8 @@ func run(cmd tea.Cmd) []pageMsg {
 	return pages
 }
 
-// asked runs the commands a load returned and returns the pages they asked for, in order,
-// without storing them in the list.
+// asked runs the commands a load returned and returns the pages they asked for, in order, without
+// storing them in the list.
 //
 // Parameters:
 //   - cmd: the commands.
@@ -129,8 +129,7 @@ func asked(cmd tea.Cmd) []int {
 	return pages
 }
 
-// boardList returns the design albums with the first page loaded and the total known, as the
-// boards list them.
+// boardList returns the design albums with the first page loaded and the total known.
 //
 // Parameters:
 //   - t: the test.

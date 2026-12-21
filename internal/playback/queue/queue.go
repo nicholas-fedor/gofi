@@ -8,18 +8,18 @@ import (
 	"slices"
 )
 
-// Queue holds the entries and the play order. It is owned by the controller goroutine.
+// Queue holds the entries and the play order, and is owned by the controller goroutine.
 //
 // Entries keep the order they were added in, which is also the order of their IDs. Order is the
 // play order, a permutation of entry indexes. Turning shuffle on shuffles it, and moving or
-// reshuffling entries rearranges it in either mode. Turning shuffle off resets it to the
-// identity, the added order.
+// reshuffling entries rearranges it in either mode. Turning shuffle off resets it to the added
+// order.
 type Queue struct {
 	rng     *rand.Rand
 	Entries []Entry
 	Order   []int
-	// played is the entries in play order, as ordered last built it, or nil once the queue
-	// changed. Snapshots share it, so it is replaced, never written to.
+	// played is the entries in play order, or nil once the queue changed. Snapshots share it, so it
+	// is replaced, never written to.
 	played []Entry
 	nextID uint64
 	// Version changes with every change to the entries or the play order.
@@ -32,8 +32,8 @@ func New(rng *rand.Rand) *Queue {
 	return &Queue{rng: rng, Entries: nil, Order: nil, played: nil, nextID: 0, Version: 0, Shuffle: false}
 }
 
-// BesideAlbum reports whether the entry before or after id in the play order is on the same
-// album as id, so that the queue plays the album's tracks in a row.
+// BesideAlbum reports whether the entry before or after id in the play order is on the same album
+// as id, so that the queue plays the album's tracks in a row.
 //
 // Parameters:
 //   - id: the entry.
@@ -76,7 +76,7 @@ func (q *Queue) Entry(id uint64) (Entry, bool) {
 // Parameters:
 //   - from: the entry to advance from, or 0 to start at the beginning.
 //   - repeat: the repeat mode.
-//   - auto: true when the track ended by itself. Repeat one only applies then.
+//   - auto: true when the track ended by itself, the only case repeat one applies to.
 //
 // Returns:
 //   - The next entry ID, or 0.
@@ -99,8 +99,8 @@ func (q *Queue) Following(from uint64, repeat Repeat, auto bool) uint64 {
 	}
 }
 
-// Keep removes every entry except the one with id, which keeps its ID. When id is not queued,
-// such as 0 for no entry, every entry is removed.
+// Keep removes every entry except the one with id, which keeps its ID. When id is not queued, such
+// as 0 for no entry, every entry is removed.
 func (q *Queue) Keep(id uint64) {
 	q.touch()
 
@@ -115,8 +115,8 @@ func (q *Queue) Keep(id uint64) {
 	q.Entries, q.Order = []Entry{q.Entries[idx]}, []int{0}
 }
 
-// Move moves the entry with id by offset places in the play order, toward the start when
-// offset is negative. It stops at either end and reports whether the entry exists.
+// Move moves the entry with id by offset places in the play order, toward the start when offset is
+// negative. It stops at either end and reports whether the entry exists.
 func (q *Queue) Move(id uint64, offset int) bool {
 	pos := q.position(id)
 	if pos < 0 {
@@ -144,9 +144,11 @@ func (q *Queue) Move(id uint64, offset int) bool {
 	return true
 }
 
-// Ordered returns the entries in play order. The slice is built once per change to the queue
-// and shared until the next, so callers must not write to it. Its capacity is its length, so an
-// append by a caller copies it rather than writing past its end.
+// Ordered returns the entries in play order.
+//
+// The slice is built once per change to the queue and shared until the next, so callers must not
+// write to it. Its capacity is its length, so an append by a caller copies it rather than writing
+// past its end.
 func (q *Queue) Ordered() []Entry {
 	if q.played != nil {
 		return q.played
@@ -176,7 +178,7 @@ func (q *Queue) Preceding(from uint64, repeat Repeat) uint64 {
 	}
 }
 
-// Remove deletes the entry with id. It reports whether the entry existed.
+// Remove deletes the entry with id, and reports whether the entry existed.
 func (q *Queue) Remove(id uint64) bool {
 	idx := q.index(id)
 	if idx < 0 {
@@ -236,9 +238,8 @@ func (q *Queue) RemoveSource(key string, keep uint64) {
 	q.Entries, q.Order = entries, order
 }
 
-// SetShuffle turns shuffle on or off, keeping current first in the new order. Setting the mode
-// the queue already has keeps the play order, so moved or reshuffled entries stay where they
-// are.
+// SetShuffle turns shuffle on or off, keeping current first in the new order. Setting the mode the
+// queue already has keeps the play order, so moved or reshuffled entries stay where they are.
 func (q *Queue) SetShuffle(on bool, current uint64) {
 	was := q.Shuffle
 
@@ -298,8 +299,8 @@ func (q *Queue) reorder(current uint64) {
 	}
 }
 
-// touch records a change to the entries or the play order. The queue gets a new version, and
-// the next call for the entries in play order builds them into a new slice.
+// touch records a change to the entries or the play order. The queue gets a new version, and the
+// next call for the entries in play order builds them into a new slice.
 func (q *Queue) touch() {
 	q.played = nil
 	q.Version++

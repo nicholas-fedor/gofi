@@ -10,7 +10,7 @@ import (
 )
 
 // TestPanelHeight covers the main panel taking the same rows in both layouts that draw it: 17 rows
-// at 80x24 and 29 at 120x36, as the boards show, with as many rows above and below it in each.
+// at 80x24 and 29 at 120x36, with as many rows above and below it in each.
 func TestPanelHeight(t *testing.T) {
 	t.Parallel()
 
@@ -20,9 +20,9 @@ func TestPanelHeight(t *testing.T) {
 	assert.Equal(t, 29, PanelHeight(36))
 }
 
-// TestMainPanel covers the main panel taking the whole window below the tab strip in the compact
-// layout, and the window less the sidebar below the header in the full layout, less the Up next
-// panel too from 180 columns.
+// TestMainPanel covers the main panel, which takes the whole window below the tab strip in the
+// compact layout and the window below the header without the sidebar in the full layout. From 180
+// columns it leaves the Up next panel too.
 func TestMainPanel(t *testing.T) {
 	t.Parallel()
 

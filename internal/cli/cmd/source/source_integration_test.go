@@ -40,7 +40,7 @@ import (
 )
 
 // gofi runs the root command with arguments against a data directory, with every kind of source. It
-// signs YouTube sources in with a kind that looks for yt-dlp on the PATH, as gofi does.
+// signs YouTube sources in with a kind that looks for yt-dlp on the PATH.
 //
 // Parameters:
 //   - t: the test.
@@ -82,8 +82,8 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 //   - adding one without a user.
 //   - asking for a sync, which only shows the help, since no such command exists.
 //
-// The list and the test only read, so they create no database in a fresh data directory. None
-// of them reach a server or the OS keyring.
+// The list and the test only read, so they create no database in a fresh data directory. None of
+// them reach a server or the OS keyring.
 func TestSourceCommands(t *testing.T) {
 	t.Parallel()
 
@@ -114,14 +114,15 @@ func TestSourceCommands(t *testing.T) {
 	assert.NotContains(t, out, "sync")
 }
 
-// TestSourceSearchCommand covers source search taking the music folders out of search and back
-// in, which the setting shows. It covers refusing an unknown source and a value other than on or
-// off. It also covers needing both arguments. None of them reach a server or the OS keyring.
+// TestSourceSearchCommand covers source search taking the music folders out of search and back in.
+//
+// The setting shows both. It covers refusing an unknown source and a value other than on or off,
+// and needing both arguments. None of them reach a server or the OS keyring.
 func TestSourceSearchCommand(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each command line after source search, in order on one data directory. Each
-	// case gives what it writes or the error it wraps, and the search.local setting it leaves.
+	// tests lists each command line after source search, in order on one data directory. Each case
+	// gives what it writes or the error it wraps, and the search.local setting it leaves.
 	tests := []struct {
 		// wantErr is the error the command wraps, or nil.
 		wantErr error
@@ -168,12 +169,12 @@ func TestSourceSearchCommand(t *testing.T) {
 	}
 }
 
-// TestSourceCommandsWhileRunning covers the source commands while gofi runs and holds the
-// instance lock. Source search goes through the running gofi. Source list and source test read
-// the database alongside it. Source test opens the secrets store itself, as credentials never
-// cross the socket. Source add and source remove, which change credentials, are refused before
-// anything asks for a password. Source edit is refused too. Each refusal is a plain error that
-// points to its Sources view.
+// TestSourceCommandsWhileRunning covers the source commands while gofi runs and holds the instance
+// lock.
+//
+// Source search goes through the running gofi, and source list and source test read the database
+// alongside it. Source add, source edit, and source remove change credentials, so they are refused
+// before anything asks for a password, with a plain error that points to its Sources view.
 func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -236,10 +237,11 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	}
 }
 
-// TestSourceReadsOutdated covers source list on a database an older gofi wrote. It runs with no
-// gofi running, and while the older gofi still holds the instance lock after an upgrade. In both
-// cases the list refuses and says how to upgrade the database. It does not report that gofi runs,
-// and it migrates nothing.
+// TestSourceReadsOutdated covers source list on a database an older gofi wrote.
+//
+// It runs with no gofi running, and while the older gofi still holds the instance lock after an
+// upgrade. In both cases the list refuses and says how to upgrade the database. It does not report
+// that gofi runs, and it migrates nothing.
 func TestSourceReadsOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -266,8 +268,8 @@ func TestSourceReadsOutdated(t *testing.T) {
 	require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 }
 
-// TestSourceAddYouTubeWithoutYtdlp covers turning YouTube on where yt-dlp is not installed: the
-// command says so and records no source. The PATH holds nothing, so no real program runs.
+// TestSourceAddYouTubeWithoutYtdlp covers turning YouTube on where yt-dlp is not installed, which
+// the command says before it records a source. The PATH holds nothing, so no real program runs.
 func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
@@ -281,9 +283,9 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	assert.Contains(t, out, "No sources yet")
 }
 
-// TestSourceAddYouTubeFlags covers the flags that access a YouTube account. Both go together, and
-// a browser yt-dlp does not read cookies from is refused before yt-dlp is looked for or the Google
-// sign-in starts. Neither records a source.
+// TestSourceAddYouTubeFlags covers the flags that access a YouTube account. Both go together, and a
+// browser yt-dlp does not read cookies from is refused, with no source recorded, before yt-dlp is
+// looked for or the Google sign-in starts.
 func TestSourceAddYouTubeFlags(t *testing.T) {
 	t.Parallel()
 
@@ -301,8 +303,8 @@ func TestSourceAddYouTubeFlags(t *testing.T) {
 }
 
 // TestSourceEditCommand covers source edit through the command line:
-//   - switching a YouTube source that keeps no credentials to a Firefox fork's cookies and
-//     renaming it, which never reaches the secrets store.
+//   - switching a YouTube source that keeps no credentials to a Firefox fork's cookies and renaming
+//     it, neither of which reaches the secrets store.
 //   - turning the cookies off.
 //   - refusing a way both set and cleared, or with --no-account, before the command runs.
 func TestSourceEditCommand(t *testing.T) {

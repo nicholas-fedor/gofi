@@ -8,11 +8,10 @@ import (
 	"time"
 )
 
-// Lyrics are the words of a track, line by line, as its source keeps them. Synced lyrics say
-// when each line is sung.
+// Lyrics are the words of a track, line by line. Synced lyrics say when each line is sung.
 type Lyrics struct {
-	// Lines are the lines in the order they are sung, or nil for a track without lyrics. Synced
-	// lyrics hold them in time order.
+	// Lines are the lines in the order they are sung, which for synced lyrics is time order, or nil
+	// for a track without lyrics.
 	Lines []LyricLine
 	// Synced reports whether each line's Start says when it is sung.
 	Synced bool
@@ -40,7 +39,7 @@ func (l Lyrics) LineAt(position time.Duration) int {
 	}
 
 	// Since the comparison never reports a match, the search returns the first line that starts
-	// after the position, which follows the line sung.
+	// after the position.
 	next, _ := slices.BinarySearchFunc(l.Lines, position, func(line LyricLine, at time.Duration) int {
 		if line.Start <= at {
 			return -1
@@ -52,9 +51,8 @@ func (l Lyrics) LineAt(position time.Duration) int {
 	return next - 1
 }
 
-// Shifted returns the lyrics with every line sung earlier by offset, or later for a negative
-// offset, as the offsets of LRC files and OpenSubsonic servers move them. No line starts before
-// the track does.
+// Shifted returns the lyrics with every line sung earlier by offset, but not before the track
+// starts, or later for a negative offset.
 //
 // Parameters:
 //   - offset: how much earlier each line is sung.

@@ -93,7 +93,7 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 	return all
 }
 
-// isPrompt reports whether a command releases the terminal to a prompt, as tea.Exec does.
+// isPrompt reports whether a command releases the terminal to a prompt.
 //
 // Parameters:
 //   - cmd: the command.
@@ -162,8 +162,8 @@ func TestGateOpen(t *testing.T) {
 //   - a locked or missing file starts the passphrase prompt.
 //   - any other failure is logged with the ask delivered.
 //   - a file that opened delivers the ask and tells the views credentials go there.
-//   - a file the user picked that did not open brings the dialog back, and any other file's
-//     failure delivers the ask.
+//   - a file the user picked that did not open brings the dialog back, and any other file's failure
+//     delivers the ask.
 //   - the dialog's file choice starts the passphrase prompt, its retry checks again, and its skip
 //     delivers nothing.
 func TestGateLand(t *testing.T) {
@@ -219,7 +219,7 @@ func TestGateLand(t *testing.T) {
 
 // TestGateLandWithoutStore covers the dialog's choices in a TUI with no store.
 //
-// Its retry and its file each deliver the waiting ask, as the gate does when it opens.
+// Its retry and its file each deliver the waiting ask.
 func TestGateLandWithoutStore(t *testing.T) {
 	t.Parallel()
 

@@ -45,9 +45,8 @@ func (t *tracker) queued(service string, id int64) {
 	t.states[service], t.rows[service] = scrobble.PlayCounted, id
 }
 
-// see follows the play of an event. Another play than the one followed starts afresh, playing
-// for each scrobbling service that takes it. A play that plays again after a stop keeps how it
-// stands.
+// see follows the play of an event. Another play than the one followed starts afresh, playing for
+// each scrobbling service that takes it. A play that plays again after a stop keeps how it stands.
 //
 // Parameters:
 //   - ev: the event.
@@ -66,7 +65,7 @@ func (t *tracker) see(ev *event, taking []string) {
 }
 
 // settled records what became of the play's row in a submission to a service. The row was sent,
-// refused permanently or put off. A submission without the play's row changes nothing.
+// refused permanently, or put off. A submission without the play's row changes nothing.
 //
 // Parameters:
 //   - service: the service.
@@ -94,9 +93,8 @@ func (t *tracker) settled(service string, done, dropped, later []queue.Entry) {
 	}
 }
 
-// publish hands [Deps.Report] a report of the scrobbling services as they stand now. A dispatcher
-// without it reports nothing. When the links or the queue cannot be read, nothing is
-// reported. The next report tells.
+// publish hands [Deps.Report] a report of the scrobbling services as they stand now, unless there
+// is none. When the links or the queue cannot be read, nothing is reported until the next report.
 //
 // Parameters:
 //   - ctx: bounds the reads.

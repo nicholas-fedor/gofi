@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// boardSidebar returns the sidebar the 120x36 Albums board shows: the views with 18 entries
-// queued, the Albums view open and Local selected among four sources.
+// boardSidebar returns the sidebar the 120x36 Albums board shows, with 18 entries queued, the
+// Albums view open, and Local selected among four sources.
 func boardSidebar() Values {
 	return Values{
 		Views: []View{
@@ -62,9 +62,8 @@ func sidebarRows(t *testing.T, height int, side *Values) (plain, rendered []stri
 	return strings.Split(cv.Plain(), "\n"), strings.Split(cv.Render(), "\n")
 }
 
-// TestDrawSidebar covers the sidebar selecting the open view, the selected source and Settings
-// while its view shows, as the boards show, and the row under the cursor in the selection colors
-// without the marker.
+// TestDrawSidebar covers the sidebar selecting the open view, the selected source, and Settings
+// while its view shows and the row under the cursor in the selection colors without the marker.
 func TestDrawSidebar(t *testing.T) {
 	t.Parallel()
 
@@ -142,8 +141,8 @@ func TestDrawSidebar(t *testing.T) {
 	}
 }
 
-// TestSidebarFit covers the sidebar cutting long source names before their counts, and keeping
-// the sources that do not fit above Settings out, along with the row that adds a source.
+// TestSidebarFit covers the sidebar cutting long source names before their counts, and keeping the
+// sources that do not fit above Settings out, along with the row that adds a source.
 func TestSidebarFit(t *testing.T) {
 	t.Parallel()
 
@@ -170,9 +169,11 @@ func TestSidebarFit(t *testing.T) {
 	assert.NotContains(t, strings.Join(rows, "\n"), caption.AddSourceLabel)
 }
 
-// TestSidebarColors covers the sidebar's styles from the 120x36 board. They are the surface behind
-// it, muted icons, the dim queue length and counts and the status colors of the sources. The
-// selected rows take the selection colors with the accent marker and the name in bold.
+// TestSidebarColors covers the sidebar's styles from the 120x36 board.
+//
+// They are the surface behind it, muted icons, the dim queue length and counts, and the status
+// colors of the sources. The selected rows take the selection colors with the accent marker and the
+// name in bold.
 func TestSidebarColors(t *testing.T) {
 	t.Parallel()
 
@@ -180,7 +181,7 @@ func TestSidebarColors(t *testing.T) {
 	side := boardSidebar()
 	_, rows := sidebarRows(t, 36, &side)
 
-	// tests lists a text of the sidebar, the row it is on and the style it should have.
+	// tests lists a text of the sidebar, the row it is on, and the style it should have.
 	tests := []struct {
 		text  string
 		style canvas.Style
@@ -213,8 +214,8 @@ func TestSidebarColors(t *testing.T) {
 	}
 }
 
-// TestSidebarCursor covers the row under the cursor taking the selection colors without the
-// marker, and the border taking the focus colors while the sidebar has focus.
+// TestSidebarCursor covers the row under the cursor taking the selection colors without the marker,
+// and the border taking the focus colors while the sidebar has focus.
 func TestSidebarCursor(t *testing.T) {
 	t.Parallel()
 
@@ -232,7 +233,7 @@ func TestSidebarCursor(t *testing.T) {
 }
 
 // TestSidebarTargets covers the rows the sidebar's cursor stops on: every view and built-in list,
-// the sources and the add source row as far as the window's height leaves room, and Settings.
+// the sources the window's height leaves room for, the add source row, and Settings.
 func TestSidebarTargets(t *testing.T) {
 	t.Parallel()
 

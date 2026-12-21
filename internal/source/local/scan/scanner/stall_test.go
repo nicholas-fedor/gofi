@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
-// stuckReader returns a reader that blocks on one file until the test ends, as a read on a share
-// that stopped answering does. It reads every other file as a scan does.
+// stuckReader returns a reader that blocks on one file until the test ends, and reads every other
+// file as a scan does.
 //
 // Parameters:
 //   - t: the test, whose end releases the blocked read.
@@ -77,10 +77,11 @@ func TestReadWithin(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestScanStalled covers a scan in which one changed file's read stalls. The scan stops the
-// folder and lists it as missing. It reports the stall and keeps every indexed track under the
-// folder. Stopping the folder spares the scan a wait on each file of a share that stopped
-// answering.
+// TestScanStalled covers a scan in which one changed file's read stalls.
+//
+// The scan stops the folder and lists it as missing. It reports the stall and keeps every indexed
+// track under the folder. Stopping the folder spares the scan a wait on each file of a share that
+// stopped answering.
 func TestScanStalled(t *testing.T) {
 	t.Parallel()
 

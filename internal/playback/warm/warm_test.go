@@ -104,15 +104,16 @@ func rowAt(ref string) *Shown {
 	return &Shown{Row: Target{Source: "tube", Ref: ref}, Opened: Target{}, First: Target{}, Loaded: false}
 }
 
-// dueOf returns the end of the dwell with a number, as the step of that dwell returns it.
+// dueOf returns the end of the dwell with a number.
 func dueOf(gen uint64) Landed {
 	return Landed{due: &due{gen: gen}, warmed: nil}
 }
 
-// TestDwell covers a burst of cursor moves warming the last row alone, once it has rested for
-// 400 ms. The step of a dwell waits that long before it returns. The dwells of the rows the
-// cursor left end with nothing. A row that has not rested long waits the rest. The end of the
-// warm frees its slot. The zero Landed ends nothing.
+// TestDwell covers a burst of cursor moves warming the last row alone, once it has rested for 400
+// ms.
+//
+// The step of a dwell waits that long before it returns, and the dwells of the rows the cursor left
+// end with nothing. The end of the warm frees its slot, and the zero Landed ends nothing.
 func TestDwell(t *testing.T) {
 	t.Parallel()
 
@@ -154,9 +155,9 @@ func TestDwell(t *testing.T) {
 	})
 }
 
-// TestDwellNothing covers rows that warm nothing: one of a source that warms nothing, no row, and
-// a row its source found cannot play, which never warms. It also covers a dwell whose warms'
-// context ends, which lands nothing at once.
+// TestDwellNothing covers rows that warm nothing: one of a source that warms nothing, no row, and a
+// row its source found cannot play. It also covers a dwell whose warms' context ends, which lands
+// nothing at once.
 func TestDwellNothing(t *testing.T) {
 	t.Parallel()
 
@@ -182,8 +183,8 @@ func TestDwellNothing(t *testing.T) {
 	})
 }
 
-// TestFirstEntry covers the first entry of a playlist's detail warming once its entries load,
-// once for each playlist, and that warm being canceled as the detail closes.
+// TestFirstEntry covers the first entry of a playlist's detail warming once its entries load, once
+// for each playlist, and that warm being canceled as the detail closes.
 func TestFirstEntry(t *testing.T) {
 	t.Parallel()
 

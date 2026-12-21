@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// The services the queue tests send to, as the scrobbler names them.
+// The services the queue tests send to.
 const (
 	// listenBrainz names ListenBrainz.
 	listenBrainz = "listenbrainz"
@@ -119,7 +119,7 @@ func TestQueueDue(t *testing.T) {
 	assert.True(t, next.Equal(queueNow), "the earliest next try")
 }
 
-// TestQueueBatch covers a long queue: one read takes the oldest 50 plays, the most Last.fm
+// TestQueueBatch covers a long queue, of which one read takes the oldest 50 plays, the most Last.fm
 // takes at once.
 func TestQueueBatch(t *testing.T) {
 	t.Parallel()
@@ -138,7 +138,7 @@ func TestQueueBatch(t *testing.T) {
 	assert.True(t, plays[testBatch-1].At.Equal(queueNow.Add(49*time.Minute)))
 }
 
-// TestQueueRetry covers putting plays off. Each failure counts. The next try waits a minute,
+// TestQueueRetry covers putting plays off, counting each failure. The next try waits a minute and
 // then twice as long after each failure, up to an hour.
 func TestQueueRetry(t *testing.T) {
 	t.Parallel()
@@ -173,7 +173,7 @@ func TestQueueRetry(t *testing.T) {
 	assert.Equal(t, lastRetry, backoff(100), "the wait never passes an hour")
 }
 
-// TestQueueExpire covers the 14-day limit: older plays are dropped, newer ones stay.
+// TestQueueExpire covers the 14-day limit, past which plays are dropped while newer ones stay.
 func TestQueueExpire(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +233,8 @@ func TestQueueClosed(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestCounts covers counting the plays that wait for each service, and making a service's plays
-// due or dropping them within a caller's transaction.
+// TestCounts covers counting the plays that wait for each service, and making a service's plays due
+// or dropping them within a caller's transaction.
 func TestCounts(t *testing.T) {
 	t.Parallel()
 

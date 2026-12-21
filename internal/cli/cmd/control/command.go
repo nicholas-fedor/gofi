@@ -20,7 +20,7 @@ const moveArgs = 2
 // NewCommands returns the commands that control the running gofi.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the instance.
+//   - rootFlags: the root flags, whose data directory selects the instance.
 //
 // Returns:
 //   - []*cobra.Command: the commands.

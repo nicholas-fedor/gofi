@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
-// bitWriter writes bits least significant first, as a Vorbis setup header packs them.
+// bitWriter writes bits least significant first.
 type bitWriter struct {
 	// data holds the bytes written.
 	data []byte
@@ -45,7 +45,7 @@ func (w *bitWriter) write(value uint64, n int) {
 type codebook struct {
 	// dimensions is the codebook's dimensions.
 	dimensions uint64
-	// entries is its entries.
+	// entries is how many codewords the book declares.
 	entries uint64
 	// lookup is its lookup type.
 	lookup uint64
@@ -56,8 +56,8 @@ type codebook struct {
 	stalls bool
 }
 
-// setupPacket returns a setup header with a codebook, its lengths and lookup values all
-// present, unless trim cuts bytes off its end.
+// setupPacket returns a setup header with a codebook, its lengths, and lookup values all present,
+// unless trim cuts bytes off its end.
 //
 // Parameters:
 //   - book: the codebook.
@@ -109,8 +109,8 @@ func setupPacket(book codebook, trim int) []byte {
 	return packet[:len(packet)-trim]
 }
 
-// oggPage returns an Ogg page of whole packets of a logical stream, with the checksum the
-// decoder verifies.
+// oggPage returns an Ogg page of whole packets of a logical stream, with the checksum the decoder
+// verifies.
 //
 // Parameters:
 //   - serial: the logical stream.
@@ -169,7 +169,7 @@ const (
 	vorbisIdentMagic = "\x01vorbis"
 )
 
-// oggChecksum returns an Ogg page's CRC-32: polynomial 0x04c11db7, unreflected, over the page
+// oggChecksum returns an Ogg page's CRC-32, with polynomial 0x04c11db7, unreflected, over the page
 // with its checksum field zero.
 //
 // Parameters:
@@ -217,7 +217,7 @@ func vorbisStream(serial uint32, setup []byte) []byte {
 	return append(oggPage(serial, true, ident), oggPage(serial, false, comment, setup)...)
 }
 
-// TestCheckOggPasses covers a Vorbis file an encoder wrote. Its setup header's codebooks pass. A
+// TestCheckOggPasses covers a Vorbis file an encoder wrote, whose setup header's codebooks pass. A
 // file comes back from its start, and a stream comes back with every byte.
 func TestCheckOggPasses(t *testing.T) {
 	t.Parallel()
@@ -279,8 +279,8 @@ func TestCheckVorbisSetup(t *testing.T) {
 }
 
 // TestCheckOggChained covers a stream that chains a logical stream with an unsafe setup header
-// after a good one, as a station's next track would. The good stream's bytes pass. The read then
-// fails rather than handing the decoder the unsafe header. Bytes between pages pass as they are.
+// after a good one, whose bytes pass before the read fails rather than handing the decoder the
+// unsafe header. Bytes between pages pass as they are.
 func TestCheckOggChained(t *testing.T) {
 	t.Parallel()
 
@@ -295,9 +295,9 @@ func TestCheckOggChained(t *testing.T) {
 	assert.Less(t, len(read), len(junk)+len(good)+len(bad))
 }
 
-// TestCheckOggManyTracks covers a station's stream over many tracks, each a logical stream of
-// its own. Every one is checked, though there are twice as many as the 8 followed at once, since
-// a stream is forgotten once its headers are through.
+// TestCheckOggManyTracks covers a station's stream over many tracks, each a logical stream of its
+// own. Every one is checked, though there are twice as many as the 8 followed at once, since a
+// stream is forgotten once its headers are through.
 func TestCheckOggManyTracks(t *testing.T) {
 	t.Parallel()
 

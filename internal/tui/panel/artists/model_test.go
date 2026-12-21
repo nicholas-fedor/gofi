@@ -27,8 +27,8 @@ import (
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
-// fakeLineup is a lineup the Artists view lists from: the first of its sources is active,
-// and it keeps the outcome and the artist count each source last reported.
+// fakeLineup is a lineup the Artists view lists from, with the first of its sources active, and
+// which keeps the outcome and the artist count each source last reported.
 type fakeLineup struct {
 	// ctx is the current generation's context.
 	ctx context.Context //nolint:containedctx // The generation's requests stop together when the next one starts.
@@ -44,8 +44,8 @@ type fakeLineup struct {
 	gen uint64
 }
 
-// albumsBrowser is a source's browser that lists no artists, and records the album queries it
-// is asked.
+// albumsBrowser is a source's browser that lists no artists, and records the album queries it is
+// asked.
 type albumsBrowser struct {
 	// queries records the album queries, in order.
 	queries []catalog.AlbumQuery
@@ -64,7 +64,7 @@ var errWindowLoad = errors.New("connection refused")
 //
 // Parameters:
 //   - ctx: unused.
-//   - q: the page, which is recorded.
+//   - q: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: an empty page.
@@ -88,11 +88,11 @@ func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, e
 	return nil, nil
 }
 
-// newFakeLineup returns a lineup over the browsers, the first being the local files and the
-// others servers, in generation 1.
+// newFakeLineup returns a lineup over the browsers, the first the local files and the others
+// servers, all in generation 1.
 //
 // Parameters:
-//   - t: the test, whose context the generations derive from.
+//   - t: the test, from whose context the generations derive.
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
@@ -121,7 +121,7 @@ func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 	}
 }
 
-// Bump starts a new generation, as a refresh does.
+// Bump starts a new generation.
 func (l *fakeLineup) Bump() {
 	l.next()
 }
@@ -135,8 +135,8 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
-// Report keeps the outcome of a call made in the current generation, as the lineup keeps a
-// status. It drops one from another generation or one the generation canceled.
+// Report keeps the outcome of a call made in the current generation. It drops one from another
+// generation or one the generation canceled.
 //
 // Parameters:
 //   - gen: the generation the call was made in.
@@ -159,8 +159,7 @@ func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
-// next starts a new generation, as a refresh or a source switch does. The new generation
-// cancels the requests of the one before it.
+// next starts a new generation. The new generation cancels the requests of the one before it.
 func (l *fakeLineup) next() {
 	l.cancel()
 	//nolint:fatcontext // Each generation derives from the test's context, never from the one before it.
@@ -181,7 +180,7 @@ func (l *fakeLineup) Active() (source.Connection, bool) {
 	return l.list[0], true
 }
 
-// Choices returns every source, as the source menu offers them, with no count.
+// Choices returns every source with no count.
 //
 // Returns:
 //   - []sourcelist.Choice: the sources, in order.
@@ -196,7 +195,7 @@ func (l *fakeLineup) Choices() []sourcelist.Choice {
 	return choices
 }
 
-// openActive opens a test view on its lineup's active source, as the caller opens it.
+// openActive opens a test view on its lineup's active source.
 //
 // Parameters:
 //   - s: a test view over a fake lineup of the test's browsers.
@@ -220,10 +219,11 @@ func lineupOf(s *State) *fakeLineup {
 	return lineup
 }
 
-// newArtistsTest returns the Artists view over the browsers, the first being the local files
-// and the others servers, before it first opens. Its work runs at once under the test's
-// context. A mock controller with no expectations drives it. Its albums list in year order, the
-// order the local files offer an artist's albums in by default.
+// newArtistsTest returns the Artists view over the browsers.
+//
+// The first is the local files and the others are servers. The view has not opened yet, and its
+// work runs at once under the test's context. A mock controller with no expectations drives it, and
+// its albums list in year order. The local files offer an artist's albums in that order by default.
 //
 // Parameters:
 //   - t: the test.
@@ -231,7 +231,7 @@ func lineupOf(s *State) *fakeLineup {
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
-//   - *State: the view, showing that many rows in each column.
+//   - *State: the view, which shows that many rows in each column.
 //   - *viewmocks.MockPlayer: the player mock.
 func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State, *viewmocks.MockPlayer) {
 	t.Helper()
@@ -299,9 +299,9 @@ func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *library.Ar
 	return s, ctrl, files
 }
 
-// TestArtistsOpen covers the first open listing the active source's first page of artists. It
-// picks the first artist and then its first album. It loads that album's tracks. The artists are
-// counted as the source's artists.
+// TestArtistsOpen covers the first open listing the active source's first page of artists. It picks
+// the first artist and then its first album, and loads that album's tracks. The artists are counted
+// as the source's artists.
 func TestArtistsOpen(t *testing.T) {
 	t.Parallel()
 
@@ -325,8 +325,8 @@ func TestArtistsOpen(t *testing.T) {
 		"the count is the source's artist count")
 }
 
-// TestArtistsTab covers the Artists tab. It finds artists and counts each source's artists in the
-// sidebar. A new generation lists the active source again.
+// TestArtistsTab covers the Artists tab, which finds artists and counts each source's artists in
+// the sidebar. A new generation lists the active source again.
 func TestArtistsTab(t *testing.T) {
 	t.Parallel()
 
@@ -336,9 +336,8 @@ func TestArtistsTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestArtistsReopen covers opening the view again, which keeps its listing in the same
-// generation. After a refresh it drops the listing, with the focus and cursors back at the
-// start.
+// TestArtistsReopen covers opening the view again, which keeps its listing in the same generation.
+// After a refresh it drops the listing, with the focus and cursors back at the start.
 func TestArtistsReopen(t *testing.T) {
 	t.Parallel()
 
@@ -407,8 +406,8 @@ func TestArtistsResize(t *testing.T) {
 	assert.Equal(t, boardRows, rowsIn(columnsPanel(boardRows).Height))
 }
 
-// TestArtistsPick covers a pick ending its requests when the next one replaces it, and a pick
-// of nothing asking for nothing.
+// TestArtistsPick covers a pick ending its requests when the next one replaces it, and a pick of
+// nothing asking for nothing.
 func TestArtistsPick(t *testing.T) {
 	t.Parallel()
 

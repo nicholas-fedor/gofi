@@ -18,7 +18,7 @@ import (
 
 // TUI is a [terminal.Term] bound to a test, which it fails instead of returning errors.
 //
-// Reads of the screen and the sandbox, which cannot fail, go through [TUI.Term].
+// Reads of the screen and the sandbox go through [TUI.Term] because they cannot fail.
 type TUI struct {
 	// term is the running gofi.
 	term *Process
@@ -26,10 +26,12 @@ type TUI struct {
 	tb testing.TB
 }
 
-// Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase
-// while the TUI hands the terminal over. It types the answer and enter, and logs how the terminal
-// took input as it typed, so a failure later in the test shows whether the prompt was reading.
-// It fails tb with the screen when the prompt does not show.
+// Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase while
+// the TUI hands the terminal over.
+//
+// It types the answer and enter, and logs how the terminal took input as it typed, so a failure
+// later in the test shows whether the prompt was reading. It fails tb with the screen when the
+// prompt does not show.
 //
 // Parameters:
 //   - tb: the test or subtest to fail.
@@ -60,8 +62,8 @@ func (u *TUI) Click(col, row int) {
 	}
 }
 
-// ClickText clicks the first cell of the first place text shows on the screen, failing the
-// test when it shows nowhere.
+// ClickText clicks the first cell of the first place text shows on the screen, failing the test
+// when it shows nowhere.
 //
 // Parameters:
 //   - text: the text to click.
@@ -95,8 +97,8 @@ func (u *TUI) Clipboard(tb testing.TB, timeout time.Duration) string {
 	return text
 }
 
-// Close quits gofi with ctrl+c and fails the test when gofi does not quit, exits with an
-// error or panics. It runs again harmlessly when the test ends.
+// Close quits gofi with ctrl+c and fails the test when gofi does not quit, exits with an error, or
+// panics. It runs again harmlessly when the test ends.
 func (u *TUI) Close() {
 	u.tb.Helper()
 
@@ -106,7 +108,8 @@ func (u *TUI) Close() {
 	}
 }
 
-// DoubleClick double-clicks a cell as [terminal.Term.DoubleClick] does, failing the test on an error.
+// DoubleClick double-clicks a cell as [terminal.Term.DoubleClick] does, failing the test on an
+// error.
 //
 // Parameters:
 //   - col: the column.
@@ -120,7 +123,7 @@ func (u *TUI) DoubleClick(col, row int) {
 	}
 }
 
-// Locate returns the cell where text first shows on the screen, as [designtest.Locate] finds it.
+// Locate returns the cell where text first shows on the screen.
 //
 // It fails the test with the screen when the text shows nowhere.
 //
@@ -214,8 +217,8 @@ func (u *TUI) Type(text string) {
 	}
 }
 
-// WaitExit waits for gofi to exit on its own, such as after q. It fails tb when gofi does not
-// exit within timeout, or exits with an error or panics.
+// WaitExit waits for gofi to exit on its own, such as after q. It fails tb when gofi does not exit
+// within timeout, or exits with an error or panics.
 //
 // Parameters:
 //   - tb: the test or subtest to fail.
@@ -281,13 +284,15 @@ func (u *TUI) WheelDown(col, row int) {
 	}
 }
 
-// Start launches gofi for a test, failing it when gofi cannot start. gofi is closed when the
-// test ends, and the test fails if gofi then panics, exits with an error or leaked a credential.
-// A sandbox kept with [Options.Keep] goes only after that, so the leak scan still finds its files.
+// Start launches gofi for a test.
+//
+// It fails it when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi
+// then panics, exits with an error, or leaks a credential. A sandbox kept with [Options.Keep] goes
+// only after that, so the leak scan still finds its files.
 //
 // Parameters:
 //   - tb: the test.
-//   - opts: the binary, the setup and the terminal.
+//   - opts: the binary, the setup, and the terminal.
 //
 // Returns:
 //   - *TUI: the running gofi.
@@ -315,9 +320,9 @@ func Start(tb testing.TB, opts Options) *TUI {
 	return tui
 }
 
-// StartIn launches gofi for a test in the test's own sandbox, as [LaunchIn] does. It fails the
-// test when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
-// panics or exits with an error.
+// StartIn launches gofi for a test in the test's own sandbox, failing the test when gofi cannot
+// start. gofi is closed when the test ends, and the test fails if gofi then panics or exits with an
+// error.
 //
 // Parameters:
 //   - tb: the test.

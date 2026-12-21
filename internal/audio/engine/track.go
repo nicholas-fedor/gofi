@@ -12,15 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
-// Track is an open track handed to the [Engine]. Its identity is the pointer.
+// Track is an open track handed to the [Engine], identified by its pointer.
 type Track struct {
 	dec      *decode.Decoded
 	streamer beep.Streamer
 	// level is the gain stage the track's frames pass through. The engine lock guards it once
 	// the track is handed to the engine.
 	level level
-	// rate is the rate the track plays at, its own or the output's. The engine lock guards it
-	// once the track is handed to the engine.
+	// rate is the rate the track plays at, its own or the output's. The engine lock guards it once
+	// the track is handed to the engine.
 	rate int
 }
 
@@ -28,8 +28,8 @@ type Track struct {
 //
 // Parameters:
 //   - dec: the decoder.
-//   - gain: the factor every sample is multiplied by, such as the track's ReplayGain. A gain of
-//     1 leaves the samples as they are. [Engine.SetGain] changes it later.
+//   - gain: the factor every sample is multiplied by, such as the track's ReplayGain, or 1 to leave
+//     them as they are. [Engine.SetGain] changes it later.
 //
 // Returns:
 //   - *Track: the track, which plays at gain from its first frame.
@@ -52,9 +52,8 @@ func (t *Track) Decoded() *decode.Decoded {
 	return t.dec
 }
 
-// resampleTrack builds the streamer of a track at the rate it plays at, resampling its decoder
-// when the decoder's rate differs. The decoder streams guarded, so a decoder that panics ends
-// its track.
+// resampleTrack builds the streamer of a track at the rate it plays at, resampling its decoder when
+// the decoder's rate differs. The decoder streams guarded, so a decoder that panics ends its track.
 //
 // Parameters:
 //   - track: the track, whose rate is set.

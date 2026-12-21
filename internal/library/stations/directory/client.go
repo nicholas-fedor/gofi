@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// Client asks radio-browser.info for stations. It finds the servers once, when it first needs
-// them, and keeps going to the one that answered last. Its methods are safe to call from several
+// Client asks radio-browser.info for stations. It finds the servers once, when it first needs them,
+// and keeps going to the one that answered last. Its methods are safe to call from several
 // goroutines.
 type Client struct {
 	// http sends the requests.
@@ -34,7 +34,7 @@ type Client struct {
 	resolver Resolver
 	// shuffle puts the servers in random order.
 	shuffle func(servers []string)
-	// lists holds the tag, country and language lists fetched so far, by path.
+	// lists holds the tag, country, and language lists fetched so far, by path.
 	lists map[string][]Count
 	// fixed are the servers to use in place of the ones DNS names, or nil.
 	fixed []string
@@ -73,14 +73,13 @@ type retryError struct {
 
 // Request limits.
 const (
-	// attemptTimeout bounds one request to one server, so a server that hangs leaves time to
-	// ask the next.
+	// attemptTimeout bounds one request to one server, so a server that hangs leaves time to ask
+	// the next.
 	attemptTimeout = 15 * time.Second
 	// maxBody is the most bytes read of one answer.
 	maxBody = 16 << 20
-	// maxValues bounds the objects and arrays one answer may open. A station takes far more
-	// than 64 bytes, while a list of empty objects would decode each 3 bytes into a whole
-	// station.
+	// maxValues bounds the objects and arrays one answer may open. A station takes far more than 64
+	// bytes, while a list of empty objects would decode each 3 bytes into a whole station.
 	maxValues = maxBody / 64
 	// trueText is how radio-browser's queries and answers say true.
 	trueText = "true"
@@ -100,7 +99,7 @@ var (
 // newFromOptions returns a client.
 //
 // Parameters:
-//   - opts: the HTTP client, the resolver, the shuffle and any fixed servers.
+//   - opts: the HTTP client, the resolver, the shuffle, and any fixed servers.
 //
 // Returns:
 //   - *Client: the client, which finds the servers when it first needs them.
@@ -229,7 +228,7 @@ func (c *Client) attempt(ctx context.Context, server, path string, query url.Val
 	}
 }
 
-// forget drops the servers. The next request finds them again.
+// forget drops the servers for the next request to find again.
 func (c *Client) forget() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -237,15 +236,15 @@ func (c *Client) forget() {
 	c.servers = nil
 }
 
-// getJSON asks one server after another for a path with a query, until one answers. It decodes
+// getJSON asks one server after another for a path with a query, until one answers, and decodes
 // that server's JSON answer for the caller. These servers make way for the next:
 //   - a server that cannot be reached.
 //   - a server that fails.
 //   - a server whose answer does not decode.
 //
-// A refusal of the request itself ends the turn, since every server would refuse it. A server
-// that asks gofi to slow down ends the turn too. Once every server has failed, the servers are
-// found again on the next call.
+// A refusal of the request itself ends the turn, since every server would refuse it. A server that
+// asks gofi to slow down ends the turn too. Once every server has failed, the servers are found
+// again on the next call.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -254,7 +253,7 @@ func (c *Client) forget() {
 //   - out: receives the decoded answer, or nil to read and drop it.
 //
 // Returns:
-//   - error: the failure to find a server, a server's request to slow down, an error with the
+//   - error: the failure to find a server, a server's request to slow down, or an error with the
 //     status of a refusal, or, once each server has failed, an error with each server's failure.
 func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out any) error {
 	servers, err := c.serverList(ctx)
@@ -299,7 +298,7 @@ func (c *Client) known() []string {
 	return slices.Clone(c.servers)
 }
 
-// prefer moves a server to the front of the servers. The next request goes to it first.
+// prefer moves a server to the front of the servers, for the next request to go to first.
 //
 // Parameters:
 //   - server: the server that answered.

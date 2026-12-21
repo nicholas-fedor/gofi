@@ -48,7 +48,8 @@ func TestToggle(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestToggleSeveral covers a press on several rows, which goes by what the favorites say at the press:
+// TestToggleSeveral covers a press on several rows, which goes by what the favorites say at the
+// press:
 //   - rows that are not all favorites are all marked, and those marked before keep their mark.
 //   - rows that are all favorites are all unmarked.
 //   - each call tells of its change once, and one that cannot be a favorite changes nothing.

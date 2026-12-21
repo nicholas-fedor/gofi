@@ -23,7 +23,7 @@ import (
 )
 
 // TestAddedFits covers the added time column holding the longest texts [format.AddedAgo] gives,
-// yesterday and 11 mo ago, as the 200x50 board shows them.
+// yesterday and 11 mo ago.
 func TestAddedFits(t *testing.T) {
 	t.Parallel()
 
@@ -36,8 +36,8 @@ func TestAddedFits(t *testing.T) {
 
 // TestColumnsOf covers the table's columns at each board's width:
 //   - the compact table matches the 80x24 board.
-//   - the full layout's main panel matches the 120x36 board, with the track count between the
-//     year and the length.
+//   - the full layout's main panel matches the 120x36 board, with the track count between the year
+//     and the length.
 //   - the 200x50 board's panel adds the genre after the artist and the added time after the
 //     length.
 //
@@ -47,7 +47,7 @@ func TestColumnsOf(t *testing.T) {
 	t.Parallel()
 
 	// tests lists the inside of the panel at each width. Each case has the first column of each
-	// column by title and the widths of the album, the artist and the genre.
+	// column by title and the widths of the album, the artist, and the genre.
 	tests := []struct {
 		cols                    map[string]int
 		name                    string
@@ -201,8 +201,8 @@ func rowText(row *table.Row) string {
 	return text.String()
 }
 
-// TestPlayingMarker covers the playing marker showing only on the album the current track
-// plays from, never on the same album from another source.
+// TestPlayingMarker covers the playing marker showing only on the album the current track plays
+// from, never on the same album from another source.
 func TestPlayingMarker(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +217,8 @@ func TestPlayingMarker(t *testing.T) {
 	assert.False(t, albumRow(&copied, &playing, time.Time{}).Playing, "the Navidrome copy is not the one playing")
 }
 
-// TestListClock covers the list reading the clock once, for the added times of every row. It
-// reads it only where the added time column shows, so narrower panels never read it.
+// TestListClock covers the list reading the clock once, for the added times of every row. It reads
+// it only where the added time column shows, so narrower panels never read it.
 func TestListClock(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +256,8 @@ func TestListClock(t *testing.T) {
 	}
 }
 
-// TestRowsEnd covers the row after a listing's last row, which shows once the listing has ended
-// and the row after its last shows.
+// TestRowsEnd covers the row after a listing's last row, which shows once the listing has ended and
+// the row after its last shows.
 func TestRowsEnd(t *testing.T) {
 	t.Parallel()
 

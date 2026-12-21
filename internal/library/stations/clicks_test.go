@@ -36,11 +36,11 @@ const (
 // errClick is the failure of a directory that cannot be reached.
 var errClick = errors.New("no radio-browser server answered")
 
-// playing returns a snapshot of a queue of a local track and two stations, with entry current
-// in status.
+// playing returns a snapshot of a queue of a local track and two stations, with entry current in
+// status.
 //
 // Parameters:
-//   - current: the current entry: 1 for the track, 2 for FIP, 3 for the station added by URL.
+//   - current: the current entry, 1 for the track, 2 for FIP, and 3 for the station added by URL.
 //   - status: the transport status.
 //
 // Returns:
@@ -56,8 +56,8 @@ func playing(current uint64, status playback.Status) playback.State {
 	}
 }
 
-// TestSendClicks covers a click for each start of a station added from the directory: a new
-// entry heard while playing, and the same entry played again after a stop. These send nothing:
+// TestSendClicks covers a click for each start of a station added from the directory: a new entry
+// heard while playing, and the same entry played again after a stop. These send nothing:
 //   - pausing and resuming.
 //   - a paused or stopped entry.
 //   - a station that never opened.
@@ -131,7 +131,7 @@ func TestSendClicksWhileClicking(t *testing.T) {
 		_, err := NewLibrary(db).AddStation(t.Context(), "FIP", fipURL, Details{UUID: fipUUID})
 		require.NoError(t, err)
 
-		// states holds the latest snapshot only, as the controller's subscriptions do.
+		// states holds the latest snapshot only.
 		states := make(chan playback.State, 1)
 		publish := func(state playback.State) {
 			select {
@@ -174,9 +174,9 @@ func TestSendClicksWhileClicking(t *testing.T) {
 	})
 }
 
-// TestSendClicksOff covers the radio.report_clicks setting turned off, and one that does not
-// read. A station added from the directory and one played straight from it start. The directory
-// hears of neither.
+// TestSendClicksOff covers the radio.report_clicks setting turned off, and one that does not read.
+// The directory hears of the start of neither a station added from it nor one played straight from
+// it.
 func TestSendClicksOff(t *testing.T) {
 	t.Parallel()
 
@@ -251,7 +251,7 @@ func clicksSetting(t *testing.T, on bool) settings.Value {
 	return settings.Value{Text: strconv.FormatBool(on), Def: def, Default: false}
 }
 
-// clicksOn returns settings whose radio.report_clicks reads as on, as it does by default.
+// clicksOn returns settings whose radio.report_clicks reads as on.
 //
 // Parameters:
 //   - t: the test.
@@ -267,8 +267,8 @@ func clicksOn(t *testing.T) *settingsmocks.MockReader {
 	return cfg
 }
 
-// TestUUIDOf covers finding the directory's ID of a station by its stream. It also covers a
-// stream no station from the directory has, and a closed database.
+// TestUUIDOf covers finding the directory's ID of a station by its stream. It also covers a stream
+// no station from the directory has, and a closed database.
 func TestUUIDOf(t *testing.T) {
 	t.Parallel()
 

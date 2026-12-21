@@ -9,15 +9,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Unreachable is the browser and searcher of a server that could not be connected. Every call
-// fails with Err. Its listing then shows an error row and its search group an error.
+// Unreachable is the browser and searcher of a server that could not be connected. Every call fails
+// with Err, which its listing shows as an error row and its search group as an error.
 type Unreachable struct {
 	// Err is why the server could not be connected.
 	Err error
 }
 
-// A server that could not be connected still browses, lists its artists, tracks and playlists,
-// and searches, by failing.
+// A server that could not be connected still browses, lists its artists, tracks, and playlists, and
+// searches, by failing.
 var (
 	_ Browser         = Unreachable{Err: nil}
 	_ ArtistBrowser   = Unreachable{Err: nil}

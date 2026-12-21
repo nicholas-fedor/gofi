@@ -25,19 +25,19 @@ type Endpoints struct {
 	Token string
 }
 
-// Client signs in to SoundCloud as the user's own app, with its client ID, its client secret and
+// Client signs in to SoundCloud as the user's own app, with its client ID, its client secret, and
 // the redirect address registered with it.
 type Client struct {
 	// http sends the requests, and follows no redirect off the server of the first request.
 	http *http.Client
-	// config is the app and SoundCloud's addresses. The client ID and secret travel in the form
-	// of every grant, as SoundCloud's guide shows them.
+	// config is the app and SoundCloud's addresses. The client ID and secret travel in the form of
+	// every grant.
 	config *oauth2.Config
 }
 
 // PKCE is one sign-in's proof key (RFC 7636) and its state:
-//   - the verifier, which only gofi holds until it trades the code. The sign-in link includes
-//     its S256 challenge.
+//   - the verifier, which only gofi holds until it trades the code. The sign-in link includes its
+//     S256 challenge.
 //   - the random state the redirect must bring back, which keeps another site from finishing a
 //     sign-in gofi did not start.
 type PKCE struct {
@@ -62,7 +62,7 @@ var _ oauth.Refresher = (*Client)(nil)
 //
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because its requests
-//     contain the client secret, codes and tokens.
+//     contain the client secret, codes, and tokens.
 //   - endpoints: the sign-in's addresses.
 //   - id: the client ID.
 //   - secret: the client secret.
@@ -84,8 +84,8 @@ func NewClient(client *http.Client, endpoints Endpoints, id, secret secrets.Secr
 	}
 }
 
-// AuthorizeURL returns the sign-in link: the page where the user lets the app in, with the
-// client ID, the redirect address, the S256 challenge and the state.
+// AuthorizeURL returns the sign-in link: the page where the user lets the app in, with the client
+// ID, the redirect address, the S256 challenge, and the state.
 //
 // Parameters:
 //   - pkce: the sign-in's proof key and state.
@@ -96,8 +96,8 @@ func (c *Client) AuthorizeURL(pkce PKCE) string {
 	return c.config.AuthCodeURL(pkce.State, oauth2.S256ChallengeOption(pkce.Verifier.Reveal()))
 }
 
-// Exchange trades a sign-in's code for its tokens, with the verifier that proves gofi started
-// the sign-in.
+// Exchange trades a sign-in's code for its tokens, with the verifier that proves gofi started the
+// sign-in.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -123,8 +123,8 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (o
 	return oauth.TokenOf(token), nil
 }
 
-// Refresh spends a refresh token for a new access token and the refresh token that replaces
-// it. Only [Session.Access] calls it for a session, so a token is spent in one place.
+// Refresh spends a refresh token for a new access token and the refresh token that replaces it.
+// Only [Session.Access] calls it for a session, so a token is spent in one place.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -5,6 +5,6 @@
 // request to the real directory. The fake:
 //   - lists a few stations.
 //   - searches and ranks them.
-//   - lists their tags, countries and languages.
+//   - lists their tags, countries, and languages.
 //   - counts the clicks it is sent.
 package directorytest

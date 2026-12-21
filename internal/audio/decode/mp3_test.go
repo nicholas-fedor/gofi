@@ -23,11 +23,11 @@ import (
 // errDown is the failure of a connection that drops.
 var errDown = errors.New("connection reset")
 
-// mp3Fixtures holds the MP3 fixtures, a variable-bitrate stereo file and a constant-bitrate mono
+// mp3Fixtures holds the MP3 fixtures: a variable-bitrate stereo file and a constant-bitrate mono
 // one at 22.05 kHz.
 var mp3Fixtures = []string{"vbr-art.mp3", "cbr-22k-mono.mp3"}
 
-// TestMP3File covers a file giving exactly the samples, length and format of package mp3's
+// TestMP3File covers a file giving exactly the samples, length, and format of package mp3's
 // decoder, for reads of any size, at its end and after a seek.
 func TestMP3File(t *testing.T) {
 	t.Parallel()
@@ -71,7 +71,7 @@ func TestMP3File(t *testing.T) {
 }
 
 // TestMP3Stream covers a source that cannot seek. It gives the samples of the file, knows no
-// length and refuses to seek.
+// length, and refuses to seek.
 func TestMP3Stream(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +93,8 @@ func TestMP3Stream(t *testing.T) {
 	}
 }
 
-// TestMP3Joined covers a stream joined partway through a frame, as on tuning in to a station. It
-// starts at the next whole frame and plays to the end.
+// TestMP3Joined covers a stream joined partway through a frame, such as when tuning in to a
+// station. It starts at the next whole frame and plays to the end.
 func TestMP3Joined(t *testing.T) {
 	t.Parallel()
 

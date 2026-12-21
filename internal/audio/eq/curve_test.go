@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestFrequencies covers the bands: ten of them, an octave apart within the ISO rounding, from
-// 31 Hz to 16 kHz.
+// TestFrequencies covers the ten bands being an octave apart within the ISO rounding, from 31 Hz to
+// 16 kHz.
 func TestFrequencies(t *testing.T) {
 	t.Parallel()
 

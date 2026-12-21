@@ -45,8 +45,8 @@ func TestScroll(t *testing.T) {
 	})
 }
 
-// TestScrollForgets covers a marquee the frame did not draw: it starts at rest when it shows again.
-// With motion off, a cut text rests and asks for no frame.
+// TestScrollForgets covers a marquee the frame did not draw, which starts at rest when it shows
+// again. With motion off, a cut text rests and asks for no frame.
 func TestScrollForgets(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +71,9 @@ func TestScrollForgets(t *testing.T) {
 }
 
 // TestSchedule covers one frame pending at a time: a later wish waits for the frame pending, an
-// earlier one comes first, and a frame that comes before the scheduled one returns no other. A
-// pending frame whose time passed without it coming is lost, and a new wish comes.
+// earlier one comes first, and a frame that comes before the scheduled one returns no other.
+//
+// A pending frame whose time passed without it coming is lost, and a new wish comes.
 func TestSchedule(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +92,8 @@ func TestSchedule(t *testing.T) {
 	})
 }
 
-// TestPhase covers a loop by the clock: it runs from 0 to 1 over its period, and Drawn returns the
-// next frame while it shows. With motion off, or for no period, nothing moves.
+// TestPhase covers a loop by the clock, which runs from 0 to 1 over its period, and Drawn returning
+// the next frame while it shows. With motion off, or for no period, nothing moves.
 func TestPhase(t *testing.T) {
 	t.Parallel()
 

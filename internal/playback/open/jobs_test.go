@@ -48,9 +48,11 @@ func entryOf(ref string, id uint64) *queue.Entry {
 	return &queue.Entry{Item: queue.Item{Source: "test", Ref: ref, Title: ref}, ID: id}
 }
 
-// TestJobsTake covers matching an open's result to its open: the current entry's open takes its
-// own result, and the open of the entry to follow takes its own. A promoted open takes its result
-// as the current entry's. A result for an open abandoned meanwhile is closed and dropped.
+// TestJobsTake covers matching an open's result to its open.
+//
+// The current entry's open takes its own result, and the open of the entry to follow takes its own.
+// A promoted open takes its result as the current entry's. A result for an open abandoned meanwhile
+// is closed and dropped.
 func TestJobsTake(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +105,8 @@ func TestJobsTake(t *testing.T) {
 	assert.Equal(t, opened, closed, "every decoder is closed")
 }
 
-// TestJobsTakeFailure covers an open that fails: its open is taken with the failure, and nothing
-// is left to close.
+// TestJobsTakeFailure covers an open that fails, which is taken with the failure and leaves nothing
+// to close.
 func TestJobsTakeFailure(t *testing.T) {
 	t.Parallel()
 

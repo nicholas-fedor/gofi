@@ -24,8 +24,8 @@ import (
 // given.
 //
 // Land keeps only the answer for the open playlist in the latest generation, with its entries,
-// favorites and plays. A YouTube playlist's videos have no origins. A failed answer is kept with
-// its error and no tracks.
+// favorites, and plays. A YouTube playlist's videos have no origins, and a failed answer is kept
+// with its error and no tracks.
 func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +92,8 @@ func TestDetailLoads(t *testing.T) {
 	assert.Empty(t, s.list.Tracks)
 }
 
-// TestRefreshServer covers a server playlist's detail loading its tracks again, as it does after a
-// change, while a detail of a source gofi does not change asks for nothing.
+// TestRefreshServer covers a server playlist's detail loading its tracks again while a detail of a
+// source gofi does not change asks for nothing.
 func TestRefreshServer(t *testing.T) {
 	t.Parallel()
 
@@ -125,8 +125,8 @@ func TestEmptyTracks(t *testing.T) {
 // TestBuiltinDetails covers the details of gofi's own lists.
 //
 // Favorites and Recently played load their rows from the source's built-in lists. Late Night loads
-// its entries from gofi's own playlists. Each row shows its source's name as the sidebar lists
-// it, or why it cannot play.
+// its entries from gofi's own playlists. Each row shows its source's name as the sidebar lists it,
+// or why it cannot play.
 func TestBuiltinDetails(t *testing.T) {
 	t.Parallel()
 

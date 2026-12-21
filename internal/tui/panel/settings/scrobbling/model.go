@@ -11,16 +11,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Linker reads how the scrobbling services are linked, as the Scrobbling section shows them, and
-// unlinks them.
+// Linker reads how the scrobbling services are linked and unlinks them.
 type Linker interface {
-	// ScrobbleStatuses reports each service's link, account and queued plays.
+	// ScrobbleStatuses reports each service's link, account, and queued plays.
 	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
-	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
+	// UnlinkScrobble removes a service's credentials, its link, and its queued plays.
 	UnlinkScrobble(ctx context.Context, service string) error
 }
 
-// Reporter holds the scrobbler's latest report, as the TUI keeps it.
+// Reporter holds the scrobbler's latest report.
 type Reporter interface {
 	// Report returns the latest report, or the zero report before the first one.
 	Report() scrobble.Report

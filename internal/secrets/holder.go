@@ -9,9 +9,10 @@ import (
 )
 
 // Holder holds the secrets store of the running gofi: the one opened at startup, the one opened
-// when a flow first needs it, or the encrypted secrets file once the user picks it. Everything
-// that keeps credentials while gofi runs reads the store through the same holder. When the
-// holder switches to another store, each of them reads that store from then on. It is safe for
+// when a flow first needs it, or the encrypted secrets file once the user picks it.
+//
+// Everything that keeps credentials while gofi runs reads the store through the same holder. When
+// the holder switches to another store, each of them reads that store from then on. It is safe for
 // concurrent use.
 type Holder struct {
 	// store is the open store, or nil.
@@ -19,7 +20,7 @@ type Holder struct {
 	// open opens the store, or is nil when it cannot be opened while gofi runs.
 	open Opener
 	// keepFile creates or unlocks the encrypted secrets file, asking for its passphrase through ask.
-	// It keeps credentials in it from now on and returns its store. It is nil when the holder cannot.
+	// It keeps credentials in it from now on and returns its store, or nil when the holder cannot.
 	keepFile func(ctx context.Context, ask Asker) (Store, error)
 	// mu guards store.
 	mu sync.Mutex
@@ -30,8 +31,8 @@ type Holder struct {
 // Parameters:
 //   - store: the store opened at startup, or nil.
 //   - open: opens the store without asking for anything on the terminal, or nil.
-//   - keepFile: creates or unlocks the encrypted secrets file and keeps credentials in it from
-//     now on, or nil.
+//   - keepFile: creates or unlocks the encrypted secrets file and keeps credentials in it from now
+//     on, or nil.
 //
 // Returns:
 //   - *Holder: the holder.
@@ -49,8 +50,8 @@ func NewHolder(
 //   - ctx: bounds opening the store.
 //
 // Returns:
-//   - error: a failure wrapping [ErrUnavailable] when the keyring cannot be reached, [ErrLocked]
-//     or [ErrNoFile] for the secrets file, [ErrNotOpen], or the failure to open the store.
+//   - error: a failure wrapping [ErrUnavailable] when the keyring cannot be reached, [ErrLocked] or
+//     [ErrNoFile] for the secrets file, [ErrNotOpen], or the failure to open the store.
 func (h *Holder) CheckSecrets(ctx context.Context) error {
 	_, err := h.Open(ctx)
 
@@ -81,17 +82,19 @@ func (h *Holder) Keep(store Store) {
 	h.store = store
 }
 
-// KeepSecretsFile creates or unlocks the encrypted secrets file, asking for its passphrase through
-// ask. It holds the file from now on, in place of the store the settings named. Servers whose
-// credentials are in that store keep them there, so they need signing in to again.
+// KeepSecretsFile creates or unlocks the encrypted secrets file.
+//
+// It asks for its passphrase through ask. It holds the file from now on, in place of the store the
+// settings named. Servers whose credentials are in that store keep them there, so they need signing
+// in to again.
 //
 // Parameters:
 //   - ctx: bounds the prompts and the settings write.
 //   - ask: asks for the passphrase.
 //
 // Returns:
-//   - error: [ErrNotOpen] when the holder cannot open the file, or the failure to create or
-//     unlock it.
+//   - error: [ErrNotOpen] when the holder cannot open the file, or the failure to create or unlock
+//     it.
 func (h *Holder) KeepSecretsFile(ctx context.Context, ask Asker) error {
 	if h.keepFile == nil {
 		return ErrNotOpen
@@ -107,16 +110,16 @@ func (h *Holder) KeepSecretsFile(ctx context.Context, ask Asker) error {
 	return nil
 }
 
-// Open returns the store, opening it the first time when startup did not. A store that fails
-// to open is asked again next time, as a keyring unlocked since may then answer.
+// Open returns the store, opening it the first time when startup did not, and again next time when
+// that fails.
 //
 // Parameters:
 //   - ctx: bounds opening the store.
 //
 // Returns:
 //   - Store: the store.
-//   - error: [ErrNotOpen] when the store cannot be opened while gofi runs, or the failure to
-//     open it.
+//   - error: [ErrNotOpen] when the store cannot be opened while gofi runs, or the failure to open
+//     it.
 //
 //nolint:ireturn // The secrets backend is chosen at run time.
 func (h *Holder) Open(ctx context.Context) (Store, error) {

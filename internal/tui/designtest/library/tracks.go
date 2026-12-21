@@ -19,8 +19,8 @@ import (
 )
 
 // TracksBrowser is a source's browser that lists tracks from memory and records the pages it is
-// asked for. Its calls fail with the context's error once the context ends, as a server's would.
-// Its album calls go to the browser it embeds.
+// asked for. Its calls fail with the context's error once the context ends, and its album calls go
+// to the browser it embeds.
 type TracksBrowser struct {
 	source.Browser
 
@@ -57,12 +57,12 @@ const (
 // TracksBrowser serves the Tracks view's tests as a source that lists its tracks.
 var _ source.TrackBrowser = (*TracksBrowser)(nil)
 
-// From lists the tracks of the listing as the favorite tracks of a source, in the listing's
-// order, as the favorites library lists them. The page is recorded as a track query.
+// From lists the tracks of the listing as the favorite tracks of a source, in the listing's order.
+// The page is recorded as a track query.
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - _: the kind, which is always track.
+//   - _: the kind, always track.
 //   - _: the source's key, which every track of the listing has.
 //   - query: the page.
 //
@@ -72,8 +72,7 @@ var _ source.TrackBrowser = (*TracksBrowser)(nil)
 func (b *TracksBrowser) From(
 	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
 ) (catalog.Page[favorites.Favorite], error) {
-	// A limit of 0 or less asks for every favorite from the offset, as the favorites' own listing
-	// reads it.
+	// A limit of 0 or less asks for every favorite from the offset.
 	limit := query.Limit
 	if limit <= 0 {
 		limit = max(b.Total, len(b.Listing))
@@ -118,7 +117,7 @@ func (b *TracksBrowser) Offsets() []int {
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - query: the page, which is recorded.
+//   - query: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Track]: the page, with Total as its total.
@@ -137,9 +136,9 @@ func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.TrackQuery) (c
 		filler, "list tracks")
 }
 
-// pageOf answers a fake's call for a page of a listing, as a source that lists from memory does.
-// Rows past the listing, up to a total that counts more, are filler rows. With them, the listing
-// has as many rows as the total once every page has loaded.
+// pageOf answers a fake's call for a page of a listing. Rows past the listing, up to a total that
+// counts more, are filler rows. With them, the listing has as many rows as the total once every
+// page has loaded.
 //
 // Parameters:
 //   - ctx: the call's context, which fails the call once it ends.
@@ -178,7 +177,7 @@ func pageOf[T any](
 //   - filler: returns the filler row at an index past the listing.
 //
 // Returns:
-//   - []T: the rows, a new slice.
+//   - []T: the rows, in a new slice.
 func padded[T any](items []T, query catalog.ListQuery, total int, filler func(index int) T) []T {
 	end := max(len(items), total)
 	first := min(query.Offset, end)
@@ -196,11 +195,14 @@ func padded[T any](items []T, query catalog.ListQuery, total int, filler func(in
 	return rows
 }
 
-// BoardTracks returns the tracks that the Tracks board lists from the local files. Untitled tracks
-// pad them to a full first page. With a full first page, the window keeps the total the source
-// reports. Each track's ref is its row, and each track the board names has its artist and album
-// refs as the local files give them. Dissolved Girl, the first, has the tags the track details
-// board shows, with its file's path as its ref.
+// BoardTracks returns the tracks that the Tracks board lists from the local files.
+//
+// Untitled tracks pad them to a full first page. With a full first page, the window keeps the total
+// the source reports.
+//
+// Each track's ref is its row, and each track the board names has its artist and album refs as the
+// local files give them. Dissolved Girl, the first, has the tags the track details board shows,
+// with its file's path as its ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -259,7 +261,7 @@ func BoardTracks() []catalog.Track {
 }
 
 // LocalTrack returns a five-minute local track on the boards' album, Massive Attack's Mezzanine,
-// whose ref is the path /music/<title>.flac.
+// with the path /music/<title>.flac as its ref.
 //
 // Parameters:
 //   - title: the track's title.
@@ -284,7 +286,7 @@ func LocalTrack(title string) catalog.Track {
 //   - n: how many tracks.
 //
 // Returns:
-//   - []catalog.Track: the tracks, three minutes each.
+//   - []catalog.Track: the tracks, each three minutes long.
 func TrackListing(key string, n int) []catalog.Track {
 	tracks := make([]catalog.Track, 0, n)
 	for i := range n {

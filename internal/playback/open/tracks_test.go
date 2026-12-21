@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
-// closingStream is a stream with no frames that notes, as it closes, whether the context it
-// was opened under was still live.
+// closingStream is a stream with no frames that notes whether the context it was opened under was
+// still live.
 type closingStream struct {
 	// ctx is the context the stream was opened under.
 	ctx context.Context //nolint:containedctx // The stream reports on the context it opened under.
@@ -69,8 +69,8 @@ func newClosingTrack(t *testing.T) (*engine.Track, context.Context, context.Canc
 	return track, ctx, cancel, live
 }
 
-// TestTracksAdd covers the entry each loaded track plays. A loaded track's entry reads back. An
-// unknown track plays none. All lists every track.
+// TestTracksAdd covers the entry each loaded track plays, which reads back, and an unknown track,
+// which plays none. All lists every track.
 func TestTracksAdd(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +86,8 @@ func TestTracksAdd(t *testing.T) {
 	assert.Equal(t, map[*engine.Track]uint64{first: 1, second: 2}, maps.Collect(tracks.All()))
 }
 
-// TestTracksRetire covers a finished track: it closes on a worker while its stream's context is
-// live, then that context ends. It stays mapped to its entry until a prune finds it unheard, and
+// TestTracksRetire covers a finished track, which closes on a worker while its stream's context is
+// live, before that context ends. It stays mapped to its entry until a prune finds it unheard, and
 // a prune forgets only the retired tracks nobody hears.
 func TestTracksRetire(t *testing.T) {
 	t.Parallel()

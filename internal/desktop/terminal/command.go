@@ -13,7 +13,7 @@ import "strings"
 //   - its execution argument and argv.
 //
 // Parameters:
-//   - entry: the terminal, as Default or Find returned it.
+//   - entry: the terminal.
 //   - appID: the window's app ID, which a desktop matches to the app's icon.
 //   - title: the window's title.
 //   - argv: the command to run in it.

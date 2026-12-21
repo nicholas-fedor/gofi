@@ -36,8 +36,8 @@ const (
 //go:embed templates/*.tmpl
 var templates embed.FS
 
-// cellEscaper escapes the text of a Markdown table cell, so a pipe or a line break in a
-// description cannot end the cell or the row.
+// cellEscaper escapes the text of a Markdown table cell, so a pipe or a line break in a description
+// cannot end the cell or the row.
 var cellEscaper = strings.NewReplacer("|", `\|`, "\r\n", " ", "\n", " ")
 
 // newRenderer parses the embedded templates.
@@ -104,8 +104,9 @@ func flagRef(flag flagDoc) string {
 	return "`-" + flag.Shorthand + "`, `--" + flag.Name + "`"
 }
 
-// quote returns text as a double-quoted scalar for a page's frontmatter, so a colon, a quote or
-// a hash in a description cannot change what the frontmatter says. Go's escapes are YAML's too.
+// quote returns text as a double-quoted scalar for a page's frontmatter, through Go's escapes,
+// which are YAML's too, so a colon, a quote, or a hash in a description cannot change what the
+// frontmatter says.
 //
 // Parameters:
 //   - text: the value.

@@ -65,8 +65,8 @@ func TestSettingsMatchesBoard(t *testing.T) {
 	assert.Equal(t, settingsBoardPanel(t), got)
 }
 
-// TestSettingsStyles covers the colors the plain-text board cannot show: the focused border,
-// the buttons and the kept theme, the mark and the cursor row, and the appearance choice.
+// TestSettingsStyles covers the colors the plain-text board cannot show: the focused border, the
+// buttons, the kept theme, the mark, the cursor row, and the appearance choice.
 func TestSettingsStyles(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +106,8 @@ func TestSettingsStyles(t *testing.T) {
 	}
 }
 
-// TestSettingsAppearanceFocus covers the appearance choice taking the selection colors while it
-// has focus, and the cursor row of the theme list turning to the alternate surface.
+// TestSettingsAppearanceFocus covers the appearance choice taking the selection colors while it has
+// focus, and the cursor row of the theme list turning to the alternate surface.
 func TestSettingsAppearanceFocus(t *testing.T) {
 	t.Parallel()
 
@@ -125,16 +125,17 @@ func TestSettingsAppearanceFocus(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextDim, theme.SurfaceAlt, false)), designtest.StyleAt(t, rows[10], "dark"))
 }
 
-// TestDrawSections covers the selected section filling the section list's width with the
-// accent marker at its left edge: on the alternate surface while the section's controls have
-// focus, and on the selection colors while the list has it. The others are muted, and each
-// takes clicks.
+// TestDrawSections covers the selected section filling the section list's width with the accent
+// marker at its left edge.
+//
+// That is on the alternate surface while the section's controls have focus, and on the selection
+// colors while the list has it. The others are muted, and each takes clicks.
 func TestDrawSections(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
 
-	// tests lists whether the list has focus, and the fill, marker and name styles it selects
+	// tests lists whether the list has focus, and the fill, marker, and name styles it selects
 	// with.
 	tests := []struct {
 		name             string
@@ -174,8 +175,8 @@ func TestDrawSections(t *testing.T) {
 }
 
 // TestSettingsListFocusLook covers what the pane shows while the section list has focus: the
-// section under the list's cursor with no cursor of its own, and the Appearance section with
-// its theme cursor on the alternate surface and its appearance choice unselected.
+// section under the list's cursor with no cursor of its own, and the Appearance section with its
+// theme cursor on the alternate surface and its appearance choice unselected.
 func TestSettingsListFocusLook(t *testing.T) {
 	t.Parallel()
 
@@ -194,8 +195,7 @@ func TestSettingsListFocusLook(t *testing.T) {
 }
 
 // TestSettingsShortPanel covers a panel too short for every theme, such as the compact layout's.
-// The list shows the rows around the cursor, and the hint and the appearance choice stay below
-// it.
+// The list shows the rows around the cursor, and the hint and the appearance choice stay below it.
 func TestSettingsShortPanel(t *testing.T) {
 	t.Parallel()
 

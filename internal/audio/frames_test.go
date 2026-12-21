@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestFrameTime covers turning frames into a time. A count past 9.2e9 frames, which a station
-// reaches after 53 hours at 48 kHz and 6.7 hours at 384 kHz, still gives its time. Only a time
-// past the longest Duration fails to fit.
+// TestFrameTime covers turning frames into a time. A count past 9.2e9 frames still gives its time,
+// which a station reaches after 53 hours at 48 kHz and 6.7 hours at 384 kHz. Only a time past the
+// longest Duration fails to fit.
 func TestFrameTime(t *testing.T) {
 	t.Parallel()
 
@@ -48,7 +48,8 @@ func TestFrameTime(t *testing.T) {
 }
 
 // TestSecondsTime covers turning seconds with a fraction into a time. A count whose nanoseconds
-// pass the longest Duration gives that Duration, and a negative count or NaN gives 0. Neither fits.
+// pass the longest Duration gives that Duration, and a negative count or NaN gives 0, none of which
+// fits.
 func TestSecondsTime(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +82,8 @@ func TestSecondsTime(t *testing.T) {
 	}
 }
 
-// TestFrameCount covers turning a time into frames. A span past 53 hours at 48 kHz, whose
-// nanoseconds times the rate pass 64 bits, still gives its frames.
+// TestFrameCount covers turning a time into frames. A span past 53 hours at 48 kHz still gives its
+// frames, although its nanoseconds times the rate pass 64 bits.
 func TestFrameCount(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +111,8 @@ func TestFrameCount(t *testing.T) {
 	}
 }
 
-// TestFramesAllocateNothing covers that the conversions allocate nothing, since the audio
-// engine calls them while it streams. It runs alone, since AllocsPerRun counts every goroutine's
+// TestFramesAllocateNothing covers that the conversions allocate nothing, since the audio engine
+// calls them while it streams. It runs alone, since AllocsPerRun counts every goroutine's
 // allocations.
 func TestFramesAllocateNothing(t *testing.T) {
 	allocs := testing.AllocsPerRun(100, func() {

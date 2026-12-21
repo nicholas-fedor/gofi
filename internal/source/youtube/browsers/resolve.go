@@ -16,18 +16,20 @@ import (
 var errNoProfile = errors.New("no browser profile found")
 
 // Resolve writes the browser and profile as yt-dlp's --cookies-from-browser option reads them on
-// this computer. It resolves them again for each run, so a profile the user makes or a default
-// they change counts from the next run on. The resolved folder is only in the run's
-// arguments. The account records names alone, and errors never include a folder.
+// this computer.
 //
-//   - A Firefox fork becomes "firefox" with its profile's folder from its profiles.ini. That is
-//     the profile given by name, or the one the install opens by default.
+// It resolves them again for each run, so a profile the user makes or a default they change counts
+// from the next run on. The resolved folder is only in the run's arguments. The account records
+// names alone, and errors never include a folder.
+//
+//   - A Firefox fork becomes "firefox" with its profile's folder from its profiles.ini. That is the
+//     profile given by name, or the one the install opens by default.
 //   - Firefox with a profile its profiles.ini names becomes "firefox" with that profile's folder.
 //     Firefox with no profile, or with one profiles.ini does not name, goes to yt-dlp as it is.
 //     Such a profile may be a folder name or a path, and yt-dlp finds those itself.
-//   - Brave, Chrome and Chromium installed only as a flatpak or a snap on Linux become the
-//     browser with the user data folder, or with the profile's folder inside it when a profile
-//     is given. yt-dlp looks only where the native browser keeps them.
+//   - Brave, Chrome, and Chromium installed only as a flatpak or a snap on Linux become the browser
+//     with the user data folder, or with the profile's folder inside it when a profile is given.
+//     yt-dlp looks only where the native browser keeps them.
 //   - Every other browser goes to yt-dlp as it is.
 //
 // Parameters:
@@ -35,8 +37,8 @@ var errNoProfile = errors.New("no browser profile found")
 //
 // Returns:
 //   - string: the option's value, such as "firefox:/home/me/.zen/abcd.Default" or "brave".
-//   - error: an error for a fork with no such profile, or [ErrBadProfile] for a folder yt-dlp
-//     would misread. Each includes the browser's name and never the folder.
+//   - error: an error for a fork with no such profile, or [ErrBadProfile] for a folder yt-dlp would
+//     misread. Each includes the browser's name and never the folder.
 func (p *Places) Resolve(cookies Cookies) (string, error) {
 	switch familyOf(cookies.Browser) {
 	case familyFirefox:
@@ -86,8 +88,8 @@ func (p *Places) resolveFirefox(cookies Cookies) (string, error) {
 	return "", noProfile(cookies)
 }
 
-// resolveChromium resolves a Chromium browser, which yt-dlp finds by name unless only a
-// flatpak or a snap keeps it.
+// resolveChromium resolves a Chromium browser, which yt-dlp finds by name unless only a flatpak or
+// a snap keeps it.
 //
 // Parameters:
 //   - cookies: the browser and profile.
@@ -120,8 +122,8 @@ func (p *Places) resolveChromium(cookies Cookies) (string, error) {
 	return cookies.Spec(), nil
 }
 
-// withFolder writes the option for a profile's folder. It refuses a folder yt-dlp would misread:
-//   - one with a :: mark, which starts a Firefox container.
+// withFolder writes the option for a profile's folder, refusing a folder yt-dlp would misread:
+//   - one with a :: mark starts a Firefox container.
 //   - one with a dollar sign, or a percent sign on Windows, which yt-dlp expands as a variable.
 //   - one with a control character.
 //
@@ -144,8 +146,8 @@ func (p *Places) withFolder(browser, as, dir string) (string, error) {
 	return as + ":" + dir, nil
 }
 
-// matchProfile finds a profile by its name in profiles.ini, then by that name in any case. Last,
-// it tries the profile's folder name, as yt-dlp names a Firefox profile.
+// matchProfile finds a profile by its name in profiles.ini, then by that name in any case, and then
+// by the profile's folder name.
 //
 // Parameters:
 //   - profiles: the profiles.
@@ -168,8 +170,8 @@ func matchProfile(profiles []firefoxProfile, name string) (string, bool) {
 	return "", false
 }
 
-// isPathProfile reports whether a profile is a path rather than a name, as yt-dlp tells them
-// apart: by a path separator.
+// isPathProfile reports whether a profile is a path rather than a name, which, as in yt-dlp, has a
+// path separator.
 //
 // Parameters:
 //   - profile: the profile.

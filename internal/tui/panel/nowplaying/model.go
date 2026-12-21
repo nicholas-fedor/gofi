@@ -18,7 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Sources finds the connection of a source, whose lyrics capability fetches its tracks' lyrics.
+// Sources finds the connection of a source, whose lyrics capability fetches the lyrics of the
+// source's tracks.
 type Sources interface {
 	// ByKey returns the connection of the source with a key, and whether gofi lists it.
 	ByKey(key string) (source.Connection, bool)
@@ -36,10 +37,11 @@ type Deps struct {
 	Reports Reporter
 	// ServiceName names a scrobbling service, such as Last.fm for [scrobble.Lastfm].
 	ServiceName func(service string) string
-	// SourceName names a source by key as the sidebar names it, with a server's host after it,
-	// such as Navidrome · music.home.lan.
+	// SourceName names a source by key as the sidebar names it, with a server's host after it, such
+	// as Navidrome · music.home.lan.
 	SourceName func(key string) string
-	// Sources finds the current track's source, which fetches its lyrics, or is nil.
+	// Sources finds the current track's source, which fetches the track's lyrics. It is nil without
+	// sources.
 	Sources Sources
 }
 
@@ -67,8 +69,8 @@ type State struct {
 	rt *view.Runtime
 	// deps names the sources and the scrobbling services and holds the scrobbler's report.
 	deps Deps
-	// Output is what the audio output plays through, which the view's Output row names. It is
-	// the zero device when it is not known.
+	// Output is what the audio output plays through, which the view's Output row names. It is the
+	// zero device when it is not known.
 	Output output.Device
 	// words are the lyrics of the track the lyrics page last asked for.
 	words words
@@ -82,8 +84,7 @@ type State struct {
 
 // The pages of the view.
 const (
-	// pageDetails shows the track's details and what plays next. It is the zero value, which is the
-	// page the view opens on.
+	// pageDetails shows the track's details and what plays next, and is the page the view opens on.
 	pageDetails page = iota
 	// pageLyrics shows the track's lyrics.
 	pageLyrics
@@ -92,14 +93,14 @@ const (
 // helpTitle heads the view's keys in the help overlay.
 const helpTitle = "NOW PLAYING"
 
-// The Now playing view takes keys, messages and the pointer through the view contract.
+// The Now playing view takes keys, messages, and the pointer through the view contract.
 var _ view.NowPlaying = (*State)(nil)
 
 // New returns the Now playing view, closed, with no output known yet.
 //
 // Parameters:
-//   - rt: the player a double-click on the up next list drives, how its calls run and the
-//     latest playback snapshot.
+//   - rt: the player a double-click on the up next list drives, how its calls run, and the latest
+//     playback snapshot.
 //   - deps: the names of the sources and the scrobbling services, and the scrobbler's report.
 //
 // Returns:
@@ -112,8 +113,8 @@ func New(rt *view.Runtime, deps Deps) *State {
 	}
 }
 
-// Art returns the art tile of the current item's cover, which the view shows, or none while
-// nothing is current or no cover fits.
+// Art returns the art tile of the current item's cover, or none while nothing is current or no
+// cover fits that the view shows.
 //
 // Parameters:
 //   - area: where the view's panel goes, including its border.
@@ -134,7 +135,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 	return []artwork.Want{{Source: key, Album: ref, BG: theme.Background, Size: size, Sized: false, Ahead: false}}
 }
 
-// Close hides the view. A nil view, as a TUI without one leaves it, has nothing to hide.
+// Close hides the view, or does nothing for a nil view.
 func (s *State) Close() {
 	if s != nil {
 		s.shown = false
@@ -149,7 +150,7 @@ func (s *State) Crumbs() []string {
 	return []string{viewTitle}
 }
 
-// Focused returns the row the shared keys act on: what plays.
+// Focused returns the row the shared keys act on, what plays.
 //
 // Returns:
 //   - view.Row: the current item's row.
@@ -218,8 +219,7 @@ func (s *State) Show() {
 	s.shown = true
 }
 
-// Showing reports whether the view shows in place of the open tab. A nil view, as a TUI without
-// one leaves it, never shows.
+// Showing reports whether the view shows in place of the open tab, as a nil view never does.
 //
 // Returns:
 //   - bool: whether it shows.
@@ -227,8 +227,8 @@ func (s *State) Showing() bool {
 	return s != nil && s.shown
 }
 
-// Typing reports whether a field of the view has the focus, which the Now playing view never
-// has, since it shows no field.
+// Typing reports whether a field of the view has the focus, which the Now playing view never has,
+// since it shows no field.
 //
 // Returns:
 //   - bool: always false.

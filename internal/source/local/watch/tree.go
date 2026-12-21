@@ -19,15 +19,15 @@ import (
 
 // The reasons a music folder is checked on a timer rather than watched.
 var (
-	// errGone reports a music folder that disappeared, or that a scan reported as missing, such
-	// as a share that is not mounted.
+	// errGone reports a music folder that disappeared, or that a scan reported as missing, such as
+	// a share that is not mounted.
 	errGone = errors.New("the music folder is missing")
 	// errNoWatch reports that the folders cannot be watched at all.
 	errNoWatch = errors.New("no watch could be opened")
 )
 
-// fallBack checks a music folder on a timer rather than watching it, and drops its watches.
-// The watch limit is logged once, since every folder after the first meets it too.
+// fallBack checks a music folder on a timer rather than watching it, and drops its watches. The
+// watch limit is logged once, since every folder after the first meets it too.
 //
 // Parameters:
 //   - root: the music folder.
@@ -140,9 +140,8 @@ func (l *loop) watchAll(ctx context.Context) {
 	}
 }
 
-// watchRoot watches a music folder, or checks it on a timer. It checks these on a timer:
-//   - a folder on a network or FUSE file system, whose changes made on other hosts raise no
-//     events.
+// watchRoot watches a music folder, or checks it on a timer when it is one of these:
+//   - a folder on a network or FUSE file system, whose changes made on other hosts raise no events.
 //   - a folder that cannot be read.
 //   - every folder once the watch limit is reached or no watch can be opened.
 //
@@ -184,8 +183,8 @@ func (l *loop) watchRoot(ctx context.Context, root string) {
 //   - walkErr: the walk's failure to read the entry, or nil.
 //
 // Returns:
-//   - error: the failure to read or watch dir itself, or the watch limit. Either ends the walk.
-//     It is [fs.SkipDir] to leave out a folder, and nil otherwise.
+//   - error: the failure to read or watch dir itself, or the watch limit, either of which ends the
+//     walk, [fs.SkipDir] to leave out a folder, or nil.
 func (l *loop) watchEntry(root, dir, path string, entry fs.DirEntry, walkErr error) error {
 	if pass, err := passEntry(dir, path, entry, walkErr); pass {
 		return err
@@ -211,7 +210,7 @@ func (l *loop) watchEntry(root, dir, path string, entry fs.DirEntry, walkErr err
 // Parameters:
 //   - ctx: stops the walk.
 //   - root: the music folder.
-//   - dir: the folder, root itself or a folder inside it.
+//   - dir: the folder, which is root itself or a folder inside it.
 //
 // Returns:
 //   - error: the failure to read or watch dir itself, the watch limit, or the cancellation of
@@ -231,9 +230,11 @@ func (l *loop) watchTree(ctx context.Context, root, dir string) error {
 	return nil
 }
 
-// found reports whether a missing music folder holds files again, as when its share is mounted
-// at last. Then it takes the folder as a new one. The type of its file system is read afresh, so
-// it is watched when it is local and checked on a timer when it is a network share.
+// found reports whether a missing music folder holds files again, such as when its share is mounted
+// at last.
+//
+// Then it takes the folder as a new one. The type of its file system is read afresh, so it is
+// watched when it is local and checked on a timer when it is a network share.
 //
 // Parameters:
 //   - ctx: stops the walk of a folder watched again.
@@ -254,10 +255,13 @@ func (l *loop) found(ctx context.Context, root string) bool {
 	return true
 }
 
-// lose takes in a music folder that is missing. It disappeared while watched, or a scan reported
-// it as missing. A share that is not mounted is such a folder. A watch would go on watching its
-// empty mount point. Its watches are dropped and it is checked on a timer. Each check looks for
-// files in it before it rescans it. Its tracks are kept, since the scan finds it missing.
+// lose takes in a music folder that is missing.
+//
+// It disappeared while watched, or a scan reported it as missing. A share that is not mounted is
+// such a folder. A watch would go on watching its empty mount point.
+//
+// Its watches are dropped and it is checked on a timer. Each check looks for files in it before it
+// rescans it. Its tracks are kept, since the scan finds it missing.
 //
 // Parameters:
 //   - root: the music folder.
@@ -275,9 +279,9 @@ func (l *loop) lose(root string) {
 }
 
 // passEntry reports whether a walk that watches folders passes over an entry:
-//   - a file, which needs no watch.
+//   - a file that needs no watch.
 //   - a folder under the walk's start that cannot be read, which has nothing a scan indexes.
-//   - a hidden folder, which no scan indexes.
+//   - a hidden folder, which scans skip.
 //
 // Parameters:
 //   - dir: the folder the walk started from.
@@ -287,8 +291,8 @@ func (l *loop) lose(root string) {
 //
 // Returns:
 //   - bool: whether the entry is passed over.
-//   - error: what the walk returns for an entry passed over: walkErr for dir itself, which ends
-//     it, [fs.SkipDir] for a hidden folder, or nil.
+//   - error: what the walk returns for an entry passed over: walkErr for dir itself, which ends the
+//     walk, [fs.SkipDir] for a hidden folder, or nil.
 func passEntry(dir, path string, entry fs.DirEntry, walkErr error) (bool, error) {
 	switch {
 	case walkErr != nil && path == dir:

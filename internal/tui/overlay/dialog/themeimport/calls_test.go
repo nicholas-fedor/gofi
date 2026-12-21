@@ -68,7 +68,7 @@ func TestDialogReads(t *testing.T) {
 }
 
 // TestDialogKeeps covers keeping the theme:
-//   - Import & apply keeps the adjusted theme, and Keep original the file's colors. Each closes
+//   - Import & apply keeps the adjusted theme, and Keep original the file's colors, and each closes
 //     the dialog once kept.
 //   - a failed keep says why.
 //   - the buttons show "Enter the file" before a file is read.
@@ -119,7 +119,7 @@ func TestDialogKeeps(t *testing.T) {
 }
 
 // TestCalls covers each of the import's calls returning the dialog that asked and the call's
-// number. The dialog takes in its current call and drops its own earlier one. It leaves another
+// number. The dialog takes in its current call and drops its own earlier one, and leaves another
 // dialog's call alone.
 func TestCalls(t *testing.T) {
 	t.Parallel()

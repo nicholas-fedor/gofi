@@ -23,8 +23,8 @@ func TestFitAndWidth(t *testing.T) {
 	assert.Equal(t, 0, New(-1, -1, Style{}).Width())
 }
 
-// TestFitTail covers FitTail keeping the end of text that is too wide behind an ellipsis. Text
-// that fits is kept whole.
+// TestFitTail covers FitTail keeping the end of text that is too wide behind an ellipsis, and text
+// that fits whole.
 func TestFitTail(t *testing.T) {
 	t.Parallel()
 
@@ -66,7 +66,7 @@ func TestWrap(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// text is the text.
+		// text is what is wrapped.
 		text string
 		// want are the lines.
 		want []string

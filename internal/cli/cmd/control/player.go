@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// Player is the running gofi as the commands control it: its playback, its queue and the state
-// it streams.
+// Player is the running gofi as the commands control it: its playback, its queue, and the state it
+// streams.
 //
 //nolint:interfacebloat // The whole control surface every command takes, met by the running gofi.
 type Player interface {
@@ -54,7 +54,7 @@ var _ Player = remote.Remote{Client: nil}
 // withPlayer connects to the running gofi for the length of one command.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the instance.
+//   - rootFlags: the root flags, whose data directory selects the instance.
 //   - run: the command body.
 //
 // Returns:
@@ -101,8 +101,8 @@ func withArgs(
 	})
 }
 
-// wrap adds what was being done to a call failure. A failure the server reports already says
-// what failed, so it is returned as it is.
+// wrap adds what was being done to a call failure. A failure the server reports already says what
+// failed, so it is returned as it is.
 //
 // Parameters:
 //   - action: what the call was doing.

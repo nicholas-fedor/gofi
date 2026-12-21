@@ -20,8 +20,7 @@ import (
 // view's own menu, such as a list's Sort… and Refresh, which the view gives for this tag.
 type BackgroundZone struct{}
 
-// PlayNextMsg asks the open view to have what its cursor is on play right after what plays, as
-// the Play next entry of a context menu does.
+// PlayNextMsg asks the open view to have what its cursor is on play right after what plays.
 type PlayNextMsg struct{}
 
 // ContextMenu is a view's part of the context menu of the row a right click hit: the title the
@@ -39,8 +38,7 @@ type ContextMenu struct {
 // sleepWaits are the waits the sleep timer's choices offer.
 var sleepWaits = []time.Duration{15 * time.Minute, 30 * time.Minute, 45 * time.Minute, time.Hour, 2 * time.Hour}
 
-// BrowseEntries returns the entries a list of a source takes from the keys every such list binds:
-// Source…, Find… and Refresh, as ctrl+s, f and ctrl+r do.
+// BrowseEntries returns the entries every list of a source has: Source…, Find…, and Refresh.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.
@@ -64,10 +62,10 @@ func CopyAddressEntry(address string) menu.ContextItem {
 	return menu.ContextItem{Ask: ask.CopyMsg{Text: address}, Label: caption.CopyAddressLabel, Key: ""}
 }
 
-// LayoutEntry returns the entry that switches a list between its rows and its grid, as v does.
+// LayoutEntry returns the entry that switches a list between its rows and its grid.
 //
 // Parameters:
-//   - label: the layout the list does not show yet, [caption.ShowGridLabel] or
+//   - label: the layout the list does not show yet, [caption.ShowGridLabel], or
 //     [caption.ShowListLabel].
 //
 // Returns:
@@ -76,7 +74,7 @@ func LayoutEntry(label string) menu.ContextItem {
 	return menu.ContextItem{Ask: nil, Label: label, Key: keymap.ViewToggle}
 }
 
-// SortEntry returns the entry that opens a list's sort menu, as ctrl+o does.
+// SortEntry returns the entry that opens a list's sort menu.
 //
 // Returns:
 //   - menu.ContextItem: the entry.
@@ -85,7 +83,7 @@ func SortEntry() menu.ContextItem {
 }
 
 // CollectionEntries returns the entries the context menu of a collection of tracks takes, such as
-// an album's or a playlist's: Open, Play, Shuffle and Add to queue.
+// an album's or a playlist's: Open, Play, Shuffle, and Add to queue.
 //
 // Parameters:
 //   - play: the ask that plays the collection from its first track.
@@ -103,7 +101,7 @@ func CollectionEntries(play, shuffle tea.Msg) []menu.ContextItem {
 }
 
 // PlayEntries returns the entries a track's context menu takes from a list where enter plays the
-// track and a adds it: Play, Play next and Add to queue.
+// track and a adds it: Play, Play next, and Add to queue.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.
@@ -115,16 +113,16 @@ func PlayEntries() []menu.ContextItem {
 	}
 }
 
-// PlayingMenu returns the context menu of what plays, titled with the current item: Pause while it
-// plays, or Play, then Stop unless stopped, then Sleep timer…, which opens the timer's choices,
-// then Next and Previous, as the playback keys do, and Open Queue as a place.
+// PlayingMenu returns the context menu of what plays, titled with the current item: Pause or Play,
+// Stop unless stopped, Sleep timer…, which opens the timer's choices, Next, Previous, and Open
+// Queue as a place.
 //
 // Parameters:
 //   - st: the playback state.
 //
 // Returns:
 //   - ContextMenu: the menu.
-//   - Row: the current item's row, which the shared entries act on.
+//   - Row: the current item's row, on which the shared entries act.
 //   - bool: whether an item is current.
 func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 	item, ok := st.CurrentItem()
@@ -161,7 +159,7 @@ func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 	}, row, true
 }
 
-// sleepChoices returns the sleep timer's choices: a wait of 15, 30 or 45 minutes, an hour or two
+// sleepChoices returns the sleep timer's choices: a wait of 15, 30, or 45 minutes, an hour, or two
 // hours, or the end of the track, and Off while a timer is set.
 //
 // Parameters:
@@ -215,7 +213,7 @@ func QueueEntries(at, count int) []menu.ContextItem {
 }
 
 // TrackEntries returns the entries a track's context menu takes from a list of tracks where A also
-// adds the track's album: the [PlayEntries], then Add album.
+// adds the track's album: the [PlayEntries] and then Add album.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.

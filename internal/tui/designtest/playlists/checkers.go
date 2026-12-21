@@ -14,8 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// EntryChecker tells which entries of gofi's playlists and which plays can still play, from memory,
-// as the store and the files tell it.
+// EntryChecker tells which entries of gofi's playlists and which plays can still play, from memory.
 type EntryChecker struct {
 	// Gone lists the keys of the sources gofi does not have anymore.
 	//
@@ -23,13 +22,12 @@ type EntryChecker struct {
 	Gone []string
 }
 
-// FavoriteChecker tells which favorites can still play, from memory, as the store and the files
-// tell it.
+// FavoriteChecker tells which favorites can still play, from memory.
 type FavoriteChecker struct {
 	// Gone lists the keys of the sources gofi does not have anymore, whose favorites are
 	// [availability.SourceGone].
 	Gone []string
-	// Missing lists the refs of the favorites their sources do not hold anymore, which are
+	// Missing lists the refs of the favorites that are gone from their sources, which are
 	// [availability.Missing].
 	Missing []string
 }

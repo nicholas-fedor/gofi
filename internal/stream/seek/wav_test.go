@@ -19,9 +19,8 @@ import (
 const wavRate = 8000
 
 // makeWAV returns a WAV file of 16-bit stereo audio with the requested number of frames. Each
-// frame's left sample is the frame index, and its right is its negative. A LIST chunk of odd
-// length comes before the data, as taggers write. An ID3v1 tag comes after it, as some servers'
-// files have.
+// frame's left sample is the frame index, and its right is its negative. A LIST chunk of odd length
+// comes before the data, and an ID3v1 tag after it.
 func makeWAV(frames int) ([]byte, int64) {
 	var data bytes.Buffer
 
@@ -122,7 +121,7 @@ func TestWAVBadHeaders(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// file is the file.
+		// file is the WAV file's bytes.
 		file []byte
 	}{
 		{name: "data first", file: riff([]byte("data\x04\x00\x00\x00abcd"), format)},

@@ -157,7 +157,7 @@ func TestKeeperRun(t *testing.T) {
 }
 
 // TestKeeperBusyAndFailing covers the servers that cannot be copied. One that scans its library is
-// asked again a minute later, also when it was to be copied whatever it says. One that fails waits
+// asked again a minute later, even when it was to be copied whatever it says. One that fails waits
 // for the next check of every server.
 func TestKeeperBusyAndFailing(t *testing.T) {
 	t.Parallel()
@@ -206,7 +206,7 @@ func TestKeeperBusyAndFailing(t *testing.T) {
 // TestKeeperDeletes covers the copies the keeper deletes:
 //   - those of the sources gofi does not list as it starts.
 //   - those of a source that is removed.
-//   - those of a source that is built again, as an edit builds it, which are then made anew.
+//   - those of a source that is built again after an edit, which are then made anew.
 //
 // The copies of a listed source whose server could not be built stay.
 func TestKeeperDeletes(t *testing.T) {
@@ -307,9 +307,11 @@ func (s *syncs) take() []string {
 	return keys
 }
 
-// TestKeeperFavorites covers the favorites of the servers that keep them, synced after each copy
-// of the server's listings: as the keeper starts and at every check. A server that keeps no
-// favorites is not synced, and a failed sync is tried again at the next check.
+// TestKeeperFavorites covers the favorites of the servers that keep them, synced after each copy of
+// the server's listings: as the keeper starts and at every check.
+//
+// A server that keeps no favorites is not synced, and a failed sync is tried again at the next
+// check.
 func TestKeeperFavorites(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// TestSubsonicScrobbles covers the fake's scrobble calls through gofi's own Subsonic client. A
-// song playing now and a counted play are each recorded, the play with when it started. A song
-// the server does not hold is not found, and nothing is recorded for it.
+// TestSubsonicScrobbles covers the fake's scrobble calls through gofi's own Subsonic client. A song
+// playing now and a counted play are each recorded, the play with the time it started. A song the
+// server does not hold is not found, and nothing is recorded for it.
 func TestSubsonicScrobbles(t *testing.T) {
 	t.Parallel()
 

@@ -22,8 +22,8 @@ type Album struct {
 	Tracks []Track
 	// Year is the release year.
 	Year int
-	// Plays is how many times a fake music server says the album was played, which orders its
-	// most played list. Local files keep no play counts, and the library ignores the field.
+	// Plays is how many times a fake music server says the album was played, which orders its most
+	// played list. Local files keep no play counts, and the library ignores the field.
 	Plays int
 }
 
@@ -73,7 +73,7 @@ const (
 	fileMode = 0o600
 )
 
-// WAV fixture format: 8-bit mono at 8 kHz keeps a minute of silence under half a megabyte.
+// WAV fixture format. 8-bit mono at 8 kHz keeps a minute of silence under half a megabyte.
 const (
 	// wavRate is the sample rate.
 	wavRate = 8000
@@ -93,14 +93,14 @@ const (
 	wavFmtSize = 16
 	// id3Size is the size of an ID3v1 tag.
 	id3Size = 128
-	// id3Field is the size of the ID3v1 title, artist and album fields.
+	// id3Field is the size of the ID3v1 title, artist, and album fields.
 	id3Field = 30
 	// id3NoGenre is the ID3v1 genre byte for no genre.
 	id3NoGenre = 0xff
 )
 
-// DefaultLibrary returns a small library of three albums by two artists, with tracks a few
-// minutes long.
+// DefaultLibrary returns a small library of three albums by two artists, with tracks a few minutes
+// long.
 //
 // Returns:
 //   - []Album: the albums.
@@ -124,8 +124,8 @@ func DefaultLibrary() []Album {
 	}
 }
 
-// RemoteLibrary returns albums for a fake music server, newest first, which share an artist
-// with [DefaultLibrary] but no album.
+// RemoteLibrary returns albums for a fake music server, newest first, which share an artist with
+// [DefaultLibrary] but no album.
 //
 // Returns:
 //   - []Album: the albums.
@@ -143,9 +143,11 @@ func RemoteLibrary() []Album {
 	}
 }
 
-// WriteLibrary writes each track as dir/Artist/Album/NN Title.wav: silence with an ID3v1 tag
-// that gofi reads the title, artist, album, year and track number from. Each album is dated an
-// hour before the one ahead of it, so gofi lists recently added albums in the order passed in.
+// WriteLibrary writes each track as dir/Artist/Album/NN Title.wav: silence with an ID3v1 tag that
+// gofi reads the title, artist, album, year, and track number from.
+//
+// Each album is dated an hour before the one ahead of it, so gofi lists recently added albums in
+// the order passed in.
 //
 // Parameters:
 //   - dir: the library folder.

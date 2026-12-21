@@ -13,18 +13,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Follower is a frontend's copy of the sources the source registry lists, the local files first
-// and then the servers by name. Over the registry's listing, it keeps what the frontend itself
-// learns:
+// Follower is a frontend's copy of the sources the source registry lists, the local files first and
+// the servers by name. Over the registry's listing, it keeps what the frontend itself learns:
 //   - each source's status from the calls made for it.
 //   - the counts its listings told.
 //   - whether a search of every source includes the music folders, which search.local decides.
 //
-// Each frontend has a Follower of its own and takes each listing when its loop gets to it. A
-// status the frontend learns then shows in the same update. A Follower has no lock, so only one
-// goroutine, such as the TUI's update loop, may use it.
+// Each frontend has a Follower of its own and takes each listing when its loop gets to it. A status
+// the frontend learns then shows in the same update. A Follower has no lock, so only one goroutine,
+// such as the TUI's update loop, may use it.
 type Follower struct {
-	// counts holds how many albums, artists, tracks and playlists each source lists, by key and
+	// counts holds how many albums, artists, tracks, and playlists each source lists, by key and
 	// kind, once a listing of that kind has told.
 	counts map[sourceCount]int
 	// builds counts the registry's puts of each source the follower took a listing of, by key.
@@ -33,10 +32,10 @@ type Follower struct {
 	checked map[string]uint64
 	// art fetches the covers of the sources the lists leave out, such as internet radio's, by key.
 	art map[string]source.ArtFetcher
-	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
-	// is no source of the sidebar, the search or the views that list albums.
+	// own is gofi's own playlists, or nil without them. The Playlists view lists them first, but
+	// they are no source of the sidebar, the search, or the views that list albums.
 	own *source.Connection
-	// list holds the sources, the local files first and then the servers by name.
+	// list holds the sources, the local files first and the servers by name.
 	list []source.Connection
 }
 
@@ -55,7 +54,7 @@ func NewFollower(list []source.Connection) *Follower {
 }
 
 // Add puts a server the user added among the sources, after the local files and among the other
-// servers by name, as [source.Compare] orders them.
+// servers by name.
 //
 // Parameters:
 //   - src: the server. A key the follower already holds changes nothing.
@@ -75,8 +74,8 @@ func (f *Follower) All() []source.Connection {
 	return slices.Clone(f.list)
 }
 
-// ArtFetcher returns what fetches the covers of the source with a key: a listed source's, or
-// the one [Follower.KeepArt] keeps for a source the lists leave out.
+// ArtFetcher returns what fetches the covers of the source with a key: a listed source's, or the
+// one [Follower.KeepArt] keeps for a source the lists leave out.
 //
 // Parameters:
 //   - key: the source's key.
@@ -95,9 +94,9 @@ func (f *Follower) ArtFetcher(key string) source.ArtFetcher {
 	return src.Art
 }
 
-// Availability reports how much of a track its source lets gofi play: unavailable for a track
-// the source found cannot play, and what a source that keeps such tracks in its listings says of
-// it otherwise. It asks the source, which sends no request.
+// Availability reports how much of a track its source lets gofi play: unavailable for a track the
+// source found cannot play, and what a source that keeps such tracks in its listings says of it
+// otherwise. It asks the source, which sends no request.
 //
 // Parameters:
 //   - key: the track's source.
@@ -137,7 +136,7 @@ func (f *Follower) ByKey(key string) (source.Connection, bool) {
 	return f.list[index], true
 }
 
-// Drop removes the source with key, as when the user removes a server, and forgets its counts.
+// Drop removes the source with key, such as when the user removes a server, and forgets its counts.
 //
 // Parameters:
 //   - key: the key of the source. A key the follower does not hold changes nothing.
@@ -156,7 +155,7 @@ func (f *Follower) Drop(key string) bool {
 	return true
 }
 
-// IndexOf returns where the source with key sits in display order, as [Follower.All] lists it.
+// IndexOf returns where the source with key sits in display order.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -221,8 +220,8 @@ func (f *Follower) NewSignIns(before []Choice) []source.Connection {
 	return signIns
 }
 
-// Replace puts a server the user signed in to again or edited in place of its old connection.
-// It keeps its place, or moves among the other servers by name when its name changed. Its counts
+// Replace puts a server the user signed in to again or edited in place of its old connection. It
+// keeps its place, or moves among the other servers by name when its name changed, and its counts
 // and status start over.
 //
 // Parameters:
@@ -269,10 +268,12 @@ func (f *Follower) Report(key string, err error) {
 	}
 }
 
-// Take lists the sources as the registry lists them now. A source added, edited, renamed or removed
-// anywhere, such as through gofi source on the running gofi, shows at once. A source keeps the
-// status its calls told while the registry has not built it again. The music folders keep their
-// place in search. A source built again, or removed, forgets its counts.
+// Take lists the sources as the registry lists them now.
+//
+// A source added, edited, renamed, or removed anywhere, such as through gofi source on the running
+// gofi, shows at once. A source keeps the status its calls told while the registry has not built it
+// again. The music folders keep their place in search. A source built again, or removed, forgets
+// its counts.
 //
 // Parameters:
 //   - listing: what the registry lists.
@@ -312,8 +313,9 @@ func (f *Follower) Warmer(key string) (source.Warmer, bool) {
 }
 
 // keep carries what the follower knows of a source over to its new listing: the status its calls
-// told while the registry has not built it again, and the music folders' place in search. A
-// source the registry built again since the follower's last listing forgets its counts.
+// told while the registry has not built it again, and the music folders' place in search.
+//
+// A source the registry built again since the follower's last listing forgets its counts.
 //
 // Parameters:
 //   - src: the source as the registry lists it now, which keep changes in place.
@@ -338,9 +340,8 @@ func (f *Follower) keep(src *source.Connection, build uint64) {
 	}
 }
 
-// place returns where a server goes among the sources: before the first source it sorts ahead
-// of, as [source.Compare] orders them, so after the local files and among the other servers by
-// name.
+// place returns where a server goes among the sources, after the local files and among the other
+// servers by name.
 //
 // Parameters:
 //   - src: the server, which the follower does not hold.
@@ -357,8 +358,8 @@ func (f *Follower) place(src *source.Connection) int {
 	return len(f.list)
 }
 
-// ApplyLocalSearch puts the music folders in search or leaves them out of it, in a list of
-// sources, as the search.local setting says. Each server's place in search is unchanged.
+// ApplyLocalSearch puts the music folders in search or leaves them out of it, in a list of sources,
+// without changing any server's place in search.
 //
 // Parameters:
 //   - listed: the sources, which change in place.
@@ -371,15 +372,14 @@ func ApplyLocalSearch(listed []source.Connection, on bool) {
 	}
 }
 
-// UnlistedStatus returns the status of a source the sidebar does not list, such as internet
-// radio.
+// UnlistedStatus returns the status of a source the sidebar does not list, such as internet radio.
 //
 // Parameters:
 //   - key: the source name.
 //
 // Returns:
-//   - source.Status: [source.StatusConnected] for internet radio, whose station plays, so it is
-//     reachable, and [source.StatusUnchecked] for any other source.
+//   - source.Status: [source.StatusConnected] for internet radio, whose stations play, and
+//     [source.StatusUnchecked] for any other source.
 func UnlistedStatus(key string) source.Status {
 	if key == source.RadioKey {
 		return source.StatusConnected

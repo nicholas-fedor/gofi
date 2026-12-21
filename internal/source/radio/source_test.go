@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// describedStation serves an MP3 stream whose response says everything a station can say about
-// it: its name, genre, description and bitrate, with ICY metadata.
+// describedStation serves an MP3 stream whose response says everything a station can say about it:
+// its name, genre, description, and bitrate, with ICY metadata.
 //
 // Parameters:
 //   - t: the test.
@@ -174,8 +174,8 @@ func TestOpenRefusals(t *testing.T) {
 }
 
 // TestOpenReportsStream covers what a station's response says about its stream being set in the
-// stream's feed as it opens. It covers a station that sends every header and one that sends only
-// its media type. The audio arrives intact either way.
+// stream's feed as it opens, for a station that sends every header and one that sends only its
+// media type. The audio arrives intact either way.
 func TestOpenReportsStream(t *testing.T) {
 	t.Parallel()
 
@@ -228,8 +228,8 @@ func TestOpenReportsStream(t *testing.T) {
 }
 
 // TestOpenWaitsForAnswer covers the first connection to a station:
-//   - one that never sends its headers fails as a station that did not answer, once the wait
-//     for headers ends.
+//   - one that never sends its headers fails as a station that did not answer, once the wait for
+//     headers ends.
 //   - one that answers but sends no audio fails within the wait for its first audio.
 //   - a station that answers in time keeps playing well past both waits.
 func TestOpenWaitsForAnswer(t *testing.T) {

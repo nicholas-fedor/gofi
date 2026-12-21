@@ -12,11 +12,14 @@ import (
 
 // Key handles a key press while the menu is open.
 //
-// The movement keys move the cursor. Enter adds to the playlist under it, one of gofi's own or one
-// of the row's server's. On a row that creates a playlist, enter asks for the New playlist dialog,
-// which creates the playlist with what the menu adds. Esc or
-// the menu's key closes the menu. The quit keys still quit, and every other key does nothing until
-// the menu closes.
+// The movement keys move the cursor, and enter adds to the playlist under it, one of gofi's own or
+// one of the row's server's.
+//
+// On a row that creates a playlist, enter asks for the New playlist dialog. The dialog creates the
+// playlist with what the menu adds.
+//
+// Esc or the menu's key closes the menu. The quit keys still quit, and every other key does nothing
+// until the menu closes.
 //
 // Parameters:
 //   - key: the key press.

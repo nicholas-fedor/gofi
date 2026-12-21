@@ -14,10 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestSearchHeldBackRows covers the SoundCloud search board's tracks that do not play in full. The
-// preview and the blocked track are dim throughout: title, uploader, label and length. Their
-// labels, preview only and unavailable, end at column 111, a space left of the length's column. The
-// tracks around them keep their colors.
+// TestSearchHeldBackRows covers the SoundCloud search board's tracks that do not play in full.
+//
+// The preview and the blocked track are dim throughout: title, uploader, label, and length. Their
+// labels, preview only and unavailable, end at column 111, a space left of the length's column, and
+// the tracks around them keep their colors.
 func TestSearchHeldBackRows(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +48,8 @@ func TestSearchHeldBackRows(t *testing.T) {
 	assert.NotEqual(t, dim, cv.StyleAt(columnOf(t, rows[14], "Teardrop", 0), 14), "a track that plays keeps its colors")
 }
 
-// columnOf returns the column where text first shows on a row from column from on, failing the
-// test when it does not show.
+// columnOf returns the column where text first shows on a row from column from on, failing the test
+// when it does not show.
 //
 // Parameters:
 //   - t: the test.

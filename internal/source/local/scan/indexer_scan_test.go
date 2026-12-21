@@ -70,8 +70,8 @@ func TestIndexerScanAll(t *testing.T) {
 	indexer.turn.done()
 }
 
-// TestIndexerScanDirs covers the rescan of a folder a watch saw go away, which drops its tracks
-// and keeps the others.
+// TestIndexerScanDirs covers the rescan of a folder a watch saw go away, which drops its tracks and
+// keeps the others.
 func TestIndexerScanDirs(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +93,8 @@ func TestIndexerScanDirs(t *testing.T) {
 }
 
 // TestMeter covers how far a whole scan has come. It is told once as the scan starts, once per
-// change of its percentage and once as it ends. Each step is handed on. A count that found no
-// file is at the end at once.
+// change of its percentage, and once as it ends, and hands each step on. A count that found no file
+// is at the end at once.
 func TestMeter(t *testing.T) {
 	t.Parallel()
 

@@ -21,8 +21,8 @@ import (
 type Client struct {
 	// http sends the requests, and follows no redirect off the server of the first request.
 	http *http.Client
-	// config is the OAuth client, the youtube.readonly scope and Google's OAuth addresses. The
-	// client ID and secret travel in the form of every grant, as Google's device flow takes them.
+	// config is the OAuth client, the youtube.readonly scope, and Google's OAuth addresses. The
+	// client ID and secret travel in the form of every grant.
 	config *oauth2.Config
 	// api is the address of the YouTube Data API.
 	api string
@@ -36,7 +36,7 @@ const (
 	tokenURL = "https://oauth2.googleapis.com/token"
 	// apiURL is the YouTube Data API v3.
 	apiURL = "https://www.googleapis.com/youtube/v3"
-	// scope is the only scope gofi asks for: a read-only view of the account's YouTube.
+	// scope is the only scope gofi asks for, a read-only view of the account's YouTube.
 	scope = "https://www.googleapis.com/auth/youtube.readonly"
 	// bodyLimit is the most bytes gofi reads of an answer from the API.
 	bodyLimit = 4 << 20
@@ -49,8 +49,8 @@ const (
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because its requests
 //     include the client secret and the tokens.
-//   - base: the base URL of a server with Google's paths, such as the end-to-end tests' fake, or
-//     "" for Google.
+//   - base: the base URL of a server with Google's paths, such as the end-to-end tests' fake, or ""
+//     for Google.
 //   - id: the OAuth client ID.
 //   - secret: the OAuth client secret.
 //
@@ -108,9 +108,9 @@ func (c *Client) do(req *http.Request) (int, []byte, error) {
 //
 // Returns:
 //   - error: a refusal a new access token fixes, for a token the API refuses, [ErrSignedOut],
-//     errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], an error for a playlist the
-//     API does not have, an error with the API's reason and message for any other refusal, an
-//     error for an answer gofi cannot read, or the request failure with its URL redacted.
+//     errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], an error for a playlist the API
+//     does not have, an error with the API's reason and message for any other refusal, an error for
+//     an answer gofi cannot read, or the request failure with its URL redacted.
 func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource string, query url.Values, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -135,8 +135,8 @@ func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource str
 	return decode(body, into)
 }
 
-// addresses returns the addresses a client sends its requests to. They are Google's own, or
-// those of a server with Google's paths, such as the end-to-end tests' fake.
+// addresses returns the addresses a client sends its requests to. They are Google's own, or those
+// of a server with Google's paths, such as the end-to-end tests' fake.
 //
 // Parameters:
 //   - base: the server's base URL, or "" for Google.

@@ -28,11 +28,11 @@ import (
 //     standard input, so no passphrase is asked for. The server's card says so at once, and a
 //     search then queries the local files alone.
 //   - gofi source list reads the change alongside the running gofi.
-//   - gofi source test logs in with the credentials it reads from the secrets file itself,
-//     unlocked with the passphrase on standard input. Credentials never cross the socket.
-//   - gofi source remove, which changes credentials, is refused with a plain error that points
-//     to the Sources view.
-//   - gofi radio add adds a station the open Radio view lists at once. gofi radio list reads it
+//   - gofi source test logs in with the credentials it reads from the secrets file itself, unlocked
+//     with the passphrase on standard input, since credentials never cross the socket.
+//   - gofi source remove changes credentials, so it is refused with a plain error that points to
+//     the Sources view.
+//   - gofi radio add adds a station the open Radio view lists at once, and gofi radio list reads
 //     too.
 //   - gofi local scan scans through the running gofi once its own startup rescan has ended.
 //   - gofi local search reads the index.

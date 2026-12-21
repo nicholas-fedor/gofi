@@ -16,7 +16,7 @@ import (
 // TestReset covers these resets:
 //   - a reset printing each setting it changed back to its default, with a note on the ones that
 //     take effect after a restart.
-//   - a reset of a setting already at its default, which prints nothing.
+//   - a reset of a setting already at its default prints nothing.
 //   - a reset of every setting.
 //   - a reset of an unknown key.
 func TestReset(t *testing.T) {

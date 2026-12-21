@@ -12,7 +12,7 @@ import (
 )
 
 // TestParseDuration covers the iTunes durations feeds give. Seconds, with or without a fraction,
-// and clocks of minutes or hours read. These are unknown:
+// and clocks of minutes or hours read, and these are unknown:
 //   - text.
 //   - negative parts.
 //   - fractions before the seconds.
@@ -56,9 +56,9 @@ func TestParseDuration(t *testing.T) {
 	}
 }
 
-// TestAudioEnclosure covers picking an item's audio. It is the first enclosure with an audio
-// type, or without a type and with an audio file name. It is never an enclosure of video, of
-// another scheme or missing.
+// TestAudioEnclosure covers picking an item's audio. It is the first enclosure with an audio type,
+// or without a type and with an audio file name. It is never an enclosure of video, of another
+// scheme, or missing.
 func TestAudioEnclosure(t *testing.T) {
 	t.Parallel()
 
@@ -85,7 +85,8 @@ func TestAudioEnclosure(t *testing.T) {
 	assert.Equal(t, "ep-1", fileTitle("https://cdn.example/files/ep-1.mp3?token=x"))
 }
 
-// TestItemTime covers an item's date: its publication date, else its update date, else none.
+// TestItemTime covers an item's date, which is its publication date, else its update date, else
+// none.
 func TestItemTime(t *testing.T) {
 	t.Parallel()
 

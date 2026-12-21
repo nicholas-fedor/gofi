@@ -33,23 +33,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Views are the views of the main panel: the tabs' views in strip order, the Search and Now
-// playing views that show in the open tab's place, and the Add to playlist menu.
+// Views are the views of the main panel: the tabs' views in strip order, the Search and Now playing
+// views that show in the open tab's place, and the Add to playlist menu.
 type Views struct {
-	// Artists is the Artists view: its three columns, their cursors and the column in focus.
+	// Artists is the Artists view: its three columns, their cursors, and the column in focus.
 	Artists *artists.State
-	// Albums is the Albums view: its listing, its cover grid, its order and its artist filter.
+	// Albums is the Albums view: its listing, its cover grid, its order, and its artist filter.
 	Albums *albumsview.State
-	// Tracks is the Tracks view: the tracks of the active source, the cursor and the scroll
+	// Tracks is the Tracks view: the tracks of the active source, the cursor, and the scroll
 	// position.
 	Tracks *tracks.State
-	// Lists is the Playlists view: its source, its listing and its playlist detail.
+	// Lists is the Playlists view: its source, its listing, and its playlist detail.
 	Lists *playlistsview.State
 	// Queue is the cursor and scroll position of the Queue view.
 	Queue *queue.State
-	// Radio is the Radio view: its stations, cursor and stream title age, and its Browse.
+	// Radio is the Radio view: its stations, cursor, and stream title age, and its Browse.
 	Radio *radio.State
-	// Sources is the Sources view: its cards, cursor, details, remove dialog and add source menu.
+	// Sources is the Sources view: its cards, cursor, details, remove dialog, and add source menu.
 	Sources *sourcesview.State
 	// Search is the Search view.
 	Search *searchview.State
@@ -57,7 +57,7 @@ type Views struct {
 	NowPlaying *nowplaying.State
 	// AddTo is the Add to playlist menu, which hangs under the row under the cursor.
 	AddTo *addto.Menu
-	// NewSettings builds the Settings view over the settings, the themes and the terminal's
+	// NewSettings builds the Settings view over the settings, the themes, and the terminal's
 	// appearance as they are when it opens.
 	NewSettings func() view.Settings
 }
@@ -69,13 +69,15 @@ type ownPlaylists interface {
 	addto.Library
 }
 
-// New builds every view of the main panel, each over its tab's runtime.
+// New builds every view of the main panel over its tab's runtime.
 //
-// The tabs are the Artists, the Albums, the Tracks, the Playlists, the Queue, the Radio and the
-// Sources views. The Search and the Now playing views show with the Settings view in the open
-// tab's place. The Artists view lists one artist's albums in the order the Albums tab keeps for
-// them. The Playlists view lists the sources that keep playlists, gofi's own lists first, which
-// New hands the follower. The Albums tab shows, as the tab open first.
+// The tabs are the Artists, the Albums, the Tracks, the Playlists, the Queue, the Radio, and the
+// Sources views. The Search and the Now playing views show with the Settings view in the open tab's
+// place.
+//
+// The Artists view lists one artist's albums in the order the Albums tab keeps for them. The
+// Playlists view lists the sources that keep playlists, gofi's own lists first, which New hands the
+// follower. The Albums tab is the one open first.
 //
 // Parameters:
 //   - ctx: the context the views' requests run under.
@@ -189,7 +191,7 @@ func ownLists(deps *Deps) *library.Lists {
 }
 
 // addKinds returns the kinds the account dialog adds, in its order, as entries of the add source
-// menu. Each has the label its kind declares.
+// menu, each with the label its kind declares.
 //
 // Parameters:
 //   - accts: hands out what each kind declares, or nil.
@@ -207,7 +209,7 @@ func addKinds(accts accounts.Declarer) []sourcesview.AddKind {
 	return kinds
 }
 
-// radioDeps returns what the Radio view lists from and changes: the stations, favorites and
+// radioDeps returns what the Radio view lists from and changes: the stations, favorites, and
 // directory, and what decodes each station's stream, which follows its codec and whether ffmpeg is
 // installed.
 //

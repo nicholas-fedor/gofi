@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// TestAsk covers the command of an ask delivering the ask itself, as the TUI then takes it in.
+// TestAsk covers the command of an ask delivering the ask itself.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -28,8 +28,8 @@ func TestAsk(t *testing.T) {
 // ctxKey keys the value that tells the test's context apart.
 type ctxKey struct{}
 
-// TestUnder covers work running under the context Under was given, only once its command runs,
-// and delivering the work's message.
+// TestUnder covers work running under the context Under was given, only once its command runs, and
+// delivering the work's message.
 func TestUnder(t *testing.T) {
 	t.Parallel()
 

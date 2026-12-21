@@ -22,7 +22,7 @@ func readCloser(text string) io.ReadCloser {
 	return io.NopCloser(strings.NewReader(text))
 }
 
-// TestTokenFailure covers reading the token endpoint's error answers, as a renewal meets them:
+// TestTokenFailure covers reading the token endpoint's error answers:
 //   - invalid_grant in either shape becomes the grant's error.
 //   - an unknown app becomes errInvalidClient.
 //   - HTTP 429 becomes ErrRateLimited.

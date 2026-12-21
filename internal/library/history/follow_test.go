@@ -35,8 +35,8 @@ func TestFollowSubscribeFails(t *testing.T) {
 	assert.Contains(t, out.String(), "could not follow the plays")
 }
 
-// TestFollowRecordFails covers a play the recorder fails to keep, which the follower logs and
-// goes on from.
+// TestFollowRecordFails covers a play the recorder fails to keep, which the follower logs and goes
+// on.
 func TestFollowRecordFails(t *testing.T) {
 	t.Parallel()
 

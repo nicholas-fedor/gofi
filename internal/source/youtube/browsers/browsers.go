@@ -15,7 +15,7 @@ type Found struct {
 	// Browser is the browser by the name gofi records, such as "firefox" or "zen".
 	Browser string
 	// Profiles are the names of its profiles, which [NewCookies] takes, with the one the browser
-	// opens by default first. Opera and Safari keep no named profiles.
+	// opens by default first, or none for Opera and Safari.
 	Profiles []string
 	// Found reports whether the browser keeps a profile on this computer.
 	Found bool
@@ -26,8 +26,8 @@ type family int
 
 // The browser families.
 const (
-	// familyChromium keeps a user data folder with one folder per profile. yt-dlp names a
-	// profile by its folder, such as Profile 1.
+	// familyChromium keeps a user data folder with one folder per profile. yt-dlp names a profile
+	// by its folder, such as Profile 1.
 	familyChromium family = iota + 1
 	// familyFirefox keeps a profiles.ini that lists its profiles' folders.
 	familyFirefox
@@ -35,24 +35,23 @@ const (
 	familySafari
 )
 
-// The browsers yt-dlp reads cookies from by name, as its --cookies-from-browser option names
-// them.
+// The browsers yt-dlp reads cookies from by name.
 const (
-	// browserBrave is Brave.
+	// browserBrave is yt-dlp's name for Brave.
 	browserBrave = "brave"
 	// browserChrome is Google Chrome.
 	browserChrome = "chrome"
-	// browserChromium is Chromium.
+	// browserChromium is yt-dlp's name for Chromium.
 	browserChromium = "chromium"
 	// browserEdge is Microsoft Edge.
 	browserEdge = "edge"
-	// browserFirefox is Firefox. The Firefox forks keep their profiles the same way.
+	// browserFirefox is Firefox, whose forks keep their profiles the same way.
 	browserFirefox = "firefox"
-	// browserOpera is Opera.
+	// browserOpera is yt-dlp's name for Opera.
 	browserOpera = "opera"
-	// browserSafari is Safari.
+	// browserSafari is yt-dlp's name for Safari.
 	browserSafari = "safari"
-	// browserVivaldi is Vivaldi.
+	// browserVivaldi is yt-dlp's name for Vivaldi.
 	browserVivaldi = "vivaldi"
 	// browserWhale is Naver Whale.
 	browserWhale = "whale"
@@ -61,27 +60,26 @@ const (
 // The Firefox forks, which yt-dlp does not know by name. gofi finds their profiles itself and
 // passes yt-dlp the profile's folder as a Firefox profile.
 const (
-	// browserFloorp is Floorp.
+	// browserFloorp is gofi's name for Floorp.
 	browserFloorp = "floorp"
 	// browserLibreWolf is LibreWolf.
 	browserLibreWolf = "librewolf"
-	// browserWaterfox is Waterfox.
+	// browserWaterfox is gofi's name for Waterfox.
 	browserWaterfox = "waterfox"
-	// browserZen is Zen.
+	// browserZen is gofi's name for Zen.
 	browserZen = "zen"
 )
 
 var (
-	// browsers lists the browsers yt-dlp reads cookies from by name, as its
-	// --cookies-from-browser option names them.
+	// browsers lists the browsers yt-dlp reads cookies from by name.
 	browsers = []string{
 		browserBrave, browserChrome, browserChromium, browserEdge, browserFirefox, browserOpera, browserSafari,
 		browserVivaldi, browserWhale,
 	}
 	// forks lists the Firefox forks gofi reads cookies from through their profiles' folders.
 	forks = []string{browserFloorp, browserLibreWolf, browserWaterfox, browserZen}
-	// titles maps a browser to its name in the copy, for the browsers whose names need more than
-	// a capital first letter.
+	// titles maps a browser to its name in the copy, for the browsers whose names need more than a
+	// capital first letter.
 	titles = map[string]string{browserLibreWolf: "LibreWolf"}
 )
 
@@ -94,7 +92,6 @@ func Names() []string {
 }
 
 // Forks returns the Firefox forks gofi reads cookies from, which yt-dlp does not know by name:
-// Floorp, LibreWolf, Waterfox and Zen.
 //
 // Returns:
 //   - []string: the forks by the names gofi records, such as zen, in a new slice.
@@ -102,9 +99,12 @@ func Forks() []string {
 	return slices.Clone(forks)
 }
 
-// Find lists every browser gofi reads cookies from. The ones that keep a profile on this
-// computer come first, then the rest. Each group is in the order of [Names] then [Forks]. It
-// reads only the local disk: each browser's profiles.ini or Local State, and whether its folders
+// Find lists every browser gofi reads cookies from.
+//
+// The ones that keep a profile on this computer come first and then the rest. Each group is in the
+// order of [Names] then [Forks].
+//
+// It reads only the local disk: each browser's profiles.ini or Local State, and whether its folders
 // exist. It reads no cookies and runs nothing, so it is quick. Callers in the TUI still run it
 // outside the update loop.
 //
@@ -146,7 +146,7 @@ func Title(browser string) string {
 //   - where: the folders the browsers keep their profiles under.
 //
 // Returns:
-//   - []Found: the browsers found first, then the rest.
+//   - []Found: the browsers found first and then the rest.
 //   - error: the cause of ctx when it ended.
 func listBrowsers(ctx context.Context, where *Places) ([]Found, error) {
 	all := slices.Concat(browsers, forks)

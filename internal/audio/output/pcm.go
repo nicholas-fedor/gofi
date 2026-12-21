@@ -9,9 +9,9 @@ import (
 	"math"
 )
 
-// pcmReader adapts a [FrameSource] to the little-endian float32 byte stream that the device
-// backend reads. Its Seek method is the flush hook: the backend calls it after discarding
-// buffered audio and while no Read is in flight.
+// pcmReader adapts a [FrameSource] to the little-endian float32 byte stream that the device backend
+// reads, with its Seek method as the flush hook. The backend calls it after discarding buffered
+// audio and while no Read is in flight.
 type pcmReader struct {
 	src     FrameSource
 	onFlush func()
@@ -58,8 +58,8 @@ func (r *pcmReader) Read(buf []byte) (int, error) {
 	return count * bytesPerFrame, nil
 }
 
-// Seek runs the pending flush callback. The offset is ignored because positions are tracked by
-// the frame source, not by the byte stream.
+// Seek runs the pending flush callback. The offset is ignored because positions are tracked by the
+// frame source, not by the byte stream.
 func (r *pcmReader) Seek(_ int64, _ int) (int64, error) {
 	if r.onFlush != nil {
 		r.onFlush()

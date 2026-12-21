@@ -33,8 +33,7 @@ type FilterZone struct {
 const (
 	// listTop is the row of the first entry.
 	listTop = 2
-	// detailRows is how many rows the details of the entry under the cursor take, their rule
-	// included.
+	// detailRows is how many rows the details of the entry under the cursor take, with their rule.
 	detailRows = 7
 	// timeCells is how many cells an entry's time takes, such as 18:48:37.
 	timeCells = 8
@@ -95,7 +94,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focused bool, pal *st
 	drawDetails(cv, &details, &s.shown[s.list.Cursor], pal)
 }
 
-// drawFilter draws the filter's pills ending at the area's right edge, the chosen one in the
+// drawFilter draws the filter's pills ending at the area's right edge, the chosen one with the
 // accent fill.
 //
 // Parameters:
@@ -122,7 +121,7 @@ func (s *State) drawFilter(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 }
 
 // drawEntries draws the entries in the list's window: each one's time, its level's mark, its
-// message and its failure.
+// message, and its failure.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -159,8 +158,8 @@ func (s *State) drawEntries(cv *canvas.Canvas, list *layout.Rect, cursor int, pa
 	}
 }
 
-// drawDetails draws an entry in full: its time, level and message, then its failure and its other
-// values, each wrapped to the area's width, as far as the area holds them.
+// drawDetails draws an entry in full: its time, level, and message, then its failure and its other
+// values. Each is wrapped to the area's width, as far as the area holds them.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -204,7 +203,7 @@ func filterLabels() []string {
 	return []string{"Errors", "Warnings", "All"}
 }
 
-// levelMark returns an entry's mark and its color: a cross for an error, a triangle for a warning
+// levelMark returns an entry's mark and its color: a cross for an error, a triangle for a warning,
 // and a dot for the rest.
 //
 // Parameters:
@@ -225,7 +224,7 @@ func levelMark(level zerolog.Level, pal *style.Palette) (string, canvas.Style) {
 	}
 }
 
-// levelName names an entry's level in the details: error, warning or info.
+// levelName names an entry's level in the details: error, warning, or info.
 //
 // Parameters:
 //   - level: the level.

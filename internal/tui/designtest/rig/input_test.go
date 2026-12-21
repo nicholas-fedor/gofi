@@ -20,8 +20,10 @@ import (
 )
 
 // TestKeyPress covers each kind of key name reading back as itself: the keys that type text, the
-// named keys, space and the keys pressed with ctrl or shift. A name of more than one character
-// that belongs to no key, alone or after a modifier, gives no press.
+// named keys, space, and the keys pressed with ctrl or shift.
+//
+// A name of more than one character that belongs to no key, alone or after a modifier, gives no
+// press.
 func TestKeyPress(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +51,8 @@ func TestKeyPress(t *testing.T) {
 }
 
 // TestClick covers clicks timed by the bubble's clock. A click on an entry of the mini player's up
-// next list pairs with the click before it as a double-click when no sleep separates them, which
-// plays the entry. Clicks a second apart do not pair.
+// next list pairs with the click before it as a double-click, which plays the entry, when no sleep
+// separates them, but not a second apart.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +72,10 @@ func TestClick(t *testing.T) {
 	})
 }
 
-// TestClickAlone covers a click a second after the last step. It never pairs with the click
-// before it, so two clicks on an entry of the mini player's up next list play nothing. A click
-// with no sleep after it pairs with it and plays the entry.
+// TestClickAlone covers a click a second after the last step.
+//
+// It never pairs with the click before it, so two clicks on an entry of the mini player's up next
+// list play nothing. A click with no sleep after it pairs with it and plays the entry.
 func TestClickAlone(t *testing.T) {
 	t.Parallel()
 
@@ -91,9 +94,11 @@ func TestClickAlone(t *testing.T) {
 	})
 }
 
-// TestClickText covers a click on the first cell of a text, a second after the last step. Clicking
-// an entry of the mini player's up next list that way twice plays nothing, and a click on the
-// entry's first cell with no sleep after them plays it.
+// TestClickText covers a click on the first cell of a text.
+//
+// That happens a second after the last step. Clicking an entry of the mini player's up next list
+// that way twice plays nothing, and a click on the entry's first cell with no sleep after them
+// plays it.
 func TestClickText(t *testing.T) {
 	t.Parallel()
 
@@ -111,9 +116,9 @@ func TestClickText(t *testing.T) {
 	})
 }
 
-// TestDoubleClick covers a double-click on an entry of the mini player's up next list, which
-// plays the entry once. Its first click comes a second after the click before it, so it pairs
-// with only its own second click.
+// TestDoubleClick covers a double-click on an entry of the mini player's up next list, which plays
+// the entry once. Its first click comes a second after the click before it, so it pairs with only
+// its own second click.
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
@@ -151,8 +156,8 @@ var errToggle = errors.New("fake: toggle refused")
 
 // TestPressed covers a key's message read without the TUI taking it.
 //
-// Space asks the controller to toggle. A refused toggle delivers a message. The frame does not show
-// it, since the TUI is not handed the message. A toggle that succeeds delivers none.
+// Space asks the controller to toggle. A refused toggle delivers a message, which the frame does
+// not show, since the TUI is not handed it. A toggle that succeeds delivers none.
 func TestPressed(t *testing.T) {
 	t.Parallel()
 

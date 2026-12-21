@@ -14,8 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestRequests covers the pages a list asked for before its rows started over, as a view lists
-// again in another order within one generation:
+// TestRequests covers the pages a list asked for before its rows started over:
 //   - their requests end, and those of the new listing run.
 //   - a page of the listing before is dropped when it arrives, and one of the new listing is
 //     taken.

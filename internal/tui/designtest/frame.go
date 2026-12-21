@@ -28,8 +28,9 @@ const offscreenRows = 200
 //
 // The text must show as a whole run on the control, with only blank cells between it and the edges
 // of the control's zone. A longer label that contains the text, such as Server Name for Name, is
-// passed over. The same text in a title or a line of copy is passed over too. Control returns the
-// topmost such run. It fails the test when no control shows the text.
+// passed over. The same text in a title or a line of copy is passed over too.
+//
+// Control returns the topmost such run. It fails the test when no control shows the text.
 //
 // Parameters:
 //   - tb: the test.
@@ -37,7 +38,7 @@ const offscreenRows = 200
 //   - text: the text the control shows, such as a field's label or a button's.
 //
 // Returns:
-//   - int: the place, as the dialog's Click takes it, or -1 when the test failed.
+//   - int: the place, or -1 when the test failed.
 func Control(tb testing.TB, shown box.Drawer, text string) int {
 	tb.Helper()
 
@@ -81,7 +82,7 @@ func Control(tb testing.TB, shown box.Drawer, text string) int {
 //   - shown: the dialog.
 //
 // Returns:
-//   - int: the place, as the dialog's Click takes it, or -1 when the test failed.
+//   - int: the place, or -1 when the test failed.
 func Focused(tb testing.TB, shown box.Drawer) int {
 	tb.Helper()
 
@@ -145,10 +146,10 @@ func Title(tb testing.TB, shown box.Drawer) string {
 	return title
 }
 
-// Rows returns the text of each row inside a dialog's border that holds any, top down.
+// Rows returns the text of each row inside a dialog's border that has any, from the top down.
 //
-// Each row is trimmed of the spaces around its text, and blank rows are left out. A field in
-// focus shows [CaretMark] at its caret.
+// Each row is trimmed of the spaces around its text, and blank rows are left out. A field in focus
+// shows [CaretMark] at its caret.
 //
 // Parameters:
 //   - tb: the test.
@@ -177,13 +178,11 @@ func Rows(tb testing.TB, shown box.Drawer) []string {
 	return rows
 }
 
-// Opened opens the dialog a spec opens for a view's ask, as the TUI does with the secrets store
-// open.
+// Opened opens the dialog a spec opens for a view's ask.
 //
 // A spec may answer the ask with another ask, which it gets next. When that ask is the secrets
 // gate's, the spec gets the ask the gate delivers once the store is open. It fails the test when
-// the spec takes none of them. It also fails when the spec answers one with neither a dialog nor
-// an ask.
+// the spec takes none of them, or answers one with neither a dialog nor an ask.
 //
 // Parameters:
 //   - tb: the test.
@@ -255,7 +254,7 @@ func GapsBlank(tb testing.TB, name string, shown box.Drawer) {
 //   - tb: the test.
 //   - shown: the dialog.
 //   - width: the dialog's width.
-//   - fields: how many fields the dialog's form has, which give it its height.
+//   - fields: how many fields the dialog's form has, which sets the form's height.
 //
 // Returns:
 //   - string: the row's text inside the dialog, trimmed.

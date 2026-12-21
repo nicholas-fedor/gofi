@@ -25,11 +25,14 @@ const (
 	plainScheme = "http"
 )
 
-// Pasted reads the address a browser ended on after the sign-in. The user pastes it when the
-// browser runs on another machine, such as over SSH, where its redirect cannot arrive at the
-// loopback listener. It is checked as the listener checks the redirect. It must have the same
-// scheme, host, port and path as the redirect address, the sign-in's state, and a code. An address
-// pasted without its scheme gets http://.
+// Pasted reads the address a browser ended on after the sign-in.
+//
+// The user pastes it when the browser runs on another machine, such as over SSH, where its redirect
+// cannot arrive at the loopback listener.
+//
+// It is checked as the listener checks the redirect. It must have the same scheme, host, port, and
+// path as the redirect address, the sign-in's state, and a code. An address pasted without its
+// scheme gets http://.
 //
 // Parameters:
 //   - raw: the address, such as "http://127.0.0.1:8765/callback?code=abc&state=xyz".
@@ -56,7 +59,7 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 	return redirectCode(got.Query(), state)
 }
 
-// redirectCode reads what a redirect brings back: the state, which must be the sign-in's, then an
+// redirectCode reads what a redirect brings back: the state, which must be the sign-in's, with an
 // error or the code.
 //
 // Parameters:
@@ -93,8 +96,8 @@ func redirectCode(values url.Values, state string) (secrets.Secret, error) {
 	return secrets.New(code), nil
 }
 
-// sameEndpoint reports whether an address has the redirect address's scheme, host, port and
-// path, a trailing slash aside.
+// sameEndpoint reports whether an address has the redirect address's scheme, host, port, and path,
+// whatever trailing slash either has.
 //
 // Parameters:
 //   - got: the address.
@@ -107,7 +110,7 @@ func sameEndpoint(got, redirect *url.URL) bool {
 		samePath(got.Path, redirect.Path)
 }
 
-// samePath reports whether two paths are the same, a trailing slash aside.
+// samePath reports whether two paths are the same, whatever trailing slash either has.
 //
 // Parameters:
 //   - got: the path of the address.

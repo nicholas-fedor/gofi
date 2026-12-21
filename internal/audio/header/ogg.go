@@ -11,22 +11,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// OggPage is the start of one page of an Ogg stream, as RFC 3533 lays it out, cut to the bytes
-// read of it.
+// OggPage is the start of one page of an Ogg stream, up to the bytes read of it.
 type OggPage struct {
-	// Lacing is the segment table: the length of each segment of the body, in order. It is nil
-	// when the bytes end inside the table.
+	// Lacing is the segment table, the length of each segment of the body in order. It is nil when
+	// the bytes end inside the table.
 	Lacing []byte
-	// Body is as much of the page's segments, one after another, as the bytes hold.
+	// Body is as much of the page's segments, one after another.
 	Body []byte
-	// Length is the whole page's length, its header and segment table included, or 0 when the
-	// bytes end inside the segment table.
+	// Length is the whole page's length, its header and segment table included, or 0 when the bytes
+	// end inside the segment table.
 	Length int
 	// Serial is the serial number of the logical stream the page belongs to.
 	Serial uint32
 	// Version is the stream structure version, which is 0.
 	Version byte
-	// Flags is the header type: whether the page continues a packet, begins a logical stream or
+	// Flags is the header type: whether the page continues a packet, begins a logical stream, or
 	// ends one.
 	Flags byte
 }
@@ -36,7 +35,7 @@ const (
 	// OggMagic starts every Ogg page.
 	OggMagic = "OggS"
 	// OggHeadSize is enough of an Ogg stream's start to name its codec: the first page's header,
-	// the longest segment table and the longest identification magic.
+	// the longest segment table, and the longest identification magic.
 	OggHeadSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
 	// oggPageHeaderSize is the size of a page header before its segment table.
 	oggPageHeaderSize = 27
@@ -65,7 +64,7 @@ const (
 const (
 	// oggFLACMagic starts the first packet of FLAC in Ogg.
 	oggFLACMagic = "\x7fFLAC"
-	// vorbisMagic starts a Vorbis identification header: the packet type, then "vorbis".
+	// vorbisMagic starts a Vorbis identification header: the packet type and then "vorbis".
 	vorbisMagic = "\x01vorbis"
 	// vorbisSize is how much of the identification header the probe reads.
 	vorbisSize = 16
@@ -121,8 +120,8 @@ func ParseOggPage(buf []byte) (OggPage, bool) {
 	return page, true
 }
 
-// OggCodec names the codec whose identification header starts packet, the first packet of an
-// Ogg logical stream.
+// OggCodec names the codec whose identification header starts packet. That is the first packet of
+// an Ogg logical stream.
 //
 // Parameters:
 //   - packet: the start of the packet.
@@ -152,8 +151,8 @@ func (p *OggPage) BeginsStream() bool {
 }
 
 // FirstPacket returns the packet the page's first segments hold: up to and including the first
-// segment shorter than 255 bytes, cut to the bytes read. On the first page of a logical stream,
-// it is the codec's identification header.
+// segment shorter than 255 bytes, cut to the bytes read. On the first page of a logical stream, it
+// is the codec's identification header.
 //
 // Returns:
 //   - []byte: the packet, or as much of it as was read.
@@ -171,9 +170,9 @@ func (p *OggPage) FirstPacket() []byte {
 	return p.Body[:length]
 }
 
-// Segments yields the segments of the page's body in order, as far as the bytes read hold them.
-// Each comes with whether it ends its packet: a packet continues past a segment of 255 bytes,
-// onto the next segment or the next page.
+// Segments yields the segments of the page's body in order, as far as the bytes read hold them,
+// each with whether it ends its packet. A packet continues past a segment of 255 bytes, onto the
+// next segment or the next page.
 //
 // Returns:
 //   - [iter.Seq2]: the segments, each with whether it ends its packet.
@@ -242,7 +241,7 @@ func (s *source) ogg(off int64) (Info, error) {
 //   - packet: the start of the header.
 //
 // Returns:
-//   - Info: the codec and sample rate. Vorbis has no bit depth.
+//   - Info: the codec and sample rate, without a bit depth, which Vorbis has not.
 //   - error: [ErrUnrecognized].
 func vorbisIdent(packet []byte) (Info, error) {
 	if len(packet) < vorbisSize || binary.LittleEndian.Uint32(packet[vorbisVersionAt:]) != 0 {
@@ -257,9 +256,9 @@ func vorbisIdent(packet []byte) (Info, error) {
 	return Info{Codec: codecVorbis, BitDepth: 0, SampleRate: int(rate), InputRate: 0, Samples: 0}, nil
 }
 
-// opusHead reads an Opus identification header. Opus decodes to 48 kHz whatever its input was,
-// so that is the sample rate. The input rate is only a note of what was encoded, and an
-// implausible one is dropped.
+// opusHead reads an Opus identification header. Opus decodes to 48 kHz whatever its input was, so
+// that is the sample rate. The input rate is only a note of what was encoded, and an implausible
+// one is dropped.
 //
 // Parameters:
 //   - packet: the start of the header.

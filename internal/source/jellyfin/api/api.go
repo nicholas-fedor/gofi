@@ -79,13 +79,13 @@ type systemInfo struct {
 	Version string `json:"Version"`
 }
 
-// The formats the server sends as they are. It transcodes anything else to MP3.
+// The formats the server sends as they are, while anything else is transcoded to MP3.
 const (
 	// StreamContainers lists the formats gofi decodes itself.
 	StreamContainers = "flac,mp3,wav,ogg|vorbis"
-	// FFmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec,
-	// MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio and WavPack. An item's container may
-	// list several formats, and the server matches any of them.
+	// FFmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec, MP4
+	// audio such as ALAC and AAC, AIFF, Monkey's Audio, and WavPack. An item's container may list
+	// several formats, and the server matches any of them.
 	FFmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
 )
 
@@ -155,8 +155,8 @@ func (c *Client) Info(ctx context.Context) (Info, error) {
 	return Info{Name: info.ServerName, Version: info.Version}, nil
 }
 
-// Stream opens a song's audio. Formats in containers come as they are, and the server
-// transcodes the rest to MP3.
+// Stream opens a song's audio. Formats in containers come as they are, and the server transcodes
+// the rest to MP3.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must last as long as the read.
@@ -165,7 +165,7 @@ func (c *Client) Info(ctx context.Context) (Info, error) {
 //   - containers: the formats to send as they are.
 //
 // Returns:
-//   - *Stream: the stream, which the caller closes.
+//   - *Stream: the stream. The caller closes it.
 //   - error: the request failure.
 func (c *Client) Stream(ctx context.Context, userID, id, containers string) (*Stream, error) {
 	query := c.universalQuery(userID, containers)
@@ -179,15 +179,16 @@ func (c *Client) Stream(ctx context.Context, userID, id, containers string) (*St
 	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
 }
 
-// StreamFrom requests a song's audio again as [Client.Stream] opened it, from one byte to its
-// end. The server returns those bytes when it sends the file as it is. It returns the whole
-// stream for a transcode, which it sends as it goes and cannot start partway.
+// StreamFrom requests a song's audio again as [Client.Stream] opened it, from one byte to its end.
+//
+// The server returns those bytes when it sends the file as it is. It returns the whole stream for a
+// transcode, which it sends as it goes and cannot start partway.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must last as long as the read.
 //   - userID: the user playing the song.
 //   - id: the item ID.
-//   - containers: the formats to send as they are, as Stream asked.
+//   - containers: the formats to send as they are.
 //   - first: the first byte.
 //
 // Returns:

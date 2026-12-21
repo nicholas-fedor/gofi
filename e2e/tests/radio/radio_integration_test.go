@@ -28,7 +28,7 @@ const liveBadge = "● LIVE"
 // live player shows:
 //   - the title on air and the station.
 //   - the LIVE badge in the accent, with the listening time.
-//   - on the right, the station's description, internet radio as the source and the stream's
+//   - on the right, the station's description, internet radio as the source, and the stream's
 //     format.
 //
 // The station's row and the NOW STREAMING block fill in with what the stream reported.
@@ -109,8 +109,8 @@ func TestRadioReconnects(t *testing.T) {
 	assert.GreaterOrEqual(t, station.Connections(), 3, "the station dropped, refused and answered again")
 }
 
-// TestRadioPauseReconnects covers pausing a station, which hangs up on it, and resuming it, which
-// connects again, so it plays what is on air rather than what gofi held on to.
+// TestRadioPauseReconnects covers pausing and resuming a station. A pause hangs up on it, and
+// resuming it connects again, so it plays what is on air rather than what gofi held on to.
 func TestRadioPauseReconnects(t *testing.T) {
 	t.Parallel()
 

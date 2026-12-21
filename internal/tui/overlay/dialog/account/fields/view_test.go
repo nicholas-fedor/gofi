@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// subsonicLook returns how Edit Navidrome shows on its password method with the focus on its
-// name, with name as the Name field.
+// subsonicLook returns how Edit Navidrome shows on its password method with the focus on its name,
+// with name as the Name field.
 func subsonicLook(set *Set, k *kind.Kind, name *form.Input) kind.Look {
 	return kind.Look{
 		Method: &k.Methods[0], Name: name, Input: set.Input, Status: form.Status{Text: "", Tone: form.ToneNone},
@@ -30,7 +30,7 @@ func subsonicLook(set *Set, k *kind.Kind, name *form.Input) kind.Look {
 	}
 }
 
-// TestDraw covers the form of an edit: its Name, then the method's fields with their labels.
+// TestDraw covers the form of an edit: its Name and then the method's fields with their labels.
 //
 // Away from the focus, an empty field that keeps its stored secret reads unchanged, and a plain
 // http address outside a private network gets its warning.
@@ -60,7 +60,7 @@ func TestDraw(t *testing.T) {
 		"the plain http address gets its warning")
 }
 
-// TestDrawHeader covers the form of a kind with a header: the header's note and value, then the
+// TestDrawHeader covers the form of a kind with a header: the header's note and value and then the
 // fields.
 func TestDrawHeader(t *testing.T) {
 	t.Parallel()

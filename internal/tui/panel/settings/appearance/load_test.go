@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestExport covers Export… writing the theme under the cursor and naming it and its file. It
-// covers a failure coming back in the message. It also covers the exports that write nothing:
-// with nothing to write themes with, and with an empty theme list.
+// TestExport covers Export… writing the theme under the cursor and naming it and its file, and a
+// failure coming back in the message. It also covers the exports that write nothing: with nothing
+// to write themes with, and with an empty theme list.
 func TestExport(t *testing.T) {
 	t.Parallel()
 
@@ -48,8 +48,8 @@ func TestExport(t *testing.T) {
 	assert.Nil(t, empty.state.export(), "no theme is under the cursor")
 }
 
-// TestUpdate covers the export the context menu's Export… asks for, which exports the theme under
-// the cursor as the button does, and a message that is not the section's.
+// TestUpdate covers the export the context menu's Export… asks for and a message that is not the
+// section's. The export writes the theme under the cursor as the button does.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

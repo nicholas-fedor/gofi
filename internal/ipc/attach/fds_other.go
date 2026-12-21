@@ -11,7 +11,7 @@ import (
 )
 
 // CanAttach reports whether a terminal can open the TUI of gofi serve here, which passes the
-// terminal's descriptors over the socket. Only Unix systems can. Here gofi serve runs without a
+// terminal's descriptors over the socket, as only Unix systems can. Here gofi serve runs without a
 // TUI, and the gofi commands control it.
 //
 // Returns:

@@ -19,8 +19,8 @@ var (
 	testBg = color.RGBA{R: 0x1e, G: 0x1e, B: 0x2e, A: 0xff}
 )
 
-// testSide is the side of the square pictures the tests draw, in pixels. The icon fills 200
-// pixels of it from pixel 20, so one unit of an outline is 200/24 pixels.
+// testSide is the side of the square pictures the tests draw, in pixels. The icon fills 200 pixels
+// of it from pixel 20, so one unit of an outline is 200/24 pixels.
 const testSide = 240
 
 // TestDraw covers each icon drawn where its outline puts it:
@@ -66,8 +66,8 @@ func TestDraw(t *testing.T) {
 	}
 }
 
-// TestDrawWide covers a picture wider than it is high, two cells of a terminal side by side. The
-// icon takes the height and is drawn in the middle. The sides stay the background.
+// TestDrawWide covers a picture wider than it is high, two cells of a terminal side by side, where
+// the icon takes the height and is drawn in the middle, with the background at its sides.
 func TestDrawWide(t *testing.T) {
 	t.Parallel()
 

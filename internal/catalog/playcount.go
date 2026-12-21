@@ -5,8 +5,7 @@ package catalog
 
 import "time"
 
-// PlayCount is how many times an item was played and when the last play was, as gofi's history or
-// the item's server counts them.
+// PlayCount is how many times an item was played and when the last play was.
 type PlayCount struct {
 	// Last is when the last play started, or the zero time when the item was never played or the
 	// count does not say.

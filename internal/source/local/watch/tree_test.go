@@ -45,9 +45,8 @@ func (e dirEntry) Type() fs.FileMode {
 // Info returns no file info, which no test reads.
 func (e dirEntry) Info() (fs.FileInfo, error) { return nil, fs.ErrInvalid }
 
-// TestPassEntry covers the entries a walk that watches folders passes over: files, folders
-// under the start that cannot be read, and hidden folders. It also covers the start's failure
-// ending the walk.
+// TestPassEntry covers the entries a walk that watches folders passes over: files, folders under
+// the start that cannot be read, and hidden folders, and the start's failure ending the walk.
 func TestPassEntry(t *testing.T) {
 	t.Parallel()
 
@@ -59,7 +58,7 @@ func TestPassEntry(t *testing.T) {
 		err error
 		// walkErr is the walk's failure to read the entry.
 		walkErr error
-		// entry is the entry.
+		// entry is what the walk comes to.
 		entry dirEntry
 		// name names the case.
 		name string
@@ -136,7 +135,7 @@ func unmounted(t *testing.T) string {
 	return root
 }
 
-// mount fills the mount point of a share, as mounting the share does.
+// mount fills the mount point of a share.
 func mount(t *testing.T, root string) {
 	t.Helper()
 
@@ -145,12 +144,11 @@ func mount(t *testing.T, root string) {
 	require.NoError(t, os.WriteFile(filepath.Join(album, "01 a.flac"), []byte("x"), 0o600))
 }
 
-// TestRunMissingShare covers a share that is not mounted when gofi starts, whose empty mount
-// point statfs takes for a local folder:
-//   - the startup rescan finds it missing, so its watches are dropped and it is checked on a
-//     timer.
+// TestRunMissingShare covers a share that is not mounted when gofi starts, whose empty mount point
+// statfs takes for a local folder:
+//   - the startup rescan finds it missing, so its watches are dropped and it is checked on a timer.
 //   - a check that finds it still empty rescans nothing.
-//   - once it holds files, it is taken afresh, watched as the local folder it is and rescanned.
+//   - once it holds files, it is taken afresh, watched as the local folder it is, and rescanned.
 func TestRunMissingShare(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +188,8 @@ func TestRunMissingShare(t *testing.T) {
 }
 
 // TestRunMissingNetworkShare covers a share that statfs names a network file system once it is
-// mounted. It stays on the timer and is rescanned as soon as it holds files. Then it is
-// rescanned at each check, whatever it holds.
+// mounted. It stays on the timer and is rescanned as soon as it holds files. Then it is rescanned
+// at each check, whatever it holds.
 func TestRunMissingNetworkShare(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +221,8 @@ func TestRunMissingNetworkShare(t *testing.T) {
 	})
 }
 
-// TestRunMissingWatchOff covers a missing folder while watching is off: the card shows nothing
-// of it, since nothing checks it until the folders are scanned again.
+// TestRunMissingWatchOff covers a missing folder while watching is off, of which the card shows
+// nothing, since nothing checks it until the folders are scanned again.
 func TestRunMissingWatchOff(t *testing.T) {
 	t.Parallel()
 
@@ -244,8 +242,8 @@ func TestRunMissingWatchOff(t *testing.T) {
 	})
 }
 
-// TestHoldsFiles covers telling an empty mount point from a mounted share: an empty folder and
-// one that is not there hold nothing, and a folder with an entry holds files.
+// TestHoldsFiles covers telling an empty mount point from a mounted share: an empty folder and one
+// that is not there hold nothing, and a folder with an entry holds files.
 func TestHoldsFiles(t *testing.T) {
 	t.Parallel()
 

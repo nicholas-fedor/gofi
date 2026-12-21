@@ -45,8 +45,8 @@ func TestParseColor(t *testing.T) {
 	}
 }
 
-// TestParseColorErrors covers rejecting theme colors that are neither "#RRGGBB", an ANSI color
-// name nor default. Names in another case are among them.
+// TestParseColorErrors covers rejecting theme colors that are not "#RRGGBB", an ANSI color name, or
+// default, even names in another case.
 func TestParseColorErrors(t *testing.T) {
 	t.Parallel()
 
@@ -69,8 +69,8 @@ func TestFormatColorOtherTypes(t *testing.T) {
 	assert.Equal(t, "#808080", formatColor(color.Gray{Y: 0x80}))
 }
 
-// TestANSIColors covers the theme file names of the ANSI colors: one unique name for each of
-// the 16 colors, in palette order.
+// TestANSIColors covers the theme file names of the ANSI colors, one unique name for each of the 16
+// colors, in palette order.
 func TestANSIColors(t *testing.T) {
 	t.Parallel()
 
@@ -86,9 +86,9 @@ func TestANSIColors(t *testing.T) {
 	}
 }
 
-// TestBuiltinThemesMeetContrastPolicy covers the built-in themes with fixed colors meeting
-// each minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the
-// terminal sets its colors. TestTerminalPairsStayReadable checks it instead.
+// TestBuiltinThemesMeetContrastPolicy covers the built-in themes with fixed colors meeting each
+// minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the terminal
+// sets its colors, and is checked by TestTerminalPairsStayReadable instead.
 func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 	t.Parallel()
 
@@ -108,9 +108,9 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 	}
 }
 
-// TestBuiltinAccentFgOnAccent covers accent-fg on the accent in the built-in themes, as the
-// primary buttons and the chosen pills draw it. Each of the 24 themes with fixed colors meets the
-// pair, Solarized Dark the closest at 4.56:1. Adjust changes no color of any built-in theme.
+// TestBuiltinAccentFgOnAccent covers accent-fg on the accent, a pair each of the 24 built-in themes
+// with fixed colors meets, with Solarized Dark the closest at 4.56:1. Adjust changes no color of
+// any built-in theme.
 func TestBuiltinAccentFgOnAccent(t *testing.T) {
 	t.Parallel()
 
@@ -142,8 +142,8 @@ func TestBuiltinAccentFgOnAccent(t *testing.T) {
 	assert.InDelta(t, 4.56, lowest, 0.005)
 }
 
-// TestContrast covers Contrast against known WCAG ratios: black on white, its symmetry,
-// equal colors and the classic AA gray.
+// TestContrast covers Contrast against known WCAG ratios: black on white, its symmetry, equal
+// colors, and the classic AA gray.
 func TestContrast(t *testing.T) {
 	t.Parallel()
 

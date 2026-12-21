@@ -25,16 +25,15 @@ import (
 
 // Settings fixtures.
 const (
-	// settingsToken is the ListenBrainz token the Settings view links, distinctive so the test
-	// can look for it.
+	// settingsToken is the ListenBrainz token the Settings view links, distinctive so the test can
+	// look for it.
 	settingsToken = "lb-settings-token-SECRET-4c2e"
 	// settingPoll is how often a test reads a setting while it waits for a change.
 	settingPoll = 50 * time.Millisecond
 )
 
-// openSection opens the Settings view and goes from its Appearance section to another through
-// the section list. The keys are the steps up or down the list. Then it opens the section's
-// controls.
+// openSection opens the Settings view, goes from its Appearance section to another through the
+// section list, with the keys as the steps up or down it, and opens the section's controls.
 func openSection(t *testing.T, tui *harness.TUI, crumb string, keys ...string) {
 	t.Helper()
 
@@ -88,7 +87,7 @@ func TestSettingsMusicFolders(t *testing.T) {
 	tui := suite.StartFull(t, "", nil)
 	sb := tui.Term().Sandbox()
 
-	// The folder is typed under ~, which the dialog expands. The section shows it so.
+	// The folder is typed under ~, which the dialog expands and the section shows.
 	more, shown := filepath.Join(sb.Home, "more"), "~/more"
 	require.NoError(t, os.MkdirAll(more, 0o700))
 
@@ -132,7 +131,7 @@ func TestSettingsMusicFolders(t *testing.T) {
 //   - the fake checks the token.
 //   - the section shows the service linked as the token's account.
 //
-// Once gofi quits, the screen, the log and the other files of the sandbox are free of the token
+// Once gofi quits, the screen, the log, and the other files of the sandbox are free of the token
 // and the passphrase.
 func TestSettingsLinkListenBrainz(t *testing.T) {
 	t.Parallel()
@@ -172,8 +171,8 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 //     linked.
 //   - Done closes the dialog, and the section shows Last.fm linked.
 //
-// Once gofi quits, none of the API account, the session key, the page and the passphrase is found
-// on the screen, in the log or in any file of the sandbox.
+// Once gofi quits, none of the API account, the session key, the page, and the passphrase is found
+// on the screen, in the log, or in any file of the sandbox.
 func TestSettingsLinkLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +196,8 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	tui.Snapshot("settings-lastfm-authorize")
 
 	// gofi asks Last.fm every 2 seconds whether the user allowed it. Once it has the session, it
-	// stores the three credentials before the dialog shows the account linked. Each phase gets
-	// its own wait, so a slow store under load does not eat into the wait for the ask.
+	// stores the three credentials before the dialog shows the account linked. Each phase gets its
+	// own wait, so a slow store under load does not eat into the wait for the ask.
 	fake.Allow()
 	require.Eventually(t, func() bool { return fake.Sessions() == 1 }, suite.ScreenTimeout, settingPoll,
 		"gofi asks for the session once the user allows it")

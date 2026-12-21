@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Palette holds the cell styles the TUI draws with. Every style comes from a semantic token, and
-// a change of theme restyles everything.
+// Palette holds the cell styles the TUI draws with. Every style comes from a semantic token, and a
+// change of theme restyles everything.
 type Palette struct {
 	// Theme is the theme the styles come from, which Style takes other token pairs from.
 	Theme *theme.Theme
@@ -49,15 +49,16 @@ type Palette struct {
 	CursorBold canvas.Style
 	// Art is the cover art placeholder.
 	Art canvas.Style
-	// Blurred draws every panel without its focus colors, for the main panel while another
-	// panel has focus.
+	// Blurred draws every panel without its focus colors, for the main panel while another panel
+	// has focus.
 	Blurred bool
 }
 
-// New builds the styles for a theme on the theme background. Every cell is painted with a
-// theme background, which makes a light theme light on a dark terminal too. The colors go into
-// the styles as the theme gives them, the ANSI colors and nil defaults of the Terminal theme
-// included. The canvas draws those with the basic SGR codes.
+// New builds the styles for a theme on the theme background.
+//
+// Every cell is painted with a theme background, which makes a light theme light on a dark terminal
+// too. The colors go into the styles as the theme gives them, even the ANSI colors and nil defaults
+// of the Terminal theme, which the canvas draws with the basic SGR codes.
 //
 // Parameters:
 //   - th: the theme to take the colors from.
@@ -122,9 +123,11 @@ func On(th *theme.Theme, background theme.Token) Palette {
 	}
 }
 
-// CaretColor returns the color of the terminal's cursor at a caret, the accent. A terminal sets
-// its cursor to a color it is given, never to one of its own palette's colors, so where the
-// accent is one of them, as in the Terminal theme, the cursor keeps the terminal's own color.
+// CaretColor returns the color of the terminal's cursor at a caret.
+//
+// That is the accent. A terminal sets its cursor to a color it is given and never to one of its own
+// palette's colors, so where the accent is one of them, such as in the Terminal theme, the cursor
+// keeps the terminal's own color.
 //
 // Returns:
 //   - [color.Color]: the accent, or nil for the terminal's own cursor color.
@@ -139,14 +142,17 @@ func (pal *Palette) CaretColor() color.Color {
 	}
 }
 
-// Dimmer returns the restyle that dims the screen behind the help overlay and an open dialog, as
-// their boards show it. Text in any theme color turns to the dim color, and the highlighted
-// backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
-// keep their colors, and so do colors from outside the theme, such as cover art. A theme color
-// can be nil, which is the terminal's default. Text in the Terminal theme's default foreground
-// then dims too. Under a theme without a default color, a nil foreground stays as it is. The art
-// placeholder and the note drawn on it keep their background. They keep it even under a theme
-// whose art placeholder shares the cursor row's color, as the Terminal theme's bright black does.
+// Dimmer returns the restyle that dims the screen behind the help overlay and an open dialog.
+//
+// Text in any theme color turns to the dim color, and the highlighted backgrounds of the cursor row
+// and accent controls turn to surface-alt.
+//
+// The plain backgrounds keep their colors, and so do colors from outside the theme, such as cover
+// art. A nil theme color is the terminal's default, so text in the Terminal theme's default
+// foreground dims too. Under a theme without a default color, a nil foreground stays as it is.
+//
+// The art placeholder and the note drawn on it keep their background. They keep it even under a
+// theme whose art placeholder shares the cursor row's color.
 //
 // Returns:
 //   - func(canvas.Style) canvas.Style: the dimmed style of a cell, given its style.
@@ -178,10 +184,11 @@ func (pal *Palette) Dimmer() func(canvas.Style) canvas.Style {
 	}
 }
 
-// Lift returns how a cell looks while the pointer is over its row, tab or button, a step lighter.
-// A cell on the background takes the surface, and one on the surface takes surface-alt. The text
-// of a cell on surface-alt, a button's, takes the accent. A cell on any other background, such as
-// the cursor row or a chosen pill, keeps its look.
+// Lift returns how a cell looks while the pointer is over its row, tab, or button.
+//
+// That is a step lighter: a cell on the background takes the surface, and one on the surface takes
+// surface-alt. The text of a cell on surface-alt, a button's, takes the accent. A cell on any other
+// background, such as the cursor row or a chosen pill, keeps its look.
 //
 // Parameters:
 //   - paint: the cell's style.
@@ -199,7 +206,7 @@ func (pal *Palette) Lift(paint canvas.Style) canvas.Style {
 	case th.Color(theme.SurfaceAlt):
 		paint.FG = th.Color(theme.Accent)
 	default:
-		// The cursor row, the accent and every other background keep their look.
+		// The cursor row, the accent, and every other background keep their look.
 	}
 
 	return paint

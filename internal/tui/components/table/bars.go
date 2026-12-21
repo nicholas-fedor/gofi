@@ -21,19 +21,20 @@ const (
 	variedBars = 2
 )
 
-// barShares are the shares of their columns the bars of a row's first two values take, row by
-// row. The bars then vary as the values to come do.
+// barShares are the shares of their columns the bars of a row's first two values take, with one
+// entry for each row. The bars then vary as the values to come do.
 var barShares = [...]float64{0.7, 0.5, 0.85, 0.6, 0.75, 0.55, 0.8}
 
-// DrawBars draws a row that loads as bars: blank cells on surface-alt where its values will show.
-// The bars of the first two values take a share of their columns that varies from row to row, and
-// the shorter columns after them fill. While motion is on, a band of the border color moves across
-// the bars every 1.4 s.
+// DrawBars draws a row that loads as bars.
+//
+// Those are blank cells on surface-alt where its values will show. The bars of the first two values
+// take a share of their columns that varies from row to row, and the shorter columns after them
+// fill. While motion is on, a band of the border color moves across the bars every 1.4 s.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - row: the canvas row.
-//   - columns: the columns of the row's values, left to right.
+//   - columns: the columns of the row's values from left to right.
 //   - pal: the styles to draw with.
 func DrawBars(cv *canvas.Canvas, row int, columns []Column, pal *style.Palette) {
 	if len(columns) == 0 {

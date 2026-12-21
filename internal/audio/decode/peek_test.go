@@ -18,9 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// flacInOgg is the first page of an Ogg stream of FLAC audio, after RFC 3533. Its 27-byte
-// header begins logical stream 1 and includes the page's CRC-32. A segment table of one entry
-// follows, then the one 7-byte packet, which starts with FLAC's Ogg magic.
+// flacInOgg is the first page of an Ogg stream of FLAC audio, after RFC 3533.
+//
+// Its 27-byte header begins logical stream 1 and includes the page's CRC-32. It starts with FLAC's
+// Ogg magic, which a segment table of one entry and then the one 7-byte packet follow.
 var flacInOgg = []byte("OggS\x00\x02" + // capture pattern, version, flags (begins the stream)
 	"\x00\x00\x00\x00\x00\x00\x00\x00" + // granule position
 	"\x01\x00\x00\x00" + // the stream's serial number
@@ -35,8 +36,8 @@ const flacInOggHeader = 27
 // errOggDown is the failure of a stream that drops while its codec is read.
 var errOggDown = errors.New("connection reset")
 
-// TestOggCodecBodies covers naming the codec of an Ogg body and reading it from its start again.
-// A file seeks back. A stream gets the bytes it lost put back. A failed read is an error.
+// TestOggCodecBodies covers naming the codec of an Ogg body and reading it from its start again: a
+// file seeks back, a stream gets the bytes it lost put back, and a failed read is an error.
 func TestOggCodecBodies(t *testing.T) {
 	t.Parallel()
 
@@ -71,7 +72,7 @@ func TestOggCodecBodies(t *testing.T) {
 }
 
 // TestOggCodecNames covers naming the codec in an Ogg body's first page: Opus and FLAC by their
-// magic. It also covers a start too short, cut inside its segment table or not Ogg at all, which
+// magic. It also covers a start too short, cut inside its segment table, or not Ogg at all, which
 // is Vorbis for the Vorbis decoder to read or refuse.
 func TestOggCodecNames(t *testing.T) {
 	t.Parallel()
@@ -100,8 +101,8 @@ func TestOggCodecNames(t *testing.T) {
 	}
 }
 
-// TestOpenOpusInOgg covers an Ogg stream of Opus audio, which goes to ffmpeg. Without ffmpeg,
-// the open fails with the error that ffmpeg is needed, and not in the Vorbis decoder.
+// TestOpenOpusInOgg covers an Ogg stream of Opus audio, which goes to ffmpeg. Without ffmpeg, the
+// open fails with the error that ffmpeg is needed, and not in the Vorbis decoder.
 func TestOpenOpusInOgg(t *testing.T) {
 	t.Parallel()
 

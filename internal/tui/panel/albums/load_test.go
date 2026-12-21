@@ -25,11 +25,11 @@ import (
 const testGen = 1
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
-// [catalog.DefaultPageSize] albums does. It fails the pages given.
+// [catalog.DefaultPageSize] albums does, except the pages given, which fail.
 //
 // Parameters:
 //   - albums: the albums of the listing.
-//   - total: the listing's total, as the source reports it.
+//   - total: the listing's total.
 //   - failed: the pages that fail.
 //
 // Returns:
@@ -111,8 +111,7 @@ func listingPage(albums []catalog.Album, index, total int) catalog.Page[catalog.
 	return catalog.Page[catalog.Album]{Items: albums[first:last], Total: total}
 }
 
-// boardList returns the design albums with the first page loaded and the total known, as the
-// boards list them.
+// boardList returns the design albums with the first page loaded and the total known.
 //
 // Parameters:
 //   - t: the test.
@@ -129,7 +128,7 @@ func boardList(t *testing.T) *list.List[catalog.Album] {
 }
 
 // TestPager covers the pager asking the active source for one page at its offset, in the order in
-// use. It also covers the pager wrapping its failure.
+// use, and wrapping its failure.
 func TestPager(t *testing.T) {
 	t.Parallel()
 
@@ -150,9 +149,9 @@ func TestPager(t *testing.T) {
 	require.ErrorContains(t, err, "load albums")
 }
 
-// TestLoad covers the pages around the cursor asked for under the lineup's generation, in the
-// order in use. The pages cover the list's rows or the grid's cards. A load returns no command
-// once the pages are requested or while there is no source.
+// TestLoad covers the pages around the cursor asked for under the lineup's generation, in the order
+// in use. The pages cover the list's rows or the grid's cards. A load returns no command once the
+// pages are requested or while there is no source.
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
@@ -243,9 +242,11 @@ func TestLoadReadsOrder(t *testing.T) {
 	assert.Equal(t, catalog.SortName, asked(localSorts()), "the order is read at every ask")
 }
 
-// TestPageReports covers the outcome of each page of albums that is taken in setting the status
-// of its source. When the listing is of every album and its page has a total, that total becomes
-// the source's count. A page from an old generation and a page of another source set nothing.
+// TestPageReports covers the outcome of each page of albums that is taken in setting the status of
+// its source.
+//
+// When the listing is of every album and its page has a total, that total becomes the source's
+// count. A page from an old generation and a page of another source set nothing.
 func TestPageReports(t *testing.T) {
 	t.Parallel()
 
@@ -302,7 +303,7 @@ func TestPageReports(t *testing.T) {
 }
 
 // TestPageCounts covers the totals that do not count the source: one artist's albums, a random
-// sample and the favorites alone.
+// sample, and the favorites alone.
 func TestPageCounts(t *testing.T) {
 	t.Parallel()
 
@@ -337,8 +338,8 @@ func TestPageCounts(t *testing.T) {
 	}
 }
 
-// TestPageFailure covers a page that fails. The listing stops asking for more. A page that
-// arrives while there is no source is dropped.
+// TestPageFailure covers a page that fails, after which the listing stops asking for more, and a
+// page that arrives while there is no source, which is dropped.
 func TestPageFailure(t *testing.T) {
 	t.Parallel()
 
@@ -364,8 +365,8 @@ func TestPageFailure(t *testing.T) {
 }
 
 // TestPageKeepsAlbum covers the cursor going back to its album once the album's row loads again
-// after the listing changed behind the view, and giving up on an album that is gone once every
-// page around the cursor has loaded.
+// after the listing changed behind the view, and giving up on an album that is gone once every page
+// around the cursor has loaded.
 func TestPageKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -434,9 +435,10 @@ func TestUpdateOpenAlbum(t *testing.T) {
 }
 
 // TestUpdateListing covers the view following a new listing of the active source, whether it shows
-// or not: another source drops the artist filter and the album detail, a refresh keeps them, a
-// scan keeps the cursor's album to go back to, and a dropped filter lists every album. Each loads
-// the first pages.
+// or not: another source drops the artist filter and the album detail, a refresh keeps them, a scan
+// keeps the cursor's album to go back to, and a dropped filter lists every album.
+//
+// Each loads the first pages.
 func TestUpdateListing(t *testing.T) {
 	t.Parallel()
 
@@ -484,9 +486,10 @@ func TestUpdateListing(t *testing.T) {
 }
 
 // TestRescanTakesNewOrders covers a source that lists in more orders than before as its listing
-// changes behind the view, as a server does once gofi holds a copy of its albums. The sort menu
-// offers them, and the cursor keeps its album while the order in use stays. An order chosen before
-// the source offered it comes into use, and its listing starts from the top.
+// changes behind the view.
+//
+// The sort menu offers them, and the cursor keeps its album while the order in use stays. An order
+// chosen before the source offered it comes into use, and its listing starts from the top.
 func TestRescanTakesNewOrders(t *testing.T) {
 	t.Parallel()
 

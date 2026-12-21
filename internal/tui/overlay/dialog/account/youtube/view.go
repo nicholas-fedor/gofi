@@ -15,7 +15,7 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// choiceTones are the colors of a row's fields, as its board draws them.
+// choiceTones are the colors of a row's fields.
 type choiceTones struct {
 	// label colors the labels.
 	label theme.Token
@@ -54,8 +54,8 @@ const (
 	googleRow = 9
 	// buttonsRow is the row of Cancel and Add source.
 	buttonsRow = 14
-	// choiceTextInset is how far a row's title, note and fields start from the dialog's inset:
-	// its check box, one cell in, and a space.
+	// choiceTextInset is how far a row's title, note, and fields start from the dialog's inset: its
+	// check box, one cell in, and a space.
 	choiceTextInset = 3
 	// choiceLabelsRow is the row of a row's labels, below its title.
 	choiceLabelsRow = 2
@@ -65,8 +65,8 @@ const (
 	pickerArrowInset = 2
 )
 
-// clickMenu takes a click on the open picker menu: an entry chooses it, and the box between the
-// entries does nothing. A click anywhere else closes the menu.
+// clickMenu takes a click on the open picker menu, which chooses an entry, does nothing between the
+// entries, and closes the menu anywhere else.
 //
 // Parameters:
 //   - at: the place in the focus order the click hit.
@@ -88,9 +88,11 @@ func (f *Form) clickMenu(at int) bool {
 	}
 }
 
-// Draw draws the form in the middle of area. It draws the status line, which shows what the check
-// of yt-dlp found while the dialog's own is blank. It also draws an edit's Name, the two rows with
-// their fields, and Cancel and Add source, or an edit's Save.
+// Draw draws the form in the middle of area.
+//
+// It draws the status line. While the dialog's own status is blank, the line shows what the check
+// of yt-dlp found. It also draws an edit's Name, the two rows with their fields, and Cancel and Add
+// source, or an edit's Save.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -175,7 +177,7 @@ func (f *Form) Gaps() []int {
 // top returns how many rows an edit's Name field adds above the rows.
 //
 // Returns:
-//   - int: 3 for an edit, the Name label, its fill and the row of its line, or 0.
+//   - int: 3 for an edit, the Name label, its fill, and the row of its line, or 0.
 func (f *Form) top() int {
 	if f.editing != "" {
 		return nameRows
@@ -184,9 +186,9 @@ func (f *Form) top() int {
 	return 0
 }
 
-// drawChoice draws one row. Its check box is filled in the accent while checked and empty in
-// text-dim while not. Its title is in bold, and underlined while it has focus. Its note shows
-// below. A click on it checks or unchecks it.
+// drawChoice draws one row, which a click checks or unchecks. Its check box is filled in the accent
+// while checked and empty in text-dim while not. Its title is in bold, and underlined while it has
+// focus, with its note below.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -229,8 +231,8 @@ func (f *Form) drawClient(cv *canvas.Canvas, rect *layout.Rect, pal *style.Palet
 	f.drawKeptSecret(cv, &right, pal)
 }
 
-// drawChoiceField draws a text field of a row below its label: with the caret and its line while
-// it has focus, and otherwise its text from the start, cut short with an ellipsis, in tone.
+// drawChoiceField draws a text field of a row below its label: with the caret and its line while it
+// has focus, and otherwise its text from the start, cut short with an ellipsis, in tone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -260,7 +262,7 @@ func (f *Form) drawChoiceField(
 		room)
 }
 
-// tonesOf returns the colors of a row's fields: muted labels, the body text and a muted arrow
+// tonesOf returns the colors of a row's fields: muted labels, the body text, and a muted arrow
 // while the row is checked, and dim while it is not.
 //
 // Parameters:
@@ -288,8 +290,7 @@ func formRows() []formRow {
 }
 
 // drawKeptSecret writes unchanged in text-dim in the empty Client secret field of a source that
-// keeps a Google sign-in, away from the focus, as the Edit dialogs of the servers show a stored
-// password.
+// keeps a Google sign-in, away from the focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

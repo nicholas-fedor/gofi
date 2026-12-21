@@ -15,9 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// TestSpec covers the Equalizer ask, which opens the dialog on the setting it gives, and nothing
-// without settings, and the writes' outcomes: a failure shows an error toast, and a write that
-// went through starts nothing. Other messages are no ask or outcome of it.
+// TestSpec covers the Equalizer ask and the writes' outcomes.
+//
+// The ask opens the dialog on the setting it gives, and nothing without settings. A failed write
+// shows an error toast, and a write that went through starts nothing.
 func TestSpec(t *testing.T) {
 	t.Parallel()
 

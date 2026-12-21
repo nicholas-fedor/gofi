@@ -28,8 +28,8 @@ func gofiPalette(t *testing.T) *style.Palette {
 	return &p
 }
 
-// outsideArea returns the cells of a plain canvas that lie outside an area, row by row. The
-// canvas has one cell per rune.
+// outsideArea returns the cells of a plain canvas, one cell per rune, that lie outside an area, row
+// by row.
 func outsideArea(plain string, area *layout.Rect) string {
 	var out strings.Builder
 
@@ -47,8 +47,8 @@ func outsideArea(plain string, area *layout.Rect) string {
 	return out.String()
 }
 
-// TestDrawStaysInArea covers areas of every size, down to one cell. The overlay never draws
-// outside its area. An area too small for the box only dims the screen.
+// TestDrawStaysInArea covers areas of every size, down to one cell, outside which the overlay never
+// draws. An area too small for the box only dims the screen.
 func TestDrawStaysInArea(t *testing.T) {
 	t.Parallel()
 

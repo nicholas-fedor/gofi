@@ -48,7 +48,8 @@ func TestDialNotRunning(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotRunning)
 }
 
-// TestDialRefused covers a server that refuses the hello: the client gets the protocol error.
+// TestDialRefused covers a server that refuses the hello, which gives the client the protocol
+// error.
 func TestDialRefused(t *testing.T) {
 	t.Parallel()
 
@@ -64,8 +65,8 @@ func TestDialRefused(t *testing.T) {
 
 // TestGreetHangup covers a hello to a server that hung up on the connection before the hello.
 //
-// A gofi that is stopping does so. The send fails, and the failure matches [ErrClosed] as any
-// other hang-up does.
+// A gofi that is stopping does so. The send fails, and the failure matches [ErrClosed] as any other
+// hang-up does.
 func TestGreetHangup(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +122,8 @@ func TestCallAfterHangup(t *testing.T) {
 	require.ErrorIs(t, err, ErrClosed)
 }
 
-// TestCallCanceled covers canceling a call that the server never answers, and a call made
-// with a canceled context failing at once.
+// TestCallCanceled covers canceling a call that the server never answers, and a call made with a
+// canceled context failing at once.
 func TestCallCanceled(t *testing.T) {
 	t.Parallel()
 
@@ -156,9 +157,11 @@ func TestCallCanceled(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestReplyTo covers which responses answer a request. A response with the request's ID does,
-// with a result or an error. The server's answer to a message it could not parse, which has ID
-// 0, does too. A response with another ID does not, whether it has a result or an error.
+// TestReplyTo covers which responses answer a request.
+//
+// A response with the request's ID does, with a result or an error. The server's answer to a
+// message it could not parse does too, with the ID 0. A response with another ID does not, whether
+// it has a result or an error.
 func TestReplyTo(t *testing.T) {
 	t.Parallel()
 
@@ -200,9 +203,8 @@ func TestReplyTo(t *testing.T) {
 	}
 }
 
-// serveQuit runs a server for one in-memory connection and returns a greeted client of it. The
-// server's quit is quit, which is nil for a gofi that runs its own TUI. The server stops when
-// the test ends.
+// serveQuit runs a server for one in-memory connection until the test ends, and returns a greeted
+// client of it. The server's quit is quit, which is nil for a gofi that runs its own TUI.
 func serveQuit(t *testing.T, quit func()) *Client {
 	t.Helper()
 

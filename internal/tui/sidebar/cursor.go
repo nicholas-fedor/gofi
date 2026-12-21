@@ -31,7 +31,7 @@ func (c *Cursor) At() int {
 //
 // Parameters:
 //   - key: the key press.
-//   - targets: the rows the cursor stops on, as [Values.Targets] returns them.
+//   - targets: the rows the cursor stops on.
 //
 // Returns:
 //   - any: the zone of the row under the cursor on enter, or nil.
@@ -52,7 +52,7 @@ func (c *Cursor) Key(key string, targets []any) (any, bool) {
 // Open puts the cursor on the open view's row, or on the first row when targets has none.
 //
 // Parameters:
-//   - targets: the rows the cursor stops on, as [Values.Targets] returns them.
+//   - targets: the rows the cursor stops on.
 //   - tab: the number of the open view.
 func (c *Cursor) Open(targets []any, tab int) {
 	c.at = max(slices.Index(targets, any(ViewZone{Number: tab})), 0)
@@ -61,7 +61,7 @@ func (c *Cursor) Open(targets []any, tab int) {
 // OpenSettings puts the cursor on the Settings row, which selects while the Settings view shows.
 //
 // Parameters:
-//   - targets: the rows the cursor stops on, as [Values.Targets] returns them.
+//   - targets: the rows the cursor stops on.
 func (c *Cursor) OpenSettings(targets []any) {
 	c.at = max(slices.Index(targets, any(SettingsZone{})), 0)
 }

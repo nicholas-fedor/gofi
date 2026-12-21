@@ -102,10 +102,12 @@ func TestWrap(t *testing.T) {
 	}
 }
 
-// TestWrapHitsAndMisses covers the cache asking for each listing page once and answering
-// repeats itself. Pages differ by offset and limit, and album pages by their order too. A page
-// past the end is kept like any other. A page of one listing is never returned for another
-// listing, even when the offset and limit are the same.
+// TestWrapHitsAndMisses covers the cache asking for each listing page once and answering repeats
+// itself.
+//
+// Pages differ by offset and limit, and album pages by their order too. A page past the end is kept
+// like any other. A page of one listing is never returned for another listing, even when the offset
+// and limit are the same.
 func TestWrapHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +171,8 @@ func TestWrapHitsAndMisses(t *testing.T) {
 	}
 }
 
-// TestWrapRefreshAndTTL covers listing pages going stale like other answers: Refresh drops
-// them, and so does the time to live passing. The clock is the fake one of a synctest bubble.
+// TestWrapRefreshAndTTL covers listing pages going stale like other answers, both on a refresh and
+// once their time to live passes. The clock is the fake one of a synctest bubble.
 func TestWrapRefreshAndTTL(t *testing.T) {
 	t.Parallel()
 
@@ -207,9 +209,8 @@ func TestWrapRefreshForgets(t *testing.T) {
 	assert.Equal(t, 2, forgets)
 }
 
-// TestWrapDoesNotKeepFailures covers the cache returning an error from a listing unchanged. It
-// also covers a canceled listing call returning the answer as the listing gave it. Neither is
-// kept.
+// TestWrapDoesNotKeepFailures covers the cache returning an error from a listing unchanged, and a
+// canceled listing call returning the answer as the listing gave it, without keeping either.
 func TestWrapDoesNotKeepFailures(t *testing.T) {
 	t.Parallel()
 
@@ -265,8 +266,8 @@ func TestWrapDoesNotKeepFailures(t *testing.T) {
 	}
 }
 
-// TestWrapCopies covers the cache copying listing pages in and out. Changing what a call
-// returned, on the miss or on a hit, does not change what later calls get.
+// TestWrapCopies covers the cache copying listing pages in and out. Changing what a call returned,
+// on the miss or on a hit, does not change what later calls get.
 func TestWrapCopies(t *testing.T) {
 	t.Parallel()
 
@@ -473,9 +474,8 @@ func playlistTracksReq(playlist string) request {
 	return request{ref: playlist, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindPlaylistTracks}
 }
 
-// TestWrapPlaylists covers the connection Wrap returns keeping the playlist listing exactly
-// when the connection behind it has it. It checks this beside each mix of the other listings.
-// The connection gains Refresh too.
+// TestWrapPlaylists covers the connection Wrap returns keeping the playlist listing exactly when
+// the connection behind it has it, beside each mix of the other listings, and gaining Refresh too.
 func TestWrapPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -552,9 +552,10 @@ func TestWrapPlaylists(t *testing.T) {
 }
 
 // TestWrapPlaylistHitsAndRefresh covers the cache asking once for each page of playlists in each
-// order and for each playlist's tracks, and answering repeats itself. A playlist's tracks are
-// never returned for an album with the same Ref. Refresh drops the playlist answers, and failures
-// are never kept.
+// order and for each playlist's tracks, and answering repeats itself.
+//
+// A playlist's tracks are never returned for an album with the same Ref. Refresh drops the playlist
+// answers, and failures are never kept.
 func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	t.Parallel()
 

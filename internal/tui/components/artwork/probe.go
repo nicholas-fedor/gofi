@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 )
 
-// coverGraphics holds how the terminal draws covers. It keeps the ui.cover_art setting and where
-// gofi runs. It keeps what the terminal answered the probe and the protocol they pick.
+// coverGraphics holds how the terminal draws covers, from the ui.cover_art setting and where gofi
+// runs. It keeps what the terminal answered the probe and the protocol they pick.
 type coverGraphics struct {
 	// answers holds what the terminal answered the probe so far.
 	answers graphics.Answers
@@ -31,12 +31,11 @@ type coverGraphics struct {
 	settled bool
 }
 
-// probeWaitMsg ends a probe the terminal has not finished answering, as one that cannot pass
-// tmux's passthrough never does.
+// probeWaitMsg ends a probe the terminal has not finished answering.
 type probeWaitMsg struct{}
 
-// probeWait is how long the probe waits for the terminal's last answer. A terminal answers in
-// a few milliseconds, inside tmux too.
+// probeWait is how long the probe waits for the terminal's last answer. A terminal answers in a few
+// milliseconds, inside tmux too.
 const probeWait = time.Second
 
 // newCoverGraphics returns the cover graphics of a TUI before anything of its terminal is known,
@@ -51,8 +50,8 @@ func newCoverGraphics() coverGraphics {
 	}
 }
 
-// probe handles the messages that find how the terminal draws covers. The program's environment
-// starts the probe. The terminal's answers and the end of the wait for them follow.
+// probe handles the messages that find how the terminal draws covers: the program's environment,
+// which starts the probe, the terminal's answers, and the end of the wait for them.
 //
 // Parameters:
 //   - msg: the message.
@@ -90,8 +89,8 @@ func (a *Artwork) Protocol() graphics.Protocol {
 }
 
 // useMode takes the ui.cover_art setting after a change of the settings, such as through the
-// Settings view or gofi config set. It picks the protocol again, and probes the terminal first
-// when the setting calls for it.
+// Settings view or gofi config set. It picks the protocol again, and probes the terminal first when
+// the setting calls for it.
 //
 // Parameters:
 //   - mode: the ui.cover_art value.
@@ -139,8 +138,10 @@ func (a *Artwork) answer(msg tea.Msg) bool {
 }
 
 // ask sends the probe the first time the setting and the environment call for it, and otherwise
-// picks the protocol again from what is known. A terminal is not asked while covers draw as
-// blocks, nor inside a multiplexer the probe cannot see through.
+// picks the protocol again from what is known.
+//
+// A terminal is not asked while covers draw as blocks. A multiplexer the probe cannot see through
+// is not asked either.
 //
 // Returns:
 //   - tea.Cmd: the probe and its wait, or nil.

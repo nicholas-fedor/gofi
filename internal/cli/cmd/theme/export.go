@@ -18,8 +18,8 @@ const exportMode = 0o600
 // errUnknownTheme is returned for a theme name that no theme has.
 var errUnknownTheme = errors.New("no theme has that name (gofi config get ui.theme names the one in use)")
 
-// exportTheme writes a theme as gofi TOML to path, which only the user can read. When path is
-// empty, it writes to out. A family's name exports its dark theme.
+// exportTheme writes a theme as gofi TOML to path, which only the user can read, or to out when
+// path is empty. A family's name exports its dark theme.
 //
 // Parameters:
 //   - out: where the theme goes when path is empty.

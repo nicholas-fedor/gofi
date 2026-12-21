@@ -26,7 +26,8 @@ const (
 	GlyphSelected = "▎"
 	// GlyphFavorite marks a favorite in a row's marker cell and after the player's title.
 	GlyphFavorite = "*"
-	// GlyphScroll draws a list's scrollbar, its track and its thumb, in the right half of the cell.
+	// GlyphScroll draws a list's scrollbar, its track, and its thumb, in the right half of the
+	// cell.
 	GlyphScroll = "▐"
 )
 
@@ -40,8 +41,8 @@ const (
 	GlyphRepeat = "↻"
 	// GlyphStar is the favorite control while what plays is a favorite.
 	GlyphStar = "★"
-	// GlyphStarOutline is the favorite control while what plays is no favorite, and the icon of
-	// the sidebar's Favorites.
+	// GlyphStarOutline is the favorite control while what plays is no favorite, and the icon of the
+	// sidebar's Favorites.
 	GlyphStarOutline = "☆"
 	// GlyphRecent is the icon of the sidebar's Recently played.
 	GlyphRecent = "↺"
@@ -84,8 +85,7 @@ const (
 const (
 	// GlyphRule draws horizontal rules and the dashes of panel borders.
 	GlyphRule = "─"
-	// Separator joins the parts of a line of details, such as an artist and an album, as
-	// [format.Separator] does.
+	// Separator joins the parts of a line of details, such as an artist and an album.
 	Separator = format.Separator
 )
 
@@ -103,7 +103,7 @@ const (
 	GlyphPauseLeft = "▐"
 	// GlyphPauseRight is the right bar of the pause glyph.
 	GlyphPauseRight = "▌"
-	// GlyphRepeatOne is the repeat glyph of repeat one.
+	// GlyphRepeatOne marks the queue repeating the current entry.
 	GlyphRepeatOne = "↻1"
 	// GlyphFill is the played part of the progress bar.
 	GlyphFill = "━"
@@ -113,8 +113,8 @@ const (
 	GlyphTrack = "─"
 )
 
-// Icons the sidebar shows before the views' names, from the sidebar boards. The rows of
-// Favorites and Recently played show the icon of the view of their kind.
+// Icons the sidebar shows before the views' names, from the sidebar boards. The rows of Favorites
+// and Recently played show the icon of the view of their kind.
 const (
 	// IconArtists is the Artists view's icon.
 	IconArtists = "♫"

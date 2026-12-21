@@ -78,7 +78,7 @@ func (s *State) cards() []card.Card {
 	return cards
 }
 
-// links reports whether a server signs in by linking, as its kind declares, such as a Plex server.
+// links reports whether a server signs in by linking, such as a Plex server.
 //
 // Parameters:
 //   - src: the server.
@@ -95,7 +95,7 @@ func (s *State) links(src *sourcecard.Source) bool {
 // ready otherwise.
 //
 // Returns:
-//   - Badge: the mark, the word and their color.
+//   - Badge: the mark, the word, and their color.
 func (s *State) localBadge() sourcecard.Badge {
 	if s.local.Scanning {
 		return sourcecard.Badge{
@@ -106,13 +106,17 @@ func (s *State) localBadge() sourcecard.Badge {
 	return sourcecard.Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}
 }
 
-// localCard returns the card of the local files. It shows the music folders and the albums once
-// a listing has counted them. It shows how the folders are kept current and whether they are in
-// search. The scan is the status while it runs. The folders read watching for changes while gofi
-// watches every one. They read "checking every 15 min", with the minutes from the settings, while
-// gofi checks any on a timer. A missing folder, such as a share that is not mounted, reads folder
-// missing and tracks kept in place of either. With local.watch off, they read none of it. Its one
-// button, Edit, opens the Settings view's Library section.
+// localCard returns the card of the local files. It shows the music folders, the albums once a
+// listing has counted them, how the folders are kept current, and whether they are in search.
+//
+// The scan is the status while it runs. The folders read watching for changes while gofi watches
+// every one. They read "checking every 15 min", with the minutes from the settings, while gofi
+// checks any on a timer.
+//
+// A missing folder, such as a share that is not mounted, reads folder missing and tracks kept in
+// place of either. With local.watch off, they read none of it.
+//
+// Its one button is Edit, which opens the Settings view's Library section.
 //
 // Parameters:
 //   - src: the local files.
@@ -145,10 +149,12 @@ func (s *State) localCard(src *sourcecard.Source) card.Card {
 	}
 }
 
-// serverCard returns the card of a server: its address and user, its albums once a listing
-// has counted them, and whether it is in search. A server of a kind that signs in by linking,
-// such as Plex, says it needs linking again in place of its address. Its first button signs in
-// again to a server that needs it and tests any other. Edit and Remove follow it.
+// serverCard returns the card of a server: its address and user, its albums once a listing has
+// counted them, and whether it is in search.
+//
+// A server of a kind that signs in by linking, such as Plex, says it needs linking again in place
+// of its address. Its first button signs in again to a server that needs it and tests any other,
+// and Edit and Remove follow it.
 //
 // Parameters:
 //   - src: the server.
@@ -179,14 +185,14 @@ func (s *State) serverCard(src *sourcecard.Source) card.Card {
 	}
 }
 
-// statusOf returns how a server's card shows its status: checking while a test runs, and
-// otherwise the status of its last call.
+// statusOf returns how a server's card shows its status: checking while a test runs, and otherwise
+// the status of its last call.
 //
 // Parameters:
 //   - src: the server.
 //
 // Returns:
-//   - Badge: the mark, the word and their color.
+//   - Badge: the mark, the word, and their color.
 func (s *State) statusOf(src *sourcecard.Source) sourcecard.Badge {
 	if _, running := s.testing[src.Key]; running {
 		return sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent}
@@ -211,11 +217,15 @@ func (s *State) statusOf(src *sourcecard.Source) sourcecard.Badge {
 }
 
 // soundcloudCard returns the card of a SoundCloud source. It shows its host, the account's
-// username and whether it is in search. It shows its playlists, Likes and Reposts among them.
+// username, whether it is in search, and its playlists, Likes and Reposts among them.
+//
 // The username and the count come from the source's last test. Until a test has read them, they
-// come from the account and the listing that counted the playlists. Its credentials live where
-// the settings say, unless the secrets store lost them. It offers Sign in after Test at all
-// times, so a sign-in SoundCloud refuses can be renewed. Edit and Remove follow.
+// come from the account and the listing that counted the playlists.
+//
+// Its credentials live where the settings say, unless the secrets store lost them.
+//
+// It offers Sign in after Test at all times, so a sign-in SoundCloud refuses can be renewed, and
+// then Edit and Remove.
 //
 // Parameters:
 //   - src: the source.
@@ -254,14 +264,22 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card.Card {
 }
 
 // youtubeCard returns the card of a YouTube source. It shows its host and how it reaches the
-// account. The card of a source with browser cookies and a Google account shows both ways. A
-// Google account turned off whose client and token the source keeps is named too. The card shows
-// the playlists once a listing has counted them, and whether the source is in search. Only a
-// Google account keeps credentials, whether it is on or off. They live where the settings say.
+// account.
+//
+// The card of a source with browser cookies and a Google account shows both ways. A Google account
+// turned off whose client and token the source keeps is named too.
+//
+// The card shows the playlists once a listing has counted them, and whether the source is in
+// search.
+//
+// Only a Google account keeps credentials, whether it is on or off, which live where the settings
+// say.
+//
 // The card of a source whose Google account is on, beside cookies or not, offers Sign in after
 // Test, to renew a sign-in Google refuses. Browser cookies alone and a Google account turned off
-// offer Test without Sign in. A browser's session is signed in to in the browser. A source with
-// no account has nothing to sign in to. Edit and Remove end every card.
+// offer Test without Sign in, since a browser's session is signed in to in the browser.
+//
+// Edit and Remove end every card.
 //
 // Parameters:
 //   - src: the source.
@@ -300,17 +318,17 @@ func (s *State) youtubeCard(src *sourcecard.Source) card.Card {
 }
 
 // loginParts returns the parts of a YouTube card's details that say how a source signs in to the
-// account. That is the sign-in's summary. For a Google account turned off whose client and token
-// the source keeps, it is the browser cookies, if any, and the Google account off.
+// account.
+//
+// That is the sign-in's summary. For a Google account turned off whose client and token the source
+// keeps, it is the browser cookies, if any, and the Google account off.
 //
 // Parameters:
 //   - login: the sign-in.
-//   - kept: whether the source keeps a Google account's client and token, as
-//     [youtubelogin.KeepsGoogle] reports.
+//   - kept: whether the source keeps a Google account's client and token.
 //
 // Returns:
-//   - []string: the parts of the card's details, such as cookies from Brave and Google account
-//     off.
+//   - []string: the parts of the card's details, such as cookies from Brave and Google account off.
 func loginParts(login youtubelogin.Login, kept bool) []string {
 	switch {
 	case login.Google || !kept:
@@ -322,9 +340,10 @@ func loginParts(login youtubelogin.Login, kept bool) []string {
 	}
 }
 
-// signsIn reports whether enter on a source's card signs in to it. It does for a server that
-// needs signing in again. It does for a YouTube source whose Google account is on and for a
-// SoundCloud source, whose cards offer Sign in at all times.
+// signsIn reports whether enter on a source's card signs in to it.
+//
+// It does for a server that needs signing in again. It does for a YouTube source whose Google
+// account is on and for a SoundCloud source, whose cards offer Sign in at all times.
 //
 // Parameters:
 //   - src: the source.

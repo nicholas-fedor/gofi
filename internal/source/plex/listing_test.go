@@ -19,7 +19,7 @@ import (
 
 // TestServerListings covers the walk of the artist and track listings across two music
 // libraries:
-//   - Pages that start in either, cross from one to the next or run past the end.
+//   - Pages that start in either, cross from one to the next, or run past the end.
 //   - Each library asked once per page for the listing's item type, with its place in the page
 //     carried over from the counts before it.
 //   - The total summed.
@@ -28,7 +28,7 @@ func TestServerListings(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each page asked of a server whose libraries have three and two albums: two
-	// artists and six tracks in the first, one artist and four tracks in the second.
+	// artists and six tracks in the first. The second has one artist and four tracks.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
 		list func(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error)
@@ -148,9 +148,10 @@ func TestServerSectionsKept(t *testing.T) {
 }
 
 // TestServerListingsCarryKey covers a listed artist and a listed track having the source key.
-// The artist has its rating key as its ref, which selects its albums, and no album count. The
-// track has its rating key as its ref. It has its own album and the album's rating key, artist
-// and year. It also has its disc and track numbers and the codec its encoding names.
+//
+// The artist has its rating key as its ref, which selects its albums, and no album count. The track
+// has its rating key as its ref, its own album with the album's rating key, artist, and year, its
+// disc and track numbers, and the codec its encoding names.
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -227,9 +228,9 @@ func TestServerArtistOrders(t *testing.T) {
 	assert.Equal(t, []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAdded}, server.Orders().Artists)
 }
 
-// TestServerDatedTracks covers the tracks of every music library listed with when the server
-// added each, across the libraries in the server's order: each playable track has the time
-// its library gives, the listing counts every library's tracks, and a bad page sends nothing.
+// TestServerDatedTracks covers the tracks of every music library listed with when the server added
+// each, across the libraries in the server's order: each playable track has the time its library
+// gives, the listing counts every library's tracks, and a bad page sends nothing.
 func TestServerDatedTracks(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +262,8 @@ func TestServerDatedTracks(t *testing.T) {
 	require.ErrorContains(t, err, "list tracks")
 }
 
-// TestServerListingFailures covers a library that cannot be listed failing the whole page, with
-// an error that says what was being listed.
+// TestServerListingFailures covers a library that cannot be listed failing the whole page, with an
+// error that says what was being listed.
 func TestServerListingFailures(t *testing.T) {
 	t.Parallel()
 

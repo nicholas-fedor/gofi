@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// libraryBoards returns how the rig builds the album detail, Artists and Tracks boards:
+// libraryBoards returns how the rig builds the album detail, Artists, and Tracks boards:
 //   - the album detail boards, with Mezzanine's tracks, three of them picked, or OK Computer
 //     OKNOTOK's two discs.
 //   - Mezzanine's detail with the Add to playlist menu open over it.
@@ -175,9 +175,8 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// tracksDetailsBoard builds the Tracks board with the details of Dissolved Girl open, as its
-// context menu's Details… entry opens them. gofi heard the track 12 times, the last time
-// yesterday, and the details show those plays.
+// tracksDetailsBoard builds the Tracks board with the details of Dissolved Girl open. gofi heard
+// the track 12 times, the last time yesterday, and the details show those plays.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -198,11 +197,11 @@ func tracksDetailsBoard(t *testing.T, board string, width, height int) *rig.Rig 
 }
 
 // keepGirlPlays gives a Tracks board a history in which gofi heard Dissolved Girl 12 times, a day
-// apart, the last time a day before the boards' time.
+// apart, the last a day before the boards' time.
 //
 // Parameters:
 //   - t: the test.
-//   - cfg: the board's config, whose history it sets.
+//   - cfg: the board's config, whose history changes.
 func keepGirlPlays(t *testing.T, cfg *rig.Config) {
 	t.Helper()
 
@@ -221,10 +220,10 @@ func keepGirlPlays(t *testing.T, cfg *rig.Config) {
 const boardPlays = 12
 
 // Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
-// Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's
-// in the Playlists view, on Roads' in Late Night's detail, on Teardrop's in the Queue view, on FIP's
-// in the Radio view, on Ellinikos 93.2's in Browse, on Navidrome's card in the Sources view, on gofi
-// Dark in the Appearance section, below the queue and on the full player's title.
+// Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's in
+// the Playlists view, on Roads' in Late Night's detail, on Teardrop's in the Queue view, on FIP's in
+// the Radio view, on Ellinikos 93.2's in Browse, on Navidrome's card in the Sources view, on gofi
+// Dark in the Appearance section, below the queue, and on the full player's title.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30
@@ -265,8 +264,7 @@ const (
 var albumDetailBoard = detailBuild(nil)
 
 // addToPlaylistBoard builds Mezzanine's detail with the Add to playlist menu open on gofi's own
-// playlists, the newest first, as P opens it with the cursor on Man Next Door. The track that plays
-// is a favorite.
+// playlists, the newest first, and the track that plays a favorite.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -290,8 +288,8 @@ func addToPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// detailSelectionBoard builds Mezzanine's detail with Risingson, Inertia Creeps and Exchange picked
-// by t, and the cursor moved on to Man Next Door.
+// detailSelectionBoard builds Mezzanine's detail with Risingson, Inertia Creeps, and Exchange
+// picked by t, and the cursor moved on to Man Next Door.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -372,8 +370,8 @@ func artistsBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// artistsSortMenuBoard builds the Artists board with the sort menu open: the local files' artist
-// orders, Name in use.
+// artistsSortMenuBoard builds the Artists board with the sort menu open, which lists the local
+// files' artist orders, Name in use.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -392,8 +390,9 @@ func artistsSortMenuBoard(t *testing.T, board string, width, height int) *rig.Ri
 	return r
 }
 
-// artistsContextBoard builds the Artists board with a right click on Massive Attack, the artist under
-// the cursor, which moves the focus to the Artists column and opens the artist's context menu.
+// artistsContextBoard builds the Artists board with a right click on Massive Attack, the artist
+// under the cursor, which moves the focus to the Artists column and opens the artist's context
+// menu.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -436,7 +435,8 @@ func artistsAddingBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// tracksBoard builds the Tracks board of the local files' 8,412 tracks, with the cursor on Reckoner.
+// tracksBoard builds the Tracks board of the local files' 8,412 tracks, with the cursor on
+// Reckoner.
 //
 // The sidebar counts the tracks of the local files and of Navidrome, whose tracks were listed to
 // their end before the local files were made active again.

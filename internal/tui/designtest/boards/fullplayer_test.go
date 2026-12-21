@@ -98,7 +98,7 @@ func TestNowPlaying(t *testing.T) {
 
 // TestNowPlayingColors covers the panel's styles from the 120x36 board: the border and labels on
 // the surface, the cover art placeholder, the next track's title in bold, and the source's status
-// dot before its dim name. Idle, the title is muted and bold, as the player bar states show.
+// dot before its dim name. Idle, the title is muted and bold.
 func TestNowPlayingColors(t *testing.T) {
 	t.Parallel()
 
@@ -118,11 +118,14 @@ func TestNowPlayingColors(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), designtest.StyleAt(t, idle[31], "Nothing playing"))
 }
 
-// TestNowPlayingFormat covers the track's format after its source, dim, in windows wide enough for
-// the Up next panel, as the 200x50 board shows it. A server's track shows its codec, bit depth and
-// sample rate without its bitrate. A radio station or another live stream shows nothing, since the
-// live player shows the format itself. The line also leaves the format out in narrower windows and
-// for a track whose format is unknown. It leaves it out where the row has no room for it whole.
+// TestNowPlayingFormat covers the track's format after its source.
+//
+// It is dim, in windows wide enough for the Up next panel. A server's track shows its codec, bit
+// depth, and sample rate without its bitrate.
+//
+// A radio station or another live stream shows nothing, since the live player shows the format
+// itself. The line also leaves the format out in narrower windows and for a track whose format is
+// unknown. It leaves it out where the row has no room for it whole.
 func TestNowPlayingFormat(t *testing.T) {
 	t.Parallel()
 

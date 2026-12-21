@@ -3,8 +3,8 @@
 
 //go:build e2e
 
-// Command tuidrive runs gofi in a sandboxed pseudo-terminal and drives it with commands read
-// one per line. It prints the screen as text after each one.
+// Command tuidrive runs gofi in a sandboxed pseudo-terminal and drives it with commands read one
+// per line, printing the screen as text after each one.
 //
 //	go run -tags e2e ./tools/tuidrive [flags] < commands
 //
@@ -61,8 +61,8 @@ type config struct {
 	keep bool
 }
 
-// passphrasePrefix starts the passphrase that locks the secrets file of the fake Subsonic
-// server's credentials, which is new on every run.
+// passphrasePrefix starts the passphrase that locks the secrets file of the fake Subsonic server's
+// credentials, which is new on every run.
 const passphrasePrefix = "tuidrive-"
 
 // main runs the driver and exits with its status.
@@ -70,10 +70,10 @@ func main() {
 	os.Exit(run())
 }
 
-// run parses the flags. Then it starts gofi and drives it.
+// run parses the flags, starts gofi, and drives it.
 //
 // Returns:
-//   - int: 0 when gofi quit cleanly, 1 otherwise, 2 for bad flags.
+//   - int: 0 when gofi quit cleanly, 1 otherwise, or 2 for bad flags.
 func run() int {
 	cfg, err := parse(os.Args[1:])
 	if err != nil {
@@ -121,14 +121,14 @@ func parse(args []string) (config, error) {
 	return cfg, nil
 }
 
-// drive builds gofi when needed and starts it with the fixtures. Then it runs the commands.
+// drive builds gofi when needed, starts it with the fixtures, and runs the commands.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.
 //   - cfg: the flags.
 //
 // Returns:
-//   - error: the build, start, input or drive failure.
+//   - error: the build, start, input, or drive failure.
 func drive(ctx context.Context, cfg *config) error {
 	binary := cfg.binary
 
@@ -209,8 +209,8 @@ func seed(cfg *config, server *subsonictest.Fake, passphrase string) func(contex
 	}
 }
 
-// input opens where the commands come from. A FIFO is opened for writing too, which prevents an
-// end of input between the writers that send commands to it.
+// input opens where the commands come from. A FIFO is opened for writing too, which prevents an end
+// of input between the writers that send commands to it.
 //
 // Parameters:
 //   - path: the file or FIFO, or "" for standard input.

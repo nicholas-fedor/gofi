@@ -27,8 +27,8 @@ type Recorder struct {
 	log *zerolog.Logger
 }
 
-// IsStation reports whether a queue item is a radio station's stream, as [Item] queues one. Such
-// an item has no length and is marked by its station.
+// IsStation reports whether a queue item is a radio station's stream. Such an item has no length
+// and is marked by its station.
 //
 // Parameters:
 //   - item: the item.
@@ -39,8 +39,8 @@ func IsStation(item *queue.Item) bool {
 	return item.Source == source.RadioKey
 }
 
-// PlaysStream reports whether a queue item plays a station from its stream address, as [Item]
-// queues one. The zero item plays no station.
+// PlaysStream reports whether a queue item plays a station from its stream address, as the zero
+// item does not.
 //
 // Parameters:
 //   - item: the item, such as the current one.
@@ -52,9 +52,9 @@ func PlaysStream(item *queue.Item, rawURL string) bool {
 	return item.Ref != "" && item.Ref == rawURL
 }
 
-// PlaysNamed reports whether a queue item plays the station with a name, as a radio item [Item]
-// titles with that name does. A favorite or a play keeps its station's ID, and a queue item keeps
-// only the stream's address. The lists of favorites and plays match what plays by the name.
+// PlaysNamed reports whether a queue item plays the station with a name. A favorite or a play keeps
+// its station's ID, and a queue item keeps only the stream's address. The lists of favorites and
+// plays match what plays by the name.
 //
 // Parameters:
 //   - item: the item, such as the current one.
@@ -89,8 +89,8 @@ func Failed(st *playback.State) ([]string, bool) {
 	return streams, len(ids) > 0 && len(streams) == len(ids)
 }
 
-// Current returns the current entry's item, as the queue holds it, when it plays a radio station.
-// The item has the station's name in its title rather than what its stream says is on air.
+// Current returns the current entry's item when it plays a radio station. The item has the
+// station's name in its title rather than what its stream says is on air.
 //
 // Parameters:
 //   - st: the playback state.
@@ -107,9 +107,9 @@ func Current(st *playback.State) (queue.Item, bool) {
 	return item, true
 }
 
-// fill records what a station's stream said about itself in the details that are still unknown
-// for every station with that stream URL. Details the user gave, or an earlier report filled,
-// stay as they are.
+// fill records what a station's stream said about itself in the details that are still unknown for
+// every station with that stream URL. Details the user gave, or an earlier report filled, stay as
+// they are.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -158,16 +158,16 @@ func fill(ctx context.Context, db *store.Store, rawURL string, stream audio.Live
 //   - log: receives the fills that fail.
 //
 // Returns:
-//   - *Recorder: the recorder, which the open path hands each live stream's report.
+//   - *Recorder: the recorder. The open path hands it each live stream's report.
 func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
 	return &Recorder{db: db, log: log}
 }
 
-// Record fills the unknown details of the stations whose stream item plays, when item is a
-// station. It fills them from what its stream said as it opened. It runs before the stream's
-// details are in the playback state. A station list read again on the snapshot that shows them
-// then shows them too. A failed fill is logged and leaves the details unknown. The stream plays
-// either way.
+// Record fills the unknown details of the stations whose stream item plays, when item is a station.
+//
+// It fills them from what its stream said as it opened, before those details are in the playback
+// state, so a station list read again on that snapshot shows them. A failed fill is logged and
+// leaves the details unknown, and the stream plays either way.
 //
 // Parameters:
 //   - ctx: bounds the fill.
@@ -206,8 +206,8 @@ func cut(text string, limit int) string {
 	return text
 }
 
-// Item returns the queue item that plays a station from its stream URL. The Radio view, the
-// remote control's radio.play and the plays of a favorite station build it this way.
+// Item returns the queue item that plays a station from its stream URL. The Radio view, the remote
+// control's radio.play, and the plays of a favorite station build it this way.
 //
 // Parameters:
 //   - name: the station's name, which titles the item.
@@ -217,8 +217,8 @@ func cut(text string, limit int) string {
 //   - kbps: the stream's bitrate in kilobits per second, or 0.
 //
 // Returns:
-//   - queue.Item: the item, with the codec and bitrate known of its stream. Its AlbumRef is the
-//     logo, which the radio source fetches as the item's cover.
+//   - queue.Item: the item, with the codec and bitrate known of its stream, and the logo as its
+//     AlbumRef. The radio source fetches it as the item's cover.
 func Item(name, rawURL, codec, logo string, kbps int) queue.Item {
 	return queue.Item{
 		Source: source.RadioKey, Ref: rawURL, Title: name, Artist: "", ArtistRef: "", Album: "",

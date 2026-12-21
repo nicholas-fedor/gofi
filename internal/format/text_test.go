@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCapitalized covers a first letter put in capitals, including one past ASCII. Empty text
-// is left empty.
+// TestCapitalized covers a first letter put in capitals, including one past ASCII, and empty text,
+// which is left empty.
 func TestCapitalized(t *testing.T) {
 	t.Parallel()
 
@@ -22,8 +22,8 @@ func TestCapitalized(t *testing.T) {
 }
 
 // TestCleanText covers text losing byte order marks and control characters such as a terminal
-// escape. Its runs of spaces join. A value that is not UTF-8 is read as Latin-1. The text is cut
-// between runes to the limit.
+// escape, and its runs of spaces joining. A value that is not UTF-8 is read as Latin-1. The text is
+// cut between runes to the limit.
 func TestCleanText(t *testing.T) {
 	t.Parallel()
 
@@ -50,7 +50,7 @@ func TestCleanText(t *testing.T) {
 }
 
 // TestPrintable covers text from a tag made safe to show:
-//   - an OSC 52 clipboard write, a C1 control, DEL and a bidirectional override lose their power.
+//   - an OSC 52 clipboard write, a C1 control, DEL, and a bidirectional override lose their power.
 //   - a byte that is not UTF-8 becomes U+FFFD.
 //   - the control characters the caller keeps stay.
 func TestPrintable(t *testing.T) {

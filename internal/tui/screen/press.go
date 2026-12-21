@@ -16,10 +16,10 @@ import (
 //
 // The main panel hands it the keys its views leave, and the mouse the keys of the player's
 // controls. The open source or sort menu takes every key press. Otherwise ctrl+r refreshes the
-// active source from any tab, or the Playlists view's source while that view shows, as the
-// keymap's global keys do. The player's transport keys come next. The open list takes the rest.
-// Where no list shows, the favorite key marks what plays, and the Mini player's queue takes the
-// rest.
+// active source from any tab, or the Playlists view's source while that view shows.
+//
+// The player's transport keys come next, and the open list takes the rest. Where no list shows, the
+// favorite key marks what plays, and the Mini player's queue takes the rest.
 //
 // Parameters:
 //   - key: the key press.
@@ -56,9 +56,11 @@ func (m *Model) Key(key string) tea.Cmd {
 }
 
 // helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and the
-// help key that opens it. The help key opens it over the compact and full layouts. It does not
-// while the source or sort menu or the remove dialog of the Sources view is open. Nor does it while
-// the search input has focus, where the key types a question mark.
+// help key that opens it.
+//
+// The help key opens it over the compact and full layouts. It does not while the source or sort
+// menu or the remove dialog of the Sources view is open. Nor does it while the search input has
+// focus, where the key types a question mark.
 //
 // Parameters:
 //   - msg: the message.
@@ -79,14 +81,17 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 	return m.help.Key(key)
 }
 
-// press handles a key press outside the Search view. The keys of panel focus come first, then
-// what covers the open tab of the compact and full layouts: the toasts, and the Now playing and
-// Settings views. While one of those views shows, the keys it leaves are the global keys, which
-// skip the tab it hides. Otherwise the open view takes the key when it binds keys the global keys
-// also use, and the rest go to [Model.Key].
+// press handles a key press outside the Search view.
+//
+// The keys of panel focus come first and then what covers the open tab of the compact and full
+// layouts: the toasts, and the Now playing and Settings views. While one of those views shows, the
+// keys it leaves are the global keys, which skip the tab it hides.
+//
+// Otherwise the open view takes the key when it binds keys the global keys also use, and the rest
+// go to [Model.Key].
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
@@ -106,9 +111,9 @@ func (m *Model) press(key string) tea.Cmd {
 		return m.Key(key)
 	}
 
-	// The open view takes the keys it binds that the global keys also use, such as the arrows
-	// that move between the Artists view's columns rather than seek, and n that adds a source on
-	// the Sources view.
+	// The open view takes the keys it binds that the global keys also use, such as the arrows that
+	// move between the Artists view's columns rather than seek, and n that adds a source on the
+	// Sources view.
 	if cmd, ok := m.panel.Tabs().Key(key); ok {
 		return cmd
 	}
@@ -116,9 +121,9 @@ func (m *Model) press(key string) tea.Cmd {
 	return m.Key(key)
 }
 
-// menuTarget returns what the menu key opens a context menu on: the entry under the Up next
-// panel's cursor while that panel has focus, or else the zone under the cursor of the view the
-// main panel shows.
+// menuTarget returns what the menu key opens a context menu on: the entry under the Up next panel's
+// cursor while that panel has focus, or else the zone under the cursor of the view the main panel
+// shows.
 //
 // Returns:
 //   - func(tag any) bool: reports whether a zone's tag is the target, or nil for no target, where

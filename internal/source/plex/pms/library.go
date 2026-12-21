@@ -19,10 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Metadata is one item of a music library: an artist, an album, a track or a playlist. Each
-// type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's
-// ParentTitle is its album. Its ParentRatingKey is the album's rating key, its GrandparentTitle
-// is the album's artist, and its GrandparentRatingKey is the artist's rating key.
+// Metadata is one item of a music library: an artist, an album, a track, or a playlist.
+//
+// Each type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's
+// ParentTitle and ParentRatingKey are its album's, and its GrandparentTitle and
+// GrandparentRatingKey the artist's.
 type Metadata struct {
 	// RatingKey identifies the item.
 	RatingKey flexString `json:"ratingKey"`
@@ -32,7 +33,7 @@ type Metadata struct {
 	GrandparentRatingKey flexString `json:"grandparentRatingKey"`
 	// PlaylistItemID identifies a playlist's entry, for removing or moving it, or is "".
 	PlaylistItemID flexString `json:"playlistItemID"` //nolint:tagliatelle // The Plex wire format names it so.
-	// Type is the item type: [ItemArtist], [ItemAlbum] or [ItemTrack].
+	// Type is the item type: [ItemArtist], [ItemAlbum], or [ItemTrack].
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.
 	Title string `json:"title"`
@@ -44,15 +45,15 @@ type Metadata struct {
 	GrandparentTitle string `json:"grandparentTitle"`
 	// OriginalTitle is a track's artist when it differs from the album artist.
 	OriginalTitle string `json:"originalTitle"`
-	// Thumb is the server path of the item's poster, such as an album's cover. A playlist has
-	// one only when the user gave it a poster.
+	// Thumb is the server path of the item's poster, such as an album's cover. A playlist has one
+	// only when the user gave it a poster.
 	Thumb string `json:"thumb"`
 	// Composite is the server path of the image a playlist's server builds from its entries'
 	// covers.
 	Composite string `json:"composite"`
 	// Media lists a track's files.
 	Media []Media `json:"Media"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Genres lists the item's genres. Listings may have them for albums only.
+	// Genres lists the item's genres, which listings may have for albums only.
 	Genres []Tag `json:"Genre"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Duration is the length in milliseconds.
 	Duration int64 `json:"duration"`
@@ -61,10 +62,9 @@ type Metadata struct {
 	// LastViewedAt is when the user last played the item, in epoch seconds, or 0 when the server
 	// does not say. The server does not say for an item never played.
 	LastViewedAt int64 `json:"lastViewedAt"`
-	// LeafCount is the number of tracks of an album or an artist, or of items of a playlist.
-	//
-	// The API's mediaContainerWithPlaylistMetadata schema documents a playlist's leafCount as
-	// "The number of items in the playlist".
+	// LeafCount is the number of tracks of an album or an artist, or of items of a playlist. The
+	// API's mediaContainerWithPlaylistMetadata schema documents a playlist's leafCount as the
+	// number of items in the playlist.
 	LeafCount int `json:"leafCount"`
 	// ViewCount is how many times the item was played, or 0 when the server does not say. The
 	// server does not say for an item never played.
@@ -94,9 +94,11 @@ type listResponse struct {
 	MediaContainer listingBody `json:"MediaContainer"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
 
-// listingBody is the body of a response that lists items, which may be one page of them. Plex
-// may hoist a field that every item shares onto the body instead of repeating it, such as the
-// album of an album's tracks. It may also list artists and albums as directories.
+// listingBody is the body of a response that lists items.
+//
+// Those may be one page of them. Plex may hoist a field that every item shares onto the body
+// instead of repeating it, such as the album of an album's tracks. It may also list artists and
+// albums as directories.
 type listingBody struct {
 	// ParentRatingKey is every item's parent rating key, when hoisted.
 	ParentRatingKey flexString `json:"parentRatingKey"`
@@ -138,7 +140,7 @@ const (
 )
 
 var (
-	// errBadKey is returned for a library or item key that is not all digits, as Plex's keys are.
+	// errBadKey is returned for a library or item key that is not all digits.
 	errBadKey = errors.New("not a Plex key")
 	// errBadPage is returned for a page that starts before the first item or has a size below 1.
 	errBadPage = errors.New("not a valid page")
@@ -184,8 +186,8 @@ func (m *Metadata) Added() time.Time {
 	return time.Unix(m.AddedAt, 0)
 }
 
-// Artist returns the item's artist. That is an artist's name or an album's artist. For a
-// track, it is the track's own artist when it has one, and its album artist otherwise.
+// Artist returns an artist's name or an album's artist. For a track, it is the track's own artist
+// when it has one, and its album artist otherwise.
 //
 // Returns:
 //   - string: the artist.
@@ -214,8 +216,7 @@ func (m *Metadata) File() (Part, bool) {
 	return encoding.Part[0], true
 }
 
-// FileMedia returns the encoding that includes a track's first file, which [Metadata.File]
-// returns.
+// FileMedia returns the encoding that includes a track's first file, which [Metadata.File] returns.
 //
 // Returns:
 //   - Media: the encoding, with at least one file.
@@ -257,7 +258,7 @@ func (m *Metadata) LastViewed() time.Time {
 // Length returns the item's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
+//   - [time.Duration]: the length, or 0 when unknown, negative, or too long for a duration.
 func (m *Metadata) Length() time.Duration {
 	length, ok := audio.FrameTime(m.Duration, int(time.Second/time.Millisecond))
 	if !ok {
@@ -289,8 +290,8 @@ func (p *Part) AudioStream() Stream {
 	return Stream{}
 }
 
-// items returns the listed items that have a rating key, with the fields the server hoisted
-// onto the body filled back in.
+// items returns the listed items that have a rating key, with the fields the server hoisted onto
+// the body filled back in.
 //
 // Returns:
 //   - []Metadata: the items.
@@ -311,8 +312,8 @@ func (b *listingBody) items() []Metadata {
 	return items
 }
 
-// checkKey refuses a key that is not all digits. Keys can come back from the saved queue, so
-// each one is checked before it becomes part of a path.
+// checkKey refuses a key that is not all digits. Keys can come back from the saved queue, so each
+// one is checked before it becomes part of a path.
 //
 // Parameters:
 //   - key: the library or item key.
@@ -346,8 +347,8 @@ func checkPage(start, size int) error {
 	return nil
 }
 
-// withKeys returns the items of lists that have a rating key. An item without one cannot be
-// opened, so it is left out.
+// withKeys returns the items of lists that have a rating key. An item without one cannot be opened,
+// so it is left out.
 //
 // Parameters:
 //   - lists: the lists of items.
@@ -370,8 +371,8 @@ func (l *Level) Get() *float64 {
 	return new(l.Value)
 }
 
-// UnmarshalJSON accepts a number, a numeric string or null. A value that is not a number counts
-// as not sent, so one odd value cannot fail a whole listing.
+// UnmarshalJSON accepts a number, a numeric string, or null. A value that is not a number counts as
+// not sent, so one odd value cannot fail a whole listing.
 //
 // Parameters:
 //   - raw: the JSON value.

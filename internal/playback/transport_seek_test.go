@@ -15,20 +15,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
-// TestSeekAnsweredOnce covers each way a seek waiting for its track to reopen ends. It gets
+// TestSeekAnsweredOnce covers each way a seek waiting for its track to reopen ends, which gets
 // exactly one answer:
 //   - nil when a later seek replaces it.
 //   - [engine.ErrNotCurrent] when a track change abandons it.
 //   - [ErrClosed] when the controller stops.
 //
-// The answers are counted once the controller has stopped, so every goroutine it started has
-// ended.
+// The answers are counted once the controller has stopped, so every goroutine it started has ended.
 func TestSeekAnsweredOnce(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		// end ends the seeks, given the answers of the first seek, and returns the answers of
-		// every seek it made.
+		// end ends the seeks, given the answers of the first seek, and returns the answers of every
+		// seek it made.
 		end func(t *testing.T, h *harness, remote *remoteOpener, first chan error) []chan error
 		// name names the case.
 		name string
@@ -94,9 +93,9 @@ func TestSeekAnsweredOnce(t *testing.T) {
 	}
 }
 
-// seekCounted starts a seek on the controller goroutine with a reply channel that has room for
-// two answers, so a second answer to the one seek would show. An answer the seek gives at once
-// goes on the channel too, as the command loop sends it.
+// seekCounted starts a seek on the controller goroutine with a reply channel that has room for two
+// answers, so a second answer to the one seek would show. An answer the seek gives at once goes on
+// the channel too.
 //
 // Parameters:
 //   - t: the test.

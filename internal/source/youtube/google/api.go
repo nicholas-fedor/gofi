@@ -72,7 +72,7 @@ const (
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - Channel: the channel, empty for an account without one.
+//   - Channel: the channel, or empty for an account without one.
 //   - error: as the calls fail, such as [ErrSignedOut] or an error matching
 //     [signin.ErrAPIDisabled].
 func (s *Session) Channel(ctx context.Context) (Channel, error) {
@@ -94,7 +94,8 @@ func (s *Session) Channel(ctx context.Context) (Channel, error) {
 	}, nil
 }
 
-// Playlists reads one page of the playlists the account made or saved, [PageSize] at a time.
+// Playlists reads one page of the playlists the account made or saved by up to [PageSize] at a
+// time.
 //
 // An account without a YouTube channel has none, so its page is empty.
 //
@@ -125,8 +126,8 @@ func (s *Session) Playlists(ctx context.Context, token string) (PlaylistPage, er
 	return PlaylistPage{Next: answer.NextPageToken, Items: answer.playlists()}, nil
 }
 
-// PlaylistsByID reads the playlists with the IDs given, such as LM and LL, which the account's
-// own listing leaves out. A playlist the API does not have is left out.
+// PlaylistsByID reads the playlists with the IDs given, such as LM and LL, which the account's own
+// listing leaves out. A playlist the API does not have is left out.
 //
 // Parameters:
 //   - ctx: bounds the call.

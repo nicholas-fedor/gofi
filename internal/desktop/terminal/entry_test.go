@@ -104,7 +104,7 @@ func TestParseEntryFails(t *testing.T) {
 func TestSplitExec(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each Exec value, its string escapes expanded, with its arguments.
+	// tests lists each Exec value, with its string escapes expanded, and its arguments.
 	tests := []struct {
 		line string
 		want []string

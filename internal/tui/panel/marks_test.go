@@ -41,7 +41,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// Copy of the favorites' toasts, as the favorites toasts legend words them.
+// Copy of the favorites' toasts.
 const (
 	// toastFavoredTitle reports a favorite marked.
 	toastFavoredTitle = "Added to favorites"
@@ -136,8 +136,8 @@ func TestWantedMarks(t *testing.T) {
 // TestPlaylistDetailMarkKeys covers the keys the marks look up for the Playlists view: the
 // tracks of its detail while it shows, and none of its videos before it opens.
 //
-// A video favored after the Playlists view's listing was looked up shows its mark once the
-// detail opens, which it would not had the listing looked it up first.
+// A favorite stored after the Playlists view's listing was looked up shows its mark once the detail
+// opens. It would not show had the listing looked it up first.
 func TestPlaylistDetailMarkKeys(t *testing.T) {
 	t.Parallel()
 
@@ -183,8 +183,8 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 // TestToggleFavorite covers the favorite key on the row under the cursor, first on an album of the
 // Albums tab and then on a track of its detail.
 //
-// A press marks the row and says so, and a second press unmarks it. Each press is followed at once
-// by its mark.
+// A press marks the row and says so, and a second press unmarks it, each press followed at once by
+// its mark.
 func TestToggleFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -387,7 +387,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 // TestFavoritePlaying covers the player's favorite star and the favorite key of the mini player,
 // which mark what plays.
 //
-// A click on the star marks the station that plays, says so and fills the star. A double-click
+// A click on the star marks the station that plays, says so, and fills the star, and a double-click
 // unmarks it once. In the mini player, which shows no list, the favorite key marks it again.
 func TestFavoritePlaying(t *testing.T) {
 	t.Parallel()
@@ -403,7 +403,8 @@ func TestFavoritePlaying(t *testing.T) {
 			Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 		}))
 
-		// The star sits four cells after the repeat icon, past the sidebar's Favorites with its own ☆.
+		// The star sits four cells after the repeat icon, past the sidebar's Favorites with its own
+		// ☆.
 		col, row := r.Cell(style.GlyphRepeat)
 		r.ClickAlone(col+4, row)
 
@@ -414,8 +415,8 @@ func TestFavoritePlaying(t *testing.T) {
 		r.DoubleClick(col+4, row)
 		assert.Contains(t, r.Lines()[row], style.GlyphStarOutline, "a double-click unmarks it once")
 
-		// The mini player draws no toasts, which leaves its star to show what the key did. At 50
-		// columns it has room for the star and the volume after it.
+		// The mini player draws no toasts, but its star shows what the key did. At 50 columns it
+		// has room for the star and the volume after it.
 		r.Size(50, 8)
 		r.Press(keymap.Favorite)
 
@@ -454,8 +455,7 @@ func TestToggleFavoriteFails(t *testing.T) {
 
 // TestFavoritesDetailKeys covers enter on Favorites' rows.
 //
-// A station plays, and an album opens its detail on the Albums tab. An artist opens its albums
-// there.
+// A station plays, an album opens its detail on the Albums tab, and an artist its albums there.
 func TestFavoritesDetailKeys(t *testing.T) {
 	t.Parallel()
 
@@ -512,8 +512,8 @@ func TestFavoritesRemove(t *testing.T) {
 
 // TestRecentDetailKeys covers Recently played.
 //
-// Its plays list newest first, a station's by its name. enter on a station's play plays the station
-// again.
+// Its plays list newest first, a station's with its name. enter on a station's play plays the
+// station again.
 func TestRecentDetailKeys(t *testing.T) {
 	t.Parallel()
 

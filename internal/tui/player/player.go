@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// Playing is what the players show beside the playback state: the marks and pictures the TUI
-// keeps, and how the current item's source is named.
+// Playing is what the players show beside the playback state: the marks and pictures the TUI keeps,
+// and how the current item's source is named.
 type Playing struct {
 	// State is the playback state to show.
 	State *playback.State
@@ -40,8 +40,8 @@ type Playing struct {
 	End transport.EndTime
 }
 
-// SourceName is how the Now playing panel names the current item's source: its name, and its
-// status mark in the status color.
+// SourceName is how the Now playing panel names the current item's source: its name, and its status
+// mark in the status color.
 type SourceName struct {
 	// Name is the source's name, such as Navidrome.
 	Name string
@@ -60,7 +60,7 @@ const (
 )
 
 // Star returns the favorite icon the player's star shows: the filled star while what plays is a
-// favorite, as its mark says, and the outline otherwise.
+// favorite and the outline otherwise.
 //
 // Returns:
 //   - icon.Shape: [icon.Star] or [icon.StarOutline].
@@ -79,11 +79,11 @@ func (p *Playing) Star() icon.Shape {
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - area: the info area. The block starts at its left column on its first row, and the
-//     progress row spans its width on the row below the block.
+//   - area: the info area. The block starts at its left column on its first row, and the progress
+//     row spans its width on the row below the block.
 //   - tr: where the controls go, on the block's middle row.
-//   - playing: what the player shows: the state, the mark that follows the title, the control icons
-//     and what the time at the end of the progress shows.
+//   - playing: what the player shows: the state, the mark that follows the title, the control
+//     icons, and what the time at the end of the progress shows.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -114,9 +114,9 @@ func DrawBlock(
 	return [layout.BlockRows]int{tr.ButtonEnd() + gap, volumeEnd + gap, tr.ButtonEnd() + gap}
 }
 
-// infoEnds returns where the rows of a block player's info block end. They keep a gutter of 2
-// cells from the controls beside them. The title and album rows end at the play/pause button, and the artist
-// row at the shuffle control.
+// infoEnds returns where the rows of a block player's info block end. They keep a gutter of 2 cells from the
+// controls beside them. The title and album rows end at the play/pause button, and the artist row at the
+// shuffle control.
 //
 // Parameters:
 //   - tr: the controls beside the block.
@@ -129,8 +129,8 @@ func infoEnds(tr transport.Transport) [layout.BlockRows]int {
 	return [layout.BlockRows]int{tr.ButtonStart() - gap, tr.ShuffleCol() - gap, tr.ButtonStart() - gap}
 }
 
-// InsetBlock returns the info area and the boxed controls of a block player that keeps inset
-// cells free at each side of the window, as the compact and mini layouts do.
+// InsetBlock returns the info area and the boxed controls of a block player that keeps inset cells
+// free at each side of the window.
 //
 // Parameters:
 //   - width: the window width.
@@ -150,11 +150,14 @@ func InsetBlock(width, row, center int) (layout.Rect, transport.Transport) {
 		}
 }
 
-// drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
-// before its column in ends. The title scrolls where it is cut. A marked title, or a marked
-// station's name, is followed by its mark a space after it, in the accent. While nothing is
-// current, the idle title takes the title's row and the idle hint the album's. Where the album's
-// row is too short for the hint, it flows from the artist's row on to the album's.
+// drawInfoBlock draws the title, artist, and "Album · Year" rows from col.
+//
+// Each is cut to end before its column in ends, where the title scrolls. A marked title, or a
+// marked station's name, is followed by its mark a space after it, in the accent.
+//
+// While nothing is current, the idle title takes the title's row and the idle hint the album's.
+// Where the album's row is too short for the hint, it flows from the artist's row on to the
+// album's.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -192,8 +195,8 @@ func drawInfoBlock(
 			room -= layout.Margin
 		}
 
-		// The title, on the first row, scrolls where it is cut. A row at rest is drawn whole,
-		// which cuts it and lets it unfold under the pointer.
+		// The title, on the first row, scrolls where it is cut. A row at rest is cut and unfolds
+		// under the pointer, where this draws it whole.
 		text := line.Text
 		if i == 0 {
 			if shown := cv.Scrolled(text, room); shown != canvas.Fit(text, room) {
@@ -208,10 +211,11 @@ func drawInfoBlock(
 	}
 }
 
-// drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too
-// short for it, the hint flows from the artist's row on to the album's. Those are the rooms a
-// track's artist and album would take, which lets the hint read whole at the narrower players.
-// Only what still does not fit is cut.
+// drawIdleHint draws the idle hint on the album's row of an info block.
+//
+// Where that row is too short for it, the hint flows from the artist's row on to the album's, the
+// rooms a track's artist and album would take. It reads whole at the narrower players that way, and
+// only what still does not fit is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -238,9 +242,9 @@ func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, p
 	cv.Text(col, row+last, canvas.Fit(strings.Join(words[first:], " "), ends[last]-col), pal.Dim, -1)
 }
 
-// DrawNextBlock draws the rows of the next track from row down, right-aligned to end. They mirror
-// the info block. Each row starts no further left than its column in starts. Each row's text
-// opens the Queue view.
+// DrawNextBlock draws the rows of the next track from row down, right-aligned to end, mirroring the
+// info block. Each row starts no further left than its column in starts, and its text opens the
+// Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -257,10 +261,13 @@ func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int
 	}
 }
 
-// drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
-// the empty bar alone. A radio station has no length, so it draws the live row instead. The
-// bar of a track with a length seeks when clicked or dragged, and a click on the time at its end
-// turns that time between the length and the time left. While the track opens, the loading mark
+// drawProgress draws "elapsed ━━━●─── total" across a span.
+//
+// Without a current track it draws the empty bar alone. A radio station has no length, so it draws
+// the live row instead.
+//
+// The bar of a track with a length seeks when clicked or dragged, and a click on the time at its
+// end turns that time between the length and the time left. While the track opens, the loading mark
 // takes the elapsed time's place, in the accent.
 //
 // Parameters:
@@ -280,7 +287,7 @@ func drawProgress(
 		return
 	}
 
-	// The bar sits between the times, with a blank cell on each side. It keeps at least one cell.
+	// The bar sits between the times, with a blank cell on each side, and keeps at least one cell.
 	right := transport.EndText(st, shown)
 	texts, paint := transport.ElapsedTexts(st, pal, format.Clock(st.Position))
 	left := style.FirstFit(texts, width-canvas.Width(right)-1-1)
@@ -318,8 +325,7 @@ func drawProgress(
 	cv.Text(start+knob+1, row, strings.Repeat(style.GlyphTrack, length-knob-1), pal.Track, -1)
 }
 
-// centered returns how far into a span a text starts when centered, with any odd cell on the
-// left.
+// centered returns how far into a span a text starts when centered, with any odd cell on the left.
 //
 // Parameters:
 //   - span: the width of the span in cells.
@@ -347,8 +353,8 @@ func DrawDivider(cv *canvas.Canvas, row int, pal *style.Palette) {
 	}
 }
 
-// DrawNextLabel labels the divider "Next" at the right, mirroring "Now playing" at the left. The
-// label opens the Queue view, as the next track below it does.
+// DrawNextLabel labels the divider "Next" at the right, mirroring "Now playing" at the left, with a
+// label that opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

@@ -31,16 +31,15 @@ var errEditor = errors.New("the station editor refused")
 
 // TestToastAsk covers a view's ask for a toast.
 //
-// The TUI shows it, and logs the failure a toast tells of with the toast's title. A toast of no
-// failure logs nothing.
+// The TUI shows it, and logs the failure a toast tells of, if any, with the toast's title.
 //
-// The toast shows its title and body. Its box shows in the accent for information and in the
-// error color for a failure. A 120x36 window draws the toasts. The toast's timeout is not run,
-// and the toast remains on screen.
+// The toast shows its title and body in a box, in the accent for information and in the error color
+// for a failure. A 120x36 window draws the toasts. The toast's timeout is not run, so it remains on
+// screen.
 func TestToastAsk(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each ask, the color its box shows in and whether it is logged.
+	// tests lists each ask, the color its box shows in, and whether it is logged.
 	tests := []struct {
 		ask    ask.ToastMsg
 		name   string
@@ -118,7 +117,7 @@ func TestCopyAsk(t *testing.T) {
 //   - cmd: the command, or nil.
 //
 // Returns:
-//   - []tea.Msg: the messages, batches left out.
+//   - []tea.Msg: the messages, without the batches.
 func delivered(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
 		return nil
@@ -140,8 +139,8 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// TestFlowKeysNeedTheMainPanel covers the keys of the layouts without a main panel, which no dialog
-// takes.
+// TestFlowKeysNeedTheMainPanel covers the keys of the layouts without a main panel while a dialog
+// is closed.
 //
 // A key typed in the mini layout leaves the first run's folder field as it was.
 func TestFlowKeysNeedTheMainPanel(t *testing.T) {

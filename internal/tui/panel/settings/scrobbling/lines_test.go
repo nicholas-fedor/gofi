@@ -40,8 +40,7 @@ func (f *fakeReports) Report() scrobble.Report {
 
 // boardSection returns the Scrobbling section the Scrobbling board shows.
 //
-// ListenBrainz is linked as nick and Last.fm is not, as the board's links read, and the scrobbler
-// reported nothing.
+// ListenBrainz is linked as nick, Last.fm is not linked, and the scrobbler reported nothing.
 //
 // It has nothing to read or unlink the links with, and runs its calls at once under the test's
 // context.
@@ -57,10 +56,12 @@ func boardSection(t *testing.T) *State {
 	return section
 }
 
-// TestScrobbleLines covers the Scrobbling section. ListenBrainz and Last.fm come first, each with
-// its link and its Send plays toggle. Then come the music servers' toggle and
-// radio-browser.info's, which is on by default. The link row requests from the caller the question
-// before an unlink for a linked service, and the link dialog for one that is not.
+// TestScrobbleLines covers the Scrobbling section.
+//
+// ListenBrainz and Last.fm come first, each with its link and its Send plays toggle. Then come the
+// music servers' toggle and radio-browser.info's, which is on by default. The link row requests
+// from the caller the question before an unlink for a linked service, and the link dialog for one
+// that is not.
 func TestScrobbleLines(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +90,10 @@ func TestScrobbleLines(t *testing.T) {
 }
 
 // TestLinkValue covers how a service's row shows its link: linked as its account with the plays
-// that wait for it, linked to an account not read yet, and not linked. The scrobbler's report
-// counts the plays while it has one, and the links say whether the service is linked.
+// that wait for it, linked to an account not read yet, and not linked.
+//
+// The scrobbler's report counts the plays while it has one, and the links say whether the service
+// is linked.
 func TestLinkValue(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +144,8 @@ func TestLoadLinks(t *testing.T) {
 	require.ErrorIs(t, msg.Err, errFake)
 }
 
-// TestUnlinkQuestion covers the question before a service is unlinked. It shows the account, and
-// its line counts the queued plays the unlink drops. A link with no account shows none.
+// TestUnlinkQuestion covers the question before a service is unlinked, which shows the account,
+// unless the link has none, and counts the queued plays the unlink drops.
 func TestUnlinkQuestion(t *testing.T) {
 	t.Parallel()
 
@@ -175,8 +178,9 @@ func TestUnlinkQuestion(t *testing.T) {
 	}
 }
 
-// TestUnlink covers the question's yes, which unlinks the service and reads the links again, and
-// a failed unlink, which also requests its log. Without the links, the section unlinks nothing.
+// TestUnlink covers the question's yes, which unlinks the service and reads the links again, a
+// failed unlink, which also requests its log, and a section without the links, which unlinks
+// nothing.
 func TestUnlink(t *testing.T) {
 	t.Parallel()
 

@@ -31,8 +31,8 @@ type extras struct {
 	Scrobble *scrobble.Report
 	// ServiceName names a scrobbling service, such as Last.fm for [scrobble.Lastfm].
 	ServiceName func(service string) string
-	// Source names the current track's source as the sidebar names it, with a server's host
-	// after it, such as Navidrome · music.home.lan.
+	// Source names the current track's source as the sidebar names it, with a server's host after
+	// it, such as Navidrome · music.home.lan.
 	Source string
 }
 
@@ -47,13 +47,13 @@ const (
 	artCol = 2
 	// artRow is how far the cover art starts below the inside of the top border.
 	artRow = 1
-	// artWidth is the width of the cover art in cells, one half-block pixel each.
+	// artWidth is the width of the cover art in cells, of one half-block pixel each.
 	artWidth = 32
-	// artHeight is the height of the cover art in cells, two half-block pixels each, so
-	// the art is square.
+	// artHeight is the height of the cover art in cells, of two half-block pixels each, so the art
+	// is square.
 	artHeight = 16
-	// infoCol is where the track info, the details and the up next list start, past the
-	// art and four blank cells.
+	// infoCol is where the track info, the details, and the up next list start, past the art and
+	// four blank cells.
 	infoCol = 38
 	// infoRow is the row of the title.
 	infoRow = 2
@@ -81,8 +81,8 @@ const (
 	lyricsButton = " Lyrics "
 )
 
-// Now playing view copy for the ReplayGain row, from the 120x36 design board, which reads
-// album  −7.1 dB  (peak 0.98).
+// Now playing view copy for the ReplayGain row, from the 120x36 design board, which reads album
+// −7.1 dB (peak 0.98).
 const (
 	// gainGap is the blank cells between the parts of the ReplayGain row.
 	gainGap = "  "
@@ -98,8 +98,8 @@ const (
 
 // Draw draws the Now playing view in the main panel's place:
 //   - the current track's cover over the cover art placeholder.
-//   - its title, artist and album with its place on the album.
-//   - on the details page, its format, ReplayGain, source and the audio output, how the scrobbler
+//   - its title, artist, and album with its place on the album.
+//   - on the details page, its format, ReplayGain, source, and the audio output, how the scrobbler
 //     stands with it, and the entries that play next.
 //   - on the lyrics page, its lyrics.
 //
@@ -118,7 +118,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 }
 
 // lookOf returns what the view draws beside the snapshot: the current track's cover, the name of
-// its source and the scrobbler's report.
+// its source, and the scrobbler's report.
 //
 // Parameters:
 //   - st: the playback state to show.
@@ -153,16 +153,15 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.Tile
 	return shown
 }
 
-// draw draws the Now playing panel, as Draw describes, with what it draws beside the snapshot.
-// The Details and Lyrics buttons in its top border show the page that shows, and a click on one
-// shows its page.
+// draw draws the Now playing panel with what it draws beside the snapshot. The Details and Lyrics
+// buttons in its top border show the page that shows, and a click on one shows its page.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
-//   - state: the view, with the audio output, the page and the lyrics.
-//   - look: the cover, the source's name and the scrobbler's report.
+//   - state: the view, with the audio output, the page, and the lyrics.
+//   - look: the cover, the source's name, and the scrobbler's report.
 //   - pal: the styles to draw with.
 func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *extras, pal *style.Palette) {
 	spec := style.Panel{
@@ -193,7 +192,7 @@ func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 	}
 }
 
-// pageButtons returns the Details and Lyrics buttons of the panel's top border, the button of the
+// pageButtons returns the Details and Lyrics buttons of the panel's top border, with that of the
 // page that shows in the accent.
 //
 // Parameters:
@@ -220,7 +219,7 @@ func pageButtons(shown page, pal *style.Palette) []style.Segment {
 //   - area: where the panel goes, including its border.
 //
 // Returns:
-//   - artwork.TileSize: the size, which is empty where no cover fits.
+//   - artwork.TileSize: the size, empty where no cover fits.
 func tile(area layout.Rect) artwork.TileSize {
 	tall, wide := area.Height-style.BorderCells-artRow, area.Width-style.BorderCells-artCol
 
@@ -232,9 +231,8 @@ func tile(area layout.Rect) artwork.TileSize {
 	return artwork.TileSize{Cols: rows * artWidth / artHeight, Rows: rows}
 }
 
-// drawArt fills the cover art placeholder and draws the current track's cover over it once
-// it has loaded. Without a current track the placeholder shows the note glyph in its middle, as
-// the player's art does.
+// drawArt fills the cover art placeholder and draws the current track's cover over it once it has
+// loaded. Without a current track the placeholder shows the note glyph in its middle.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -256,10 +254,11 @@ func drawArt(
 	artwork.DrawNowPlaying(cv, &art, st, cover, pal)
 }
 
-// drawInfo draws the current track's title in bold and its artist in the accent. Its album, year
-// and place on the album follow, muted. The artist and the album line link to them where the
-// track's source gives their refs. Without a current track it says that nothing is playing, as
-// the player does.
+// drawInfo draws the current track's title in bold and its artist in the accent.
+//
+// Its album, year, and place on the album follow, muted. The artist and the album line link to them
+// where the track's source gives their refs. Without a current track it says that nothing is
+// playing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -297,10 +296,12 @@ func drawInfo(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, pal *s
 	return item, true
 }
 
-// drawUpNext draws the up next header and at most 6 entries below it, as many as the panel has
-// rows for. Each entry shows its number, its title and its length at the right. The title of the
-// entry that plays next is bold. The header opens the Queue view, and a double-click on an entry
-// plays it. An empty list draws nothing.
+// drawUpNext draws the up next header and at most 6 entries below it, as many as the panel has rows
+// for.
+//
+// Each entry shows its number, its title, and its length at the right, with the title of the entry
+// that plays next in bold. The header opens the Queue view, and a double-click on an entry plays
+// it, while an empty list draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -349,8 +350,8 @@ func infoText(cv *canvas.Canvas, inside *layout.Rect, row int, text string, pain
 	textAt(cv, inside, inside.Col+infoCol, row, text, paint)
 }
 
-// textAt writes text from col on a row of the panel, cut before the text's end. Text that
-// would start left of the inside of the panel or below it gets nothing.
+// textAt writes text from col on a row of the panel, cut before the text's end. Text that would
+// start left of the inside of the panel or below it gets nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -367,16 +368,16 @@ func textAt(cv *canvas.Canvas, inside *layout.Rect, col, row int, text string, p
 	cv.Text(col, row, canvas.Fit(text, inside.Col+inside.Width-endInset-col), paint, -1)
 }
 
-// gainText describes the ReplayGain applied to the current track, such as
-// album  −7.1 dB  (peak 0.98): the gain's source, the gain in dB to one decimal place, and the
-// peak once it is known. A gain the clip limit lowered gets a note, · limited, which the view
-// draws dimmer than the rest.
+// gainText describes the ReplayGain applied to the current track, such as album −7.1 dB (peak
+// 0.98): the gain's source, the gain in dB to one decimal place, and the peak once it is known.
+//
+// A gain the clip limit lowered gets a note, · limited. The view draws it dimmer than the rest.
 //
 // Parameters:
 //   - gain: the gain applied.
 //
 // Returns:
-//   - value: the source, the gain and the peak.
+//   - value: the source, the gain, and the peak.
 //   - note: the limited note, or "" for a gain the clip limit left as it was.
 //
 //nolint:nonamedreturns // Same-type returns need names.

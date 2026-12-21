@@ -59,8 +59,8 @@ func TestImportRefuses(t *testing.T) {
 	}
 }
 
-// TestImportLeavesOutCommands covers a settings file from elsewhere that sets desktop.terminal to
-// a command: the import says it left the command out, and imports the rest.
+// TestImportLeavesOutCommands covers a settings file from elsewhere that sets desktop.terminal to a
+// command, which the import says it left out while it imports the rest.
 func TestImportLeavesOutCommands(t *testing.T) {
 	t.Parallel()
 

@@ -21,15 +21,15 @@ import (
 //   - size: the file's size, or 0 when unknown.
 //
 // Returns:
-//   - string: the output, whose URL is on a media host and has "sig={{n}}", where the fake puts
-//     the run's number.
+//   - string: the output. Its URL is on a media host and has "sig={{n}}" where the fake puts the
+//     run's number.
 func ResolveOutput(tb testing.TB, ext string, size int) string {
 	tb.Helper()
 
 	return ResolveLine(tb, ResolvedFormat(ext, size))
 }
 
-// FreshOutput prints a resolve whose URL expires six hours after a time, and carries sig={{n}}.
+// FreshOutput prints a resolve whose URL expires six hours after a time, and includes sig={{n}}.
 //
 // Parameters:
 //   - tb: the test.
@@ -49,15 +49,15 @@ func FreshOutput(tb testing.TB, size int, from time.Time) string {
 	return ResolveLine(tb, format)
 }
 
-// ResolvedFormat returns the format a resolve prints, for a test to change before it is printed
-// in a resolve of the test video.
+// ResolvedFormat returns the format a resolve prints, for a test to change before it is printed in
+// a resolve of the test video.
 //
 // Parameters:
 //   - ext: the format's extension, such as webm.
 //   - size: the file's size, or 0 when unknown.
 //
 // Returns:
-//   - map[string]any: the format, whose URL is on a media host and has "sig={{n}}".
+//   - map[string]any: the format. Its URL is on a media host and has "sig={{n}}".
 func ResolvedFormat(ext string, size int) map[string]any {
 	format := map[string]any{
 		"format_id": "251", "url": "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig={{n}}",
@@ -77,7 +77,7 @@ func ResolvedFormat(ext string, size int) map[string]any {
 	return format
 }
 
-// ResolveLine prints a resolve of the test video with format, as the media template does.
+// ResolveLine prints a resolve of the test video with format.
 //
 // Parameters:
 //   - tb: the test.

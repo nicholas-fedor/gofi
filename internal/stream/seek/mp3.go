@@ -18,11 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// Splicing an MPEG audio file of any layer, which holds an optional ID3v2 tag and then MPEG audio
+// Splicing an MPEG audio file of any layer, which has an optional ID3v2 tag and then MPEG audio
 // frames. The first frame may hold a Xing or Info header with a table of contents.
 const (
-	// firstWindow is how much after the tag is searched for the first frame. Encoders put it
-	// right after the tag, but some leave a little junk before it.
+	// firstWindow is how much after the tag is searched for the first frame. Encoders put it right
+	// after the tag, but some leave a little junk before it.
 	firstWindow = 8 << 10
 	// syncWindow is how much of a range is searched for its first frame, which is many frames long.
 	syncWindow = 16 << 10
@@ -30,13 +30,19 @@ const (
 	bitsPerByte = 8
 )
 
-// mp3 plans an MP3 splice. The range starts before the offset by as many frames as the first
-// frame's header says, which the decoder needs to refill its bit reservoir and filterbanks. The
-// Xing table of contents, or the first frame's bitrate when the file has none, gives the byte for
-// that time. The range starts at the first frame header there that the next header confirms.
-// Since the plan's start is one frame earlier still, the caller drops at least those frames,
-// whose first frames decode to silence. The plan gives no length for the track, since a frame
-// count is only an estimate for many files. The length remains what the source's metadata says.
+// mp3 plans an MP3 splice.
+//
+// The range starts before the offset by as many frames as the first frame's header says. The
+// decoder needs them to refill its bit reservoir and filterbanks.
+//
+// The Xing table of contents, or the first frame's bitrate when the file has none, gives the byte
+// for that time. The range starts at the first frame header there that the next header confirms.
+//
+// Since the plan's start is one frame earlier still, the caller drops at least those frames. The
+// first frames after a start decode to silence.
+//
+// The plan gives no length for the track, since a frame count is only an estimate for many files.
+// The length remains what the source's metadata says.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.
@@ -74,9 +80,10 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 }
 
 // mp3Offset returns how far into the MPEG stream the offset lies: by the Xing table of contents
-// when the first frame has one, or else by its bitrate, which is exact for a constant-bitrate
-// file. The table of contents is read against the length the Xing frame count gives, which
-// holds for any count the header can declare.
+// when the first frame has one, or else by its bitrate.
+//
+// It is exact for a constant-bitrate file. The table of contents is read against the length the
+// Xing frame count gives, whatever count the header declares.
 //
 // Parameters:
 //   - data: the bytes of the first frame onward.
@@ -127,7 +134,7 @@ func (f *file) window(ctx context.Context, off int64, limit int) ([]byte, error)
 	return f.at(ctx, off, limit)
 }
 
-// mp3Align returns the alignment of an MP3 range: it starts the range at its first frame that
+// mp3Align returns the alignment of an MP3 range, which starts the range at its first frame that
 // matches the file's first frame and that the next frame's header confirms.
 //
 // Parameters:

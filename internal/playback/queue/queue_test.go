@@ -15,16 +15,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// TestQueueFollowingAndPreceding covers the next and previous entry for each repeat mode, for
-// auto advance and for manual skips. It also covers unknown IDs and an empty queue.
+// TestQueueFollowingAndPreceding covers the next and previous entry for each repeat mode, for auto
+// advance and for manual skips, and unknown IDs and an empty queue.
 func TestQueueFollowingAndPreceding(t *testing.T) {
 	t.Parallel()
 
 	q := newTestQueue()
 	ids := q.Add(items("a", "b", "c"))
 
-	// tests lists the start entry, repeat mode and advance kind for following, and the entry
-	// each should yield.
+	// tests lists the start entry, repeat mode, and advance kind for following, and the entry each
+	// should yield.
 	tests := []struct {
 		name   string
 		from   uint64
@@ -78,8 +78,8 @@ func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 	assert.Equal(t, []string{"b", "c", "d", "e", "f"}, queueRefs(q))
 }
 
-// TestQueueMove covers moving an entry up and down the play order. The entry stops at both ends,
-// even for offsets that would overflow. An unknown ID is reported.
+// TestQueueMove covers moving an entry up and down the play order, which stops at both ends, even
+// for offsets that would overflow. An unknown ID is reported.
 func TestQueueMove(t *testing.T) {
 	t.Parallel()
 
@@ -148,7 +148,7 @@ func TestQueueKeep(t *testing.T) {
 }
 
 // TestQueueRemoveSource covers removing one source's entries from a shuffled queue. The other
-// entries keep their play order. The entry to leave is not removed, though it is the source's.
+// entries keep their play order, and the entry to leave is not removed, though it is the source's.
 // A source with no entries changes nothing.
 func TestQueueRemoveSource(t *testing.T) {
 	t.Parallel()
@@ -173,9 +173,9 @@ func TestQueueRemoveSource(t *testing.T) {
 	assert.Equal(t, version, q.Version, "nothing changed")
 }
 
-// TestQueueShuffleAfter covers that shuffling the play order after an entry keeps the entries up
-// to and including that one in place. It keeps the rest as a set in a new order and leaves the
-// shuffle mode alone. For no entry, it shuffles everything.
+// TestQueueShuffleAfter covers that shuffling the play order after an entry keeps the entries up to
+// and including that one in place, and the rest as a set in a new order. It leaves the shuffle mode
+// alone, and for no entry shuffles everything.
 func TestQueueShuffleAfter(t *testing.T) {
 	t.Parallel()
 
@@ -267,10 +267,12 @@ func TestQueueOrderedShared(t *testing.T) {
 	assert.NotSame(t, &appended[0], &q.Ordered()[0], "an append copies the shared play order")
 }
 
-// TestBesideAlbum covers the auto mode's album test. An entry plays beside its album when the
-// entry before or after it in the play order is on the same album. Albums match by album ref
-// within one source, or by album title for entries queued without a ref. Entries without an
-// album, entries of another source, and entries the play order moved apart are not.
+// TestBesideAlbum covers the auto mode's album test.
+//
+// An entry plays beside its album when the entry before or after it in the play order is on the
+// same album. Albums match by album ref within one source, or by album title for entries queued
+// without a ref. Entries without an album, entries of another source, and entries the play order
+// moved apart are not.
 func TestBesideAlbum(t *testing.T) {
 	t.Parallel()
 

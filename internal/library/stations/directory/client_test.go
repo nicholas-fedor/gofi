@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/mocks"
 )
 
-// rewrite sends every request to one server, whatever host it names. It records the hosts in
-// order, so a test of discovery reaches a fake under the names DNS gave.
+// rewrite sends every request to one server, whatever host it names. It records the hosts in order,
+// so a test of discovery reaches a fake under the names DNS gave.
 type rewrite struct {
 	// target is the server every request goes to.
 	target *url.URL
@@ -100,9 +100,9 @@ func failing(t *testing.T, status int) (string, *atomic.Int32) {
 	return server.URL, &asked
 }
 
-// unreachable returns the address of a server that drops every connection before it answers.
-// The server listens on its port for the whole test. No other test's server can take the port
-// and answer in its place, as one could for the port of a closed server.
+// unreachable returns the address of a server that drops every connection before it answers. The
+// server listens on its port for the whole test. No other test's server can take the port and
+// answer in its place.
 func unreachable(t *testing.T) string {
 	t.Helper()
 
@@ -133,9 +133,9 @@ func unreachable(t *testing.T) string {
 	return "http://" + listener.Addr().String()
 }
 
-// TestClientFallsBack covers servers making way for the next: one that cannot be reached, one
-// that fails and one whose answer does not decode. It also covers the next request going
-// straight to the server that answered.
+// TestClientFallsBack covers servers making way for the next: one that cannot be reached, one that
+// fails, and one whose answer does not decode. It also covers the next request going straight to
+// the server that answered.
 func TestClientFallsBack(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +164,8 @@ func TestClientFallsBack(t *testing.T) {
 	assert.Len(t, fake.Requests(), 2)
 }
 
-// TestClientStops covers a refusal of the request and a request to slow down. Each ends the turn
-// without asking the other servers. A canceled context ends it too.
+// TestClientStops covers a refusal of the request and a request to slow down, each of which ends
+// the turn without asking the other servers, as a canceled context does.
 func TestClientStops(t *testing.T) {
 	t.Parallel()
 
@@ -216,8 +216,8 @@ func TestClientStops(t *testing.T) {
 	})
 }
 
-// TestClientUnavailable covers a request that fails on each server, which returns each failure.
-// It also covers the servers being shuffled again on the next request.
+// TestClientUnavailable covers a request that fails on each server, which returns each failure. It
+// also covers the servers being shuffled again on the next request.
 func TestClientUnavailable(t *testing.T) {
 	t.Parallel()
 
@@ -243,8 +243,8 @@ func TestClientUnavailable(t *testing.T) {
 	assert.Equal(t, 2, shuffles, "the servers are found again after every one failed")
 }
 
-// TestClientDiscovers covers a client finding the servers through DNS once, and asking them
-// over https with gofi's User-Agent.
+// TestClientDiscovers covers a client finding the servers through DNS once, and asking them over
+// https with gofi's User-Agent.
 func TestClientDiscovers(t *testing.T) {
 	t.Parallel()
 

@@ -101,8 +101,7 @@ func (d *importDialog) listKey(key string) {
 	}
 }
 
-// step moves the cursor among the stations for a list key, and scrolls the list to keep it in
-// view.
+// step moves the cursor among the stations for a list key, and scrolls the list to keep it in view.
 //
 // Parameters:
 //   - key: the list key, such as down or page down.
@@ -111,8 +110,8 @@ func (d *importDialog) step(key string) {
 	d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, listRows, len(d.entries))
 }
 
-// press presses the control in focus. The File field reads the playlist. The stations list and the
-// Import button each import the checked stations. Cancel closes the dialog.
+// press presses the control in focus: the File field reads the playlist, the stations list and the
+// Import button import the checked stations, and Cancel closes the dialog.
 //
 // Returns:
 //   - tea.Cmd: the call the control starts, or nil.

@@ -54,12 +54,14 @@ const (
 	noDesktopCopy = "No desktop settings on this system."
 )
 
-// Lines returns the lines of the Desktop section, each where the system supports it.
+// Lines returns the lines of the Desktop section, each of which shows where the system supports it.
 //
-// The desktop notifications, the tray icon and the start at login need the integrations. What q
+// The desktop notifications, the tray icon, and the start at login need the integrations. What q
 // does and whether the TUI reopens as it was left need a system that can open the TUI of gofi
-// serve. The terminal and the desktop as gofi doctor reports it come last, and they need the
-// integrations too. A system with none of them reads so.
+// serve.
+//
+// The terminal and the desktop as gofi doctor reports it come last, and they need the integrations
+// too. A system with none of them reads so.
 //
 // Parameters:
 //   - title: the section's title.
@@ -111,12 +113,12 @@ func (s *State) Show() tea.Cmd {
 	return tea.Batch(s.checkDesktop(), s.loadTerminals())
 }
 
-// checkDesktop runs the doctor's check of the desktop outside the update loop, the first time
-// the Desktop section shows.
+// checkDesktop runs the doctor's check of the desktop outside the update loop, the first time the
+// Desktop section shows.
 //
 // Returns:
-//   - tea.Cmd: the check, which delivers a [CheckMsg], or nil when it ran already or the
-//     view has nothing to check with.
+//   - tea.Cmd: the check, which delivers a [CheckMsg], or nil when it ran already or the view has
+//     nothing to check with.
 func (s *State) checkDesktop() tea.Cmd {
 	probe := s.deps.Probe
 	if probe == nil || s.check.asked {
@@ -132,8 +134,8 @@ func (s *State) checkDesktop() tea.Cmd {
 
 // desktopValue returns how the Status row shows the doctor's check.
 //
-// What passed shows after a ✓, and what works with limits after a ▲. A failure shows after a ×.
-// While the check runs, the row says checking.
+// What passed shows after a ✓, what works with limits after a ▲, and a failure after a ×. While the
+// check runs, the row says checking.
 //
 // Returns:
 //   - pane.Value: the value, or no value when the view has nothing to check with.

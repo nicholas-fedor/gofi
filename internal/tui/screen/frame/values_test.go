@@ -61,8 +61,8 @@ func TestValuesArt(t *testing.T) {
 	assert.Same(t, art, covers, "the open view draws the covers")
 }
 
-// TestLoadArt covers the covers a frame loads: in the full and compact layouts, the tiles the
-// open view shows in the main panel's area.
+// TestLoadArt covers the covers a frame loads, which in the full and compact layouts are the tiles
+// the open view shows in the main panel's area.
 //
 // A mini layout loads none, and neither does a TUI whose covers load nothing.
 func TestLoadArt(t *testing.T) {
@@ -105,7 +105,7 @@ func loadingArt(t *testing.T) *artwork.Artwork {
 }
 
 // regionsOf returns the regions of a screen whose main panel has the Albums tab open with a view,
-// and no other view, source, dialog or toast.
+// and no other view, source, dialog, or toast.
 //
 // Parameters:
 //   - t: the test.

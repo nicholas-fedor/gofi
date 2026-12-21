@@ -14,9 +14,9 @@ import (
 // kind is a setting's value type.
 type kind int
 
-// Def defines one setting. A setting's value is never a credential, since gofi config prints and
-// exports the settings and the running gofi sends them to commands over its socket. Credentials
-// live in the secrets store.
+// Def defines one setting. A setting's value is never a credential, which belongs in the secrets
+// store, since gofi config prints and exports the settings and the running gofi sends them to
+// commands over its socket.
 type Def struct {
 	// Bounds, when set, is the range a number must lie in.
 	Bounds *bounds
@@ -51,7 +51,7 @@ type Registry struct {
 // textAuto is the value of a setting that leaves its choice to gofi.
 const textAuto = "auto"
 
-// pollMinutesMax is the longest wait between checks of a music folder gofi cannot watch: a day.
+// pollMinutesMax is the longest wait between checks of a music folder gofi cannot watch, a day.
 const pollMinutesMax = 24 * 60
 
 // Setting kinds.
@@ -71,9 +71,9 @@ const (
 )
 
 var (
-	// ErrUnknownKey is returned for a key that is not a setting. It is the caller's mistake.
+	// ErrUnknownKey is returned for a key that is not a setting, which is the caller's mistake.
 	ErrUnknownKey = refusal.New("unknown setting")
-	// ErrInvalidValue is returned for a value the setting does not accept. It is the caller's
+	// ErrInvalidValue is returned for a value the setting does not accept, which is the caller's
 	// mistake.
 	ErrInvalidValue = refusal.New("invalid value")
 )
@@ -295,8 +295,8 @@ func serviceDefs() []Def {
 }
 
 // scrobbleDefs returns the settings of play reporting. ListenBrainz and Last.fm start on, but
-// report nothing until gofi scrobble links them. The servers report the plays of their own
-// tracks from the start, as other players of those servers do.
+// report nothing until gofi scrobble links them. The servers report the plays of their own tracks
+// from the start.
 //
 // Returns:
 //   - []Def: the settings, in list order.

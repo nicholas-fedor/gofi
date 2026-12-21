@@ -15,8 +15,8 @@ import (
 type runError struct {
 	// Err is how the run ended, such as its exit status.
 	Err error
-	// kind is the kind of failure the message names, such as [ErrUnavailable] or [ErrSignIn],
-	// or nil.
+	// kind is the kind of failure the message names, such as [ErrUnavailable] or [ErrSignIn], or
+	// nil.
 	kind error
 	// Message is yt-dlp's last error line, with each link cut to its host, or "".
 	Message string
@@ -30,10 +30,10 @@ var (
 	// age-restricted video or a check that the viewer is not a bot.
 	ErrSignIn = cause.New("YouTube asks to sign in", cause.SignIn)
 	// ErrBotCheck is matched by a run that failed because YouTube asks to sign in to confirm the
-	// viewer is not a bot. It matches [ErrSignIn].
+	// viewer is not a bot, and matches [ErrSignIn].
 	ErrBotCheck = fmt.Errorf("YouTube checks for bots: %w", ErrSignIn)
 	// ErrPrivate is matched by a run that failed on a private video, which only an account it is
-	// shared with plays. It matches [ErrUnavailable].
+	// shared with plays, and matches [ErrUnavailable].
 	ErrPrivate = fmt.Errorf("private video: %w", ErrUnavailable)
 	// errRateLimited is matched by a run that failed because YouTube limits the requests for now.
 	errRateLimited = cause.New("YouTube limits the requests for now", cause.RateLimited)
@@ -54,17 +54,16 @@ var (
 	botPhrases = []string{"not a bot"}
 	// privatePhrases mark a private video.
 	privatePhrases = []string{"private video", "this video is private"}
-	// signInPhrases mark a failure that signing in fixes, such as an age-restricted or
-	// members-only video, or any reason YouTube gives that yt-dlp follows with its hint to pass
-	// cookies.
+	// signInPhrases mark a failure that signing in fixes, such as an age-restricted or members-only
+	// video, or any reason YouTube gives that yt-dlp follows with its hint to pass cookies.
 	signInPhrases = []string{
 		"sign in to confirm", "confirm your age", "inappropriate for some users", "members-only",
 		"--cookies for the authentication", "login details are needed", "available for registered users",
 	}
-	// transientPhrases mark a refusal that passes, such as YouTube's rate limit, which no video
-	// is marked unavailable for.
+	// transientPhrases mark a refusal that passes, such as YouTube's rate limit, which no video is
+	// marked unavailable for.
 	transientPhrases = []string{"try again later", "rate-limited"}
-	// lookupPhrases mark a server name that was not found, as the system's resolver words it.
+	// lookupPhrases mark a server name that was not found.
 	lookupPhrases = []string{
 		"failed to resolve", "name or service not known", "temporary failure in name resolution",
 		"nodename nor servname", "getaddrinfo failed",
@@ -75,8 +74,8 @@ var (
 	unreachablePhrases = []string{"network is unreachable", "no route to host"}
 	// timeoutPhrases mark a server that did not answer in time.
 	timeoutPhrases = []string{"timed out"}
-	// unavailablePhrases mark a video or playlist that is not there to play: removed, or
-	// blocked where the user is.
+	// unavailablePhrases mark a video or playlist that is not there to play: removed, or blocked
+	// where the user is.
 	unavailablePhrases = []string{
 		"video unavailable", "has been removed", "is not available", "no longer available", "does not exist",
 		"available in your country", "not available from your location", "blocked it in your country",
@@ -98,7 +97,7 @@ func (e *runError) Error() string {
 // Unwrap returns how the run ended, and the kind of failure its message describes.
 //
 // Returns:
-//   - []error: the run's error, then [ErrUnavailable] or [ErrSignIn] when the message describes
+//   - []error: the run's error and then [ErrUnavailable] or [ErrSignIn] when the message describes
 //     one.
 func (e *runError) Unwrap() []error {
 	if e.kind == nil {

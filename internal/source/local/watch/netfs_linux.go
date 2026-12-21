@@ -11,8 +11,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// File system types that statfs names, of the file systems whose changes made on other hosts
-// raise no watch events, so gofi checks their folders on a timer.
+// File system types that statfs names, of the file systems whose changes made on other hosts raise
+// no watch events, so gofi checks their folders on a timer.
 const (
 	// magicNFS is NFS.
 	magicNFS = 0x6969
@@ -20,7 +20,7 @@ const (
 	magicCIFS = 0xFF534D42
 	// magicSMB2 is the kernel's SMB2 and SMB3 client.
 	magicSMB2 = 0xFE534D42
-	// magicFUSE is FUSE, which sshfs, rclone and the like mount through.
+	// magicFUSE is FUSE, which sshfs, rclone, and the like mount through.
 	magicFUSE = 0x65735546
 )
 
@@ -50,7 +50,7 @@ func onNetwork(path string) (bool, error) {
 // on a timer rather than watches.
 //
 // Parameters:
-//   - magic: the type, as statfs names it.
+//   - magic: the type.
 //
 // Returns:
 //   - bool: whether the file system is a network or FUSE one.

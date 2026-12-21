@@ -46,13 +46,13 @@ const (
 	contourPoints = 16
 )
 
-// errBadPath is returned for path data that holds a command the outlines do not use, or a
-// command without its numbers.
+// errBadPath is returned for path data that holds a command the outlines do not use, or a command
+// without its numbers.
 var errBadPath = errors.New("unreadable path data")
 
-// parse reads SVG path data made of straight lines, as the outlines are. It reads the move,
-// line, horizontal, vertical and close commands in their absolute and relative forms. The numbers
-// of a repeated command may follow without its letter.
+// parse reads SVG path data made of straight lines. It reads the move, line, horizontal, vertical,
+// and close commands in their absolute and relative forms. The numbers of a repeated command may
+// follow without its letter.
 //
 // Parameters:
 //   - data: the path data.
@@ -116,7 +116,7 @@ func (t *tracer) apply(reader *pathReader, command byte) (byte, error) {
 	if command == 'M' || command == 'm' {
 		t.move(to)
 
-		// The numbers that follow a move are lines, as SVG reads them.
+		// The numbers that follow a move are lines.
 		return lineAfter(command), nil
 	}
 
@@ -140,8 +140,8 @@ func lineAfter(move byte) byte {
 	return 'L'
 }
 
-// close ends the contour being drawn and keeps it when it encloses an area. It returns the pen to
-// where the contour started, as SVG reads a close.
+// close ends the contour being drawn, keeps it when it encloses an area, and returns the pen to
+// where the contour started.
 func (t *tracer) close() {
 	if len(t.contour) >= minContour {
 		t.contours = append(t.contours, t.contour)
@@ -198,7 +198,7 @@ func (r *pathReader) done() bool {
 	return r.at >= len(r.data)
 }
 
-// number reads one number, such as 10.59, -1.41 or .33.
+// number reads one number, such as 10.59, -1.41, or .33.
 //
 // Returns:
 //   - float32: the number.

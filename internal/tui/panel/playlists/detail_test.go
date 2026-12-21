@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// likedRig returns the view open on Liked Music's detail, as the playlist board shows it: its
-// 412 videos loaded, with the cursor on the first.
+// likedRig returns the view open on Liked Music's detail, as the playlist board shows it: its 412
+// videos loaded, with the cursor on the first.
 func likedRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -47,7 +47,7 @@ func builtinRig(t *testing.T, row int) *rig {
 	return r
 }
 
-// pointDetail puts the cursor of the open detail on a row, as a click on the row does.
+// pointDetail puts the cursor of the open detail on a row.
 func pointDetail(t *testing.T, r *rig, row int) {
 	t.Helper()
 
@@ -56,8 +56,8 @@ func pointDetail(t *testing.T, r *rig, row int) {
 	require.Nil(t, cmd)
 }
 
-// focusedTitle returns the title of the track under the open detail's cursor, or "" when the
-// cursor is on no loaded row.
+// focusedTitle returns the title of the track under the open detail's cursor, or "" when the cursor
+// is on no loaded row.
 func focusedTitle(r *rig) string {
 	row, ok := r.s.Focused()
 	if !ok {
@@ -115,7 +115,7 @@ func TestOpenDetail(t *testing.T) {
 
 // TestStaleDetailTracks covers tracks that no longer belong to the open detail.
 //
-// An answer from an older generation, for another playlist or of another source is dropped without
+// An answer from an older generation, for another playlist, or of another source is dropped without
 // a status. With no detail open, every answer is dropped.
 func TestStaleDetailTracks(t *testing.T) {
 	t.Parallel()
@@ -142,8 +142,8 @@ func TestStaleDetailTracks(t *testing.T) {
 	assert.Len(t, r.lineup.reports, reports)
 }
 
-// TestDetailFails covers tracks that do not load, whose failure sets the source's status and
-// leaves the detail open with no tracks and the failed row.
+// TestDetailFails covers tracks that do not load, whose failure sets the source's status and leaves
+// the detail open with no tracks and the failed row.
 func TestDetailFails(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +186,8 @@ func TestReloadDetail(t *testing.T) {
 	assert.Nil(t, r.s.askDetail((*detail.Detail).Refresh))
 }
 
-// TestRefreshDetail covers asking again for the rows of a detail of gofi's own lists, which
-// keeps the rows it shows until the answer arrives, and nothing for another source's playlist.
+// TestRefreshDetail covers asking again for the rows of a detail of gofi's own lists, which keeps
+// the rows it shows until the answer arrives, while another source's playlist asks for nothing.
 func TestRefreshDetail(t *testing.T) {
 	t.Parallel()
 
@@ -229,8 +229,8 @@ func TestDeletedPlaylist(t *testing.T) {
 	assert.Len(t, r.lineup.reports, reports)
 }
 
-// TestRows covers where a source keeps the rows of its playlist details: gofi's built-in lists
-// and its own playlists for gofi's own lists, and the source's playlists alone for another.
+// TestRows covers where a source keeps the rows of its playlist details: gofi's built-in lists and
+// its own playlists for gofi's own lists, and the source's playlists alone for another.
 func TestRows(t *testing.T) {
 	t.Parallel()
 

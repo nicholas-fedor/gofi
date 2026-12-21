@@ -7,8 +7,8 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// EditFlags holds the flags of source edit. None carries a secret: --password asks for the
-// password on the terminal.
+// EditFlags holds the flags of source edit. None carries a secret. --password asks for the password
+// on the terminal.
 type EditFlags struct {
 	// Name is the source's new name, or "" to keep it.
 	Name string
@@ -16,8 +16,8 @@ type EditFlags struct {
 	URL string
 	// User is the new account name on the server, or "" to keep it.
 	User string
-	// Cookies is the browser, and the profile, whose cookies yt-dlp reads, written as
-	// BROWSER[:PROFILE]. It is "" to keep the sign-in.
+	// Cookies is the browser and profile yt-dlp reads cookies from, written as BROWSER[:PROFILE],
+	// or "" to keep the sign-in.
 	Cookies string
 	// Password asks for a new password on the terminal.
 	Password bool
@@ -25,8 +25,8 @@ type EditFlags struct {
 	QuickConnect bool
 	// Google signs a YouTube source in to a Google account through the user's own OAuth client.
 	Google bool
-	// NoGoogle has a YouTube source stop using its Google account, keeping its client and
-	// refresh token.
+	// NoGoogle has a YouTube source stop using its Google account, keeping its client and refresh
+	// token.
 	NoGoogle bool
 	// ForgetGoogle has a YouTube source leave its Google account and delete its client and
 	// refresh token.

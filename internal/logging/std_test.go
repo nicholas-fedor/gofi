@@ -52,9 +52,9 @@ func (b *lockedBuffer) String() string {
 	return b.buf.String()
 }
 
-// TestCaptureStd covers that the standard logger's lines are written to the log while the
-// capture runs, and that stop puts its output and flags back. It changes the global standard
-// logger, so it does not run in parallel.
+// TestCaptureStd covers that the standard logger's lines are written to the log while the capture
+// runs, and that stop puts its output and flags back. It changes the global standard logger, so it
+// does not run in parallel.
 func TestCaptureStd(t *testing.T) {
 	out, flags := log.Writer(), log.Flags()
 
@@ -76,8 +76,8 @@ func TestCaptureStd(t *testing.T) {
 	assert.Contains(t, buf.String(), `"line":"frame.Frame.parseHeader: sample rate 176400"`)
 }
 
-// TestQuietStd covers the standard logger in a command: silent below the debug level, and on
-// stderr at it. It changes the global standard logger, so it does not run in parallel.
+// TestQuietStd covers the standard logger in a command: silent below the debug level, and on stderr
+// at it. It changes the global standard logger, so it does not run in parallel.
 func TestQuietStd(t *testing.T) {
 	out := log.Writer()
 	t.Cleanup(func() { log.SetOutput(out) })
@@ -104,8 +104,8 @@ func TestQuietStd(t *testing.T) {
 	}
 }
 
-// TestStdWriterNeverBlocks covers that a line printed while the previous one waits is dropped
-// at once, so the audio thread never waits on the log.
+// TestStdWriterNeverBlocks covers that a line printed while the previous one waits is dropped at
+// once, so the audio thread never waits on the log.
 func TestStdWriterNeverBlocks(t *testing.T) {
 	t.Parallel()
 

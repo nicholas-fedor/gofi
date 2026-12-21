@@ -69,7 +69,7 @@ const (
 	codeInvalidKey = 10
 	// codeOffline means the service is offline for a while.
 	codeOffline = 11
-	// codeBadSignature means the signature did not match, as with a wrong shared secret.
+	// codeBadSignature means the signature did not match, such as with a wrong shared secret.
 	codeBadSignature = 13
 	// codeUnauthorizedToken means the user has not allowed the request token yet.
 	codeUnauthorizedToken = 14
@@ -86,8 +86,8 @@ const (
 var (
 	// errBadURL is returned for a Last.fm address that is not http or https.
 	errBadURL = errors.New("the Last.fm address must start with http:// or https://")
-	// ErrSignIn is matched by the failures a new login fixes: a refused API key, shared secret
-	// or session key.
+	// ErrSignIn is matched by the failures a new login fixes: a refused API key, shared secret, or
+	// session key.
 	ErrSignIn = errors.New("the Last.fm sign-in was refused (run gofi scrobble lastfm login)")
 	// ErrNotAllowed is matched when the user has not allowed gofi on Last.fm, or took too long.
 	ErrNotAllowed = errors.New("gofi was not allowed on Last.fm")
@@ -106,8 +106,8 @@ var (
 //   - rawURL: the API root, such as [DefaultURL].
 //   - key: the API key.
 //   - secret: the shared secret.
-//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     call has the API key and its signature in its body. Most calls have the session key too.
+//   - client: the HTTP client, of which the client keeps a copy from [httpx.Guard], because every
+//     call has the API key and its signature in its body, and most have the session key too.
 //
 // Returns:
 //   - *Client: the client.
@@ -158,7 +158,7 @@ func (e *apiError) Is(target error) bool {
 // Parameters:
 //   - ctx: bounds the call.
 //   - method: the API method, such as track.scrobble.
-//   - params: the method's parameters, without the API key, the signature or the format.
+//   - params: the method's parameters, without the API key, the signature, or the format.
 //   - result: where the answer is decoded, or nil.
 //
 // Returns:
@@ -195,9 +195,9 @@ func (c *apiClient) call(ctx context.Context, method string, params url.Values, 
 	return decode(method, resp.StatusCode, raw, result)
 }
 
-// sign returns the signature of a call. It is the MD5 of every parameter but format and
-// callback, sorted by name byte by byte. Each name is followed by its value, and the shared
-// secret comes last.
+// sign returns the signature of a call. It is the MD5 of every parameter but format and callback,
+// sorted by name byte by byte. Each name is followed by its value, and the shared secret comes
+// last.
 //
 // Parameters:
 //   - params: the call's parameters.

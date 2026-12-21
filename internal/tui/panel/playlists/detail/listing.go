@@ -10,8 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Focused returns the row under the cursor, which the shared keys act on: a favorite of Favorites,
-// a play of Recently played, or a track.
+// Focused returns the row under the cursor, which the shared keys act on:
 //
 // Returns:
 //   - view.Row: the row.

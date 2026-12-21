@@ -19,10 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Help returns the keys of its own the detail takes, which the help overlay names after the
-// global groups. A playlist the user can change takes the keys that edit it, a smart one only
-// those that rename and delete it, and Favorites takes x, which unmarks the favorite under the
-// cursor. Other lists take none of their own.
+// Help returns the keys of its own the detail takes.
+//
+// The help overlay names them after the global groups. A playlist the user can change takes the
+// keys that edit it, a smart one only those that rename and delete it, and Favorites x, which
+// unmarks the favorite under the cursor. Other lists take none of their own.
 //
 // Returns:
 //   - keymap.Group: the group, with no entries for a list that takes none.
@@ -53,16 +54,20 @@ func (d *Detail) Help() keymap.Group {
 
 // Key handles a key press of the playlist detail.
 //
-// First come the keys that pick rows: t, shift and up or down, and esc while rows are picked. Then
-// come the keys of gofi's own lists and of a playlist the user can change, which edit it. On
-// Favorites and Recently played, enter on a station plays it, and on Favorites enter on an album
-// or an artist asks to open it and x unmarks the favorite under the cursor. Then enter plays the
-// playlist from the track under the cursor. a adds that track to the queue, and A adds the whole
-// playlist. The list keys move the cursor. Every other key is the caller's, such as esc, the
-// playback keys and the tab keys.
+// First come the keys that pick rows: t, shift and up or down, and esc while rows are picked.
+//
+// Then come the keys that edit gofi's own lists and a playlist the user can change.
+//
+// On Favorites and Recently played, enter on a station plays it, and on Favorites enter on an album
+// or an artist asks to open it and x unmarks the favorite under the cursor.
+//
+// Then enter plays the playlist from the track under the cursor, a adds that track to the queue, A
+// adds the whole playlist, and the list keys move the cursor.
+//
+// Every other key is the caller's, such as esc, the playback keys, and the tab keys.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, such as the play command, or nil.
@@ -90,10 +95,9 @@ func (d *Detail) Key(key string) (tea.Cmd, bool) {
 
 // builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave.
 //
-// Enter on a station plays it. On Favorites, enter on an album or an artist asks to open it on
-// its source, and x asks to unmark the favorites the user picked, or the one under the cursor, at
-// once. Enter on a track plays
-// the list's tracks from it, as the detail's own keys do.
+// Enter on a station plays it. On Favorites, enter on an album or an artist asks to open it on its
+// source, and x asks to unmark the favorites the user picked, or the one under the cursor, at once.
+// Enter on a track plays the list's tracks from it.
 //
 // Parameters:
 //   - key: the key press.
@@ -123,8 +127,8 @@ func (d *Detail) builtinKey(key string) (tea.Cmd, bool) {
 // detailKey handles the keys of a detail of gofi's own lists.
 //
 // On one of the user's playlists, it takes the keys that edit the playlist. On Favorites and
-// Recently played, enter on a station asks to play it. On Favorites, enter on an album or an
-// artist asks to open it, and x unmarks the favorite under the cursor.
+// Recently played, enter on a station asks to play it. On Favorites, enter on an album or an artist
+// asks to open it, and x unmarks the favorite under the cursor.
 //
 // Parameters:
 //   - key: the key press.
@@ -143,8 +147,8 @@ func (d *Detail) detailKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// openRow acts on enter on a row of Favorites or Recently played: a station plays, and an album or
-// an artist asks to open on its source.
+// openRow acts on enter on a row of Favorites or Recently played, playing a station, and asking to
+// open an album or an artist on its source.
 //
 // A track is left to the detail's own keys.
 //

@@ -17,9 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// TestIcon covers the tray's name in the log. It also covers a session without a bus. That
-// marks the tray unavailable on Linux. On the other systems, it ends the tray at once with
-// nothing to report.
+// TestIcon covers the tray's name in the log, and a session without a bus, which marks the tray
+// unavailable on Linux. On the other systems, it ends the tray at once with nothing to report.
 func TestIcon(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 

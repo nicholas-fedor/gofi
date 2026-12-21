@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Dialog is a confirm dialog, such as the one that asks before a music folder is removed. It
-// looks as the Sources view's remove dialog does: its lines of text, then Cancel and its action
-// at its bottom right.
+// Dialog is a confirm dialog, such as the one that asks before a music folder is removed. It looks
+// as the Sources view's remove dialog does: its lines of text and then Cancel and its action at its
+// bottom right.
 //
 // A Dialog holds no lock, so only the update loop may use it.
 type Dialog struct {
@@ -27,7 +27,7 @@ type Dialog struct {
 	action string
 	// lines are the rows of text.
 	lines []Line
-	// focus is the button in focus: Cancel, then the action.
+	// focus is the button in focus: Cancel and then the action.
 	focus form.Focus
 }
 
@@ -39,10 +39,10 @@ type Line struct {
 	Tone theme.Token
 }
 
-// Panel is a confirm dialog that shows over the main panel, such as the one that asks before one
-// of gofi's own playlists is deleted.
+// Panel is a confirm dialog that shows over the main panel, such as the one that asks before one of
+// gofi's own playlists is deleted.
 type Panel struct {
-	// Dialog is the dialog.
+	// Dialog draws the confirm and takes its keys.
 	*Dialog
 }
 

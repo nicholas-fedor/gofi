@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
-// TestRemoveDialogClick covers a click on Remove, which removes the station, and one on Cancel.
-// Both close the dialog. A place past the buttons does nothing.
+// TestRemoveDialogClick covers a click on Remove, which removes the station, and one on Cancel,
+// both of which close the dialog. A place past the buttons does nothing.
 func TestRemoveDialogClick(t *testing.T) {
 	t.Parallel()
 

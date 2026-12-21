@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestOnNetwork covers statfs on a test's temporary folder, which is local, and on a folder
-// that is not there, which fails.
+// TestOnNetwork covers statfs on a test's temporary folder and on a folder that is not there, which
+// fails.
 func TestOnNetwork(t *testing.T) {
 	t.Parallel()
 
@@ -27,9 +27,8 @@ func TestOnNetwork(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
-// TestNetworkMagic covers the file system types whose folders are checked on a timer: NFS,
-// CIFS, SMB2 and FUSE. It also covers local ones such as ext4, btrfs and tmpfs, which are
-// watched.
+// TestNetworkMagic covers the file system types whose folders are checked on a timer: NFS, CIFS,
+// SMB2, and FUSE. It also covers local ones such as ext4, btrfs, and tmpfs, which are watched.
 func TestNetworkMagic(t *testing.T) {
 	t.Parallel()
 

@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// player plays songs from one server. Each stream is read ahead on its own goroutine, so the
-// audio thread never waits on the network. A song seeks by opening again partway through.
+// player plays songs from one server. Each stream is read ahead on its own goroutine, so the audio
+// thread never waits on the network. A song seeks by opening again partway through.
 type player struct {
 	// client calls the server.
 	client *api.Client
@@ -37,21 +37,19 @@ type player struct {
 type server struct {
 	// client calls the server.
 	client *api.Client
-	// extensions records the OpenSubsonic extensions the server supports, which its player
-	// shares.
+	// extensions records the OpenSubsonic extensions the server supports, which its player shares.
 	extensions *extensions
-	// openSubsonic records whether the last successful ping reported the OpenSubsonic
-	// extensions, or holds nil before any ping succeeded.
+	// openSubsonic records whether the last successful ping reported the OpenSubsonic extensions,
+	// or holds nil before any ping succeeded.
 	openSubsonic atomic.Pointer[bool]
 	// covers maps the ID of each listed playlist to the cover art ID the listing gave it when the
 	// two differ. The cover art fetch then finds a playlist's cover by its Ref.
 	covers map[string]string
 	// articles returns the articles names sort without where gofi sorts an artist's albums.
 	articles func() catalog.Articles
-	// key is the source key the server's artists, albums, playlists and tracks carry.
+	// key is the source key the server's artists, albums, playlists, and tracks carry.
 	key string
-	// user is the user name the source signs in with, or "" for one that signs in with an API
-	// key.
+	// user is the user name the source signs in with, or "" for one that signs in with an API key.
 	user string
 	// artists keeps the server's artist index between pages, since getArtists answers with the
 	// whole index at once.
@@ -60,9 +58,8 @@ type server struct {
 	mu sync.Mutex
 }
 
-// subsonicPage is the most albums one getAlbumList2 call returns, and the most songs one
-// search3 call returns. Servers cut a larger size down to it. A page larger than it takes
-// several calls.
+// subsonicPage is the most albums one getAlbumList2 call returns, and the most songs one search3
+// call returns. Servers cut a larger size down to it, and a larger page takes several calls.
 const subsonicPage = 500
 
 // oldestDecade is the first year of the oldest decade the decade menu of a Subsonic server lists.
@@ -153,8 +150,8 @@ func newServer(
 	}, nil
 }
 
-// AlbumTracks returns an album's songs in the server's order, which is by disc and then by
-// track. Each track's Ref is its song ID.
+// AlbumTracks returns an album's songs in the server's order, which is by disc and then by track,
+// each with its song ID as its Ref.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -187,14 +184,13 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return server.Type, nil
 }
 
-// Forget drops the artist index the server keeps, so its next listing of artists asks for it
-// again.
+// Forget drops the artist index the server keeps, so its next listing of artists asks for it again.
 func (s *server) Forget() {
 	s.artists.Forget()
 }
 
 // Marker returns when the server last scanned its library and how many items the scan counted,
-// through getScanStatus. Navidrome says when. Another server's marker is its count alone.
+// through getScanStatus. Navidrome says when, and another server's marker is its count alone.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -218,16 +214,17 @@ func (s *server) Marker(ctx context.Context) (string, error) {
 	return status.LastScan + "/" + strconv.Itoa(status.Count), nil
 }
 
-// Search finds the artists, albums and songs that match a query, through one search3 call that
-// requests up to the limit of each. A search of one kind requests up to the limit of that kind
-// and none of the others. A search of playlists sends no call, because search3 finds no
-// playlists.
+// Search finds the artists, albums, and songs that match a query, through one search3 call that
+// requests up to the limit of each.
+//
+// A search of one kind requests up to the limit of that kind and none of the others. A search of
+// playlists sends no call, because search3 finds no playlists.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - query: the words to match. A blank query sends no request.
+//   - query: the words to match, or a blank query to send no request.
 //   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
-//   - limit: the most artists, albums and songs to return, at most 500 of each.
+//   - limit: the most artists, albums, and songs to return, at most 500 of each.
 //
 // Returns:
 //   - catalog.Results: the matches, in the server's order.
@@ -263,7 +260,7 @@ func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Serve
 //   - album: the album as the server describes it.
 //
 // Returns:
-//   - catalog.Album: the album, whose Ref is its ID and whose ArtistRef is its artist's.
+//   - catalog.Album: the album. Its Ref is its ID and its ArtistRef is its artist's.
 func (s *server) album(album *api.Album) catalog.Album {
 	return catalog.Album{
 		Source: s.key, Ref: album.ID, Title: album.Name, SortTitle: album.SortName, Artist: album.Artist,
@@ -283,8 +280,8 @@ func (s *server) artist(artist *api.Artist) catalog.Artist {
 	return catalog.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
 }
 
-// ping pings the server and records whether it reports the OpenSubsonic extensions. A failed
-// ping records nothing.
+// ping pings the server and records whether it reports the OpenSubsonic extensions, unless the ping
+// fails.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -303,7 +300,7 @@ func (s *server) ping(ctx context.Context) (api.Software, error) {
 	return server, nil
 }
 
-// searchCounts finds the artists, albums and songs that match a query through one search3 call.
+// searchCounts finds the artists, albums, and songs that match a query through one search3 call.
 // The call requests up to a count of each kind, and a count of 0 requests none of that kind.
 //
 // Parameters:
@@ -341,7 +338,7 @@ func (s *server) searchCounts(
 //   - song: the song.
 //
 // Returns:
-//   - catalog.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
+//   - catalog.Track: the track. Its Ref is the song ID and its AlbumRef is its album's ID.
 //   - bool: whether the song can be played, which takes an ID.
 func (s *server) track(song *api.Song) (catalog.Track, bool) {
 	return catalog.Track{
@@ -356,8 +353,7 @@ func (s *server) track(song *api.Song) (catalog.Track, bool) {
 	}, song.ID != ""
 }
 
-// songTracks returns the playable songs of an album or a playlist, as read reads them within
-// the API timeout.
+// songTracks returns the playable songs of an album or a playlist.
 //
 // Parameters:
 //   - ctx: bounds the call.

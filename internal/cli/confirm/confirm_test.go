@@ -63,8 +63,8 @@ func TestTerminal(t *testing.T) {
 	assert.Empty(t, asked.String(), "nothing is asked without a terminal")
 }
 
-// TestAsk covers reading an answer. The answers y and yes in any case, with spaces around them,
-// are yes. Anything else, or no answer at all, is no.
+// TestAsk covers reading an answer: y and yes in any case, with spaces around them, are yes, and
+// anything else, or no answer at all, is no.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +83,8 @@ func TestAsk(t *testing.T) {
 	require.ErrorIs(t, err, errFull)
 }
 
-// TestFlagsBind covers --yes and its shorthand -y, off by default, with help that starts with
-// what the command does.
+// TestFlagsBind covers --yes and its shorthand -y, which are off by default, with help that starts
+// with what the command does.
 func TestFlagsBind(t *testing.T) {
 	t.Parallel()
 

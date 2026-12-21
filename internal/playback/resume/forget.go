@@ -13,15 +13,16 @@ import (
 )
 
 // Forget drops every saved queue entry whose source is key, such as the entries of a source the
-// user removed, and keeps the rest in their added and play order. When the current entry is
-// dropped, the next entry kept in play order becomes current from its start, as when the
-// current entry is removed during playback. When no entry that is kept follows, the first of
-// them becomes current if the queue repeats, and none does otherwise. A queue without entries
-// from key is left as it is.
+// user removed, and keeps the rest in their added and play order.
 //
-// It loads the queue, changes it and saves it whole, because the saved current entry refers
-// to its row by position, which deleting rows would shift. The caller holds the instance lock,
-// so no running gofi saves its queue between the load and the save.
+// When the current entry is dropped, the next entry kept in play order becomes current from its
+// start, such as when the current entry is removed during playback. When no entry that is kept
+// follows, the first of them becomes current if the queue repeats, and none does otherwise. A queue
+// without entries from key is left as it is.
+//
+// It loads the queue, changes it, and saves it whole, because the saved current entry refers to its
+// row by position, which deleting rows would shift. The caller holds the instance lock, so no
+// running gofi saves its queue between the load and the save.
 //
 // Parameters:
 //   - ctx: bounds the load and the save.
@@ -56,8 +57,8 @@ func Forget(ctx context.Context, db *store.Store, key string) error {
 //   - key: the source key whose entries to drop.
 //
 // Returns:
-//   - queue.Saved: the state without those entries, with the play order and the current
-//     entry remapped to the kept ones.
+//   - queue.Saved: the state without those entries, with the play order and the current entry
+//     remapped to the kept ones.
 //   - bool: whether any entry was dropped.
 func without(saved *queue.Saved, key string) (queue.Saved, bool) {
 	index, items := keep(saved.Items, key)
@@ -127,8 +128,8 @@ func remap(entries, index []int) []int {
 	return kept
 }
 
-// following returns the new index of the first entry that is kept and plays after the saved
-// current entry, wrapping to the start of the play order when the queue repeats.
+// following returns the new index of the first entry that is kept and plays after the saved current
+// entry, wrapping to the start of the play order when the queue repeats.
 //
 // Parameters:
 //   - saved: the saved state, whose current entry was dropped.

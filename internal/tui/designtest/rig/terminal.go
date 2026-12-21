@@ -25,16 +25,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui"
 )
 
-// Attached is the TUI running in a bubbletea program on a pseudo-terminal, as gofi serve runs it
-// on a terminal that attaches.
+// Attached is the TUI running in a bubbletea program on a pseudo-terminal.
 //
 // The program runs its commands itself on goroutines of its own. It hands the TUI every message
 // through the filter the program takes from the TUI.
 type Attached struct {
 	// tb is the test the program serves.
 	tb testing.TB
-	// controller is the controlling side of the pseudo-terminal, which the test types on and
-	// whose output is drained.
+	// controller is the controlling side of the pseudo-terminal, which the test types on and whose
+	// output is drained.
 	controller *os.File
 	// side is the terminal the program runs on.
 	side *os.File
@@ -78,15 +77,15 @@ var _ playback.Subscriber = stillPlayback{}
 // errPanicked ends an attach whose run panicked. The test's wait reports it with the panic.
 var errPanicked = errors.New("the program panicked")
 
-// Attach runs the TUI with [tui.Run] in a program on a new pseudo-terminal of 120 by 36 cells
-// until it quits or ctx ends, as a detach ends it.
+// Attach runs the TUI with [tui.Run] in a program on a new pseudo-terminal of 120 by 36 cells until
+// it quits or ctx ends.
 //
-// The program hears the playback snapshots of [Config.States], or none. A rig runs one program at
-// a time, and the test does not step the rig while it runs. The terminal is in raw mode, as a
-// terminal that attaches is. [Attached.Wait] ends every attach, and a test that fails before it
-// still closes the terminal as it ends. Attach is called outside a testing/synctest bubble,
-// because the program watches the process's signals and a bubble refuses that. Its timers run on
-// the real clock.
+// The program hears the playback snapshots of [Config.States], or none, on a terminal in raw mode.
+// A rig runs one program at a time, and the test does not step the rig while it runs.
+//
+// [Attached.Wait] ends every attach, and a test that fails before it still closes the terminal as
+// it ends. Attach is called outside a testing/synctest bubble, because the program watches the
+// process's signals and a bubble refuses that. Its timers run on the real clock.
 //
 // Parameters:
 //   - ctx: the program's context, which detaches the program as it ends.
@@ -106,11 +105,11 @@ func (r *Rig) Attach(ctx context.Context) *Attached {
 	})
 }
 
-// Type types text on the terminal byte for byte, such as Q, a carriage return for enter or \x03
+// Type types text on the terminal byte for byte, such as Q, a carriage return for enter, or \x03
 // for ctrl+c.
 //
-// It types once the program has taken the alternate screen, as a user types on a screen the TUI
-// drew. It fails the test when that does not happen before the test nears its deadline.
+// It types once the program has taken the alternate screen. It fails the test when that does not
+// happen before the test nears its deadline.
 //
 // Parameters:
 //   - text: the text.
@@ -129,7 +128,7 @@ func (a *Attached) Type(text string) {
 // test run without a deadline waits until the program ends.
 //
 // Returns:
-//   - error: the program's result, nil for a clean quit.
+//   - error: the program's result, or nil for a clean quit.
 func (a *Attached) Wait() error {
 	a.tb.Helper()
 
@@ -180,8 +179,8 @@ func (a *Attached) drain() {
 // program that would not finish within the test's time.
 //
 // Returns:
-//   - <-chan [time.Time]: the channel, or nil for a test run without a deadline. A nil channel
-//     never delivers a value.
+//   - <-chan [time.Time]: the channel, or nil, which never delivers a value, for a test run without
+//     a deadline.
 func (a *Attached) patience() <-chan time.Time {
 	timed, ok := a.tb.(interface{ Deadline() (time.Time, bool) })
 	if !ok {
@@ -198,8 +197,8 @@ func (a *Attached) patience() <-chan time.Time {
 	return time.After(left - left/reportShare)
 }
 
-// waitWritten waits until the program has written text, such as a window title or the sequence
-// that takes the alternate screen.
+// waitWritten waits until the program has written text, such as a window title or the sequence that
+// takes the alternate screen.
 //
 // It fails the test when the program ends without writing it, with the program's result. It also
 // fails the test when the program has not written it as the test nears its deadline. A test run
@@ -244,7 +243,7 @@ func (a *Attached) wrote(text string) bool {
 	return bytes.Contains(a.written.Bytes(), []byte(text))
 }
 
-// attach runs a program on a new pseudo-terminal of 120 by 36 cells, as [Rig.Attach] does.
+// attach runs a program on a new pseudo-terminal of 120 by 36 cells.
 //
 // A run that panics ends the attach with an error that wraps the panic. [Attached.Wait] returns
 // the error, and the test fails on its own assertion.
@@ -252,8 +251,8 @@ func (a *Attached) wrote(text string) bool {
 // Parameters:
 //   - ctx: the program's context, which detaches the program as it ends.
 //   - tb: the test the program serves.
-//   - run: runs the program on the terminal until it quits or ctx ends, such as [tui.Run] or
-//     the attach of a host.
+//   - run: runs the program on the terminal until it quits or ctx ends, such as [tui.Run] or the
+//     attach of a host.
 //
 // Returns:
 //   - *Attached: the running program.
@@ -307,8 +306,8 @@ func attach(ctx context.Context, tb testing.TB, run func(ctx context.Context, on
 	return attached
 }
 
-// pollable returns a file in place of blocking that the runtime polls, so closing it ends a read
-// in progress.
+// pollable returns a file in place of blocking that the runtime polls, so closing it ends a read in
+// progress.
 //
 // The file passed in is closed. Calling [os.File.Fd] on the returned file would make that file
 // block again.

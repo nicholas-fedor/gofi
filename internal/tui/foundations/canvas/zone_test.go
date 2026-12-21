@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestMarkClips covers Mark clipping a zone to the canvas. It also covers Mark leaving out a
-// zone with no cell on it: one past an edge, one of no width and one of no height.
+// TestMarkClips covers Mark clipping a zone to the canvas. It also covers Mark leaving out a zone
+// with no cell on it: one past an edge, one of no width, and one of no height.
 func TestMarkClips(t *testing.T) {
 	t.Parallel()
 

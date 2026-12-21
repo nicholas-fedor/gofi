@@ -53,7 +53,7 @@ type tray struct {
 	revision uint32
 	// shown reports whether the bus has granted the item its name.
 	shown bool
-	// mu guards items, tip, volume and revision.
+	// mu guards items, tip, volume, and revision.
 	mu sync.Mutex
 }
 
@@ -74,10 +74,12 @@ const (
 )
 
 // Run shows gofi serve in the desktop's system tray, on the shared session bus connection, until
-// states closes or ctx is canceled. It shows gofi's icon and a tooltip of what plays. Its menu
-// has the playback controls, shuffle and repeat, Open gofi and Quit gofi. The item registers
-// again with a tray that starts after it. When it stops, it takes its objects, its name and its
-// watch off the connection, which it leaves open for the other integrations.
+// states closes or ctx is canceled.
+//
+// It shows gofi's icon, a tooltip of what plays, and a menu with the playback controls, shuffle,
+// repeat, Open gofi, and Quit gofi. The item registers again with a tray that starts after it. When
+// it stops, it takes its objects, its name, and its watch off the connection, which it leaves open
+// for the other integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the tray.
@@ -94,7 +96,7 @@ func (i *Icon) Run(ctx context.Context, states <-chan playback.State) error {
 	return i.serve(ctx, conn, states)
 }
 
-// serve runs the tray on conn, as Run does.
+// serve runs the tray on conn.
 //
 // Parameters:
 //   - ctx: cancellation for the tray.
@@ -171,7 +173,7 @@ func newTray(
 }
 
 // export puts the item and the menu on the bus, each with its properties and its description.
-// withdraw then takes them back. A failure leaves nothing on the bus.
+// withdraw then takes them back, and a failure leaves nothing on the bus.
 //
 // Returns:
 //   - error: the export failure.
@@ -235,8 +237,8 @@ func (t *tray) layout() (uint32, []menuItem) {
 	return t.revision, t.items
 }
 
-// loop follows the snapshots and the tray's owner until the subscription or the connection ends,
-// or ctx is canceled.
+// loop follows the snapshots and the tray's owner until the subscription or the connection ends, or
+// ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the loop.
@@ -266,10 +268,11 @@ func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-
 	}
 }
 
-// toolTip returns the tooltip of a text. A host such as Plasma reads a tooltip with a tag in it
-// as markup, so a title such as <a href="…"> would become a link. The text keeps its lines but
-// no control characters. A zero-width space after each < keeps it from starting a tag, while
-// the < still shows.
+// toolTip returns the tooltip of a text.
+//
+// A host such as Plasma reads a tooltip with a tag in it as markup, so a title such as <a href="…">
+// would become a link. The text keeps its lines but no control characters. A zero-width space after
+// each < keeps it from starting a tag, while the < still shows.
 //
 // Parameters:
 //   - text: the tooltip's text.
@@ -282,8 +285,8 @@ func (t *tray) toolTip(text string) toolTip {
 	return toolTip{IconName: iconName, IconPixmap: t.pixmaps, Title: appCopy, Description: safe}
 }
 
-// update takes a snapshot. The menu and the tooltip change when what they show changes. The
-// host hears of each change.
+// update takes a snapshot, changes the menu and the tooltip when what they show changes, and tells
+// the host of each change.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -317,7 +320,7 @@ func (t *tray) update(st *playback.State) {
 	}
 }
 
-// exportObject puts one object on the bus: its properties, the methods of its value and its
+// exportObject puts one object on the bus: its properties, the methods of its value, and its
 // description.
 //
 // Parameters:

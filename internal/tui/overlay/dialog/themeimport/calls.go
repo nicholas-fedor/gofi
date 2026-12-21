@@ -62,8 +62,8 @@ func (m tickMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// edited takes in a change of the path: the file read before is dropped, and the new one is read
-// after a pause.
+// edited takes in a change of the path, dropping the file read before and reading the new one after
+// a pause.
 //
 // Returns:
 //   - tea.Cmd: the pause, which delivers a tickMsg.

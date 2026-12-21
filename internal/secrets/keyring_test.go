@@ -147,7 +147,7 @@ func (k *fakeKeyring) wait() error {
 	return k.fail
 }
 
-// Set ends the context when it sets the entry, then sets it as the fake keyring does.
+// Set ends the context when it sets the entry and then sets it as the fake keyring does.
 //
 // Parameters:
 //   - svc: the service.
@@ -164,8 +164,8 @@ func (k cancelingKeyring) Set(svc, user, password string) error {
 	return k.fakeKeyring.Set(svc, user, password)
 }
 
-// TestKeyringRoundTrip covers storing, reading and deleting items under gofi's service, one
-// keyring entry an item. It also covers deleting a missing item succeeding.
+// TestKeyringRoundTrip covers storing, reading, and deleting items under gofi's service, one
+// keyring entry an item, and deleting a missing item succeeding.
 func TestKeyringRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -189,9 +189,9 @@ func TestKeyringRoundTrip(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestKeyringFailures covers bad names and a keyring that refuses or rejects a large value. It
-// also covers a keyring that never answers, which fails at the timeout. A write with one bad
-// name among good ones stores none.
+// TestKeyringFailures covers bad names and a keyring that refuses or rejects a large value. It also
+// covers a keyring that never answers, which fails at the timeout. A write with one bad name among
+// good ones stores none.
 func TestKeyringFailures(t *testing.T) {
 	t.Parallel()
 
@@ -228,10 +228,11 @@ func TestKeyringFailures(t *testing.T) {
 	})
 }
 
-// TestKeyringSetFailsPartway covers a write the keyring refuses after it stored some of the
-// items. Each item it reached is put back as it was: an item with no earlier value is removed,
-// and an item with one holds it again. A keyring that also refuses to put an item back says so,
-// and the items it could put back are.
+// TestKeyringSetFailsPartway covers a write the keyring refuses after it stored some of the items.
+//
+// Each item it reached is put back as it was. An item with no earlier value is removed, and an item
+// with one holds it again. A keyring that also refuses to put an item back says so, and the items
+// it could put back are.
 func TestKeyringSetFailsPartway(t *testing.T) {
 	t.Parallel()
 

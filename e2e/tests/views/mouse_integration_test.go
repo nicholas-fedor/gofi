@@ -21,12 +21,12 @@ import (
 
 // Mouse test timing and texts.
 const (
-	// clickApart is longer than gofi's double-click time, so two clicks a test sends this far
-	// apart never pair.
+	// clickApart is longer than gofi's double-click time, so two clicks a test sends this far apart
+	// never pair.
 	clickApart = 500 * time.Millisecond
 	// volumeStep is how far a step of the wheel turns the volume, in percent.
 	volumeStep = 1
-	// angelLength is the length of Angel, the first track of Mezzanine, as the player shows it.
+	// angelLength is the length of Angel, the first track of Mezzanine.
 	angelLength = "6:19"
 	// repeatFromNext is how far the repeat icon starts from the next track control: the
 	// control's two cells and the two between them.
@@ -75,9 +75,8 @@ func TestMouse(t *testing.T) {
 	tui.WaitForFunc(t, "the queue", suite.ContainsAll("gofi › Queue", "Queue 2 tracks"), suite.ScreenTimeout)
 }
 
-// TestMouseWheelAndSeek covers the wheel and the progress bar through the terminal: the wheel
-// over the volume turns it down a step, and a drag of the bar's knob to the middle of the bar
-// seeks there.
+// TestMouseWheelAndSeek covers the wheel over the volume turning it down a step, and a drag of the
+// progress bar's knob to the middle of the bar seeking there.
 func TestMouseWheelAndSeek(t *testing.T) {
 	t.Parallel()
 
@@ -109,9 +108,10 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	}, suite.ScreenTimeout)
 }
 
-// TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal. A click
-// on either cell of an icon works. Clicks turn shuffle on and step repeat to all and then to one,
-// which the icon shows as ↻1. gofi status reports each mode. The icons show as glyphs, since the
+// TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal.
+//
+// A click on either cell of an icon works. Clicks turn shuffle on, and step repeat to all and then
+// to one, which the icon shows as ↻1 and gofi status reports. The icons show as glyphs, since the
 // terminal draws no pictures.
 func TestMouseModeIcons(t *testing.T) {
 	t.Parallel()
@@ -119,8 +119,8 @@ func TestMouseModeIcons(t *testing.T) {
 	tui := suite.StartFull(t, "", nil)
 	suite.PlayMezzanine(t, tui)
 
-	// The album detail's Shuffle button shows the shuffle glyph too, so the icons are found by
-	// the skip controls beside them.
+	// The album detail's Shuffle button shows the shuffle glyph too, so the icons are found by the
+	// skip controls beside them.
 	x, y := tui.Locate("⇄   ▏◀")
 	tui.Click(x+1, y)
 	waitStatus(t, tui, "shuffle on")

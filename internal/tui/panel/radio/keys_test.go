@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestRadioKeysMoveTheCursor covers the list keys moving the cursor within the stations and
-// keeping it in view, paging by the rows the list shows.
+// TestRadioKeysMoveTheCursor covers the list keys moving the cursor within the stations and keeping
+// it in view, paging by the rows the list shows.
 func TestRadioKeysMoveTheCursor(t *testing.T) {
 	t.Parallel()
 
@@ -60,9 +60,9 @@ func TestRadioKeysMoveTheCursor(t *testing.T) {
 	}
 }
 
-// TestRadioKeysPlayAndAdd covers enter replacing the queue with the station under the cursor
-// and a appending it. Both send radio items played from the stream URL, with the station's codec
-// and bitrate. A controller failure comes back through the call.
+// TestRadioKeysPlayAndAdd covers enter replacing the queue with the station under the cursor and a
+// appending it. Both send radio items played from the stream URL, with the station's codec and
+// bitrate. A controller failure comes back through the call.
 func TestRadioKeysPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -102,7 +102,7 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	}
 }
 
-// TestRadioKeysLeftToTheCaller covers enter, a and e doing nothing on an empty list, and the keys
+// TestRadioKeysLeftToTheCaller covers enter, a, and e doing nothing on an empty list, and the keys
 // the list does not bind staying with the caller.
 func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	t.Parallel()
@@ -224,7 +224,7 @@ func TestRadioBrowseKeys(t *testing.T) {
 	assert.Equal(t, 1, s.pos.Cursor, "the list takes its keys again")
 }
 
-// knownStations returns the board's stations by name and stream address, as an import knows them.
+// knownStations returns the board's stations by name and stream address.
 //
 // Returns:
 //   - []stations.Entry: the stations.
@@ -239,8 +239,8 @@ func knownStations() []stations.Entry {
 	return known
 }
 
-// TestRadioBrowseAdd covers a of Browse adding the station under its cursor, which asks for the
-// toast that names it.
+// TestRadioBrowseAdd covers a of Browse adding the station under its cursor, which requests the
+// toast with its name.
 func TestRadioBrowseAdd(t *testing.T) {
 	t.Parallel()
 

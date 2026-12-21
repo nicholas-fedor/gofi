@@ -22,8 +22,8 @@ import (
 // still play.
 type Availability int
 
-// Checker tells what can still play from what the database records and the local files. It asks
-// no server, so a server that is down is not taken for gone. What can still play is:
+// Checker tells what can still play from what the database records and the local files. It asks no
+// server, so a server that is down is not taken for gone. What can still play is:
 //   - a server's or a streaming account's tracks, while its account is there.
 //   - a podcast episode, while gofi keeps it.
 //   - a local file, while it is a regular file.
@@ -31,7 +31,7 @@ type Availability int
 type Checker struct {
 	// db is the database.
 	db *store.Store
-	// stat reads a local file's details, as [os.Stat] does.
+	// stat reads a local file's details.
 	stat func(name string) (fs.FileInfo, error)
 }
 
@@ -39,11 +39,10 @@ type Checker struct {
 const (
 	// Available is what can play.
 	Available Availability = iota
-	// SourceGone is what comes from a source gofi does not have anymore, such as a removed
-	// server.
+	// SourceGone is what comes from a source gofi does not have anymore, such as a removed server.
 	SourceGone
-	// Missing is what its source does not hold anymore, such as a moved file, a removed
-	// podcast's episode or a removed station.
+	// Missing is what its source does not hold anymore, such as a moved file, a removed podcast's
+	// episode, or a removed station.
 	Missing
 )
 
@@ -76,8 +75,8 @@ func New(db *store.Store, stat func(name string) (fs.FileInfo, error)) *Checker 
 	return &Checker{db: db, stat: stat}
 }
 
-// Check returns whether each track can still play, such as a playlist's entries, a favorite
-// track or a station's play.
+// Check returns whether each track can still play, such as a playlist's entries, a favorite track,
+// or a station's play.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -113,8 +112,8 @@ func (c *Checker) Check(ctx context.Context, items []queue.Item) ([]Availability
 	return found, nil
 }
 
-// Sources returns the keys of the sources gofi has: the local files and the account of each
-// server or streaming service the database keeps.
+// Sources returns the keys of the sources gofi has: the local files and the account of each server
+// or streaming service the database keeps.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -155,8 +154,7 @@ func (c *Checker) Stations(ctx context.Context) (map[string]bool, error) {
 	return found, nil
 }
 
-// accountKeys returns the source keys of the accounts the database keeps, as
-// [accounts.Account.Key] names them in the registry.
+// accountKeys returns the source keys of the accounts the database keeps.
 //
 // Parameters:
 //   - ctx: bounds the query.

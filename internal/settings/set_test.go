@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestSetGetReset covers Get, Set, Int and Reset on one key:
+// TestSetGetReset covers Get, Set, Int, and Reset on one key:
 //   - defaults and stored values.
 //   - setting the default storing nothing.
-//   - the errors for invalid values, unknown keys and a typed read of the wrong kind.
+//   - the errors for invalid values, unknown keys, and a typed read of the wrong kind.
 func TestSetGetReset(t *testing.T) {
 	t.Parallel()
 
@@ -173,7 +173,7 @@ func pending(ch <-chan struct{}) bool {
 }
 
 // TestChanges covers:
-//   - every watcher hearing each kind of change: Set, Reset and Import.
+//   - every watcher hearing each kind of change: Set, Reset, and Import.
 //   - several changes before a read leaving one value to read.
 //   - a failed Set telling nobody.
 //   - a watcher's channel closing once its context ends while the others still hear changes.
@@ -209,7 +209,7 @@ func TestChanges(t *testing.T) {
 }
 
 // TestChangesClose covers a watcher's channel closing once its context ends, which leaves the list
-// of watchers. Another watcher still hears changes.
+// of watchers, while another watcher still hears changes.
 func TestChangesClose(t *testing.T) {
 	t.Parallel()
 
@@ -235,8 +235,8 @@ func TestChangesClose(t *testing.T) {
 	})
 }
 
-// TestChangesKeyed covers a watcher that names keys hearing only of changes to those keys, a reset
-// of every setting included. A watcher without keys hears of every change.
+// TestChangesKeyed covers a watcher that names keys hearing only of changes to those keys, with a
+// reset of every setting counting as one. A watcher without keys hears of every change.
 func TestChangesKeyed(t *testing.T) {
 	t.Parallel()
 

@@ -36,13 +36,17 @@ const (
 // errNotGhostty is returned for a Ghostty theme without the colors gofi maps.
 var errNotGhostty = errors.New("not a Ghostty theme")
 
-// parseGhostty reads a Ghostty theme of "key = value" lines. It reads the default background
-// and foreground and the palette, "palette = N=#RRGGBB". It skips the other keys and "#"
-// comments. Colors may leave out the "#". The tokens take their colors as the Terminal theme
-// maps them, from the palette, the background and the foreground in place of the terminal's.
-// The surface and surface-alt are the exceptions, since Ghostty has no colors for them. They
-// are mixed from the background toward the foreground. A background darker than the foreground
-// makes the theme dark.
+// parseGhostty reads a Ghostty theme of "key = value" lines. It reads the default background and
+// foreground, and the palette from lines of "palette = N=#RRGGBB".
+//
+// It skips the other keys and "#" comments, and takes colors without the "#" too.
+//
+// The tokens take their colors as the Terminal theme maps them, from the palette, the background,
+// and the foreground in place of the terminal's. The surface and surface-alt are the exceptions,
+// since Ghostty has no colors for them, so they are mixed from the background toward the
+// foreground.
+//
+// A background darker than the foreground makes the theme dark.
 //
 // Parameters:
 //   - id: the theme ID.
@@ -52,7 +56,7 @@ var errNotGhostty = errors.New("not a Ghostty theme")
 // Returns:
 //   - *theme.Theme: the theme.
 //   - error: an error wrapping ErrInvalidTheme for a bad color, or for a file without the
-//     background, the foreground or a palette entry the mapping needs.
+//     background, the foreground, or a palette entry the mapping needs.
 func parseGhostty(id, name string, data []byte) (*theme.Theme, error) {
 	palette, bg, fg, err := readGhostty(data)
 	if err != nil {
@@ -123,8 +127,7 @@ func looksGhostty(data []byte) bool {
 //   - map[int][color.RGBA]: the palette entries, by number.
 //   - [color.RGBA]: the background.
 //   - [color.RGBA]: the foreground.
-//   - error: the failure of a theme that lacks the background or the foreground, or of a bad
-//     color.
+//   - error: the failure of a theme that lacks the background or the foreground, or of a bad color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func readGhostty(data []byte) (palette map[int]color.RGBA, bg, fg color.RGBA, err error) {

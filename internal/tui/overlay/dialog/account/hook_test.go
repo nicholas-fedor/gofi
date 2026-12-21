@@ -33,8 +33,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// handedOver runs the dialog's add or save, which must hand over to the secrets store, and
-// returns the ask.
+// handedOver runs the dialog's add or save, which must hand over to the secrets store, and returns
+// the ask.
 func handedOver(t *testing.T, d *Dialog) secretsMsg {
 	t.Helper()
 
@@ -49,7 +49,7 @@ func handedOver(t *testing.T, d *Dialog) secretsMsg {
 }
 
 // TestServes covers which dialogs open. None open without the accounts. A kind that shows its
-// fields opens with them. YouTube, whose form checks yt-dlp, opens only with the tools too.
+// fields opens with them, and YouTube only with the tools too, because its form checks yt-dlp.
 func TestServes(t *testing.T) {
 	t.Parallel()
 
@@ -69,8 +69,9 @@ func TestServes(t *testing.T) {
 	assert.True(t, accts.serves(&youTube))
 }
 
-// TestHandOver covers a call of a kind with no form of its own whose secrets store is closed: the
-// dialog hands over with nothing held and a blank status line, and opens again empty for an add.
+// TestHandOver covers a call of a kind with no form of its own whose secrets store is closed, for
+// which the dialog hands over with nothing held and a blank status line, and opens again empty for
+// an add.
 func TestHandOver(t *testing.T) {
 	t.Parallel()
 
@@ -98,8 +99,8 @@ func TestHandOver(t *testing.T) {
 	assert.True(t, again.inputs.Input(signin.FieldPassword).Empty(), "no secret comes back")
 }
 
-// TestDrawOverWithoutForm covers a dialog with no form of its own, or whose code shows alone,
-// which draws nothing over itself.
+// TestDrawOverWithoutForm covers a dialog with no form of its own and one whose code shows alone,
+// neither of which draws anything over itself.
 func TestDrawOverWithoutForm(t *testing.T) {
 	t.Parallel()
 
@@ -157,10 +158,11 @@ func TestYouTubeEditAlone(t *testing.T) {
 	assert.NotContains(t, frame, form.NameCopy)
 }
 
-// TestYouTubeGoogleFails covers the failures of a Google account's add. Each goes back to the form
-// with its fields kept and the focus on Add source. One is a client Google refuses at the start.
-// The others come during the wait: a sign-in the user denied, an API the project has not enabled
-// and a project over its quota.
+// TestYouTubeGoogleFails covers the failures of a Google account's add.
+//
+// Each goes back to the form with its fields kept and the focus on Add source. One is a client
+// Google refuses at the start. The others come during the wait: a sign-in the user denied, an API
+// the project has not enabled, and a project over its quota.
 func TestYouTubeGoogleFails(t *testing.T) {
 	t.Parallel()
 
@@ -213,9 +215,9 @@ func TestYouTubeGoogleFails(t *testing.T) {
 	}
 }
 
-// TestYouTubeCountdown covers the code's countdown. Each tick moves it on while the code is
-// valid, up to its last second. Once it runs out, the wait stops and the form says so with the
-// focus on Add source. A later tick then does nothing.
+// TestYouTubeCountdown covers the code's countdown, which each tick moves on while the code is
+// valid, up to its last second. Once it runs out, the wait stops, the form says so with the focus
+// on Add source, and a later tick does nothing.
 //
 // The bubble's clock stands still while the code is asked for. The code is then valid for exactly
 // as long as Google says.
@@ -268,11 +270,13 @@ func TestYouTubeCountdown(t *testing.T) {
 	})
 }
 
-// TestYouTubeGoogleNoKeyring covers a Google account's add while no secrets store answers, or
-// the secrets file is locked. The dialog hands over to the flow that opens the store, with what
-// was in its form. That flow opens the dialog again on the Google account. An edit that turns the
-// Google account on opens its Edit dialog again with the row checked, and one that turns it off
-// opens its Edit dialog again as the source is.
+// TestYouTubeGoogleNoKeyring covers a Google account's add while no secrets store answers, or the
+// secrets file is locked.
+//
+// The dialog hands over to the flow that opens the store, with what was in its form. That flow
+// opens the dialog again on the Google account. An edit that turns the Google account on opens its
+// Edit dialog again with the row checked, and one that turns it off opens its Edit dialog again as
+// the source is.
 func TestYouTubeGoogleNoKeyring(t *testing.T) {
 	t.Parallel()
 
@@ -322,8 +326,8 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 }
 
 // TestYouTubeCodeKeys covers the keys and clicks while the code shows alone. Enter on Copy link
-// copies Google's device page with its scheme. Other keys change nothing. A click where the form
-// shows Add source does nothing. Cancel closes the dialog by key and by click.
+// copies Google's device page with its scheme, and Cancel closes the dialog by key and by click.
+// Other keys and a click where the form shows Add source do nothing.
 func TestYouTubeCodeKeys(t *testing.T) {
 	t.Parallel()
 

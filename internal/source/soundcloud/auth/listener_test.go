@@ -77,7 +77,7 @@ func waitFor(ctx context.Context, ln *Listener, state string) <-chan callback {
 }
 
 // TestListenerWait covers the browser's requests to the listener:
-//   - a request off the redirect path, such as the favicon, gets 404 and the wait goes on.
+//   - a request off the redirect path, such as the favicon, gets 404, and the wait goes on.
 //   - the redirect path's request gives the code and a page that repeats nothing it brought.
 //   - the listener closes after it.
 func TestListenerWait(t *testing.T) {
@@ -121,10 +121,11 @@ func TestListenerWait(t *testing.T) {
 }
 
 // TestListenerRefuses covers a request on the redirect path that brings another state or none.
+//
 // It gets a page that gives no reason, and the wait goes on to the request that brings the
-// sign-in's state. It also covers a posted redirect that brings the code in its form, and a
-// wait whose context ends first. Its listener binds port 0, and its redirect address has the port
-// it bound.
+// sign-in's state. It also covers a posted redirect that brings the code in its form, and a wait
+// whose context ends first. Its listener binds port 0, and its redirect address has the port it
+// bound.
 func TestListenerRefuses(t *testing.T) {
 	t.Parallel()
 

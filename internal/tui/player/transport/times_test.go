@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// TestEndTime covers the time at the end of a player's progress: the length, or after a click the
-// time left after a minus sign, never below zero. An entry of no known length shows 0:00 either
-// way. A click turns each to the other.
+// TestEndTime covers the time at the end of a player's progress: the length, or the time left after
+// a minus sign, never below zero, which a click turns to each other. An entry of no known length
+// shows 0:00 either way.
 func TestEndTime(t *testing.T) {
 	t.Parallel()
 
@@ -34,8 +34,8 @@ func TestEndTime(t *testing.T) {
 	assert.Equal(t, EndLength, EndLeft.Toggled())
 }
 
-// TestElapsedTexts covers the texts in the elapsed time's place. The times show muted. While the
-// entry opens, the loading mark and its short form show in the accent.
+// TestElapsedTexts covers the texts in the elapsed time's place: the times, muted, or while the
+// entry opens, the loading mark and its short form in the accent.
 func TestElapsedTexts(t *testing.T) {
 	t.Parallel()
 

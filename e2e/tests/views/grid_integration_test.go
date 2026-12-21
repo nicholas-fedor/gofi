@@ -26,8 +26,8 @@ const (
 	gridAlbums = 600
 	// gridBarCol is the column of the grid's scrollbar.
 	gridBarCol = 118
-	// gridBarTop is the scrollbar's first row, where its thumb rests while the grid shows its
-	// first cards.
+	// gridBarTop is the scrollbar's first row, where its thumb rests while the grid shows its first
+	// cards.
 	gridBarTop = 4
 	// gridBarEnd is a row near the end of the scrollbar's track.
 	gridBarEnd = 26

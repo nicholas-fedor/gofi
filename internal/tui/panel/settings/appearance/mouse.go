@@ -19,7 +19,7 @@ type ThemeRowZone struct {
 	Index int
 }
 
-// ChoiceZone is a choice of the Auto, Dark and Light choice.
+// ChoiceZone is a choice of the Auto, Dark, and Light choice.
 type ChoiceZone struct {
 	// Mode is the ui.appearance value the choice picks.
 	Mode string
@@ -28,8 +28,8 @@ type ChoiceZone struct {
 // exportZone is the Export… button, which exports the theme under the cursor.
 type exportZone struct{}
 
-// newThemeZone is the New theme… button, which asks the caller for the theme editor with a copy
-// of the theme under the cursor.
+// newThemeZone is the New theme… button, which asks the caller for the theme editor with a copy of
+// the theme under the cursor.
 type newThemeZone struct{}
 
 // importThemeZone is the Import… button, which asks the caller for the Import theme dialog.
@@ -37,10 +37,9 @@ type importThemeZone struct{}
 
 // Click handles a click on a zone of the Appearance section.
 //
-// A theme row moves the focus to the theme list and previews the theme, as moving the cursor to it
-// does. An appearance moves the focus to the choice and previews it, as the arrow keys do there.
-// Export… exports the theme under the cursor. New theme… and Import… ask the caller for their
-// dialogs.
+// A theme row moves the focus to the theme list, and an appearance to the choice, and each previews
+// what was clicked. Export… exports the theme under the cursor, and New theme… and Import… ask the
+// caller for their dialogs.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -70,9 +69,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context handles a right click on a theme row: it moves the cursor to the theme, as a click does,
-// and gives the theme's name and the entries of its context menu: Use theme, New from this…,
-// Edit… and Export….
+// Context handles a right click on a theme row: it moves the cursor to the theme and gives the
+// theme's name and the entries of its context menu: Use theme, New from this…, Edit…, and Export….
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -114,7 +112,7 @@ func (s *State) CursorZone() any {
 	return ThemeRowZone{Index: s.list.Cursor}
 }
 
-// DoubleClick handles a double-click on a theme row, which keeps the theme, as enter does.
+// DoubleClick handles a double-click on a theme row, which keeps the theme.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -133,7 +131,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.keep(), true
 }
 
-// Scroll handles a step of the wheel over a theme row, as the arrow keys do in the theme list.
+// Scroll handles a step of the wheel over a theme row.
 //
 // It moves the focus to the theme list and its cursor, and previews the theme under it.
 //

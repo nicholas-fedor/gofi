@@ -24,17 +24,18 @@ import (
 )
 
 // YouTube is a manager of YouTube sources whose adds and edits answer from memory with the source
-// in its Source field. Its Google sign-ins run against the fake Google with the fake's own client,
-// whatever client the dialog gives. It records each call. A held wait for approval lasts until its
-// context ends.
+// in its Source field.
+//
+// Its Google sign-ins run against the fake Google with the fake's own client, whatever client the
+// dialog gives, and it records each call. A held wait for approval lasts until its context ends.
 type YouTube struct {
-	// Err fails every add, edit and wait when set. It fails the read of the client ID too.
+	// Err fails every add, edit, and wait when set, and the read of the client ID too.
 	Err error
 	// StartErr fails every start of a Google sign-in when set.
 	StartErr error
 	// API is the fake Google the sign-ins start against.
 	API *googletest.Fake
-	// calls records each call as its name followed by the browser, the client or the key.
+	// calls records each call as its name followed by the browser, the client, or the key.
 	calls []string
 	// Tools is what the check of yt-dlp finds.
 	Tools toolchain.Toolchain
@@ -46,7 +47,7 @@ type YouTube struct {
 	mu sync.Mutex
 }
 
-// Ways are the ways a YouTube sign-in reaches the account, as the YouTube dialogs' rows check them.
+// Ways are the ways a YouTube sign-in reaches the account.
 //
 // Its zero value turns both ways off.
 type Ways struct {
@@ -77,11 +78,11 @@ func WaysOf(login youtubelogin.Login) Ways {
 	return Ways{Cookies: login.Cookies != nil, Google: login.Google}
 }
 
-// NewYouTube returns a manager that finds the boards' yt-dlp with Deno. It starts its sign-ins
-// against a fresh fake Google. Its adds and edits return the source passed in.
+// NewYouTube returns a manager that finds the boards' yt-dlp with Deno, starts its sign-ins against
+// a fresh fake Google, and returns the source passed in from its adds and edits.
 //
 // Parameters:
-//   - t: the test, which ends the fake Google.
+//   - t: the test, whose end stops the fake Google.
 //   - src: the source the adds and the edits return.
 //
 // Returns:
@@ -95,8 +96,8 @@ func NewYouTube(t *testing.T, src *source.Connection) *YouTube {
 	}
 }
 
-// Browsers returns the boards' browsers, as BoardBrowsers lists them. It records nothing, since
-// every dialog that checks yt-dlp asks for them too.
+// Browsers returns the boards' browsers. It records nothing, since every dialog that checks yt-dlp
+// asks for them too.
 //
 // Returns:
 //   - []browsers.Found: the browsers.
@@ -105,7 +106,7 @@ func (*YouTube) Browsers(context.Context) ([]browsers.Found, error) {
 	return BoardBrowsers(), nil
 }
 
-// Called returns the calls so far, one a line.
+// Called returns the calls so far by one a line.
 //
 // Returns:
 //   - string: the calls.
@@ -162,8 +163,8 @@ func (f *YouTube) add(
 	return f.finish(ctx, flow, func(started *youtubeFlow) string { return started.add })
 }
 
-// begin records a Google sign-in's start with the client in gives, and starts the sign-in of
-// method with the fake's client against the fake Google.
+// begin records a Google sign-in's start with the client in gives, and starts the sign-in of method
+// with the fake's client against the fake Google.
 //
 // Parameters:
 //   - ctx: bounds the start.
@@ -210,7 +211,7 @@ func (f *YouTube) beginAgain(ctx context.Context, key, method string, in *signin
 	return f.signIn(ctx, method, in)
 }
 
-// edit records the call with the key, the name and a summary of the sign-in after the edit.
+// edit records the call with the key, the name, and a summary of the sign-in after the edit.
 //
 // It returns Source, or Err.
 //
@@ -255,8 +256,8 @@ func anyYtdlp() (*ytdlp.Runner, error) {
 
 // editSignIn finishes the sign-in, waiting while held.
 //
-// It records the edit with the key, the name and the cookies beside the Google account. It returns
-// Source, or Err.
+// It records the edit with the key, the name, and the cookies beside the Google account, and
+// returns Source, or Err.
 //
 // Parameters:
 //   - ctx: bounds the wait, and ends a held one.
@@ -327,8 +328,8 @@ func (f *YouTube) record(call string) {
 	f.calls = append(f.calls, call)
 }
 
-// signIn starts the sign-in of method against the fake Google with the fake's own client, and
-// keeps what its finish records.
+// signIn starts the sign-in of method against the fake Google with the fake's own client, and keeps
+// what its finish records.
 //
 // Parameters:
 //   - ctx: bounds the start.

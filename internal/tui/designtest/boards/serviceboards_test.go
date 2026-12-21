@@ -15,7 +15,7 @@ import (
 )
 
 // serviceBoards returns how the rig builds the flow boards of the services that sign in through a
-// fake on the network, YouTube and SoundCloud:
+// fake on the network, which are YouTube and SoundCloud:
 //   - the Add YouTube dialog with a Google account's client typed in, with its browser menu open,
 //     or showing the Google code that expires in 29:41.
 //   - the Edit YouTube dialog of a source that reads Brave's cookies, adding a Google account.
@@ -26,7 +26,7 @@ import (
 // started here and a bubble cannot wait on them.
 //
 // Parameters:
-//   - t: the test, which ends the fakes.
+//   - t: the test, whose end stops the fakes.
 //   - board: the board's name.
 //
 // Returns:
@@ -65,9 +65,8 @@ func serviceBoards(t *testing.T, board string) (boardBuild, bool) {
 			paste(r, soundcloudtest.ClientID)
 			r.Press(keymap.NextFocus)
 			paste(r, soundcloudtest.ClientSecret)
-			// The sign-in starts, and the command that waits for the user to allow gofi is not
-			// run. The sign-in listens for the browser's redirect, which a synctest bubble cannot
-			// hold.
+			// The sign-in starts, and the command that waits for the user to allow gofi is not run.
+			// The sign-in listens for the browser's redirect, which a synctest bubble cannot hold.
 			r.Update(r.Pressed(keymap.Enter))
 		}), true
 	default:
@@ -75,9 +74,8 @@ func serviceBoards(t *testing.T, board string) (boardBuild, bool) {
 	}
 }
 
-// serviceFlowBoard returns the build of a board whose add dialog opens from the add menu's row
-// over the Sources board. The dialog signs in through the fakes passed in, and a function fills it
-// in.
+// serviceFlowBoard returns the build of a board whose add dialog opens from the add menu's row over
+// the Sources board. The dialog signs in through the fakes passed in, and a function fills it in.
 //
 // For YouTube, the commands that wait on a timer or on a call its fake makes wait are left waiting
 // once the Sources board shows.
@@ -147,7 +145,7 @@ func editYouTubeBoard(accts *accountstest.Accounts) boardBuild {
 // list and a SoundCloud fake that adds the SoundCloud one.
 //
 // Parameters:
-//   - t: the test, which ends the fakes on the network.
+//   - t: the test, whose end stops the fakes on the network.
 //
 // Returns:
 //   - *accountstest.Accounts: the sign-in.

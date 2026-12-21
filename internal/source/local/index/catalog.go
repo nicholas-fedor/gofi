@@ -17,19 +17,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Catalog is the [source.Browser] of the local files in the index. It lists their artists,
-// albums and tracks a page at a time and searches their tags.
+// Catalog is the [source.Browser] of the local files in the index. It lists their artists, albums,
+// and tracks a page at a time and searches their tags.
 //
-// An album groups the tracks that share an album title and an album artist, or a track artist
-// for tracks without one. Its ref is that artist and the title joined by the ASCII unit
-// separator. A track's ref is its file path, and an artist's ref is its name. A Catalog is safe
-// for concurrent use.
+// An album groups the tracks that share an album title and an album artist, or a track artist for
+// tracks without one. Its ref is that artist and the title joined by the ASCII unit separator. A
+// track's ref is its file path, and an artist's ref is its name. It is safe for concurrent use.
 type Catalog struct {
 	// db is the index.
 	db *store.Store
-	// kept is the order of each listing last requested. Its pages cost the same at any depth.
+	// kept is the order of each listing last requested, whose pages cost the same at any depth.
 	kept *listings
-	// key is the source key the catalog's artists, albums and tracks carry, such as "local".
+	// key is the source key the catalog's artists, albums, and tracks carry, such as "local".
 	key string
 }
 
@@ -39,13 +38,13 @@ const (
 	// byArtist selects the tracks grouped under one artist, given the artist twice. The IN test
 	// lets SQLite find the rows through the tracks_album index.
 	byArtist = "t.album_artist IN (?, '') AND " + albumArtist + " = ?"
-	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case. Then
-	// it orders by the exact names, so every page of a listing is stable.
+	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case. Then it
+	// orders by the exact names, so every page of a listing is stable.
 	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
-	// albumTotals sums up an album's tracks for an album row: the latest year, the track count,
-	// the length in milliseconds, the genre, and the latest file change in Unix nanoseconds. The
-	// genre is the greatest of the tracks' genres. That is the one genre they share when they
-	// agree. An empty genre loses to any other.
+	// albumTotals sums up an album's tracks for an album row: the latest year, the track count, the
+	// length in milliseconds, the genre, and the latest file change in Unix nanoseconds. The genre
+	// is the greatest of the tracks' genres, which is the one they share when they agree and never
+	// an empty one while another is set.
 	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
 )
 
@@ -71,8 +70,8 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 	return &Catalog{db: db, kept: new(listings), key: key}
 }
 
-// AlbumTracks returns the local tracks of the album whose ref [Catalog.Albums] or
-// [Catalog.Search] returned, by disc, track number and path.
+// AlbumTracks returns the local tracks of the album whose ref [Catalog.Albums] or [Catalog.Search]
+// returned, by disc, track number, and path.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -103,19 +102,19 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 	return c.sourceTracks(tracks), nil
 }
 
-// Albums returns one page of the local albums, in the order query.Sort names: recently added,
-// name, artist, year, genre, tracks or length, each either way. Recently added means the latest
-// change to any of an album's files. When query.Artist is set, the page lists only that artist's
-// albums. Tracks without an album title belong to no album.
+// Albums returns one page of the local albums, in the order query.Sort names: recently added, name,
+// artist, year, genre, tracks, or length, each either way. Recently added means the latest change
+// to any of an album's files. When query.Artist is set, the page lists only that artist's albums.
+// Tracks without an album title belong to no album.
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - query: the page, whose Artist is an artist's name, or "" for every album.
+//   - query: the page. Its Artist is an artist's name, or "" for every album.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
-//   - error: [catalog.ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for any other order,
-//     such as [catalog.SortPlays]. Both come before any query. Otherwise, the query failure.
+//   - error: [catalog.ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for any other order, such
+//     as [catalog.SortPlays], both before any query, or the query failure.
 func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
@@ -134,9 +133,9 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return c.narrowedAlbums(ctx, &query, order)
 }
 
-// collectAlbums reads every album row and closes the result set. Each row starts with an album's
-// artist and title. Its year, track count, length, genre and latest file change come next. The
-// columns scanned into the extra destinations come last. An album's Added is the latest change to
+// collectAlbums reads every album row and closes the result set. A row starts with an album's
+// artist and title, followed by its year, track count, length, genre, and latest file change, and
+// then the columns scanned into the extra destinations. An album's Added is the latest change to
 // any of its files.
 //
 // Parameters:
@@ -235,7 +234,7 @@ func (c *Catalog) decades(ctx context.Context) ([]int, error) {
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - query: the page, of a listing no artist, genre or decade narrows.
+//   - query: the page, of a listing no artist, genre, or decade narrows.
 //   - order: the ORDER BY terms of the listing.
 //
 // Returns:
@@ -303,7 +302,7 @@ func (c *Catalog) genres(ctx context.Context) ([]string, error) {
 	return genres, nil
 }
 
-// narrowedAlbums returns one page of the albums of an artist, a genre or a decade, from the index.
+// narrowedAlbums returns one page of the albums of an artist, a genre, or a decade, from the index.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -347,8 +346,8 @@ func (c *Catalog) narrowedAlbums(
 	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
-// sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its
-// ref and the ref of the album it is grouped under.
+// sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its ref
+// and the ref of the album it is grouped under.
 //
 // Parameters:
 //   - tracks: the indexed tracks.
@@ -373,7 +372,8 @@ func (c *Catalog) sourceTracks(tracks []local.Track) []catalog.Track {
 // genre's, a decade's, or every album.
 //
 // Parameters:
-//   - query: the listing, whose artist, genre and decade the condition keeps to where they are set.
+//   - query: the listing, whose artist, genre, and decade the condition keeps to where they are
+//     set.
 //
 // Returns:
 //   - string: the condition on the albums table, aliased a.

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// artistBrowser lists an artist's albums from memory, a page at a time, and every album's tracks.
-// It records the album queries it is asked. It fails the albums or the tracks when asked to.
+// artistBrowser lists an artist's albums from memory, a page at a time, and every album's tracks,
+// and records the album queries it is asked. It fails the albums or the tracks when asked to.
 type artistBrowser struct {
 	// albumsErr fails every Albums call when set.
 	albumsErr error
@@ -103,14 +103,14 @@ func TestArtistAlbums(t *testing.T) {
 	assert.ErrorContains(t, err, "load albums")
 }
 
-// countedBrowser is a browser whose albums report their size. When artists is set, its artists
-// and tracks do too, as the local files' index does. When err is set, one of its listings fails.
+// countedBrowser is a browser whose albums report their size, and its artists and tracks too when
+// artists is set. When err is set, one of its listings fails.
 type countedBrowser struct {
 	// err fails the listing named failing when set.
 	err error
-	// failing is the listing err fails: albums, artists or tracks.
+	// failing is the listing err fails: albums, artists, or tracks.
 	failing string
-	// albums, artists and tracks are the sizes the listings report.
+	// albums, artists, and tracks are the sizes the listings report.
 	albums, artists, tracks int
 }
 
@@ -123,7 +123,7 @@ type albumsOnly struct {
 // errCount fails a count in the tests.
 var errCount = errors.New("index locked")
 
-// The counted browser lists albums, artists and tracks.
+// The counted browser lists albums, artists, and tracks.
 var (
 	_ ArtistBrowser = (*countedBrowser)(nil)
 	_ TrackBrowser  = (*countedBrowser)(nil)
@@ -168,8 +168,7 @@ func (albumsOnly) AlbumTracks(context.Context, string) ([]catalog.Track, error) 
 	return nil, nil
 }
 
-// counted returns a connection whose browser, artist and track listings are browser's, as the
-// local files' connection is.
+// counted returns a connection whose browser, artist, and track listings are browser's.
 //
 // Parameters:
 //   - browser: the browser.
@@ -184,8 +183,8 @@ func counted(browser *countedBrowser) *Connection {
 //   - each listing's size.
 //   - a listing that reports no size.
 //   - a source that lists albums alone.
-//   - a source whose browser could list artists and tracks, but whose connection declares no
-//     such listing, which counts none.
+//   - a source whose browser could list artists and tracks, but whose connection declares no such
+//     listing, which counts none.
 //   - a failure that says which listing it was counting.
 func TestCountListings(t *testing.T) {
 	t.Parallel()

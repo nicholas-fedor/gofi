@@ -14,10 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSocket covers each data directory getting its own short socket name in the runtime
-// directory, the same every time. It also covers the socket moving to Temp under the same name
-// once its path in the runtime directory is longer than MaxSocketPath. A system with no Temp
-// keeps the socket in the runtime directory.
+// TestSocket covers each data directory getting its own short socket name in the runtime directory.
+//
+// The name is the same every time. It also covers the socket moving to Temp under the same name
+// once its path in the runtime directory is longer than MaxSocketPath. A system with no Temp keeps
+// the socket in the runtime directory.
 func TestSocket(t *testing.T) {
 	t.Parallel()
 
@@ -30,7 +31,7 @@ func TestSocket(t *testing.T) {
 	assert.Equal(t, first.Socket(), again.Socket(), "the name is stable")
 	assert.NotEqual(t, first.Socket(), second.Socket())
 
-	// The name takes 22 bytes after the runtime directory: a slash, 16 hex digits and .sock.
+	// The name takes 22 bytes after the runtime directory: a slash, 16 hex digits, and .sock.
 	edge := first
 	edge.Runtime = "/" + strings.Repeat("r", MaxSocketPath-23)
 	assert.Len(t, edge.Socket(), MaxSocketPath)
@@ -78,7 +79,7 @@ func TestEnsureSocketDir(t *testing.T) {
 // TestPrivateDir covers the checks of the socket's directory in Temp, which every user shares:
 //   - a missing directory is made private.
 //   - a loose one of the user's own is closed to others.
-//   - a file, a symbolic link and a directory of another user are refused.
+//   - a file, a symbolic link, and a directory of another user are refused.
 func TestPrivateDir(t *testing.T) {
 	t.Parallel()
 

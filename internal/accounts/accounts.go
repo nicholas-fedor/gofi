@@ -32,22 +32,22 @@ type Account struct {
 	URL string
 	// User is the account name on the server, or "".
 	User string
-	// Server is the server software the source reported when added, such as "navidrome", or "".
-	// Only [Record] records it.
+	// Server is the server software the source reported when added, such as "navidrome", or "",
+	// which only [Record] records.
 	Server string
 	// Extra holds details the source needs that are not credentials, such as a user ID.
 	Extra map[string]string
 	// Fields lists the credential fields kept in the secrets store.
 	Fields []string
-	// ID identifies the source in gofi, and names its secret items. An ID is never given to
-	// another source, even after the source is removed.
+	// ID identifies the source in gofi and names its secret items. An ID is never given to another
+	// source, even after the source is removed.
 	ID int64
-	// InSearch reports whether a search of every source includes this one. A search scoped to the
-	// source includes it either way. [SetInSearch] changes it.
+	// InSearch reports whether a search of every source includes this one, which [SetInSearch]
+	// changes. A search scoped to the source includes it either way.
 	InSearch bool
 }
 
-// Source kinds, one for each service an account connects to.
+// Source kinds with one for each service an account connects to.
 const (
 	// KindSubsonic is the kind of a Subsonic-compatible server, such as Navidrome.
 	KindSubsonic = "subsonic"
@@ -56,12 +56,12 @@ const (
 	// KindPlex is the kind of a Plex Media Server.
 	KindPlex = "plex"
 	// KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
-	// yt-dlp. Its details record how it reaches the user's account. It keeps credentials for a
-	// Google account alone.
+	// yt-dlp. Its details record how it reaches the user's account, with credentials for a Google
+	// account alone.
 	KindYouTube = "youtube"
-	// KindSoundCloud is the kind of a SoundCloud source, which plays the user's SoundCloud
-	// through SoundCloud's API with the user's own app. It keeps the app's client and the
-	// account's refresh token.
+	// KindSoundCloud is the kind of a SoundCloud source, which plays the user's SoundCloud through
+	// SoundCloud's API with the user's own app. It keeps the app's client and the account's refresh
+	// token.
 	KindSoundCloud = "soundcloud"
 )
 
@@ -75,18 +75,17 @@ var (
 	// ErrMissingDetails is returned for a source whose stored details are incomplete, such as a
 	// Jellyfin source without its user ID.
 	ErrMissingDetails = errors.New("source details are missing (remove and add the source again)")
-	// ErrNoAccount is returned for a name no source has. It is the caller's mistake.
+	// ErrNoAccount is returned for a name no source has, which is the caller's mistake.
 	ErrNoAccount = refusal.New("no source with that name")
 	// ErrBadName is returned for a source name outside the allowed form.
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
 )
 
-// Record stores the account a sign-in found under name, with its credentials in the secrets
-// store.
+// Record stores the account a sign-in found under name, with its credentials in the secrets store.
 //
 // The name is one no source has in any case. The address must be http or https with a host, and
-// include no credentials or query. When the credentials cannot be stored, the account is removed
-// again. An account never exists without them. A new account is in search.
+// include no credentials or query. A new account is in search. When the credentials cannot be
+// stored, the account is removed again, since an account never exists without them.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.
@@ -97,7 +96,7 @@ var (
 //   - found: what the sign-in found.
 //
 // Returns:
-//   - Account: the account as stored, with its ID, the time it was added and its credential
+//   - Account: the account as stored, with its ID, the time it was added, and its credential
 //     fields.
 //   - error: [ErrBadName], [ErrReservedName], [ErrBadURL], a refusal of an address holding
 //     credentials or a query, [ErrExists], or the database or secrets failure.
@@ -152,7 +151,7 @@ func Record(
 }
 
 // Find returns the source with name, ignoring case. [Record] refuses two names that differ only in
-// case. When two sources have such names anyway, the one with name in its own case comes first,
+// case. When two sources have such names anyway, the one with name in its own case comes first and
 // then the one added first.
 //
 // Parameters:
@@ -196,7 +195,7 @@ func List(ctx context.Context, db *store.Store) ([]Account, error) {
 	return found, nil
 }
 
-// Remove deletes a source's credentials, then the source. A credential that cannot be deleted
+// Remove deletes a source's credentials and then the source. A credential that cannot be deleted
 // keeps the source, so its items are never orphaned.
 //
 // Parameters:
@@ -258,8 +257,8 @@ func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error 
 	return nil
 }
 
-// IsService reports whether a kind of source is a streaming service, such as YouTube or
-// SoundCloud. Every other kind is a library server. A streaming service hears of no plays.
+// IsService reports whether a kind of source is a streaming service, such as YouTube or SoundCloud,
+// which hears of no plays. Every other kind is a library server.
 //
 // Parameters:
 //   - kind: the account's kind.
@@ -270,8 +269,8 @@ func IsService(kind string) bool {
 	return kind == KindYouTube || kind == KindSoundCloud
 }
 
-// rollback undoes a failed Add by deleting the source row. A store write that fails puts back
-// what it stored, so no credentials are left to delete.
+// rollback undoes a failed Add by deleting the source row. A store write that fails puts back what
+// it stored, so no credentials are left to delete.
 //
 // Parameters:
 //   - ctx: bounds the database call.

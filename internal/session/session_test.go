@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 }
 
 // TestOpen covers that a session creates its database in the data directory and holds the instance
-// lock until closed. It also loads settings with their defaults.
+// lock until closed, and loads settings with their defaults.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 

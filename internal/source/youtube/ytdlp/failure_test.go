@@ -14,8 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cause"
 )
 
-// What yt-dlp 2026.08.19 prints for the videos it cannot resolve, as its YouTube extractor
-// words them.
+// What yt-dlp 2026.08.19 prints for the videos it cannot resolve.
 const (
 	// ageMessage is an age-restricted video's refusal without an account.
 	ageMessage = "ERROR: [youtube] abcdefghijk: Sign in to confirm your age. This video may be " +
@@ -43,8 +42,8 @@ func TestRunError(t *testing.T) {
 	require.ErrorIs(t, &runError{Err: ended, kind: nil, Message: ""}, ended)
 }
 
-// TestLastError covers picking yt-dlp's message. The last error line is picked and a long one
-// is cut. Empty output gives an empty message.
+// TestLastError covers picking yt-dlp's message: the last error line, cut when it is long, or an
+// empty message for empty output.
 func TestLastError(t *testing.T) {
 	t.Parallel()
 
@@ -56,12 +55,15 @@ func TestLastError(t *testing.T) {
 	assert.True(t, strings.HasSuffix(long, "…"))
 }
 
-// TestFailureKinds covers what each of yt-dlp's messages names, among them the ones the user's
-// log holds. A sign-in YouTube requires comes before the video's availability, and so does any
-// reason yt-dlp follows with its hint to pass cookies. A private video is both unavailable and
-// fixed by the account's cookies, though its message asks to sign in too. YouTube's rate limit
-// marks no video unavailable. A failure of the network reads as what failed, such as a server
-// name that was not found.
+// TestFailureKinds covers what each of yt-dlp's messages names, among them the ones the user's log
+// holds.
+//
+// A sign-in YouTube requires comes before the video's availability, and so does any reason yt-dlp
+// follows with its hint to pass cookies. A private video is both unavailable and fixed by the
+// account's cookies, though its message asks to sign in too.
+//
+// YouTube's rate limit marks no video unavailable. A failure of the network reads as what failed,
+// such as a server name that was not found.
 func TestFailureKinds(t *testing.T) {
 	t.Parallel()
 

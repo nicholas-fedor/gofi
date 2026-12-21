@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestTop covers the first line a panel shows. A window that keeps the cursor's line in view is
-// clamped to a full panel. A cursor on the first line or on no line gives the top, and so does an
-// unknown height. A window a scrollbar or the wheel moved stays where it is, within the lines
-// there are.
+// TestTop covers the first line a panel shows.
+//
+// A window that keeps the cursor's line in view is clamped to a full panel. A cursor on the first
+// line or on no line gives the top, and so does an unknown height. A window a scrollbar or the
+// wheel moved stays where it is, within the lines there are.
 func TestTop(t *testing.T) {
 	t.Parallel()
 
@@ -27,7 +28,7 @@ func TestTop(t *testing.T) {
 		// offset is the list's first line, and free whether a scrollbar or the wheel moved it.
 		offset int
 		free   bool
-		// at, rows and count are the arguments.
+		// at, rows, and count are the arguments.
 		at, rows, count int
 		// want is the first line.
 		want int

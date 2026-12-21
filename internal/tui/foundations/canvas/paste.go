@@ -5,10 +5,11 @@ package canvas
 
 import "github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 
-// Paste copies the left columns of a source canvas onto the canvas, with the source's top left
-// cell at a cell of the canvas. A wide grapheme the cut splits becomes a space. The zones of the
-// source canvas move with the copied columns, cut to them, and so does a caret in them. Cells
-// outside the canvas are ignored.
+// Paste copies the left columns of a source canvas onto the canvas, with the source's top left cell
+// at a cell of the canvas.
+//
+// A wide grapheme the cut splits becomes a space. The zones of the source canvas move with the
+// copied columns, cut to them, and so does a caret in them. Cells outside the canvas are ignored.
 //
 // Parameters:
 //   - src: the canvas to copy from.
@@ -48,15 +49,16 @@ func (c *Canvas) Paste(src *Canvas, col, row, width int) {
 }
 
 // PasteRows copies rows of a source canvas onto the canvas and closes up the rows it leaves out.
-// The copied rows are placed one below another from a starting row, in the order they are
-// listed. Each covers a span of columns, at the same columns as in the source canvas. The zones
-// of the source canvas that lie in the copied rows move with them, clipped to the columns. A
-// zone loses the rows left out of it. A caret in the copied cells moves with them. Cells outside
-// the canvas are ignored.
+//
+// The copied rows are placed one below another from a starting row, in the order they are listed.
+// Each covers a span of columns, at the same columns as in the source canvas.
+//
+// The zones of the source canvas that lie in the copied rows move with them, clipped to the
+// columns. A zone loses the rows left out of it. A caret in the copied cells moves with them.
 //
 // Parameters:
 //   - src: the canvas to copy from, as wide as this one.
-//   - rows: the rows of the source canvas to copy, top down, each once.
+//   - rows: the rows of the source canvas to copy once from the top down.
 //   - col: the first column to copy.
 //   - width: how many columns to copy.
 //   - at: the row the first copied row is placed on.
@@ -103,8 +105,8 @@ func (c *Canvas) landCaret(src *Canvas, left, right int, landing map[int]int) {
 	}
 }
 
-// landed returns where the copied rows of a zone are placed: the row of the first of them and
-// how many there are. They are placed one below another, since the rows are copied top down.
+// landed returns where the copied rows of a zone are placed: the row of the first of them and how
+// many there are. They are placed one below another, since the rows are copied top down.
 //
 // Parameters:
 //   - cells: the zone's rectangle in the source canvas.

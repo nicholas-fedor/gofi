@@ -19,8 +19,8 @@ type dismissedMsg struct {
 	err error
 }
 
-// tickMsg ends the pause after a folder changed, when the count starts unless the folders
-// changed again.
+// tickMsg ends the pause after a folder changed, when the count starts unless the folders changed
+// again.
 type tickMsg struct {
 	// gen is the count's number.
 	gen uint64
@@ -38,7 +38,8 @@ type countedMsg struct {
 	missing bool
 }
 
-// Land takes in the outcome of a count, or the pause before one. Neither closes the dialog.
+// Land takes in the outcome of a count, or the pause before one, neither of which closes the
+// dialog.
 //
 // Parameters:
 //   - msg: the message.
@@ -111,7 +112,7 @@ func (d *firstRun) keep(folders []string) tea.Cmd {
 }
 
 // skip closes the dialog and keeps nothing it picked. The screen goes back to the theme stored in
-// the settings, and the count in flight stops. The first run shows no more.
+// the settings, and the count in flight stops, and the first run shows no more.
 //
 // Returns:
 //   - tea.Cmd: the command that records the first run dismissed, or nil.
@@ -124,8 +125,8 @@ func (d *firstRun) skip() tea.Cmd {
 	return d.dismiss()
 }
 
-// start keeps what the dialog picked: the folders, which are then scanned, and the theme. The
-// count in flight stops, and the first run shows no more.
+// start keeps what the dialog picked, the folders and the theme, and then has the folders scanned.
+// The count in flight stops, and the first run shows no more.
 //
 // Returns:
 //   - tea.Cmd: the commands that record the first run dismissed and keep the theme, and the one

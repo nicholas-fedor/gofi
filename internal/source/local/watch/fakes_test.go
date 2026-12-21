@@ -29,7 +29,7 @@ type call struct {
 	roots []string
 }
 
-// fakeIndexer records the rescans the watcher requests, and fails, panics or reports folders as
+// fakeIndexer records the rescans the watcher requests, and fails, panics, or reports folders as
 // missing when told to.
 type fakeIndexer struct {
 	// cfg holds local.paths, which the fake names as the music folders.
@@ -48,8 +48,7 @@ type fakeIndexer struct {
 	panics bool
 }
 
-// fakeSettings holds the library settings a test changes, and records the keys the watcher
-// follows.
+// fakeSettings holds the library settings a test changes, and records the keys the watcher follows.
 type fakeSettings struct {
 	// err fails every read when set.
 	err error
@@ -67,8 +66,7 @@ type fakeSettings struct {
 	watch bool
 }
 
-// fakeNotifier is a notifier the test feeds changes to by hand, which records the folders
-// watched.
+// fakeNotifier is a notifier the test feeds changes to by hand, which records the folders watched.
 type fakeNotifier struct {
 	// fail holds the failure of Add for a folder.
 	fail map[string]error
@@ -200,11 +198,11 @@ func (s *fakeSettings) Changes(_ context.Context, keys ...string) <-chan struct{
 	return s.changes
 }
 
-// Get returns one of the library settings, as the settings store it.
+// Get returns one of the library settings.
 //
 // Parameters:
 //   - _: unused.
-//   - key: local.paths, local.watch or local.poll_minutes.
+//   - key: local.paths, local.watch, or local.poll_minutes.
 //
 // Returns:
 //   - settings.Value: the value, with its definition.
@@ -344,8 +342,8 @@ func (r *recorder) last() source.WatchStatus {
 	return r.got[len(r.got)-1]
 }
 
-// brief returns a status without its list of folders, for the tests that check only the fields
-// that describe the folders as a whole.
+// brief returns a status without its list of folders, for the tests that check only the fields that
+// describe the folders as a whole.
 func brief(status source.WatchStatus) source.WatchStatus {
 	status.Folders = nil
 

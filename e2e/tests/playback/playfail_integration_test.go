@@ -104,9 +104,8 @@ func TestFailedPlay(t *testing.T) {
 	})
 }
 
-// deadURL returns the address of a station that returns 503 Service Unavailable for every
-// request, as a station that is down does. The server stays up until the test ends, so no
-// other server can take its address meanwhile.
+// deadURL returns the address of a station that returns 503 Service Unavailable for every request.
+// The server stays up until the test ends, so no other server can take its address meanwhile.
 //
 // Parameters:
 //   - t: the test.

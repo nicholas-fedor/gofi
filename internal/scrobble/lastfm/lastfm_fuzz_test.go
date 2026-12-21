@@ -15,10 +15,10 @@ const maxFuzzBody = 1 << 16
 
 // FuzzDecodeScrobble feeds arbitrary bytes to the answer decoder as a track.scrobble answer.
 //
-// The answer comes with any HTTP status, as Last.fm or a proxy in front of it can send. The target
-// then reads why each of a batch of scrobbles was ignored, in batches of up to the most one call
-// takes. It checks that every failure is a Last.fm error, an outage or a malformed answer. It
-// checks that a batch read without a failure has one code for each scrobble.
+// The answer comes with any HTTP status. The target then reads why each of a batch of scrobbles was
+// ignored, in batches of up to the most one call takes. It checks that every failure is a Last.fm
+// error, an outage, or a malformed answer, and that a batch read without a failure has one code for
+// each scrobble.
 //
 // The seed corpus holds:
 //   - the answers of the fake Last.fm server for one scrobble and for several, with codes as

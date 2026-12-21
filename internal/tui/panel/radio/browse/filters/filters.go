@@ -54,7 +54,7 @@ type Choice struct {
 	Note bool
 }
 
-// choiceList is a tag, country or language list a picker offers, as far as it has loaded.
+// choiceList is a tag, country, or language list a picker offers, as far as it has loaded.
 type choiceList struct {
 	// err is why the list could not be loaded, or nil.
 	err error
@@ -64,7 +64,7 @@ type choiceList struct {
 	loading bool
 }
 
-// Sorts of Browse, as its sort picker offers them.
+// Sorts of Browse.
 const (
 	// sortPopular puts the stations with the most votes first.
 	sortPopular sortOrder = iota + 1
@@ -96,7 +96,7 @@ const (
 	popularCopy = "Popular"
 	// clickedCopy names the sort that puts the stations started most in the last day first.
 	clickedCopy = "Most clicked"
-	// nameCopy names the sort by name, as the Name field of the station dialogs does.
+	// nameCopy names the sort by name.
 	nameCopy = form.NameCopy
 	// listLoadingCopy is the entry of a menu whose list is still loading.
 	listLoadingCopy = style.GlyphLoading + " loading…"
@@ -117,7 +117,7 @@ func anyChoice() Choice {
 // shows reports whether a choice is the one a picker shows, which is the one its menu opens on.
 //
 // Parameters:
-//   - current: what the picker shows, as [Filters.Value] gives it.
+//   - current: what the picker shows.
 //
 // Returns:
 //   - bool: whether the choice is the one in use. A row that says the list is loading or failed
@@ -195,8 +195,8 @@ func (k Picker) Step(by int) Picker {
 	return Picker((int(k)-1+by+count)%count + 1)
 }
 
-// Query returns the directory query of one page of the stations named name, with the filters
-// and the sort applied.
+// Query returns the directory query of one page of the stations named name, with the filters and
+// the sort applied.
 //
 // Parameters:
 //   - name: the search text, or "" for every name.
@@ -216,7 +216,7 @@ func (f Filters) Query(name string, offset, limit int) directory.Query {
 
 // Value returns what a picker shows.
 //
-// A filter shows its value, or any when it is left unset. The sort shows its name.
+// A filter shows its value, or any when it is left unset, and the sort its name.
 //
 // Parameters:
 //   - kind: the picker.

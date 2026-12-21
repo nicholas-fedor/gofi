@@ -19,8 +19,8 @@ import (
 // ContextItem is one entry of a context menu: its label, the key that does the same, and what
 // choosing it asks the TUI for.
 type ContextItem struct {
-	// Ask is the message the TUI gets when the entry is chosen, or nil when choosing it presses
-	// the entry's key.
+	// Ask is the message the TUI gets when the entry is chosen, or nil when choosing it presses the
+	// entry's key.
 	Ask tea.Msg
 	// Label names the entry, such as Play.
 	Label string
@@ -46,15 +46,16 @@ type contextZone struct {
 // contextBoxZone is the box of an open context menu, between and around its entries.
 type contextBoxZone struct{}
 
-// Context is the menu a right click opens at the pointer for the thing under it. Its title in the
-// top border names that thing. It lists the actions first and, below a rule, the places they go
-// to. The first entry is the default, in bold, and the cursor starts on it.
+// Context is the menu a right click opens at the pointer for the thing under it.
+//
+// Its title in the top border names that thing, and it lists the actions first. The places they go
+// to follow below a rule. The first entry is the default, in bold, and the cursor starts on it.
 type Context struct {
 	// title names what the menu acts on.
 	title string
-	// items are the entries: the actions, then the places.
+	// items are the entries: the actions and then the places.
 	items []ContextItem
-	// rule is the first place's entry, which the rule shows above, or 0 for no rule.
+	// rule is the first place's entry, or 0 for no rule that the rule shows above.
 	rule int
 	// cursor is the entry under the cursor.
 	cursor int
@@ -66,12 +67,12 @@ type Context struct {
 	open bool
 }
 
-// contextTitleChrome is how many cells of a context menu's top border are no part of its title:
-// the corners, a rule cell after the left corner, a space each side of the title and at least one
-// rule cell before the right corner.
+// contextTitleChrome is how many cells of a context menu's top border are no part of its title: the
+// corners, a rule cell after the left corner, a space each side of the title, and at least one rule
+// cell before the right corner.
 const contextTitleChrome = 6
 
-// Click acts on a click on the open menu: a click on an entry chooses it.
+// Click acts on a click on the open menu, which chooses an entry.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -93,11 +94,16 @@ func (c *Context) Close() {
 	c.open = false
 }
 
-// Draw draws the open menu within area. Its top-left corner sits one row below the pointer, at the
-// pointer's column. It opens up, its bottom border one row above the pointer, where it would cross
-// the area's bottom, and left, its right border on the pointer's column, where it would cross the
-// area's right edge. It is as wide as its widest entry needs, and as its title needs, within the
-// area. An area too short for every entry shows the ones around the cursor.
+// Draw draws the open menu within area.
+//
+// Its top-left corner sits one row below the pointer, at the pointer's column.
+//
+// It opens up where it would cross the area's bottom. Its bottom border is then one row above the
+// pointer. It opens left where it would cross the area's right edge, so that its right border is on
+// the pointer's column.
+//
+// It is as wide as its widest entry needs, and as its title needs, within the area. An area too
+// short for every entry shows the ones around the cursor.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -167,7 +173,7 @@ func (c *Context) Hover(tag any) {
 }
 
 // Key acts on a key press while the menu is open, which takes every key. The list keys move the
-// cursor, enter chooses the entry under it and esc closes the menu.
+// cursor, enter chooses the entry under it, and esc closes the menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -208,7 +214,7 @@ func (c *Context) Open(title string, actions, places []ContextItem, col, row int
 	}
 }
 
-// Scroll moves the cursor a step of the wheel, as the arrow keys do.
+// Scroll moves the cursor a step of the wheel.
 //
 // Parameters:
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
@@ -249,9 +255,9 @@ func (c *Context) choose(at int) (ContextItem, bool) {
 	return c.items[at], true
 }
 
-// content returns how many cells the menu's entries need inside its border and its side spaces:
-// the widest label and, when any entry has a key, two spaces and the widest key. The keys are
-// then aligned at the right.
+// content returns how many cells the menu's entries need inside its border and its side spaces: the
+// widest label and, when any entry has a key, two spaces and the widest key. The keys are then
+// aligned at the right.
 //
 // Returns:
 //   - int: the width.

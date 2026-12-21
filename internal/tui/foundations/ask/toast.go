@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// Kind is how serious a toast is. It sets the toast's mark, its color and how long it shows.
+// Kind is how serious a toast is. It sets the toast's mark, its color, and how long it shows.
 type Kind int
 
 // ToastMsg asks the TUI to show a toast. A toast that tells of a failure has the failure in its
@@ -28,44 +28,45 @@ type ToastMsg struct {
 
 // The kinds of toast, from the toast component board.
 const (
-	// Info reports something that needs no action. It leaves after 4 seconds.
+	// Info reports something that needs no action, and leaves after 4 seconds.
 	Info Kind = iota + 1
-	// Warning reports something the user may want to act on. It leaves after 8 seconds.
+	// Warning reports something the user may want to act on, and leaves after 8 seconds.
 	Warning
-	// Error reports a failure. It stays until it is dismissed or replaced.
+	// Error reports a failure, and stays until it is dismissed or replaced.
 	Error
 )
 
-// Toast copy, from the notifications and toast component boards. It is fixed and never the text
-// of an error. The log records the error.
+// Toast copy, from the notifications and toast component boards. It is fixed and never the text of
+// an error, which the log records.
 const (
-	// PlayTitle reports a track or a station that would not play, or a queue change the
-	// controller refused. For an entry that would not play, the entry's title follows it.
+	// PlayTitle reports a track or a station that would not play, or a queue change the controller
+	// refused. For an entry that would not play, the entry's title follows it.
 	PlayTitle = "Could not play"
 	// AlbumTitle reports an album whose tracks would not load for play or add.
 	AlbumTitle = "Could not load album"
 	// PlaylistTitle reports a playlist whose videos would not load for play or add.
 	PlaylistTitle = "Could not load playlist"
-	// CopiedTitle reports text put on the clipboard. The text is the toast's body.
+	// CopiedTitle reports text put on the clipboard, with the text as the toast's body.
 	CopiedTitle = "Copied"
 	// logHint says how to show the failure's entry in the log. It follows the failure's cause in
 	// the body of its toast.
 	logHint = keymap.Log + " shows the log"
 	// deviceTitle reports the audio device failing.
 	deviceTitle = "Audio device unavailable"
-	// deviceBody points at gofi doctor, which checks the audio device. The boards show a cause
-	// before it, as in ALSA: device busy · run gofi doctor. But the audio output reports its
-	// failures as text alone. It names neither the backend nor a cause the toast could state in
-	// fixed copy, so the body is the advice alone.
+	// deviceBody points at gofi doctor.
+	//
+	// That command checks the audio device. The boards show a cause before it, but the audio output
+	// reports its failures as text alone, without a cause the toast could state in fixed copy,
+	// which leaves the advice alone.
 	deviceBody = "Run gofi doctor"
-	// ffmpegTitle reports a track or a stream that needs ffmpeg, which is not installed.
+	// ffmpegTitle reports a track or a stream that needs ffmpeg when it is not installed.
 	ffmpegTitle = "ffmpeg not installed"
 	// ffmpegBody says how to fix a missing ffmpeg.
 	ffmpegBody = "Install it, then run gofi doctor"
 )
 
-// causeWords are how a toast words what went wrong, from the failure toasts legend. A failure of
-// no kind gofi reads has no words.
+// causeWords are how a toast words what went wrong, from the failure toasts legend. A failure of no
+// kind gofi reads has no words.
 var causeWords = map[cause.Kind]string{
 	cause.Unknown:     "",
 	cause.Lookup:      "Server name not found",
@@ -88,11 +89,10 @@ var causeWords = map[cause.Kind]string{
 // what kind of trouble it is:
 //   - none for a failure that needs no word.
 //   - the audio device's and a missing ffmpeg's fixed copy.
-//   - the caller's title over the failure's body for the rest, as [FailureBody] words it.
+//   - the caller's title over the failure's body for the rest.
 //
-// An entry that would not play is named after PlayTitle, as in Could not play Angel. The name
-// comes from its queue item's title rather than from the error's text, and the toast cuts it to
-// fit.
+// An entry that would not play is named after PlayTitle. The name comes from its queue item's title
+// rather than from the error's text, and the toast cuts it to fit.
 //
 // Parameters:
 //   - err: the failure.
@@ -123,8 +123,8 @@ func Failure(err error, title string) (head, body string, ok bool) {
 	}
 }
 
-// FailureBody returns the body of a failure's toast: what went wrong, as [cause.Of] reads it, and
-// how to show the failure's entry in the log. A failure of no kind gofi reads gets the hint alone.
+// FailureBody returns the body of a failure's toast: what went wrong and how to show the failure's
+// entry in the log. A failure of no kind gofi reads gets the hint alone.
 //
 // Parameters:
 //   - err: the failure.

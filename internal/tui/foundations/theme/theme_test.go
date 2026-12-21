@@ -16,14 +16,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so a read
-// of the home directory never touches the user's own.
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so a read of
+// the home directory never touches the user's own.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
 // TestEncodeParseRoundTrip covers Encode and Parse round-tripping every built-in theme, the
-// Terminal theme's ANSI and default colors among them.
+// Terminal theme's ANSI and default colors included.
 func TestEncodeParseRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -34,8 +34,8 @@ func TestEncodeParseRoundTrip(t *testing.T) {
 	}
 }
 
-// TestEncodeTerminal covers Encode writing the Terminal theme's colors by name, with the
-// appearance auto.
+// TestEncodeTerminal covers Encode writing the Terminal theme's colors by name, with the appearance
+// auto.
 func TestEncodeTerminal(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +72,8 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-// TestParseTerminalColors covers Parse reading ANSI color names and default in place of
-// "#RRGGBB", and the appearance auto.
+// TestParseTerminalColors covers Parse reading ANSI color names and default in place of "#RRGGBB",
+// and the appearance auto.
 func TestParseTerminalColors(t *testing.T) {
 	t.Parallel()
 
@@ -161,8 +161,8 @@ func TestRGB(t *testing.T) {
 	}
 }
 
-// TestAppearance covers Appearance names and ParseAppearance reading each of them back.
-// ParseAppearance rejects an unknown name.
+// TestAppearance covers Appearance names and ParseAppearance reading each of them back and
+// rejecting an unknown one.
 func TestAppearance(t *testing.T) {
 	t.Parallel()
 
@@ -181,11 +181,12 @@ func TestAppearance(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidTheme)
 }
 
-// TestSwatches covers the colors the theme picker shows a theme by: a theme's background,
-// surface, accent, second accent and text colors. The Terminal theme's background is the
-// terminal's default, so it shows black, red, green, blue and white from the terminal's palette
-// instead. The Settings › Appearance board shows them that way. A parsed copy of the Terminal
-// theme shows the same.
+// TestSwatches covers the colors the theme picker shows a theme by: a theme's background, surface,
+// accent, second accent, and text colors.
+//
+// The Terminal theme's background is the terminal's default, so it shows black, red, green, blue,
+// and white from the terminal's palette instead. The Settings › Appearance board shows them that
+// way. A parsed copy of the Terminal theme shows the same.
 func TestSwatches(t *testing.T) {
 	t.Parallel()
 

@@ -31,8 +31,7 @@ const (
 	errUnknownProperty = "org.freedesktop.DBus.Error.UnknownProperty"
 )
 
-// raise opens the TUI of gofi serve. A gofi that runs its own TUI raises nothing, as CanRaise
-// says.
+// raise opens the TUI of gofi serve. A gofi that runs its own TUI raises nothing.
 //
 // Parameters:
 //   - ctx: bounds the opening.
@@ -52,7 +51,7 @@ func (s *server) raise(ctx context.Context) *dbus.Error {
 	return nil
 }
 
-// quit stops gofi serve. A gofi that runs its own TUI quits from it alone, as CanQuit says.
+// quit stops gofi serve. A gofi that runs its own TUI quits from it alone.
 //
 // Returns:
 //   - *dbus.Error: always nil.
@@ -64,9 +63,8 @@ func (s *server) quit() *dbus.Error {
 	return nil
 }
 
-// command runs a controller command for a client. A command with nothing to act on does
-// nothing, as the spec has it. Other failures are returned to the client without their detail,
-// which is logged.
+// command runs a controller command for a client. A command with nothing to act on does nothing,
+// and other failures are returned to the client without their detail, which is logged.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -105,8 +103,8 @@ func (s *server) props(iface string) (map[string]dbus.Variant, *dbus.Error) {
 	}
 }
 
-// seekBy moves the current entry by offset. Moving before the start goes to the start, and
-// moving past the end plays the next entry, as the spec has it.
+// seekBy moves the current entry by offset. Moving before the start goes to the start, and moving
+// past the end plays the next entry.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -131,7 +129,7 @@ func (s *server) seekBy(ctx context.Context, offset int64) *dbus.Error {
 }
 
 // setPosition moves the current entry to position. A stale track ID, or a position outside the
-// entry, does nothing, as the spec has it.
+// entry, does nothing.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -157,7 +155,7 @@ func (s *server) setPosition(ctx context.Context, track dbus.ObjectPath, positio
 }
 
 // set changes a writable player property through the controller. Clients are told of the change
-// with the snapshot that follows, as the controller made it.
+// with the snapshot that follows.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -227,8 +225,8 @@ func (s *server) setter(name string, value any) (func(context.Context) error, *d
 	return run, nil
 }
 
-// setRate pauses for a rate of 0, as the spec has it. Every other rate changes nothing, because
-// gofi plays at the normal rate only.
+// setRate pauses for a rate of 0. Every other rate changes nothing, because gofi plays at the
+// normal rate only.
 //
 // Parameters:
 //   - ctx: bounds the command.

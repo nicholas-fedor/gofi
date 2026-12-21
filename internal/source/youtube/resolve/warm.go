@@ -11,17 +11,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// warmSlots is how many warms resolve at once: the row under the cursor and the first entry of
-// a playlist that opens, so a burst of rows never runs a yt-dlp each.
+// warmSlots is how many warms resolve at once: the row under the cursor and the first entry of a
+// playlist that opens, so a burst of rows never runs a yt-dlp each.
 const warmSlots = 2
 
 // errAbandoned is returned while waiting on a resolve whose own caller stopped waiting, so the
 // caller still waiting resolves the video itself.
 var errAbandoned = errors.New("the resolve waited on was abandoned")
 
-// Format returns a video's audio format from the cache while its URL is fresh, from the resolve
-// of it in flight, or from a resolve of its own, which the cache then keeps. A resolve in flight
-// that ends because its own caller stopped waiting is run again by a caller still waiting.
+// Format returns a video's audio format from the cache while its URL is fresh, from the resolve of
+// it in flight, or from a resolve of its own.
+//
+// The cache then keeps it. A resolve in flight that ends because its own caller stopped waiting is
+// run again by a caller still waiting.
 //
 // Parameters:
 //   - ctx: bounds the wait and the resolve.
@@ -64,8 +66,7 @@ func (r *Resolver) Format(ctx context.Context, ref string) (*Audio, bool, error)
 }
 
 // Unavailable reports whether YouTube reported the video unavailable this session: removed,
-// private or blocked where the user is, as a resolve found or as the Data API's listing left it
-// out. It runs nothing.
+// private, or blocked where the user is, without running anything.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -76,11 +77,11 @@ func (r *Resolver) Unavailable(ref string) bool {
 	return r.isGone(ref)
 }
 
-// Warm resolves a video into the cache, so an open of it soon after runs no yt-dlp. A warm of a
-// video that is fresh in the cache, or already resolving, waits for that one rather than
-// running another. At most two warms resolve at once. A video YouTube reports unavailable is
-// marked as [Resolver.Unavailable] says. A failed warm keeps that mark alone. The warm plays
-// nothing.
+// Warm resolves a video into the cache, so an open of it soon after runs no yt-dlp.
+//
+// A warm of a video that is fresh in the cache, or already resolving, waits for that one rather
+// than running another. At most two warms resolve at once. A video YouTube reports unavailable is
+// marked as [Resolver.Unavailable] says, which is all a failed warm keeps. The warm plays nothing.
 //
 // Parameters:
 //   - ctx: bounds the warm, and the resolve it runs.
@@ -122,8 +123,8 @@ func (r *Resolver) Warm(ctx context.Context, ref string) error {
 // Returns:
 //   - *Audio: the format it resolved.
 //   - error: a failure that says the resolve was abandoned, when its own caller stopped waiting
-//     while this one still waits, so this caller resolves the video itself. Otherwise, the cause
-//     of ctx or the resolve's failure.
+//     while this one still waits, so this caller resolves the video itself. Otherwise, the cause of
+//     ctx or the resolve's failure.
 func await(ctx context.Context, ref string, run *flight) (*Audio, error) {
 	select {
 	case <-run.done:

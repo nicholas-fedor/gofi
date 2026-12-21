@@ -29,7 +29,7 @@ func TestSongCodec(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// song is the song.
+		// song is what the server sends.
 		song Song
 		// want is the name.
 		want string
@@ -51,8 +51,8 @@ func TestSongCodec(t *testing.T) {
 }
 
 // TestSongAlbumArtistID covers the album artist a song names: the first album artist an
-// OpenSubsonic server sends, or else the song's artist, or none. It also covers a song decoded
-// from the server's own field names.
+// OpenSubsonic server sends, or else the song's artist, or none. It also covers a song decoded from
+// the server's own field names.
 func TestSongAlbumArtistID(t *testing.T) {
 	t.Parallel()
 
@@ -60,7 +60,7 @@ func TestSongAlbumArtistID(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// song is the song.
+		// song is what the server sends.
 		song Song
 		// want is the ID.
 		want string
@@ -86,7 +86,7 @@ func TestSongAlbumArtistID(t *testing.T) {
 }
 
 // TestSongLength covers a song's length in seconds, and the lengths that read as unknown: none, a
-// negative one, and one too long for a duration, which would otherwise wrap.
+// negative one, and one too long for a duration.
 func TestSongLength(t *testing.T) {
 	t.Parallel()
 
@@ -97,7 +97,7 @@ func TestSongLength(t *testing.T) {
 }
 
 // TestSongLastPlayed covers the date an OpenSubsonic server says a song was last played, and the
-// dates that read as unknown: none, as a plain Subsonic server sends, and one that is not RFC 3339.
+// dates that read as unknown: none and one that is not RFC 3339.
 func TestSongLastPlayed(t *testing.T) {
 	t.Parallel()
 
@@ -124,9 +124,9 @@ func TestSongLastPlayed(t *testing.T) {
 	}
 }
 
-// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain. It covers each value
-// the server sends and the values it leaves out. The base and fallback gains are not read. It
-// also covers a song from a server without the extension.
+// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain, with each value the server
+// sends, the values it leaves out, and the base and fallback gains, which are not read. It also
+// covers a song from a server without the extension.
 func TestSongReplayGain(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +164,8 @@ func TestSongReplayGain(t *testing.T) {
 	}
 }
 
-// TestStream covers a song streaming its original file, and the server answering with an error
-// or an unexpected JSON body instead of audio.
+// TestStream covers a song streaming its original file, and the server answering with an error or
+// an unexpected JSON body instead of audio.
 func TestStream(t *testing.T) {
 	t.Parallel()
 
@@ -213,8 +213,8 @@ func TestSoftwareString(t *testing.T) {
 	assert.Equal(t, "Subsonic API 1.16.1", Software{API: "1.16.1"}.String())
 }
 
-// scrobbles returns a fake server that records the query of every scrobble call, and answers
-// a song it does not have with error 70.
+// scrobbles returns a fake server that records the query of every scrobble call, and answers a song
+// it does not have with error 70.
 //
 // Parameters:
 //   - t: the test.
@@ -263,8 +263,8 @@ func scrobbles(t *testing.T) (*Client, func() []url.Values) {
 	}
 }
 
-// TestNowPlaying covers the now-playing report, a scrobble call that is not a submission and
-// has no time. It also covers the server's not found for a song it does not have.
+// TestNowPlaying covers the now-playing report, a scrobble call that is not a submission and has no
+// time. It also covers the server's not found for a song it does not have.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -279,8 +279,8 @@ func TestNowPlaying(t *testing.T) {
 	}, seen())
 }
 
-// TestScrobble covers the play report, a submission with the time the play started in
-// milliseconds. It also covers the server's not found for a song it does not have.
+// TestScrobble covers the play report, a submission with the time the play started in milliseconds.
+// It also covers the server's not found for a song it does not have.
 func TestScrobble(t *testing.T) {
 	t.Parallel()
 

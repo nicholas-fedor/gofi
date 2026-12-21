@@ -23,15 +23,14 @@ func Fit(s string, width int) string {
 }
 
 // FitTail truncates text to its last width cells, starting with an ellipsis when it was cut. The
-// end of the text stays in view, as the end of a long query does next to its caret.
+// end of the text stays in view.
 //
 // Parameters:
 //   - text: the text to fit.
 //   - width: the most cells the result may take.
 //
 // Returns:
-//   - string: text when it fits, else its end behind an ellipsis. "" when width is not
-//     positive.
+//   - string: text when it fits, else its end behind an ellipsis, or "" when width is not positive.
 func FitTail(text string, width int) string {
 	if width <= 0 {
 		return ""
@@ -45,8 +44,8 @@ func FitTail(text string, width int) string {
 	return ansi.TruncateLeft(text, over+Width(ellipsis), ellipsis)
 }
 
-// Wrap breaks text into lines of at most width cells, between words where it can and inside a
-// word longer than a line. Each line loses the spaces at its ends.
+// Wrap breaks text into lines of at most width cells, between words where it can and inside a word
+// longer than a line, and trims the spaces at each line's ends.
 //
 // Parameters:
 //   - text: the text, on one line.
@@ -67,8 +66,8 @@ func Wrap(text string, width int) []string {
 	return lines
 }
 
-// Loop returns a width of cells from a text repeated without end, starting at a cell of it. A
-// wide grapheme cut at either end becomes spaces. A marquee shows a scrolling title with it.
+// Loop returns a width of cells from a text repeated without end, starting at a cell of it. A wide
+// grapheme cut at either end becomes spaces. A marquee shows a scrolling title with it.
 //
 // Parameters:
 //   - text: the text, with whatever gap should follow its end.
@@ -129,7 +128,7 @@ func Width(s string) int {
 }
 
 // firstCluster returns the first grapheme cluster of text and its width. A printable ASCII
-// character followed by another ASCII byte or by nothing is a cluster of one cell alone. That
+// character followed by another ASCII byte or by nothing is a cluster of one cell alone, which
 // saves segmenting most text.
 //
 // Parameters:
@@ -146,8 +145,8 @@ func firstCluster(text string) (string, int) {
 	return ansi.FirstGraphemeCluster(text, ansi.GraphemeWidth)
 }
 
-// printableASCII reports whether a text is made of printable ASCII characters alone, each one
-// cell wide.
+// printableASCII reports whether a text is made of printable ASCII characters alone, each of which
+// is one cell wide.
 //
 // Parameters:
 //   - s: the text.

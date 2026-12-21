@@ -36,7 +36,7 @@ func TestReadCapped(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
-// TestExpandHome covers a path in the home directory, which takes the directory's place, and an
+// TestExpandHome covers a path in the home directory, whose ~ the directory replaces, and an
 // absolute path, which stays as it is.
 func TestExpandHome(t *testing.T) {
 	t.Parallel()

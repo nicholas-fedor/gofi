@@ -41,11 +41,11 @@ const (
 	// database, such as writes to its schema. trusted_schema(0) keeps a schema changed outside gofi
 	// from running functions with side effects in its views and triggers.
 	hardenParams = "&_defensive=1&_pragma=trusted_schema(0)"
-	// writerParams configures the writer connection. _txlock=immediate makes every transaction
-	// take the write lock up front, so concurrent writers wait instead of failing to upgrade.
+	// writerParams configures the writer connection. _txlock=immediate makes every transaction take
+	// the write lock up front, so concurrent writers wait instead of failing to upgrade.
 	writerParams = "_busy_timeout=5000&_journal_mode=WAL&_synchronous=NORMAL&_foreign_keys=1" +
 		"&_txlock=immediate" + hardenParams
-	// readerParams configures the read pool. query_only turns accidental writes into errors.
+	// readerParams configures the read pool, where query_only turns accidental writes into errors.
 	readerParams = "_busy_timeout=5000&_foreign_keys=1&_query_only=1" + hardenParams
 )
 
@@ -54,14 +54,15 @@ const (
 //go:embed migrations/*.sql
 var embedded embed.FS
 
-// Open opens or creates the database at path and migrates it to the latest schema. The database,
-// the WAL and shared-memory files SQLite keeps beside it, and the backups of earlier schemas are
-// readable by the owner only. Open creates the database that way. It takes the group's and everyone
-// else's permissions off any of them that have some, and [Store.Tightened] lists those.
+// Open opens or creates the database at path and migrates it to the latest schema.
+//
+// The database, the WAL and shared-memory files SQLite keeps beside it, and the backups of earlier
+// schemas are readable by the owner only. Open creates the database that way, and takes the group's
+// and everyone else's permissions off any of them that have some, which [Store.Tightened] lists.
 //
 // Parameters:
 //   - ctx: bounds opening and migrating.
-//   - path: the database file. Its directory is created with owner-only permissions.
+//   - path: the database file, whose directory is created with owner-only permissions.
 //   - opts: optional settings.
 //
 // Returns:
@@ -110,8 +111,8 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 		return nil, err
 	}
 
-	// The read pool opens after migration and compaction. It then reads only the migrated
-	// schema, and has no read open that would stall the rewrite.
+	// The read pool opens after migration and compaction. It then reads only the migrated schema,
+	// and has no read open that would stall the rewrite.
 	reader, err := sql.Open("sqlite", dsn(abs, readerParams))
 	if err != nil {
 		_ = writer.Close()
@@ -126,8 +127,8 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 	return opened, nil
 }
 
-// Backup writes a consistent copy of the database to a file, readable by the owner only. The
-// file must not exist yet. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
+// Backup writes a consistent copy of the database to a file that must not exist yet, readable by
+// the owner only. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
 func (s *Store) Backup(ctx context.Context, dest string) error {
 	if s.writer == nil {
 		return ErrReadOnly
@@ -160,7 +161,7 @@ func (s *Store) Close() error {
 	return nil
 }
 
-// Read returns the read-only connection pool. Writes through it fail.
+// Read returns the read-only connection pool, through which writes fail.
 func (s *Store) Read() *sql.DB {
 	return s.reader
 }
@@ -185,8 +186,7 @@ func (s *Store) View(ctx context.Context, read func(tx *sql.Tx) error) error {
 }
 
 // Write runs apply in a write transaction, committing when apply returns nil and rolling back
-// otherwise. Writes are serialized. A store opened with [OpenReadOnly] refuses with
-// [ErrReadOnly].
+// otherwise, one at a time. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
 func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
 	if s.writer == nil {
 		return ErrReadOnly
@@ -210,8 +210,8 @@ func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
 	return nil
 }
 
-// dsn builds a driver connection string for path. The path is URI-encoded, so spaces and
-// other special characters survive.
+// dsn builds a driver connection string for path. The path is URI-encoded, so spaces and other
+// special characters survive.
 func dsn(path, params string) string {
 	uri := url.URL{
 		Scheme:      "file",

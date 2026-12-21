@@ -23,10 +23,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestNoSecretsLeak covers everything a SoundCloud source hands out through its exported API
-// alone. It runs from a sign-in pasted by hand to playing and failing to play every track of the
-// fake's catalog. The link, the account the database records, the listings, the refs, the
-// streams' names and every error contain no client secret, token, code or signed CDN address.
+// TestNoSecretsLeak covers everything a SoundCloud source hands out through its exported API alone.
+//
+// It runs from a sign-in pasted by hand to playing and failing to play every track of the fake's
+// catalog. The link, the account the database records, the listings, the refs, the streams' names,
+// and every error contain no client secret, token, code, or signed CDN address.
+//
 // The secrets are stored in the in-memory store alone, as three items. The token is never sent to
 // the CDN.
 func TestNoSecretsLeak(t *testing.T) {

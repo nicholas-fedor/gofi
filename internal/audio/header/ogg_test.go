@@ -128,7 +128,7 @@ func TestOggUnrecognized(t *testing.T) {
 }
 
 // TestParseOggPage covers reading an Ogg page as far as the bytes hold it: a whole page, one cut
-// inside its body and one cut inside its segment table. It also covers bytes that do not start
+// inside its body, and one cut inside its segment table. It also covers bytes that do not start
 // with a page header.
 func TestParseOggPage(t *testing.T) {
 	t.Parallel()

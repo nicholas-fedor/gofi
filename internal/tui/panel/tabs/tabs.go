@@ -25,8 +25,8 @@ type Entry struct {
 
 // Deps is what [Tabs] routes to.
 type Deps struct {
-	// Covers returns the views that show in the open tab's place, which take the messages after
-	// the tabs' views, or nil for none.
+	// Covers returns the views that show in the open tab's place, which take the messages after the
+	// tabs' views, or nil for none.
 	Covers func() []view.View
 	// Entries are the tabs, in the order of the strip and the sidebar.
 	Entries []Entry
@@ -51,7 +51,7 @@ type Tabs struct {
 // New returns the tabs, with a tab open and its view not yet opened.
 //
 // Parameters:
-//   - deps: the tabs, the tab open first and the views that show in its place.
+//   - deps: the tabs and the views that show in their place, with the tab open first in the lead.
 //
 // Returns:
 //   - *Tabs: the tabs.
@@ -65,7 +65,7 @@ func New(deps *Deps) *Tabs {
 //   - the tracks in the Tracks view.
 //   - the playlists in the Playlists view and a playlist's detail.
 //
-// The sidebar counts albums for the views that list no one kind, such as the Queue, Radio and
+// The sidebar counts albums for the views that list no one kind, such as the Queue, Radio, and
 // Sources views.
 //
 // Returns:
@@ -102,7 +102,7 @@ func (t *Tabs) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal
 // Key hands a key press to the open tab's view, which takes the keys it binds and leaves the rest.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
@@ -150,8 +150,8 @@ func (t *Tabs) Msg(tab view.TabNumber, msg tea.Msg) tea.Cmd {
 // Open opens a tab of the compact and full layouts.
 //
 // Every view first closes its detail, so the Albums and Playlists keys go back to their lists. A
-// view that changes readies its state as it opens, such as the Queue view, which puts its cursor
-// on the playing entry.
+// view that changes readies its state as it opens, such as the Queue view, which puts its cursor on
+// the playing entry.
 //
 // Parameters:
 //   - next: the tab to open.
@@ -175,8 +175,8 @@ func (t *Tabs) Open(next view.TabNumber) tea.Cmd {
 	return tea.Batch(closed, part.Open())
 }
 
-// PartsAll hands every view a message that each may follow, such as a playback snapshot or a
-// change to one of gofi's own libraries.
+// PartsAll hands every view a message that each may follow, such as a playback snapshot or a change
+// to one of gofi's own libraries.
 //
 // Parameters:
 //   - msg: the message.
@@ -214,8 +214,8 @@ func (t *Tabs) PartsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// Reopen opens the open tab's view again when it lists the active source, as the Artists and
-// Tracks views do, after a new generation started.
+// Reopen opens the open tab's view again when it lists the active source after a new generation
+// started.
 //
 // Their listings follow the generation. After a source switch or a refresh the view starts over
 // from the top, and after the listing changed behind it the view loads the rows it kept its place
@@ -275,7 +275,7 @@ func (t *Tabs) Spec(tab view.TabNumber) Entry {
 	return Entry{View: nil, Tab: view.Tab{}}
 }
 
-// parts returns the views the TUI runs: each tab's view, then the views that show in the open
+// parts returns the views the TUI runs: each tab's view and then the views that show in the open
 // tab's place.
 //
 // Returns:

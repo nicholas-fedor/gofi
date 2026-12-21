@@ -45,8 +45,10 @@ func typedInput(t *testing.T, lines ...string) *os.File {
 }
 
 // TestPassphrasePromptRun covers the prompt asking again after each failure of the passphrase until
-// the file opens. It prints the reason for each failure. It gives up after 3 tries and ends at once
-// on any other failure. The answers reach only the keeper, never the terminal.
+// the file opens.
+//
+// It prints the reason for each failure. It gives up after 3 tries and ends at once on any other
+// failure. The answers reach only the keeper and never the terminal.
 func TestPassphrasePromptRun(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +60,7 @@ func TestPassphrasePromptRun(t *testing.T) {
 		want error
 		// name names the case.
 		name string
-		// fails are the keeper's failures, one per attempt, nil once the file opens.
+		// fails are the keeper's failures, one per attempt, or nil once the file opens.
 		fails []error
 		// shown are the failures named on the terminal.
 		shown int
@@ -115,8 +117,8 @@ func TestPassphrasePromptRun(t *testing.T) {
 	}
 }
 
-// TestPassphrasePromptEnds covers the prompt asking nothing more once its context ends, as after
-// a ctrl+c while the terminal is handed over.
+// TestPassphrasePromptEnds covers the prompt asking nothing more once its context ends, such as
+// after a ctrl+c while the terminal is handed over.
 func TestPassphrasePromptEnds(t *testing.T) {
 	t.Parallel()
 

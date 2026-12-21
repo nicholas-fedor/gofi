@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// newFeed starts a fake host of a feed titled title with one episode, which fails once failing
-// is set. The test closes it.
+// newFeed starts a fake host of a feed titled title with one episode, which fails once failing is
+// set. The host closes when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -52,9 +52,9 @@ func newFeed(t *testing.T, title string, failing *atomic.Bool) string {
 	return server.URL + "/feed.xml"
 }
 
-// newPrivateFeed starts a fake host of a private feed titled title. It serves the feed only at
-// its address with the token, either in its query string (/feed.xml?token=) or in its path
-// (/p/<token>/feed.xml). The test closes it.
+// newPrivateFeed starts a fake host of a private feed titled title. It serves the feed only at its
+// address with the token, either in its query string (/feed.xml?token=) or in its path
+// (/p/<token>/feed.xml). The host closes when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -82,7 +82,7 @@ func newPrivateFeed(t *testing.T, title string) *httptest.Server {
 	return server
 }
 
-// addURL adds a public feed by its URL, as podcast add does.
+// addURL adds a public feed by its URL.
 //
 // Parameters:
 //   - t: the test.
@@ -168,8 +168,9 @@ func TestAddAsks(t *testing.T) {
 }
 
 // TestAddRefusesPrivateURL covers a private feed's URL on the command line. That is one with a
-// token in its query string or user info, or one marked private. Each is refused naming podcast
-// add -, without repeating the URL. The refusal comes before anything asks, opens or fetches.
+// token in its query string or user info, or one marked private, each of which is refused naming
+// podcast add
+// - without repeating the URL and before anything asks, opens, or fetches.
 func TestAddRefusesPrivateURL(t *testing.T) {
 	t.Parallel()
 

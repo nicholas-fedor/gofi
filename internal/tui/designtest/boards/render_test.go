@@ -30,8 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Rows and columns of the frames the tests read, as the 80x24, 120x36 and 200x50 boards place
-// them.
+// Rows and columns of the frames the tests read.
 const (
 	// fullTop is the full layout's first row below the header.
 	fullTop = 1
@@ -43,18 +42,18 @@ const (
 	artWidth = 8
 )
 
-// templateData is the data directory of a session whose store is migrated, which each design
-// board's session starts as a copy of. [TestMain] makes it before the tests run.
+// templateData is the data directory of a session whose store is migrated, which [TestMain] makes
+// and each design board's session starts as a copy of.
 var templateData string
 
-// templateRunner runs the tests after it makes the data directory every board's session copies.
-// The copy is already migrated, and each board skips the migrations.
+// templateRunner runs the tests after it makes the data directory every board's session copies. The
+// copy is already migrated, and each board skips the migrations.
 type templateRunner struct {
 	// m runs the tests.
 	m *testing.M
 }
 
-// Run makes the template's data directory, runs the tests and removes the directory.
+// Run makes the template's data directory, runs the tests, and removes the directory.
 //
 // Returns:
 //   - int: the tests' exit code, or 1 when the template cannot be made.
@@ -119,8 +118,7 @@ func TestRenderMatchesDesign(t *testing.T) {
 	}
 }
 
-// flacState is the history state played from FLAC files at 16 bits and 44.1 kHz, as the 200x50
-// boards' format line shows it.
+// flacState is the history state played from FLAC files at 16 bits and 44.1 kHz.
 func flacState() playback.State {
 	st := designtest.HistoryState()
 
@@ -144,15 +142,15 @@ func detailState() playback.State {
 	return st
 }
 
-// stateFor returns the playback state a design board shows, chosen by its file name:
+// stateFor returns the playback state a design board shows, which the file's name chooses:
 //   - the Queue board's own queue.
 //   - the Radio board's station streaming.
 //   - nothing queued on the first run board.
 //   - the Now playing board's track with its format and ReplayGain.
 //   - the history state for the other boards of the full layout. It plays from Navidrome where the
-//     Now playing panel names it. The YouTube boards play it from Liked Music on YouTube, and the
-//     200x50 boards from FLAC files. It has the Refs the Artists and Tracks boards mark the
-//     playing track by.
+//     Now playing panel names it, from Liked Music on YouTube for the YouTube boards, and from FLAC
+//     files for the 200x50 boards. It has the Refs the Artists and Tracks boards mark the playing
+//     track by.
 //   - the design state for the rest.
 //
 // The Playlists boards and the board of a playlist's detail play from Liked Music, but the
@@ -283,8 +281,8 @@ func TestFullLayout(t *testing.T) {
 }
 
 // TestFullColors covers the backgrounds of the full layout from the 120x36 board: the surface
-// behind the header, the sidebar and the Now playing panel, and the darker background inside
-// the main panel.
+// behind the header, the sidebar, and the Now playing panel, and the darker background inside the
+// main panel.
 func TestFullColors(t *testing.T) {
 	t.Parallel()
 

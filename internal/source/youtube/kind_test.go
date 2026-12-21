@@ -32,7 +32,7 @@ import (
 
 // managerFixture holds an accounts manager of YouTube sources and what it reaches.
 type managerFixture struct {
-	// manager is the manager.
+	// manager is the manager under test.
 	manager *manager.Manager
 	// api is the fake Google.
 	api *googletest.Fake
@@ -44,10 +44,11 @@ type managerFixture struct {
 	db *store.Store
 }
 
-// newManagerFixture returns an accounts manager of YouTube sources over a fresh database, a
-// yt-dlp the tests never run, and a fake Google made with opts. The manager checks the fake's
-// sign-ins once a second, as the fake asks, so the tests that wait for one run in a synctest
-// bubble, whose clock skips the waits.
+// newManagerFixture returns an accounts manager of YouTube sources over a fresh database, a yt-dlp
+// the tests never run, and a fake Google made with opts.
+//
+// The manager checks the fake's sign-ins once a second, so the tests that wait for one run in a
+// synctest bubble, whose clock skips the waits.
 //
 // Parameters:
 //   - t: the test.
@@ -128,7 +129,7 @@ func (f *managerFixture) summaryOf(t *testing.T, key string) string {
 	return login.Summary()
 }
 
-// noYtdlp finds no yt-dlp, as on a system without it.
+// noYtdlp finds no yt-dlp, such as on a system without it.
 //
 // Returns:
 //   - *ytdlp.Runner: nil.
@@ -146,8 +147,8 @@ func anyYtdlp() (*ytdlp.Runner, error) {
 	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
 }
 
-// readyYtdlp finds a fake yt-dlp that prints its version, which is all an add checks and all
-// these tests run.
+// readyYtdlp finds a fake yt-dlp that prints its version, which is all an add checks and all these
+// tests run.
 //
 // Parameters:
 //   - t: the test.
@@ -192,8 +193,8 @@ func holds(t *testing.T, registry *source.Registry, key string) bool {
 }
 
 // TestKindAdd covers adding a source with no account and one with a browser's cookies, with no
-// secrets store to open. Each is named after the first free YouTube name and registered. Each
-// keeps no credentials and reads the links the user names.
+// secrets store to open. Each is named after the first free YouTube name and registered. Each keeps
+// no credentials and reads the links the user names.
 func TestKindAdd(t *testing.T) {
 	t.Parallel()
 
@@ -259,9 +260,11 @@ func TestKindBeginRefusals(t *testing.T) {
 	})
 }
 
-// TestKindWithoutYtdlp covers an add being refused before it asks anything, signs in, records
-// anything or calls Google when yt-dlp is not installed. It also covers a source of an account whose yt-dlp is
-// missing. That source fails with the reason, plays nothing and reads no links.
+// TestKindWithoutYtdlp covers an add being refused before it asks anything, signs in, records anything, or
+// calls Google when yt-dlp is not installed.
+//
+// It also covers a source of an account whose yt-dlp is missing. That source fails with the reason, plays
+// nothing, and reads no links.
 func TestKindWithoutYtdlp(t *testing.T) {
 	t.Parallel()
 
@@ -293,10 +296,12 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 }
 
-// TestKindConnectGoogle covers the source of a Google account whose sign-in cannot be read, with
-// no secrets store or with the refresh token lost. That source asks to sign in again. The test
-// also covers the check of one that signs in, which names yt-dlp, the account and its playlists,
-// and its source, which offers the orders a Google account's playlists list in.
+// TestKindConnectGoogle covers the source of a Google account whose sign-in cannot be read, with no
+// secrets store or with the refresh token lost.
+//
+// That source asks to sign in again. The test also covers the check of one that signs in and its
+// source, which reports yt-dlp, the account, and its playlists. The source offers the orders a
+// Google account's playlists list in.
 func TestKindConnectGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -377,10 +382,11 @@ func TestKindEdit(t *testing.T) {
 	})
 }
 
-// TestKindRevise covers working out how a source signs in after an edit. A way the
-// edit names turns on, off or to another browser. A way it leaves out stays, and so does the
-// channel. An account whose recorded sign-in gofi cannot read starts from none. A Google account
-// the source keeps no credentials for cannot turn on.
+// TestKindRevise covers working out how a source signs in after an edit.
+//
+// A way the edit names turns on, off, or to another browser, and one it leaves out stays, as the
+// channel does. An account whose recorded sign-in gofi cannot read starts from none. A Google
+// account the source keeps no credentials for cannot turn on.
 func TestKindRevise(t *testing.T) {
 	t.Parallel()
 
@@ -438,8 +444,7 @@ func TestKindRevise(t *testing.T) {
 	require.ErrorIs(t, err, browsers.ErrUnknown)
 }
 
-// TestCookiesOfNone covers the inputs that read no cookies, as the kind's contract builds them.
-// A sign-in reads them as no browser.
+// TestCookiesOfNone covers the inputs that read no cookies, which a sign-in reads as no browser.
 func TestCookiesOfNone(t *testing.T) {
 	t.Parallel()
 
@@ -448,8 +453,8 @@ func TestCookiesOfNone(t *testing.T) {
 	assert.Nil(t, cookies, "an empty browser reads no cookies")
 }
 
-// TestMethods covers the sign-in methods the kind declares. Begin starts each with the fields it
-// declares, and refuses a method the kind does not declare.
+// TestMethods covers the sign-in methods the kind declares, each started by Begin with the fields
+// it declares, and the refusal of a method the kind does not declare.
 func TestMethods(t *testing.T) {
 	t.Parallel()
 
@@ -489,9 +494,10 @@ func methodNames(methods []signin.Method) []string {
 }
 
 // TestReviseForgottenGoogle covers a source whose Google account, signed in through the device
-// flow, is forgotten through an edit, which deletes its client and refresh token. The source keeps
-// its ID and key, so its queued and playlist entries stay its own. Its Google account cannot turn
-// on again without a sign-in.
+// flow, is forgotten through an edit, which deletes its client and refresh token.
+//
+// The source keeps its ID and key, so its queued and playlist entries stay its own. Its Google
+// account cannot turn on again without a sign-in.
 func TestReviseForgottenGoogle(t *testing.T) {
 	t.Parallel()
 

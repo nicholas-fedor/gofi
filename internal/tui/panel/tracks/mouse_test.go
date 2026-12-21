@@ -37,9 +37,8 @@ func TestClick(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestContext covers a right click on a row selecting its track, as a click does, and giving the
-// track's title and the view's own entries of its context menu. A zone that is not a row has no
-// menu.
+// TestContext covers a right click on a row selecting its track and giving the track's title and
+// the view's own entries of its context menu. A zone that is not a row has no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +66,8 @@ func TestContext(t *testing.T) {
 }
 
 // TestPick covers a click with ctrl or shift held: ctrl picks the track and shift the tracks from
-// the anchor, moving the cursor. A plain click then drops them. A zone that is not a row is left to
-// the caller.
+// the anchor, moving the cursor. A plain click then drops them, and a zone that is not a row is
+// left to the caller.
 func TestPick(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +117,8 @@ func TestContextPicked(t *testing.T) {
 	assert.Equal(t, view.TrackEntries(), own.Entries)
 }
 
-// TestDoubleClick covers a double-click on a row playing from its track, as enter does. One on
-// a zone that is not the view's is left to the caller.
+// TestDoubleClick covers a double-click on a row playing from its track. One on a zone that is not
+// the view's is left to the caller.
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
@@ -204,7 +203,7 @@ func runCommands(cmd tea.Cmd) []tea.Msg {
 }
 
 // TestBackground covers a right click on the panel's background giving the Tracks view's own menu:
-// Sort…, Source…, Find… and Refresh.
+// Sort…, Source…, Find…, and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 
@@ -218,8 +217,8 @@ func TestBackground(t *testing.T) {
 	}, own)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the row of the track under the
-// cursor.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the row of the track under
+// the cursor.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

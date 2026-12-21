@@ -19,8 +19,8 @@ import (
 // testStart is when the tests' first play starts.
 var testStart = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 
-// record keeps a play of an item that started some minutes after 09:00 UTC on October 13, 2026,
-// when the tests' first play starts. It fails the test on error.
+// record keeps a play of an item that started some minutes after 09:00 UTC on October 13, 2026. The
+// tests' first play starts then, and it fails the test on error.
 //
 // Parameters:
 //   - t: the test.
@@ -71,9 +71,11 @@ func TestRecordPrunes(t *testing.T) {
 	assert.Equal(t, keepPlays, NewLog(plays.db).keep, "gofi keeps 10000 plays")
 }
 
-// TestRecordStation covers a station's play. The station the user added keeps its ID and the name
-// the user gave it, with the stream title it counted with. A station the user did not add keeps no
-// ref. Neither keeps its address. A track whose ref is an address does not keep it either.
+// TestRecordStation covers a station's play.
+//
+// The station the user added keeps its ID and the name the user gave it, with the stream title it
+// counted with. A station the user did not add keeps no ref. The address is never kept, even for a
+// track whose ref is one.
 func TestRecordStation(t *testing.T) {
 	t.Parallel()
 
@@ -104,8 +106,8 @@ func TestRecordStation(t *testing.T) {
 		[]any{all.Items[2].Source, all.Items[2].Ref, all.Items[2].Title, all.Items[2].StreamTitle})
 }
 
-// TestClear covers deleting every play, which reports how many there were. It also covers a clear
-// of an empty history.
+// TestClear covers deleting every play, which reports how many there were, and a clear of an empty
+// history.
 func TestClear(t *testing.T) {
 	t.Parallel()
 

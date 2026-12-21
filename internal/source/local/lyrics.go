@@ -16,26 +16,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
-// maxSidecar is the most of a sidecar LRC file a fetch reads. Lyrics files run to a few
-// kilobytes.
+// maxSidecar is the most of a sidecar LRC file a fetch reads, far above the few kilobytes lyrics
+// files run to.
 const maxSidecar = 1 << 20
 
 // Lyrics returns the lyrics of a local track, from a sidecar LRC file or the file's tags.
 //
-// The sidecar lies beside the track with the same name and the extension .lrc, such as
-// Roads.lrc for Roads.flac. The tags hold lyrics in an ID3v2 USLT frame, a Vorbis LYRICS comment
-// or an MP4 ©lyr atom, as plain text or LRC text. Synced lyrics come first, from the sidecar and
-// then the tags, and then plain lyrics in the same order. ID3v2 SYLT frames are not read.
+// The sidecar lies beside the track with the same name and the extension .lrc, such as Roads.lrc
+// for Roads.flac. The tags hold lyrics in an ID3v2 USLT frame, a Vorbis LYRICS comment, or an MP4
+// ©lyr atom, as plain text or LRC text.
+//
+// Synced lyrics come first, from the sidecar and then the tags, and then plain lyrics in the same
+// order. ID3v2 SYLT frames are not read.
 //
 // Parameters:
-//   - ctx: checked before the files are read, which are then read without waiting.
+//   - ctx: checked before the files are read.
 //   - track: the track, whose Ref is the file's absolute path.
 //
 // Returns:
-//   - catalog.Lyrics: the lyrics, or the zero Lyrics for a track with neither a sidecar nor
-//     lyrics in its tags.
-//   - error: an error for a Ref that is not an absolute path, or the failure to open the track
-//     or to read its sidecar.
+//   - catalog.Lyrics: the lyrics, or the zero Lyrics for a track with neither a sidecar nor lyrics
+//     in its tags.
+//   - error: an error for a Ref that is not an absolute path, or the failure to open the track or
+//     to read its sidecar.
 func Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error) {
 	err := ctx.Err()
 	if err != nil {

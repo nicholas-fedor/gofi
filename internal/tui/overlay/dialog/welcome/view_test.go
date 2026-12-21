@@ -19,7 +19,7 @@ import (
 
 // board returns the Welcome dialog the first run board shows:
 //   - ~/Music counted at 8,412 audio files.
-//   - gofi's theme following the terminal, which is dark.
+//   - gofi's theme follows the terminal, which is dark.
 //   - the folder in focus.
 func board(t *testing.T) *firstRun {
 	t.Helper()
@@ -57,9 +57,8 @@ func TestWelcomeDrawFolders(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[24], strings.Repeat(" ", 22)+"╰"), "the dialog is 21 rows tall")
 }
 
-// TestWelcomeDrawFocus covers the look of the controls in focus and of the picked appearance:
-// the theme picker and a focused button underlined, and the picked appearance in the accent
-// fill.
+// TestWelcomeDrawFocus covers the look of the controls in focus and of the picked appearance: the
+// theme picker and a focused button underlined, and the picked appearance in the accent fill.
 func TestWelcomeDrawFocus(t *testing.T) {
 	t.Parallel()
 
@@ -95,7 +94,7 @@ func TestWelcomeDrawFocus(t *testing.T) {
 }
 
 // TestDialogGapsAreBlank covers each row the dialog lists among its gaps being blank inside its
-// border, as its board shows it, with a second folder and with the focus on Skip.
+// border with a second folder and with the focus on Skip.
 //
 // Leaving such a row out of a short area then loses nothing.
 func TestDialogGapsAreBlank(t *testing.T) {
@@ -119,7 +118,7 @@ func TestDialogGapsAreBlank(t *testing.T) {
 	}
 }
 
-// underlined returns style with its text underlined, as a control in focus draws it.
+// underlined returns style with its text underlined.
 func underlined(paint canvas.Style) canvas.Style {
 	paint.Underline = true
 

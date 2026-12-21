@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
-// metaBlock builds one ICY metadata block: a length byte, then text padded to 16-byte units.
+// metaBlock builds one ICY metadata block: a length byte and then text padded to 16-byte units.
 //
 // Parameters:
 //   - text: the metadata, such as StreamTitle='x';.
@@ -69,8 +69,8 @@ func icyStream(sound []byte, metaint int, metas []string) []byte {
 	return out.Bytes()
 }
 
-// TestICYReaderStripsMetadata covers the reader returning exactly the sound, with metadata
-// blocks of every size removed. The reader also passes the checks of a correct reader.
+// TestICYReaderStripsMetadata covers the reader returning exactly the sound, with metadata blocks
+// of every size removed. The reader also passes the checks of a correct reader.
 func TestICYReaderStripsMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -81,9 +81,9 @@ func TestICYReaderStripsMetadata(t *testing.T) {
 	require.NoError(t, iotest.TestReader(reader, sound))
 }
 
-// TestICYReaderTitles covers each change of what is on air being reported once, with repeats,
-// empty blocks and blocks without a title ignored. It also covers titles that hold apostrophes,
-// and the art a block links to beside its title.
+// TestICYReaderTitles covers each change of what is on air being reported once, with repeats, empty
+// blocks, and blocks without a title ignored. It also covers titles that hold apostrophes, and the
+// art a block links to beside its title.
 func TestICYReaderTitles(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,8 @@ func TestICYReaderPassThrough(t *testing.T) {
 	require.NoError(t, iotest.TestReader(reader, sound))
 }
 
-// TestICYReaderTruncated covers a stream that ends inside a metadata block, which is an
-// unexpected end rather than a clean one.
+// TestICYReaderTruncated covers a stream that ends inside a metadata block, which is an unexpected
+// end rather than a clean one.
 func TestICYReaderTruncated(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +131,8 @@ func TestICYReaderTruncated(t *testing.T) {
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
 }
 
-// TestMetaField covers pulling a field out of metadata text, as the title cleans it, with escape
-// characters dropped and Latin-1 text decoded.
+// TestMetaField covers pulling a field out of metadata text with escape characters dropped and
+// Latin-1 text decoded.
 func TestMetaField(t *testing.T) {
 	t.Parallel()
 
@@ -155,8 +155,8 @@ func TestMetaField(t *testing.T) {
 	assert.Equal(t, "https://x.example/a.jpg", metaField("StreamTitle='A';StreamUrl='https://x.example/a.jpg';", artKey))
 }
 
-// TestArtLink covers the art links kept, which are absolute http and https links to a host. It
-// also covers other values a station might send in StreamUrl, which are dropped.
+// TestArtLink covers the art links kept, which are absolute http and https links to a host. It also
+// covers other values a station might send in StreamUrl, which are dropped.
 func TestArtLink(t *testing.T) {
 	t.Parallel()
 

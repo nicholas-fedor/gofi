@@ -27,14 +27,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 )
 
-// googleOptions returns options that sign in to fake and keep credentials in store. They answer
-// the questions with replies. They find yt-dlp 2026.08.19 as often as they look for it.
+// googleOptions returns options that sign in to fake and keep credentials in store, answering the
+// questions with replies. They find yt-dlp 2026.08.19 as often as they look for it.
 //
 // Parameters:
 //   - t: the test.
 //   - fake: the fake Google.
 //   - store: the secrets store.
-//   - replies: the answers, the client ID then the client secret.
+//   - replies: the answers. Those are the client ID and then the client secret.
 //
 // Returns:
 //   - *options: the options.
@@ -60,7 +60,7 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 	}
 }
 
-// assertNoSecrets checks that text holds none of the fake's secrets, tokens or codes.
+// assertNoSecrets checks that text holds none of the fake's secrets, tokens, or codes.
 //
 // Parameters:
 //   - t: the test.
@@ -75,12 +75,15 @@ func assertNoSecrets(t *testing.T, text string) {
 	}
 }
 
-// TestAddYouTubeGoogle covers adding a Google account. The client ID and secret are asked for.
-// The device step prints Google's page and the code as Google gives it, with how long it lasts.
-// Once approved, the secrets store keeps the client and the refresh token, and the result shows
-// the channel. The secrets, the tokens and the device code are not printed. The source test then
-// reads the credentials without changing them. A sign-in that Google has stopped accepting fails,
-// and the failure gives the commands that sign in again.
+// TestAddYouTubeGoogle covers adding a Google account.
+//
+// The client ID and secret are asked for. The device step prints Google's page and the code as
+// Google gives it, with how long it lasts. Once approved, the secrets store keeps the client and
+// the refresh token, and the result shows the channel.
+//
+// The secrets, the tokens, and the device code are not printed. The source test then reads the
+// credentials without changing them. A sign-in that Google has stopped accepting fails, and the
+// failure gives the commands that sign in again.
 func TestAddYouTubeGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -139,9 +142,9 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	})
 }
 
-// TestAddYouTubeBoth covers adding a source with a browser's cookies and a Google account
-// together. The account records the browser and profile as details. It keeps the client and
-// refresh token in the secrets store. The result shows both.
+// TestAddYouTubeBoth covers adding a source with a browser's cookies and a Google account together.
+// The account records the browser and profile as details, the secrets store keeps the client and
+// refresh token, and the result shows both.
 func TestAddYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -181,7 +184,7 @@ func TestAddYouTubeBoth(t *testing.T) {
 func TestAddYouTubeGoogleFails(t *testing.T) {
 	t.Parallel()
 
-	// cases lists each fake, the answers and the timing, and the error the add gives.
+	// cases lists each fake, the answers, the timing, and the error the add gives.
 	cases := []struct {
 		name    string
 		opts    googletest.Options

@@ -53,8 +53,8 @@ func TestModeFor(t *testing.T) {
 	}
 }
 
-// TestBrowses covers the layouts that draw the main panel, which the tab keys, the source menu
-// and the Search view need.
+// TestBrowses covers the layouts that draw the main panel, which the tab keys, the source menu, and
+// the Search view need.
 func TestBrowses(t *testing.T) {
 	t.Parallel()
 

@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// linkPoll is how often the tests' sign-ins ask the fake, short so they wait little.
+// linkPoll is how often the tests' sign-ins ask the fake, short so that they wait little.
 const linkPoll = 10 * time.Millisecond
 
 // accountInputs returns the inputs of a Last.fm API account.
@@ -41,8 +41,8 @@ func accountInputs(key, secret string) *signin.Inputs {
 // TestLastfmSignIn covers a Last.fm sign-in:
 //   - the start hands out a token, and the first step shows the page with the API key and the
 //     token for an hour.
-//   - the next step goes on while the user has not allowed gofi, and ends once the fake allows
-//     the token.
+//   - the next step goes on while the user has not allowed gofi, and ends once the fake allows the
+//     token.
 //   - the result has the account's name, with the API account and the session key by item.
 func TestLastfmSignIn(t *testing.T) {
 	t.Parallel()
@@ -90,7 +90,7 @@ func TestLastfmSignIn(t *testing.T) {
 //   - a refused API account at the start.
 //   - an address that is not http.
 //   - a refusal while waiting.
-//   - a flow closed, which shows no page and waits no more.
+//   - a flow closed shows no page and waits no more.
 func TestLastfmSignInFailures(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +108,7 @@ func TestLastfmSignInFailures(t *testing.T) {
 		accountInputs("k", "s"), http.DefaultClient)
 	require.ErrorIs(t, err, errBadURL)
 
-	// refusing hands out a token, then refuses the signature of every session asked for it.
+	// refusing hands out a token and then refuses the signature of every session asked for it.
 	refusing := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
 		_ = req.ParseForm()
 

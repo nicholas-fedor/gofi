@@ -54,7 +54,7 @@ func addMenuShows(r *rig.Rig) bool {
 // TestTabZoneLeavesCovers covers a click on a view of the sidebar from the views that cover the
 // open view.
 //
-// The Search view stops, and the Now playing view closes. The Settings view closes, putting back
+// The Search view stops, and the Now playing view closes. The Settings view closes, and puts back
 // the theme it previewed, which the ground of the frame shows.
 func TestTabZoneLeavesCovers(t *testing.T) {
 	t.Parallel()
@@ -89,8 +89,8 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 	})
 }
 
-// TestTabZoneClosesDetail covers a click on the open view's own row, which goes back to the
-// album list from the album detail, as the view's key does.
+// TestTabZoneClosesDetail covers a click on the open view's own row, which goes back to the album
+// list from the album detail.
 func TestTabZoneClosesDetail(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +106,8 @@ func TestTabZoneClosesDetail(t *testing.T) {
 	})
 }
 
-// TestStripTabZone covers a click on a tab of the compact layout's tab strip, which opens its view
-// from wherever the main panel shows, as the view's number key does. The search stops first.
+// TestStripTabZone covers a click on a tab of the compact layout's tab strip, which stops the
+// search and opens its view from wherever the main panel shows.
 func TestStripTabZone(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +126,8 @@ func TestStripTabZone(t *testing.T) {
 
 // TestSettingsZone covers the sidebar's Settings row.
 //
-// It opens the Settings view in place of the search or the Now playing view, closing them. A second
-// click closes it.
+// It opens the Settings view in place of the search or the Now playing view, closing them, and a
+// second click closes it.
 func TestSettingsZone(t *testing.T) {
 	t.Parallel()
 
@@ -149,8 +149,7 @@ func TestSettingsZone(t *testing.T) {
 }
 
 // TestSettingsCrumb covers a click on the breadcrumb's Settings, which goes back from a section's
-// rows to the section list, as esc does there. On the list it does nothing, so it never closes the
-// Settings view.
+// rows to the section list. On the list it does nothing, so it never closes the Settings view.
 func TestSettingsCrumb(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +198,8 @@ func TestSearchBoxZone(t *testing.T) {
 
 // TestSourceZones covers the sources of the sidebar.
 //
-// A click on a source makes it active and lists it. A click on the active one changes nothing and
-// lists nothing again. Add source asks to add one.
+// A click on a source makes it active and lists it, or changes nothing for the active one. Add
+// source asks to add one.
 func TestSourceZones(t *testing.T) {
 	t.Parallel()
 
@@ -222,8 +221,8 @@ func TestSourceZones(t *testing.T) {
 	})
 }
 
-// TestHelpZoneCompact covers the help hint of the compact layout, which opens the overlay, and
-// the overlay closing on a click over the player below it.
+// TestHelpZoneCompact covers a click on the help hint of the compact layout, which opens the
+// overlay, and a click over the player below the overlay, which closes it.
 func TestHelpZoneCompact(t *testing.T) {
 	t.Parallel()
 
@@ -241,9 +240,9 @@ func TestHelpZoneCompact(t *testing.T) {
 
 // TestPlaylistsSidebarClicks covers a click on a source row.
 //
-// YouTube, which lists playlists alone, opens the Playlists view on it from the Albums tab. A
-// server lists its playlists while the Playlists view shows. The local files, which keep none, open
-// the Albums tab. A row with no source changes nothing.
+// YouTube opens the Playlists view on it from the Albums tab because it lists playlists alone, and
+// the local files open the Albums tab because they keep none. A server lists its playlists while
+// the Playlists view shows, and a row with no source changes nothing.
 //
 // Which source the Playlists view lists shows in the playlists each source is asked for after the
 // click.

@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestTrackAlbumRef covers the ref of the album a track is filed under, which the catalog's
-// album listing gives that album. The ref is its album artist, or its own artist without one,
-// then its album title. A track without an album title belongs to no album and has no ref.
+// TestTrackAlbumRef covers the ref of the album a track is filed under.
+//
+// The catalog's album listing gives it that album. The ref is made of its album artist and its
+// album title, with its own artist in place of a missing album artist. A track without an album
+// title belongs to no album and has no ref.
 func TestTrackAlbumRef(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +62,8 @@ func TestTrackAlbumRef(t *testing.T) {
 	}
 }
 
-// TestTrackArtistRef covers the ref of the artist a track's album is filed under: its album
-// artist, or its artist when it has no album artist, or none.
+// TestTrackArtistRef covers the ref of the artist a track's album is filed under: its album artist,
+// or its artist when it has no album artist, or none.
 func TestTrackArtistRef(t *testing.T) {
 	t.Parallel()
 
@@ -72,7 +74,7 @@ func TestTrackArtistRef(t *testing.T) {
 }
 
 // TestSplitAlbumRef covers splitting an album ref into its artist and its title. A ref that
-// AlbumRef joined splits back into the same two, an empty artist included. A ref that lacks a
+// AlbumRef joined splits back into the same two, even with an empty artist. A ref that lacks a
 // separator or a title is no album's ref and does not split.
 func TestSplitAlbumRef(t *testing.T) {
 	t.Parallel()
@@ -109,9 +111,9 @@ func TestSplitAlbumRef(t *testing.T) {
 	}
 }
 
-// TestTrackFormat covers the format a track shows. That is the codec its header names, such as
-// ALAC in an M4A file, with the bit depth and sample rate. When the header's codec was not
-// recognized, it is a name from its decoder or extension.
+// TestTrackFormat covers the format a track shows. That is the codec its header names, such as ALAC
+// in an M4A file, with the bit depth and sample rate. When the header's codec was not recognized,
+// it is a name from its decoder or extension.
 func TestTrackFormat(t *testing.T) {
 	t.Parallel()
 
@@ -155,8 +157,7 @@ func TestTrackFormat(t *testing.T) {
 	}
 }
 
-// TestTrackAsTrack covers the track an indexed file plays as, with all its metadata, as the
-// catalog lists it.
+// TestTrackAsTrack covers the track an indexed file plays as, with all its metadata.
 func TestTrackAsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -175,8 +176,8 @@ func TestTrackAsTrack(t *testing.T) {
 }
 
 // TestCodecName covers naming a track's codec in upper case when its header named none. It also
-// covers naming the files that ffmpeg decodes, or whose codec is unknown, by their extensions.
-// Their decoder's name says nothing about the file.
+// covers naming the files that ffmpeg decodes, or whose codec is unknown, by their extensions,
+// since their decoder's name says nothing about the file.
 func TestCodecName(t *testing.T) {
 	t.Parallel()
 

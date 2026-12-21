@@ -36,8 +36,8 @@ func TestRemoveStation(t *testing.T) {
 	require.ErrorIs(t, removeStation(ctx, &out, data, "nope"), stations.ErrNoStation)
 }
 
-// TestRemoveStationWithInstance covers radio remove while gofi runs: the running gofi removes
-// the station, and a refusal of the running gofi reads as its own message.
+// TestRemoveStationWithInstance covers radio remove while gofi runs, which has the running gofi
+// remove the station and shows its refusal in its own words.
 func TestRemoveStationWithInstance(t *testing.T) {
 	t.Parallel()
 

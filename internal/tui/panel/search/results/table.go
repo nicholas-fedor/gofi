@@ -16,13 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// lengthCells is the cells a track's length takes at most in the search results, as in
-// 58:21, which the label of a track that does not play in full keeps clear of.
+// lengthCells is the cells a track's length takes at most in the search results, as in 58:21, which
+// the label of a track that does not play in full keeps clear of.
 const lengthCells = 5
 
 // Counts describes the results for the panel title, such as "43 results · 2 of 3 sources".
 //
-// A source counts as finished once it answered, timed out or failed.
+// A source counts as finished once it answered, timed out, or failed.
 //
 // Returns:
 //   - string: the description, or "" when there is no query.
@@ -60,7 +60,7 @@ func (l *List) Counts() string {
 
 // nothingFound reports whether the search has finished and found nothing.
 //
-// Every source in the search has finished and at least one of them answered. Every answer is
+// Every source in the search has finished, at least one of them answered, and every answer is
 // empty.
 //
 // Returns:
@@ -90,12 +90,15 @@ func (l *List) nothingFound() bool {
 	return answered
 }
 
-// drawItem draws one match: its name or title, its details and, for a track, its length. A
-// playlist's details are its owner and its track or video count. A track that does not play in
-// full is dim throughout. A video its source found cannot play reads unavailable in place of its
-// length. Another source's track, such as SoundCloud's, keeps its length and says why it does not
-// play: preview only or unavailable. That label is right-aligned a space left of the length's
-// column.
+// drawItem draws one match: its name or title.
+//
+// Its details follow, and a track's length too. A playlist's details are its owner and its track or
+// video count.
+//
+// A track that does not play in full is dim throughout. A video its source found cannot play reads
+// unavailable in place of its length. Another source's track, such as SoundCloud's, keeps its
+// length and says why it does not play, preview only or unavailable, right-aligned a space left of
+// the length's column.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -156,8 +159,10 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 }
 
 // heldBackText returns what a search's track row shows at its right: its length, and for a track
-// that does not play in full, why. A video its source found cannot play reads unavailable in
-// place of its length. Another source's track keeps its length beside why.
+// that does not play in full, why.
+//
+// A video its source found cannot play reads unavailable in place of its length. Another source's
+// track keeps its length beside why.
 //
 // Parameters:
 //   - track: the track.
@@ -191,14 +196,16 @@ func heldBackText(
 //   - results: the matches.
 //
 // Returns:
-//   - int: the number of artists, albums, tracks and playlists together.
+//   - int: the number of artists, albums, tracks, and playlists together.
 func resultCount(results *catalog.Results) int {
 	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
 }
 
 // trackDetail returns the details a track's row shows after its title: its album, or the user who
-// posted it. The user shows for a source whose kind declares its users post its tracks, such as a
-// YouTube channel or a SoundCloud uploader. The track holds that user as its artist.
+// posted it.
+//
+// The user shows for a source whose kind declares its users post its tracks, such as a YouTube
+// channel or a SoundCloud uploader. The track holds that user as its artist.
 //
 // Parameters:
 //   - group: the group the track belongs to.

@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
-// TestStations covers the fake recording each add, update, removal, read and import. It covers
-// the fake answering with its playlist and counting every import added. It also covers the fake
-// failing as it is told to.
+// TestStations covers the fake recording each add, update, removal, read, and import. It covers the
+// fake answering with its playlist and counting every import added. It also covers the fake failing
+// as it is told to.
 func TestStations(t *testing.T) {
 	t.Parallel()
 

@@ -32,24 +32,25 @@ const (
 )
 
 var (
-	// errBadOrder is returned for a sort that is not votes, clicks or name.
+	// errBadOrder is returned for a sort that is not votes, clicks, or name.
 	errBadOrder = errors.New("stations sort by votes, clicks, or name")
 	// errBadLimit is returned for a limit out of range.
 	errBadLimit = errors.New("limits must be from 1 to 1000")
 )
 
-// searchStations finds the working stations radio-browser.info lists that match a search. It
-// writes a table of them: the name, codec, bitrate, country code, first tags, and a short ID
-// that gofi radio add --from-browser takes. A search without criteria lists the stations with
-// the most votes, or those started most in the last day when sorted by clicks. The IDs are
-// remembered for the next add.
+// searchStations finds the working stations radio-browser.info lists that match a search.
+//
+// It writes a table of them: the name, codec, bitrate, country code, first tags, and a short ID
+// that gofi radio add --from-browser takes. A search without criteria lists the stations with the
+// most votes, or those started most in the last day when sorted by clicks. The IDs are remembered
+// for the next add.
 //
 // Parameters:
 //   - ctx: bounds the requests.
 //   - out: where the table goes.
 //   - finder: finds the stations and remembers them.
 //   - name: the words of the station's name, or "".
-//   - searchFlags: the criteria, the sort and the limit.
+//   - searchFlags: the criteria, the sort, and the limit.
 //
 // Returns:
 //   - error: a refusal of the order or the limit, the directory's failure, or the write or remember
@@ -79,12 +80,12 @@ func searchStations(
 	return finder.Remember(found) //nolint:wrapcheck // The finder's errors say what failed.
 }
 
-// queryOf turns a search into the directory's query: votes and clicks sort most first, and a
-// two-letter country is a country code.
+// queryOf turns a search into the directory's query, with votes and clicks sorted most first and a
+// two-letter country taken as a country code.
 //
 // Parameters:
 //   - name: the words of the station's name, or "".
-//   - searchFlags: the criteria, the sort and the limit, each criterion "" when not given.
+//   - searchFlags: the criteria, the sort, and the limit, each criterion "" when not given.
 //
 // Returns:
 //   - *directory.Query: the query.

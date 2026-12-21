@@ -26,8 +26,8 @@ type listenBrainzDeps struct {
 
 // listenBrainzDialog is the Link ListenBrainz dialog, which the account dialog runs.
 //
-// It holds the user token, masked, and the outcome of the last link. It also holds the control in
-// focus. The token stays in its field only until the link takes it.
+// It holds the user token, masked, the outcome of the last link, and the control in focus. The
+// token stays in its field only until the link takes it.
 type listenBrainzDialog = account.Dialog
 
 // Copy of the Link ListenBrainz dialog, from its board.
@@ -48,9 +48,10 @@ const (
 	badTokenCopy = "ListenBrainz refused the token"
 )
 
-// newDialog returns the dialog with an empty token in focus. Its Link links ListenBrainz with the token,
-// which the linker checks and stores. A linked service closes the dialog, and the Settings view
-// reads the links again. A refused token says so in the dialog's own words.
+// newDialog returns the dialog with an empty token in focus.
+//
+// Its Link has the linker check and store the token. A linked service closes the dialog, and the
+// Settings view reads the links again. A refused token says so in the dialog's own words.
 //
 // Parameters:
 //   - deps: the linker that checks the token and stores it, and how its calls run.

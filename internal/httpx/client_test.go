@@ -18,8 +18,8 @@ import (
 // errFake is the transport failure the tests use.
 var errFake = errors.New("connection reset")
 
-// TestRedact covers a URL error losing its query, fragment and user info, and other errors
-// passing through unchanged.
+// TestRedact covers a URL error losing its query, fragment, and user info, and other errors passing
+// through unchanged.
 func TestRedact(t *testing.T) {
 	t.Parallel()
 
@@ -52,8 +52,8 @@ func TestNewClient(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
-// TestRedactHost covers cutting the URL of a url.Error to its host and a link with no host.
-// Other errors are left alone.
+// TestRedactHost covers cutting the URL of a url.Error to its host, a link with no host, and other
+// errors, which are left alone.
 func TestRedactHost(t *testing.T) {
 	t.Parallel()
 

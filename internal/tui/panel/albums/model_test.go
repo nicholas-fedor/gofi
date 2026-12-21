@@ -40,8 +40,8 @@ type report struct {
 	gen uint64
 }
 
-// fakeLineup is a lineup with a generation the test can bump, which records the outcomes and
-// the counts it is told about.
+// fakeLineup is a lineup with a generation the test can bump, which records the outcomes and the
+// counts it is told about.
 type fakeLineup struct {
 	// ctx is the generation's context.
 	ctx context.Context //nolint:containedctx // The fake hands out the generation's context.
@@ -105,8 +105,8 @@ var (
 	_ view.Covers  = noCovers{}
 )
 
-// TestMain points the home and XDG directories at a temporary directory, since the TUI the
-// external tests run opens a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the TUI the external
+// tests run opens a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -125,7 +125,7 @@ func (l *fakeLineup) Bump() {
 	l.gen++
 }
 
-// Choices returns every source, as the source menu offers them, with no count.
+// Choices returns every source with no count.
 func (l *fakeLineup) Choices() []sourcelist.Choice {
 	choices := make([]sourcelist.Choice, 0, len(l.list))
 	for i := range l.list {
@@ -179,9 +179,11 @@ func serverSorts() []catalog.AlbumSort {
 	}
 }
 
-// newState returns the Albums view of the local files in the full layout's main panel. The local
-// files come from the first browser and offer the local orders. The favorites toggle is offered
-// and lists the favorites of the second browser. The view shows the source but has loaded nothing.
+// newState returns the Albums view of the local files in the full layout's main panel.
+//
+// The local files come from the first browser and offer the local orders. The favorites toggle is
+// offered and lists the favorites of the second browser. The view shows the source but has loaded
+// nothing.
 func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -208,8 +210,8 @@ func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLi
 	return s, lineup
 }
 
-// boardState returns the Albums view of the full layout boards: the local files' albums loaded
-// around the cursor, with Moon Safari, the third album, under it.
+// boardState returns the Albums view of the full layout boards, with the local files' albums loaded
+// around the cursor and Moon Safari, the third album, under it.
 func boardState(t *testing.T) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -266,7 +268,7 @@ func testLoad(
 	}
 }
 
-// settle runs a command and every command it leads to. It gives each message to the view, which
+// settle runs a command and every command it leads to, and gives each message to the view. The view
 // takes in the pages it requested.
 //
 // Returns:
@@ -323,8 +325,8 @@ func TestNew(t *testing.T) {
 	assert.Nil(t, s.load(), "there is no source to list")
 }
 
-// TestTab covers the Albums tab, which finds albums, counts each source's albums in the sidebar and
-// leaves a new generation to the listing it starts.
+// TestTab covers the Albums tab, which finds albums and counts each source's albums in the sidebar.
+// It leaves a new generation to the listing it starts.
 func TestTab(t *testing.T) {
 	t.Parallel()
 
@@ -337,7 +339,7 @@ func TestTab(t *testing.T) {
 // TestShow covers listing the active source from the top:
 //   - its name and its orders.
 //   - an empty listing with the cursor at the top and without an album to go back to.
-//   - no source, which names none and offers recently added alone.
+//   - no source that names none and offers recently added alone.
 func TestShow(t *testing.T) {
 	t.Parallel()
 

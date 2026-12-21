@@ -47,8 +47,8 @@ func TestParseAttributes(t *testing.T) {
 	}
 }
 
-// TestAttributesInteger covers reading an integer attribute: a number, a missing one, one that
-// does not parse and a negative one.
+// TestAttributesInteger covers reading an integer attribute: a number, a missing one, one that does
+// not parse, and a negative one.
 func TestAttributesInteger(t *testing.T) {
 	t.Parallel()
 

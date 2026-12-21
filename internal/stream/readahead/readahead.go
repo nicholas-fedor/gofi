@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// Reader reads a body on its own goroutine into a bounded buffer, so whoever reads it, such
-// as the audio thread, waits on memory instead of on the network.
+// Reader reads a body on its own goroutine into a bounded buffer, so whoever reads it, such as the
+// audio thread, waits on memory instead of on the network.
 type Reader struct {
 	// body is the source being read ahead.
 	body io.ReadCloser
@@ -28,7 +28,7 @@ type Reader struct {
 	buf bytes.Buffer
 	// wg waits for the filler goroutine.
 	wg sync.WaitGroup
-	// mu guards the buffer, the end of the body and the closed flag.
+	// mu guards the buffer, the end of the body, and the closed flag.
 	mu sync.Mutex
 	// limit is how many buffered bytes make the filler wait.
 	limit int
@@ -38,8 +38,7 @@ type Reader struct {
 
 // Read-ahead tuning.
 const (
-	// defaultLimit is how much of a lossy stream is buffered: about 25 seconds of
-	// 320 kbit/s MP3.
+	// defaultLimit is how much of a lossy stream is buffered, about 25 seconds of 320 kbit/s MP3.
 	defaultLimit = 1 << 20
 	// losslessLimit is how much of a lossless stream is buffered.
 	//
@@ -80,8 +79,8 @@ func New(body io.ReadCloser, limit int) *Reader {
 	return ahead
 }
 
-// LimitFor returns how much of a stream to buffer, by its codec: more of a lossless stream, so
-// a server or a network that stalls for a few seconds does not stop it.
+// LimitFor returns how much of a stream to buffer, by its codec. A lossless stream gets more, so a
+// server or a network that stalls for a few seconds does not stop it.
 //
 // Parameters:
 //   - codec: the stream's codec.
@@ -109,7 +108,7 @@ func (r *Reader) Buffered() int {
 	return r.buf.Len()
 }
 
-// Close stops reading ahead, closes the body and waits for the filler to finish.
+// Close stops reading ahead, closes the body, and waits for the filler to finish.
 //
 // Returns:
 //   - error: the failure closing the body.
@@ -138,8 +137,8 @@ func (r *Reader) Close() error {
 	return nil
 }
 
-// Prime waits until the buffer has the requested number of bytes, capped at its limit, or until
-// the body has ended. Whoever reads next, such as the audio thread, then finds data in memory.
+// Prime waits until the buffer has the requested number of bytes, capped at its limit, or until the
+// body has ended. Whoever reads next, such as the audio thread, then finds data in memory.
 //
 // Parameters:
 //   - ctx: ends the wait.
@@ -172,8 +171,8 @@ func (r *Reader) Prime(ctx context.Context, want int) error {
 	return nil
 }
 
-// Read returns buffered bytes, waiting while the buffer is empty. At the end of the body it
-// returns a bare [io.EOF].
+// Read returns buffered bytes, waiting while the buffer is empty. At the end of the body it returns
+// a bare [io.EOF].
 //
 // Parameters:
 //   - dst: where the bytes go.
@@ -209,7 +208,7 @@ func (r *Reader) Read(dst []byte) (int, error) {
 	return read, nil
 }
 
-// fill reads the body into the buffer until it ends, fails or the reader is closed.
+// fill reads the body into the buffer until it ends, fails, or the reader is closed.
 func (r *Reader) fill() {
 	var scratch [chunk]byte
 

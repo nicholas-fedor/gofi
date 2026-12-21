@@ -40,8 +40,8 @@ func TestTailBuffer(t *testing.T) {
 	assert.Equal(t, "cdef", buf.String())
 }
 
-// TestProbeArgs covers the probe's run. It prints yt-dlp's debug header and ignores the user's
-// configuration and plugins. It enables no JavaScript runtime.
+// TestProbeArgs covers the probe's run. It prints yt-dlp's debug header, ignores the user's
+// configuration and plugins, and enables no JavaScript runtime.
 func TestProbeArgs(t *testing.T) {
 	t.Parallel()
 

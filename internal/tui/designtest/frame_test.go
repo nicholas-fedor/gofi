@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// formDialog is a form dialog titled Add server with its fields, then Cancel and Add, and a status
-// line. It lists its blank rows.
+// formDialog is a form dialog titled Add server with its fields, Cancel and Add, and a status line,
+// and lists its blank rows.
 type formDialog struct {
 	// status is the status line.
 	status form.Status
@@ -31,7 +31,7 @@ type formDialog struct {
 	labels []string
 	// name is the first field's text.
 	name form.Input
-	// focused are the places of the controls drawn in focus: the fields, Cancel and Add.
+	// focused are the places of the controls drawn in focus: the fields, Cancel, and Add.
 	focused []int
 	// gaps are the rows it names as blank.
 	gaps []int
@@ -139,7 +139,7 @@ func (d *formDialog) focuses(at int) bool {
 	return slices.Contains(d.focused, at)
 }
 
-// TestWarningRow covers the row under a form's first field, as a dialog draws it at 120x36.
+// TestWarningRow covers the row under a form's first field.
 func TestWarningRow(t *testing.T) {
 	t.Parallel()
 
@@ -148,9 +148,10 @@ func TestWarningRow(t *testing.T) {
 	assert.Equal(t, Palette(t).Style(theme.TextDim, theme.Surface, false), paint)
 }
 
-// TestControl covers finding a control by the text it shows as a whole run. The same text in the
-// title or inside a longer label is passed over. A field shows its text whole while it holds the
-// caret. A text that is missing from every control fails the test.
+// TestControl covers finding a control by the text it shows as a whole run.
+//
+// The same text in the title or inside a longer label is passed over. A field shows its text whole
+// while it holds the caret. A text that is missing from every control fails the test.
 func TestControl(t *testing.T) {
 	t.Parallel()
 
@@ -174,7 +175,7 @@ func TestControl(t *testing.T) {
 }
 
 // TestFocused covers the control drawn in focus: a field by its caret and a button by its
-// underline. No control in focus, or two, fails the test.
+// underline. The test fails unless exactly one control has the focus.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -202,7 +203,7 @@ func TestTitleAndRows(t *testing.T) {
 	assert.Equal(t, []string{"Name", "Den", "Cancel    Add"}, Rows(t, d))
 }
 
-// TestOpened covers a spec that returns the secrets gate's ask for its ask, then an ask of its
+// TestOpened covers a spec that returns the secrets gate's ask for its ask and then an ask of its
 // own, before it opens the dialog.
 func TestOpened(t *testing.T) {
 	t.Parallel()

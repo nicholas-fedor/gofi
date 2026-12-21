@@ -8,8 +8,8 @@ import (
 )
 
 // ExtendTo puts the cursor on a row a click picked and picks the rows from the anchor to it, in
-// place of the rows picked before, as shift and a click do. While nothing is picked, the range
-// starts at the row under the cursor before the click.
+// place of the rows picked before. While nothing is picked, the range starts at the row under the
+// cursor before the click.
 //
 // Parameters:
 //   - index: the row, from 0.
@@ -37,8 +37,7 @@ func (l *List[T]) Picked() []T {
 	return rows
 }
 
-// SelectAt puts the cursor on a row a click picked, and picks it, or drops it while it is picked,
-// as ctrl and a click do.
+// SelectAt puts the cursor on a row a click picked, and picks it, or drops it while it is picked.
 //
 // Parameters:
 //   - index: the row, from 0.

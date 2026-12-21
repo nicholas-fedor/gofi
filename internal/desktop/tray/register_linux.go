@@ -34,9 +34,9 @@ func watchOwners(ctx context.Context, conn *dbus.Conn) (chan *dbus.Signal, error
 	return owners, nil
 }
 
-// unwatchOwners stops watching the tray's owner. The shared connection then has no watch left
-// from a tray icon that stopped. A failure is only logged, since the connection's closing ends the
-// watch too.
+// unwatchOwners stops watching the tray's owner. A tray icon that stopped then leaves no watch on
+// the shared connection. A failure is only logged, since the connection's closing ends the watch
+// too.
 //
 // Parameters:
 //   - ctx: the icon's context, which may have ended.

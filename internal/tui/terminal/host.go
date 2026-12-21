@@ -11,10 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
-// Host runs the model of gofi serve on each terminal that attaches, one at a time. While the
-// model's owner says the model opens as it was left, the same model runs on each terminal. It
-// forgets only what belonged to the terminal before. Otherwise each attach starts a model afresh.
-// A terminal that attaches while another shows the model takes it over.
+// Host runs the model of gofi serve on each terminal that attaches, one at a time.
+//
+// While the model's owner says the model opens as it was left, the same model runs on each
+// terminal, forgetting only what belonged to the terminal before. Otherwise each attach starts a
+// model afresh. A terminal that attaches while another shows the model takes it over.
 type Host struct {
 	// ctx is the lifetime of gofi serve, which each model's context derives from.
 	ctx context.Context //nolint:containedctx // The model outlives each attach, as gofi serve does.
@@ -32,7 +33,7 @@ type Host struct {
 
 // keptModel is a model kept between attaches, with what it needs to run again.
 type keptModel struct {
-	// model is the model.
+	// model is what each attach runs again.
 	model Hosted
 	// route hands the model what lands between its programs.
 	route *router
@@ -113,9 +114,11 @@ func (h *Host) Attach(ctx context.Context, term *tty.Terminal) error {
 	return err
 }
 
-// model returns the model the next program runs. While resumes says so, that is the one kept,
-// made ready for a new terminal. Otherwise it is a new one, which replaces it. Only one attach
-// runs at a time, so nothing else touches the kept model meanwhile.
+// model returns the model the next program runs.
+//
+// While resumes says so, that is the one kept, made ready for a new terminal. Otherwise it is a new
+// one, which replaces it. Only one attach runs at a time, so nothing else touches the kept model
+// meanwhile.
 //
 // Parameters:
 //   - ctx: bounds the resume check.
@@ -130,8 +133,8 @@ func (h *Host) model(ctx context.Context) (*keptModel, error) {
 		return h.kept, nil
 	}
 
-	// The model lasts longer than the attach, as gofi serve does. Its context derives from the
-	// context of gofi serve for that reason.
+	// The model lasts longer than the attach. Its context derives from the context of gofi serve
+	// for that reason.
 	modelCtx, stop := context.WithCancel(h.ctx)
 
 	model, err := h.build(modelCtx) //nolint:contextcheck // The model outlives ctx.

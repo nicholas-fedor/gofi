@@ -32,9 +32,9 @@ func (c *Cover) LeaveSearch() {
 
 // OpenFind opens the Search view as a find in the open list, with the input in focus.
 //
-// The Albums, Artists and Tracks views find albums, artists and tracks of the active source alone.
-// The Playlists view finds playlists of the source it lists. gofi's own playlists have no find,
-// since no search covers them. Every other view has none either.
+// The Albums, Artists, and Tracks views find albums, artists, and tracks of the active source
+// alone, and the Playlists view playlists of the source it lists. Every other view has none, and
+// neither have gofi's own playlists, since no search covers them.
 //
 // Returns:
 //   - bool: whether the open view has a find, which opened.
@@ -87,12 +87,17 @@ func (c *Cover) SearchMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // searchKey handles a key press while the Search view shows.
 //
-// Ctrl+c quits from either focus, and the Add to playlist menu takes every key while it is open.
-// The view takes the rest. Of the keys the view leaves, the favorite key marks or unmarks the
-// artist, album or track under the cursor. The add to playlist key opens the Add to playlist menu
-// for the album or track under it. The tab keys close the view and open their tab. The global keys
-// that quit and drive playback keep their meaning. Ctrl+r and ctrl+s refresh and pick the source
-// of the Albums tab, so they do nothing here.
+// Ctrl+c quits from either focus, the Add to playlist menu takes every key while it is open, and
+// the view takes the rest.
+//
+// Of the keys the view leaves, the favorite key marks or unmarks the artist, album, or track under
+// the cursor. The add to playlist key opens the Add to playlist menu for the album or track under
+// it.
+//
+// The tab keys close the view and open their tab. The global keys that quit and drive playback keep
+// their meaning.
+//
+// Ctrl+r and ctrl+s refresh and pick the source of the Albums tab, so they do nothing here.
 //
 // Parameters:
 //   - msg: the key press.
@@ -140,8 +145,8 @@ func (c *Cover) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 //   - open: the open view.
 //
 // Returns:
-//   - catalog.Kind: albums for the Albums view, artists for the Artists view, tracks for the
-//     Tracks view and playlists for the Playlists view.
+//   - catalog.Kind: albums for the Albums view, artists for the Artists view, tracks for the Tracks
+//     view, and playlists for the Playlists view.
 //   - bool: false for a view with no find.
 func (c *Cover) findKind(open view.TabNumber) (catalog.Kind, bool) {
 	spec := c.tabs.Spec(open)
@@ -152,8 +157,7 @@ func (c *Cover) findKind(open view.TabNumber) (catalog.Kind, bool) {
 	return spec.Tab.Find, true
 }
 
-// passesSearch reports whether a key keeps its global meaning while the search results have
-// focus, as the close and quit keys and the playback keys do.
+// passesSearch reports whether a key keeps its global meaning while the search results have focus.
 //
 // The plain arrows scope the search there instead of seeking, so only their shifted forms seek.
 //

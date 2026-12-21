@@ -43,8 +43,8 @@ const (
 	decadeFilter = "decade"
 )
 
-// AlbumDecades returns the decades a music library's albums come from, through the library's
-// decade filter.
+// AlbumDecades returns the decades a music library's albums come from, through the library's decade
+// filter.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -72,17 +72,17 @@ func (s *MediaServer) AlbumDecades(ctx context.Context, sectionKey string) ([]in
 	return decades, nil
 }
 
-// AlbumGenres returns the genres of a music library's albums, through the library's genre
-// filter. The library keys each genre with a tag ID of its own, which [MediaServer.Albums] looks up
-// by the genre's name.
+// AlbumGenres returns the genres of a music library's albums, through the library's genre filter.
+// The library keys each genre with a tag ID of its own, which [MediaServer.Albums] looks up by the
+// genre's name.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
 //
 // Returns:
-//   - []string: the genres' names, in the server's order. A choice that lacks a name or a value
-//     is left out.
+//   - []string: the genres' names, in the server's order. A choice that lacks a name or a value is
+//     left out.
 //   - error: an error before any request for a key that is not all digits, or the call failure.
 func (s *MediaServer) AlbumGenres(ctx context.Context, sectionKey string) ([]string, error) {
 	choices, err := s.filterChoices(ctx, sectionKey, genreFilter)
@@ -101,13 +101,13 @@ func (s *MediaServer) AlbumGenres(ctx context.Context, sectionKey string) ([]str
 	return names, nil
 }
 
-// genreValue returns the value that selects a genre's albums in a music library: the tag ID the
+// genreValue returns the value that selects a genre's albums in a music library, the tag ID the
 // library keys the genre with.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
-//   - name: the genre's name, as [MediaServer.AlbumGenres] lists it.
+//   - name: the genre's name.
 //
 // Returns:
 //   - string: the tag ID, or "" when none of the library's albums has the genre.
@@ -127,9 +127,10 @@ func (s *MediaServer) genreValue(ctx context.Context, sectionKey, name string) (
 	return "", nil
 }
 
-// filterChoices returns the choices of one filter of a music library's albums, such as its
-// genres. The library lists them at the path named for the filter. The album type in the query
-// limits them to the choices of the library's albums, which excludes those of its artists.
+// filterChoices returns the choices of one filter of a music library's albums, such as its genres.
+//
+// The library lists them at the path named for the filter. The album type in the query limits them
+// to the choices of the library's albums, not those of its artists.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -160,7 +161,7 @@ func (s *MediaServer) filterChoices(ctx context.Context, sectionKey, filter stri
 }
 
 // value returns the value that selects the choice's items through the filter's field. A library
-// sends the value itself as the key. A media provider may send a path instead, whose query names
+// sends the value itself as the key. A media provider may send a path instead, whose query gives
 // the field, such as /library/sections/3/all?genre=176.
 //
 // Parameters:

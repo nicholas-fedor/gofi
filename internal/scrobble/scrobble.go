@@ -7,7 +7,7 @@ import "time"
 
 // Track is what a play reports of its track.
 type Track struct {
-	// Source names the track's source, such as local, radio or a server's key like subsonic:3.
+	// Source names the track's source, such as local, radio, or a server's key like subsonic:3.
 	Source string
 	// Ref identifies the track within its source.
 	Ref string
@@ -23,17 +23,17 @@ type Track struct {
 	Radio bool
 }
 
-// Service names, as the queue and the links name them.
+// Service names.
 const (
 	// ListenBrainz names ListenBrainz.
 	ListenBrainz = "listenbrainz"
 	// Lastfm names Last.fm.
 	Lastfm = "lastfm"
-	// Servers names the music servers together, as the status reports them.
+	// Servers names the music servers together.
 	Servers = "servers"
 )
 
-// Service labels, as the user reads them.
+// Service labels.
 const (
 	// listenBrainzLabel labels ListenBrainz.
 	listenBrainzLabel = "ListenBrainz"
@@ -59,7 +59,7 @@ const (
 	FieldToken = "token"
 )
 
-// LabelOf names a scrobbling service as the user reads it, as the service's own Label does.
+// LabelOf names a scrobbling service as the user reads it.
 //
 // Parameters:
 //   - name: the service's name, such as [Lastfm].

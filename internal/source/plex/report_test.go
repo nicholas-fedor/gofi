@@ -16,9 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// TestServerReports covers a Plex server's play reports of a listed track, whose Ref is its
-// rating key, so no search finds it. Now playing and the stop go out as timeline reports at the
-// track's start. A play goes out as a scrobble of the track's rating key.
+// TestServerReports covers a Plex server's play reports of a listed track.
+//
+// Its Ref is its rating key, so no search finds it. Now playing and the stop go out as timeline
+// reports at the track's start. A play goes out as a scrobble of the track's rating key.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
@@ -64,10 +65,10 @@ func TestServerReportsUnknown(t *testing.T) {
 	assert.Zero(t, count.calls("/:/scrobble"))
 }
 
-// TestServerPlayCount covers a track's play count and last play from its own metadata. A track
-// never played has neither, as Plex leaves both out. A Ref saved as a file's part key is found by
-// a search for its title in each music library. A track the server does not have is unknown, by rating key or by part
-// key.
+// TestServerPlayCount covers a track's play count and last play from its own metadata.
+//
+// A track never played has neither. A Ref saved as a file's part key is found by a search for its title in each
+// music library. A track the server does not have is unknown, by rating key or by part key.
 func TestServerPlayCount(t *testing.T) {
 	t.Parallel()
 

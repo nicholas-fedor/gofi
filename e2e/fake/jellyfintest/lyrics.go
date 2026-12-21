@@ -18,9 +18,9 @@ const (
 	lyricsTrack = "-1"
 )
 
-// CatalogLyrics returns the lines of the lyrics of a track with lyrics, the same for every such
-// track. The server says they are sung 1, 4 and 9.5 seconds in, before [CatalogLyricsOffset]
-// moves them.
+// CatalogLyrics returns the lines of the lyrics of a track with lyrics, which are the same for
+// every such track. The server says they are sung 1, 4, and 9.5 seconds in, before
+// [CatalogLyricsOffset] moves them.
 //
 // Returns:
 //   - []string: the lines.
@@ -30,7 +30,7 @@ func CatalogLyrics() []string {
 
 // lyrics answers the lyrics of a track with lyrics as Jellyfin's LyricDto, in ticks, with the
 // offset the catalog's lyrics have. It answers 404 for a track without lyrics and for an item the
-// user does not have, as Jellyfin does.
+// user does not have.
 //
 // Parameters:
 //   - resp: the response.

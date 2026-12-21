@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestClick covers clicks on the view's zones. A row moves the focus to the results and selects
-// its result. A group's header scopes the search to its source and back to every source. The
-// scope moves on to the next, and any other zone is left to the caller.
+// TestClick covers clicks on the view's zones.
+//
+// A row moves the focus to the results and selects its result. A group's header scopes the search
+// to its source and back to every source. The scope moves on to the next, and any other zone is
+// left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -49,9 +51,8 @@ func TestClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestContext covers a right click on a track the search found selecting it, as a click does, and
-// giving the track's title with Play and Add to queue. An album found and a zone that is no row
-// give no menu.
+// TestContext covers a right click on a track the search found selecting it and giving the track's
+// title with Play and Add to queue. An album found and a zone that is no row give no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -77,9 +78,9 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestDoubleClickAndScroll covers a double-click on a row, which selects and opens its result.
-// It also covers the wheel over a row, which moves the focus to the results and scrolls them with
-// the cursor left on its result. Other zones are left to the caller.
+// TestDoubleClickAndScroll covers a double-click on a row, which selects and opens its result, and
+// the wheel over a row, which moves the focus to the results and scrolls them with the cursor left
+// on its result. Other zones are left to the caller.
 func TestDoubleClickAndScroll(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +107,8 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the row of the result under the
-// cursor.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the row of the result under
+// the cursor.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

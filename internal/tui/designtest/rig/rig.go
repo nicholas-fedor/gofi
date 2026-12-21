@@ -29,11 +29,12 @@ import (
 // It runs every command a step starts one at a time, in the order the steps start them.
 //
 // A rig is built and driven inside a [synctest.Test] bubble, where the TUI reads the bubble's fake
-// clock. A timer, such as a toast's timeout or the debounce of a search, ends as soon as every
-// goroutine of the bubble waits, so Run costs no real time for it. A test moves the clock with
-// [time.Sleep], as it does to keep two clicks from pairing as a double-click. The bubble's clock
-// starts at midnight UTC on 2000-01-01, so a test that reads the ages the design boards show
-// first sleeps until [library.BoardNow].
+// clock, which a test moves with [time.Sleep]. A timer, such as a toast's timeout or the debounce
+// of a search, ends as soon as every goroutine of the bubble waits, so Run costs no real time for
+// it.
+//
+// The bubble's clock starts at midnight UTC on 2000-01-01, so a test that reads the ages the design
+// boards show first sleeps until [library.BoardNow].
 type Rig struct {
 	// tb is the test the rig serves.
 	tb testing.TB
@@ -57,8 +58,8 @@ type Rig struct {
 // runMessages is the most messages one [Rig.Run] hands the TUI before it fails the test.
 const runMessages = 1000
 
-// New builds the TUI over a config. The TUI has no window size yet and has loaded nothing. New is
-// called inside a [synctest.Test] bubble.
+// New builds the TUI over a config inside a [synctest.Test] bubble, with no window size yet and
+// nothing loaded.
 //
 // Parameters:
 //   - tb: the test of the bubble, whose context the TUI runs under.
@@ -120,8 +121,7 @@ func New(tb testing.TB, cfg *Config) *Rig {
 	return built
 }
 
-// HoldTimers leaves each command that waits on a timer from now on waiting until the test ends, as
-// [Config.HoldTimers] does from the start.
+// HoldTimers leaves each command that waits on a timer from now on waiting until the test ends.
 //
 // A test calls it once the TUI shows what it starts with. The toasts the TUI shows as it starts
 // then time out before the timers are held.
@@ -132,10 +132,11 @@ func (r *Rig) HoldTimers() {
 // Run runs a command and every command the messages it delivers start until no command is left.
 //
 // It hands each message to the TUI and returns what the commands write to the terminal. Each
-// [tea.RawMsg] is written as it prints and then handed to the TUI, as the program does. It
-// unpacks batches as the program does, and runs their commands in order, one at a time. A command
-// that waits on a timer returns once the timer ends on the bubble's clock, at no real time. A
-// rig built with [Config.HoldTimers] leaves such a command waiting instead, and the command
+// [tea.RawMsg] is written as it prints and then handed to the TUI. It unpacks batches as the
+// program does, and runs their commands in order, one at a time.
+//
+// A command that waits on a timer returns once the timer ends on the bubble's clock, at no real
+// time. A rig built with [Config.HoldTimers] leaves such a command waiting instead, and the command
 // returns as the test ends.
 //
 // Commands that never settle fail the test rather than hang it. A run that hands the TUI more than
@@ -175,7 +176,7 @@ func (r *Rig) Run(cmd tea.Cmd) string {
 				require.Failf(r.tb, "the commands do not settle", "%d messages, the last a %T", handled, msg)
 			}
 
-			// The program writes what the message prints as, then hands it to the model.
+			// The program writes what the message prints as and then hands it to the model.
 			if raw, ok := msg.(tea.RawMsg); ok {
 				_, _ = fmt.Fprint(&written, raw.Msg) // A builder never fails to write.
 			}
@@ -225,17 +226,15 @@ func (r *Rig) Size(width, height int) {
 	r.Send(tea.WindowSizeMsg{Width: width, Height: height})
 }
 
-// Start runs the command the TUI starts with, as the program does before the first message, and
-// every command it leads to.
+// Start runs the command the TUI starts with and every command it leads to.
 func (r *Rig) Start() {
 	r.tb.Helper()
 
 	r.Run(r.model.Init())
 }
 
-// Update hands the TUI a message through its filter, as the program does, and returns the command
-// it starts, without running it, for a test that runs it itself or checks there is none. A message
-// the filter drops starts nothing.
+// Update hands the TUI a message through its filter, which may drop it, and returns the command it
+// starts, without running it, for a test that runs it itself or checks there is none.
 //
 // Parameters:
 //   - msg: the message.

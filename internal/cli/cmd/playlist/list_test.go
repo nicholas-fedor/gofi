@@ -17,7 +17,7 @@ import (
 
 // TestList covers these listings:
 //   - the playlists with none yet.
-//   - the playlists with one, with its size, length and the day it changed.
+//   - the playlists with one, with its size, length, and the day it changed.
 //   - a list that cannot be written, which fails.
 func TestList(t *testing.T) {
 	t.Parallel()
@@ -62,7 +62,7 @@ func TestListSort(t *testing.T) {
 
 	// tests lists each order's name with the listing it writes.
 	tests := []struct {
-		// order is the order's name, as the flag takes it.
+		// order is the order's name.
 		order string
 		// want is the listing.
 		want string

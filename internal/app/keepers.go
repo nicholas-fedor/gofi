@@ -26,7 +26,7 @@ import (
 // keepers change what the running gofi keeps and tell the TUI of each change. They serve the
 // TUI's views and flows and the commands over its socket alike.
 type keepers struct {
-	// accounts lists, adds and removes the sources. It also puts them in search.
+	// accounts lists, adds, and removes the sources, and puts them in search.
 	accounts *manager.Manager
 	// secrets holds the secrets store the flows keep credentials in.
 	secrets *secrets.Holder
@@ -50,8 +50,8 @@ type keepers struct {
 // Parameters:
 //   - sess: the session with the settings and the store.
 //   - srcs: the registered sources, the secrets store startup opened, and the kinds of server.
-//   - ctrl: the controller, whose queue loses the songs of a removed source and gives the
-//     favorites their current item and an add to a playlist its items.
+//   - ctrl: the controller, whose queue loses the songs of a removed source. The favorites get
+//     their current item from it, and an add to a playlist its items.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - events: tell the TUI of each change.
 //   - log: the logger for what the rescans of the music folders found.

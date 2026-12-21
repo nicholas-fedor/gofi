@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// fakePicker answers each name in its map with the name the running gofi calls the source. It
-// fails every other name with its failure. It records each call.
+// fakePicker answers each name in its map with the name the running gofi calls the source, fails
+// every other name with its failure, and records each call.
 type fakePicker struct {
 	// shown maps each name to what the running gofi calls the source.
 	shown map[string]string

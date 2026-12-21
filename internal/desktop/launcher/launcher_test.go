@@ -36,8 +36,8 @@ type fakeStarter struct {
 	names []string
 }
 
-// fakeTerminals plays the finder. Konsole is the default and kitty is installed. The programs
-// are under /usr/bin.
+// fakeTerminals plays the finder, with Konsole the default, kitty installed, and the programs under
+// /usr/bin.
 type fakeTerminals struct {
 	// none reports whether no terminal is installed.
 	none bool
@@ -73,8 +73,8 @@ func (fakeTerminals) Find(id string) (terminal.Entry, error) {
 	return terminal.Entry{ID: id, Name: "kitty", Exec: []string{"kitty"}}, nil
 }
 
-// Command runs argv after the terminal's program, with its window named. It fails for a
-// terminal called broken.
+// Command runs argv after the terminal's program, with its window named, failing for a terminal
+// called broken.
 func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []string) ([]string, error) {
 	if entry.Name == "broken" {
 		return nil, errNoTerminal
@@ -92,8 +92,8 @@ func (fakeTerminals) Which(name string) (string, error) {
 	return "/usr/bin/" + name, nil
 }
 
-// newSettings returns gofi's settings over a fresh database with desktop.terminal set to
-// choice, or left at the default for "".
+// newSettings returns gofi's settings over a fresh database with desktop.terminal set to choice, or
+// left at the default for "".
 func newSettings(t *testing.T, choice string) *settings.Settings {
 	t.Helper()
 
@@ -166,8 +166,8 @@ func TestOpenTUIFails(t *testing.T) {
 	require.Error(t, l.Raise(ctx), "a setting that cannot be read")
 }
 
-// TestRaiseQuit covers the media controls raising gofi serve, which opens the TUI. It also
-// covers them quitting gofi serve, which stops it.
+// TestRaiseQuit covers the media controls raising gofi serve, which opens the TUI, and quitting it,
+// which stops it.
 func TestRaiseQuit(t *testing.T) {
 	t.Parallel()
 

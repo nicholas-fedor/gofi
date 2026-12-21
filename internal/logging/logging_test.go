@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestOpenWritesAtLevel covers that the logger writes JSON at or above its level only, to a
-// file with private permissions.
+// TestOpenWritesAtLevel covers that the logger writes JSON at or above its level only, to a file
+// with private permissions.
 func TestOpenWritesAtLevel(t *testing.T) {
 	t.Parallel()
 
@@ -72,10 +72,11 @@ func TestOpenErrors(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestStart covers the log of a run. What gofi and the standard logger write goes to the file.
-// Stop puts the standard logger back. The recent entries keep what the file gets. A level that
-// does not parse opens nothing. It changes the
-// global standard logger, so it does not run in parallel.
+// TestStart covers the log of a run.
+//
+// What gofi and the standard logger write goes to the file, and the recent entries keep it. Stop
+// puts the standard logger back. A level that does not parse opens nothing. It changes the global
+// standard logger, so it does not run in parallel.
 func TestStart(t *testing.T) {
 	out, flags := log.Writer(), log.Flags()
 	path := filepath.Join(t.TempDir(), "gofi.log")

@@ -104,7 +104,7 @@ func TestRowTitle(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
-		// row is the row.
+		// row is what the view's cursor is on.
 		row Row
 		// want is its title.
 		want string
@@ -129,10 +129,11 @@ func TestRowTitle(t *testing.T) {
 	}
 }
 
-// TestRowCopyEntry covers what each kind of row copies. A track and an album copy Artist - Title,
-// or the title alone without an artist, and an artist its name. A station the user added, one
-// Browse found and a queued one take Copy address, for the stream address. A favorite or a play of
-// a station, and a row that holds nothing, have no entry.
+// TestRowCopyEntry covers what each kind of row copies.
+//
+// A track and an album copy Artist - Title, or the title alone without an artist, and an artist its
+// name. A station the user added, one Browse found, and a queued one take Copy address, for the
+// stream address. A favorite or a play of a station, and a row that holds nothing, have no entry.
 func TestRowCopyEntry(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +143,7 @@ func TestRowCopyEntry(t *testing.T) {
 	queued.Item = &queue.Item{Source: source.RadioKey, Ref: stream, Title: "FIP"}
 
 	tests := map[string]struct {
-		// row is the row.
+		// row is what the view's cursor is on.
 		row Row
 		// label is the entry's label, or "" for no entry.
 		label string
@@ -213,9 +214,9 @@ func TestRowCopyEntry(t *testing.T) {
 
 // TestRowSubject covers what a row's favorite is made of.
 //
-// The subject has every field of the row but Found. A play becomes its queue item with the
-// play's Ref, which for a station's play is the station's ID. The subject of a station that
-// Browse found has the row's kind alone.
+// The subject has every field of the row but Found. A play becomes its queue item with the play's
+// Ref, which for a station's play is the station's ID. The subject of a station that Browse found
+// has the row's kind alone.
 func TestRowSubject(t *testing.T) {
 	t.Parallel()
 

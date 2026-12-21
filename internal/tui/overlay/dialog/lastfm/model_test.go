@@ -28,8 +28,8 @@ import (
 // errFake is a failure the tests give the linker.
 var errFake = errors.New("fake failure")
 
-// deps returns the dialog's dependencies over linker, with its calls run at once under the
-// test's context.
+// deps returns the dialog's dependencies over linker, with its calls run at once under the test's
+// context.
 func deps(t *testing.T, linker link.Linker) lastfmDeps {
 	t.Helper()
 

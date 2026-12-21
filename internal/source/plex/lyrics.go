@@ -11,12 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// Lyrics returns the track's lyrics from the lyrics stream its own metadata lists, which holds
-// LRC or plain text. A track whose metadata lists no lyrics stream has none.
+// Lyrics returns the track's lyrics from the lyrics stream its own metadata lists, which holds LRC
+// or plain text. A track whose metadata lists no lyrics stream has none.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - track: the track, whose Ref is its rating key, or its file's part key.
+//   - ctx: bounds each call within the API timeout.
+//   - track: the track. Its Ref is its rating key or its file's part key.
 //
 // Returns:
 //   - catalog.Lyrics: the lyrics, or the zero Lyrics for a track without them.

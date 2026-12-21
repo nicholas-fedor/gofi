@@ -19,12 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// Service is a scrobbling service the user links to an account of theirs, such as ListenBrainz
-// or Last.fm. The dispatcher sends each play to the services that take it and are linked and
-// on.
+// Service is a scrobbling service the user links to an account of theirs, such as ListenBrainz or
+// Last.fm. The dispatcher sends each play to the services that take it and are linked and on.
 type Service interface {
-	// Name names the service in the scrobble queue, its link and the commands, such as
-	// "listenbrainz". It never changes.
+	// Name names the service in the scrobble queue, its link, and the commands, such as
+	// "listenbrainz", and never changes.
 	Name() string
 	// Label names the service as the user reads it, such as ListenBrainz.
 	Label() string
@@ -36,13 +35,13 @@ type Service interface {
 	Items() []string
 	// Batch is the most plays one submission to the service takes.
 	Batch() int
-	// Open returns the sender that reports to the service with its credentials, read from its
-	// items in their order.
+	// Open returns the sender that reports to the service with its credentials, read from its items
+	// in their order.
 	Open(creds []secrets.Secret, client *http.Client) (Sender, error)
 	// Methods lists the ways to sign in to the service, the usual one first.
 	Methods() []signin.Method
-	// Begin starts a sign-in with one of the methods. The flow ends in a [signin.Done] whose
-	// result has the account's name and the credentials by item, as [Link] stores them.
+	// Begin starts a sign-in with one of the methods. The flow ends in a [signin.Done] whose result
+	// has the account's name and the credentials by item.
 	Begin(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error)
 }
 
@@ -54,9 +53,9 @@ type Sender interface {
 	// Playing reports a play that started as playing now. A failure matching [ErrSignIn] pauses
 	// the service until a new login.
 	Playing(ctx context.Context, play *Play) error
-	// Submit sends queued plays that count. On a failure, the outcomes cover the plays before
-	// the one that failed, and the error stands for the rest. A failure matching [ErrRejected]
-	// drops them permanently. One matching [ErrSignIn] keeps them for a new login.
+	// Submit sends queued plays that count. On a failure, the outcomes cover the plays before the
+	// one that failed, and the error stands for the rest: one matching [ErrRejected] drops them
+	// permanently, and one matching [ErrSignIn] keeps them for a new login.
 	Submit(ctx context.Context, plays []Play) ([]Outcome, error)
 }
 
@@ -86,8 +85,8 @@ var (
 	ErrRejected = errors.New("the service refused the plays")
 	// ErrUnknownService is returned for a service gofi cannot link.
 	ErrUnknownService = errors.New("unknown scrobbling service")
-	// ErrSignIn is matched by a sender's failures that a new login fixes, such as a revoked
-	// token. gofi then sends the service nothing until the user links it again.
+	// ErrSignIn is matched by a sender's failures that a new login fixes, such as a revoked token.
+	// gofi then sends the service nothing until the user links it again.
 	ErrSignIn = cause.New("the service refused the sign-in", cause.SignIn)
 )
 
@@ -98,7 +97,7 @@ var (
 //
 // Returns:
 //   - Service: the service.
-//   - error: [ErrUnknownService], naming the services there are, when none has the name.
+//   - error: [ErrUnknownService]. It lists the services there are when none has the name.
 //
 //nolint:ireturn // Each service has its own type.
 func (s Services) Named(name string) (Service, error) {

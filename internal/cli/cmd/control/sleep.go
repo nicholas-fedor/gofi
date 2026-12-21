@@ -26,7 +26,7 @@ const (
 	sleepTrackEndText = "at the end of the track"
 )
 
-// errBadSleep is returned for a sleep argument that is no duration, end or off.
+// errBadSleep is returned for a sleep argument that is no duration, end, or off.
 var errBadSleep = errors.New("sleep takes a duration such as 30m or 1h30m, minutes such as 45, end, or off")
 
 // setSleep sets the sleep timer from its one argument, or prints it with none.
@@ -34,7 +34,7 @@ var errBadSleep = errors.New("sleep takes a duration such as 30m or 1h30m, minut
 // Parameters:
 //   - ctx: bounds the calls.
 //   - player: the running gofi.
-//   - args: a duration, whole minutes, end or off, or none.
+//   - args: a duration, whole minutes, end, or off, or none.
 //   - out: where the timer is printed.
 //   - now: the time the timer is set or read at.
 //
@@ -66,11 +66,11 @@ func setSleep(ctx context.Context, player Player, args []string, out io.Writer, 
 // parseSleep reads a sleep argument.
 //
 // Parameters:
-//   - arg: a duration such as 30m, whole minutes such as 45, end or off.
+//   - arg: a duration such as 30m, whole minutes such as 45, end, or off.
 //   - now: the time the timer is set at.
 //
 // Returns:
-//   - sleep.Timer: the timer, the zero timer for off.
+//   - sleep.Timer: the timer, or the zero one for off.
 //   - error: a failure that includes the argument for anything else, or for a duration of no time.
 func parseSleep(arg string, now time.Time) (sleep.Timer, error) {
 	switch arg {

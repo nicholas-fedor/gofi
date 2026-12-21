@@ -57,7 +57,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 //   - src: the source.
 //
 // Returns:
-//   - Badge: the mark, the word and their color.
+//   - Badge: the mark, the word, and their color.
 func (s *State) Badge(src *sourcecard.Source) sourcecard.Badge {
 	if src.Local {
 		return s.localBadge()
@@ -83,10 +83,10 @@ func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
 }
 
-// Local returns what the local files are doing, as the watch and the scans last reported it.
+// Local returns what the local files are doing.
 //
 // Returns:
-//   - LocalActivity: the activity, whose folders are a copy.
+//   - LocalActivity: the activity, with a copy of its folders.
 func (s *State) Local() sourcecard.LocalActivity {
 	activity := s.local
 
@@ -132,8 +132,8 @@ func (s *State) Sources() []sourcecard.Source {
 	return s.deps.Lineup.Sources()
 }
 
-// Typing reports whether a field of the view has the focus, which the Sources view never has,
-// since it shows no field.
+// Typing reports whether a field of the view has the focus, which the Sources view never has, since
+// it shows no field.
 //
 // Returns:
 //   - bool: always false.
@@ -141,7 +141,7 @@ func (s *State) Typing() bool {
 	return false
 }
 
-// Watch takes in how the music folders are kept current, as the watch reports it.
+// Watch takes in how the music folders are kept current.
 //
 // Parameters:
 //   - status: the watch's report.
@@ -152,8 +152,8 @@ func (s *State) Watch(status *source.WatchStatus) {
 	s.local.Folders = slices.Clone(status.Folders)
 }
 
-// YouTubeLogin returns how a YouTube source signs in, as its card says. It also returns whether
-// the source keeps a Google sign-in, in use or not, for its Edit dialog.
+// YouTubeLogin returns how a YouTube source signs in. It also returns whether the source keeps a
+// Google sign-in, in use or not, for its Edit dialog.
 //
 // Parameters:
 //   - key: the source's key.

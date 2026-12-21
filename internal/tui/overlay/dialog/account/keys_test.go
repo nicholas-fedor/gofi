@@ -46,9 +46,9 @@ func TestDialogKeys(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestEditKeys covers the keys. Enter moves on from the name, the address and the user. Typing
-// edits the field in focus and clears the status line, and a paste goes into it. The focus keys
-// move the focus, and esc closes the dialog.
+// TestEditKeys covers the keys. Enter moves on from the name, the address, and the user. Typing and
+// a paste edit the field in focus and clear the status line. The focus keys move the focus, and esc
+// closes the dialog.
 func TestEditKeys(t *testing.T) {
 	t.Parallel()
 
@@ -76,9 +76,8 @@ func TestEditKeys(t *testing.T) {
 	assert.True(t, d.inputs.Input(passwordField).Empty())
 }
 
-// TestDialogClick covers clicks on Add Navidrome / Subsonic. A click on a field focuses it, and a
-// click on Test tests the login. A place past the controls clicks nothing. Cancel closes the
-// dialog.
+// TestDialogClick covers clicks on Add Navidrome / Subsonic. A click on a field focuses it, one on
+// Test tests the login, one on Cancel closes the dialog, and one past the controls does nothing.
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +100,8 @@ func TestDialogClick(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestEditClick covers clicks on the Edit dialog. A click on a field focuses it, and a click on
-// Cancel closes the dialog. A click outside the controls changes nothing.
+// TestEditClick covers clicks on the Edit dialog. A click on a field focuses it, one on Cancel
+// closes the dialog, and one outside the controls changes nothing.
 func TestEditClick(t *testing.T) {
 	t.Parallel()
 
@@ -121,9 +120,11 @@ func TestEditClick(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestRelink covers the edit of a kind that offers to sign in again. It is titled Edit and the
-// source's name, with its Name field alone in focus and no code to start. Link again shows at the
-// left. It closes the dialog and requests the dialog that signs in to the source again.
+// TestRelink covers the edit of a kind that offers to sign in again.
+//
+// It is titled Edit and the source's name, with its Name field alone in focus and no code to start.
+// Link again, at the left, closes the dialog and requests the dialog that signs in to the source
+// again.
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
@@ -148,10 +149,11 @@ func TestRelink(t *testing.T) {
 	assert.Equal(t, ask.AgainMsg{Key: accounts.PlexKey}, cmd())
 }
 
-// TestPasteFormKeys covers the keys of SoundCloud's form. Typing fills the field in focus. Tab,
-// shift+tab and the arrows move the focus around the four controls. Enter on the client ID moves
-// on. Enter on an empty field's form names the field left empty, and an edit clears that. Cancel
-// and esc close the dialog. Add source names an empty client ID.
+// TestPasteFormKeys covers the keys of SoundCloud's form.
+//
+// Typing fills the field in focus. Tab, shift+tab, and the arrows move the focus around the four
+// controls, and enter on the client ID moves on. Add source and enter on an empty field name the
+// field left empty, and an edit clears that. Cancel and esc close the dialog.
 func TestPasteFormKeys(t *testing.T) {
 	t.Parallel()
 
@@ -210,10 +212,11 @@ func TestPasteFormKeys(t *testing.T) {
 	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}, d.status)
 }
 
-// TestPasteWaitKeys covers the keys of the wait for the browser. Typing and pasting fill the
-// address field. The focus moves to Copy link and to Cancel. Copy link copies the link to
-// SoundCloud's sign-in page. An outcome of an older call is dropped, and a dropped start stops its
-// listener.
+// TestPasteWaitKeys covers the keys of the wait for the browser.
+//
+// Typing and pasting fill the address field. The focus moves to Copy link, which copies the link to
+// SoundCloud's sign-in page, and to Cancel. An outcome of an older call is dropped, and a dropped
+// start stops its listener.
 func TestPasteWaitKeys(t *testing.T) {
 	t.Parallel()
 
@@ -254,8 +257,8 @@ func TestPasteWaitKeys(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestRenameKeys covers SoundCloud's Edit dialog. It shows its Name alone, with no button at the
-// left. Enter on the name renames the source.
+// TestRenameKeys covers SoundCloud's Edit dialog, which shows its Name alone, with no button at the
+// left, and where enter on the name renames the source.
 func TestRenameKeys(t *testing.T) {
 	t.Parallel()
 

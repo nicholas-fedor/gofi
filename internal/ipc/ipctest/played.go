@@ -33,16 +33,15 @@ var _ podcasts.Player = (*recordingPlayer)(nil)
 
 // Played returns the queue item the running gofi plays for an episode of a podcast in db.
 //
-// The item is the one the podcast play method hands the player. The method gets the podcast and
-// the episode as gofi podcast play names them. It runs on a socket of its own in the test's
-// temporary directory until Played returns. The player records the item and plays no audio.
+// The item is the one the podcast play method hands the player, which records it and plays no
+// audio. The method gets the podcast and the episode as gofi podcast play names them.
 //
 // Parameters:
 //   - t: the test.
 //   - db: the database with the podcast and its episodes.
 //   - podcast: the podcast's title, part of it, or its feed address.
-//   - episode: the episode's title or its number. The newest episode is number 1. An empty name
-//     picks the newest episode not finished.
+//   - episode: the episode's title, its number, where the newest is 1, or an empty name for the
+//     newest episode not finished.
 //
 // Returns:
 //   - queue.Item: the episode's item.

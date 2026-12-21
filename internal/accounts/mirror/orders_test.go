@@ -34,7 +34,7 @@ func subsonicOwn() source.Sorting {
 //   - with a copy of the albums, every album order a copy lists in beside the server's own, each
 //     of the copy's either way, and every artist order.
 //   - with a copy of the tracks too, every track order.
-//   - the orders a server only has itself, most played and random, stay, with random last.
+//   - the orders a server only has itself stay, which are most played and random, with random last.
 func TestSorting(t *testing.T) {
 	t.Parallel()
 
@@ -95,7 +95,7 @@ func TestSorting(t *testing.T) {
 	}, orders.Reversible, "a server's own most played order still runs both ways")
 }
 
-// TestSortingFailure covers a mirror that cannot be read: the orders are not known.
+// TestSortingFailure covers a mirror that cannot be read, whose orders are then not known.
 func TestSortingFailure(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +108,8 @@ func TestSortingFailure(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestWithCopied covers a server that lists no random order: the orders a copy adds follow its
-// own.
+// TestWithCopied covers a server that lists no random order, whose own orders the ones a copy adds
+// follow.
 func TestWithCopied(t *testing.T) {
 	t.Parallel()
 
@@ -119,9 +119,9 @@ func TestWithCopied(t *testing.T) {
 	}, withCopied([]catalog.AlbumSort{catalog.SortAdded}))
 }
 
-// TestKeeperOffers covers the orders the keeper tells the registry a server's source lists in:
-// the server's own while the mirror has no copy, every order a copy lists in once the first
-// copy is whole, and the server's own again for a source built anew, whose copies are deleted.
+// TestKeeperOffers covers the orders the keeper tells the registry a server's source lists in: the
+// server's own while the mirror has no copy, every order a copy lists in once the first copy is
+// whole, and the server's own again for a source built anew, whose copies are deleted.
 func TestKeeperOffers(t *testing.T) {
 	t.Parallel()
 
@@ -153,7 +153,8 @@ func TestKeeperOffers(t *testing.T) {
 		assert.Equal(t, catalog.TrackSorts(), offered.Tracks)
 		assert.Equal(t, catalog.ArtistSorts(), offered.Artists)
 
-		// Edited, the source may point at another server. Its copies go and its own orders are back.
+		// Edited, the source may point at another server. Its copies go, and its own orders are
+		// back.
 		lib.set(func(l *library) { l.markerErr = errDown })
 		registry.Put(conn)
 		synctest.Wait()

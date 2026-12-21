@@ -12,8 +12,10 @@ import (
 )
 
 // Rekey keys the names in every copy again under articles, from the names and sort titles the
-// copies keep, and writes the rows whose keys change. It runs as one write, so no copy is made
-// between the read and the keys. Call it once the articles in force change.
+// copies keep, and writes the rows whose keys change.
+//
+// It runs as one write, so no copy is made between the read and the keys. Call it once the articles
+// in force change.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -109,7 +111,7 @@ func rekeyAlbums(ctx context.Context, tx *sql.Tx, articles catalog.Articles) (in
 }
 
 // rekeyTracks keys the copied tracks again: each one's title or the title its server sorts it by,
-// its artist and its album.
+// its artist, and its album.
 //
 // Parameters:
 //   - ctx: bounds the statements.

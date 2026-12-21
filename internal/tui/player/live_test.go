@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// stationStream returns what a station says about its stream: SomaFM Groove Salad's MP3
-// stream at 128 kbps with ICY metadata.
+// stationStream returns what a station says about its stream, for SomaFM Groove Salad's MP3 stream
+// at 128 kbps with ICY metadata.
 //
 // Returns:
 //   - audio.Live: the stream.
@@ -36,7 +36,7 @@ func stationStream() audio.Live {
 }
 
 // stationState returns the playback state of the Radio board's station, streaming an hour and
-// twelve minutes in. It includes what its stream says about itself.
+// twelve minutes in, with what its stream says about itself.
 //
 // Returns:
 //   - playback.State: the state.
@@ -51,8 +51,8 @@ func stationState() playback.State {
 	}
 }
 
-// TestStation covers the current station: its item as it is in the queue, and none for a track
-// or nothing current.
+// TestStation covers the current station: its item as it is in the queue, and none for a track or
+// nothing current.
 func TestStation(t *testing.T) {
 	t.Parallel()
 
@@ -138,7 +138,7 @@ func TestDrawLiveRow(t *testing.T) {
 }
 
 // TestLiveReconnecting covers a station whose stream redials. The reconnecting mark takes the
-// listening time's place, in the accent. Only the mark shows where the text does not fit.
+// listening time's place, in the accent, alone where its text does not fit.
 func TestLiveReconnecting(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +167,8 @@ func TestLiveReconnecting(t *testing.T) {
 	assert.True(t, strings.HasPrefix(low.Plain(), "  ◐ reconnecting"), low.Plain())
 }
 
-// TestDrawLiveDescription covers the station's description right-aligned to its end, and none
-// for a track or a span with no room.
+// TestDrawLiveDescription covers the station's description right-aligned to its end, and none for a
+// track or a span with no room.
 func TestDrawLiveDescription(t *testing.T) {
 	t.Parallel()
 

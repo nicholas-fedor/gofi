@@ -15,14 +15,17 @@ import (
 // the open view and the global keys see it.
 //
 // Esc clears the toasts while any show. The Settings and Now playing views take their own keys and
-// drop the keys of the tab they hide. The keys that open another view close them first. The
-// settings key opens the Settings view in place of the Now playing view, and the Now playing key
-// opens that view. The log key opens Settings on its Log section, on the entry of the newest
-// toast's failure. When open, the source and sort menus and the Sources view's remove dialog take
-// the key instead, and so does the mini layout.
+// drop the keys of the tab they hide.
+//
+// The keys that open another view close them first. The settings key opens the Settings view in
+// place of the Now playing view, and the Now playing key opens that view. The log key opens
+// Settings on its Log section, on the entry of the newest toast's failure.
+//
+// When open, the source and sort menus and the Sources view's remove dialog take the key instead,
+// and so does the mini layout.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - width: the window width.
 //   - height: the window height.
 //
@@ -87,10 +90,11 @@ func (c *Cover) playingListKey(key string) (tea.Cmd, bool) {
 
 // settingsKey handles a key press while the Settings view shows.
 //
-// The view takes its own keys. Esc with no preview to put back and the settings key close it. The
-// log key shows the Log section. The keys that open another view close it too and put back a
-// preview that was not kept. Then they open that view. The global and playback keys are left to
-// the TUI, and every other key does nothing.
+// The view takes its own keys. Esc with no preview to put back and the settings key close it, and
+// the log key shows the Log section.
+//
+// The keys that open another view close it too, put back a preview that was not kept, and open that
+// view. The global and playback keys are left to the TUI, and every other key does nothing.
 //
 // Parameters:
 //   - key: the key press.
@@ -129,7 +133,7 @@ func (c *Cover) settingsKey(key string, width, height int) (tea.Cmd, bool) {
 // the TUI.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the view starts, such as the fetch of the lyrics, or nil.
@@ -174,7 +178,7 @@ func coverLeaves(key string) bool {
 }
 
 // coverPasses reports whether a key is left to the TUI while the Now playing or the Settings view
-// covers the open tab, as the keymap board's global and playback keys are.
+// covers the open tab.
 //
 // Parameters:
 //   - key: the key press.

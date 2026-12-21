@@ -23,10 +23,10 @@ const (
 	NewPlaylistCopy = "+ New playlist"
 	// addToTitle is the menu's title.
 	addToTitle = "Add to playlist"
-	// addToInset is how far the menu's rows start from its left border: the border and a space,
-	// so they start at the title of the row the menu hangs under.
+	// addToInset is how far the menu's rows start from its left border: the border and a space, so
+	// they start at the title of the row the menu hangs under.
 	addToInset = 2
-	// addToTitleChrome is how many cells of the top border hold no title: the corners, the dash
+	// addToTitleChrome is how many cells of the top border hold no title: the corners, the dash,
 	// and the space on either side of it.
 	addToTitleChrome = 6
 	// addToRowChrome is how many cells of a row are not for the name: the borders and a space on
@@ -38,7 +38,8 @@ const (
 	// headingChrome is how many cells of the server's heading are not its name: a dash and a space
 	// on either side of it.
 	headingChrome = 4
-	// headingLine marks the server's heading among the menu's lines, where an entry's place would be.
+	// headingLine marks the server's heading among the menu's lines, where an entry's place would
+	// be.
 	headingLine = -1
 )
 
@@ -46,9 +47,10 @@ const (
 //
 // When the panel has no room under the row, the menu goes over it. The menu lists gofi's own
 // playlists, then the row's server's playlists under a rule with the server's name in text-muted,
-// then a rule and the rows that create a playlist in text-dim. It hides the cells under it, and
-// the cursor's row shows in the selection colors. A click on a row chooses it, and the wheel moves
-// the cursor.
+// then a rule and the rows that create a playlist in text-dim. It hides the cells under it, and the
+// cursor's row shows in the selection colors.
+//
+// A click on a row chooses it, and the wheel moves the cursor.
 //
 // Parameters:
 //   - cv: the canvas.
@@ -115,13 +117,13 @@ func (m *Menu) Draw(cv *canvas.Canvas, panel *layout.Rect, pal *style.Palette) {
 	}
 }
 
-// lines returns the places of the menu's entries in the order its lines show them: the entries
-// that add to a playlist, with the server's heading before the first of the server's, and apart
-// from them the rows that create a playlist.
+// lines returns the places of the menu's entries in the order its lines show them: the entries that
+// add to a playlist, with the server's heading before the first of the server's, and apart from
+// them the rows that create a playlist.
 //
 // Returns:
-//   - listed: the places of the entries that add to a playlist, with headingLine where the
-//     server's heading shows.
+//   - listed: the places of the entries that add to a playlist, with headingLine where the server's
+//     heading shows.
 //   - made: the places of the rows that create a playlist.
 //
 //nolint:nonamedreturns // Same-type returns need names.
@@ -200,7 +202,7 @@ func drawAddToRow(cv *canvas.Canvas, box *layout.Rect, line, index int, addTo *M
 // last line while the cursor is on a row that creates a playlist.
 //
 // Parameters:
-//   - listed: the places of the entries the lines show, as lines gives them.
+//   - listed: the places of the entries the lines show.
 //   - cursor: the cursor's place.
 //
 // Returns:
@@ -213,13 +215,13 @@ func cursorLine(listed []int, cursor int) int {
 	return len(listed) - 1
 }
 
-// cursorAnchor returns where the row under the cursor shows its title, as the open view marked it.
+// cursorAnchor returns where the row under the cursor shows its title.
 //
 // When the view marked none, such as the Now playing view, it returns the panel's first row inside
 // it.
 //
 // Parameters:
-//   - cv: the canvas, which the open view has drawn and marked.
+//   - cv: the canvas. The open view draws them on it and marks them.
 //   - panel: the main panel, including its border.
 //
 // Returns:

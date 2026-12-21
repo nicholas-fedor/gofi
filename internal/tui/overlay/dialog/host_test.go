@@ -21,8 +21,8 @@ func TestArea(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 37, Height: 7}, Area(37, 12))
 }
 
-// TestCloseDialogWithoutDialog covers closing the dialog of a host that shows none, which leaves
-// it showing none.
+// TestCloseDialogWithoutDialog covers closing the dialog of a host that shows none, which leaves it
+// showing none.
 func TestCloseDialogWithoutDialog(t *testing.T) {
 	t.Parallel()
 

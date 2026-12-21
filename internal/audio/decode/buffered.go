@@ -15,12 +15,17 @@ import (
 )
 
 // Buffered plays a remote track that ends, such as a media server's song or a podcast episode.
+//
 // A goroutine of its own decodes the track into a bounded buffer of frames, 1 second ahead of the
-// audio thread. The audio thread only copies frames out of it, so it never waits on the network
-// or on the decoder. When a stalled server leaves the buffer dry, the track plays silence until
-// the buffer holds 250 ms of audio again, then fades back in over 10 ms. The track starts
-// without a fade and ends on its last frame, so it plays gaplessly on from the track before it
-// and into the next. It never seeks in place, since its decoder reads a stream that cannot.
+// audio thread. The audio thread only copies frames out of it, so it never waits on the network or
+// on the decoder.
+//
+// When a stalled server leaves the buffer dry, the track plays silence until the buffer holds 250
+// ms of audio again and then fades back in over 10 ms.
+//
+// The track starts without a fade and ends on its last frame, so it plays gaplessly on from the
+// track before it and into the next. It never seeks in place, since its decoder reads a stream that
+// cannot.
 type Buffered struct {
 	// frameBuffer holds the decoded frames and plays them to the audio thread.
 	*frameBuffer
@@ -39,9 +44,8 @@ type Buffered struct {
 
 var _ beep.StreamSeekCloser = (*Buffered)(nil)
 
-// NewBuffered starts decoding a remote track ahead of the audio thread. It waits until the
-// buffer holds 250 ms of audio, or the track ended first. The track's first frames then play
-// at once.
+// NewBuffered starts decoding a remote track ahead of the audio thread. It waits until the buffer
+// holds 250 ms of audio, or the track ended first. The track's first frames then play at once.
 //
 // Parameters:
 //   - ctx: ends the wait, and bounds the decoding for as long as the track plays.
@@ -78,8 +82,8 @@ func NewBuffered(ctx context.Context, feed Feed) (*Decoded, error) {
 	}, nil
 }
 
-// Close stops the decode goroutine and ends the read it waits on. It waits for the goroutine to
-// finish, which closes the decoder. Call it only once no Stream call is in flight.
+// Close stops the decode goroutine and ends the read it waits on, and waits for the goroutine to
+// close the decoder and finish. Call it only once no Stream call is in flight.
 //
 // Returns:
 //   - error: always nil. A failure closing a remote stream leaves nothing to recover.
@@ -116,7 +120,7 @@ func (b *Buffered) Position() int {
 	return b.played
 }
 
-// Seek refuses, because the track's stream cannot seek in place. Its source opens it again at
+// Seek refuses, because the track's stream cannot seek in place and its source opens it again at
 // the position instead.
 //
 // Returns:
@@ -125,7 +129,7 @@ func (*Buffered) Seek(int) error {
 	return audio.ErrNotSeekable
 }
 
-// run decodes the track into the buffer until it ends or ctx ends, then closes the decoder, off
+// run decodes the track into the buffer until it ends or ctx ends and then closes the decoder, off
 // the audio thread. A decoder that panics ends the track rather than gofi.
 //
 // Parameters:

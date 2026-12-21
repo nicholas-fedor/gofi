@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestSearch covers a search of both kinds within the limit. It finds the tracks SoundCloud lets
-// the account play or preview, with the preview's availability remembered. It also finds the
-// playlists.
+// TestSearch covers a search of both kinds within the limit. It finds the playlists, and the tracks
+// SoundCloud lets the account play or preview, with the preview's availability remembered.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +41,8 @@ func TestSearch(t *testing.T) {
 	assert.Empty(t, found.Tracks)
 }
 
-// TestSearchKind covers a search narrowed to one kind, which asks SoundCloud for that kind alone,
-// and the kinds SoundCloud does not have, which ask nothing.
+// TestSearchKind covers a search narrowed to one kind and the kinds SoundCloud does not have, the
+// first of which asks SoundCloud for that kind alone, while the others send no request.
 func TestSearchKind(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +78,8 @@ func TestSearchKind(t *testing.T) {
 	assert.Len(t, all.Playlists, 1)
 }
 
-// TestSearchLimited covers a search SoundCloud refuses with HTTP 429, which says the app is
-// limited for now.
+// TestSearchLimited covers a search SoundCloud refuses with HTTP 429, which says the app is limited
+// for now.
 func TestSearchLimited(t *testing.T) {
 	t.Parallel()
 

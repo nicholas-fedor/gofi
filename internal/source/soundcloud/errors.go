@@ -33,8 +33,8 @@ type apiBody struct {
 const messageLimit = 200
 
 var (
-	// errPreviewOnly is returned for a track SoundCloud serves the account as a 30-second
-	// preview alone, which gofi does not play.
+	// errPreviewOnly is returned for a track SoundCloud serves the account as a 30-second preview
+	// alone, which gofi does not play.
 	errPreviewOnly = errors.New("preview only: SoundCloud serves this account a 30-second preview of the track alone")
 	// errUnavailable is returned for a track SoundCloud does not stream to the account.
 	errUnavailable = errors.New("unavailable: SoundCloud does not stream the track to this account")
@@ -44,8 +44,8 @@ var (
 	errBadRef = errors.New("not a SoundCloud track or playlist")
 	// errNotFound is returned for a track or playlist SoundCloud does not have.
 	errNotFound = cause.New("not found on SoundCloud", cause.NotFound)
-	// errForeignLink is returned for a link SoundCloud's answer names off its API's host, which
-	// the account's token never goes to.
+	// errForeignLink is returned for a link SoundCloud's answer names off its API's host, which the
+	// account's token never goes to.
 	errForeignLink = errors.New("SoundCloud's answer links off its API")
 	// errUnauthorized is an access token the API refuses, which a new one fixes.
 	errUnauthorized = cause.New("the access token was refused", cause.SignIn)

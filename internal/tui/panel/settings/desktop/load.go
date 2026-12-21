@@ -22,7 +22,7 @@ type CheckMsg struct {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil, as nothing follows the reads.
+//   - tea.Cmd: nil.
 //   - bool: whether the message was the section's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {

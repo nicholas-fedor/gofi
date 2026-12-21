@@ -19,11 +19,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Manager changes the sources of the running gofi in-process. The running gofi holds the
-// instance lock, so the source commands cannot change them while it runs. Manager changes the
-// same records they do. It tells of each source it removes, so the running gofi can drop the
-// source's songs from its live queue. The work of each kind of source, such as a Subsonic login, lives in that kind's
-// package, which builds on the manager.
+// Manager changes the sources of the running gofi in-process.
+//
+// The running gofi holds the instance lock, so the source commands cannot change them while it runs. Manager
+// changes the same records they do, and tells of each source it removes, for the running gofi to drop the
+// source's songs from its live queue.
+//
+// The work of each kind of source, such as a Subsonic login, lives in that kind's package, which builds on
+// the manager.
 type Manager struct {
 	// registry lists each source added or edited, with its player.
 	registry *source.Registry
@@ -55,7 +58,7 @@ type Options struct {
 	HTTP *http.Client
 	// DB is the open store.
 	DB *store.Store
-	// Settings are the settings.
+	// Settings hold the search settings of the music folders.
 	Settings *settings.Settings
 	// Kinds sign in to the sources of each kind and build their servers, by kind, such as
 	// [accounts.KindSubsonic].
@@ -72,7 +75,7 @@ const nameSuffixStart = 2
 //
 // Parameters:
 //   - opts: the registry, what is told of each removal, the secrets store, the HTTP client, the
-//     store, the settings and the kinds.
+//     store, the settings, and the kinds.
 //
 // Returns:
 //   - *Manager: the manager.
@@ -119,12 +122,17 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 	return accounts.Account{}, fmt.Errorf("%w: %s", accounts.ErrNoAccount, key)
 }
 
-// CheckNew refuses what cannot be added before anything is asked, and returns the name a new
-// source of kind takes. It is the first call of an add. It refuses a kind that is not ready to add,
-// such as YouTube on a computer without yt-dlp. Then it refuses a name the user typed when no
-// source may take it or another source has it in any case. With no name typed, a kind with a name
-// of its own gives it, or a free variant of it, such as YouTube-2, once a source has it. Any other
-// kind's source is named after what its sign-in finds.
+// CheckNew refuses what cannot be added before anything is asked, and returns the name a new source
+// of kind takes.
+//
+// It is the first call of an add. It refuses a kind that is not ready to add, such as YouTube on a
+// computer without yt-dlp.
+//
+// Then it refuses a name the user typed when no source may take it or another source has it in any
+// case.
+//
+// With no name typed, a kind with a name of its own gives it, or a free variant of it, such as
+// YouTube-2, once a source has it. Any other kind's source is named after what its sign-in finds.
 //
 // Parameters:
 //   - ctx: bounds the check and the query.
@@ -161,15 +169,14 @@ func (m *Manager) Declaration(kind string) (accounts.Declaration, error) {
 	return m.connector.Declaration(kind)
 }
 
-// MethodOf returns the sign-in method an account signs in with, as its kind reads it from the
-// credential fields the account records.
+// MethodOf returns the sign-in method an account signs in with.
 //
 // Parameters:
 //   - acct: the account.
 //
 // Returns:
-//   - string: the method, or "" for a kind that does not tell its methods apart or that the
-//     manager was not given.
+//   - string: the method, or "" for a kind that does not tell its methods apart or that the manager
+//     was not given.
 func (m *Manager) MethodOf(acct *accounts.Account) string {
 	signer, err := m.connector.accountKind(acct.Kind)
 	if err != nil {
@@ -193,10 +200,11 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 	return m.creds.Open(ctx)
 }
 
-// Remove deletes a source's credentials and its record. It drops the source from the registry, so
-// it lists and plays no more. Then it tells of the removal, which in the running gofi removes
-// the source's songs from the live queue. A source whose credentials cannot be deleted stays,
-// and so do its songs.
+// Remove deletes a source's credentials and its record.
+//
+// It drops the source from the registry, so it lists and plays no more, and tells of the removal,
+// which in the running gofi removes the source's songs from the live queue. A source whose
+// credentials cannot be deleted stays, and so do its songs.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -204,7 +212,7 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 //
 // Returns:
 //   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [accounts.ErrNoAccount], or the
-//     secrets, database or removal hook's failure.
+//     secrets, database, or removal hook's failure.
 func (m *Manager) Remove(ctx context.Context, key string) error {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
@@ -242,8 +250,9 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 }
 
 // SetInSearch records whether a search of every source includes the music folders or a source.
-// The music folders' choice goes in the search.local setting. A source's goes in its record and
-// in the registry's listing of it. It makes no call to a server or to the secrets store.
+//
+// The music folders' choice goes in the search.local setting. A source's goes in its record and in
+// the registry's listing of it. It makes no call to a server or to the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -272,8 +281,8 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	return nil
 }
 
-// enlist builds the source of an account and lists it in the registry with its player, as
-// the connector does. The source takes the place of any with its key.
+// enlist builds the source of an account and lists it in the registry with its player. The source
+// takes the place of any with its key.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.

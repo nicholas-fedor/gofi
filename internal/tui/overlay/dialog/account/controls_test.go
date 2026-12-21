@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call/mocks"
 )
 
-// keyServer returns the Navidrome server of the API key boards, which signs in with an API key
-// and so has no user.
+// keyServer returns the Navidrome server of the API key boards, which signs in with an API key and
+// so has no user.
 func keyServer() *ask.Source {
 	return &ask.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
@@ -28,8 +28,8 @@ func keyServer() *ask.Source {
 	}
 }
 
-// TestSubsonicSwitch covers Subsonic's two methods: Test and the switch side by side on each, the
-// switch to the API key with the focus on the key and the address kept, and the switch back.
+// TestSubsonicSwitch covers Subsonic's two methods, each with Test and the switch side by side, and
+// the switch to the API key and back, which puts the focus on the key and keeps the address.
 func TestSubsonicSwitch(t *testing.T) {
 	t.Parallel()
 
@@ -56,9 +56,9 @@ func TestSubsonicSwitch(t *testing.T) {
 	assert.Equal(t, signin.MethodPassword, d.shown().Name)
 }
 
-// TestOpenOnMethod covers the dialogs opening on the method the source signs in with: an edit and
-// a sign-in again of an API-key source show the key, and a method the kind has not, or none,
-// leaves the first method shown.
+// TestOpenOnMethod covers the dialogs opening on the method the source signs in with. An edit and a
+// sign-in again of an API-key source show the key. A method the kind has not, or none, leaves the
+// first method shown.
 func TestOpenOnMethod(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +83,8 @@ func TestOpenOnMethod(t *testing.T) {
 }
 
 // TestEditKeepsOwnSecret covers an edit of an API-key source: Save with the key left empty keeps
-// the stored key and saves on the API key method, while an edit switched to the password needs
-// the password, says so and calls nothing.
+// the stored key and saves on the API key method, while an edit switched to the password needs the
+// password, says so, and calls nothing.
 func TestEditKeepsOwnSecret(t *testing.T) {
 	t.Parallel()
 

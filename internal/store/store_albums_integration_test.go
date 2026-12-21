@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// The queries that count the rows in which the albums table and a grouping of the tracks differ,
-// either way.
+// The queries that count the rows in which the albums table and a grouping of the tracks differ, in
+// both directions.
 const (
 	// albumsDiffer compares each album's totals.
 	albumsDiffer = `
@@ -51,7 +51,7 @@ const (
 //   - query: the comparison, of each album's totals or of its keys.
 //
 // Returns:
-//   - int: the rows that differ, either way.
+//   - int: the rows that differ, counted in both directions.
 func differing(t *testing.T, db *store.Store, query string) int {
 	t.Helper()
 
@@ -62,9 +62,10 @@ func differing(t *testing.T, db *store.Store, query string) int {
 }
 
 // TestAlbumsFollowTracks covers the albums table staying a grouping of the tracks through random
-// inserts, deletes and updates, with each album's totals and least keys. The updates are touches,
-// tag changes that keep a track in its album and raise its values, ones that change only a key,
-// and ones that lower them or move it to another album or artist.
+// inserts, deletes, and updates, with each album's totals and least keys.
+//
+// The updates are touches, tag changes that keep a track in its album and raise its values, ones
+// that change only a key, and ones that lower them or move it to another album or artist.
 func TestAlbumsFollowTracks(t *testing.T) {
 	t.Parallel()
 
@@ -99,7 +100,7 @@ func TestAlbumsFollowTracks(t *testing.T) {
 					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL
 					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL`
 			case op < 9:
-				// Moves, lowers and raises, as a change of tags does.
+				// Moves, lowers, and raises.
 				stmt = `UPDATE tracks SET artist = ?, album_artist = ?, album = ?, year = ?, duration_ms = ?, genre = ?,
 					mtime = ?, artist_key = ?, album_artist_key = ?, album_key = ?
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
@@ -108,13 +109,13 @@ func TestAlbumsFollowTracks(t *testing.T) {
 				stmt = `UPDATE tracks SET mtime = mtime + 1 + 0 * (? || ? || ? || ? || ? || ? || ? || ? || ? || ?)
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			case rng.IntN(3) == 0:
-				// A change of sort tags alone, which changes a key and nothing else.
+				// A change of sort tags alone changes a key and nothing else.
 				stmt = `UPDATE tracks SET artist_key = ?8, album_artist_key = ?9, album_key = ?10
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)
 					AND 0 * (?1 || ?2 || ?3 || ?4 || ?5 || ?6 || ?7) = 0`
 			default:
-				// A change of tags that keeps the track in its album. Its length changes and nothing
-				// drops.
+				// A change of tags that keeps the track in its album, so its length changes and
+				// nothing drops.
 				stmt = `UPDATE tracks SET duration_ms = ?5, year = max(year, ?4), genre = max(genre, ?6),
 					mtime = mtime + ?7 + 0 * (?1 || ?2 || ?3 || ?8 || ?9 || ?10)
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`

@@ -27,11 +27,11 @@ type Keeper interface {
 
 // Deps is what the secrets gate runs with.
 type Deps struct {
-	// Keeper opens the store, or is nil for a TUI with nothing to open it with, whose flows open
-	// at once.
+	// Keeper opens the store, and its flows open at once. It is nil for a TUI with nothing to open
+	// the store with.
 	Keeper Keeper
 	// Refused reports whether the TUI refuses a flow before the store is asked, such as while a
-	// hidden theme editor holds edits the flow's dialog would drop. It notes the refusal.
+	// hidden theme editor holds edits the flow's dialog would drop, and notes the refusal.
 	Refused func() bool
 }
 
@@ -69,8 +69,7 @@ type askMsg struct {
 type pickedMsg[F any] struct {
 	// Flow is the flow that waits for the store.
 	Flow F
-	// Choice is the control of the choice picked, which is the encrypted file, the retry or the
-	// skip.
+	// Choice is the control of the choice picked: the encrypted file, the retry, or the skip.
 	Choice int
 }
 
@@ -101,7 +100,7 @@ func (d Deps) check(rt *dialog.Runtime, then tea.Msg, choice int) tea.Cmd {
 	})
 }
 
-// checked answers a check of the store, as [Spec] describes.
+// checked answers a check of the store.
 //
 // Parameters:
 //   - rt: runs the prompt.
@@ -150,7 +149,7 @@ func (d Deps) gate(rt *dialog.Runtime, msg *ask.SecretsMsg) tea.Cmd {
 	}
 }
 
-// land takes in the gate's outcomes, as [Spec] describes.
+// land takes in the gate's outcomes.
 //
 // Parameters:
 //   - rt: runs the checks and the prompt.
@@ -179,13 +178,13 @@ func (d Deps) land(rt *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// prompt hands the terminal to the passphrase prompt of the secrets file, then takes it back. The
-// prompt keeps credentials in the file once it opens.
+// prompt hands the terminal to the passphrase prompt of the secrets file and then takes it back.
+// The prompt keeps credentials in the file once it opens.
 //
 // Parameters:
 //   - rt: bounds the prompt.
 //   - outcome: the outcome the prompt delivers, with the ask that waits for the store and whether
-//     the user picked the file. The prompt fills in its failure.
+//     the user picked the file, into which the prompt fills its failure.
 //
 // Returns:
 //   - tea.Cmd: the prompt, which delivers the outcome, or the ask itself for a TUI with no store.
@@ -203,7 +202,7 @@ func (d Deps) prompt(rt *dialog.Runtime, outcome keptMsg) tea.Cmd {
 	})
 }
 
-// kept answers the outcome of keeping credentials in the secrets file, as [Spec] describes.
+// kept answers the outcome of keeping credentials in the secrets file.
 //
 // Parameters:
 //   - msg: the outcome.

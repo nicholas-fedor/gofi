@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// boardFlow stands for the flow the board's dialog waits for: adding a Jellyfin server.
+// boardFlow stands for the flow the board's dialog waits for, adding a Jellyfin server.
 const boardFlow = "jellyfin"
 
 // board returns the No keyring available dialog as its board shows it: for adding a Jellyfin

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// boardAsk returns the ask of the track details board: Dissolved Girl of the local files, with
-// every detail known.
+// boardAsk returns the ask of the track details board, Dissolved Girl of the local files with every
+// detail known.
 //
 // Returns:
 //   - ask.DetailsMsg: the ask.

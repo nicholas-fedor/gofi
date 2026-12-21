@@ -40,10 +40,9 @@ type library struct {
 	trackPages int
 	// mu guards every field.
 	mu sync.Mutex
-	// uncounted makes the track listing leave its size out, as a Subsonic server's does.
+	// uncounted makes the track listing leave its size out.
 	uncounted bool
-	// grows adds an album to the front of the listing after its first page, as a scan that runs
-	// during a copy does.
+	// grows adds an album to the front of the listing after its first page.
 	grows bool
 }
 
@@ -93,7 +92,7 @@ func (l *library) Marker(context.Context) (string, error) {
 	return l.marker, l.markerErr
 }
 
-// DatedTracks returns a page of the tracks, each with when the server added it, with their count
+// DatedTracks returns a page of the tracks, each with when the server added it, and their count
 // unless the listing leaves it out.
 //
 // Parameters:
@@ -127,7 +126,7 @@ func (l *library) DatedTracks(
 // asked returns how many requests of each kind the server answered.
 //
 // Returns:
-//   - [3]int: the answers about the library, the album pages and the track pages.
+//   - [3]int: the answers about the library, the album pages, and the track pages.
 func (l *library) asked() [3]int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -154,7 +153,7 @@ func (l *library) set(change func(l *library)) {
 //   - limit: the most rows on the page.
 //
 // Returns:
-//   - []Row: a copy of the page's rows, empty past the end.
+//   - []Row: a copy of the page's rows, which is empty past the end.
 func paged[Row any](rows []Row, offset, limit int) []Row {
 	offset = min(offset, len(rows))
 
@@ -282,8 +281,9 @@ func TestSync(t *testing.T) {
 }
 
 // TestSyncPages covers a copy of listings longer than a page: 500 rows at a time, to the count a
-// listing gives or to an empty page when it gives none. An album the server lists twice, because
-// its listing grew during the copy, is kept once.
+// listing gives or to an empty page when it gives none.
+//
+// An album the server lists twice, because its listing grew during the copy, is kept once.
 func TestSyncPages(t *testing.T) {
 	t.Parallel()
 
@@ -301,7 +301,7 @@ func TestSyncPages(t *testing.T) {
 	assert.Equal(t, 3600, tracks)
 }
 
-// TestSyncWithoutTracks covers a server that lists no tracks: the mirror copies its albums and
+// TestSyncWithoutTracks covers a server that lists no tracks. The mirror copies its albums and
 // keeps no copy of its tracks, and a later sync changes nothing.
 func TestSyncWithoutTracks(t *testing.T) {
 	t.Parallel()
@@ -328,7 +328,7 @@ func TestSyncWithoutTracks(t *testing.T) {
 	assert.Equal(t, -1, tracks)
 }
 
-// TestSyncFailures covers the copies that fail. The listings read the copies before them:
+// TestSyncFailures covers the copies that fail, for which the listings read the copies before them:
 //   - a server that scans its library, or cannot be reached, is asked nothing more.
 //   - an album copy that fails part way leaves the albums as they were.
 //   - a track copy that fails leaves the tracks as they were beside the new albums.
@@ -382,8 +382,8 @@ func TestSyncFailures(t *testing.T) {
 	assert.True(t, changed, "the tracks are copied once the server answers, beside the albums already copied")
 }
 
-// TestResync covers a copy made whatever the server says: the albums and the tracks are both
-// copied again though the server says its library is as it was.
+// TestResync covers a copy made whatever the server says, which reads the albums and the tracks
+// again though the server says its library is as it was.
 func TestResync(t *testing.T) {
 	t.Parallel()
 

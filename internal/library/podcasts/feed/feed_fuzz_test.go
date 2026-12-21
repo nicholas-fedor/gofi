@@ -12,15 +12,15 @@ import (
 	"unicode/utf8"
 )
 
-// FuzzParseFeed feeds arbitrary bytes to the feed parser, as any feed server can send. It checks
-// that every episode the parser returns is safe to show and store:
-//   - a GUID, a title and a description of valid UTF-8 within their limits. They have no control
+// FuzzParseFeed feeds arbitrary bytes to the feed parser. It checks that every episode the parser
+// returns is safe to show and store:
+//   - a GUID, a title, and a description of valid UTF-8 within their limits. They have no control
 //     characters but the description's line breaks.
 //   - an enclosure address [CheckURL] accepts.
 //   - no negative size or duration.
 //
-// The seed corpus has an RSS feed with iTunes tags, an Atom feed, durations in every form and
-// some too long to count, and items whose text has escapes and invalid UTF-8.
+// The seed corpus has an RSS feed with iTunes tags, an Atom feed, durations in every form and some
+// too long to count, and items whose text has escapes and invalid UTF-8.
 func FuzzParseFeed(f *testing.F) {
 	for _, seed := range []string{
 		rssFeed,
@@ -64,11 +64,11 @@ func FuzzParseFeed(f *testing.F) {
 	})
 }
 
-// FuzzReadOPML feeds arbitrary bytes to the OPML reader, as an imported subscription list can
-// hold. It checks that the reader fails only with [ErrNoFeeds] or a parse error. It also checks
-// that every feed it reads has an address [CheckURL] accepts and a title safe to show.
+// FuzzReadOPML feeds arbitrary bytes to the OPML reader. It checks that the reader fails only with
+// [ErrNoFeeds] or a parse error. It also checks that every feed it reads has an address [CheckURL]
+// accepts and a title safe to show.
 //
-// The seed corpus has a nested OPML list, one without titles and one with a file address.
+// The seed corpus has a nested OPML list, one without titles, and one with a file address.
 func FuzzReadOPML(f *testing.F) {
 	for _, seed := range []string{
 		`<opml version="2.0"><body><outline text="Shows"><outline type="rss" text="A" xmlUrl="https://example.com/a.xml"/>` +

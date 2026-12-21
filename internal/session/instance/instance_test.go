@@ -38,8 +38,8 @@ func TestAcquire(t *testing.T) {
 	require.NoError(t, again.Release())
 }
 
-// TestAcquireErrors covers taking the lock with a canceled context, which fails with the
-// context's error. It also covers a missing directory, which is reported as an error other than
+// TestAcquireErrors covers taking the lock with a canceled context, which fails with the context's
+// error, and a missing directory. That failure is reported as an error other than
 // ErrAlreadyRunning.
 func TestAcquireErrors(t *testing.T) {
 	t.Parallel()

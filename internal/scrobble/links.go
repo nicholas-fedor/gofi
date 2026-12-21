@@ -30,7 +30,7 @@ type Status struct {
 	User string
 	// Queued counts the plays waiting for the service.
 	Queued int
-	// Linked reports whether the service is linked. The servers need no link.
+	// Linked reports whether the service is linked, which the servers need not be.
 	Linked bool
 	// Refused reports whether the service refused the link's sign-in, so it waits for the user to
 	// sign in again.
@@ -50,14 +50,15 @@ const (
 	LinkRefused
 )
 
-// StatusOf returns how a service stands. Whether it is linked, whether it refused the sign-in, and
-// its account, come from the links read. The waiting plays come from the scrobbler's latest report.
-// Before the links are read, the status comes from the report alone. With no report, the links
-// count the plays too.
+// StatusOf returns how a service stands.
+//
+// The links read tell whether it is linked, whether it refused the sign-in, and its account. The
+// waiting plays come from the scrobbler's latest report. Before the links are read, the status
+// comes from the report alone, and with no report, the links count the plays too.
 //
 // Parameters:
 //   - service: the service, such as [ListenBrainz].
-//   - links: the links read, as [Statuses] returns them, or nil before they are read.
+//   - links: the links read, or nil before they are read.
 //   - reports: the services of the scrobbler's latest report, or nil before the first one.
 //
 // Returns:
@@ -158,7 +159,7 @@ func RefuseLink(ctx context.Context, db *store.Store, service string) error {
 }
 
 // IsServer reports whether a source key, such as subsonic:3, is that of a music server. Local
-// files, radio and streaming services hear of no plays. A streaming service's key, such as
+// files, radio, and streaming services hear of no plays. A streaming service's key, such as
 // youtube:7 or soundcloud:8, looks like a server's but belongs to no music server.
 //
 // Parameters:
@@ -172,8 +173,8 @@ func IsServer(key string) bool {
 	return keyed && !accounts.IsService(kind)
 }
 
-// Statuses reports whether each service is linked and to which account. It counts the plays that
-// wait for each. It reads only the database, so it never needs the secrets store.
+// Statuses reports whether each service is linked and to which account, and how many plays wait for
+// each. It reads only the database, so it never needs the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -181,7 +182,7 @@ func IsServer(key string) bool {
 //   - services: the scrobbling services.
 //
 // Returns:
-//   - []Status: each service in its order, then the music servers together.
+//   - []Status: each service in its order and then the music servers together.
 //   - error: the query failure.
 func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status, error) {
 	statuses := make([]Status, 0, len(services)+1)
@@ -229,9 +230,9 @@ func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status
 	return statuses, nil
 }
 
-// Unlink removes a service's credentials, its link and the plays waiting for it, so a later
-// link to another account sends none of them there. A credential that cannot be removed keeps
-// the link, so it can be tried again.
+// Unlink removes a service's credentials, its link, and the plays waiting for it, so a later link
+// to another account sends none of them there. A credential that cannot be removed keeps the link,
+// so it can be tried again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -264,10 +265,12 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked 
 	return nil
 }
 
-// Link stores a sign-in's credentials and records the service's link, replacing any earlier one and its
-// refused sign-in. The plays waiting for an earlier link stay, since they are the same user's,
-// and are due at once. When the link cannot be recorded, the secrets store gets back what it
-// held. An earlier link then has its credentials again, and a new link leaves none behind.
+// Link stores a sign-in's credentials and records the service's link.
+//
+// It replaces any earlier one and its refused sign-in. The plays waiting for an earlier link stay,
+// since they are the same user's, and are due at once. When the link cannot be recorded, the secrets
+// store gets back what it held, so an earlier link has its credentials again, and a new link leaves
+// none behind.
 //
 // Parameters:
 //   - ctx: bounds the writes.

@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestPlaylists covers a page of the server's audio playlists with their total. Each playlist
-// has the fields gofi lists. It also covers a page past the end.
+// TestPlaylists covers a page of the server's audio playlists with their total, each with the
+// fields gofi lists. It also covers a page past the end.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -46,7 +46,7 @@ func TestPlaylists(t *testing.T) {
 // TestPlaylistsSorted covers a page of the server's audio playlists in each order the server sorts
 // them in, through the documented sort media query.
 //
-// The orders are by title, the most recently added first and the most recently changed first.
+// The orders are by title, the most recently added first, and the most recently changed first.
 func TestPlaylistsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +58,7 @@ func TestPlaylistsSorted(t *testing.T) {
 	tests := []struct {
 		// want are the rating keys in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{order: catalog.PlaylistName, want: []string{third, fourth}},
@@ -74,8 +74,8 @@ func TestPlaylistsSorted(t *testing.T) {
 	}
 }
 
-// TestPlaylistItems covers a playlist's entries in playlist order, page by page. The entries
-// come with their files in the form listings give them. It also covers an empty playlist.
+// TestPlaylistItems covers a playlist's entries in playlist order, page by page, with their files
+// in the form listings give them, and an empty playlist.
 func TestPlaylistItems(t *testing.T) {
 	t.Parallel()
 
@@ -104,8 +104,8 @@ func TestPlaylistItems(t *testing.T) {
 	assert.Empty(t, entries)
 }
 
-// TestPlaylistFailures covers the refusals before any request: a key that is not a Plex key, a
-// page of none and an order the server does not sort playlists in. It also covers a playlist the server does not have.
+// TestPlaylistFailures covers the refusals before any request: a key that is not a Plex key, a page of none, and an
+// order the server does not sort playlists in. It also covers a playlist the server does not have.
 func TestPlaylistFailures(t *testing.T) {
 	t.Parallel()
 
@@ -150,7 +150,7 @@ func TestMetadataArt(t *testing.T) {
 //
 // Returns:
 //   - *Server: the client.
-//   - func() []string: each recorded request, as its path, a question mark and its query.
+//   - func() []string: the path and query of each recorded request joined by a question mark.
 func playReports(t *testing.T) (*MediaServer, func() []string) {
 	t.Helper()
 
@@ -191,9 +191,9 @@ func playReports(t *testing.T) (*MediaServer, func() []string) {
 	}
 }
 
-// TestTimeline covers the timeline reports, playing and stopped. Each identifies the track and
-// gives its length, with the position at the start. At that position the server counts no play
-// of its own. The token goes only in a header.
+// TestTimeline covers the timeline reports for playing and stopped. Each identifies the track and
+// gives its length, with the position at the start, where the server counts no play of its own. The
+// token goes only in a header.
 func TestTimeline(t *testing.T) {
 	t.Parallel()
 

@@ -21,7 +21,7 @@ import (
 )
 
 // TestServerAlbums covers the walk across two music libraries:
-//   - Pages that start in either, cross from one to the next or run past the end.
+//   - Pages that start in either, cross from one to the next, or run past the end.
 //   - Each library asked once per page, with its place in the page carried over from the counts
 //     before it.
 //   - The total summed.
@@ -138,8 +138,8 @@ func TestServerAlbums(t *testing.T) {
 }
 
 // TestServerAlbumsCarryKey covers an album becoming a listed album with the source key and its
-// rating key as its ref. It has the details the listing gives, including its first genre and
-// when the server added it.
+// rating key as its ref. It has the details the listing gives, including its first genre and when
+// the server added it.
 func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -180,18 +180,18 @@ func sortsAt(t *testing.T, count *counter, path string) []string {
 	return sorts
 }
 
-// TestServerAlbumsSorted covers each order of the walk across two music libraries. It checks
-// the sort each library is asked for. It checks each library's albums in that order, the first
-// library's before the second's. Album 3-10 sorts by name before Album 3-2. Since every album
-// shares a year, the year order sorts them by name. The fake's play counts are each album's
-// number modulo 3.
+// TestServerAlbumsSorted covers each order of the walk across two music libraries.
+//
+// It checks the sort each library is asked for, and its albums in that order, the first library's
+// before the second's. Album 3-10 sorts by name before Album 3-2, also in the year order, since
+// every album shares a year. The fake's play counts are each album's number modulo 3.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
 	byName := []string{"320", "321", "3210", "3211", "322", "323", "324", "325", "326", "327", "328", "329", "420", "421"}
 	made := []string{"320", "321", "322", "323", "324", "325", "326", "327", "328", "329", "3210", "3211", "420", "421"}
 
-	// tests lists each order, the sort it sends and the albums it returns.
+	// tests lists each order, the sort it sends, and the albums it returns.
 	tests := []struct {
 		// param is the sort parameter each library should be asked for.
 		param string
@@ -229,10 +229,11 @@ func TestServerAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestServerArtistAlbumsSorted covers each order of one artist's albums. One children call
-// returns them in the server's order, and gofi sorts them itself with no library listing. The
-// most played order puts Album 3-11, played twice, before Album 3-10, played once. A random
-// order is one sample of the artist's albums, whose total is its own size.
+// TestServerArtistAlbumsSorted covers each order of one artist's albums.
+//
+// One children call returns them in the server's order, and gofi sorts them itself with no library
+// listing. The most played order puts Album 3-11, played twice, before Album 3-10, played once. A
+// random order is one sample of the artist's albums, whose total is its own size.
 func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -350,10 +351,11 @@ func TestServerAlbumsRandom(t *testing.T) {
 	}
 }
 
-// TestServerBrowseFailures covers a call failing partway through. A library that cannot be
-// listed fails the whole page. A failed lookup of the files fails the search. A failed lookup
-// of the streams fails the album's tracks. The error says what was being listed without
-// carrying the server's token.
+// TestServerBrowseFailures covers a call failing partway through.
+//
+// A library that cannot be listed fails the whole page, a failed lookup of the files fails the
+// search, and a failed lookup of the streams fails the album's tracks. The error says what was
+// being listed without carrying the server's token.
 func TestServerBrowseFailures(t *testing.T) {
 	t.Parallel()
 
@@ -426,13 +428,13 @@ func TestServerBrowseFailures(t *testing.T) {
 	}
 }
 
-// TestServerAlbumTracks covers an album's tracks. Each has:
+// TestServerAlbumTracks covers an album's tracks, each of which has:
 //   - Its rating key as its ref.
 //   - The source key.
 //   - The album's hoisted details and rating key.
 //   - Its disc and track numbers.
-//   - The bit depth, sample rate and gain data of its own streams, which one lookup of every
-//     track fills in since the listing leaves them out.
+//   - The bit depth, sample rate, and gain data of its own streams, which one lookup of every track
+//     fills in since the listing leaves them out, so one lookup of every track fills them in.
 //
 // It also covers the first one playing, and the refs that list nothing or fail.
 func TestServerAlbumTracks(t *testing.T) {
@@ -513,9 +515,9 @@ func TestServerServerTrack(t *testing.T) {
 
 // TestServerSearch covers the hubs search:
 //   - One hubs search of each music library, after the one call that lists the libraries.
-//   - The artists, albums and tracks found, each with the source key, in the libraries' order.
-//   - The tracks it returns without files getting them in one batch call, along with the
-//     streams that give their bit depth, sample rate and gain data.
+//   - The artists, albums, and tracks found, each with the source key, in the libraries' order.
+//   - The tracks it returns without files getting them in one batch call, along with the streams
+//     that give their bit depth, sample rate, and gain data.
 //   - The limit.
 //   - Queries that send nothing.
 func TestServerSearch(t *testing.T) {
@@ -619,10 +621,11 @@ func TestServerSearch(t *testing.T) {
 	}
 }
 
-// TestServerSearchKind covers a search of one kind, which asks the server only what that kind
-// needs. A search of artists or of albums sends the hubs searches without the call that fetches
-// the tracks' files. A search of tracks or of every kind sends both. A search of playlists
-// sends nothing, since gofi shows no Plex playlists among the matches.
+// TestServerSearchKind covers a search of one kind.
+//
+// It asks the server only what that kind needs. A search of artists or of albums sends the hubs
+// searches alone, and a search of tracks or of every kind also the call that fetches the tracks'
+// files. A search of playlists sends nothing, since gofi shows no Plex playlists among the matches.
 func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 

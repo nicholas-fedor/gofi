@@ -17,7 +17,7 @@ import (
 )
 
 // TestList covers these listings:
-//   - the favorites of one kind, which leaves the kind out and marks the file that is gone.
+//   - the favorites of one kind leave the kind out and mark the file that is gone.
 //   - a listing whose output fails.
 //   - a listing of a database that is closed.
 func TestList(t *testing.T) {

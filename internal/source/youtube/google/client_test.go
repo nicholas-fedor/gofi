@@ -58,9 +58,11 @@ func TestRequestFailuresRedacted(t *testing.T) {
 	assert.NotContains(t, err.Error(), "pageToken")
 }
 
-// TestBadAnswers covers answers gofi cannot read, which never quote the answer. It also covers
-// an access token the API refuses even when new, which needs signing in again. The clock is the
-// fake one of a synctest bubble, so the wait for the sign-in's check takes no time.
+// TestBadAnswers covers answers gofi cannot read.
+//
+// The failure never quotes the answer. It also covers an access token the API refuses even when
+// new, which needs signing in again. The clock is the fake one of a synctest bubble, so the wait
+// for the sign-in's check takes no time.
 func TestBadAnswers(t *testing.T) {
 	t.Parallel()
 

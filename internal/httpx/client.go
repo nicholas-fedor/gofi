@@ -11,15 +11,15 @@ import (
 	"time"
 )
 
-// Client timeouts. The client sets no timeout on a whole request, because a stream body is read
-// for as long as the track plays. API calls bound themselves with their context.
+// Client timeouts. The client sets none on a whole request, because a stream body is read for as
+// long as the track plays, and API calls bound themselves with their context.
 const (
 	// dialTimeout bounds connecting.
 	dialTimeout = 10 * time.Second
 	// tlsTimeout bounds the TLS handshake.
 	tlsTimeout = 10 * time.Second
-	// headerTimeout bounds waiting for response headers. It is a safety net behind each call's
-	// own timeout, long enough for a large library's first listing.
+	// headerTimeout bounds waiting for response headers. It is a safety net behind each call's own
+	// timeout, which is long enough for a large library's first listing.
 	headerTimeout = 2 * time.Minute
 	// idleTimeout closes idle keep-alive connections.
 	idleTimeout = 90 * time.Second
@@ -34,9 +34,9 @@ const (
 	APITimeout = 30 * time.Second
 )
 
-// NewClient returns an HTTP client for remote sources. TLS certificates are always verified.
-// The player builds one and hands it to every source, so they share its connections. A request
-// whose context [WithOrigin] made keeps to the addresses its origin allows.
+// NewClient returns an HTTP client for remote sources. TLS certificates are always verified. The
+// player builds one and hands it to every source, so they share its connections. A request whose
+// context [WithOrigin] made keeps to the addresses its origin allows.
 //
 // Returns:
 //   - *[http.Client]: the client.
@@ -57,8 +57,8 @@ func NewClient() *http.Client {
 	return &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
 }
 
-// Redact removes the query string and user info from the URL inside a [*url.Error], where
-// sources put credentials. It leaves other errors alone.
+// Redact removes the query string and user info from the URL inside a [*url.Error], where sources
+// put credentials, leaving other errors alone.
 //
 // Parameters:
 //   - err: the error, or nil.
@@ -75,13 +75,13 @@ func Redact(err error) error {
 	return &url.Error{Op: urlErr.Op, URL: RedactURL(urlErr.URL), Err: urlErr.Err}
 }
 
-// RedactURL returns raw without its query string, fragment and user info.
+// RedactURL returns raw without its query string, fragment, and user info.
 //
 // Parameters:
 //   - raw: the URL.
 //
 // Returns:
-//   - string: the scheme, host and path, or "(url)" when raw does not parse.
+//   - string: the scheme, host, and path, or "(url)" when raw does not parse.
 func RedactURL(raw string) string {
 	parsed, err := url.Parse(raw)
 	if err != nil {
@@ -109,9 +109,8 @@ func HostOf(raw string) string {
 	return parsed.Scheme + "://" + parsed.Host
 }
 
-// RedactHost cuts the URL inside a [*url.Error] to its scheme and host. It serves a service whose
-// URLs have a signature in their path as well as their query, as YouTube's media URLs do. Other
-// errors are left alone.
+// RedactHost cuts the URL inside a [*url.Error] to its scheme and host, for a service whose URLs
+// have a signature in their path as well as their query, and leaves other errors alone.
 //
 // Parameters:
 //   - err: the error, or nil.

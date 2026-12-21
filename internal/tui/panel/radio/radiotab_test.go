@@ -36,10 +36,10 @@ import (
 // errEditor is the error of an editor that refuses a station.
 var errEditor = errors.New("the station editor refused")
 
-// TestRadioKeysOpenDialogs covers "n", "e" and "i" opening their dialogs over the Radio view.
+// TestRadioKeysOpenDialogs covers "n", "e", and "i" opening their dialogs over the Radio view.
 //
-// The dialogs are Add station, Edit station and Import. "e" opens on the station under the cursor.
-// The dialogs' esc closes them.
+// The dialogs are Add station, Edit station, which "e" opens on the station under the cursor, and
+// Import. Esc closes them.
 func TestRadioKeysOpenDialogs(t *testing.T) {
 	t.Parallel()
 
@@ -69,7 +69,7 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 
 // TestRadioKeysWithoutEditor covers a TUI that lacks a station editor and a directory.
 //
-// "n", "e" and "i" ask for dialogs the TUI does not open but go no further, which stops "n" from
+// "n", "e", and "i" ask for dialogs the TUI does not open but go no further, which stops "n" from
 // skipping the track. "b" offers no Browse.
 func TestRadioKeysWithoutEditor(t *testing.T) {
 	t.Parallel()
@@ -168,8 +168,8 @@ func TestRadioEditAndRemove(t *testing.T) {
 
 // TestRadioBrowseOpens covers b opening Browse in the Radio list's place.
 //
-// Browse asks its first query only then. The breadcrumb names Browse. Esc goes back to the list.
-// b again keeps the stations found without asking the directory again.
+// Browse asks its first query only then, and the breadcrumb names it. Esc goes back to the list,
+// and b again keeps the stations found without asking the directory again.
 func TestRadioBrowseOpens(t *testing.T) {
 	t.Parallel()
 
@@ -269,8 +269,8 @@ func TestRadioTypingElsewhere(t *testing.T) {
 	})
 }
 
-// TestRadioButtonClicks covers the Radio panel's buttons doing what their keys do: Add station
-// and Import opening their dialogs, and Browse opening Browse.
+// TestRadioButtonClicks covers the Radio panel's buttons doing what their keys do: Add station and
+// Import opening their dialogs, and Browse opening Browse.
 func TestRadioButtonClicks(t *testing.T) {
 	t.Parallel()
 
@@ -293,9 +293,8 @@ func TestRadioButtonClicks(t *testing.T) {
 // TestRadioZones covers the Radio view through a whole TUI that lacks a station editor and a
 // directory.
 //
-// A click selects a station, and the wheel leaves the cursor on it. A double-click plays a
-// station. The buttons are zones of their own and take clicks as their keys do, which open
-// nothing here.
+// A click selects a station, a double-click plays it, and the wheel leaves the cursor on it. The
+// buttons are zones of their own and take clicks as their keys do, which open nothing here.
 func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
@@ -334,8 +333,7 @@ func TestRadioZones(t *testing.T) {
 	})
 }
 
-// onCursor reports whether the first place text shows is drawn bold in the selection colors, as
-// the station under the cursor is.
+// onCursor reports whether the first place text shows is drawn bold in the selection colors.
 //
 // Parameters:
 //   - t: the test.

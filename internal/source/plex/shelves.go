@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// sectionChoices asks a server for the choices one filter of a music library's albums offers,
-// such as its genres. The method expressions (*pms.MediaServer).AlbumGenres and
+// sectionChoices asks a server for the choices one filter of a music library's albums offers, such
+// as its genres. The method expressions (*pms.MediaServer).AlbumGenres and
 // (*pms.MediaServer).AlbumDecades do so.
 type sectionChoices[T any] func(server *pms.MediaServer, ctx context.Context, sectionKey string) ([]T, error)
 
@@ -28,11 +28,11 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: s.decades}
 }
 
-// decades lists the decades the albums of every music library come from, newest first, each by
-// its first year.
+// decades lists the decades the albums of every music library come from, newest first, each by its
+// first year.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //
 // Returns:
 //   - []int: the decades.
@@ -49,12 +49,11 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 	return slices.Compact(decades), nil
 }
 
-// genres lists the genres the albums of every music library carry, in name order. Each library
-// keys a genre with a tag ID of its own. A genre two libraries share is listed once by its
-// name.
+// genres lists the genres the albums of every music library carry, in name order. Each library keys
+// a genre with a tag ID of its own. A genre two libraries share is listed once by its name.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //
 // Returns:
 //   - []string: the genres.
@@ -72,7 +71,7 @@ func (s *server) genres(ctx context.Context) ([]string, error) {
 // token once when the server refuses it.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - srv: the server.
 //   - kind: names the choices in errors, such as genres.
 //   - ask: asks one library for its choices.

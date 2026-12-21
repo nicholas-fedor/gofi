@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Host is a fake podcast host. Its feed lists two episodes, each a minute of silent MP3 audio.
-// It serves them with byte ranges, which lets an episode open where it stopped. It counts the
+// Host is a fake podcast host. Its feed lists two episodes, each a minute of silent MP3 audio. It
+// serves them with byte ranges, which lets an episode open where it stopped, and counts the
 // requests for part of an episode.
 type Host struct {
 	// server is the HTTP server.
@@ -30,10 +30,10 @@ type Host struct {
 
 // The fake host's episodes.
 const (
-	// episodeFrames is how many silent frames fill an episode: a minute of 1,152-sample frames
-	// at 44.1 kHz.
+	// episodeFrames is how many silent frames fill an episode, a minute of 1,152-sample frames at
+	// 44.1 kHz.
 	episodeFrames = 2297
-	// podcastFeed is the feed, whose %[1]s verbs become the host's address.
+	// podcastFeed is the feed, in which each %[1]s verb becomes the host's address.
 	podcastFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Night Sounds</title><itunes:author>Gofi Radio</itunes:author>

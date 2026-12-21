@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// listsBoards returns how the rig builds the Playlists boards of the YouTube, Navidrome and
+// listsBoards returns how the rig builds the Playlists boards of the YouTube, Navidrome, and
 // SoundCloud sources.
 //
 // Parameters:
@@ -90,7 +90,7 @@ func youtubeListsBoard(keys ...string) boardBuild {
 // listsBoard returns the build of a board of a source's playlists.
 //
 // The Playlists view lists each source by its name, one after the other, and the board shows the
-// last. Then the keys are pressed.
+// last, on which the keys are pressed.
 //
 // Parameters:
 //   - srcs: returns the sources the TUI lists.
@@ -173,8 +173,8 @@ func playlistsSources() []source.Connection {
 	return append(serverListsSources(), youtube)
 }
 
-// plexListsSources returns the design boards' sources with Navidrome keeping its 11 playlists,
-// and Plex signed in to and keeping the same 11, which take changes.
+// plexListsSources returns the design boards' sources with Plex signed in to. Navidrome and Plex
+// each keep the same 11 playlists, which take changes.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -190,7 +190,8 @@ func plexListsSources() []source.Connection {
 // soundcloudListsSources returns the design boards' sources with Navidrome keeping its 11
 // playlists.
 //
-// A connected SoundCloud source after them keeps its 6, in the orders a SoundCloud account's list in.
+// A connected SoundCloud source after them keeps its 6, in the orders a SoundCloud account's list
+// in.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -203,7 +204,7 @@ func soundcloudListsSources() []source.Connection {
 	return append(serverListsSources(), soundcloud)
 }
 
-// serverListsSources returns the design boards' sources, each server keeping playlists.
+// serverListsSources returns the design boards' sources with a server that keeps playlists.
 //
 // Navidrome keeps 11, in the orders a Subsonic server's list in, each holding Road Trip 2026's
 // tracks but Trip Hop Essentials, and its playlists take changes. Jellyfin and Plex keep none.
@@ -222,9 +223,9 @@ func serverListsSources() []source.Connection {
 	return srcs
 }
 
-// datedSorts returns the orders of the sources whose playlists have their dates and counts, such
-// as a Subsonic server's and a SoundCloud account's: the newest first, by name, the latest change
-// first and the most tracks first.
+// datedSorts returns the orders of the sources whose playlists have their dates and counts, such as
+// a Subsonic server's and a SoundCloud account's: the newest first, by name, the latest change
+// first, and the most tracks first.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders.
@@ -235,7 +236,7 @@ func datedSorts() []catalog.PlaylistSort {
 }
 
 // pickListed opens the Playlists view on one source after another with a click on its row in the
-// sidebar. The sidebar then counts each one's playlists.
+// sidebar, which then counts each one's playlists.
 //
 // The first source keeps playlists alone, so a click on it opens the view. A window too small for
 // the sidebar is made the 120x36 board's size for the clicks and then its own again.

@@ -74,8 +74,8 @@ func TestBrowseZoneClicks(t *testing.T) {
 	assert.False(t, r.bs.Showing())
 }
 
-// TestBrowseZonesWhileClosed covers Browse's zones doing nothing once Browse has closed, as a
-// click that arrives late does. The zones that are not Browse's are left to the caller.
+// TestBrowseZonesWhileClosed covers Browse's zones doing nothing once Browse has closed. The zones
+// that are not Browse's are left to the caller.
 func TestBrowseZonesWhileClosed(t *testing.T) {
 	t.Parallel()
 

@@ -22,8 +22,8 @@ var (
 	pingMethod = Method[None, None]{Name: "ping"}
 )
 
-// serveOnPipe runs a server for one in-memory connection and returns the client end. The server
-// stops when the test ends.
+// serveOnPipe runs a server for one in-memory connection until the test ends, and returns the
+// client end.
 //
 // Parameters:
 //   - t: the test.
@@ -83,7 +83,7 @@ func exchange(t *testing.T, conn net.Conn, lines ...string) []string {
 	return replies
 }
 
-// answerOnce plays a server that reads one request. It writes reply and hangs up.
+// answerOnce plays a server that reads one request, writes reply, and hangs up.
 //
 // Parameters:
 //   - conn: the server end of a connection.

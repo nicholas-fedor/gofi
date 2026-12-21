@@ -57,8 +57,7 @@ func TestRecordLive(t *testing.T) {
 }
 
 // TestTakeTitles covers a live stream's title showing while its entry is current. A title of the
-// next stream is kept until that stream plays, without hiding the current one's. Each title goes
-// with its entry.
+// next stream is kept until that stream plays, without hiding the current one's.
 func TestTakeTitles(t *testing.T) {
 	t.Parallel()
 
@@ -138,10 +137,11 @@ func TestTickTakesTitles(t *testing.T) {
 	}
 }
 
-// TestPauseReleasesLiveStream covers pausing a live stream, which ends its connection so that no
-// audio goes stale, and resuming it, which connects again. Between the two, the entry is still
-// current and paused, with what its stream said and what the listener heard. It holds for every
-// way to pause and resume.
+// TestPauseReleasesLiveStream covers pausing and resuming a live stream.
+//
+// A pause ends its connection so that no audio goes stale, and a resume connects again. Between the
+// two, the entry is still current and paused, with what its stream said and what the listener
+// heard, and that holds for every way to pause and resume.
 func TestPauseReleasesLiveStream(t *testing.T) {
 	t.Parallel()
 
@@ -217,7 +217,7 @@ func TestPauseKeepsTrack(t *testing.T) {
 }
 
 // TestPauseWhileLiveStreamOpens covers pausing a live stream that still connects. The open is
-// abandoned and what it opened closes. Resuming connects again.
+// abandoned, what it opened closes, and resuming connects again.
 func TestPauseWhileLiveStreamOpens(t *testing.T) {
 	t.Parallel()
 
@@ -244,8 +244,8 @@ func TestPauseWhileLiveStreamOpens(t *testing.T) {
 	assert.Equal(t, 2, h.opener.tries("station"))
 }
 
-// TestPausedLiveEntryWaits covers a live entry becoming current while paused, as it may when the
-// entry before it leaves the queue or fails to open. It connects only on resume.
+// TestPausedLiveEntryWaits covers a live entry becoming current while paused, which connects only
+// on resume.
 func TestPausedLiveEntryWaits(t *testing.T) {
 	t.Parallel()
 
@@ -297,8 +297,8 @@ func TestPausedLiveEntryWaits(t *testing.T) {
 	})
 }
 
-// TestSeekReleasedLiveStream covers seeking in a paused live stream, which has no connection. It
-// is refused as a seek in a playing one is, not as though nothing were current.
+// TestSeekReleasedLiveStream covers seeking in a paused live stream, which has no connection. It is
+// refused as a seek in a playing one is, not as though nothing were current.
 func TestSeekReleasedLiveStream(t *testing.T) {
 	t.Parallel()
 
@@ -313,8 +313,7 @@ func TestSeekReleasedLiveStream(t *testing.T) {
 	require.ErrorIs(t, h.c.Prev(ctx), audio.ErrNotSeekable)
 }
 
-// liveHarness starts a harness whose refs play for four seconds, the ones in feeds as live
-// streams.
+// liveHarness starts a harness whose refs play for four seconds, the ones in feeds as live streams.
 //
 // Parameters:
 //   - t: the test.
@@ -350,8 +349,8 @@ func stationHarness(t *testing.T) *harness {
 	return newHarnessFor(t, opener, opener)
 }
 
-// awaitClosed waits until count of the tracks the harness opened have closed, since a track
-// closes off the controller's goroutine.
+// awaitClosed waits until count of the tracks the harness opened have closed, since a track closes
+// off the controller's goroutine.
 //
 // Parameters:
 //   - t: the test.

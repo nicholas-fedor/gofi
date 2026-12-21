@@ -25,10 +25,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// TestServerAlbums covers pages of the newest albums with and without the total Navidrome
-// sends. It also covers a page larger than one getAlbumList2 call returns and an artist's
-// albums cut from one getArtist call. It covers the refusals too, with the calls each page
-// costs the server.
+// TestServerAlbums covers pages of the newest albums with and without the total Navidrome sends.
+//
+// It also covers a page larger than one getAlbumList2 call returns and an artist's albums cut from
+// one getArtist call. It covers the refusals too, with the calls each page costs the server.
 func TestServerAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -128,9 +128,9 @@ func TestServerAlbums(t *testing.T) {
 	}
 }
 
-// TestServerAlbumsSplitsLargePages covers a page larger than one getAlbumList2 call returns
-// asking for the rest where the first call ended. Each album has the source key, its genre and
-// when the server added it.
+// TestServerAlbumsSplitsLargePages covers a page larger than one getAlbumList2 call returns asking
+// for the rest where the first call ended. Each album has the source key, its genre, and when the
+// server added it.
 func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -157,16 +157,17 @@ func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	}, page.Items[0])
 }
 
-// TestServerAlbumsSorted covers each order of the whole listing. It checks the getAlbumList2
-// list each order requests, with the byYear list spanning every year. The server's order comes
-// back unchanged, with the total Navidrome sends. Navidrome's most played list leaves out the
-// albums never played. Its total counts only the rest.
+// TestServerAlbumsSorted covers each order of the whole listing.
+//
+// It checks the getAlbumList2 list each order requests, with the byYear list spanning every year.
+// The server's order comes back unchanged, with the total Navidrome sends. Navidrome's most played
+// list leaves out the albums never played, and its total counts only the rest.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each order, the list it requests and the albums it returns.
+	// tests lists each order, the list it requests, and the albums it returns.
 	tests := []struct {
-		// list are the type, fromYear and toYear the server should see.
+		// list are the type, fromYear, and toYear the server should see.
 		list []string
 		// want are the Refs of the albums on the page.
 		want []string
@@ -220,10 +221,11 @@ func TestServerAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestServerArtistAlbumsSorted covers each order of one artist's albums, which getArtist
-// returns by ID. gofi sorts them itself, with no getAlbumList2 call. The orders are newest
-// first, by name, by artist and then name, oldest first and most played first. A random order
-// returns one sample of the artist's albums, and its total counts only the sample.
+// TestServerArtistAlbumsSorted covers each order of one artist's albums.
+//
+// getArtist returns them by ID, and gofi sorts them itself, with no getAlbumList2 call. The orders
+// are newest first, by name, by artist and then name, oldest first, and most played first. A random
+// order returns one sample of the artist's albums, and its total counts only the sample.
 func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -290,9 +292,11 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 	})
 }
 
-// TestServerAlbumsRandom covers a random listing. It makes one getAlbumList2 call from the top
-// for the sample, which has at most 500 albums for a page of any size. The total counts the
-// sample. A page past it costs no call at all, with or without an artist.
+// TestServerAlbumsRandom covers a random listing.
+//
+// It makes one getAlbumList2 call from the top for the sample, which has at most 500 albums for a
+// page of any size, and whose total counts the sample. A page past it costs no call at all, with or
+// without an artist.
 func TestServerAlbumsRandom(t *testing.T) {
 	t.Parallel()
 
@@ -345,8 +349,8 @@ func TestServerAlbumsRandom(t *testing.T) {
 	}
 }
 
-// TestServerAlbumsUnknownSort covers refusing a value that is not an album order before any
-// call, with or without an artist.
+// TestServerAlbumsUnknownSort covers refusing a value that is not an album order before any call,
+// with or without an artist.
 func TestServerAlbumsUnknownSort(t *testing.T) {
 	t.Parallel()
 
@@ -405,13 +409,13 @@ func TestServerShelves(t *testing.T) {
 }
 
 // TestServerArtists covers pages cut from the whole index one getArtists call returns, in the
-// server's order across its index groups. The index's size is the total. It also covers the
+// server's order across its index groups, with the index's size as the total. It also covers the
 // refusals, which send nothing.
 func TestServerArtists(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each artist page asked of a server holding five albums by three artists, two
-	// to an index group.
+	// tests lists each artist page asked of a server holding five albums by three artists, two to
+	// an index group.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -458,9 +462,11 @@ func TestServerArtists(t *testing.T) {
 	}
 }
 
-// TestServerArtistIndexKept covers the artist index one getArtists call returns, which the server
-// keeps between pages and orders. A second page and another order ask for nothing more, and an
-// order sorts a copy, never the kept index. Forget makes the next page ask again.
+// TestServerArtistIndexKept covers the artist index one getArtists call returns.
+//
+// The server keeps that index between pages and orders. A second page and another order ask for
+// nothing more, since an order sorts a copy and never the kept index, until Forget makes the next
+// page ask again.
 func TestServerArtistIndexKept(t *testing.T) {
 	t.Parallel()
 
@@ -539,9 +545,9 @@ func TestServerArtistOrders(t *testing.T) {
 	assert.Zero(t, count.calls("/rest/getArtists"), "a refused order asks for nothing")
 }
 
-// TestServerTrackOrders covers the one order in which search3 lists songs. Every other order
-// is refused before any request, and so is that order run the other way. The server offers no
-// track order to choose.
+// TestServerTrackOrders covers the one order in which search3 lists songs. Every other order is
+// refused before any request, and so is that order run the other way. The server offers no track
+// order to choose.
 func TestServerTrackOrders(t *testing.T) {
 	t.Parallel()
 
@@ -562,8 +568,8 @@ func TestServerTrackOrders(t *testing.T) {
 	}, server.Orders())
 }
 
-// TestServerListingFailures covers a server that goes away before the listing call failing
-// the page with the call's failure, which is not retried.
+// TestServerListingFailures covers a server that goes away before the listing call failing the page
+// with the call's failure, which is not retried.
 func TestServerListingFailures(t *testing.T) {
 	t.Parallel()
 

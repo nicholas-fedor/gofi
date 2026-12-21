@@ -16,9 +16,9 @@ import (
 )
 
 // Key handles a key press:
-//   - tab, shift+tab and the up and down arrows move the focus.
+//   - tab, shift+tab, and the up and down arrows move the focus.
 //   - enter presses the control in focus.
-//   - esc skips, as Skip does.
+//   - esc skips.
 //   - the left and right arrows pick the theme before or after on the theme picker.
 //   - every other key edits the folder in focus, and a folder that changes is counted again.
 //
@@ -125,7 +125,7 @@ func (d *firstRun) press() (tea.Cmd, bool) {
 }
 
 // serverAsk returns the ask for the dialog a server button of the first run opens over it: Add
-// Jellyfin, Add Navidrome / Subsonic, Link Plex or Add station.
+// Jellyfin, Add Navidrome / Subsonic, Link Plex, or Add station.
 //
 // Parameters:
 //   - control: the control.
@@ -151,7 +151,7 @@ func serverAsk(control control) (tea.Cmd, bool) {
 // appearanceOf returns the ui.appearance value an appearance control picks.
 //
 // Parameters:
-//   - control: Auto, Dark or Light.
+//   - control: Auto, Dark, or Light.
 //
 // Returns:
 //   - string: the value, or the picked one for a control the appearance row does not hold.
@@ -164,8 +164,8 @@ func (d *firstRun) appearanceOf(control control) string {
 	return d.appearances[at].mode
 }
 
-// cycleTheme picks the theme family after the picked one for right, or the one before for left.
-// It goes round the list of families and paints the screen with the family picked.
+// cycleTheme picks the theme family after the picked one for right, or the one before for left. It
+// goes round the list of families and paints the screen with the family picked.
 //
 // Parameters:
 //   - key: the arrow.
@@ -188,7 +188,7 @@ func (d *firstRun) cycleTheme(key string) {
 	d.repaint(theme.Pick{Name: families[at].ID, Mode: d.pick.Mode})
 }
 
-// repaint picks a theme and paints the screen with it at once, as the Settings view previews.
+// repaint picks a theme and paints the screen with it at once.
 //
 // Parameters:
 //   - pick: the theme and appearance.

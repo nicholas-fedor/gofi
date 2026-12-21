@@ -53,11 +53,11 @@ func TestSourcesClick(t *testing.T) {
 }
 
 // TestSourcesContext covers a right click on a card or its button focusing the card and giving the
-// source's name with the card's buttons as entries, then the search entry:
+// source's name with the card's buttons as entries and then the search entry:
 //   - the local files' card offers Edit… and Leave out of search.
-//   - a server's card offers Test, Edit… and Remove…, and ends with Copy address, for the address
+//   - a server's card offers Test, Edit…, and Remove…, and ends with Copy address, for the address
 //     the server's account holds.
-//   - Plex, waiting to be linked, offers Sign in…, which asks for the sign-in, and Include in
+//   - Plex. It waits to be linked and offers Sign in…, which requests the sign-in, and Include in
 //     search.
 //
 // While the remove question or the add menu shows, a right click gives no menu.
@@ -74,7 +74,7 @@ func TestSourcesContext(t *testing.T) {
 	leave := menu.ContextItem{Ask: nil, Label: caption.LeaveOutOfSearchLabel, Key: keymap.InSearch}
 	include := menu.ContextItem{Ask: nil, Label: caption.IncludeInSearchLabel, Key: keymap.InSearch}
 
-	// tests lists the zones right clicked, the card each focuses and the entries it gives.
+	// tests lists the zones right clicked, the card each focuses, and the entries it gives.
 	tests := []struct {
 		tag  any
 		name string
@@ -109,8 +109,8 @@ func TestSourcesContext(t *testing.T) {
 	assert.False(t, ok, "the remove question shows")
 }
 
-// TestSourcesRemoveClick covers the remove dialog's buttons. Cancel closes it and Remove removes
-// the source. A click on either while the dialog is closed does nothing.
+// TestSourcesRemoveClick covers the remove dialog's buttons. Cancel closes it, Remove removes the
+// source, and a click on either while the dialog is closed does nothing.
 func TestSourcesRemoveClick(t *testing.T) {
 	t.Parallel()
 
@@ -211,7 +211,7 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 //   - a click in the menu's box keeps it open, and the wheel over it moves its cursor.
 //   - the wheel and a double-click elsewhere do nothing, and a click elsewhere closes it.
 //   - a click on an entry requests its kind's add flow.
-//   - while the remove dialog shows, a click outside it, the wheel and a double-click do nothing.
+//   - while the remove dialog shows, a click outside it, the wheel, and a double-click do nothing.
 func TestSourcesMenuPointer(t *testing.T) {
 	t.Parallel()
 
@@ -282,7 +282,7 @@ func TestSourcesResize(t *testing.T) {
 }
 
 // TestSourcesBackground covers a right click on the panel's background giving the Sources view's
-// own menu, Add source.
+// own menu, with Add source.
 func TestSourcesBackground(t *testing.T) {
 	t.Parallel()
 
@@ -296,7 +296,7 @@ func TestSourcesBackground(t *testing.T) {
 	}, Places: nil}, own)
 }
 
-// TestSourcesCursorZone covers the zone the menu key opens a menu at: the card in focus.
+// TestSourcesCursorZone covers the zone the menu key opens a menu at, the card in focus.
 func TestSourcesCursorZone(t *testing.T) {
 	t.Parallel()
 

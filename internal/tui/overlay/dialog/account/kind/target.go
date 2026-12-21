@@ -26,15 +26,15 @@ type Target struct {
 	Submit func(ctx context.Context, call Call, in *signin.Inputs) tea.Msg
 	// Begin starts a sign-in with a method whose sign-in waits on the user, such as a code.
 	Begin func(ctx context.Context, method string, in *signin.Inputs) (signin.Flow, error)
-	// Finish takes the rest of a sign-in Begin started, which waits for the user, and stores it.
-	// It delivers the call's end, which identifies the dialog as [Call] does.
+	// Finish takes the rest of a sign-in Begin started, which waits for the user. It delivers the
+	// call's end, which identifies the dialog as [Call] does.
 	Finish func(ctx context.Context, call Call, flow signin.Flow) tea.Msg
 	// Remove asks to remove what the dialog edits. The dialog shows Remove at the left of its
 	// buttons while its target removes.
 	Remove func() tea.Msg
-	// Methods are the rules of the methods the target signs in with or adds through, by the
-	// names the kind's methods take. They say which fields are secret and which the action goes
-	// on without.
+	// Methods are the rules of the methods the target signs in with or adds through, by the names
+	// the kind's methods take. They say which fields are secret and which the action goes on
+	// without.
 	Methods []signin.Method
 }
 

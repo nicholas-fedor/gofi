@@ -25,10 +25,11 @@ import (
 // pane is one column of the Artists view.
 type pane int
 
-// pick is the row of a column whose listing the next column shows, with the requests made for
-// it. An example is the artist whose albums the Albums column lists. Each pick counts as a new
-// one, even a pick of the same row. That lets the view drop the answers to the requests of an
-// earlier pick.
+// pick is the row of a column whose listing the next column shows, with the requests made for it.
+//
+// An example is the artist whose albums the Albums column lists. Each pick counts as a new one,
+// even a pick of the same row. That lets the view drop the answers to the requests of an earlier
+// pick.
 type pick struct {
 	// ctx bounds the requests made for the pick, or is nil before the first pick. It ends when
 	// another pick or a drop replaces the pick.
@@ -42,9 +43,10 @@ type pick struct {
 }
 
 // State is the state of the Artists view: the artists of the active source, the albums of the
-// artist under the artist cursor, and the tracks of the album under the album cursor. The
-// artists load page by page under the lineup's generation. The albums and the tracks follow
-// the cursors, each under a pick of its own. Moving a cursor replaces a pick, which cancels the
+// artist under the artist cursor, and the tracks of the album under the album cursor.
+//
+// The artists load page by page under the lineup's generation. The albums and the tracks follow the
+// cursors, each under a pick of its own. Moving a cursor replaces a pick, which cancels the
 // requests of the pick before it and leaves the generation alone.
 //
 // It holds no lock, so only the update loop may use it.
@@ -53,19 +55,18 @@ type State struct {
 	browser source.Browser
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
-	// rt is the view's access to the sources, the player and the TUI.
+	// rt is the view's access to the sources, the player, and the TUI.
 	rt *view.Runtime
-	// albumOrder returns the order of one artist's albums as the Albums tab's sort menu keeps it.
-	// The Albums column lists in that order.
+	// albumOrder returns the order of one artist's albums as the Albums tab's sort menu keeps it,
+	// in which the Albums column lists.
 	albumOrder func() catalog.AlbumSort
 	// add is the add of an artist's albums to the queue.
 	add *adding.State
 	// artists lists the artists of the listed source, in the order chosen, under the lineup's
-	// generation. Its key and generation are the listed source's, or "" and 0 before the view
-	// first opens.
+	// generation. Its key and generation are the listed source's, or "" and 0 before the view first
+	// opens.
 	artists *list.List[catalog.Artist]
-	// albums lists the albums of the picked artist, under the artist pick. Its key includes that
-	// pick.
+	// albums lists the albums of the picked artist, under the artist pick, which its key includes.
 	albums *list.List[catalog.Album]
 	// source is the display name of the listed source, such as "Local".
 	source string
@@ -95,7 +96,7 @@ type State struct {
 	tracksDone bool
 }
 
-// The columns of the Artists view, left to right.
+// The columns of the Artists view from left to right.
 const (
 	// paneArtists lists the artists of the source.
 	paneArtists pane = iota + 1
@@ -111,9 +112,9 @@ var _ view.View = (*State)(nil)
 // New returns an Artists view that lists no source until it is opened.
 //
 // Parameters:
-//   - rt: the lineup, whose active source the view lists, the player the play and add keys
-//     drive, and how the view's calls and loads run.
-//   - order: the order of one artist's albums, as the Albums tab's sort menu keeps it.
+//   - rt: the lineup, the player the play and add keys drive, and how the view's calls run. The
+//     view lists the lineup's active source.
+//   - order: the order of one artist's albums.
 //
 // Returns:
 //   - *State: the view, with the Artists column in focus.
@@ -149,11 +150,11 @@ func Tab() view.Tab {
 	}
 }
 
-// Crumbs returns the breadcrumb after the app name: the view, then the artist under the
-// artist cursor once it has loaded.
+// Crumbs returns the breadcrumb after the app name: the view and then the artist under the artist
+// cursor once it has loaded.
 //
 // Returns:
-//   - []string: the parts of the breadcrumb, the last one being the current place.
+//   - []string: the parts of the breadcrumb, the last of which is the current place.
 func (s *State) Crumbs() []string {
 	artist, ok := s.artists.Focused()
 	if !ok || artist.Name == "" {
@@ -172,11 +173,15 @@ func (s *State) Help() keymap.Group {
 	return keymap.Group{Title: "", Entries: nil}
 }
 
-// Open lists the active source, with the panel's menus closed. A listing from another source or an
-// older generation is dropped first, such as one from before a source switch or a refresh. The
-// cursors then go back to the top and the Artists column takes the focus. Otherwise the listing
-// stays as it is, but for the picked artist's albums, which list again from the top once the
-// Albums tab has chosen another order for one artist's albums. No active source lists nothing.
+// Open lists the active source, with the panel's menus closed.
+//
+// A listing from another source or an older generation is dropped first, such as one from before a
+// source switch or a refresh. The cursors then go back to the top and the Artists column takes the
+// focus.
+//
+// Otherwise the listing stays as it is, but for the picked artist's albums, which list again from
+// the top once the Albums tab has chosen another order for one artist's albums. No active source
+// lists nothing.
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages of artists missing around the cursor and for the picked
@@ -201,8 +206,8 @@ func (s *State) Open() tea.Cmd {
 	return s.loadArtists()
 }
 
-// Resize takes the panel the view draws in and keeps the cursors in view. It asks for the pages
-// the taller columns may now show. An empty panel closes the source menu.
+// Resize takes the panel the view draws in, keeps the cursors in view, and asks for the pages the
+// taller columns may now show. An empty panel closes the source menu.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -230,8 +235,8 @@ func (s *State) clearTracks() {
 	s.trackList = paging.Position{Cursor: 0, Offset: 0, Free: false}
 }
 
-// live reports whether an answer belongs to the listing the view shows, which must still be
-// the lineup's current generation.
+// live reports whether an answer belongs to the listing the view shows, which must still be the
+// lineup's current generation.
 //
 // Parameters:
 //   - gen: the generation the answer was asked for in.
@@ -297,7 +302,7 @@ func (s *State) visible(pane pane, visible int) paging.Position {
 	}
 }
 
-// choose picks ref in place of the current pick, which it drops. A pick of a row derives its
+// choose picks ref in place of the current pick, which is dropped. A pick of a row derives its
 // requests' context from parent.
 //
 // Parameters:
@@ -345,9 +350,9 @@ func (p *pick) renew(parent context.Context) {
 	p.ctx, p.cancel = context.WithCancel(parent)
 }
 
-// rowsIn returns how many list rows each column of the Artists view shows in a panel: the rows
-// below the border and the columns' header, less the last inside row, which the columns leave
-// free as the board does.
+// rowsIn returns how many list rows each column of the Artists view shows in a panel: those below
+// the border and the columns' header, without the last inside row, which the columns leave free as
+// the board does.
 //
 // Parameters:
 //   - height: the height of the panel, border included.

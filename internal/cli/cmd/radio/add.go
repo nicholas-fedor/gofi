@@ -19,16 +19,15 @@ import (
 // the database under the instance lock.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the write.
+//   - ctx: bounds connecting, opening, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the station name.
 //   - rawURL: the stream URL.
-//   - addFlags: the add flags, with the genre, country and logo, each "" when not given.
+//   - addFlags: the add flags, with the genre, country, and logo, each "" when not given.
 //
 // Returns:
-//   - error: a stations error such as [stations.ErrExists], or the connect, open or write
-//     failure.
+//   - error: a stations error such as [stations.ErrExists], or the connect, open, or write failure.
 func addStation(
 	ctx context.Context, out io.Writer, dataDir, name, rawURL string, addFlags *radioflags.AddFlags,
 ) error {
@@ -41,23 +40,26 @@ func addStation(
 }
 
 // addPicked adds a station picked from radio-browser.info, with what the directory lists of it.
-// That is its genre from its first tags, and its country, codec, bitrate, homepage and UUID. The
-// station keeps them so each play of it tells the directory. The command queries the directory
-// itself. While gofi runs, the running gofi then adds the station and its Radio view lists it at
-// once. Otherwise the command adds it to the database under the instance lock.
+//
+// That is its genre from its first tags, and its country, codec, bitrate, homepage, and UUID. The
+// station keeps them so each play of it tells the directory.
+//
+// The command queries the directory itself. While gofi runs, the running gofi then adds the station
+// and its Radio view lists it at once. Otherwise the command adds it to the database under the
+// instance lock.
 //
 // Parameters:
-//   - ctx: bounds the request, connecting, opening and the write.
+//   - ctx: bounds the request, connecting, opening, and the write.
 //   - out: where the result is reported.
 //   - finder: finds the station.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: what the user calls the station, or "" for the name the directory gives.
-//   - addFlags: the add flags, with the station's ID and the genre, country and logo that replace
+//   - addFlags: the add flags, with the station's ID and the genre, country, and logo that replace
 //     the listed ones, each "" when not given.
 //
 // Returns:
 //   - error: [directory.ErrUnknownID], [directory.ErrAmbiguousID], the directory's failure, a
-//     stations error such as [stations.ErrExists], or the connect, open or write failure.
+//     stations error such as [stations.ErrExists], or the connect, open, or write failure.
 func addPicked(
 	ctx context.Context, out io.Writer, finder directory.Finder, dataDir, name string, addFlags *radioflags.AddFlags,
 ) error {
@@ -90,7 +92,7 @@ func addPicked(
 // keep adds a station with whatever keeps the stations and reports the name it was added under.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the write.
+//   - ctx: bounds connecting, opening, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the station name.
@@ -98,8 +100,7 @@ func addPicked(
 //   - details: the station's details.
 //
 // Returns:
-//   - error: a stations error such as [stations.ErrExists], or the connect, open or write
-//     failure.
+//   - error: a stations error such as [stations.ErrExists], or the connect, open, or write failure.
 func keep(ctx context.Context, out io.Writer, dataDir, name, rawURL string, details stations.Details) error {
 	return withStations(ctx, dataDir, func(ctx context.Context, svc stations.Service) error {
 		added, err := svc.AddStation(ctx, name, rawURL, details)

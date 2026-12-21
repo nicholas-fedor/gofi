@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestWithLyrics covers the lyrics stream on the first file of an album's first track, keyed by
-// the track's rating key, beside its audio stream. The encodings passed in are unchanged, and a
-// second track or a track without files gets none.
+// TestWithLyrics covers the lyrics stream on the first file of an album's first track, keyed by the
+// track's rating key, beside its audio stream. The encodings passed in are unchanged, and a second
+// track or a track without files gets none.
 func TestWithLyrics(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +32,7 @@ func TestWithLyrics(t *testing.T) {
 }
 
 // TestServeStream covers the server's lyrics streams: the LRC text of an album's first track, and
-// 404 for its second track, an album, an unknown item and another extension.
+// 404 for its second track, an album, an unknown item, and another extension.
 func TestServeStream(t *testing.T) {
 	t.Parallel()
 

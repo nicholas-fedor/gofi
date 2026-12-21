@@ -31,12 +31,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
-// playlists its Import dialog names. Its calls run outside the update loop.
+// StationEditor adds, changes, and removes the radio stations the Radio view lists, and reads the
+// playlists its Import dialog names, with its calls run outside the update loop.
 type StationEditor interface {
 	// AddStation adds a station with the details known of it.
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
-	// UpdateStation changes the name, the stream URL, the genre and the country of the station
+	// UpdateStation changes the name, the stream URL, the genre, and the country of the station
 	// with name.
 	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
 	// RemoveStation removes the station with name.
@@ -45,25 +45,25 @@ type StationEditor interface {
 	ReadPlaylist(ctx context.Context, path string) ([]stations.Entry, error)
 	// ImportStations adds the stations of a playlist, leaving out each whose name a station has.
 	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
-	// Find returns the station the user keeps with an ID, as a play or a favorite names it.
+	// Find returns the station the user keeps with an ID.
 	Find(ctx context.Context, ref string) (stations.Station, error)
 	// Keep returns the station the user added with a stream address, adding it first when the
 	// stations do not hold it.
 	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
 }
 
-// RadioOptions configures the Radio view's listing, its dialogs and Browse.
+// RadioOptions configures the Radio view's listing, its dialogs, and Browse.
 type RadioOptions struct {
-	// Stations adds, changes, removes and imports the stations the Radio view lists, and adds
-	// the station the first run requests. Without it, the Radio view opens none of its dialogs.
+	// Stations adds, changes, removes, and imports the stations the Radio view lists, and adds the
+	// station the first run requests. Without it, the Radio view opens none of its dialogs.
 	Stations StationEditor
-	// Listing lists the stations the Radio view shows. Without it, the Radio view lists none.
+	// Listing lists the stations the Radio view shows, which are none without it.
 	Listing radio.StationLister
-	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
-	// view offers no Browse.
+	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio view
+	// offers no Browse.
 	Directory browse.Directory
 	// Picks remembers the stations played from Browse, whose starts are then reported to the
-	// directory, or is nil.
+	// directory, or is nil without one.
 	Picks browse.Noter
 }
 
@@ -99,8 +99,8 @@ type Deps struct {
 	Backend sourcesview.Backend
 	// Folders reads the music folders the Sources view names.
 	Folders sourcesview.Folders
-	// Kinds declares the kinds of source listed in the add source menu. The Playlists and Search
-	// views read what each declares of its tracks. It is nil to declare none.
+	// Kinds declares the kinds of source listed in the add source menu, or is nil to declare none.
+	// The Playlists and Search views read what each declares of its tracks.
 	Kinds accounts.Declarer
 	// Scrobble holds the scrobbler's latest report, which the Now playing view shows.
 	Scrobble *scrobble.Reports

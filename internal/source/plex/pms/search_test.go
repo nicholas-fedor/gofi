@@ -14,14 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 )
 
-// summary describes groups of search results as their type and rating keys, such as
-// "album 321".
+// summary describes groups of search results as their type and rating keys, such as "album 321".
 //
 // Parameters:
 //   - hubs: the groups.
 //
 // Returns:
-//   - []string: one line for each group, empty for no groups.
+//   - []string: one line for each group, or none for no groups.
 func summary(hubs []Hub) []string {
 	lines := make([]string, 0, len(hubs))
 
@@ -32,15 +31,15 @@ func summary(hubs []Hub) []string {
 	return lines
 }
 
-// TestSearch covers searching one music library. The artist, album and track groups with results
-// come in that order. They are matched in any case and cut to the limit, and the other library's
-// items are left out. Empty groups and other types are left out.
+// TestSearch covers searching one music library. The artist, album, and track groups with results
+// come in that order, matched in any case and cut to the limit. The other library's items, empty
+// groups, and other types are left out.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 1}))
 
-	// tests lists each library, query and limit and the groups the search should find.
+	// tests lists each library, query, and limit and the groups the search should find.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -48,7 +47,7 @@ func TestSearch(t *testing.T) {
 		section string
 		// query is the search text.
 		query string
-		// want summarizes each group found, as its type then its rating keys.
+		// want summarizes each group found.
 		want []string
 		// limit is the most results in each group.
 		limit int
@@ -102,8 +101,8 @@ func TestSearchTracks(t *testing.T) {
 	assert.Equal(t, "/library/parts/331/1/file.flac", part.Key)
 }
 
-// TestSearchAsksNothing covers searches that send no request. A blank query has nothing to
-// find, and a limit of none and a library key that is not all digits are refused.
+// TestSearchAsksNothing covers searches that send no request. A blank query has nothing to find,
+// and a limit of none and a library key that is not all digits are refused.
 func TestSearchAsksNothing(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +119,8 @@ func TestSearchAsksNothing(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestSearchNothingToSearch covers a server with no music answering a search with 404, which
-// means no results rather than a failure.
+// TestSearchNothingToSearch covers a server with no music answering a search with 404, which means
+// no results rather than a failure.
 func TestSearchNothingToSearch(t *testing.T) {
 	t.Parallel()
 
@@ -138,8 +137,8 @@ func TestSearchFailure(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadResponse)
 }
 
-// TestMetadata covers fetching items by rating key in one request: tracks come with their
-// files, and keys the server does not have are left out, down to none at all.
+// TestMetadata covers fetching items by rating key in one request: tracks come with their files,
+// and keys the server does not have are left out, down to none at all.
 func TestMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +191,8 @@ func TestMetadataFailure(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadResponse)
 }
 
-// TestMusicHubs covers keeping the artist, album and track groups that have results, each cut
-// to the limit. Directories join the results, and results without a rating key are left out.
+// TestMusicHubs covers keeping the artist, album, and track groups that have results, each cut to
+// the limit. Directories join the results, and results without a rating key are left out.
 func TestMusicHubs(t *testing.T) {
 	t.Parallel()
 

@@ -34,10 +34,11 @@ const testSecret = "s3cret-token"
 // errVeto is the error of a CheckRedirect the client already had.
 var errVeto = errors.New("vetoed")
 
-// TestCheckRedirect covers which redirects the guard follows and which it refuses. It follows a
-// redirect on the same server that keeps or upgrades the scheme, with the default ports of the
-// schemes treated alike. It refuses another host, another port, any step from https to plain
-// http, and a chain longer than ten redirects.
+// TestCheckRedirect covers which redirects the guard follows and which it refuses.
+//
+// It follows a redirect on the same server that keeps or upgrades the scheme, with the default
+// ports of the schemes treated alike. It refuses another host, another port, any step from https to
+// plain http, and a chain longer than ten redirects.
 func TestCheckRedirect(t *testing.T) {
 	t.Parallel()
 
@@ -117,10 +118,11 @@ func TestCheckRedirectRedacts(t *testing.T) {
 	assert.Contains(t, err.Error(), "https://music.example/rest/ping to http://other.example/rest/ping")
 }
 
-// TestGuard covers a credential staying on its server. A redirect to another server over https
-// or plain http reaches nothing and fails without the credential in its error. The client passed
-// in still follows it and leaks the credential, which shows the test can fail. A redirect on the
-// same server is followed.
+// TestGuard covers a credential staying on its server.
+//
+// A redirect to another server over https or plain http reaches nothing and fails without the
+// credential in its error. The client passed in still follows it and leaks the credential, which
+// shows that the test can fail. A redirect on the same server is followed.
 func TestGuard(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +176,8 @@ func TestGuard(t *testing.T) {
 	assert.Equal(t, "/new", resp.Request.URL.Path, "a redirect on the same server is followed")
 }
 
-// TestGuardKeepsCheckRedirect covers a CheckRedirect the client already had running after the
-// guard allows a redirect, and the client passed in keeping its own.
+// TestGuardKeepsCheckRedirect covers a CheckRedirect the client already had running after the guard
+// allows a redirect, and the client passed in keeping its own.
 func TestGuardKeepsCheckRedirect(t *testing.T) {
 	t.Parallel()
 
@@ -209,8 +211,7 @@ func credentialed(t *testing.T, base string) *http.Request {
 	return req
 }
 
-// newReferers starts a server that records the Referer of each request, closed when the test
-// ends.
+// newReferers starts a server that records the Referer of each request, closed when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -262,9 +263,8 @@ func redirectTo(t *testing.T, target string) *httptest.Server {
 	return server
 }
 
-// TestPrivateDropsReferer covers a redirect to another server: net/http sends the previous
-// address with its query string as the Referer, while a private client and a NoReferer one
-// follow the redirect without it.
+// TestPrivateDropsReferer covers a redirect to another server, on which net/http sends the previous
+// address with its query string as the Referer, while a private client and a NoReferer one do not.
 func TestPrivateDropsReferer(t *testing.T) {
 	t.Parallel()
 
@@ -315,9 +315,8 @@ func TestPrivateRefusesDowngrade(t *testing.T) {
 	assert.Zero(t, target.hits.Load(), "nothing reached the plain server")
 }
 
-// TestNoRefererFollowsDowngrade covers a NoReferer client following a redirect from https to
-// plain http, as a station's stream may need. It also covers the client refusing a chain past
-// ten redirects.
+// TestNoRefererFollowsDowngrade covers a NoReferer client following a redirect from https to plain
+// http. It also covers the client refusing a chain past ten redirects.
 func TestNoRefererFollowsDowngrade(t *testing.T) {
 	t.Parallel()
 
@@ -355,7 +354,7 @@ func TestNoRefererFollowsDowngrade(t *testing.T) {
 }
 
 // TestCheckPrivateRedirect covers the redirects a private client follows: the first request,
-// another server, an upgrade, and a chain of up to ten. The eleventh is refused.
+// another server, an upgrade, and a chain of up to ten, after which the eleventh is refused.
 func TestCheckPrivateRedirect(t *testing.T) {
 	t.Parallel()
 

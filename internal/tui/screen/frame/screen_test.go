@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// screenOf returns a screen that shows a playback state with the up next cursor on an entry, and
-// an empty main panel.
+// screenOf returns a screen that shows a playback state with the up next cursor on an entry, and an
+// empty main panel.
 func screenOf(st *playback.State, cursor int) *Values {
 	return &Values{
 		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil,
@@ -76,7 +76,7 @@ func TestTooSmall(t *testing.T) {
 	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
 }
 
-// TestDrawFull covers the full layout's regions around the main panel: the header, the sidebar and
+// TestDrawFull covers the full layout's regions around the main panel: the header, the sidebar, and
 // the Now playing panel with the current track's source at 120x36, and from 200x50 the Up next
 // panel and the track's format after its source.
 func TestDrawFull(t *testing.T) {
@@ -124,9 +124,11 @@ func TestDrawFull(t *testing.T) {
 }
 
 // TestDrawOverlays covers what shows over the compact and full layouts: the dialogs, the toasts
-// over the main panel and the dialogs, and the help overlay. The toast's zone lies over the
-// dialog's zone. The help overlay's close zone covers the whole window, and a click anywhere
-// closes it. The main panel draws without the focus colors while another panel has focus.
+// over the main panel and the dialogs, and the help overlay.
+//
+// The toast's zone lies over the dialog's zone. The help overlay's close zone covers the whole
+// window, and a click anywhere closes it. The main panel draws without the focus colors while
+// another panel has focus.
 func TestDrawOverlays(t *testing.T) {
 	t.Parallel()
 
@@ -171,7 +173,7 @@ func TestDrawOverlays(t *testing.T) {
 }
 
 // TestDrawCompact covers the compact layout: the header and the tab strip with the open tab, the
-// main panel below them and the player at the bottom.
+// main panel below them, and the player at the bottom.
 func TestDrawCompact(t *testing.T) {
 	t.Parallel()
 
@@ -193,9 +195,10 @@ func TestDrawCompact(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[19], "── Now playing"))
 }
 
-// TestQueueZones covers the zones of the queue rows where a frame places them: a row of the mini
-// player's up next list across the whole 44x14 window, and an entry of the Up next panel at
-// 200x50 with how many entries the panel shows.
+// TestQueueZones covers the zones of the queue rows where a frame places them.
+//
+// That is a row of the mini player's up next list across the whole 44x14 window, and an entry of
+// the Up next panel at 200x50 with how many entries the panel shows.
 func TestQueueZones(t *testing.T) {
 	t.Parallel()
 
@@ -256,9 +259,9 @@ func TestMiniQueueRow(t *testing.T) {
 	assert.Equal(t, "   1 Man Next Door                    5:55  ", rows[1])
 }
 
-// TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at
-// the Now playing panel's size, or the art its stream names, and the main panel's, in the compact layout the main panel's alone,
-// and none in a mini layout.
+// TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at the Now playing panel's
+// size, or the art its stream names, and the main panel's, in the compact layout the main panel's alone, and none in
+// a mini layout.
 func TestArt(t *testing.T) {
 	t.Parallel()
 

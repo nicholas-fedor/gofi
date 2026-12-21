@@ -27,22 +27,23 @@ const (
 // errNotOnOff is returned by source search for a value other than on or off.
 var errNotOnOff = errors.New("the value is on or off")
 
-// setSearch puts a source in search of every source, or leaves it out. The name local, in any
-// case, means the music folders. Any other name is a source the user added. While gofi runs, the
-// running gofi makes the change. Its search then queries the new members at once. Otherwise the
-// command changes the database under the instance lock. The change does not connect to a server
-// or open the secrets store.
+// setSearch puts a source in search of every source, or leaves it out.
+//
+// The name local, in any case, means the music folders, and any other name a source the user added.
+// While gofi runs, the running gofi makes the change, and its search then queries the new members
+// at once. Otherwise the command changes the database under the instance lock. The change does not
+// connect to a server or open the secrets store.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the change.
+//   - ctx: bounds connecting, opening, and the change.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: local, or the source name.
 //   - value: on or off, in any case.
 //
 // Returns:
-//   - error: a refusal of a value other than on or off, [accounts.ErrNoAccount], or the
-//     connect, open or database failure.
+//   - error: a refusal of a value other than on or off, [accounts.ErrNoAccount], or the connect,
+//     open, or database failure.
 func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) error {
 	on, err := parseOnOff(value)
 	if err != nil {

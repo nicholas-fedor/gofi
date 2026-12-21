@@ -33,7 +33,7 @@ func lyricsCanvas(t *testing.T, width, height int, st *playback.State, shown *wo
 	return cv
 }
 
-// plainLyrics returns n lines of lyrics that are not synced, each naming its number.
+// plainLyrics returns n lines of lyrics that are not synced, each with its number.
 func plainLyrics(n int) catalog.Lyrics {
 	lines := make([]catalog.LyricLine, 0, n)
 	for i := range n {
@@ -58,7 +58,7 @@ func TestLyricsBoard(t *testing.T) {
 	assert.Equal(t, board, strings.Split(lyricsCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st, &shown).Plain(), "\n"))
 }
 
-// TestLyricsStyles covers the line sung bold in the accent, the lines before it dim and the lines
+// TestLyricsStyles covers the line sung bold in the accent, the lines before it dim, and the lines
 // after it in the text's style, and lyrics that are not synced all in the text's style.
 func TestLyricsStyles(t *testing.T) {
 	t.Parallel()
@@ -79,8 +79,8 @@ func TestLyricsStyles(t *testing.T) {
 	assert.Equal(t, pal.Text, cv.StyleAt(39, 8))
 }
 
-// TestLyricsNotes covers the note the page shows while the lyrics load, when they did not load,
-// and for a track without them, and the page with nothing playing, which shows the idle copy.
+// TestLyricsNotes covers the note the page shows while the lyrics load, when they did not load, and
+// for a track without them, and the page with nothing playing, which shows the idle copy.
 func TestLyricsNotes(t *testing.T) {
 	t.Parallel()
 
@@ -133,7 +133,7 @@ func TestRowsOf(t *testing.T) {
 }
 
 // TestLyricsTop covers the first row shown: three rows above the line sung, the top before the
-// first line and for a line near the top, the end of the lyrics kept at the page's bottom, and
+// first line, and for a line near the top, the end of the lyrics kept at the page's bottom, and
 // lyrics that are not synced where they scroll to.
 func TestLyricsTop(t *testing.T) {
 	t.Parallel()

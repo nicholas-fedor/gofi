@@ -44,18 +44,19 @@ type PageMsg[T any] struct {
 }
 
 // List is a paged listing of one source under one generation: the rows that have loaded, the
-// cursor and the first visible row. Its pages load outside the update loop and come back as the
-// message its view wraps each [PageMsg] in, so no other view takes them. A page of another source
-// or generation is dropped, and so is one asked for before the list started its rows over.
-// Dropping them means a new listing never takes a page of an old one, and a view lists again, as
-// in another order, without a new generation.
+// cursor, and the first visible row.
+//
+// Its pages load outside the update loop and come back as the message its view wraps each [PageMsg]
+// in, so no other view takes them.
+//
+// A page of another source or generation is dropped, and so is one asked for before the list
+// started its rows over. Dropping them means a new listing never takes a page of an old one, and a
+// view lists again, such as in another order, without a new generation.
 //
 // It holds no lock, so only the update loop may use it.
 type List[T any] struct {
-	// Window holds the rows that have loaded.
-	//
-	// The views read the rows through it. They reset it only to list the same rows again. Its
-	// pages land only through Load and Land.
+	// Window holds the rows that have loaded. The views read the rows through it, and reset it only
+	// to list the same rows again, whose pages land only through Load and Land.
 	*catalog.Window[T]
 
 	// asking bounds the requests of the pages this listing asked for, within the generation's
@@ -70,10 +71,8 @@ type List[T any] struct {
 	held func(row *T) bool
 	// stop ends asking, or is nil.
 	stop context.CancelFunc
-	// Selection is the rows the user picked.
-	//
-	// The views read it and clear it. The list's keys and clicks pick the rows, since they move the
-	// cursor too.
+	// Selection is the rows the user picked, which the views read and clear. The list's keys and
+	// clicks pick the rows, since they move the cursor too.
 	Selection paging.Selection[int]
 	// key is the key of the source listed, or "" before any is.
 	key string
@@ -87,8 +86,8 @@ type List[T any] struct {
 	run uint64
 	// rows is how many rows show at once, or 0 before the first resize.
 	rows int
-	// trail is how many rows follow the listing's last row once its end is known, which the
-	// cursor reaches as it reaches the listing's own.
+	// trail is how many rows follow the listing's last row once its end is known, which the cursor
+	// reaches as it reaches the listing's own.
 	trail int
 	// gen is the generation the listing belongs to, or 0 before any source is listed.
 	gen uint64
@@ -129,7 +128,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	}
 }
 
-// Count formats how many rows the listing holds, as the panel's count shows it.
+// Count formats how many rows the listing holds.
 //
 // Returns:
 //   - string: the count, such as 1,046 or 500+, or "" while nothing has loaded.
@@ -137,11 +136,13 @@ func (l *List[T]) Count() string {
 	return paging.CountText(l.Window)
 }
 
-// Follow points the listing at a generation of the source it lists and at the pager that now
-// loads its pages. It keeps the rows that have loaded and the cursor, unless the source's pages
-// hold another number of rows, which empties the rows. It is for a listing that lives across
-// generations of one source, such as one whose view lists again only when told to. A page asked
-// for under another generation is dropped when it arrives.
+// Follow points the listing at a generation of the source it lists and at the pager that now loads
+// its pages.
+//
+// It keeps the rows that have loaded and the cursor, unless the source's pages hold another number
+// of rows, since such a page empties the rows. It is for a listing that lives across generations of
+// one source, such as one whose view lists again only when told to. A page asked for under another
+// generation is dropped when it arrives.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -185,9 +186,9 @@ func (l *List[T]) Key() string {
 	return l.key
 }
 
-// Land takes in a page of the listing, as the current generation of the source set sees it. A
-// page of another source or generation, one asked for before the rows started over, or any page
-// while the listing lists nothing, is dropped.
+// Land takes in a page of the listing. A page of another source or generation, one asked for before
+// the rows started over, or any page while the listing lists nothing, is dropped.
+//
 // A page that failed marks the listing failed from its first row. A page that loaded keeps the
 // cursor within the rows now known, and puts it back on the row [List.Refresh] held once that row
 // has loaded.
@@ -233,16 +234,18 @@ func (l *List[T]) Lists() bool {
 //   - gen: the current generation of the source set.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, each delivering the view's message of the page. It
-//     is nil when none is missing or the listing lists nothing. It is also nil when the listing
+//   - tea.Cmd: one command per missing page, each delivering the view's message of the page. It is
+//     nil when none is missing or the listing lists nothing. It is also nil when the listing
 //     belongs to an older generation, which the next reset replaces.
 func (l *List[T]) Load(ctx context.Context, gen uint64) tea.Cmd {
 	return l.LoadAround(ctx, gen, l.rows)
 }
 
-// LoadAround asks for the pages missing around the cursor for a view that shows visible rows,
-// such as a grid of cards, under the generation's context. While a scrollbar or the wheel has moved
-// the window away from the cursor, it asks for the pages around the window instead.
+// LoadAround asks for the pages missing around the cursor for a view that shows visible rows, such
+// as a grid of cards, under the generation's context.
+//
+// While a scrollbar or the wheel has moved the window away from the cursor, it asks for the pages
+// around the window instead.
 //
 // Parameters:
 //   - ctx: the current generation's context, which bounds the requests.
@@ -250,7 +253,7 @@ func (l *List[T]) Load(ctx context.Context, gen uint64) tea.Cmd {
 //   - visible: how many rows the view shows at once.
 //
 // Returns:
-//   - tea.Cmd: one command per page asked for, as [List.Load] gives them, or nil.
+//   - tea.Cmd: one command per page asked for, or nil.
 func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.Cmd {
 	if l.pager == nil || gen != l.gen {
 		return nil
@@ -279,10 +282,11 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 	return tea.Batch(cmds...)
 }
 
-// LoadFor returns what loads the rows the window a scrollbar asked for misses. A list whose
-// source answers from this computer loads as the thumb moves. Any other list waits while a drag
-// still moves the thumb. A fast drag then loads none of the rows it passes from the source, only
-// the window where the thumb rests.
+// LoadFor returns what loads the rows the window a scrollbar asked for misses.
+//
+// A list whose source answers from this computer loads as the thumb moves. Any other list waits
+// while a drag still moves the thumb. A fast drag then loads none of the rows it passes from the
+// source, only the window where the thumb rests.
 //
 // Parameters:
 //   - to: the window the scrollbar asked for.
@@ -298,10 +302,12 @@ func (l *List[T]) LoadFor(to scrollbar.To, load func() tea.Cmd) tea.Cmd {
 	return load()
 }
 
-// Near yields the loaded rows the list shows and those within reach of them: the rows from one
-// window and 50 rows before the cursor to as many after it, or around the window while a scrollbar
-// or the wheel has moved it away from the cursor. A view checks only these rows for facts such
-// as which are favorites, whatever the number of rows the listing has loaded.
+// Near yields the loaded rows the list shows and those within reach of them.
+//
+// Those are the rows from one window and 50 rows before the cursor to as many after it, or around
+// the window while a scrollbar or the wheel has moved it away from the cursor. A view checks only
+// these rows for facts such as which are favorites, whatever the number of rows the listing has
+// loaded.
 //
 // Returns:
 //   - [iter.Seq]: the rows, in listing order.
@@ -323,7 +329,7 @@ func (l *List[T]) Near() iter.Seq[T] {
 }
 
 // Reset starts a new listing of a source under a generation: it empties the rows, drops the rows
-// the user picked and puts the cursor on the first one.
+// the user picked, and puts the cursor on the first one.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -340,8 +346,8 @@ func (l *List[T]) Reset(key string, gen uint64, pager Pager[T], pages catalog.Pa
 	l.page(pages)
 }
 
-// Run returns the count each page asked for now carries: how many listings the list had asked
-// pages for before this one.
+// Run returns the count each page asked for now carries, how many listings the list had asked pages
+// for before this one.
 //
 // Returns:
 //   - uint64: the count.
@@ -349,8 +355,8 @@ func (l *List[T]) Run() uint64 {
 	return l.run
 }
 
-// page takes how the source's listings load. A page size other than the window's empties the
-// rows, since the loaded pages no longer line up.
+// page takes how the source's listings load. A page size other than the window's empties the rows,
+// since the loaded pages no longer line up.
 //
 // Parameters:
 //   - pages: how the source's listings load.
@@ -365,6 +371,7 @@ func (l *List[T]) page(pages catalog.Paging) {
 
 // trim drops the loaded pages far from what shows: those more than 5,000 rows from a row, but for
 // the cursor's page with the one before and after it, and the pages of the rows the user picked.
+//
 // It does nothing while the list has no more pages loaded than those around the row.
 //
 // Parameters:

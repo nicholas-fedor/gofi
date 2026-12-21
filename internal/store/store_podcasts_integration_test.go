@@ -92,8 +92,10 @@ func TestPodcastsMigration(t *testing.T) {
 }
 
 // TestPodcastPrivacyMigration covers migrating a database from the version before private feeds.
-// The old database is backed up. The podcasts gain the private column, 0 for every podcast there
-// is. Such a podcast keeps its feed address until gofi moves a private one to the secrets store.
+//
+// The old database is backed up. The podcasts gain the private column, which is 0 for every podcast
+// there is. Such a podcast keeps its feed address until gofi moves a private one to the secrets
+// store.
 func TestPodcastPrivacyMigration(t *testing.T) {
 	t.Parallel()
 

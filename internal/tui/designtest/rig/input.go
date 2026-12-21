@@ -50,9 +50,9 @@ var named = map[string]rune{
 	"menu":      tea.KeyMenu,
 }
 
-// Click presses and releases the left button at a cell, and runs every command each starts. A
-// click pairs with the click before it on the same zone as a double-click unless the test sleeps
-// between them.
+// Click presses and releases the left button at a cell, and runs every command each starts. A click
+// pairs with the click before it on the same zone as a double-click unless the test sleeps between
+// them.
 //
 // Parameters:
 //   - col: the cell's column.
@@ -90,7 +90,7 @@ func (r *Rig) ClickText(text string) {
 	r.ClickAlone(r.Cell(text))
 }
 
-// DoubleClick clicks a cell twice, 100 ms apart, the first time a second after the last step.
+// DoubleClick clicks a cell twice, 100 ms apart, the first a second after the last step.
 //
 // Parameters:
 //   - col: the cell's column.
@@ -103,11 +103,11 @@ func (r *Rig) DoubleClick(col, row int) {
 	r.Click(col, row)
 }
 
-// Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it. The press reads
-// back as that name. Key fails the test for a name that belongs to no key.
+// Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it, which the press
+// reads back as, and fails the test for a name that belongs to no key.
 //
 // Parameters:
-//   - name: the name, such as enter, space, ctrl+r, shift+left or a.
+//   - name: the name, such as enter, space, ctrl+r, shift+left, or a.
 //
 // Returns:
 //   - tea.KeyPressMsg: the key press.
@@ -120,15 +120,15 @@ func (r *Rig) Key(name string) tea.KeyPressMsg {
 	return press
 }
 
-// Press presses keys one after another, by the names [tea.KeyPressMsg.String] gives them, and
-// runs every command each starts.
+// Press presses keys one after another, by the names [tea.KeyPressMsg.String] gives them, and runs
+// every command each starts.
 //
 // A rune is the name of the key that types it. The call below types a text.
 //
 //	r.Press(strings.Split(text, "")...)
 //
 // Parameters:
-//   - keys: the names, such as enter, ctrl+r or a.
+//   - keys: the names, such as enter, ctrl+r, or a.
 func (r *Rig) Press(keys ...string) {
 	r.tb.Helper()
 
@@ -143,7 +143,7 @@ func (r *Rig) Press(keys ...string) {
 // the terminal beside its command is left out, such as a closing menu's request for mouse reports.
 //
 // Parameters:
-//   - key: the key's name, as [Rig.Press] takes it.
+//   - key: the key's name.
 //
 // Returns:
 //   - tea.Msg: the message, or nil when the key starts no command or its command delivers none.
@@ -172,14 +172,14 @@ func (r *Rig) RightClick(col, row int) {
 	r.Send(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseRight, Mod: 0})
 }
 
-// Type hands the TUI the keys that type text, one rune at a time, without running the commands
-// they start.
+// Type hands the TUI the keys that type text, one rune at a time, without running the commands they
+// start.
 //
-// Each key's command is dropped but the last, which a search box starts as the debounce of the
-// full text.
+// Each key's command is dropped but the last, which a search box starts as the debounce of the full
+// text.
 //
 // Parameters:
-//   - text: the text, each rune a key that types one character.
+//   - text: the text, each rune of which is a key that types one character.
 //
 // Returns:
 //   - tea.Cmd: the command of the last key, or nil for none.
@@ -200,18 +200,18 @@ func (r *Rig) Type(text string) tea.Cmd {
 // Parameters:
 //   - col: the cell's column.
 //   - row: the cell's row.
-//   - button: the wheel's direction, [tea.MouseWheelUp] or [tea.MouseWheelDown].
+//   - button: the wheel's direction, [tea.MouseWheelUp], or [tea.MouseWheelDown].
 func (r *Rig) Wheel(col, row int, button tea.MouseButton) {
 	r.tb.Helper()
 
 	r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: button, Mod: 0})
 }
 
-// keyPress returns the press of a key by the name [tea.KeyPressMsg.String] gives it. The press
-// reads back as that name.
+// keyPress returns the press of a key by the name [tea.KeyPressMsg.String] gives it, which the
+// press reads back as.
 //
 // Parameters:
-//   - name: the name, such as enter, space, ctrl+r, shift+left or a.
+//   - name: the name, such as enter, space, ctrl+r, shift+left, or a.
 //
 // Returns:
 //   - tea.KeyPressMsg: the key press.

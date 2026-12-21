@@ -3,17 +3,17 @@
 
 package jellyfintest
 
-// Item is one item on the server: a track, an album, an artist, a playlist or an entry of a
+// Item is one item on the server: a track, an album, an artist, a playlist, or an entry of a
 // playlist, which may be a video. A field that an item's kind does not have is empty.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type Item struct {
 	// NormalizationGain is a track's gain in dB to the ReplayGain reference of -18 LUFS, or nil
 	// when the server has none. It comes from the ReplayGain tags or the server's own loudness
-	// scan. The server sends no peaks.
+	// scan, neither of which gives peaks.
 	NormalizationGain *float64 `json:"NormalizationGain"`
-	// AlbumNormalizationGain is the gain of a track's album, or nil. Servers released from 2026
-	// send it.
+	// AlbumNormalizationGain is the gain of a track's album, or nil from servers released before
+	// 2026.
 	AlbumNormalizationGain *float64 `json:"AlbumNormalizationGain"`
 	// ID identifies the item.
 	ID string `json:"Id"`
@@ -25,14 +25,14 @@ type Item struct {
 	AlbumID string `json:"AlbumId"`
 	// AlbumArtist is the first album artist of a track or an album.
 	AlbumArtist string `json:"AlbumArtist"`
-	// Container is a track's file format, such as "flac". It can also list the formats the file
-	// may be, such as "mov,mp4,m4a".
+	// Container is a track's file format, such as "flac". It can also list the formats the file may
+	// be, such as "mov,mp4,m4a".
 	Container string `json:"Container"`
 	// DateCreated is when the server added the item in ISO 8601. The server sends it when the
 	// request's fields include it. It is text so that an odd date cannot fail the whole response.
 	DateCreated string `json:"DateCreated"`
-	// Type is the item's kind, such as Audio for a track or MusicVideo for a video. Every listing
-	// sends it.
+	// Type is the item's kind, such as Audio for a track or MusicVideo for a video, which every
+	// listing sends.
 	Type string `json:"Type"`
 	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
@@ -48,10 +48,10 @@ type Item struct {
 	// RunTimeTicks is the length in ticks of 100 nanoseconds. An album's length is the sum of its
 	// tracks' lengths.
 	RunTimeTicks int64 `json:"RunTimeTicks"`
-	// CumulativeRunTimeTicks is a playlist's length in ticks of 100 nanoseconds. It is 0 unless
+	// CumulativeRunTimeTicks is a playlist's length in ticks of 100 nanoseconds, which is 0 unless
 	// the request's fields include it.
 	CumulativeRunTimeTicks int64 `json:"CumulativeRunTimeTicks"`
-	// ChildCount is how many entries a playlist has. It is 0 unless the request's fields include
+	// ChildCount is how many entries a playlist has, which is 0 unless the request's fields include
 	// it.
 	ChildCount int `json:"ChildCount"`
 	// IndexNumber is a track's number on its disc, or 0.
@@ -65,8 +65,7 @@ type Item struct {
 	AlbumCount int `json:"AlbumCount"`
 }
 
-// NameID names an artist together with the ID of its artist item, as [Item] lists an item's
-// artists.
+// NameID names an artist together with the ID of its artist item.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type NameID struct {
@@ -76,7 +75,7 @@ type NameID struct {
 	Name string `json:"Name"`
 }
 
-// MediaStream is one stream of a track's file, as [Item] lists them.
+// MediaStream is one stream of a track's file.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type MediaStream struct {
@@ -88,7 +87,7 @@ type MediaStream struct {
 	BitDepth int `json:"BitDepth"`
 	// SampleRate is the number of samples per second, or 0.
 	SampleRate int `json:"SampleRate"`
-	// BitRate is the stream's bitrate in bits per second, or 0. When an audio file's stream has
-	// no bitrate of its own, the server gives the file's average. A FLAC file's stream has none.
+	// BitRate is the stream's bitrate in bits per second, or 0. When an audio file's stream has no
+	// bitrate of its own, as a FLAC file's has none, the server gives the file's average.
 	BitRate int `json:"BitRate"`
 }

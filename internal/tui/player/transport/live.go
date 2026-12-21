@@ -13,8 +13,7 @@ import (
 
 // Live player copy, from the 120x36 Radio board and the player bar states.
 const (
-	// LiveBadge marks a live stream in place of the progress bar, which a stream has no length
-	// for.
+	// LiveBadge marks a live stream in place of the progress bar, which a stream has no length for.
 	LiveBadge = " ● LIVE "
 	// liveBadgeShort is the badge where the full badge does not fit.
 	liveBadgeShort = " LIVE "
@@ -27,11 +26,13 @@ const (
 	reconnectingShort = style.GlyphLoading
 )
 
-// drawLiveTimes draws a live stream's times beside the controls of the lowest player, which has
-// no row for the badge. On the left it draws how long the stream has played, as a track's
-// elapsed time. While the stream opens or redials, the loading or the reconnecting mark shows
-// there instead. On the right it draws the LIVE badge in place of the length a stream does not
-// have. Each shows only when it leaves a blank cell beside the controls.
+// drawLiveTimes draws a live stream's times beside the controls of the lowest player.
+//
+// Such a player has no row for the badge. On the left it draws how long the stream has played.
+// While the stream opens or redials, the loading or the reconnecting mark shows there instead.
+//
+// On the right it draws the LIVE badge in place of the length a stream does not have. Each shows
+// only when it leaves a blank cell beside the controls.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -53,7 +54,7 @@ func drawLiveTimes(cv *canvas.Canvas, tr Transport, col int, st *playback.State,
 	drawRightOf(cv, tr.End(st), tr.Edge, tr.Row, []string{LiveBadge, liveBadgeShort}, LiveBadgeStyle(pal))
 }
 
-// LiveTimes returns the texts that show how long a live stream has played, longest first, with
+// LiveTimes returns the texts that show how long a live stream has played, the longest first, with
 // their style.
 //
 // While the stream redials, they are the reconnecting mark in the accent. Otherwise they are the

@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// rig is a Welcome dialog wired to fakes that record what it counts, previews and keeps. The rig
+// rig is a Welcome dialog wired to fakes that record what it counts, previews, and keeps. The rig
 // is the dialog's setup of the folders and its settings.
 type rig struct {
 	// countErr fails the counts when set.
@@ -30,7 +30,7 @@ type rig struct {
 	keepErr error
 	// setErr fails the record of the dismissal when set.
 	setErr error
-	// dialog is the dialog.
+	// dialog is the dialog under test.
 	dialog *firstRun
 	// found is what the counts find.
 	found source.FileCount
@@ -58,7 +58,7 @@ type themeKeptMsg struct {
 	pick theme.Pick
 }
 
-// The rig counts, keeps and scans the folders and records the dismissal.
+// The rig counts, keeps, and scans the folders and records the dismissal.
 var (
 	_ Setup  = (*rig)(nil)
 	_ setter = (*rig)(nil)
@@ -73,9 +73,8 @@ const (
 	boardFiles = 8412
 )
 
-// newRig returns the Welcome dialog over ~/Music, with gofi's theme following a dark terminal.
-// Its counts find 8,412 audio files, and it keeps the theme and the dismissal. Its calls run at
-// once.
+// newRig returns the Welcome dialog over ~/Music, with gofi's theme following a dark terminal. Its
+// counts find 8,412 audio files, it keeps the theme and the dismissal, and its calls run at once.
 func newRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -152,8 +151,7 @@ func (r *rig) focusOn(t *testing.T, control control) {
 	require.Failf(t, "no such control", "%d", control)
 }
 
-// resolve finds the theme a pick paints with under a dark terminal, as the TUI does. It falls
-// back on gofi's family.
+// resolve finds the theme a pick paints with under a dark terminal, falling back on gofi's family.
 func resolve(themes []*theme.Theme, pick theme.Pick) (*theme.Theme, bool) {
 	return (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve(pick)
 }

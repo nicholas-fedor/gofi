@@ -80,7 +80,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Crumbs returns the view's place: its title, then Browse while it shows.
+// Crumbs returns the view's place: its title and then Browse while it shows.
 //
 // Returns:
 //   - []string: the place.
@@ -136,7 +136,7 @@ func (s *State) station() (listedStation, bool) {
 // stream. It is no favorite until the caller marks it one.
 //
 // Parameters:
-//   - station: the station, as the store keeps it.
+//   - station: the station.
 //   - decoder: what decodes its stream.
 //
 // Returns:
@@ -149,13 +149,15 @@ func stationRow(station *stations.Station, decoder ffmpeg.Support) listedStation
 	}
 }
 
-// stationRows returns the stations the user keeps as the view lists them. The favorites come
-// first and then the others, each group in the order the stations come. Each row has what
-// decodes its stream, which follows its codec. Without a lister of the stations, it lists none.
+// stationRows returns the stations the user keeps as the view lists them.
+//
+// The favorites come first and then the others, each group in the order the stations come. Each row
+// has what decodes its stream, which depends on its codec. Without a lister of the stations, it
+// lists none.
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - deps: what lists the stations, marks the favorites and tells what decodes them.
+//   - deps: what lists the stations, marks the favorites, and tells what decodes them.
 //
 // Returns:
 //   - []Station: the rows.

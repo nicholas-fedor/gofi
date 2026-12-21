@@ -21,8 +21,8 @@ const (
 	unknownSize = "*"
 )
 
-// ErrNoRanges is returned for a response that does not answer a Range request with the bytes
-// asked for, such as a whole file from a server that ignores the Range header.
+// ErrNoRanges is returned for a response that does not answer a Range request with the bytes asked
+// for, such as a whole file from a server that ignores the Range header.
 var ErrNoRanges = errors.New("the server does not send byte ranges")
 
 // RangeHeader returns the value of a Range header that asks for bytes first through last of a

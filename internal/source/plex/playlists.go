@@ -22,22 +22,25 @@ const plexPage = 500
 // Playlists returns one page of the server's audio playlists, the account's own, in the query's
 // order.
 //
-// The server sorts and pages them the newest first, by title or the latest change first, through
+// The server sorts and pages them the newest first, by title, or the latest change first, through
 // one request with the listing's total. For the most entries first gofi reads every playlist in
-// pages, sorts them and cuts the page. Each request renews the token once when the server refuses
-// it. Each playlist's Ref is its rating key, which [source.PlaylistBrowser.PlaylistTracks] takes.
-// The image the listing names, its poster or else its composite, is kept for
+// pages, sorts them, and cuts the page.
+//
+// Each request renews the token once when the server refuses it. Each playlist's Ref is its rating
+// key, which [source.PlaylistBrowser.PlaylistTracks] takes.
+//
+// The image the listing names, its poster, or else its composite, is kept for
 // [source.ArtFetcher.Art]. Plex names no owner, so every Owner is "".
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - query: the page and its order, one of the four the server's playlists list in.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds.
-//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the
-//     call failure.
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
+//     failure.
 func (s *server) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
@@ -61,13 +64,13 @@ func (s *server) Playlists(
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its length
 // takes, and reads at most 100,000 entries.
 //
-// Each request renews the token once when the server refuses it. The entries have no streams.
-// Their own metadata is looked up as an album's tracks' is, which gives each track its bit depth,
-// sample rate and gain data. Each track's Ref is its rating key, and entries without a file are
+// Each request renews the token once when the server refuses it. The entries have no streams, so
+// their own metadata is looked up as an album's tracks' is, which gives each track its bit depth,
+// sample rate, and gain data. Each track's Ref is its rating key, and entries without a file are
 // left out.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - playlist: the playlist's rating key.
 //
 // Returns:
@@ -88,11 +91,11 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 	return catalog.Playable(entries, s.track), nil
 }
 
-// keepPlaylistArt records the image path of each listed playlist that has one, so a
-// playlist's image is found by its rating key.
+// keepPlaylistArt records the image path of each listed playlist that has one, so a playlist's
+// image is found by its rating key.
 //
-// A page with every playlist replaces the paths kept before, so a deleted playlist's path goes.
-// Any other page adds to them.
+// A page with every playlist replaces the paths kept before, so a deleted playlist's path goes, and
+// any other page adds to them.
 //
 // Parameters:
 //   - listed: the page of playlists, with how many the listing holds.
@@ -129,7 +132,7 @@ func (s *server) playlist(list *pms.Metadata) catalog.Playlist {
 // allEntries returns every entry of a playlist, in pages of 500.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - playlist: the playlist's rating key.
 //
 // Returns:
@@ -147,8 +150,8 @@ func (s *server) allEntries(ctx context.Context, playlist string) ([]pms.Metadat
 	return entries, nil
 }
 
-// playlistEntries returns one page of a playlist's entries, renewing the token once when the
-// server refuses it.
+// playlistEntries returns one page of a playlist's entries, renewing the token once when the server
+// refuses it.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -186,7 +189,7 @@ func (s *server) playlistEntries(
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - query: the order, one the server sorts playlists in, either way. Its page is not read.
+//   - query: the order, one the server sorts playlists in, without its page being read.
 //   - start: how many playlists come before the page.
 //   - size: the most playlists the page has.
 //
@@ -276,8 +279,8 @@ func (s *server) playlistImage(ref string) (string, bool) {
 
 // playlistSorts returns the orders a Plex server's playlists list in, the default first.
 //
-// They are the newest first, which is the default, then by title, the latest change first and the
-// most entries first. The server sorts the first three, and gofi sorts by the entries.
+// The orders are the newest first, which is the default, by title, the latest change first, and the
+// most entries first, which gofi sorts by itself.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.

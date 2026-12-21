@@ -37,8 +37,7 @@ func (failingWriter) Write([]byte) (int, error) {
 	return 0, errFull
 }
 
-// saveCurrent saves a queue of one local track to a data directory, as a gofi that quit leaves
-// it.
+// saveCurrent saves a queue of one local track to a data directory.
 //
 // Parameters:
 //   - t: the test.

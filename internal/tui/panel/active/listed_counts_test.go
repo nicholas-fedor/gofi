@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// countedBrowser is a browser whose albums, artists and tracks report their sizes, as the local files' index does.
+// countedBrowser is a browser whose albums, artists, and tracks report their sizes.
 //
 // Each page holds as many blank rows as fit. A page fails while err is set for its listing.
 type countedBrowser struct {
@@ -29,11 +29,11 @@ type countedBrowser struct {
 	err error
 	// failing is the kind of listing err fails.
 	failing sourcelist.CountKind
-	// albums, artists and tracks are the sizes the listings report.
+	// albums, artists, and tracks are the sizes the listings report.
 	albums, artists, tracks int
 }
 
-// The counted browser lists albums, artists and tracks.
+// The counted browser lists albums, artists, and tracks.
 var (
 	_ source.Browser       = (*countedBrowser)(nil)
 	_ source.ArtistBrowser = (*countedBrowser)(nil)
@@ -105,8 +105,8 @@ func (b *countedBrowser) fails(kind sourcelist.CountKind) error {
 
 // TestSidebarCountsFollowTheView covers the sidebar's counts following the open view.
 //
-// The local files are counted from their index at startup. Then the artist, album, track and playlist counts show
-// as the views open. Album counts show again in the Queue view.
+// The local files are counted from their index at startup. Then the artist, album, track, and playlist counts
+// show as the views open. Album counts show again in the Queue view.
 //
 // Each count shows as soon as its view opens, before the view's own listing arrives, since the
 // startup count supplied it.
@@ -145,8 +145,8 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 
 // TestArtistListingCounts covers the Artists view counting a source's artists once the listing told how many.
 //
-// It counts at once from a reported total. A listing that reports none counts after its last page, but not
-// before it.
+// It counts at once from a reported total. A listing that reports none counts after its last page, but
+// not before it.
 func TestArtistListingCounts(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +192,7 @@ func TestArtistListingCounts(t *testing.T) {
 
 // TestTrackListingCounts covers the Tracks view counting a source's tracks once the listing reached its end.
 //
-// Here the listing reports no total, as a Subsonic server's does. The view never counts the favorites alone.
+// Here the listing reports no total. The view never counts the favorites alone.
 func TestTrackListingCounts(t *testing.T) {
 	t.Parallel()
 

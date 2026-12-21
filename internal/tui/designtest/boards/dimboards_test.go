@@ -14,9 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDialogDims covers the screen behind an open dialog: it dims, as the dialog boards draw it,
-// while the dialog keeps its colors. The theme editor leaves the screen as it is, since it
-// previews its draft theme there.
+// TestDialogDims covers the screen behind an open dialog, which dims while the dialog keeps its
+// colors. The theme editor leaves the screen as it is, since it previews its draft theme there.
 func TestDialogDims(t *testing.T) {
 	t.Parallel()
 

@@ -102,9 +102,9 @@ func newState(t *testing.T, members []search.Participant) *State {
 	return newStateWith(t, members, nil)
 }
 
-// newStateWith returns a closed Search view over fixed sources, with the player, the check of
-// the tracks that do not play in full, the calls and the loads rt gives, or none for a nil rt.
-// The view searches the sources itself.
+// newStateWith returns a closed Search view over fixed sources, which it searches itself, with the
+// player, the check of the tracks that do not play in full, the calls, and the loads rt gives, or
+// none for a nil rt.
 func newStateWith(t *testing.T, members []search.Participant, rt *view.Runtime) *State {
 	t.Helper()
 
@@ -140,9 +140,9 @@ func resumeAt(s *State, rows int) {
 	s.Resume()
 }
 
-// boardState returns the search the 80x24 board shows for "boards". Local answered in 18 ms, and
-// Jellyfin failed with HTTP 500. Navidrome is still searching and Plex is out of search. The
-// panel is rows lines tall inside, or has no limit for 0.
+// boardState returns the search the 80x24 board shows for "boards": Local answered in 18 ms,
+// Jellyfin failed with HTTP 500, Navidrome is still searching, and Plex is out of search. The panel
+// is rows lines tall inside, or has no limit for 0.
 func boardState(t *testing.T, rows int) *State {
 	t.Helper()
 
@@ -161,8 +161,8 @@ func boardState(t *testing.T, rows int) *State {
 	return s
 }
 
-// singleState returns a search scoped to Navidrome, which answered in 41 ms with one artist,
-// three albums and twelve tracks. The panel is rows lines tall inside.
+// singleState returns a search scoped to Navidrome, which answered in 41 ms with one artist, three
+// albums, and twelve tracks. The panel is rows lines tall inside.
 func singleState(t *testing.T, rows int) *State {
 	t.Helper()
 
@@ -269,8 +269,8 @@ func selected(s *State) results.RowKey {
 	return row
 }
 
-// selectedKind returns the kind of the match under the cursor, as the results' focused match
-// gives it: artist, album, track or playlist, or "" when the cursor is on no match.
+// selectedKind returns the kind of the match under the cursor: artist, album, track, or playlist,
+// or "" when the cursor is on no match.
 //
 // Parameters:
 //   - s: the view.
@@ -306,7 +306,7 @@ func selectedKind(s *State) string {
 //   - t: the test.
 //   - s: the view.
 //   - key: the Key of the match's source.
-//   - label: the label of the match's kind, as the results show it.
+//   - label: the label of the match's kind.
 //   - index: the match's place among its group's matches of its kind.
 //
 // Returns:
@@ -374,14 +374,14 @@ func tallResults(t *testing.T, s *State) *canvas.Canvas {
 	return cv
 }
 
-// TestMain points the home and XDG directories at a temporary directory, since the tests that
-// run the whole TUI open a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestMembersLive covers the sources a search asks being read from the lineup at each query, in
-// the design's order. A source that joins the lineup is searched from the next query on.
+// TestMembersLive covers the sources a search asks being read from the lineup at each query, in the
+// design's order. A source that joins the lineup is searched from the next query on.
 func TestMembersLive(t *testing.T) {
 	t.Parallel()
 
@@ -406,7 +406,7 @@ func TestMembersLive(t *testing.T) {
 	assert.Equal(t, "plex:4", lineup.members[0].Key, "the lineup's own order stays")
 }
 
-// TestShowAndHide covers the view showing and hiding. Open shows it with the input in focus.
+// TestShowAndHide covers the view showing and hiding. Open shows it with the input in focus, and
 // FocusInput and Resume move the focus. Hide keeps the results, and Close ends the search and a
 // find. A nil view never shows.
 func TestShowAndHide(t *testing.T) {
@@ -445,9 +445,10 @@ func TestShowAndHide(t *testing.T) {
 	assert.Equal(t, catalog.KindAll, s.kind)
 }
 
-// TestResize covers the results taking the panel's height, which sets how far a page down moves.
-// In a panel 15 lines tall, a page down from the artist moves 14 rows, to Track 11. In one 5 lines
-// tall, it moves 4 rows, to the first track.
+// TestResize covers the results taking the panel's height.
+//
+// The height sets how far a page down moves. In a panel 15 lines tall, a page down from the artist
+// moves 14 rows, to Track 11. In one 5 lines tall, it moves 4 rows, to the first track.
 func TestResize(t *testing.T) {
 	t.Parallel()
 
@@ -489,8 +490,8 @@ func TestWarms(t *testing.T) {
 	assert.Equal(t, warm.Shown{}, s.Warms(), "a closed search warms nothing")
 }
 
-// TestGone covers the check of the tracks that do not play in full: none without a check, and
-// what the check says otherwise.
+// TestGone covers the check of the tracks that do not play in full: none without a check, and what
+// the check says otherwise.
 func TestGone(t *testing.T) {
 	t.Parallel()
 

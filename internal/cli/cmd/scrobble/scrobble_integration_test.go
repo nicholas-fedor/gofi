@@ -52,8 +52,8 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 // TestScrobbleCommands covers the scrobble commands without the OS keyring:
 //   - status of a fresh data directory, which creates no database.
 //   - a logout of a service gofi does not know.
-//   - logins that fail closed before anything is asked, because the secrets file the settings
-//     name does not exist.
+//   - logins that fail closed before anything is asked, because the secrets file the settings name
+//     does not exist.
 //
 // The commands never take a credential from the command line.
 func TestScrobbleCommands(t *testing.T) {
@@ -107,7 +107,7 @@ func TestScrobbleStatusWhileRunning(t *testing.T) {
 }
 
 // TestScrobbleStatusOutdated covers scrobble status on a database an older gofi wrote. The status
-// refuses and says how to upgrade the database. It migrates nothing.
+// refuses and says how to upgrade the database, migrating nothing.
 func TestScrobbleStatusOutdated(t *testing.T) {
 	t.Parallel()
 

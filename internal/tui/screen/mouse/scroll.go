@@ -45,7 +45,7 @@ func (m *Mouse) Scrolling() bool {
 }
 
 // barLoad loads the window under the thumb of a dragged scrollbar that moved since its list last
-// loaded, as when the thumb rests or the button is released.
+// loaded, such as when the thumb rests or the button is released.
 //
 // Returns:
 //   - tea.Cmd: the list's loads, or nil when the thumb has not moved.
@@ -81,7 +81,7 @@ func (m *Mouse) barMsg(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // barMove shows the window a drag of a scrollbar moved to, without loading it, and checks 120 ms
-// later whether the thumb has rested. One check waits at a time.
+// later, once at a time, whether the thumb has rested.
 //
 // Parameters:
 //   - to: the window.
@@ -102,8 +102,8 @@ func (m *Mouse) barMove(to scrollbar.To) tea.Cmd {
 	return tea.Batch(shown, tea.Tick(barRest, func(time.Time) tea.Msg { return barRestMsg{} }))
 }
 
-// barRested loads the window under a dragged scrollbar's thumb once the thumb has rested 120 ms,
-// or checks again once it could have.
+// barRested loads the window under a dragged scrollbar's thumb once the thumb has rested 120 ms, or
+// checks again once it could have.
 //
 // Returns:
 //   - tea.Cmd: the list's loads, the next check, or nil.
@@ -121,8 +121,8 @@ func (m *Mouse) barRested() tea.Cmd {
 	return m.barLoad()
 }
 
-// barPress starts a drag with a press on a scrollbar, at the place the last pointer report gave.
-// A press on the thumb grabs it, and a press elsewhere on the track jumps there.
+// barPress starts a drag with a press on a scrollbar, at the place the last pointer report gave. A
+// press on the thumb grabs it, and a press elsewhere on the track jumps there.
 //
 // Parameters:
 //   - zone: the zone pressed.

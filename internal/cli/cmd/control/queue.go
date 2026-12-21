@@ -22,8 +22,8 @@ import (
 const (
 	// currentMarker marks the entry being heard in the queue list.
 	currentMarker = "▶"
-	// liveLength takes a live entry's length's place in the queue list, since a radio station
-	// has no length.
+	// liveLength takes a live entry's length's place in the queue list, since a radio station has
+	// no length.
 	liveLength = "live"
 )
 
@@ -115,7 +115,7 @@ func jumpToEntry(ctx context.Context, player Player, arg string) error {
 //   - offsetArg: how many places to move the entry, negative to move it up.
 //
 // Returns:
-//   - error: the ID, offset or call failure.
+//   - error: the ID, offset, or call failure.
 func moveEntry(ctx context.Context, player Player, idArg, offsetArg string) error {
 	id, err := parseID(idArg)
 	if err != nil {
@@ -130,8 +130,8 @@ func moveEntry(ctx context.Context, player Player, idArg, offsetArg string) erro
 	return wrap("move in queue", player.Move(ctx, id, offset))
 }
 
-// writeQueue writes one line per queue entry. A line has a marker on the current entry, then
-// the entry's ID, what it is and its length. A radio station shows live in place of a length.
+// writeQueue writes one line per queue entry. A line has a marker on the current entry and then the
+// entry's ID, what it is, and its length. A radio station shows live in place of a length.
 //
 // Parameters:
 //   - out: where the text goes.
@@ -175,7 +175,7 @@ func writeQueue(out io.Writer, queue *remote.QueuePage) error {
 //   - b: the other entry.
 //
 // Returns:
-//   - int: negative when a comes first, positive when b does, 0 for the same ID.
+//   - int: negative when a comes first, positive when b does, or 0 for the same ID.
 func byID(a, b remote.Entry) int {
 	return cmp.Compare(a.ID, b.ID)
 }
@@ -200,7 +200,7 @@ func parseID(arg string) (uint64, error) {
 // parseOffset returns how many places a move argument moves an entry.
 //
 // Parameters:
-//   - arg: a whole number such as 2, +2 or -1. A negative offset moves up.
+//   - arg: a whole number such as 2, +2, or -1, where a negative one moves up.
 //
 // Returns:
 //   - int: the offset.

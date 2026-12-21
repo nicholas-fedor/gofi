@@ -47,10 +47,10 @@ func detailRows(t *testing.T, s *Detail, marks view.Marks) []string {
 
 // TestTrackTable covers the video columns of a playlist's detail.
 //
-// Beside the sidebar, as the 120x36 board shows them, the channel takes its full width before the
-// length. In the compact layout it takes half the room between the title and the length, so the
-// title and the channel never overlap. A server's playlist heads the column "Artist", and one of
-// gofi's own lists adds the source before the length.
+// Beside the sidebar the channel takes its full width before the length. In the compact layout it
+// takes half the room between the title and the length, so the title and the channel never overlap.
+// A server's playlist heads the column "Artist", and one of gofi's own lists adds the source before
+// the length.
 func TestTrackTable(t *testing.T) {
 	t.Parallel()
 
@@ -178,9 +178,9 @@ func TestDrawDetail(t *testing.T) {
 	assert.Contains(t, detailRows(t, s, marked)[13], style.GlyphFavorite, "a favorite video is marked")
 }
 
-// TestDrawBuiltinDetails covers the details of gofi's own lists drawn: Favorites with its meta
-// row and its key line, Recently played with its Played column, and Favorites with nothing in
-// it, which says so.
+// TestDrawBuiltinDetails covers the details of gofi's own lists drawn: Favorites with its meta row
+// and its key line, Recently played with its Played column, and Favorites with nothing in it, which
+// says so.
 func TestDrawBuiltinDetails(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +241,8 @@ func TestDetailRows(t *testing.T) {
 	assert.Equal(t, "unavailable", blocked.Cells[2])
 }
 
-// TestAvailabilityOf covers how much of a track its source lets gofi play: the whole track
-// without a check, and what the check says otherwise.
+// TestAvailabilityOf covers how much of a track its source lets gofi play: the whole track without
+// a check, and what the check says otherwise.
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestSortName covers the name of each order, as the sort menu boards list them, and an order
-// the boards leave out, which shows by its own name.
+// TestSortName covers the name of each order and an order the boards leave out, which shows by its
+// own name.
 func TestSortName(t *testing.T) {
 	t.Parallel()
 
@@ -39,7 +39,7 @@ func TestPlaylistSortName(t *testing.T) {
 	tests := []struct {
 		// want is the name.
 		want string
-		// order is the order.
+		// order is what the menu entry stands for.
 		order catalog.PlaylistSort
 	}{
 		{want: "Source order", order: catalog.PlaylistSourceOrder},

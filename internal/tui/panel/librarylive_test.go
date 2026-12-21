@@ -119,8 +119,8 @@ func TestRelistLocalAlbumGone(t *testing.T) {
 // TestRelistLocalElsewhere covers a scan that changed the index while a server is the active
 // source.
 //
-// Its listing stays as it is, and the local files are counted for the source menu. A count that
-// fails is logged.
+// Its listing stays as it is, and the local files are counted for the source menu, unless the count
+// fails, which is logged.
 func TestRelistLocalElsewhere(t *testing.T) {
 	t.Parallel()
 

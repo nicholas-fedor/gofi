@@ -16,21 +16,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// indexRow is a track row a test writes straight into the index, with full control over the
-// tags, numbers and change times that listings group and sort by.
+// indexRow is a track row a test writes straight into the index, with full control over the tags,
+// numbers, and change times that listings group and sort by.
 type indexRow struct {
 	// path is the file path.
 	path string
-	// title, artist, album, albumArtist and genre are the tags.
+	// title, artist, album, albumArtist, and genre are the tags.
 	title, artist, album, albumArtist, genre string
 	// mtime is the change time in nanoseconds, which orders recently added albums.
 	mtime int64
 	// durationMS is the length in milliseconds.
 	durationMS int64
-	// discNo, trackNo and year are the numbers.
+	// discNo, trackNo, and year are the numbers.
 	discNo, trackNo, year int
-	// streamCodec, bitDepth and sampleRate are the format its header declares, or empty and
-	// 0 to leave them NULL.
+	// streamCodec, bitDepth, and sampleRate are the format its header declares, or empty and 0 to
+	// leave them NULL.
 	streamCodec          string
 	bitDepth, sampleRate int
 	// sorts are the sort tags, which the keys the listings sort by come from.
@@ -58,9 +58,9 @@ func newStore(tb testing.TB) *store.Store {
 	return db
 }
 
-// insertRows writes rows into the index in one transaction, through the same triggers that
-// update the full-text index during a scan. Each name's key comes from its sort tag or else skips a
-// leading article, as a scan writes it.
+// insertRows writes rows into the index in one transaction, through the same triggers that update
+// the full-text index during a scan. Each name's key comes from its sort tag or else skips a
+// leading article.
 //
 // Parameters:
 //   - tb: the test or benchmark, failed on a write error.
@@ -138,8 +138,8 @@ func catalogRows() []indexRow {
 			artist: "Massive Attack", album: "Mezzanine", albumArtist: "Massive Attack",
 			genre: "Trip Hop", mtime: 300, durationMS: 380_000, discNo: 1, trackNo: 1, year: 1998,
 		},
-		// Protection and Blue Lines have the same change time. Their titles order them.
-		// Blue Lines has no album artist, so it is filed under its track artist.
+		// Protection and Blue Lines have the same change time and are ordered by title. Blue Lines
+		// has no album artist, so it is filed under its track artist.
 		{
 			path: "/music/Massive Attack/Protection/01 Protection.flac", title: "Protection",
 			artist: "Massive Attack", album: "Protection", albumArtist: "Massive Attack",
@@ -182,8 +182,7 @@ func catalogRows() []indexRow {
 	}
 }
 
-// catalogAlbums returns the local albums of the small test index by title, as the catalog lists
-// them.
+// catalogAlbums returns the local albums of the small test index by title.
 //
 // Returns:
 //   - map[string]catalog.Album: the albums by title.

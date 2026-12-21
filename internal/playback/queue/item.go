@@ -14,32 +14,34 @@ import (
 // Repeat is the repeat mode.
 type Repeat int
 
-// Item is a track as the queue stores it. Its Source and Ref are opaque to playback and
-// interpreted by the controller's opener. The rest is display metadata, with the list it was
-// queued from and its place on its disc.
+// Item is a track as the queue stores it. Its Source and Ref are opaque to playback and interpreted
+// by the controller's opener. The rest is display metadata, with the list it was queued from and
+// its place on its disc.
 type Item struct { // betteralign:ignore // The lint rule for embedded fields puts the track first.
 	catalog.Track
 
-	// From names the list the item was queued from, such as a playlist, so that list's views can
-	// mark the item while it plays. It is the zero Origin for an item queued from anything else.
+	// From identifies the list the item was queued from, such as a playlist. That list's views can
+	// then mark the item while it plays. It is the zero Origin for an item queued from anything
+	// else.
 	From catalog.Origin
-	// TrackCount is how many tracks the item's disc has, or 0 when unknown. On an album of one
-	// disc, that is the album's track count. A track alone has no such count. The queue works it
-	// out from the album the item was queued with.
+	// TrackCount is how many tracks the item's disc has, or 0 when unknown, such as for a track
+	// alone. On an album of one disc, that is the album's track count. The queue works it out from
+	// the album the item was queued with.
 	TrackCount int
 }
 
-// Entry is an item in the queue. Its ID is unique for the controller's lifetime. Reordering the
+// Entry is an item in the queue, with an ID unique for the controller's lifetime. Reordering the
 // queue or removing other items does not change it.
 type Entry struct {
 	Item Item
 	ID   uint64
 }
 
-// Resumer reports where a queue item resumes when playback starts it without an offset of its
-// own, such as a podcast episode the listener stopped partway through. The controller calls it
-// on the goroutine that opens the item, never on its own goroutine, which lets it read a
-// database.
+// Resumer reports where a queue item resumes when playback starts it without an offset of its own,
+// such as a podcast episode the listener stopped partway through.
+//
+// The controller calls it on the goroutine that opens the item and never on its own goroutine,
+// which lets it read a database.
 //
 //nolint:iface // The controller's opens ask it and the podcasts library answers it, and both import queue.
 type Resumer interface {
@@ -72,16 +74,16 @@ func (r Repeat) String() string {
 	}
 }
 
-// ItemOf returns the queue item that plays a track. The item has:
+// ItemOf returns the queue item that plays a track, which has:
 //   - the source key and the ref for the source registry to open.
 //   - the album's ref that its cover art is fetched by.
 //   - the ReplayGain data the player applies.
-//   - the display metadata the player shows: the title, artist, album, format, year, track
-//     number and length.
+//   - the display metadata the player shows: the title, artist, album, format, year, track number,
+//     and length.
 //
-// The item has its disc number only when that is past 1, which shows the album has several
-// discs. Disc 1 and an unknown disc become 0. The disc's track count is 0 for unknown, since
-// working it out takes the whole album. The item's genre is empty, since the queue uses none.
+// The item has its disc number only when that is past 1, which shows the album has several discs.
+// The disc's track count is 0 for unknown, since working it out takes the whole album. The item's
+// genre is empty, since the queue uses none.
 //
 // Parameters:
 //   - track: the track.
@@ -110,8 +112,8 @@ func (i *Item) IsFrom(origin catalog.Origin) bool {
 	return i.From.Ref != "" && i.From == origin
 }
 
-// IsOfAlbum reports whether the item comes from an album: the album's source, title and artist.
-// An album two sources hold has the item only in the source it plays from.
+// IsOfAlbum reports whether the item comes from an album: the album's source, title, and artist. An
+// album two sources hold has the item only in the source it plays from.
 //
 // Parameters:
 //   - album: the album.
@@ -123,7 +125,7 @@ func (i *Item) IsOfAlbum(album *catalog.Album) bool {
 }
 
 // IsTrack reports whether the item is a track: the same ref from the same source. A track two
-// sources hold is the item only in the source it plays from. The zero item is no track.
+// sources hold is the item only in the source it plays from, and the zero item is no track.
 //
 // Parameters:
 //   - track: the track.
@@ -143,9 +145,11 @@ func (i *Item) StreamKey() string {
 	return i.Source + "\x00" + i.Ref
 }
 
-// From returns the queue that plays a list from one of its rows. The queue has the items of the
-// rows that can play, in order. From also returns the index among them of the row to play from.
-// When that row cannot play, the index is that of the first row after it that can play.
+// From returns the queue that plays a list from one of its rows.
+//
+// The queue has the items of the rows that can play, in order. From also returns the index among
+// them of the row to play from. When that row cannot play, the index is that of the first row after
+// it that can play.
 //
 // Parameters:
 //   - count: how many rows the list has.
@@ -154,8 +158,8 @@ func (i *Item) StreamKey() string {
 //
 // Returns:
 //   - []Item: the items that can play.
-//   - int: the index of the item to play first, or the number of items when neither the row to
-//     play from nor any row after it can play.
+//   - int: the index of the item to play first, or the number of items when neither the row to play
+//     from nor any row after it can play.
 func From(count int, item func(at int) (Item, bool), from int) ([]Item, int) {
 	items := make([]Item, 0, count)
 	start := -1
@@ -180,13 +184,15 @@ func From(count int, item func(at int) (Item, bool), from int) ([]Item, int) {
 	return items, start
 }
 
-// Of returns the queue items that play an album's tracks, in album order. Each item has its
-// place on the album, which the Now playing view shows. That is its track number and how many
-// tracks its disc has. On an album of several discs, it is also its disc. The album detail
-// numbers such a track 2-3, and the item counts discs from 1 as the detail does. A disc's count
-// is the larger of the tracks listed on it and the highest number on it. That way a disc whose
-// listing leaves out a track the source cannot open never counts fewer tracks than its last
-// number.
+// Of returns the queue items that play an album's tracks, in album order. Each item has its track
+// number and how many tracks its disc has, for the Now playing view. On an album of several discs,
+// it also has its disc.
+//
+// The album detail numbers such a track 2-3, and the item counts discs from 1 as the detail does.
+//
+// A disc's count is the larger of the tracks listed on it and the highest number on it. That way a
+// disc whose listing leaves out a track the source cannot open never counts fewer tracks than its
+// last number.
 //
 // Parameters:
 //   - tracks: the album's tracks, in disc and track order.
@@ -222,10 +228,11 @@ func Of(tracks []catalog.Track) []Item {
 	return items
 }
 
-// OfList returns the queue items that play a list's tracks, such as a playlist's, in list
-// order. Each item has its track's album and records the list as where it was queued from. The
-// list's views use that to mark the list and the entry the current item plays from. A list's
-// tracks come from many albums, so no item counts the tracks of its disc.
+// OfList returns the queue items that play a list's tracks, such as a playlist's, in list order.
+//
+// Each item has its track's album and records the list as where it was queued from. The list's
+// views use that to mark the list and the entry the current item plays from. A list's tracks come
+// from many albums, so no item counts the tracks of its disc.
 //
 // Parameters:
 //   - tracks: the list's tracks.
@@ -247,8 +254,8 @@ func OfList(tracks []catalog.Track, from catalog.Origin) []Item {
 	return items
 }
 
-// albumKey names the album of an item within its source: its album ref, or else its album
-// title, which is all that entries queued without an album ref have.
+// albumKey names the album of an item within its source: its album ref, or else its album title,
+// which is all that entries queued without an album ref have.
 //
 // Parameters:
 //   - item: the item.

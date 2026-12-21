@@ -10,12 +10,12 @@ import "slices"
 type Pick struct {
 	// Name is the ui.theme value: a theme family, such as gofi, or the ID of one theme.
 	Name string
-	// Mode is the ui.appearance value: [ModeAuto], [ModeDark] or [ModeLight].
+	// Mode is the ui.appearance value: [ModeAuto], [ModeDark], or [ModeLight].
 	Mode string
 }
 
-// Resolver finds the theme a pick paints with, among the themes there are and given the
-// terminal's appearance.
+// Resolver finds the theme a pick paints with, among the themes there are and given the terminal's
+// appearance.
 type Resolver struct {
 	// Themes are the themes to choose from.
 	Themes []*Theme
@@ -38,7 +38,7 @@ const (
 // Modes returns the ui.appearance values in the order an appearance choice shows them.
 //
 // Returns:
-//   - []string: auto, dark and light.
+//   - []string: auto, dark, and light.
 func Modes() []string {
 	return []string{ModeAuto, ModeDark, ModeLight}
 }
@@ -84,12 +84,16 @@ func With(themes []*Theme, th *Theme) []*Theme {
 }
 
 // PickFor returns the pick that paints with a theme, given the appearance chosen with the
-// appearance choice. A variant of a family is picked by the family, which leaves the choice
-// between its variants to the appearance. The pick is under the chosen appearance when the
-// family paints with the variant under it. Otherwise it is under the appearance of the variant's
-// slot in the family. Picking the family also keeps a dark variant whose ID is the family's own
-// from painting as its light variant. Tokyo Night is such a variant. Any other theme is picked
-// by its ID under the chosen appearance.
+// appearance choice.
+//
+// A variant of a family is picked by the family, which leaves the choice between its variants to
+// the appearance. The pick is under the chosen appearance when the family paints with the variant
+// under it, or else under the appearance of the variant's slot in the family.
+//
+// Picking the family also keeps a dark variant whose ID is the family's own, such as Tokyo Night,
+// from painting as its light variant.
+//
+// Any other theme is picked by its ID under the chosen appearance.
 //
 // Parameters:
 //   - chosen: the theme.

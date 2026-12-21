@@ -74,7 +74,7 @@ func newFile(path string, ask Prompter, opts FileOptions) *File {
 // createFile writes an empty secrets file encrypted with passphrase.
 //
 // Parameters:
-//   - path: the secrets file. Its directory must exist.
+//   - path: the secrets file, whose directory must exist.
 //   - passphrase: the passphrase.
 //   - opts: the scrypt work factor.
 //
@@ -173,8 +173,8 @@ func (f *File) Get(ctx context.Context, item string) (Secret, error) {
 	return New(value), nil
 }
 
-// Set stores items, sealing the file once per call, since each seal runs scrypt. A write that
-// fails leaves the file and the store as they were. Storing no items leaves the file as it is.
+// Set stores items, sealing the file once per call, since each seal runs scrypt. A write that fails
+// leaves the file and the store as they were, and so does storing no items.
 //
 // Parameters:
 //   - ctx: bounds asking for the passphrase.
@@ -242,7 +242,7 @@ func (f *File) load(ctx context.Context) error {
 }
 
 // save encrypts items and replaces the file with them. The store takes the items only after the
-// file is written. A failed write leaves both as they were. The caller holds mu.
+// file is written, and a failed write leaves both as they were. The caller holds mu.
 //
 // Parameters:
 //   - items: every item the file is to contain.

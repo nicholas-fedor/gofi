@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
-// remoteBody reads a file as a server's response does, which cannot seek.
+// remoteBody reads a file as a server's response does, without seeking.
 type remoteBody struct {
 	io.ReadCloser
 }
@@ -49,8 +49,8 @@ func openTrack(t *testing.T, name string) *engine.Track {
 	return engine.NewTrack(dec, 1)
 }
 
-// openRemote decodes the named testdata file as a remote track, which cannot seek and decodes
-// ahead of the audio thread, failing the test on error.
+// openRemote decodes the named testdata file as a remote track, which cannot seek and decodes ahead
+// of the audio thread, failing the test on error.
 func openRemote(t *testing.T, name string) *engine.Track {
 	t.Helper()
 
@@ -80,8 +80,8 @@ func closeFinished(t *testing.T, eng *engine.Engine) int {
 	return len(done)
 }
 
-// elapsedFrames converts a position to frames at the 44.1 kHz output rate, rounding to the
-// nearest frame.
+// elapsedFrames converts a position to frames at the 44.1 kHz output rate, rounding to the nearest
+// frame.
 func elapsedFrames(p engine.Position) int {
 	return int((p.Elapsed*outRate + time.Second/2) / time.Second)
 }
@@ -176,8 +176,8 @@ func TestSeekThroughFlush(t *testing.T) {
 	require.NoError(t, track.Close())
 }
 
-// TestRapidSkipsAreRaceFree plays audio on one goroutine while another skips tracks as fast as
-// it can. That goroutine also seeks and queues tracks. Run with -race.
+// TestRapidSkipsAreRaceFree plays audio on one goroutine while another skips, seeks, and queues
+// tracks as fast as it can. Run with -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -214,7 +214,7 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 
 		sink.Flush(func() { seekErr = eng.Seek(track, time.Duration(i)*10*time.Millisecond) })
 
-		// The track may finish between Enqueue and Seek. Any other error is a bug.
+		// The track may finish between Enqueue and Seek, and any other error is a bug.
 		if seekErr != nil {
 			require.ErrorIs(t, seekErr, engine.ErrNotCurrent)
 		}
@@ -234,8 +234,8 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 }
 
 // TestGaplessRemote covers two remote tracks played back to back through their decode-ahead
-// buffers. They play exactly the frames the local files play, with no fade at either start and
-// no silence between them, and the position follows the device as it does for local files.
+// buffers. They play exactly the frames the local files play, with no fade at either start and no
+// silence between them, and the position follows the device as it does for local files.
 func TestGaplessRemote(t *testing.T) {
 	t.Parallel()
 
@@ -270,7 +270,7 @@ func TestGaplessRemote(t *testing.T) {
 }
 
 // TestRapidRemoteSwapsAreRaceFree plays remote tracks on one goroutine while another loads them,
-// queues them and swaps them, as seeks in remote tracks do, as fast as it can. Run with -race.
+// queues them, and swaps them. Run with -race.
 func TestRapidRemoteSwapsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -308,7 +308,7 @@ func TestRapidRemoteSwapsAreRaceFree(t *testing.T) {
 
 		sink.Flush(func() { swapErr = eng.Swap(track, reopened, time.Duration(i)*10*time.Millisecond) })
 
-		// The track may finish before the swap, which then refuses. Any other error is a bug.
+		// The track may finish before the swap, which then refuses, and any other error is a bug.
 		if swapErr != nil {
 			require.ErrorIs(t, swapErr, engine.ErrNotCurrent)
 			require.NoError(t, reopened.Close())

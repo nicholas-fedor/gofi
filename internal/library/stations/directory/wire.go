@@ -47,11 +47,11 @@ type wireStation struct {
 	ClickCount flexInt `json:"clickcount"` //nolint:tagliatelle // The radio-browser wire format names it so.
 }
 
-// wireCount is a tag, country or language as radio-browser sends it, with its station count.
+// wireCount is a tag, country, or language as radio-browser sends it, with its station count.
 type wireCount struct {
 	// Language is a language's ISO 639 code, or null.
 	Language *string `json:"iso_639"` //nolint:tagliatelle // The radio-browser wire format names it so.
-	// Name is the tag, the country's name or the language.
+	// Name is the tag, the country's name, or the language.
 	Name string `json:"name"`
 	// Country is a country's ISO 3166-1 code.
 	Country string `json:"iso_3166_1"` //nolint:tagliatelle // The radio-browser wire format names it so.
@@ -70,7 +70,7 @@ const (
 	maxTags = 20
 	// maxKbps is the highest bitrate taken as real.
 	maxKbps = 100_000
-	// maxText is the most bytes kept of a name, a code, a codec or a list item the directory
+	// maxText is the most bytes kept of a name, a code, a codec, or a list item the directory
 	// sends.
 	maxText = 200
 )
@@ -81,7 +81,7 @@ const (
 //   - data: the JSON value.
 //
 // Returns:
-//   - error: a value that is not a whole number, a boolean or null.
+//   - error: a value that is not a whole number, a boolean, or null.
 func (n *flexInt) UnmarshalJSON(data []byte) error {
 	text := string(bytes.TrimSpace(data))
 
@@ -118,12 +118,12 @@ func (n *flexInt) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// station turns a station as radio-browser sends it into a [Station], with its text made safe
-// to show and store.
+// station turns a station as radio-browser sends it into a [Station], with its text made safe to
+// show and store.
 //
 // Returns:
 //   - Station: the station.
-//   - bool: false for a station without a valid UUID, which gofi cannot ask for again.
+//   - bool: false for a station without a valid UUID, which gofi cannot fetch again.
 func (w *wireStation) station() (Station, bool) {
 	id, ok := normalID(w.UUID)
 	if !ok {
@@ -145,7 +145,7 @@ func (w *wireStation) station() (Station, bool) {
 	}, true
 }
 
-// count turns a tag, country or language as radio-browser sends it into a [Count]. A country's
+// count turns a tag, country, or language as radio-browser sends it into a [Count]. A country's
 // code is in upper case, such as FR, and a language's in lower case, such as fr.
 //
 // Returns:
@@ -180,8 +180,7 @@ func stationsOf(wire []wireStation) []Station {
 }
 
 // splitList splits a list radio-browser joins with commas, such as a station's tags, into its
-// items. The items are made safe to show. Empty items and repeats are left out, and at most 20
-// items are kept.
+// items, made safe to show, without empty ones and repeats, and at most 20 of them.
 //
 // Parameters:
 //   - joined: the list, such as jazz,smooth jazz,lounge.

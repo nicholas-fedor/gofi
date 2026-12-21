@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// The panels that take the focus, as the focus tests name them.
+// The panels that take the focus.
 const (
-	// focusSidebar is the sidebar.
+	// focusSidebar names the sidebar.
 	focusSidebar = "sidebar"
 	// focusMain is the main panel.
 	focusMain = "main"
@@ -35,8 +35,8 @@ const (
 // mainCol is the main panel's left border in the full layout, right of the sidebar.
 const mainCol = layout.SidebarWidth
 
-// focusRig returns a mouse rig at a window size playing the history state, whose queue of 18 plays
-// its sixth entry.
+// focusRig returns a mouse rig at a window size playing the history state. The sixth entry of its
+// queue of 18 plays.
 //
 // It is called inside a synctest bubble.
 //
@@ -57,8 +57,8 @@ func focusRig(t *testing.T, width, height int) *mouseRig {
 }
 
 // TestPressFocus covers a press of the mouse giving the focus to the panel it hits at 200x50:
-//   - a press on an entry of the Up next panel focuses the panel with its cursor on the entry, so
-//     x removes that entry.
+//   - a press on an entry of the Up next panel focuses the panel with its cursor on the entry, so x
+//     removes that entry.
 //   - a press on the sidebar or the player leaves the focus where it is.
 //   - a press on the main panel gives the focus back to it.
 //   - a press that closes the help overlay leaves the focus where it is.
@@ -128,8 +128,8 @@ func focused(t *testing.T, r *rig.Rig, width, height int) string {
 	return strings.Join(panels, ",")
 }
 
-// sidebarCursor returns the sidebar's row under the cursor while the cursor rests on a row
-// without a marker, or -1 when the frame shows no such row in the selection colors.
+// sidebarCursor returns the sidebar's row under the cursor while the cursor rests on a row without
+// a marker, or -1 when the frame shows no such row in the selection colors.
 //
 // The marker shows on the open view's row and on the active source's row, which show in the
 // selection colors whether the cursor rests on them or not.
@@ -186,7 +186,7 @@ func cursorOnMarked(t *testing.T, r *rig.Rig, below string) bool {
 
 // TestFocusOrder covers the panels tab moves through at each layout.
 //
-// The full layout's panels are the sidebar and the main panel, then the Up next panel where it
+// The full layout's panels are the sidebar and the main panel and then the Up next panel where it
 // shows. The compact and mini layouts have the main panel alone.
 //
 // The main panel has the focus first, and tab moves it to the next panel and around. The panels
@@ -291,11 +291,11 @@ func TestTabMovesFocus(t *testing.T) {
 	}
 }
 
-// TestSidebarFocusKeys covers the keys of the sidebar while it has focus. j and k move its cursor.
-// enter acts as a click on the row does:
+// TestSidebarFocusKeys covers the keys of the sidebar while it has focus. j and k move its cursor,
+// and enter acts as a click on the row does:
 //   - it opens the Queue view and the Settings view.
 //   - it makes a source active.
-//   - it opens the add source menu, which takes the focus to the main panel.
+//   - it opens the add source menu and takes the focus to the main panel.
 //
 // Other keys go on to the open view, and the sidebar keeps the focus.
 func TestSidebarFocusKeys(t *testing.T) {
@@ -318,7 +318,7 @@ func TestSidebarFocusKeys(t *testing.T) {
 		assert.Equal(t, "Queue", crumb(r.Rig), "enter opens the Queue view")
 		assert.Equal(t, focusSidebar, focused(t, r.Rig, 120, 36), "the sidebar keeps the focus")
 
-		// The views, then Local and server 1, then the add source row and Settings.
+		// The views, then Local and server 1, then the add source row, and Settings.
 		r.Press("G")
 		assert.True(t, cursorOn("⚙ Settings"))
 
@@ -342,14 +342,15 @@ func TestSidebarFocusKeys(t *testing.T) {
 	})
 }
 
-// TestSidebarTargets covers the rows the sidebar's cursor stops on, each a row of the sidebar
-// whose zone takes a click.
+// TestSidebarTargets covers the rows the sidebar's cursor stops on, each a row of the sidebar whose
+// zone takes a click.
 //
-// The rows are every view, as many of the sources and the add source row as fit, and Settings.
+// The rows are every view, the sources, and the add source row, and Settings, less the sources that
+// do not fit a short window.
 //
 // The cursor walks down from the first row until it stops. A stop on a marked row shows no row of
-// its own in the selection colors, and the marked rows, the Albums row and the active source's,
-// are never next to each other. A click on each other stop's row changes the frame.
+// its own in the selection colors, and the marked rows, the Albums row and the active source's, are
+// never next to each other. A click on each other stop's row changes the frame.
 func TestSidebarTargets(t *testing.T) {
 	t.Parallel()
 

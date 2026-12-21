@@ -21,8 +21,7 @@ import (
 //   - newName: its new name.
 //
 // Returns:
-//   - error: a playlists error such as [playlists.ErrNoPlaylist], or the connect or write
-//     failure.
+//   - error: a playlists error such as [playlists.ErrNoPlaylist], or the connect or write failure.
 func renamePlaylist(ctx context.Context, out io.Writer, dataDir, name, newName string) error {
 	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
 		playlist, err := svc.Rename(ctx, name, newName)

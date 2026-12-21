@@ -51,8 +51,8 @@ func TestUnknownSource(t *testing.T) {
 	require.Error(t, testAccount(ctx, &out, sess, "home", opts))
 }
 
-// TestTestSource covers source test's sessions. A SoundCloud test takes the instance lock, which
-// is taken while gofi runs. It runs once gofi is gone. Other sources test beside the running gofi.
+// TestTestSource covers source test's sessions. A SoundCloud test needs the instance lock and waits
+// for a running gofi to be gone, while other sources test beside it.
 func TestTestSource(t *testing.T) {
 	t.Parallel()
 
@@ -112,8 +112,8 @@ func TestTestYouTubeFails(t *testing.T) {
 }
 
 // TestTestedServerLinks covers the hint for a server whose sign-in is refused. A server of a kind
-// that declares the link method gets the commands that link it again, whatever the kind's name.
-// A kind named plex that declares no link method gets no hint.
+// that declares the link method gets the commands that link it again, whatever the kind's name. A
+// kind named plex that declares no link method gets no hint.
 func TestTestedServerLinks(t *testing.T) {
 	t.Parallel()
 
@@ -134,9 +134,11 @@ func TestTestedServerLinks(t *testing.T) {
 }
 
 // TestTestedSignIn covers the hint for a source whose sign-in is refused, by what its kind
-// declares. A kind that takes --sign-in, whatever its name, names the command that signs in again.
-// A kind whose test runs beside a running gofi, as YouTube's does, names its card in the Sources
-// view too. A kind that takes no sign-in method gets no such hint.
+// declares.
+//
+// A kind that takes --sign-in, whatever its name, names the command that signs in again. A kind
+// whose test runs beside a running gofi points to its card in the Sources view too. A kind that
+// takes no sign-in method gets no such hint.
 func TestTestedSignIn(t *testing.T) {
 	t.Parallel()
 

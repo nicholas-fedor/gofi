@@ -11,14 +11,14 @@ import (
 	"time"
 )
 
-// Artist is one artist on the server, as search3 and getArtists describe it.
+// Artist is one artist on the server.
 type Artist struct {
 	// ID identifies the artist on the server.
 	ID string `json:"id"`
 	// Name is the artist's name.
 	Name string `json:"name"`
-	// Starred is when the user marked the artist as a favorite in ISO 8601, or "" for an artist that is no
-	// favorite. It stays text so that a server's odd date cannot fail the whole response.
+	// Starred is when the user marked the artist as a favorite in ISO 8601, or "" for an artist that is
+	// no favorite. It stays text so that a server's odd date cannot fail the whole response.
 	Starred string `json:"starred"`
 	// AlbumCount is how many albums the server holds by the artist, or 0 when it does not say.
 	AlbumCount int `json:"albumCount"`
@@ -43,7 +43,7 @@ func (a *Artist) StarredAt() time.Time {
 	return parseDate(a.Starred)
 }
 
-// Search finds the artists, albums and songs that match query, through one search3 call.
+// Search finds the artists, albums, and songs that match query, through one search3 call.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -53,7 +53,7 @@ func (a *Artist) StarredAt() time.Time {
 //   - songs: the most songs to return, at most 500, where 0 skips songs.
 //
 // Returns:
-//   - Result: the matches, empty when nothing matched.
+//   - Result: the matches, which are empty when nothing matched.
 //   - error: the call failure.
 func (c *Client) Search(ctx context.Context, query string, artists, albums, songs int) (Result, error) {
 	text := strings.TrimSpace(query)

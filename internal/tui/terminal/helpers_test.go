@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// firstMsg, secondMsg and noteMsg are messages the tests send and route.
+// firstMsg, secondMsg, and noteMsg are messages the tests send and route.
 type (
 	// firstMsg is one message.
 	firstMsg struct{}

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// liveStream returns what to show about the current entry's live stream: what the stream said
-// about itself, with the codec and bitrate of its queue item while the stream has said neither.
+// liveStream returns what to show about the current entry's live stream: what the stream said about
+// itself, with the codec and bitrate of its queue item while the stream has said neither.
 //
 // Parameters:
 //   - st: the playback state.
@@ -37,12 +37,12 @@ func liveStream(st *playback.State) (audio.Live, bool) {
 	return stream, true
 }
 
-// drawLiveRow draws the row of a live stream that takes the progress row's place. It shows the
-// LIVE badge and how long the stream has played. The stream's format follows, right-aligned at
-// the end of the span, when it fits after them. The time drops its listening suffix first when
-// space runs out.
-// While the stream opens or redials, the time gives way to the loading or the reconnecting mark
-// in the accent.
+// drawLiveRow draws the row of a live stream that takes the progress row's place.
+//
+// It shows the LIVE badge and how long the stream has played, and the stream's format right-aligned
+// at the end of the span when it fits after them. The time drops its listening suffix first when
+// space runs out. While the stream opens or redials, the time gives way to the loading or the
+// reconnecting mark in the accent.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -81,8 +81,8 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 }
 
 // DrawLiveDescription draws the current station's description while a station plays. It goes
-// right-aligned to end, in the space the next track's rows take when the player shows them.
-// Text that runs out of room is cut.
+// right-aligned to end, in the space the next track's rows take when the player shows them. Text
+// that runs out of room is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

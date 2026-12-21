@@ -7,8 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// Click focuses the control at a place in the focus order, and presses it when it is a button,
-// as enter does.
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
 //
 // Parameters:
 //   - at: the control's place in the focus order.
@@ -44,8 +43,8 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 }
 
 // Hover puts the cursor of the open menu of the kind's own form on its entry at a place in the
-// focus order, such as an entry of the YouTube form's browser menu. Every other place, and a
-// dialog without that form, changes nothing.
+// focus order, such as an entry of the YouTube form's browser menu. Every other place, and a dialog
+// without that form, changes nothing.
 //
 // Parameters:
 //   - at: the place in the focus order under the pointer.
@@ -55,8 +54,8 @@ func (d *Dialog) Hover(at int) {
 	}
 }
 
-// MenuOpen reports whether a menu of the kind's own form shows, such as the YouTube form's
-// browser menu.
+// MenuOpen reports whether a menu of the kind's own form shows, such as the YouTube form's browser
+// menu.
 //
 // Returns:
 //   - bool: whether a menu shows.

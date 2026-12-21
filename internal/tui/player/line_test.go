@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// TestDrawShort covers the player of windows too low for the queue. From six rows it shows the
-// info line, the controls and the progress row. At five it shows the times beside the controls.
+// TestDrawShort covers the player of windows too low for the queue. From six rows it shows the info
+// line, the controls, and the progress row. At five it shows the times beside the controls.
 func TestDrawShort(t *testing.T) {
 	t.Parallel()
 

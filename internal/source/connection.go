@@ -16,27 +16,31 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Connection is one source as the player browses and searches it: the local files, one account
-// of a server or service, or gofi's own playlists. Each capability field is nil when the source
-// lacks the capability. A consumer checks the field and never asserts the source's type.
+// Connection is one source as the player browses and searches it: the local files, one account of a
+// server or service, or gofi's own playlists.
+//
+// Each capability field is nil when the source lacks the capability. A consumer checks the field
+// and never asserts the source's type.
 type Connection struct {
-	// Player plays the source's items, as the [Registry] holds it under Key. It is the zero
-	// Player for a source that could not be built. It is also the zero Player for gofi's own
-	// playlists, whose entries play through the sources they come from.
+	// Player plays the source's items. It is the zero Player for a source that could not be built.
+	// It is also the zero Player for gofi's own playlists, whose entries play through the sources
+	// they come from.
 	Player
 
-	// Browser lists the source's albums. A server's browser keeps its answers in a cache that a
-	// refresh of the source empties. A server that could not be connected gets a browser whose
-	// every call fails with Err. gofi's own playlists have none.
+	// Browser lists the source's albums, for a server through a cache that a refresh of the source
+	// empties. A server that could not be connected gets a browser whose every call fails with Err.
+	// gofi's own playlists have none.
 	Browser Browser
 	// Artists lists the source's artists, or is nil for a source that cannot.
 	Artists ArtistBrowser
-	// Tracks lists every track of the source, or is nil for a source that cannot, such as a
-	// plain Subsonic server.
+	// Tracks lists every track of the source, or is nil for a source that cannot, such as a plain
+	// Subsonic server.
 	Tracks TrackBrowser
 	// Lists browses the source's playlists for the Playlists view, or is nil for a source that
-	// keeps none, such as the local files. A server that could not be connected lists them through
-	// a browser whose every call fails with Err, so it still shows in the Playlists view.
+	// keeps none, such as the local files.
+	//
+	// A server that could not be connected lists them through a browser whose every call fails with
+	// Err, so it still shows in the Playlists view.
 	Lists PlaylistBrowser
 	// Editor changes the source's playlists as the source lets its user, or is nil for a source
 	// whose playlists gofi cannot change. A server that could not be connected has none.
@@ -48,36 +52,36 @@ type Connection struct {
 	// Link reads the links the user names, such as YouTube videos, or is nil for a source that
 	// reads none.
 	Link Linker
-	// Art fetches the covers of the source's albums: the local files' catalog, or the server
-	// itself rather than its cached browser. A server that could not be connected has none, and
-	// its albums show the art placeholder.
+	// Art fetches the covers of the source's albums: the local files' catalog, or the server itself
+	// rather than its cached browser. A server that could not be connected has none, and its albums
+	// show the art placeholder.
 	Art ArtFetcher
-	// Avail tells how much of each listed track the source lets gofi play, or is nil for a
-	// source whose listed tracks all play in full.
+	// Avail tells how much of each listed track the source lets gofi play, or is nil for a source
+	// whose listed tracks all play in full.
 	Avail AvailabilityChecker
-	// File names the file a track of the source plays from, whose Ref is ref, for the track
-	// details the frontends show. It is nil for a source whose tracks are no files of the user's.
+	// File names the file a track of the source plays from, whose Ref is ref, for the track details
+	// the frontends show. It is nil for a source whose tracks are no files of the user's.
 	File func(ref string) string
 	// PlayCount asks the source's server how many times it counts its user played a track of the
-	// source and when the last play was, for the track details the frontends show. It is nil for
-	// a source whose server counts no plays. gofi's history counts the plays of every source
-	// apart from it.
+	// source and when the last play was, for the track details the frontends show.
+	//
+	// It is nil for a source whose server counts no plays. gofi's history counts the plays of every
+	// source apart from it.
 	PlayCount func(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error)
 	// Lyrics fetches the lyrics of a track of the source, synced where the source knows when each
 	// line is sung, for the lyrics the frontends show. It returns the zero [catalog.Lyrics] for a
-	// track without lyrics, and fails with [ErrUnknownTrack] for a track a server does not have.
-	// It reads files or asks a server, so callers fetch them off the audio thread. It is nil for a
+	// track without lyrics, and fails with [ErrUnknownTrack] for a track a server does not have. It
+	// reads files or asks a server, so callers fetch them off the audio thread. It is nil for a
 	// source that keeps no lyrics, such as internet radio or YouTube.
 	Lyrics func(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error)
-	// Genres lists the genres of the source's albums, in name order, for a source that lists
-	// the albums of one genre when [catalog.AlbumQuery] names it. It is nil for a source that
-	// cannot.
+	// Genres lists the genres of the source's albums, in name order, for a source that lists the
+	// albums of one genre when [catalog.AlbumQuery] names it. It is nil for a source that cannot.
 	Genres func(ctx context.Context) ([]string, error)
 	// Decades lists the decades the source's albums come from, newest first, each by its first
 	// year, such as 1990, for a source that lists the albums of one decade when
 	// [catalog.AlbumQuery] names it. It is nil for a source that cannot.
 	Decades func(ctx context.Context) ([]int, error)
-	// Refresh drops every answer kept for the source. Its next listings are read from the source
+	// Refresh drops every answer kept for the source, so its next listings are read from the source
 	// again. It is nil for a source whose answers are not kept.
 	Refresh func()
 	// Mirror is the server whose album and track listings gofi copies, asked without a cache, or
@@ -86,9 +90,11 @@ type Connection struct {
 	// Stars keeps the favorites the server holds for its user, or is nil for a source whose
 	// favorites gofi keeps alone, such as the local files or a Plex server.
 	Stars Starrer
-	// Test checks the source with what it was built with. It sends one request and reads no
-	// credentials, then says what the check read of the account. Test is nil for a source with
-	// nothing to check, such as the local files or a server that could not be built.
+	// Test checks the source with what it was built with.
+	//
+	// It sends one request and reads no credentials. Then it says what the check read of the
+	// account. Test is nil for a source with nothing to check, such as the local files or a server
+	// that could not be built.
 	Test func(ctx context.Context) (Tested, error)
 	// Err is why the server could not be connected, or nil.
 	Err error
@@ -99,18 +105,17 @@ type Connection struct {
 	Name string
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
-	// Label names the source's kind, such as Jellyfin, as its driver declares it, or as gofi
-	// names its built-in sources, such as [LocalLabel]. It is "" for a kind without a driver's
-	// declaration.
+	// Label is the name of the source's kind, such as Jellyfin, or [LocalLabel]. It is "" for a
+	// kind without a driver's declaration.
 	Label string
 	// Host is the host name of a server, such as music.home.lan, without its scheme, port, path,
-	// user or query. It is "" for the local files and a server whose address names none.
+	// user, or query. It is "" for the local files and a server whose address names none.
 	Host string
-	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
-	// names none lists in [catalog.SortAdded] only.
+	// Sorts are the album orders of the source in the sort menu's order. A source that names none
+	// lists in [catalog.SortAdded] only.
 	Sorts []catalog.AlbumSort
-	// Reversible are the orders of Sorts the source also lists the other way, as
-	// [catalog.AlbumQuery.Reversed] asks. A source that names none lists each order one way only.
+	// Reversible are the orders of Sorts the source also lists the other way. A source that names
+	// none lists each order one way only.
 	Reversible []catalog.AlbumSort
 	// ArtistSorts are the artist orders the source lists its artists in, each either way, in menu
 	// order. A source that names none lists them by name alone, its own way.
@@ -118,22 +123,21 @@ type Connection struct {
 	// TrackSorts are the track orders the source lists its tracks in, each either way, in menu
 	// order. A source that names none lists them in its own order alone.
 	TrackSorts []catalog.TrackSort
-	// PlaylistSorts are the playlist orders the source lists its playlists in, in the sort menu's
-	// order, its default first.
+	// PlaylistSorts are the playlist orders of the source in the sort menu's order, its default
+	// first.
 	//
-	// A source that names none lists in [catalog.PlaylistSourceOrder] alone, as
-	// [catalog.OfferedPlaylistSorts] reads it.
+	// A source that names none lists in [catalog.PlaylistSourceOrder] alone.
 	PlaylistSorts []catalog.PlaylistSort
-	// Paging is how the source's listings of albums, artists and tracks load. It gives the rows
-	// of a page and whether the source returns a page from this computer.
-	// [Connection.PlaylistPaging] is how its playlists load.
+	// Paging is how the source's listings of albums, artists, and tracks load: the rows of a page
+	// and whether the source returns a page from this computer. [Connection.PlaylistPaging] is how
+	// its playlists load.
 	Paging catalog.Paging
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source includes this one.
 	InSearch bool
-	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own
-	// playlists do. The Albums, Artists and Tracks views and their source menus leave it out.
+	// PlaylistsOnly reports whether the source keeps playlists alone. The Albums, Artists, and
+	// Tracks views and their source menus leave it out.
 	PlaylistsOnly bool
 }
 
@@ -149,13 +153,13 @@ type Tested struct {
 }
 
 // Player plays the items of one source. The [Registry] holds it under the source's key, and the
-// source's [Connection] has it. Each capability interface is nil when the source lacks it.
-// Playback checks the field and never asserts the source's type.
+// source's [Connection] has it. Each capability interface is nil when the source lacks it, and
+// playback checks the field and never asserts the source's type.
 type Player struct {
 	// Open opens an item from its start.
 	Open Source
-	// Seek opens an item partway through, or is nil for a source whose items open from their
-	// start only, such as a station.
+	// Seek opens an item partway through, or is nil for a source whose items open from their start
+	// only, such as a station.
 	Seek Seeker
 	// Warm knows which items cannot play, or is nil for a source that never finds out ahead of
 	// playing, such as a media server.
@@ -163,15 +167,15 @@ type Player struct {
 	// Report tells the source's server of the plays of its tracks, or is nil for a source whose
 	// server hears of none.
 	Report Reporter
-	// Live reports whether the source's items are live streams, such as a station's. Playback
-	// keeps such a stream connected only while it is about to be heard, since what it holds goes
-	// stale while nobody listens.
+	// Live reports whether the source's items are live streams, such as a station's. Playback keeps
+	// such a stream connected only while it is about to be heard, since what it holds goes stale
+	// while nobody listens.
 	Live bool
 }
 
 // Source opens items by reference.
 type Source interface {
-	// Open returns the stream for ref. The caller closes it.
+	// Open returns the stream for ref, which the caller closes.
 	Open(ctx context.Context, ref string) (*audio.Stream, error)
 }
 
@@ -179,22 +183,22 @@ type Source interface {
 type Status int
 
 // The keys gofi's built-in sources register under, which queue items name as their source. An
-// account's source registers under the account's own key instead, such as "subsonic:3". That key
-// never takes one of these.
+// account's source registers under the account's own key instead, such as "subsonic:3", which never
+// takes one of these.
 const (
 	// LocalKey is the key of the local music folders. A local item's ref is the file's absolute
 	// path.
 	LocalKey = "local"
-	// RadioKey is the key of internet radio. A station's ref is its stream address.
+	// RadioKey is the key of internet radio, whose stations have their stream addresses as refs.
 	RadioKey = "radio"
-	// PodcastKey is the key of podcasts. An episode's ref is its ID.
+	// PodcastKey is the key of podcasts, whose episodes have their IDs as refs.
 	PodcastKey = "podcast"
 	// PlaylistsKey is the key of gofi's own playlists as a source, beside the sources that play
 	// their entries.
 	PlaylistsKey = "gofi"
 )
 
-// The labels of gofi's built-in sources, as gofi names their kinds.
+// The labels of gofi's built-in sources.
 const (
 	// LocalLabel names the local music folders.
 	LocalLabel = "Local"
@@ -206,8 +210,8 @@ const (
 const (
 	// StatusConnected means the source answered its last call, or holds the local files.
 	StatusConnected Status = iota + 1
-	// StatusUnchecked means nothing has been asked of the server yet. Every server starts with
-	// it, until the TUI's check of the server or another call answers.
+	// StatusUnchecked means nothing has been asked of the server yet. Every server starts with it,
+	// until the TUI's check of the server or another call answers.
 	StatusUnchecked
 	// StatusSignIn means the server refused its credentials, or they are missing.
 	StatusSignIn
@@ -215,14 +219,16 @@ const (
 	StatusOffline
 )
 
-// errUnknownSource is returned for an item of a source that does not play, such as one that is
-// not registered or could not be built.
+// errUnknownSource is returned for an item of a source that does not play, such as one that is not
+// registered or could not be built.
 var errUnknownSource = errors.New("unknown source")
 
 // ErrSignIn is matched by every failure that signing in to a source again fixes, such as
 // credentials missing from the secrets store, credentials the service refuses, or a sign-in the
-// service revoked. Sources wrap such failures with it, so callers tell them apart with
-// [errors.Is] whatever the source's kind.
+// service revoked.
+//
+// Sources wrap such failures with it, so callers tell them apart with [errors.Is] whatever the
+// source's kind.
 var ErrSignIn = cause.New("sign in again", cause.SignIn)
 
 // ErrNotAllowed is matched by a refusal of one operation to the account, such as a stream or a
@@ -236,10 +242,9 @@ var ErrNotAllowed = cause.New("the server does not allow this account to do that
 //   - err: the call's error, or nil.
 //
 // Returns:
-//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]).
-//     It is [StatusSignIn] for an error that signing in again fixes: [ErrSignIn], or a keyring
-//     that cannot be reached ([secrets.ErrUnavailable]). It is [StatusOffline] for any other
-//     error.
+//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]). It
+//     is [StatusSignIn] for an error that signing in again fixes: [ErrSignIn], or a keyring that
+//     cannot be reached ([secrets.ErrUnavailable]), and [StatusOffline] for any other error.
 func StatusOf(err error) Status {
 	switch {
 	case err == nil:
@@ -250,7 +255,7 @@ func StatusOf(err error) Status {
 		return StatusSignIn
 	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, ErrNotAllowed):
 		// The server answered and only lacks the listing, such as tracks on a plain Subsonic
-		// server, or refused the one operation to the account. Either way it stays connected.
+		// server, or refused the one operation to the account, and either way stays connected.
 		return StatusConnected
 	default:
 		return StatusOffline
@@ -260,7 +265,7 @@ func StatusOf(err error) Status {
 // MarkSignIn marks a failure that signing in again fixes with [ErrSignIn].
 //
 // Such a failure is the service's own error for a sign-in it no longer accepts, or a credential
-// missing from the secrets store. [StatusOf] then gives the source [StatusSignIn].
+// missing from the secrets store, for which [StatusOf] gives the source [StatusSignIn].
 //
 // Parameters:
 //   - err: the failure, or nil.

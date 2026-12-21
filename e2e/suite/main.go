@@ -26,9 +26,8 @@ const (
 
 // Timeouts and settings of the build.
 const (
-	// binaryEnv names a gofi binary, built with the e2e tag, that spares each test package its own
-	// build. Only this package reads it. The sandbox builds gofi's environment from an explicit list
-	// that leaves it out.
+	// binaryEnv names a gofi binary built with the e2e tag, which spares each test package its own
+	// build. The sandbox leaves it out of gofi's environment.
 	binaryEnv = "GOFI_E2E_BINARY"
 	// buildTimeout bounds the build of gofi.
 	buildTimeout = 5 * time.Minute
@@ -42,9 +41,9 @@ var (
 	Passphrase = "e2e-secret-" + rand.Text()
 )
 
-// Main runs a test package's tests against gofi with the null audio sink. It uses the binary that
+// Main runs a test package's tests against gofi with the null audio sink, using the binary that
 // GOFI_E2E_BINARY names. Without one, it builds gofi into a temporary directory of its own, which
-// it removes afterwards. Each test package calls it from TestMain.
+// it removes afterward. Each test package calls it from TestMain.
 //
 // Parameters:
 //   - m: the package's tests.

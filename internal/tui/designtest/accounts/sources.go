@@ -22,8 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
 
-// SourceAdmin is a source admin that records what it is asked and answers from memory, as the
-// Sources view's admin.
+// SourceAdmin is a source admin that records what it is asked and answers from memory.
 type SourceAdmin struct {
 	// AccountsErr fails Accounts when set.
 	AccountsErr error
@@ -66,7 +65,7 @@ type SummarizingServer struct {
 }
 
 // SecretsKeeper is a secrets store that fails every check and every keep of a file with Err, and
-// counts the calls, as the store a flow opens before it keeps credentials.
+// counts the calls.
 type SecretsKeeper struct {
 	// Err is what every call returns, such as a keyring that cannot be reached.
 	Err error
@@ -139,8 +138,8 @@ func BoardSourceAdmin() *SourceAdmin {
 	return admin
 }
 
-// SourcesAccounts returns the servers the Sources board lists: Jellyfin, Navidrome and Plex,
-// each with its address and user.
+// SourcesAccounts returns the servers the Sources board lists: Jellyfin, Navidrome, and Plex, each
+// with its address and user.
 //
 // Returns:
 //   - []accounts.Account: the accounts.
@@ -152,8 +151,8 @@ func SourcesAccounts() []accounts.Account {
 	}
 }
 
-// YouTubeGoogleAccount returns the YouTube source of the YouTube card board: Brave's cookies
-// beside nick's Google account, whose client and token it keeps.
+// YouTubeGoogleAccount returns the YouTube source of the YouTube card board, with Brave's cookies
+// beside nick's Google account and its client and token.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -161,8 +160,8 @@ func YouTubeGoogleAccount() accounts.Account {
 	return youtubeAccount("cookies+google", googleFields())
 }
 
-// YouTubeGoogleOffAccount returns the YouTube source of the kept Google sign-in board: Brave's
-// cookies, with a Google account turned off whose client and token it keeps.
+// YouTubeGoogleOffAccount returns the YouTube source of the kept Google sign-in board, which has
+// Brave's cookies and a Google account turned off whose client and token it keeps.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -170,8 +169,8 @@ func YouTubeGoogleOffAccount() accounts.Account {
 	return youtubeAccount("cookies", googleFields())
 }
 
-// YouTubeCookiesAccount returns the YouTube source of the Edit YouTube board: Brave's cookies
-// alone, with no Google account kept.
+// YouTubeCookiesAccount returns the YouTube source of the Edit YouTube board, which has Brave's
+// cookies alone, with no Google account kept.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -214,7 +213,7 @@ func (f *SourceAdmin) Folders(context.Context) ([]string, error) {
 	return f.Music, f.FoldersErr
 }
 
-// MethodOf returns the sign-in method an account signs in with, as its kind's driver reads it.
+// MethodOf returns the sign-in method an account signs in with.
 //
 // Parameters:
 //   - acct: the account.
@@ -266,7 +265,7 @@ func (s *TestedServer) Search(context.Context, string, catalog.Kind, int) (catal
 	return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 }
 
-// Test counts the test and returns Err, as a server's test reads nothing of the account.
+// Test counts the test and returns Err.
 //
 // Returns:
 //   - source.Tested: the zero Tested.
@@ -346,8 +345,8 @@ func boardAccount(id int64, kind, name, rawURL, server string) accounts.Account 
 	}
 }
 
-// googleFields returns the credential fields of a Google account, which a YouTube source keeps
-// in the secrets store.
+// googleFields returns the credential fields of a Google account, which a YouTube source keeps in
+// the secrets store.
 //
 // Returns:
 //   - []string: the fields.
@@ -358,7 +357,7 @@ func googleFields() []string {
 // youtubeAccount returns the YouTube source the YouTube boards list, reading Brave's cookies.
 //
 // Parameters:
-//   - mode: the ways the source signs in, as the account records them.
+//   - mode: the ways the source signs in.
 //   - fields: the credential fields it keeps, or none.
 //
 // Returns:

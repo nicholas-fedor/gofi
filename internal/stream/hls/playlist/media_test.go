@@ -44,7 +44,7 @@ func parseMediaText(t *testing.T, body string) (*Media, error) {
 // TestParseMediaLive covers a live playlist:
 //   - the target duration.
 //   - the media sequence numbering the segments.
-//   - each segment's duration, title and address.
+//   - each segment's duration, title, and address.
 //   - no end.
 func TestParseMediaLive(t *testing.T) {
 	t.Parallel()
@@ -80,8 +80,8 @@ func TestParseMediaLive(t *testing.T) {
 	assert.Empty(t, second.Title)
 }
 
-// TestParseMediaEvent covers an event playlist that ended and a video-on-demand playlist: both
-// end, and a playlist without a media sequence numbers its segments from 0.
+// TestParseMediaEvent covers an event playlist that ended and a video-on-demand playlist, both of
+// which end, and a playlist without a media sequence, which numbers its segments from 0.
 func TestParseMediaEvent(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +180,8 @@ func TestParseMediaKeyNone(t *testing.T) {
 	assert.Len(t, parsed.Segments, 1)
 }
 
-// TestParseMediaMap covers an EXT-X-MAP tag, which gives the address of the initialization
-// section of fragmented MP4 segments:
+// TestParseMediaMap covers an EXT-X-MAP tag, which gives the address of the initialization section
+// of fragmented MP4 segments:
 //   - its address resolves against the playlist's.
 //   - its sub-range is kept.
 //   - the same section named again is no second one.
@@ -207,8 +207,8 @@ func TestParseMediaMap(t *testing.T) {
 	assert.NotErrorIs(t, err, ErrDRM)
 }
 
-// TestParseMediaTargetDuration covers a target duration that does not parse, and lines without
-// one, which no media playlist may be.
+// TestParseMediaTargetDuration covers a target duration that does not parse, and lines without one,
+// which no media playlist may be.
 func TestParseMediaTargetDuration(t *testing.T) {
 	t.Parallel()
 

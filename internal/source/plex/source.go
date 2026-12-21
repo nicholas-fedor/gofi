@@ -31,8 +31,10 @@ type connector interface {
 }
 
 // player plays tracks from one server by their rating key, through the file the server lists for
-// each. A Ref saved as the file's part key, as tracks were listed before, plays that file. Each
-// stream is read ahead on its own goroutine, so the audio thread never waits on the network.
+// each.
+//
+// A Ref saved as the file's part key plays that file. Each stream is read ahead on its own
+// goroutine, so the audio thread never waits on the network.
 type player struct {
 	// conn hands out the server.
 	conn connector
@@ -111,10 +113,11 @@ func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	}, nil
 }
 
-// OpenAt opens a track partway through by byte ranges of its file, renewing the token once if
-// the server says it expired. MP3, FLAC and WAV files open at the byte where the offset lies.
-// WebM and fragmented MP4 files open at the last cluster or fragment their index names at or
-// before it. Other formats cannot, since a file part has no time offset.
+// OpenAt opens a track partway through by byte ranges of its file.
+//
+// It renews the token once if the server says it expired. MP3, FLAC, and WAV files open at the byte
+// where the offset lies. WebM and fragmented MP4 files open at the last cluster or fragment their
+// index names at or before it. Other formats cannot, since a file part has no time offset.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -123,8 +126,8 @@ func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or
-//     the request failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or the
+//     request failure.
 func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	part, err := s.part(ctx, ref)
 	if err != nil {
@@ -160,9 +163,10 @@ func (s *player) forget(ref string, err error) {
 	s.mu.Unlock()
 }
 
-// part returns the part key of the file a track's Ref plays. A part key is its own file. A
-// rating key's file is the first the server lists for the track, which is looked up once and
-// kept until opening it finds the file gone.
+// part returns the part key of the file a track's Ref plays.
+//
+// A part key is its own file. A rating key's file is the first the server lists for the track. The
+// file is looked up once and kept until opening it finds the file gone.
 //
 // Parameters:
 //   - ctx: bounds the lookup, within the API timeout.
@@ -170,7 +174,7 @@ func (s *player) forget(ref string, err error) {
 //
 // Returns:
 //   - string: the part key.
-//   - error: an error wrapping [pms.ErrNotFound] for a track the server lists without a file, or the
+//   - error: an error wrapping [pms.ErrNotFound] for a track the server lists with no file, or the
 //     lookup failure.
 func (s *player) part(ctx context.Context, ref string) (string, error) {
 	if isPartKey(ref) {
@@ -213,8 +217,8 @@ func (s *player) part(ctx context.Context, ref string) (string, error) {
 	return "", fmt.Errorf("find track %s: %w", ref, pms.ErrNotFound)
 }
 
-// isPartKey reports whether a Plex track's Ref is its file's part key, as tracks were listed
-// before their rating key. A rating key is a number, so it never starts as a part key does.
+// isPartKey reports whether a Plex track's Ref is its file's part key. A rating key is a number, so
+// it never starts as a part key does.
 //
 // Parameters:
 //   - ref: the Ref.
@@ -239,8 +243,8 @@ func (f partFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.server.FileRange(ctx, f.key, first, last)
 }
 
-// withRefresh runs call on the current server, and once more on a refreshed one when the
-// token turns out to have expired.
+// withRefresh runs call on the current server, and once more on a refreshed one when the token
+// turns out to have expired.
 //
 // Parameters:
 //   - ctx: bounds getting and refreshing the server.

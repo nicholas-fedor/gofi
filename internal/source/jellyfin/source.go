@@ -22,14 +22,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// player plays one user's songs from one server. Each stream is read ahead on its own
-// goroutine, so the audio thread never waits on the network.
+// player plays one user's songs from one server. Each stream is read ahead on its own goroutine, so
+// the audio thread never waits on the network.
 type player struct {
 	// client calls the server.
 	client *api.Client
 	// userID is the user whose songs play.
 	userID string
-	// containers are the formats the server sends as they are. It transcodes the rest to MP3.
+	// containers are the formats the server sends as they are, while the rest are transcoded to
+	// MP3.
 	containers string
 }
 
@@ -37,9 +38,9 @@ type player struct {
 type server struct {
 	// client calls the server.
 	client *api.Client
-	// userID is the user whose library is browsed, searched and played.
+	// userID is the user whose library is browsed, searched, and played.
 	userID string
-	// key is the source key the server's artists, albums and tracks carry.
+	// key is the source key the server's artists, albums, and tracks carry.
 	key string
 	// containers are the formats the server sends as they are, for its playback source.
 	containers string
@@ -128,8 +129,8 @@ func newServer(
 	return &server{client: jf, userID: userID, key: acct.Key(), containers: containers}, nil
 }
 
-// AlbumTracks returns an album's tracks, by disc and then by track. Each track's Ref is its
-// item ID.
+// AlbumTracks returns an album's tracks, by disc and then by track, each with its item ID as its
+// Ref.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -137,26 +138,26 @@ func newServer(
 //
 // Returns:
 //   - []catalog.Track: the tracks.
-//   - error: [api.ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
-//     failure.
+//   - error: [api.ErrNotFound] for an empty album ID, which sends no request, or the call failure.
 func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.tracksOf(ctx, album, s.client.AlbumTracks)
 }
 
-// Albums returns one page of the user's albums in the order query.Sort names, one of
-// [AlbumSorts]. When the query's Artist is set, the page has only that album artist's albums,
-// which the server sorts in the same order. A random listing is one sample, as
-// [catalog.SortRandom] describes. The most played order reads each album's own play count.
+// Albums returns one page of the user's albums in the order query.Sort names.
+//
+// It is one of [AlbumSorts]. When the query's Artist is set, the page has only that album artist's
+// albums, in the same order. A random listing is one sample, as [catalog.SortRandom] describes. The
+// most played order reads each album's own play count.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - query: the page, whose Artist is an artist's item ID, or "" for every album.
+//   - query: the page. Its Artist is an artist's item ID, or "" for every album.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many are in the listing or in a random
 //     sample.
-//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
-//     failure.
+//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call, or the
+//     call failure.
 func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
@@ -202,13 +203,14 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return accounts.KindJellyfin, nil
 }
 
-// Forget drops nothing, since the server reads each listing in one request and keeps no
-// lookups between requests.
+// Forget drops nothing, since the server reads each listing in one request and keeps no lookups
+// between requests.
 func (*server) Forget() {}
 
-// Marker returns how many albums and tracks the server holds with the newest of each, which
-// change when music is added or removed. The server reports no time its library last changed, so a
-// change to the tags of music it already held leaves the marker as it is.
+// Marker returns how many albums and tracks the server holds with the newest of each.
+//
+// They change when music is added or removed. The server reports no time its library last changed,
+// so a change to the tags of music it already held leaves the marker as it is.
 //
 // Parameters:
 //   - ctx: bounds the two requests, within the API timeout.
@@ -258,7 +260,7 @@ func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Serve
 }
 
 // album turns an album item into a listed album. Its track count is unknown, because Jellyfin
-// counts an album's disc folders, not its tracks, as its children.
+// counts an album's disc folders as its children instead of its tracks.
 //
 // Parameters:
 //   - item: the album item.
@@ -273,8 +275,8 @@ func (s *server) album(item *api.Item) catalog.Album {
 	}
 }
 
-// artist turns an artist item into a listed artist. Its album count is 0 unless the server
-// sends one, which it does not for the searches and listings gofi asks for.
+// artist turns an artist item into a listed artist. Its album count is 0 unless the server sends
+// one, which it does not for the searches and listings gofi asks for.
 //
 // Parameters:
 //   - item: the artist item.
@@ -291,7 +293,7 @@ func (s *server) artist(item *api.Item) catalog.Artist {
 //   - item: the audio item.
 //
 // Returns:
-//   - catalog.Track: the track, whose Ref is its item ID and whose AlbumRef is its album's.
+//   - catalog.Track: the track. Its Ref is its item ID and its AlbumRef is its album's.
 //   - bool: whether the item can be played, which takes an ID.
 func (s *server) track(item *api.Item) (catalog.Track, bool) {
 	stream := item.AudioStream()
@@ -308,8 +310,7 @@ func (s *server) track(item *api.Item) (catalog.Track, bool) {
 	}, item.ID != ""
 }
 
-// tracksOf returns the playable tracks of an album or a playlist, as list reads them for the
-// user within the API timeout.
+// tracksOf returns the playable tracks of an album or a playlist.
 //
 // Parameters:
 //   - ctx: bounds the call.

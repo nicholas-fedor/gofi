@@ -9,8 +9,8 @@ package systemd
 
 import "github.com/godbus/dbus/v5"
 
-// unitChange is one change systemd reports making to the unit files: its kind, the file and
-// the file it points at, with the signature "(sss)".
+// unitChange is one change systemd reports making to the unit files: its kind, the file, and the
+// file it points at, with the signature "(sss)".
 type unitChange struct { // betteralign:ignore
 	// Kind is the change, such as symlink or unlink.
 	Kind string
@@ -20,8 +20,7 @@ type unitChange struct { // betteralign:ignore
 	Target string
 }
 
-// unitProperty is one property of a transient unit, as StartTransientUnit takes it, with the
-// signature "(sv)".
+// unitProperty is one property of a transient unit with the signature "(sv)".
 type unitProperty struct { // betteralign:ignore
 	// Name is the property's name, such as ExecStart.
 	Name string
@@ -29,8 +28,7 @@ type unitProperty struct { // betteralign:ignore
 	Value dbus.Variant
 }
 
-// auxUnit is a unit started along with a transient unit, as StartTransientUnit takes it, with
-// the signature "(sa(sv))".
+// auxUnit is a unit started along with a transient unit with the signature "(sa(sv))".
 type auxUnit struct { // betteralign:ignore
 	// Name is the unit's name.
 	Name string

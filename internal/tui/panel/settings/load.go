@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// readMsg delivers the settings the sections show, read as the view opens and after each change
-// of the settings. The caller logs Err whether the view still shows or not.
+// readMsg delivers the settings the sections show, read as the view opens and after each change of
+// the settings. The caller logs Err whether the view still shows or not.
 type readMsg struct {
 	// Err is why the settings could not be read, or nil.
 	Err error
@@ -75,11 +75,13 @@ func Noted(msg tea.Msg, log *zerolog.Logger) bool {
 
 // Update takes in the outcome of one of the view's calls.
 //
-// The calls read the settings, change one, read how the scrobbling services are linked and run
-// the desktop check. A change of the links made elsewhere reads them again. Update also takes text
-// pasted while a text setting is edited in its field. It takes each playback snapshot, whose audio
-// output the Output row names once an output reports one. A failed read keeps what the view shows.
-// After a failed change, Update reads the settings again and the view shows what is stored.
+// The calls read the settings, change one, read how the scrobbling services are linked, and run the
+// desktop check. A change of the links made elsewhere reads them again. Update also takes text
+// pasted while a text setting is edited in its field.
+//
+// It takes each playback snapshot, whose audio output the Output row shows once one is reported. A
+// failed read keeps what the view shows. After a failed change, Update reads the settings again and
+// the view shows what is stored.
 //
 // Parameters:
 //   - msg: the message.
@@ -100,7 +102,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the outcome of one of the view's calls, as Update describes.
+// land takes in the outcome of one of the view's calls.
 //
 // Parameters:
 //   - msg: the message.
@@ -161,16 +163,16 @@ func (s *State) Open() tea.Cmd {
 // Write stores a setting the view changed and shows the new text at once.
 //
 // The writes of one setting go to the store one at a time. A change made while one is in flight
-// waits for it, in place of any change that waited before it. The last change made is then the
-// last one written. A view without a store changes the setting it shows alone.
+// waits for it, in place of any change that waited before it, so the last change made is the last
+// one written. A view without a store changes the setting it shows alone.
 //
 // Parameters:
 //   - key: the setting.
-//   - args: the new value, as gofi config set takes it.
+//   - args: the new value.
 //
 // Returns:
-//   - tea.Cmd: the write, which delivers its outcome, or nil while one is in flight or
-//     there is no store.
+//   - tea.Cmd: the write, which delivers its outcome, or nil while one is in flight or there is no
+//     store.
 func (s *State) Write(key string, args ...string) tea.Cmd {
 	value := s.values[key]
 
@@ -209,8 +211,8 @@ func (s *State) landValues(msg *readMsg) {
 }
 
 // landWritten takes in the outcome of a write. The change that waited for it goes to the store
-// next. With none waiting, the view shows the setting as it was stored, when the store said.
-// After a failed write, it reads the stored settings instead.
+// next. With none waiting, the view shows the setting as it was stored, or reads the stored
+// settings after a failed write.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -237,7 +239,7 @@ func (s *State) landWritten(msg *writtenMsg) tea.Cmd {
 //
 // Parameters:
 //   - key: the setting.
-//   - args: the new value, as gofi config set takes it.
+//   - args: the new value.
 //
 // Returns:
 //   - tea.Cmd: the write, which delivers its outcome.

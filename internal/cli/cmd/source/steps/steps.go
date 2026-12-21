@@ -20,15 +20,15 @@ import (
 type Options struct {
 	// Ask asks for secrets and for a pasted address.
 	Ask secrets.Asker
-	// Wait is how long a sign-in may take from its start, in place of the waits its prompts
-	// allow, or 0 for the waits [signin.ApprovalWait] gives.
+	// Wait is how long a sign-in may take from its start, in place of the waits its prompts allow,
+	// or 0 for the waits [signin.ApprovalWait] gives.
 	Wait time.Duration
 }
 
 // Stepper is how the terminal takes the steps of one kind's sign-in.
 type Stepper struct {
-	// Prompt returns the text that shows a step asking the user to act outside gofi, such as a
-	// code to enter. It is nil for a kind whose sign-in shows none.
+	// Prompt returns the text that shows a step asking the user to act outside gofi, such as a code
+	// to enter. It is nil for a kind whose sign-in shows none.
 	Prompt func(prompt signin.Prompt) string
 }
 
@@ -44,7 +44,7 @@ type Question struct {
 var ErrNotApproved = errors.New("the sign-in was not approved in time, run the command again")
 
 // AskSecrets asks on the terminal for each secret field of a sign-in method, in the order the
-// method declares them. The kind's questions word them.
+// method declares them and the words of the kind's questions.
 //
 // Parameters:
 //   - ctx: bounds the questions.
@@ -85,12 +85,16 @@ func AskSecrets(
 }
 
 // Take takes a sign-in's steps on the terminal until it is done, and hands back a flow whose only
-// step is the result, for the accounts manager to store. Each prompt shows, and the step that
-// follows it waits for the user's approval, as long as the prompt's code is valid or five
-// minutes when the service gives no expiry. A choice of one option takes it. A prompt that takes
-// a pasted address waits for whichever comes first: the browser at the loopback listener, which
-// the user confirms with enter, or an address pasted on the terminal. The sign-in is closed as its
-// steps end.
+// step is the result, for the accounts manager to store.
+//
+// Each prompt shows, and the step that follows it waits for the user's approval, as long as the
+// prompt's code is valid or five minutes when the service gives no expiry. A choice of one option
+// takes it.
+//
+// A prompt that takes a pasted address waits for the browser at the loopback listener, which the
+// user confirms with enter, or for an address pasted on the terminal, whichever comes first.
+//
+// The sign-in is closed as its steps end.
 //
 // Parameters:
 //   - ctx: bounds the steps.
@@ -185,8 +189,8 @@ func (s *Stepper) next(
 	return s.step(stepCtx, out, flow, step, opts)
 }
 
-// step takes one step of a sign-in. A prompt shows, or reads a pasted address. A choice takes its
-// only option.
+// step takes one step of a sign-in: a prompt shows, or reads a pasted address, and a choice takes
+// its only option.
 //
 // Parameters:
 //   - ctx: bounds a pasted address's wait.
@@ -221,8 +225,8 @@ func (s *Stepper) step(
 }
 
 // takeSteps takes a sign-in's steps as [Stepper.Take] describes, and closes the sign-in. The
-// options' wait bounds every step from the start. Without one, the wait a prompt allows bounds
-// the steps that follow it.
+// options' wait bounds every step from the start. Without one, the wait a prompt allows bounds the
+// steps that follow it.
 //
 // Parameters:
 //   - ctx: bounds the steps.

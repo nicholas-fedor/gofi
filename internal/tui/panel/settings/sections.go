@@ -12,7 +12,7 @@ import (
 
 // Sections of the Settings view, in the order the list shows them, from 0.
 const (
-	// sectionPlayback is the sample rate, the output and ReplayGain.
+	// sectionPlayback is the sample rate, the output, and ReplayGain.
 	sectionPlayback section = iota
 	// sectionLibrary is the music folders and their upkeep.
 	sectionLibrary
@@ -20,11 +20,11 @@ const (
 	sectionAppearance
 	// sectionSources is which sources a search asks.
 	sectionSources
-	// sectionScrobbling is ListenBrainz, Last.fm and the music servers.
+	// sectionScrobbling is ListenBrainz, Last.fm, and the music servers.
 	sectionScrobbling
 	// sectionDesktop is the desktop notifications.
 	sectionDesktop
-	// sectionAdvanced is the mouse, cover art, the secrets store, the first run and gofi's
+	// sectionAdvanced is the mouse, cover art, the secrets store, the first run, and gofi's
 	// directories.
 	sectionAdvanced
 	// sectionLog is this run's log.
@@ -33,8 +33,7 @@ const (
 	sectionCount
 )
 
-// OpenSection shows a section with the focus on its controls, as the Local card's Edit button
-// asks for the Library section.
+// OpenSection shows a section with the focus on its controls.
 //
 // Parameters:
 //   - section: the section.
@@ -53,10 +52,10 @@ func (s *State) OpenSection(section view.SettingsSection) tea.Cmd {
 }
 
 // OpenLog shows the Log section with the focus on it and the cursor on the newest entry of a
-// failure, as the log key and a click on a failure's toast ask.
+// failure.
 //
 // Parameters:
-//   - failure: the failure's text, as the log has it, or "" for the newest entry.
+//   - failure: the failure's text, or "" for the newest entry.
 //
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
@@ -73,7 +72,7 @@ func (s *State) OpenLog(failure string) tea.Cmd {
 //   - area: the main panel, border included.
 //
 // Returns:
-//   - tea.Cmd: nil, as fitting reads nothing.
+//   - tea.Cmd: nil.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
 	s.appearance.Resize(area)
 	s.logs.Resize(area)
@@ -89,9 +88,8 @@ func (s *State) crumb() string {
 	return sectionNames()[s.section]
 }
 
-// enterSection shows a section and moves the focus to its controls, as enter does on it in the
-// section list. The controls are the theme list of the Appearance section and the cursor's line
-// of the others.
+// enterSection shows a section and moves the focus to its controls. The controls are the theme list
+// of the Appearance section and the cursor's line of the others.
 //
 // Parameters:
 //   - at: the section.

@@ -17,7 +17,7 @@ import (
 // which identifies a picker in the top border of a panel that lists a source.
 type which int
 
-// itemZone is the zone of an entry of a bar's open menu. A click on it chooses the entry.
+// itemZone is the zone of an entry of a bar's open menu, which a click chooses.
 type itemZone struct {
 	// Menu is the menu the entry is in.
 	Menu which
@@ -28,7 +28,7 @@ type itemZone struct {
 // BoxZone is the zone of a bar's open menu between and around its entries.
 type BoxZone struct{}
 
-// pickerZone is the zone of a picker in a panel's top border. A click on it opens its menu.
+// pickerZone is the zone of a picker in a panel's top border, whose menu a click opens.
 type pickerZone struct {
 	// Menu is the picker's menu.
 	Menu which
@@ -52,7 +52,7 @@ type bar struct {
 
 // The pickers of a bar.
 const (
-	// noPicker is no picker: the bar shows no menu.
+	// noPicker is no picker, for which the bar shows no menu.
 	noPicker which = iota
 	// sourcePicker is the source picker, whose menu lists the sources.
 	sourcePicker
@@ -63,15 +63,15 @@ const (
 // Layout of a menu with status marks and counts, such as the source menu, from the source menu
 // boards.
 const (
-	// markInset is how far the names of a menu with marks start from its left border: the
-	// border, a space, the mark and a space. The names line up under the picker's text.
+	// markInset is how far the names of a menu with marks start from its left border: the border, a
+	// space, the mark, and a space. The names line up under the picker's text.
 	markInset = 4
 	// markChrome is how many cells of a row of a menu with marks are outside the name and its
 	// label: the two borders, the spaces around the mark, the mark, and the space after the label.
 	markChrome = 6
-	// countCells is the least room a count label takes. A menu keeps one width for counts of up
-	// to five characters, such as 1,046, and one held against the panel's right edge starts its
-	// names at the same column whatever its counts.
+	// countCells is the least room a count label takes. A menu keeps one width for counts of up to
+	// five characters, such as 1,046, and one held against the panel's right edge starts its names
+	// at the same column whatever its counts.
 	countCells = 5
 )
 
@@ -103,11 +103,11 @@ func (b *bar) Close() {
 }
 
 // Segments returns the pickers in a panel's top border: the source picker, then the sort picker
-// after a separator, then the favorites toggle after another where the panel offers it. A picker
-// whose menu shows takes the accent, and the rest takes text-muted. A wide panel labels each
-// picker in text-dim, and the toggle with favorites after its star, as the 120x36 boards show
-// them. The toggle's star is an outline in text-muted while off, and filled in the accent while
-// on.
+// after a separator, then the favorites toggle after another where the panel offers it.
+//
+// A picker whose menu shows takes the accent, and the rest takes text-muted. A wide panel labels
+// each picker in text-dim, and the toggle with favorites after its star. The toggle's star is an
+// outline in text-muted while off, and filled in the accent while on.
 //
 // Parameters:
 //   - source: the source picker's text, such as the name of the source listed.
@@ -154,11 +154,14 @@ func (b *bar) Segments(source, order string, favorites toggle, width int, pal *s
 	return append(menus, style.Segment{Style: muted, Text: style.Separator}, style.Segment{Style: paint, Text: star})
 }
 
-// draw draws the open menu over the top of a panel, under its picker. The source menu's names
-// start 6 cells before the source picker's arrow, after each entry's status mark, with a count
-// label at least 5 cells wide. The sort menu's names line up under the sort picker's text. Each
-// entry takes the clicks on it with a zone of its own, and the box takes the clicks between them
-// with [BoxZone]. It draws nothing while no menu shows.
+// draw draws the open menu over the top of a panel, under its picker.
+//
+// The source menu's names start 6 cells before the source picker's arrow, after each entry's status
+// mark, with a count label at least 5 cells wide. The sort menu's names line up under the sort
+// picker's text.
+//
+// Each entry takes the clicks on it with a zone of its own, and the box takes the clicks between
+// them with [BoxZone]. It draws nothing while no menu shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -189,10 +192,11 @@ func (b *bar) draw(
 	}
 }
 
-// key acts on a key press while a menu shows. The list keys move the cursor over the menu's
-// entries, enter closes the menu and chooses the entry under the cursor, and esc closes it, as
-// the open menu's own key does: ctrl+s for the source menu and ctrl+o for the sort menu. Every
-// other key does nothing, apart from the quit keys, which the bar leaves to the caller.
+// key acts on a key press while a menu shows.
+//
+// The list keys move the cursor over the menu's entries, enter closes the menu and chooses the
+// entry under the cursor, and esc closes it. Every other key does nothing, apart from the quit
+// keys, which the bar leaves to the caller.
 //
 // Parameters:
 //   - key: the key press.
@@ -245,8 +249,7 @@ func (b *bar) picker(menu which, text string, pal *style.Palette) style.Segment 
 	return style.Segment{Style: paint, Text: text + style.MenuArrow}
 }
 
-// point puts the cursor of the open menu on an entry, as a click on the entry does before it
-// chooses it.
+// point puts the cursor of the open menu on an entry.
 //
 // Parameters:
 //   - at: the entry.

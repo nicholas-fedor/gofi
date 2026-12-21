@@ -15,8 +15,8 @@ import (
 	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 )
 
-// TestRunOther covers the systems without MPRIS, where Run returns at once and never touches
-// the controller.
+// TestRunOther covers the systems without MPRIS, where Run returns at once and never touches the
+// controller.
 func TestRunOther(t *testing.T) {
 	t.Parallel()
 

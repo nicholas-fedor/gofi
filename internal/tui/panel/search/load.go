@@ -30,9 +30,10 @@ type answerMsg struct {
 	gen uint64
 }
 
-// Find starts a find, which is an empty search of one source for one kind of match. The scope of
-// the search before the find is kept, and comes back as the find ends. A find started while
-// another holds its results keeps the scope from before the first.
+// Find starts a find, which is an empty search of one source for one kind of match.
+//
+// The scope of the search before the find is kept, and comes back as the find ends. A find started
+// while another holds its results keeps the scope from before the first.
 //
 // Parameters:
 //   - scope: the Key of the source to search.
@@ -46,9 +47,11 @@ func (s *State) Find(scope string, kind catalog.Kind) {
 	s.restart(scope)
 }
 
-// Update handles the messages of the Search view: the debounce ticks and the answers, which
-// arrive whether the view shows or not, text pasted while its input has the focus, and Play next,
-// which has the result under the cursor play right after what plays.
+// Update handles the messages of the Search view: the debounce ticks, the answers, text pasted
+// while its input has the focus, and Play next.
+//
+// The first two arrive whether the view shows or not. Play next has the result under the cursor
+// play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -73,8 +76,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// answer stores one source's answer to the current query. Answers to an older query, and a
-// second answer from the same source, are dropped.
+// answer stores one source's answer to the current query. Answers to an older query, and a second
+// answer from the same source, are dropped.
 //
 // Parameters:
 //   - msg: the answer.
@@ -119,9 +122,9 @@ func (s *State) halt() {
 	s.pending = 0
 }
 
-// land takes in one source's answer to the search. An answer to the current query sets the
-// source's status in the lineup, as a page of albums does, when the answer tells whether the
-// source is up. Answers to an older query are dropped.
+// land takes in one source's answer to the current query, and drops one to an older query. An
+// answer to the current query sets the source's status in the lineup when the answer tells whether
+// the source is up.
 //
 // Parameters:
 //   - msg: the answer.
@@ -142,8 +145,8 @@ func (s *State) land(msg *answerMsg) {
 
 // restart starts a new generation for the current query in scope and cancels the last one.
 //
-// The results give every source in scope its slot, or none for a blank query, and put the cursor
-// on the first result.
+// The results give every source in scope its slot, or none for a blank query, and put the cursor on
+// the first result.
 //
 // Parameters:
 //   - scope: the Key of the one source to search, or "" for every source in search.

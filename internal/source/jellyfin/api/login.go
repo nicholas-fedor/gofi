@@ -29,8 +29,8 @@ type Login struct {
 	DeviceID string
 }
 
-// QuickConnect is a Quick Connect sign-in to a Jellyfin server, waiting for the user to
-// approve its code in Jellyfin.
+// QuickConnect is a Quick Connect sign-in to a Jellyfin server, waiting for the user to approve its
+// code in Jellyfin.
 type QuickConnect struct {
 	// client talks to the server as the device that started the sign-in.
 	client *Client
@@ -43,8 +43,7 @@ type QuickConnect struct {
 }
 
 // quickConnectCode is a Quick Connect sign-in waiting for the user to approve its code in Jellyfin.
-// It belongs to the device ID of the client that started it, which the token it brings is tied
-// to.
+// It belongs to the device ID of the client that started it, which the token it brings is tied to.
 type quickConnectCode struct {
 	// Secret trades for an access token once the code is approved.
 	Secret secrets.Secret
@@ -76,12 +75,12 @@ const (
 	quickConnectAuthPath = "/Users/AuthenticateWithQuickConnect"
 )
 
-// errQuickConnectOff is returned when the server has Quick Connect turned off. It matches
+// errQuickConnectOff is returned when the server has Quick Connect turned off, and matches
 // [signin.ErrMethodOff].
 var errQuickConnectOff = signin.Failure("quick connect is turned off on the server", signin.ErrMethodOff)
 
-// LogIn trades a user name and password for an access token and describes the server,
-// within the API timeout. The password is sent once and not kept.
+// LogIn trades a user name and password for an access token, and describes the server, within the
+// API timeout. The password is sent once and not kept.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -114,8 +113,8 @@ func LogIn(
 	return describe(ctx, jf, &login, rawURL, deviceID)
 }
 
-// StartQuickConnect starts a Quick Connect sign-in, whose code the user enters in
-// Jellyfin. gofi never receives the password.
+// StartQuickConnect starts a Quick Connect sign-in, whose code the user enters in Jellyfin, so gofi
+// never receives the password.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -154,7 +153,7 @@ func (q *QuickConnect) Code() string {
 	return q.qc.Code
 }
 
-// Wait checks every poll whether the user approved the code, then trades the sign-in for an
+// Wait checks every poll whether the user approved the code, and then trades the sign-in for an
 // access token and describes the server.
 //
 // Parameters:
@@ -264,8 +263,8 @@ func (c *Client) checkQuickConnect(ctx context.Context, qc *quickConnectCode) (b
 	return state.Authenticated, nil
 }
 
-// finishQuickConnect trades an approved Quick Connect sign-in for an access token, which the
-// client then sends.
+// finishQuickConnect trades an approved Quick Connect sign-in for an access token, which the client
+// then sends.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -298,8 +297,8 @@ func (c *Client) finishQuickConnect(ctx context.Context, qc *quickConnectCode) (
 	return Auth{Token: c.token, UserID: result.User.ID, UserName: result.User.Name}, nil
 }
 
-// initiateQuickConnect starts a Quick Connect sign-in, which the user approves by entering its
-// code in Jellyfin. gofi never receives the password.
+// initiateQuickConnect starts a Quick Connect sign-in, which the user approves by entering its code
+// in Jellyfin, so gofi never receives the password.
 //
 // Parameters:
 //   - ctx: bounds the calls.

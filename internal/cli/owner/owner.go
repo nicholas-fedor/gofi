@@ -20,11 +20,11 @@ import (
 // which lets the command work the same beside a running gofi.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //   - run: the command body, which runs with the session.
 //
 // Returns:
-//   - func(*cobra.Command, []string) error: the run function, whose open failure names the
+//   - func(*cobra.Command, []string) error: the run function, whose open failure includes the
 //     command.
 func Reading(
 	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
@@ -45,9 +45,9 @@ func Reading(
 // Such a command is one that keeps credentials, which only the command line handles.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
-//   - refusal: the error for a gofi that holds the lock, which says what to do instead, or nil
-//     for the lock's own error.
+//   - rootFlags: the root flags, whose data directory selects the session.
+//   - refusal: the error for a gofi that holds the lock, which says what to do instead, or nil for
+//     the lock's own error.
 //   - run: the command body, which runs with the session.
 //
 // Returns:
@@ -70,8 +70,8 @@ func Locking(
 	}
 }
 
-// name returns the name of the top command a command belongs to, such as playlist for gofi
-// playlist show. The command's errors start with that name.
+// name returns the name of the top command a command belongs to, such as playlist for gofi playlist
+// show, with which the command's errors start.
 //
 // Parameters:
 //   - cmd: the command.

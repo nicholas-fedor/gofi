@@ -17,15 +17,17 @@ import (
 )
 
 // TestWrapEditor covers the editor of a connection that has one: each change goes to the editor
-// behind the cache, then the next listing of the playlists and the next tracks of a playlist ask
-// again. The kept albums stay. A failed change drops them too, and a connection without an editor
-// gets none.
+// behind the cache, after which the next listing of the playlists and the next tracks of a playlist
+// ask again.
+//
+// The kept albums stay. A failed change drops them too, and a connection without an editor gets
+// none.
 func TestWrapEditor(t *testing.T) {
 	t.Parallel()
 
 	entry := catalog.PlaylistEntry{Track: "t1", Copy: 0}
 
-	// changes lists each change, as a call the editor behind the cache expects and its run.
+	// changes lists each change.
 	changes := []struct {
 		name   string
 		expect func(edits *mocks.MockPlaylistEditor, err error)

@@ -24,12 +24,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
-// which also strips the ICY metadata and sets the stream's titles in its [audio.LiveFeed]. A
-// station whose response is an HLS playlist plays its segments in order, read ahead the same
-// way. What a station says about its stream in its response headers, or its playlist, is the
-// feed's Info. A station whose connection drops is redialed with backoff while it plays
-// silence, and its titles go on into the same feed.
+// Source plays stations by their stream URL.
+//
+// Each stream is read ahead on its own goroutine. That goroutine also strips the ICY metadata and
+// sets the stream's titles in its [audio.LiveFeed].
+//
+// A station whose response is an HLS playlist plays its segments in order, read ahead the same way.
+// What a station says about its stream in its response headers, or its playlist, is the feed's
+// Info. A station whose connection drops is redialed with backoff while it plays silence, and its
+// titles go on into the same feed.
 type Source struct {
 	// http sends the requests.
 	http *http.Client
@@ -64,8 +67,8 @@ type answeredBody struct {
 }
 
 var (
-	// errBadURL is returned for a station URL that is not http or https, or that holds a user
-	// name or password.
+	// errBadURL is returned for a station URL that is not http or https, or that holds a user name
+	// or password.
 	errBadURL = errors.New("station URL must start with http:// or https:// and hold no user name or password")
 	// errUnknownFormat is returned for a station whose format gofi cannot decode.
 	errUnknownFormat = errors.New("unsupported station format")
@@ -98,9 +101,10 @@ func NewSource(client *http.Client) *Source {
 	}
 }
 
-// Open starts a station's stream and asks for ICY metadata, or follows its HLS playlist. It waits
-// for its first audio. The stream redials when its connection drops. Its feed has what the
-// station said about its stream, and the titles the station sends as it plays.
+// Open starts a station's stream and asks for ICY metadata, or follows its HLS playlist.
+//
+// It waits for its first audio, and the stream redials when its connection drops. Its feed has what
+// the station said about its stream, and the titles the station sends as it plays.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -109,10 +113,10 @@ func NewSource(client *http.Client) *Source {
 // Returns:
 //   - *audio.Stream: the audio, read ahead, with its codec and its live feed.
 //   - error: the failure to start the stream, with a request failure redacted. Open fails for a
-//     station URL that is not http or https, or that holds a user name or password. It fails when
-//     the station refuses the stream or sends a format gofi cannot decode. It fails when the
-//     station does not answer within 15 seconds or sends no audio. An HLS station also fails with
-//     the HLS reader's refusal, such as [playlist.ErrEncrypted].
+//     station URL that is not http or https, or that holds a user name or password. It also fails
+//     when the station refuses the stream, sends a format gofi cannot decode, does not answer
+//     within 15 seconds, or sends no audio. An HLS station also fails with the HLS reader's
+//     refusal, such as [playlist.ErrEncrypted].
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	feed := new(audio.LiveFeed)
 
@@ -127,8 +131,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return conn.stream, nil
 }
 
-// connect asks a station for its stream and starts reading it ahead. A parser of the
-// connection's own strips its ICY metadata, starting at the connection's first metadata interval.
+// connect asks a station for its stream and starts reading it ahead. A parser of the connection's
+// own strips its ICY metadata, starting at the connection's first metadata interval.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -138,8 +142,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 // Returns:
 //   - *connection: the connection, whose audio redials when the connection drops.
 //   - error: a failure for a station URL that is not http or https, or that holds a user name or
-//     password. A station that refuses the stream or sends a format gofi cannot decode fails too.
-//     Otherwise, the redacted request failure.
+//     password, for a station that refuses the stream or sends a format gofi cannot decode, or the
+//     redacted request failure.
 func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
@@ -189,8 +193,7 @@ func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) 
 // Returns:
 //   - *[http.Response]: the response, with a 200 status, whose body the caller closes.
 //   - error: a failure for a station URL that is not http or https, or that holds a user name or
-//     password. A station that refuses the stream fails too. Otherwise, the redacted request
-//     failure.
+//     password, for a station that refuses the stream, or the redacted request failure.
 func (s *Source) request(ctx context.Context, ref string) (*http.Response, error) {
 	target, err := url.Parse(ref)
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" || target.User != nil {
@@ -225,8 +228,8 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 }
 
 // sendWithin sends a station request and ends it unless the station answers within the source's
-// wait for headers, 15 seconds. A request answered in time is still open when the call returns,
-// since the caller reads its body. Closing the body ends it.
+// wait for headers, which is 15 seconds. A request answered in time is still open when the call
+// returns, since the caller reads its body and ends it by closing that.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -263,7 +266,7 @@ func (s *Source) sendWithin(ctx context.Context, req *http.Request, cancel conte
 	return resp, nil
 }
 
-// Close closes the body, then ends the request's context.
+// Close closes the body and then ends the request's context.
 //
 // Returns:
 //   - error: the body's close failure.

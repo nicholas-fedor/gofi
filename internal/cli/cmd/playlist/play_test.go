@@ -32,9 +32,9 @@ func TestPlayNotRunning(t *testing.T) {
 	require.ErrorIs(t, playPlaylist(t.Context(), &out, t.TempDir(), "Mix", true), ipc.ErrNotRunning)
 }
 
-// TestPlayRunning covers playing a playlist in the running gofi. The entries that can play
-// replace the queue, in order or shuffled. The report counts the ones left out. A playlist with
-// nothing that can play is refused without playing.
+// TestPlayRunning covers playing a playlist in the running gofi. The entries that can play replace
+// the queue, in order or shuffled, and the report counts the ones left out. A playlist with nothing
+// that can play is refused without playing.
 func TestPlayRunning(t *testing.T) {
 	t.Parallel()
 

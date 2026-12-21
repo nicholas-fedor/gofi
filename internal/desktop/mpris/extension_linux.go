@@ -50,7 +50,7 @@ const (
 const (
 	// extensionVersion is the version of the extension's properties.
 	extensionVersion uint32 = 1
-	// upNextLength is how many entries up next the extension lists, as the widget shows them.
+	// upNextLength is how many entries up next the extension lists.
 	upNextLength = 3
 	// anchorDrift is how far the position may stray from where the anchor puts it before the
 	// extension gives clients a new anchor.
@@ -58,8 +58,7 @@ const (
 )
 
 // extension returns the extension's properties for st: the current entry's source by name, the
-// entries up next, and where the position stands and whether it moves on, as the anchor gives
-// it.
+// entries up next, and where the position stands and whether it moves on.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -94,9 +93,11 @@ func extension(st *playback.State, at *anchor, names Names) map[string]dbus.Vari
 	}
 }
 
-// anchored returns the anchor for st at now. It keeps the one before while st is where that one
-// puts it. It moves on a new entry, a counted seek, a change between advancing and standing
-// still, or a position more than 1.5 seconds from where the anchor puts it.
+// anchored returns the anchor for st at now.
+//
+// It keeps the one before while st is where that one puts it. It moves on a new entry, a counted
+// seek, a change between advancing and standing still, or a position more than 1.5 seconds from
+// where the anchor puts it.
 //
 // Parameters:
 //   - before: the anchor before, or nil for none.

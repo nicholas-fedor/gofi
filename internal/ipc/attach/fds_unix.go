@@ -18,12 +18,12 @@ import (
 const (
 	// fdCount is how many descriptors an attach passes: the terminal's input and its output.
 	fdCount = 2
-	// fdSize is the size of one descriptor in a control message, a C int.
+	// fdSize is the size of a C int, of which a control message has one for each descriptor.
 	fdSize = 4
 )
 
 // CanAttach reports whether a terminal can open the TUI of gofi serve here, which passes the
-// terminal's descriptors over the socket. Unix systems can.
+// terminal's descriptors over the socket, as Unix systems can.
 //
 // Returns:
 //   - bool: true.
@@ -53,7 +53,7 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 }
 
 // receiveTerminal takes the terminal's input and output descriptors a client passed over the
-// socket, which must both be terminals.
+// socket, which must be terminals.
 //
 // Parameters:
 //   - conn: the socket.
@@ -61,8 +61,8 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: the receive failure, or the failure of an attach without a terminal when the
-//     message did not bring the two descriptors of a terminal.
+//   - error: the receive failure, or the failure of an attach without a terminal when the message
+//     did not bring the two descriptors of a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
@@ -106,8 +106,8 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 	return terminalFiles(fds[0], fds[1])
 }
 
-// terminalFiles opens the descriptors an attach passed as files, when both are terminals. The
-// TUI sets the terminal's modes, so descriptors of anything else are closed and refused.
+// terminalFiles opens the descriptors an attach passed as files, when both are terminals. The TUI
+// sets the terminal's modes, so descriptors of anything else are closed and refused.
 //
 // Parameters:
 //   - inFD: the terminal's input.

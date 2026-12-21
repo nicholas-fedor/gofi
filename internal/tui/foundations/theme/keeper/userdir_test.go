@@ -75,9 +75,9 @@ func TestLoadDirSkips(t *testing.T) {
 	assert.Equal(t, "good", kept[0].ID)
 }
 
-// TestReplaceDir covers keeping a theme in a new directory and writing it again over its own
-// file with new colors. The file is one only the user can read, and no temporary file is left
-// behind. A directory that cannot be made fails.
+// TestReplaceDir covers keeping a theme in a new directory and writing it again over its own file
+// with new colors. The file is one only the user can read, no temporary file is left behind, and a
+// directory that cannot be made fails.
 func TestReplaceDir(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +112,9 @@ func TestReplaceDir(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestLoadAll covers the themes to choose from: the built-in set first, then the ones the themes
-// directory keeps. A file that is no theme is left out with its failure returned. A directory
-// that is not there is read as an empty one.
+// TestLoadAll covers the themes to choose from: the built-in set first and then the ones the themes
+// directory keeps. A file that is no theme is left out with its failure returned. A directory that
+// is not there is read as an empty one.
 func TestLoadAll(t *testing.T) {
 	t.Parallel()
 

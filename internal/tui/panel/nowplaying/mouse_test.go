@@ -44,7 +44,7 @@ func TestZones(t *testing.T) {
 	tests := []struct {
 		// tag is the zone's tag.
 		tag any
-		// row is its row.
+		// row is where the link shows on the frame.
 		row int
 		// width is how many cells it takes.
 		width int
@@ -160,7 +160,7 @@ func TestPageClicks(t *testing.T) {
 	assert.Equal(t, pageDetails, s.page)
 }
 
-// TestContext covers a right click on the title, the artist, the album or the source line giving
+// TestContext covers a right click on the title, the artist, the album, or the source line giving
 // the menu of what plays, and on any other zone, or with nothing playing, giving none.
 func TestContext(t *testing.T) {
 	t.Parallel()
@@ -201,8 +201,8 @@ func TestMarkSpan(t *testing.T) {
 	assert.Equal(t, inside.Col+inside.Width-endInset-4, zones[0].Cells.Width, "cut before the panel's end")
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the current track's title, and none
-// with nothing playing.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the current track's title,
+// or none with nothing playing.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

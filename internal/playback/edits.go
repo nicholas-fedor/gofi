@@ -19,9 +19,9 @@ func (c *Controller) Add(ctx context.Context, items []queue.Item) error {
 	})
 }
 
-// Clear removes every queue entry except the current one, which is left as it is, whether
-// playing, paused or stopped. That clears both the played entries and the ones up next. With no
-// current entry, the queue is emptied.
+// Clear removes every queue entry except the current one, which plays on, stays paused, or stays
+// stopped. That clears both the played entries and the ones up next. With no current entry, the
+// queue is emptied.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -37,11 +37,12 @@ func (c *Controller) Clear(ctx context.Context) error {
 	})
 }
 
-// Move moves the queue entry with id by offset places in the play order, as [State.Queue]
-// lists it. A negative offset moves it toward the start, and the entry stops at either end.
-// Any entry can move, the current one included. Playback is left as it is. With shuffle on, the
-// entry moves within the shuffled order. Turning shuffle off then returns the queue to the order
-// it was added in.
+// Move moves the queue entry with id by offset places in the play order.
+//
+// A negative offset moves it toward the start, and the entry stops at either end. Any entry can
+// move, the current one included, and playback is left as it is. With shuffle on, the entry moves
+// within the shuffled order, and turning shuffle off returns the queue to the order it was added
+// in.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -74,9 +75,10 @@ func (c *Controller) PlayNext(ctx context.Context, items []queue.Item) error {
 }
 
 // RemoveEntries removes the queue entries with ids, such as those the user picked, in one command.
+//
 // An ID the queue no longer holds is passed over. The current entry goes last, so when it is among
-// them, the entry after it that stays plays where its item resumes, paused when playback is
-// paused. When none follows, playback stops and the state's error is cleared.
+// them, the entry after it that stays plays where its item resumes, paused when playback is paused.
+// When none follows, playback stops and the state's error is cleared.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -108,10 +110,12 @@ func (c *Controller) RemoveEntries(ctx context.Context, ids []uint64) error {
 	})
 }
 
-// RemoveSource removes the queue entries of the source with key, such as a source the user
-// removed, in one command. The current entry goes last, so when it is the source's, the entry
-// of another source after it plays where its item resumes, paused when playback is paused. When
-// none follows, playback stops and the state's error is cleared.
+// RemoveSource removes the queue entries of the source with key, such as a source the user removed,
+// in one command.
+//
+// The current entry goes last, so when it is the source's, the entry of another source after it
+// plays where its item resumes, paused when playback is paused. When none follows, playback stops
+// and the state's error is cleared.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -28,8 +28,8 @@ import (
 const clickPoll = 100 * time.Millisecond
 
 // TestRadioBrowser covers a station found in radio-browser.info while gofi runs:
-//   - gofi radio browse lists the countries, and gofi radio search the stations with a short
-//     ID. Each request has gofi's User-Agent.
+//   - gofi radio browse lists the countries, and gofi radio search the stations with a short ID,
+//     each request with gofi's User-Agent.
 //   - "gofi radio add --from-browser" adds one through the running gofi. Its Radio view lists
 //     the station at once with the genre its tags make.
 //   - playing it sends the directory one click, which pausing and resuming do not repeat.
@@ -93,7 +93,7 @@ func TestRadioBrowser(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "resume")
 	require.NoError(t, err)
 
-	// A resume opens the station anew. The status reads loading until it plays.
+	// A resume opens the station anew, and the status reads loading until it plays.
 	require.Eventually(t, func() bool {
 		out, err = sb.Run(t.Context(), "", "status")
 

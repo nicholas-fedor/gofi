@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Rule is one answer of the fake yt-dlp: the first rule whose Match the run's arguments
-// hold answers it.
+// Rule is one answer of the fake yt-dlp, given to a run when it is the first whose Match the run's
+// arguments hold.
 type Rule struct {
 	// Match is a text the arguments, after "as=<program> ", must hold, or "" for any run.
 	Match string `json:"match"`
@@ -71,7 +71,7 @@ const (
 //
 // Parameters:
 //   - t: the test.
-//   - rules: the answers, the first match first.
+//   - rules: the answers, of which the first match applies.
 //
 // Returns:
 //   - *Fake: the fake.

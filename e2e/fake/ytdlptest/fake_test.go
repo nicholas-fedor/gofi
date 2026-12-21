@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, and
-// runs the tests otherwise.
+// TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, and runs
+// the tests otherwise.
 func TestMain(m *testing.M) {
 	if code, faking := AnswerRun(); faking {
 		os.Exit(code)
@@ -23,9 +23,9 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// TestFake covers a run through the fake's runner. The first rule its arguments match answers,
-// with the run's number in place of {{n}} and a file printed after. The fake records each run's
-// arguments and the info a run read on its input.
+// TestFake covers a run through the fake's runner. The first rule its arguments match gives the
+// output, with the run's number in place of {{n}} and a file printed after. The fake records each
+// run's arguments and the info a run read on its input.
 func TestFake(t *testing.T) {
 	t.Parallel()
 

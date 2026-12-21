@@ -13,7 +13,7 @@ import (
 )
 
 // TestPolicy covers the policy's 20 pairs: the three tiers of text on each of three backgrounds,
-// six colors on the background and five other pairs. The slice is made to hold them exactly.
+// six colors on the background, and five other pairs. The slice is made to hold them exactly.
 func TestPolicy(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +51,9 @@ func changed(t *testing.T, id string, changes map[Token]string) *Theme {
 }
 
 // TestAdjust covers a dark theme whose dim text and error color are below their least ratios.
-// Each moves toward white only as far as it takes for every pair to pass. The original is left
-// as it was. A theme that meets the policy is left alone.
+//
+// Each moves toward white only as far as it takes for every pair to pass, and the original is left
+// as it was, as is a theme that meets the policy.
 func TestAdjust(t *testing.T) {
 	t.Parallel()
 
@@ -77,8 +78,8 @@ func TestAdjust(t *testing.T) {
 	assert.Empty(t, Unmet(same))
 }
 
-// TestAdjustLight covers a light theme's text moving toward black. A pair that even black
-// cannot meet keeps the extreme, which Unmet reports.
+// TestAdjustLight covers a light theme's text moving toward black. A pair that even black cannot
+// meet keeps the extreme, which Unmet reports.
 func TestAdjustLight(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +96,9 @@ func TestAdjustLight(t *testing.T) {
 	assert.Contains(t, Unmet(stuck), Rule{FG: Text, BG: Background, Min: textMin})
 }
 
-// TestAdjustAccentFg covers accent-fg on the accent, as the primary buttons draw it. A text color
-// as light as the accent moves to the extreme that meets the pair. That is black here, though
-// the text is not darker than the accent.
+// TestAdjustAccentFg covers accent-fg on the accent. A text color as light as the accent moves to
+// the extreme that meets the pair. That is black here, though the text is not darker than the
+// accent.
 func TestAdjustAccentFg(t *testing.T) {
 	t.Parallel()
 
@@ -188,9 +189,9 @@ func TestMix(t *testing.T) {
 	assert.Equal(t, color.RGBA{R: 128, G: 128, B: 128, A: opaque}, Mix(black, white, 0.5))
 }
 
-// TestAdjustFill covers the cursor row's text that cannot pass on its fill even as white. The
-// fill then moves away from it the least it must. Both changes are listed, the text's with the
-// pair's ratio after the fill moved.
+// TestAdjustFill covers the cursor row's text that cannot pass on its fill even as white. The fill
+// then moves away from it the least it must, and both changes are listed. The text's has the pair's
+// ratio after the fill moved.
 func TestAdjustFill(t *testing.T) {
 	t.Parallel()
 

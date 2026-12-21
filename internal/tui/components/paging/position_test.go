@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestPositionPoint covers moving a cursor to a clicked row: the rows that show stay where they are,
-// and a row out of view scrolls into it.
+// TestPositionPoint covers moving a cursor to a clicked row, which leaves the rows that show where
+// they are, and scrolls a row out of view into it.
 func TestPositionPoint(t *testing.T) {
 	t.Parallel()
 
@@ -29,8 +29,8 @@ func TestPositionPoint(t *testing.T) {
 	assert.Equal(t, Position{Cursor: 20, Offset: 5, Free: false}, pos, "no blank rows show below the last row")
 }
 
-// TestScrolled covers the first visible row. It keeps the cursor in view. It never leaves blank
-// rows below the last row while the rows fill the view, as after the view grew.
+// TestScrolled covers the first visible row, which keeps the cursor in view. It never leaves blank
+// rows below the last row while the rows fill the view, such as after the view grew.
 func TestScrolled(t *testing.T) {
 	t.Parallel()
 
@@ -38,7 +38,7 @@ func TestScrolled(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// offset, cursor, visible and count are the arguments.
+		// offset, cursor, visible, and count are the arguments.
 		offset, cursor, visible, count int
 		// want is the first visible row.
 		want int

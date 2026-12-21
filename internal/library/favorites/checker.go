@@ -30,7 +30,7 @@ type Checker interface {
 	Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error)
 }
 
-// StoreChecker tells which favorites can still play, as an [availability.Checker] finds.
+// StoreChecker tells which favorites can still play.
 //
 // A track can play as a playlist entry can. An album or an artist can play while its source is
 // there. A station can play while the station the user added is there, under its ID.
@@ -86,8 +86,7 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availabili
 	return found, nil
 }
 
-// checkTracks marks whether each track among the favorites can still play, as a playlist entry
-// can.
+// checkTracks marks whether each track among the favorites can still play.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -133,10 +132,11 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 	return nil
 }
 
-// availabilityOf tells whether a favorite other than a track can still play. An album or an artist
-// can play while its source is there. A station can play while the station the user added is there,
-// under its ID. A track is marked [availability.SourceGone] until the checker checks it, as
-// it checks a playlist entry.
+// availabilityOf tells whether a favorite other than a track can still play.
+//
+// An album or an artist can play while its source is there. A station can play while the station
+// the user added is there, under its ID. A track is marked [availability.SourceGone] until the
+// checker checks it.
 //
 // Parameters:
 //   - fav: the favorite.

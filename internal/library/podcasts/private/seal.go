@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Feed is a podcast whose row still holds its feed's full address, as [Seal] takes it.
+// Feed is a podcast whose row still holds its feed's full address.
 type Feed struct {
-	// Title is the podcast's title, which names it in a failure.
+	// Title is the podcast's title, which a failure shows it by.
 	Title string
 	// FeedURL is the feed's full address.
 	FeedURL string
@@ -31,7 +31,7 @@ type Sealed struct {
 	Left int
 }
 
-// guidRow is an episode's ID and GUID, as a private podcast's move reads them.
+// guidRow is an episode's ID and GUID.
 type guidRow struct {
 	// guid is the GUID stored in the row.
 	guid string
@@ -47,23 +47,25 @@ type guidRow struct {
 //   - a hash in place of each GUID that is an address.
 //
 // The episodes keep their details and how far they played. The rows are rewritten with SQLite's
-// secure_delete on, which zeroes what they held. Then the database file is rebuilt and its log
-// truncated, which removes the addresses from the free space that earlier writes left them in. The
-// backups taken before migrations, the *.bak files beside the database, still have them.
+// secure_delete on, which zeroes the old values.
 //
-// The store takes every address in one call, which a secrets file takes in one write. When the
-// rows then fail to change, the store gets back the value each item had before. The store then keeps no
+// Then the database file is rebuilt and its log truncated. That removes the addresses from the free
+// space that earlier writes left them in. The backups taken before migrations, the *.bak files
+// beside the database, still have them.
+//
+// The store takes every address in one call, which a secrets file takes in one write. When the rows
+// then fail to change, the store gets back the value each item had before. The store then keeps no
 // address of a podcast whose row still has that address.
 //
 // Parameters:
-//   - ctx: bounds the store's calls, the write and the rebuild.
+//   - ctx: bounds the store's calls, the write, and the rebuild.
 //   - db: the database.
 //   - creds: the secrets store.
 //   - open: the podcasts whose rows hold addresses with credentials.
 //
 // Returns:
 //   - Sealed: how many addresses moved, and how many are left.
-//   - error: [ErrTooLong], or the store, write or rebuild failure, none of which shows an
+//   - error: [ErrTooLong], or the store, write, or rebuild failure, all of which leave out the
 //     address.
 func Seal(ctx context.Context, db *store.Store, creds secrets.Store, open []Feed) (Sealed, error) {
 	moving, addresses, errs := sealable(open)
@@ -86,8 +88,8 @@ func Seal(ctx context.Context, db *store.Store, creds secrets.Store, open []Feed
 	return sealed, errors.Join(errs...)
 }
 
-// sealable picks the podcasts whose full feed addresses can move to the secrets store, and
-// names each address by its item.
+// sealable picks the podcasts whose full feed addresses can move to the secrets store, and names
+// each address by its item.
 //
 // Parameters:
 //   - open: the podcasts whose rows hold their addresses.

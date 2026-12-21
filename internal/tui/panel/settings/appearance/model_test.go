@@ -68,8 +68,8 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 	return rig
 }
 
-// newBoardRig returns the Appearance section the board shows, with the board's themes and gofi
-// kept on auto.
+// newBoardRig returns the Appearance section the board shows, with the board's themes and gofi kept
+// on auto.
 func newBoardRig(t *testing.T) *settingsRig {
 	t.Helper()
 
@@ -88,8 +88,7 @@ func boardCursorRig(t *testing.T) *settingsRig {
 	return rig
 }
 
-// pressAll sends key presses, as [tea.KeyPressMsg.String] names them, to the section and returns
-// the last result.
+// pressAll sends key presses to the section and returns the last result.
 func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 	var (
 		cmd     tea.Cmd
@@ -104,9 +103,10 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 }
 
 // TestNewSettingsState covers the cursor opening on the theme the kept pick paints with, among
-// every built-in theme. The pick names it by family and appearance or by theme ID. A family with no
-// light theme, such as Nord, opens on its dark theme under Light. A pick with an unknown name opens
-// on the gofi family.
+// every built-in theme.
+//
+// The pick names it by family and appearance or by theme ID. A family with no light theme, such as
+// Nord, opens on its dark theme under Light. A pick with an unknown name opens on the gofi family.
 func TestNewSettingsState(t *testing.T) {
 	t.Parallel()
 
@@ -185,8 +185,8 @@ func TestSettingsAdd(t *testing.T) {
 	assert.Equal(t, rig.state.pick, rig.state.kept)
 }
 
-// TestSettingsOffer covers themes read elsewhere joining the end of the list, with the pick and
-// the cursor left where they were.
+// TestSettingsOffer covers themes read elsewhere joining the end of the list, with the pick and the
+// cursor left where they were.
 func TestSettingsOffer(t *testing.T) {
 	t.Parallel()
 
@@ -204,8 +204,8 @@ func TestSettingsOffer(t *testing.T) {
 }
 
 // TestSettingsPut covers a theme the theme editor saved. A new theme joins the end of the list as
-// an import does. A changed theme takes the place of the theme of its ID. Each is painted and kept
-// with the cursor on it.
+// an import does, and a changed theme takes the place of the theme of its ID. Each is painted and
+// kept with the cursor on it.
 func TestSettingsPut(t *testing.T) {
 	t.Parallel()
 

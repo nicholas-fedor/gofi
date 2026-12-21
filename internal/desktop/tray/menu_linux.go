@@ -128,7 +128,7 @@ func (m menu) EventGroup(events []menuEvent) ([]int32, *dbus.Error) {
 	return unknown, nil
 }
 
-// GetGroupProperties returns the properties of several items, every item's when ids is empty.
+// GetGroupProperties returns the properties of several items, or of every item for empty ids.
 //
 // Parameters:
 //   - ids: the items.
@@ -152,7 +152,7 @@ func (m menu) GetGroupProperties(ids []int32, _ []string) ([]menuProperties, *db
 // GetLayout returns an item and the items below it, to depth levels, or every level for -1.
 //
 // Parameters:
-//   - parent: the item, or 0, the menu's root, for the whole menu.
+//   - parent: the item. 0 is the menu's root and gives the whole menu.
 //   - depth: how many levels below it.
 //
 // Returns:
@@ -282,7 +282,7 @@ func properties(it *menuItem) map[string]dbus.Variant {
 	return props
 }
 
-// walk calls a function for every item, top down, submenus included.
+// walk calls a function for every item from the top down, submenus included.
 //
 // Parameters:
 //   - items: the items.

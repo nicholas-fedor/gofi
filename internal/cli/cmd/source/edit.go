@@ -52,8 +52,8 @@ type edit struct {
 	SignIn bool
 }
 
-// editFlag is one flag of source edit beside --name: whether it is set, and the names of the
-// kind's edit fields it changes, any of which the kind must declare.
+// editFlag is one flag of source edit beside --name: whether it is set, and the names of the kind's
+// edit fields it changes, at least one of which the kind must declare.
 type editFlag struct {
 	// name is the flag's name.
 	name string
@@ -64,8 +64,8 @@ type editFlag struct {
 }
 
 var (
-	// errEditWhileRunning is returned by source edit while gofi runs, whose Sources view edits
-	// its sources.
+	// errEditWhileRunning is returned by source edit while gofi runs, whose Sources view edits its
+	// sources.
 	errEditWhileRunning = errors.New("already running: edit sources from its Sources view, or quit it first")
 	// errNothingToEdit is returned by source edit when the flags change nothing.
 	errNothingToEdit = errors.New("nothing to change: pass --name, or a flag for what the source signs in with")
@@ -81,29 +81,39 @@ var (
 )
 
 // editSource changes a source in place through the accounts manager. The source keeps its ID, and
-// with it its songs in the queue and its playlist entries. A new name passes the checks of an add,
-// and a new address gets the warning an add gives for plain http. The source's kind plans the rest
-// of the edit: a Subsonic server's new password signs in again, and with none its stored token
-// logs in at the new address. A Jellyfin server keeps its token for a new address, and a new
-// password or Quick Connect sign-in replaces it. A YouTube source turns a browser's cookies and a
-// Google account on or off, each on its own, and signs in to Google only for an account it keeps
-// no sign-in for, or with --sign-in. Forgetting a Google account deletes its client and refresh
-// token. A SoundCloud source signs in again with --sign-in, with the app it keeps. A Plex server
-// takes a new name alone. The edit is stored only when every check and sign-in passes.
+// with it its songs in the queue and its playlist entries.
+//
+// A new name passes the checks of an add, and a new address gets the warning an add gives for plain
+// http. The source's kind plans the rest of the edit.
+//
+// A Subsonic server's new password signs in again, and with none its stored token logs in at the
+// new address.
+//
+// A Jellyfin server keeps its token for a new address, and a new password or Quick Connect sign-in
+// replaces it.
+//
+// A YouTube source turns a browser's cookies and a Google account on or off, each on its own, and
+// signs in to Google only for an account it keeps no sign-in for, or with --sign-in. Forgetting a
+// Google account deletes its client and refresh token.
+//
+// A SoundCloud source signs in again with --sign-in, with the app it keeps. A Plex server takes a
+// new name alone.
+//
+// The edit is stored only when every check and sign-in passes.
 //
 // Parameters:
-//   - ctx: bounds the checks, the sign-ins and the writes.
-//   - out: where codes, warnings and the result are reported.
+//   - ctx: bounds the checks, the sign-ins, and the writes.
+//   - out: where codes, warnings, and the result are reported.
 //   - sess: the session, which holds the instance lock.
 //   - name: the source's name.
 //   - change: what changes.
-//   - opts: opens the secrets store, asks for passwords and signs in.
+//   - opts: opens the secrets store, asks for passwords, and signs in.
 //
 // Returns:
-//   - error: [accounts.ErrNoAccount], a refusal when the flags change nothing, a refusal of a
-//     flag that does not apply or of a new Jellyfin user without a new sign-in,
-//     [accounts.ErrBadName], [accounts.ErrReservedName] or [accounts.ErrExists] before anything
-//     is asked, a sign-in failure, or the database or secrets failure.
+//   - error: [accounts.ErrNoAccount], a refusal when the flags change nothing, a refusal of a flag
+//     that does not apply or of a new Jellyfin user without a new sign-in, [accounts.ErrBadName],
+//     [accounts.ErrReservedName], or [accounts.ErrExists] before anything is asked, a sign-in
+//     failure, or the database or secrets failure.
 func editSource(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, change *edit, opts *options,
 ) error {
@@ -146,7 +156,7 @@ func editSource(
 	return output.Line(out, "Updated %s (%s).\n", newName, summary)
 }
 
-// checkEdit refuses an edit before anything is asked. It refuses:
+// checkEdit refuses these edits before anything is asked:
 //   - an edit that changes nothing.
 //   - a flag that does not apply to the source's kind.
 //   - a way to access a YouTube account both set and cleared, or a browser gofi does not read.
@@ -238,7 +248,7 @@ func checkFlags(acct *accounts.Account, decl *accounts.Declaration, change *edit
 	return changes, nil
 }
 
-// takesAny reports whether a kind's edit changes any of fields, as its declaration names them.
+// takesAny reports whether a kind's edit changes any of fields.
 //
 // Parameters:
 //   - decl: the kind's declaration.
@@ -250,9 +260,8 @@ func takesAny(decl *accounts.Declaration, fields []string) bool {
 	return slices.ContainsFunc(fields, func(field string) bool { return slices.Contains(decl.EditFields, field) })
 }
 
-// editKind makes the change the flags ask of the source beside its name, as the kind plans it,
-// and gives the source its new name with it. An edit that signs in again shows the sign-in's
-// steps.
+// editKind makes the change the flags ask of the source beside its name and gives the source its
+// new name with it. An edit that signs in again shows the sign-in's steps.
 //
 // Parameters:
 //   - ctx: bounds the sign-ins and the writes.

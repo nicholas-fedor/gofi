@@ -23,7 +23,7 @@ import (
 // services' own addresses and find no yt-dlp, which is enough for what reads their declarations
 // alone, such as the CLI reference and the TUI's fakes.
 type Config struct {
-	// Find looks for yt-dlp, as [ytdlp.FindRunner] does, or is nil when nothing signs in.
+	// Find looks for yt-dlp or is nil when nothing signs in.
 	Find func() (*ytdlp.Runner, error)
 	// Articles returns the articles names sort without where gofi sorts a server's albums, or is
 	// nil for the default list.
@@ -32,16 +32,16 @@ type Config struct {
 	PlexTV string
 	// SoundCloud is the base URL of a server with SoundCloud's paths, or "" for SoundCloud.
 	SoundCloud string
-	// Listen is the loopback address a new SoundCloud sign-in listens on for the browser, or ""
-	// for [auth.ListenAddress].
+	// Listen is the loopback address a new SoundCloud sign-in listens on for the browser, or "" for
+	// [auth.ListenAddress].
 	Listen string
 	// Google is the base URL of a server with Google's paths, or "" for Google.
 	Google string
 	// Poll is how long a sign-in that waits for approval sleeps between its checks, or 0 for
 	// [accounts.SignInPoll].
 	Poll time.Duration
-	// LoopbackMedia lets YouTube's media come over plain http from the loopback address, where
-	// the end-to-end tests serve it.
+	// LoopbackMedia lets YouTube's media come over plain http from the loopback address, where the
+	// end-to-end tests serve it.
 	LoopbackMedia bool
 	// FFmpeg reports whether ffmpeg is installed, so a Jellyfin server also sends the formats
 	// ffmpeg decodes as they are, such as ALAC and WavPack.

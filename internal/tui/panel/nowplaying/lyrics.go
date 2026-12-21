@@ -16,8 +16,8 @@ import (
 // lyricsZone is the lyrics page's text, which the wheel scrolls while the lyrics are not synced.
 type lyricsZone struct{}
 
-// lyricRow is one row of lyrics as the page draws it: a line, or a part of a line too long for
-// the page.
+// lyricRow is one row of lyrics as the page draws it: a line, or a part of a line too long for the
+// page.
 type lyricRow struct {
 	// text is the row's words, or "" for a break between verses.
 	text string
@@ -25,8 +25,8 @@ type lyricRow struct {
 	line int
 }
 
-// Lyrics page geometry and copy, from the 120x36 lyrics board. Offsets count from the inside of
-// the panel's border.
+// Lyrics page geometry and copy, from the 120x36 lyrics board. Offsets count from the inside of the
+// panel's border.
 const (
 	// lyricsRow is the row of the first line of lyrics, where the details start on the details
 	// page.
@@ -41,8 +41,8 @@ const (
 	lyricsFailed = " lyrics did not load"
 )
 
-// drawLyrics draws the lyrics page below the current track's title, artist and album: the
-// lyrics, or a note while they load, when they did not load and for a track without them. The
+// drawLyrics draws the lyrics page below the current track's title, artist, and album: the lyrics,
+// or a note while they load, when they did not load, and for a track without them. The
 // line sung of synced lyrics is bold in the accent, with the lines sung before it dim, and the
 // page keeps 3 rows above it while it moves down the track. Lyrics that are not synced scroll as
 // the keys and the wheel move them.
@@ -127,8 +127,8 @@ func lyricsPage(inside *layout.Rect) layout.Rect {
 	}
 }
 
-// rowsOf returns the rows lyrics take on a page width cells wide, each line wrapped between its
-// words.
+// rowsOf returns the rows lyrics take on a page width cells wide, with each line wrapped between
+// its words.
 //
 // Parameters:
 //   - lyrics: the lyrics.
@@ -148,9 +148,11 @@ func rowsOf(lyrics *catalog.Lyrics, width int) []lyricRow {
 	return rows
 }
 
-// lyricsTop returns the first row of lyrics the page shows. Synced lyrics keep 3 rows above the
-// first row of the line sung, and lyrics that are not synced start where they scroll to. Either
-// way the page shows no blank rows past the last row while the lyrics fill it.
+// lyricsTop returns the first row of lyrics the page shows.
+//
+// Synced lyrics keep 3 rows above the first row of the line sung, and lyrics that are not synced
+// start where they scroll to. Either way the page shows no blank rows past the last row while the
+// lyrics fill it.
 //
 // Parameters:
 //   - rows: the rows of the lyrics.

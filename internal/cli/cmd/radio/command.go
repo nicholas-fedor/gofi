@@ -20,12 +20,14 @@ import (
 // addArgs is how many arguments radio add takes: the name and the URL.
 const addArgs = 2
 
-// NewCommand returns the radio command. While gofi runs, radio add, import and remove go through
-// it over its socket, and its Radio view shows each change at once. Radio search and browse ask
-// radio-browser.info alone, so they work the same with or without a running gofi.
+// NewCommand returns the radio command.
+//
+// While gofi runs, radio add, import, and remove go through it over its socket, and its Radio view
+// shows each change at once. Radio search and browse ask radio-browser.info alone, so they work the
+// same with or without a running gofi.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //
 // Returns:
 //   - *cobra.Command: the command.

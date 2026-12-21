@@ -26,15 +26,14 @@ const (
 	CodeStatusRow = 8
 	// codePadding is the blank cells either side of a code inside its box.
 	codePadding = 2
-	// TextCodePadding is the blank cells either side of a code that shows as the service gives
-	// it, such as Google's, inside its box.
+	// TextCodePadding is the blank cells either side of a code that shows as the service gives it,
+	// such as Google's, inside its box.
 	TextCodePadding = 5
 	// CodeRows is the rows a code's box takes: its borders and the code.
 	CodeRows = 3
 )
 
-// spacedCode returns a sign-in code with a space between its characters, as the boards show
-// it, such as "K 7 Q 4".
+// spacedCode returns a sign-in code with a space between its characters, such as "K 7 Q 4".
 //
 // Parameters:
 //   - code: the code.
@@ -45,8 +44,8 @@ func spacedCode(code string) string {
 	return strings.Join(strings.Split(code, ""), " ")
 }
 
-// DrawCode draws a sign-in code in a box of its own, in the middle of the dialog's width. The
-// code shows spaced, in the accent and bold, with 2 blank cells either side. Its border is in the
+// DrawCode draws a sign-in code in a box of its own, in the middle of the dialog's width. The code
+// shows spaced, in the accent and bold, with 2 blank cells either side, within a border in the
 // focus color.
 //
 // Parameters:
@@ -59,9 +58,9 @@ func DrawCode(cv *canvas.Canvas, box *layout.Rect, row int, code string, pal *st
 	DrawCodeText(cv, box, row, spacedCode(code), codePadding, pal)
 }
 
-// DrawCodeText draws a sign-in code as it shows, in a box of its own in the middle of the
-// dialog's width. The code shows in the accent and bold, with padding cells either side. Its
-// border is in the focus color.
+// DrawCodeText draws a sign-in code as it shows, in a box of its own in the middle of the dialog's
+// width. The code shows in the accent and bold, with padding cells either side, within a border in
+// the focus color.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

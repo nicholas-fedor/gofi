@@ -27,12 +27,15 @@ import (
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 )
 
-// TestCookiePlaylists covers the playlists of a cookie account. Liked Music, Liked Videos,
-// Watch later and History come first, with the sizes the listing gives them. The rest follow
-// once each in YouTube's order, whether the listing identifies one by its link alone or with the
-// VL prefix of its browse page. Videos and entries that name no playlist are left out. Watch later,
-// which the listing names, is not listed twice. The first page lists afresh and the later pages
-// read the same listing.
+// TestCookiePlaylists covers the playlists of a cookie account.
+//
+// Liked Music, Liked Videos, Watch later, and History come first, with the sizes the listing gives
+// them. The rest follow once each in YouTube's order, whether the listing identifies one by its
+// link alone or with the VL prefix of its browse page. Videos and entries that name no playlist are
+// left out.
+//
+// Watch later is not listed twice even though the listing names it. The first page lists afresh and
+// the later pages read the same listing.
 func TestCookiePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -81,10 +84,11 @@ func TestCookiePlaylists(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 }
 
-// TestCookieFeedPlaylists covers the videos of Watch later and History. yt-dlp reads them with
-// the account's cookies from YouTube's Watch later playlist and its history page. They hold the
-// playable videos and Shorts in the order YouTube lists them, without a private placeholder.
-// History's art comes from its first video.
+// TestCookieFeedPlaylists covers the videos of Watch later and History.
+//
+// yt-dlp reads them with the account's cookies from YouTube's Watch later playlist and its history
+// page. They hold the playable videos and Shorts in the order YouTube lists them, without a private
+// placeholder. History's art comes from its first video.
 func TestCookieFeedPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -130,8 +134,8 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	}
 }
 
-// TestAccountTitle covers the names of the playlists YouTube keeps for every signed-in
-// account, and a ref of any other playlist, which names itself.
+// TestAccountTitle covers the names of the playlists YouTube keeps for every signed-in account, and
+// a ref of any other playlist, which names itself.
 func TestAccountTitle(t *testing.T) {
 	t.Parallel()
 
@@ -214,10 +218,11 @@ func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *se
 	return src
 }
 
-// TestGooglePlaylists covers a Google account's playlists through the Data API. Liked Music and
-// Liked Videos come first, then the playlists the user made, 50 to a call, with the full count.
-// The listing leaves out Watch later and History, since the Data API cannot fill them. The later
-// pages read the first page's listing, and no run of yt-dlp lists them.
+// TestGooglePlaylists covers a Google account's playlists through the Data API.
+//
+// Liked Music and Liked Videos come first and then the playlists the user made. A call reads 50 and
+// gives the full count. The listing leaves out Watch later and History, since the Data API cannot
+// fill them. The later pages read the first page's listing, without yt-dlp.
 func TestGooglePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -263,9 +268,9 @@ func TestGooglePlaylists(t *testing.T) {
 	assert.Equal(t, []string{links.LikedVideos, googletest.PlaylistID(0)}, refsOf(again.Items))
 }
 
-// TestGoogleTracks covers a Google account's videos. Its own and liked playlists read through
-// the Data API, without private videos and with their lengths. Any other playlist, and the
-// search, go through yt-dlp as an anonymous viewer.
+// TestGoogleTracks covers a Google account's videos. Its own and liked playlists read through the
+// Data API, without private videos and with their lengths. Any other playlist, and the search, go
+// through yt-dlp as an anonymous viewer.
 func TestGoogleTracks(t *testing.T) {
 	t.Parallel()
 
@@ -311,9 +316,10 @@ func TestGoogleTracks(t *testing.T) {
 }
 
 // TestGoogleSignedOut covers a sign-in Google no longer accepts, such as a refresh token of a
-// client in the Testing state after seven days. The listing, a playlist's videos and the source
-// test all match the sign-in status every source shares. A project without the Data API enabled
-// does not.
+// client in the Testing state after seven days.
+//
+// The listing, a playlist's videos, and the source test all match the sign-in status every source
+// shares. A project without the Data API enabled does not.
 func TestGoogleSignedOut(t *testing.T) {
 	t.Parallel()
 
@@ -360,9 +366,8 @@ func TestGoogleDescribe(t *testing.T) {
 		"an account without a channel has no likes, and LM is what the API gives")
 }
 
-// TestGoogleGoneVideos covers a video a playlist lists under its title that videos.list leaves
-// out, as it does one deleted or made private. It stays in the playlist and is marked
-// unavailable, while the others are not.
+// TestGoogleGoneVideos covers a video a playlist lists under its title that videos.list leaves out.
+// It stays in the playlist and is marked unavailable, while the others are not.
 func TestGoogleGoneVideos(t *testing.T) {
 	t.Parallel()
 

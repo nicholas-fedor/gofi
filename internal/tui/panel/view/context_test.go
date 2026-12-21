@@ -20,9 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestEntries covers the entries a track's menu takes from a list: Play, Play next and Add to
-// queue, with Add album after them where A adds the album. Play next has no key, and its message
-// to the view is a [PlayNextMsg].
+// TestEntries covers the entries a track's menu takes from a list: Play, Play next, and Add to
+// queue, with Add album after them where A adds the album. Play next has no key, and its message to
+// the view is a [PlayNextMsg].
 func TestEntries(t *testing.T) {
 	t.Parallel()
 
@@ -50,10 +50,12 @@ func TestCollectionEntries(t *testing.T) {
 	})
 }
 
-// TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it
-// plays and Play while it is paused, then Stop unless it is stopped, then Sleep timer…, then Next
-// and Previous, with Open Queue as its place. Sleep timer… opens the timer's choices in place, with
-// Off while a timer is set. With nothing current there is no menu.
+// TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it plays
+// and Play while it is paused, then Stop unless it is stopped, then Sleep timer…, then Next and
+// Previous, with Open Queue as its place.
+//
+// Sleep timer… opens the timer's choices in place, with Off while a timer is set, and with nothing
+// current there is no menu.
 func TestPlayingMenu(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +99,8 @@ func TestPlayingMenu(t *testing.T) {
 	assert.False(t, ok, "nothing current")
 }
 
-// TestQueueEntries covers the entries a queue entry's menu takes from the queue's keys: Play,
-// Move up, Move down and Remove, without Move up on the first entry or Move down on the last.
+// TestQueueEntries covers the entries a queue entry's menu takes from the queue's keys: Play, Move
+// up, Move down, and Remove, without Move up on the first entry or Move down on the last.
 func TestQueueEntries(t *testing.T) {
 	t.Parallel()
 

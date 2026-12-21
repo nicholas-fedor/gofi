@@ -71,8 +71,8 @@ func TestCreateKeepsIDs(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestRename covers renaming: to a new name, to the same name in another case, onto a name
-// another playlist has, from a name nothing has, and to a bad name.
+// TestRename covers renaming: to a new name, to the same name in another case, onto a name another
+// playlist has, from a name nothing has, and to a bad name.
 func TestRename(t *testing.T) {
 	t.Parallel()
 

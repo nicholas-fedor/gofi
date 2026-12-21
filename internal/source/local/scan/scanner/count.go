@@ -15,10 +15,12 @@ import (
 )
 
 // Count walks music folders and counts the audio files a scan of them would read, by the same
-// rules. Hidden files and folders are skipped, and so are files no decoder reads. A symlink
-// counts only when it leads to a file inside its music folder. Count opens no file and writes
-// nothing, which makes it fast enough to run while the user types a folder. A subfolder that
-// cannot be read is left out of the count.
+// rules.
+//
+// Hidden files and folders are skipped, and so are files no decoder reads. A symlink counts only
+// when it leads to a file inside its music folder. Count opens no file and writes nothing, which
+// makes it fast enough to run while the user types a folder. A subfolder that cannot be read is
+// left out of the count.
 //
 // Parameters:
 //   - ctx: stops the walk.
@@ -94,9 +96,9 @@ func (s *Scanner) countRoot(ctx context.Context, root string) (int, error) {
 	return files, nil
 }
 
-// Files lists the audio files a scan of root would read, by the same rules as [Scanner.Count],
-// in name order. A symlink to a file inside root is listed under its own path, as a scan indexes
-// it. A subfolder that cannot be read is left out.
+// Files lists the audio files a scan of root would read, by the same rules as [Scanner.Count], in
+// name order. A symlink to a file inside root is listed under its own path. A subfolder that cannot
+// be read is left out.
 //
 // Parameters:
 //   - ctx: stops the walk.

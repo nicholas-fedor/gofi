@@ -18,11 +18,11 @@ import (
 )
 
 // Run hardens the process. It then executes the gofi command line and returns the process exit
-// code. The root command builds the player through play only when it runs without a subcommand,
-// and gofi serve builds it through serve.
+// code. The root command builds the player through play only when it runs without a subcommand, and
+// gofi serve builds it through serve.
 //
 // Returns:
-//   - 0 on success, 1 when the command fails.
+//   - 0 on success, or 1 when the command fails.
 func Run() int {
 	process.Harden()
 

@@ -92,9 +92,8 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 	return f
 }
 
-// newFixture returns a fixture whose player is not yet served: a mock controller whose
-// subscription starts with first, and a client on the bus at address that hears the player's
-// signals.
+// newFixture returns a fixture whose player is not yet served: a mock controller whose subscription
+// starts with first, and a client on the bus at address that hears the player's signals.
 //
 // Parameters:
 //   - t: the test the fixture belongs to.
@@ -178,8 +177,8 @@ func (f *fixture) get(t *testing.T, iface, name string) any {
 	return value.Value()
 }
 
-// signal waits for the next signal from the player's MPRIS interfaces, passing over those of
-// gofi's extension.
+// signal waits for the next signal from the player's MPRIS interfaces, passing over those of gofi's
+// extension.
 //
 // Parameters:
 //   - t: the test.
@@ -239,7 +238,8 @@ func (f *fixture) anySignal(t *testing.T) *dbus.Signal {
 	}
 }
 
-// stop ends the player's context and waits for serve to return. Stopping again returns the same.
+// stop ends the player's context and waits for serve to return, and returns the same when called
+// again.
 //
 // Parameters:
 //   - t: the test.
@@ -301,7 +301,7 @@ func nopLog() *zerolog.Logger {
 	return &log
 }
 
-// song returns a snapshot of one local song, current and in state status, with a known length.
+// song returns a snapshot of one local song, current in state status and with a known length.
 //
 // Parameters:
 //   - status: the transport status.

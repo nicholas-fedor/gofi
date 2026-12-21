@@ -31,7 +31,7 @@ import (
 // managed is an accounts manager of Subsonic servers over a fresh database, with what it works
 // through.
 type managed struct {
-	// accts signs in to the servers, adds them and edits them.
+	// accts signs in to the servers, adds them, and edits them.
 	accts *manager.Manager
 	// db is the database.
 	db *store.Store
@@ -76,7 +76,7 @@ func signIn(t *testing.T, rawURL, password string) (signin.Result, error) {
 	return signin.Finish(t.Context(), flow)
 }
 
-// addServer adds the server at rawURL as nick under name, as gofi source add does.
+// addServer adds the server at rawURL as nick under name.
 //
 // Parameters:
 //   - t: the test.
@@ -99,15 +99,15 @@ func addServer(t *testing.T, db *store.Store, creds secrets.Store, name, rawURL 
 	return added
 }
 
-// openManager returns an accounts manager of Subsonic servers over a fresh database whose
-// secrets store opens through open, with the database and the playback sources it registers.
+// openManager returns an accounts manager of Subsonic servers over a fresh database whose secrets
+// store opens through open, with the database and the playback sources it registers.
 //
 // Parameters:
 //   - t: the test.
 //   - open: opens the secrets store, or nil for none.
 //
 // Returns:
-//   - *managed: the manager, the database and the sources registered.
+//   - *managed: the manager, the database, and the sources registered.
 func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) *managed {
 	t.Helper()
 
@@ -133,7 +133,7 @@ func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, err
 	return func(context.Context) (secrets.Store, error) { return creds, nil }
 }
 
-// addThrough adds the server the inputs sign in to through the manager, as the add dialog does.
+// addThrough adds the server the inputs sign in to through the manager.
 //
 // Parameters:
 //   - t: the test.
@@ -155,8 +155,7 @@ func addThrough(
 	return accts.Add(t.Context(), accounts.KindSubsonic, "", flow)
 }
 
-// signInAgainThrough signs in to the server with key again through the manager, as the sign-in
-// dialog does.
+// signInAgainThrough signs in to the server with key again through the manager.
 //
 // Parameters:
 //   - t: the test.
@@ -178,8 +177,8 @@ func signInAgainThrough(t *testing.T, accts *manager.Manager, key string, in *si
 	return accts.SignInAgain(t.Context(), key, flow)
 }
 
-// keptInputs returns the inputs of an edit to the address rawURL as nick, which keeps the
-// stored token.
+// keptInputs returns the inputs of an edit to the address rawURL as nick, which keeps the stored
+// token.
 //
 // Parameters:
 //   - rawURL: the server's address.
@@ -192,9 +191,11 @@ func keptInputs(rawURL string) *signin.Inputs {
 	}
 }
 
-// TestKindBegin covers a password sign-in. Its result keeps the salted token and never the
-// password. It gives the account the software's name and sums the server up. It also covers a
-// refused password, a password with no user and a method the kind does not offer.
+// TestKindBegin covers a password sign-in.
+//
+// Its result keeps the salted token and never the password. It gives the account the software's
+// name and sums the server up. It also covers a refused password, a password with no user, and a
+// method the kind does not offer.
 func TestKindBegin(t *testing.T) {
 	t.Parallel()
 
@@ -243,9 +244,11 @@ func TestKindAPIKey(t *testing.T) {
 	require.NoError(t, flow.Close())
 }
 
-// TestKindCheck covers logging in with the stored credentials. The salted token as its user
-// reports what the server runs. The server refuses the token as another user. It also covers
-// the refusals before anything is sent: an API key with a user and credentials that are missing.
+// TestKindCheck covers logging in with the stored credentials.
+//
+// The salted token as its user reports what the server runs. The server refuses the token as
+// another user. It also covers the refusals before anything is sent: an API key with a user and
+// credentials that are missing.
 func TestKindCheck(t *testing.T) {
 	t.Parallel()
 
@@ -304,10 +307,11 @@ func TestKindRecord(t *testing.T) {
 	assert.Len(t, creds.Items(), 2, "only the first add stored credentials")
 }
 
-// TestKindThroughManager covers the accounts manager signing in to Subsonic servers. Adding the
-// same software twice opens the secrets store once and names the second after the first. A test
-// stores nothing. Signing in again keeps the ID and stores a new token. A refused password
-// stores nothing.
+// TestKindThroughManager covers the accounts manager signing in to Subsonic servers.
+//
+// Adding the same software twice opens the secrets store once and names the second after the first.
+// Signing in again keeps the ID and stores a new token. A test and a refused password store
+// nothing.
 func TestKindThroughManager(t *testing.T) {
 	t.Parallel()
 
@@ -357,11 +361,13 @@ func TestKindThroughManager(t *testing.T) {
 	assert.Len(t, all, 2, "a refused add stores nothing")
 }
 
-// TestKindEdit covers the accounts manager editing a Subsonic server. It tests an edit with the
-// stored token and with a new password. An edit to a new address renames the server and keeps
-// its token. It registers the server again under its key. The edits that change nothing are a
-// name another server has and a refused password. A test of a server needs it to exist, then
-// the secrets store.
+// TestKindEdit covers the accounts manager editing a Subsonic server.
+//
+// It tests an edit with the stored token and with a new password. An edit to a new address renames
+// the server and keeps its token, and registers the server again under its key.
+//
+// The edits that change nothing are a name another server has and a refused password. A test of a
+// server needs it to exist and then the secrets store.
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
@@ -422,8 +428,9 @@ func TestKindEdit(t *testing.T) {
 }
 
 // TestKindConnect covers a server built from an API key, which sends no request until asked.
-// Then it is checked. It offers the playlist orders a Subsonic server lists in. It also covers
-// the refusals: a key the server refuses on its first call, missing credentials and a bad URL.
+//
+// Then it is checked. It offers the playlist orders a Subsonic server lists in. It also covers the
+// refusals: a key the server refuses on its first call, missing credentials, and a bad URL.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -465,7 +472,7 @@ func TestKindConnect(t *testing.T) {
 }
 
 // storedFor returns a secrets store with an account's credential fields in it. It sets the
-// account's Fields to the names of those fields, as an add stores them.
+// account's Fields to the names of those fields.
 //
 // Parameters:
 //   - t: the test.
@@ -618,7 +625,7 @@ func TestMethodOf(t *testing.T) {
 	}
 }
 
-// TestResult covers the result of a login with an API key. Its credentials are the key alone. A
+// TestResult covers the result of a login with an API key, whose credentials are the key alone. A
 // server that reports no software is summed up by its API version and gets the fallback name.
 func TestResult(t *testing.T) {
 	t.Parallel()
@@ -631,8 +638,8 @@ func TestResult(t *testing.T) {
 	assert.Equal(t, 3, found.Albums)
 }
 
-// TestServerName covers naming a server after its software, kept to what a source name allows.
-// It also covers the fallback for software that leaves nothing or names the local files.
+// TestServerName covers naming a server after its software, kept to what a source name allows. It
+// also covers the fallback for software that leaves nothing or names the local files.
 func TestServerName(t *testing.T) {
 	t.Parallel()
 

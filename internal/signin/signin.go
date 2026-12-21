@@ -19,8 +19,8 @@ type Inputs struct {
 	// Secrets holds the fields kept from view, such as a password. They are stored in the secrets
 	// store alone and are kept out of every log and error.
 	Secrets map[string]secrets.Secret
-	// SignInAgain reports whether the user asks an edit to sign in again, such as with --sign-in
-	// or --quick-connect, rather than keep the sign-in the source has.
+	// SignInAgain reports whether the user asks an edit to sign in again, such as with --sign-in or
+	// --quick-connect, rather than keep the sign-in the source has.
 	SignInAgain bool
 }
 
@@ -39,22 +39,21 @@ type Step interface {
 	step()
 }
 
-// Prompt is a step in which the user does something outside gofi, such as entering a code in
-// the service. The flow's next step waits until the user did it.
+// Prompt is a step in which the user does something outside gofi, such as entering a code in the
+// service. The flow's next step waits until the user did it.
 type Prompt struct {
 	// Listening is why gofi cannot listen for the browser coming back to Redirect, or nil. Without
 	// a listener the sign-in is left to a pasted address.
 	Listening error
-	// Paste takes the address the browser ended on, as the user pastes it. It approves the sign-in
-	// with that address while the flow's next step waits. It is nil for a sign-in that takes no
-	// pasted address.
+	// Paste takes the address the browser ended on. It approves the sign-in with that address while
+	// the flow's next step waits. It is nil for a sign-in that takes no pasted address.
 	Paste func(ctx context.Context, address string) error
 	// Code is what the user enters, such as 482193, or "".
 	Code string
 	// URL is the page the user approves the sign-in on, or "" when the service names none.
 	URL string
-	// Redirect is the address the service sends the browser back to, or "". The user registers it
-	// with their app.
+	// Redirect is the address the service sends the browser back to, which the user registers with
+	// their app, or "".
 	Redirect string
 	// Expires is how long the code is valid, or 0 when the service did not say.
 	Expires time.Duration
@@ -63,9 +62,9 @@ type Prompt struct {
 // Choose is a step in which the user chooses one of its options, such as one of the account's
 // servers. The caller records the choice with Pick, and the flow's next step goes on with it.
 type Choose struct {
-	// Several is the refusal a frontend that does not ask returns for a choice of several
-	// options, with their names, such as the account's several servers. It matches
-	// [ErrSeveralChoices], or is nil for a choice only a frontend that asks can take.
+	// Several is the refusal a frontend that does not ask returns for a choice of several options,
+	// with their names, such as the account's several servers. It matches [ErrSeveralChoices], or
+	// is nil for a choice only a frontend that asks can take.
 	Several error
 	// Pick records the choice, by its index in Options.
 	Pick func(index int) error
@@ -79,13 +78,13 @@ type Done struct {
 	Result Result
 }
 
-// Result is what a sign-in found: the account to store with its credentials, and what to show
-// of it. The credentials are the ones the service hands out for later calls, such as a salted
-// token. They are never a password the user typed.
+// Result is what a sign-in found: the account to store with its credentials, and what to show of
+// it. The credentials are the ones the service hands out for later calls, such as a salted token,
+// and never a password the user typed.
 type Result struct {
 	// Secrets are the credentials to keep in the secrets store, by field name.
 	Secrets map[string]secrets.Secret
-	// Extra are the account's details that are no credentials, by name. A user ID is one.
+	// Extra are the account's details that are no credentials, such as a user ID, by name.
 	Extra map[string]string
 	// Name is a name for the account the user did not name, such as the server's software.
 	Name string
@@ -112,8 +111,7 @@ type once struct {
 // UnknownCount is a count a service does not give.
 const UnknownCount = -1
 
-// defaultWait is how long a sign-in waits for the user's approval when its service gives no
-// expiry, as Jellyfin's Quick Connect does not.
+// defaultWait is how long a sign-in waits for the user's approval when its service gives no expiry.
 const defaultWait = 5 * time.Minute
 
 // The names of the fields most sign-in methods take.
@@ -163,8 +161,9 @@ func Once(signIn func(ctx context.Context) (Result, error)) Flow {
 }
 
 // Finish takes the last step of a flow that needs nothing more from the user, and closes it.
-// That is the only step of a flow that needs nothing from the user. Or it is the step that
-// follows the [Prompt] the user was shown, which waits until the user did what it asked.
+//
+// That is the only step of a flow that needs nothing from the user. Or it is the step that follows
+// the [Prompt] the user was shown, and waits until the user did what it asked.
 //
 // Parameters:
 //   - ctx: bounds the steps.
@@ -189,9 +188,9 @@ func Finish(ctx context.Context, flow Flow) (Result, error) {
 	return done.Result, nil
 }
 
-// ApprovalWait returns how long a sign-in waits for the user to do what its prompt asks. That is
-// as long as the service says the prompt's code is valid, or five minutes when the service gives
-// no expiry.
+// ApprovalWait returns how long a sign-in waits for the user to do what its prompt asks. That is as
+// long as the service says the prompt's code is valid, or five minutes when the service gives no
+// expiry.
 //
 // Parameters:
 //   - prompt: the prompt the user was shown.

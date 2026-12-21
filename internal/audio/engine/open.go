@@ -15,8 +15,8 @@ type OpenOptions struct {
 	// Output opens the output in place of the device's, in both of its roles: the output that
 	// follows the tracks' rates in auto, and the one at one rate otherwise.
 	//
-	// The end-to-end tests pass the null output, and other tests a fake sink. Nil plays through the
-	// device.
+	// The end-to-end tests pass the null output, and other tests a fake sink, while nil plays
+	// through the device.
 	Output Opener
 	// AppName is the name the operating system's audio mixer shows for the output.
 	AppName string
@@ -25,14 +25,14 @@ type OpenOptions struct {
 	SampleRate int
 }
 
-// Opener opens an output that plays what a frame source streams, such as [output.OpenNull]
-// through [OutputOf].
+// Opener opens an output that plays what a frame source streams, such as [output.OpenNull] through
+// [OutputOf].
 type Opener func(ctx context.Context, opts output.Options, src output.FrameSource) (output.DeviceSink, error)
 
 // outputs are the two outputs [Open] chooses between.
 type outputs struct {
-	// following opens an output that follows each track's rate, or fails on a sound server
-	// without one.
+	// following opens an output that follows each track's rate, or fails on a sound server without
+	// one.
 	following Opener
 	// fixed opens an output at one rate.
 	fixed Opener
@@ -47,7 +47,7 @@ const streamBuffer = 150 * time.Millisecond
 //
 // Parameters:
 //   - ctx: the output's lifetime.
-//   - opts: the rate, the name the mixer shows and the output to open in place of the device's.
+//   - opts: the rate, the name the mixer shows, and the output to open in place of the device's.
 //
 // Returns:
 //   - *Engine: the engine, which follows the tracks' rates when its output does.
@@ -65,8 +65,8 @@ func Open(ctx context.Context, opts OpenOptions) (*Engine, output.DeviceSink, er
 }
 
 // DecodeRate returns the rate ffmpeg decodes at for the engine. For an engine that follows the
-// tracks' rates, it returns 0, which means each file's own rate, because nothing then needs
-// resampling after ffmpeg. Otherwise it returns the one rate the engine plays at.
+// tracks' rates, it returns 0 for each file's own rate, so that nothing needs resampling after
+// ffmpeg. Otherwise it returns the one rate the engine plays at.
 //
 // Returns:
 //   - int: the rate in Hz, or 0.
@@ -81,8 +81,8 @@ func (e *Engine) DecodeRate() int {
 	return e.rate
 }
 
-// deviceOutputs returns the outputs that play through the audio device: the sound server's
-// output that follows the tracks' rates, and oto's at one rate.
+// deviceOutputs returns the outputs that play through the audio device: the sound server's output
+// that follows the tracks' rates, and oto's at one rate.
 //
 // Returns:
 //   - outputs: the outputs.
@@ -110,8 +110,8 @@ func OutputOf[S output.DeviceSink](
 	}
 }
 
-// openOutput opens the audio output and the engine that feeds it, choosing between outs as
-// [Open] describes.
+// openOutput opens the audio output and the engine that feeds it, choosing between outs as [Open]
+// describes.
 //
 // Parameters:
 //   - ctx: the output's lifetime.

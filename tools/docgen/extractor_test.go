@@ -99,7 +99,7 @@ func TestExtract(t *testing.T) {
 	assert.Equal(t, []string{"count", "force"}, flagNames(leaf.Flags), "the hidden flag is left out")
 }
 
-// TestFlatten covers the order of the pages below the root: each command, then its subcommands.
+// TestFlatten covers the order of the pages below the root: each command and then its subcommands.
 func TestFlatten(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +113,8 @@ func TestFlatten(t *testing.T) {
 	assert.Equal(t, []string{"app group", "app group leaf"}, paths)
 }
 
-// TestFlagDocs covers the rows of a flag set: shorthands, types and defaults. A default is left
-// out when it is its type's zero value, as cobra's help leaves it out.
+// TestFlagDocs covers the rows of a flag set: shorthands, types, and defaults. A default is left
+// out when it is its type's zero value.
 func TestFlagDocs(t *testing.T) {
 	t.Parallel()
 
@@ -158,8 +158,8 @@ func TestLongText(t *testing.T) {
 	}
 }
 
-// TestDedent covers removing the shared indentation of examples, including blank lines and
-// lines indented deeper than the rest.
+// TestDedent covers removing the shared indentation of examples, including blank lines and lines
+// indented deeper than the rest.
 func TestDedent(t *testing.T) {
 	t.Parallel()
 

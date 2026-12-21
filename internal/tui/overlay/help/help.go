@@ -31,7 +31,7 @@ type Bindings struct {
 
 // Keys and copy of the help overlay, from the help overlay board.
 const (
-	// closeKey closes the help overlay, as its footer says.
+	// closeKey closes the help overlay.
 	closeKey = keymap.Esc
 	// capsGap parts two keys an entry names that the board does not join with a slash or a space,
 	// such as n and p.
@@ -51,7 +51,7 @@ const (
 //   - every other key does nothing.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - bool: whether the overlay took the key press, so it goes no further.
@@ -74,13 +74,14 @@ func (h *State) Key(key string) bool {
 	return true
 }
 
-// Groups returns the keys the help overlay lists for every view, in the board's order. It is the
-// one table of the global, playback and list keys. Each entry gives the key presses it stands
-// for with the same constants the key handling matches where they exist. The view keys, the grid
-// key and the seek step come from the code that binds them.
+// Groups returns the keys the help overlay lists for every view, in the board's order.
+//
+// It is the one table of the global, playback, and list keys. Each entry gives the key presses it
+// stands for with the same constants the key handling matches where they exist. The view keys, the
+// grid key, and the seek step come from the code that binds them.
 //
 // Parameters:
-//   - bound: the keys the code binding them sets. Views has at least one key.
+//   - bound: the keys the code binding them sets, at least one of them in Views.
 //
 // Returns:
 //   - []keymap.Group: the groups, from the left of the overlay.
@@ -91,7 +92,7 @@ func Groups(bound *Bindings) []keymap.Group {
 // globalGroup returns the GLOBAL group of the help overlay.
 //
 // Parameters:
-//   - bound: the keys the code binding them sets. Views has at least one key.
+//   - bound: the keys the code binding them sets, at least one of them in Views.
 //
 // Returns:
 //   - keymap.Group: the group.

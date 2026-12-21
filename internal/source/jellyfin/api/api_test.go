@@ -65,9 +65,9 @@ func TestLoginWithoutToken(t *testing.T) {
 	require.ErrorIs(t, err, errBadResponse)
 }
 
-// TestStreamFrom covers asking again for a song's audio from a byte. It sends the universal
-// request a stream opens with, with the same query. It adds a Range header for the rest of the
-// file, and the server returns those bytes.
+// TestStreamFrom covers asking again for a song's audio from a byte. It sends the universal request
+// a stream opens with, with the same query. It adds a Range header for the rest of the file, and
+// the server returns those bytes.
 func TestStreamFrom(t *testing.T) {
 	t.Parallel()
 

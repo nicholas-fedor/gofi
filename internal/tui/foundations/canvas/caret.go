@@ -13,9 +13,9 @@ type Caret struct {
 }
 
 // PlaceCaret puts the caret on a cell, where the terminal's cursor shows once the frame is drawn.
-// A canvas has one caret, the last one placed. Drawing over its cell takes it away, and so
-// does restyling the whole canvas, as an overlay that dims the screen behind it does. A cell
-// outside the canvas places none.
+//
+// A canvas has one caret, the last one placed inside it. Drawing over its cell takes it away, and
+// so does restyling the whole canvas.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -37,7 +37,7 @@ func (c *Canvas) Caret() (Caret, bool) {
 	return c.caret, c.careted
 }
 
-// DropCaret takes the caret away, as from an input that something drawn over the canvas takes
+// DropCaret takes the caret away, such as from an input that something drawn over the canvas takes
 // the keys from.
 func (c *Canvas) DropCaret() {
 	c.careted = false

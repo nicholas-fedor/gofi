@@ -19,8 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// timedSource is a source that returns from every search after a set delay, or never when it
-// hangs.
+// timedSource is a source that returns from every search after a set delay, or never when it hangs.
 type timedSource struct {
 	// found is the answer to every search.
 	found catalog.Results
@@ -44,10 +43,12 @@ type reply struct {
 
 var _ source.Searcher = (*timedSource)(nil)
 
-// TestSearchEverySource covers a search of every source as the TUI runs it. Targets picks the
-// sources in search, and one Ask per source runs at once. The answer of a quick source arrives
-// while an unreachable one is still being waited for. The unreachable one times out alone. A
-// source out of search is asked only by a search scoped to it. synctest also fails the test if
+// TestSearchEverySource covers a search of every source as the TUI runs it.
+//
+// Targets picks the sources in search, and one Ask per source runs at once. The answer of a quick
+// source arrives while an unreachable one, which alone times out, is still being waited for.
+//
+// A source out of search is asked only by a search scoped to it. synctest also fails the test if
 // any Ask leaves a goroutine behind.
 func TestSearchEverySource(t *testing.T) {
 	t.Parallel()
@@ -94,8 +95,8 @@ func TestSearchEverySource(t *testing.T) {
 	})
 }
 
-// Search answers with the source's matches after its delay. A source that hangs gives the
-// context's error instead, and so does a context that ends first.
+// Search answers with the source's matches after its delay. A source that hangs gives the context's
+// error instead, and so does a context that ends first.
 //
 // Parameters:
 //   - ctx: the search's context.
@@ -122,8 +123,8 @@ func (s *timedSource) Search(ctx context.Context, _ string, _ catalog.Kind, _ in
 	}
 }
 
-// askAll asks every target at once with one Ask each, as the TUI's batch of commands does. It
-// returns the replies in the order they arrive.
+// askAll asks every target at once with one Ask each, returning the replies in the order they
+// arrive.
 //
 // Parameters:
 //   - ctx: the context every Ask runs under.

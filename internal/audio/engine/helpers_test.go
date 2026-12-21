@@ -29,8 +29,8 @@ type seqStream struct {
 	closed  bool
 }
 
-// Stream writes the next frames and stops at the end or the failure point. It writes nothing
-// while stalled.
+// Stream writes the next frames and stops at the end or the failure point, and writes nothing while
+// stalled.
 func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 	if s.stalled {
 		return 0, true
@@ -114,8 +114,7 @@ func ms(frames int) time.Duration {
 	return time.Duration(frames) * time.Millisecond
 }
 
-// followingEngine returns an idle engine that plays each track at its own rate, as [Open] makes
-// one in auto.
+// followingEngine returns an idle engine that plays each track at its own rate.
 //
 // Parameters:
 //   - rate: the rate the output runs at when the engine starts.

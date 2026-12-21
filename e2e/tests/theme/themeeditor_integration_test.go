@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// The accent the theme editor tests give the copy of gofi Dark, as the boards do.
+// The accent the theme editor tests give the copy of gofi Dark.
 const (
 	// editorAccent is the accent typed into the hex field.
 	editorAccent = "#7BD88F"
@@ -26,9 +26,8 @@ const (
 	accentRow = 8
 )
 
-// openThemeEditor opens Settings, then the theme editor with n on the theme under the cursor,
-// gofi Dark. It moves the cursor down to the accent and types #7BD88F over its color in the hex
-// field.
+// openThemeEditor opens Settings and then the theme editor with n on gofi Dark, the theme under the
+// cursor. It moves the cursor down to the accent and types #7BD88F over its color in the hex field.
 //
 // Parameters:
 //   - t: the test.
@@ -54,8 +53,7 @@ func openThemeEditor(t *testing.T, tui *harness.TUI) {
 
 // TestThemeEditorSaves covers making a theme in the TUI:
 //   - n in Settings opens the theme editor on a copy of gofi Dark.
-//   - the accent typed into the hex field paints at once, as the editor's title in the accent
-//     shows.
+//   - the accent typed into the hex field paints at once.
 //   - ctrl+s saves the theme as gofi TOML in the themes directory with the new accent.
 //   - a toast shows the file's path.
 //   - the Settings view lists the copy in use.
@@ -89,7 +87,7 @@ func TestThemeEditorSaves(t *testing.T) {
 }
 
 // TestThemeEditorDiscards covers esc in the theme editor after a change:
-//   - esc asks first with Discard changes, which counts the colors changed.
+//   - esc asks first with Discard changes and the number of colors changed.
 //   - n goes back to the editor with the edit.
 //   - Discard closes the editor without saving anything.
 func TestThemeEditorDiscards(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 )
 
 // Starrer keeps the favorites a server holds for its user, which Subsonic calls stars. gofi's
-// favorites of the server's tracks, albums and artists follow the server's.
+// favorites of the server's tracks, albums, and artists follow the server's.
 type Starrer interface {
-	// Star marks items as the user's favorites on the server. Marking a favorite again changes
-	// nothing.
+	// Star marks items as the user's favorites on the server, and changes nothing for one that is a
+	// favorite already.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -43,10 +43,9 @@ type Starrer interface {
 	Starred(ctx context.Context) (Starred, error)
 }
 
-// StarRefs names the items [Starrer.Star] and [Starrer.Unstar] act on, by their refs in the
-// source.
+// StarRefs names the items [Starrer.Star] and [Starrer.Unstar] act on, by their refs in the source.
 type StarRefs struct {
-	// Tracks are the refs of tracks, as [catalog.Track] names them.
+	// Tracks are the refs of tracks.
 	Tracks []string
 	// Albums are the refs of albums.
 	Albums []string
@@ -68,6 +67,6 @@ type Starred struct {
 type Marked[T any] struct {
 	// At is when the user marked the item, or the zero time when the server does not say.
 	At time.Time
-	// Item is the item.
+	// Item is what the user marked.
 	Item T
 }

@@ -47,15 +47,15 @@ const (
 	bodyLimit = 8 << 20
 	// pageLimit is the most entries requested for one page, the API's own limit.
 	pageLimit = 200
-	// maxPages is the most pages one listing reads, 5,000 entries at the most.
+	// maxPages is the most pages one listing reads, so 5,000 entries at the most.
 	maxPages = 25
 	// schemeHTTPS is the scheme every address SoundCloud names uses, apart from a fake's.
 	schemeHTTPS = "https"
 )
 
-// cdnHosts are the hosts, with their subdomains, that SoundCloud serves its media from: the
-// streams and artwork on sndcdn.com, such as cf-hls-media.sndcdn.com and i1.sndcdn.com, and the
-// AAC playlists on soundcloud.cloud, such as playback.media-streaming.soundcloud.cloud.
+// cdnHosts are the hosts, with their subdomains, that SoundCloud serves its media from: the streams
+// and artwork on sndcdn.com, such as cf-hls-media.sndcdn.com and i1.sndcdn.com, and the AAC
+// playlists on soundcloud.cloud, such as playback.media-streaming.soundcloud.cloud.
 var cdnHosts = []string{"sndcdn.com", "soundcloud.cloud"}
 
 // newAPI returns the API of a signed-in account.
@@ -81,8 +81,8 @@ func newAPI(client *http.Client, session *oauth.Session, base string) (*api, err
 	return &api{http: httpx.Guard(client), links: links, session: session, base: parsed}, nil
 }
 
-// authorized runs a call with the access token, and once more with a new one when the API
-// refuses it.
+// authorized runs a call with the access token, and once more with a new one when the API refuses
+// it.
 //
 // Parameters:
 //   - ctx: bounds the renewals.
@@ -132,8 +132,8 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 	return target, nil
 }
 
-// get reads a resource of the API with the account's access token. It renews the token first
-// when the token is about to expire, and once more when the API refuses it.
+// get reads a resource of the API with the account's access token. It renews the token first when
+// the token is about to expire, and once more when the API refuses it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -166,9 +166,9 @@ func (a *api) onAPI(target *url.URL) bool {
 	return strings.EqualFold(target.Scheme, a.base.Scheme) && strings.EqualFold(target.Host, a.base.Host)
 }
 
-// onCDN reports whether gofi fetches media from an address: an https address on SoundCloud's
-// CDN hosts, sndcdn.com and soundcloud.cloud, or a subdomain of one. An API that is plain http,
-// as a fake's is, serves its CDN on its own host name, over plain http too.
+// onCDN reports whether gofi fetches media from an address: an https address on SoundCloud's CDN
+// hosts, sndcdn.com and soundcloud.cloud, or a subdomain of one. An API that is plain http serves
+// its CDN on its own host name, over plain http too.
 //
 // Parameters:
 //   - target: the address.
@@ -295,7 +295,7 @@ func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secr
 //   - access: the access token, which travels in the Authorization header alone.
 //
 // Returns:
-//   - *[http.Response]: the answer, whose body the caller closes.
+//   - *[http.Response]: the answer. The caller closes its body.
 //   - error: the request failure, with its URL redacted.
 func (a *api) send(
 	ctx context.Context, client *http.Client, target *url.URL, access secrets.Secret,

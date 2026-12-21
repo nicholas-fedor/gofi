@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestTrackTable covers the track columns of a panel. It also covers the number column widening
-// and moving a cell right for the numbers of an album of several discs, with the title after it.
+// TestTrackTable covers the track columns of a panel. It also covers the number column widening and
+// moving a cell right for the numbers of an album of several discs, with the title after it.
 func TestTrackTable(t *testing.T) {
 	t.Parallel()
 
@@ -35,7 +35,7 @@ func TestTrackTable(t *testing.T) {
 	assert.Equal(t, 8, tbl.Columns[1].Col)
 }
 
-// TestTrackRow covers a track's number, title and length, marked only while it plays.
+// TestTrackRow covers a track's number, title, and length, marked only while it plays.
 func TestTrackRow(t *testing.T) {
 	t.Parallel()
 

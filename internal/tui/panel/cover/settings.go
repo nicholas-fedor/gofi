@@ -21,8 +21,8 @@ type libraryRescannedMsg struct {
 	err error
 }
 
-// CloseSettings closes the Settings view, putting back the theme it previews when the preview
-// was not kept.
+// CloseSettings closes the Settings view, putting back the theme it previews when the preview was
+// not kept.
 func (c *Cover) CloseSettings() {
 	if c.settings == nil {
 		return
@@ -33,8 +33,7 @@ func (c *Cover) CloseSettings() {
 	c.settings = nil
 }
 
-// OpenSettingsOn opens the Settings view on a section, with the focus on its controls, as the
-// Local card's Edit button does for the Library section.
+// OpenSettingsOn opens the Settings view on a section, with the focus on its controls.
 //
 // Parameters:
 //   - section: the section.
@@ -52,11 +51,10 @@ func (c *Cover) OpenSettingsOn(section view.SettingsSection, width, height int) 
 }
 
 // OpenLog opens the Settings view on its Log section, with the cursor on the newest entry of a
-// failure, as the log key and a click on a failure's toast do. A Settings view that shows stays
-// as it is but for the section.
+// failure. A Settings view that shows stays as it is but for the section.
 //
 // Parameters:
-//   - failure: the failure's text, as the log has it, or "" for the newest entry.
+//   - failure: the failure's text, or "" for the newest entry.
 //   - width: the window width.
 //   - height: the window height.
 //
@@ -99,7 +97,7 @@ func (c *Cover) SettingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // ToggleSettings closes the Settings view while it shows, and otherwise opens it in place of the
-// open view, the search or the Now playing view.
+// open view, the search, or the Now playing view.
 //
 // Parameters:
 //   - width: the window width.
@@ -169,7 +167,7 @@ func (c *Cover) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// settingsAct opens the Sources view or scans the music folders, as a section asked.
+// settingsAct opens the Sources view or scans the music folders.
 //
 // The dialog specs handle the section actions that open a dialog, such as showing the first run
 // again.

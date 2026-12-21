@@ -21,8 +21,8 @@ import (
 )
 
 // TestKeyTyping covers the keys while the input has focus. Every key that types edits the query,
-// and space types a space. Backspace deletes the last character, and down has no row to move to.
-// Esc closes the view and tells the caller.
+// space included, and backspace deletes the last character. Down has no row to move to. Esc closes
+// the view and tells the caller.
 func TestKeyTyping(t *testing.T) {
 	t.Parallel()
 
@@ -53,9 +53,10 @@ func TestKeyTyping(t *testing.T) {
 	assert.Empty(t, s.query, "esc ends the search")
 }
 
-// TestKeyResults covers the keys while the results have focus. The movement keys and tab move the
-// cursor. Up on the first row and esc give the focus back to the input. The scope keys change the
-// scope, and the keys the results leave go back to the caller.
+// TestKeyResults covers the keys while the results have focus.
+//
+// The movement keys and tab move the cursor. Up on the first row and esc give the focus back to the
+// input. The scope keys change the scope, and the keys the results leave go back to the caller.
 func TestKeyResults(t *testing.T) {
 	t.Parallel()
 
@@ -112,8 +113,8 @@ func TestKeyActs(t *testing.T) {
 	assert.Nil(t, add, "an artist adds nothing")
 }
 
-// TestPaste covers a paste typing into the query on one line while the input has focus, and
-// going back to the caller while the results have it or the view does not show.
+// TestPaste covers a paste typing into the query on one line while the input has focus, and going
+// back to the caller while the results have it or the view does not show.
 func TestPaste(t *testing.T) {
 	t.Parallel()
 
@@ -135,9 +136,11 @@ func TestPaste(t *testing.T) {
 	assert.False(t, ok, "the results take no paste")
 }
 
-// TestSearchScope covers searching one source. Only its group shows. It is asked at once with up
-// to 50 matches of each kind, even when it is out of search. A name works as well as a key. The
-// scope cycles through every source and back, and a scope change with no query starts no search.
+// TestSearchScope covers searching one source.
+//
+// Only its group shows, asked at once with up to 50 matches of each kind, even when it is out of
+// search. A name works as well as a key. The scope cycles through every source and back, and a
+// scope change with no query starts no search.
 func TestSearchScope(t *testing.T) {
 	t.Parallel()
 
@@ -169,7 +172,7 @@ func TestSearchScope(t *testing.T) {
 	_, limits = plex.Asked()
 	assert.Equal(t, []int{search.Limit("one source")}, limits)
 
-	// The scopes run every source in search, then Local, Jellyfin, Navidrome and Plex.
+	// The scopes run every source in search, then Local, Jellyfin, Navidrome, and Plex.
 	require.NotNil(t, s.cycleScope(1))
 	assert.Equal(t, allSourcesName, s.scopeName())
 	assert.Len(t, s.list.Groups(), 4)
@@ -190,8 +193,8 @@ func TestSearchScope(t *testing.T) {
 	assert.Empty(t, s.tick(tickMsg{gen: s.gen}))
 }
 
-// TestSearchStop covers leaving the search. The requests in flight end at once rather than at
-// their timeout. Their answers are dropped, and the query is cleared.
+// TestSearchStop covers leaving the search. The requests in flight end at once rather than at their
+// timeout, their answers are dropped, and the query is cleared.
 func TestSearchStop(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +226,8 @@ func TestSearchStop(t *testing.T) {
 	})
 }
 
-// TestSearchTyping covers adding text to the query and deleting from its end, by whole
-// characters. A query that becomes blank clears the results and starts no search.
+// TestSearchTyping covers adding text to the query and deleting from its end, by whole characters.
+// A query that becomes blank clears the results and starts no search.
 func TestSearchTyping(t *testing.T) {
 	t.Parallel()
 

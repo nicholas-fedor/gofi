@@ -20,8 +20,8 @@ import (
 // Click acts on a click of one of the detail's zones.
 //
 // A row selects its track. Play and Shuffle play the playlist from its first track that can play,
-// and Shuffle turns shuffle on first. Add to queue adds the playlist, as A does. The back hint is
-// the caller's, which closes the detail as esc does.
+// and Shuffle turns shuffle on first. Add to queue adds the playlist, and the back hint is the
+// caller's, which closes the detail as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -49,13 +49,15 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a row. On a row the user picked it gives the menu of every row
-// picked, titled with their count. On any other row it drops the rows picked, puts the cursor on
-// the row, as a click does, and gives its title and the detail's own entries of its context menu.
+// Context acts on a right click of a row.
 //
-// A track takes Play, Add to queue and Add playlist. On a playlist whose entries the user can
-// change it also takes Move up and Move down, each left out where the entry cannot move that way, then Remove. An album
-// or an artist of Favorites takes Open, and a station takes Play.
+// On a row the user picked it gives the menu of every row picked, titled with their count. On any
+// other row it drops the rows picked, puts the cursor on the row, and gives its title and the
+// detail's own entries of its context menu.
+//
+// A track takes Play, Add to queue, and Add playlist. On a playlist whose entries the user can change it also takes
+// Move up and Move down, each left out where the entry cannot move that way, and then Remove. An album or an artist
+// of Favorites takes Open, and a station takes Play.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -110,8 +112,8 @@ func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	return d.list.DoubleClick(tag, d.play)
 }
 
-// Pick acts on a click with ctrl or shift held on a row: ctrl picks the row, or drops it while it
-// is picked, and shift picks the rows from the anchor to it. The cursor moves to the row.
+// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves: ctrl picks the
+// row, or drops it while it is picked, and shift picks the rows from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -137,8 +139,8 @@ func (d *Detail) Pick(tag any, pick view.Pick) bool {
 	return true
 }
 
-// Scroll acts on a step of the wheel over a track: it scrolls the tracks 3 rows and leaves the
-// cursor on its track.
+// Scroll scrolls the tracks 3 rows for a step of the wheel over a track, and leaves the cursor on
+// its track.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -180,7 +182,7 @@ func (*Detail) Backs(tag any) bool {
 	return ok
 }
 
-// contextEntries returns the detail's own entries of a row's context menu, each naming the key
+// contextEntries returns the detail's own entries of a row's context menu, each showing the key
 // that does the same.
 //
 // Parameters:
@@ -221,7 +223,7 @@ func (d *Detail) contextEntries(row *view.Row) []menu.ContextItem {
 }
 
 // pickedEntries returns the detail's own entries of the menu of the rows the user picked: Play,
-// Play next and Add to queue, and Remove on a playlist whose entries the user can change.
+// Play next, and Add to queue, and Remove on a playlist whose entries the user can change.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.

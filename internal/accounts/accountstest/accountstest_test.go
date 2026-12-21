@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestAdd covers storing an account in search with its credentials, and one left out of search
-// with none. Each keeps the details it was given, and its credentials are in the secrets store.
+// TestAdd covers storing an account in search with its credentials, and one left out of search with
+// none. Each keeps the details it was given, and its credentials are in the secrets store.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 

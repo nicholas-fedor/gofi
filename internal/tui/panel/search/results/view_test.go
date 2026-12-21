@@ -51,8 +51,7 @@ func (fakeMarks) Queued(*queue.Item) bool { return false }
 
 // Expected panels.
 const (
-	// boardPanel is rows 2 to 18 of the 80x24 search board, the Search panel, as
-	// testdata/design/search-80x24.txt holds them.
+	// boardPanel is the Search panel, rows 2 to 18 of the 80x24 search board.
 	boardPanel = `╭─ Search 43 results · 2 of 3 sources ─────────────────────────────────────────╮
 │ Local 43 ───────────────────────────────────────────────── see all › · 18 ms │
 │ ARTISTS 1                                                                    │
@@ -93,8 +92,7 @@ const (
 ╰────────────────────────────────────────────────────────────────── 1–9 of 16 ─╯`
 )
 
-// styleOf returns the escape sequence of the style run that text is drawn in, on one rendered
-// row.
+// styleOf returns the escape sequence of the style run that text is drawn in, on one rendered row.
 func styleOf(t *testing.T, row, text string) string {
 	t.Helper()
 
@@ -119,8 +117,7 @@ func drawn(t *testing.T, l *List, width, height int) *canvas.Canvas {
 }
 
 // drawPanel draws l in a Search panel over area, with the counts in its title and the rows that
-// show in its bottom border, as the Search view draws it. The marks call the favorites, or call
-// none when nil.
+// show in its bottom border. The marks call the favorites, or call none when nil.
 func drawPanel(t *testing.T, cv *canvas.Canvas, l *List, area *layout.Rect, look view.Marks) {
 	t.Helper()
 
@@ -135,8 +132,8 @@ func drawPanel(t *testing.T, cv *canvas.Canvas, l *List, area *layout.Rect, look
 
 // TestDrawSearchMatchesBoard covers the Search panel reproducing the 80x24 board below its tab
 // strip: the title and counts, the Local group cut to fit with its kinds sharing the rows, the
-// selection bar across both columns, and the headers of the failed, searching and out of
-// search groups, each in its token's color.
+// selection bar across both columns, and the headers of the failed, searching, and out of search
+// groups, each in its token's color.
 func TestDrawSearchMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -159,9 +156,9 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 	// tests lists text on the board and the style it is drawn in.
 	tests := []struct {
-		// text is the text.
+		// text is what the board shows.
 		text string
-		// style is its style.
+		// style is what the text is drawn in.
 		style canvas.Style
 		// row is the canvas row.
 		row int
@@ -191,9 +188,11 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 	}
 }
 
-// TestDrawSearchSingleSource covers a search scoped to one source. Every kind shows with blank
-// lines between them, and the header offers no see all. The bottom border tells the visible rows,
-// the results scroll to keep the cursor in view, and the scrollbar shows in the last column.
+// TestDrawSearchSingleSource covers a search scoped to one source.
+//
+// Every kind shows with blank lines between them, and the header offers no see all. The bottom
+// border tells the visible rows, the results scroll to keep the cursor in view, and the scrollbar
+// shows in the last column.
 func TestDrawSearchSingleSource(t *testing.T) {
 	t.Parallel()
 
@@ -221,8 +220,8 @@ func TestDrawSearchEmpty(t *testing.T) {
 	assert.Equal(t, "│"+strings.Repeat(" ", 78)+"│", plain[1])
 }
 
-// TestDrawSearchNothingFound covers a search every source has answered without a match: one row
-// in text-dim below the groups says so, while a search still waiting on a source shows none.
+// TestDrawSearchNothingFound covers a search every source has answered without a match, which says
+// so on one row in text-dim below the groups, while a search still waiting on a source shows none.
 func TestDrawSearchNothingFound(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +255,8 @@ func TestColumnsFor(t *testing.T) {
 		columnsFor(&layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27}))
 }
 
-// TestStatusSegments covers the status at the right of each kind of group header, in its
-// token's color, with a long error cut to its room.
+// TestStatusSegments covers the status at the right of each kind of group header, in its token's
+// color, with a long error cut to its room.
 func TestStatusSegments(t *testing.T) {
 	t.Parallel()
 
@@ -273,7 +272,7 @@ func TestStatusSegments(t *testing.T) {
 		lead string
 		// want is the status.
 		want []style.Segment
-		// group is the group.
+		// group is one source's part of the results.
 		group Group
 		// room is the room for an error.
 		room int

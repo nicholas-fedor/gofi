@@ -12,17 +12,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// The names of the loudness tags, in lower case. ReplayGain tags are Vorbis comments in FLAC,
-// Ogg and Opus files, TXXX frames in MP3 files and freeform atoms
+// The names of the loudness tags, in lower case. ReplayGain tags are Vorbis comments in FLAC, Ogg,
+// and Opus files, TXXX frames in MP3 files, and freeform atoms
 // ("----:com.apple.iTunes:replaygain_*") in MP4 files. R128 tags are Opus comments.
 const (
 	// tagTrackGain is the track gain, such as "-7.10 dB".
 	tagTrackGain = "replaygain_track_gain"
 	// tagTrackPeak is the track peak, such as "0.988831".
 	tagTrackPeak = "replaygain_track_peak"
-	// tagAlbumGain is the album gain.
+	// tagAlbumGain holds the album's gain in dB.
 	tagAlbumGain = "replaygain_album_gain"
-	// tagAlbumPeak is the album peak.
+	// tagAlbumPeak holds the album's highest sample level.
 	tagAlbumPeak = "replaygain_album_peak"
 	// tagR128Track is an Opus track gain in Q7.8 dB, relative to -23 LUFS.
 	tagR128Track = "r128_track_gain"
@@ -34,14 +34,14 @@ const (
 const (
 	// r128Steps is the number of Q7.8 steps in one dB.
 	r128Steps = 256
-	// r128Offset converts a gain relative to the R128 reference of -23 LUFS to one relative to
-	// the ReplayGain reference of -18 LUFS, which is 5 dB louder.
+	// r128Offset converts a gain relative to the R128 reference of -23 LUFS to one relative to the
+	// ReplayGain reference of -18 LUFS, which is 5 dB louder.
 	r128Offset = 5
 )
 
-// Gain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over
-// ReplayGain tags, because the Opus format defines only the R128 ones. Tags that do not parse
-// count as missing.
+// Gain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over ReplayGain
+// tags, because the Opus format defines only the R128 ones. Tags that do not parse count as
+// missing.
 //
 // Parameters:
 //   - meta: the file's tags.
@@ -64,13 +64,14 @@ func Gain(meta tag.Metadata) audio.Gain {
 	return audio.NewGain(trackGain, parsePeak(fields[tagTrackPeak]), albumGain, parsePeak(fields[tagAlbumPeak]))
 }
 
-// gainFields collects the loudness tags of a file's raw tags, by their lower-case names. Vorbis
-// comments arrive with lower-case names and MP4 freeform atoms with the names they were written
-// with, both as text. ID3v2 TXXX frames arrive under TXXX keys, with the tag's name as their
-// description.
+// gainFields collects the loudness tags of a file's raw tags, by their lower-case names.
+//
+// Vorbis comments arrive with lower-case names and MP4 freeform atoms with the names they were
+// written with, both as text. ID3v2 TXXX frames arrive under TXXX keys, with the tag's name as
+// their description.
 //
 // Parameters:
-//   - raw: the raw tags, as [tag.Metadata.Raw] gives them.
+//   - raw: the raw tags.
 //
 // Returns:
 //   - map[string]string: the text of each loudness tag that is set.
@@ -107,7 +108,7 @@ func gainFields(raw map[string]any) map[string]string {
 	return fields
 }
 
-// parseDB parses a ReplayGain gain, such as "-7.10 dB" or "+3.2". A decimal comma is accepted.
+// parseDB parses a ReplayGain gain, such as "-7.10 dB" or "+3.2", or one with a decimal comma.
 //
 // Parameters:
 //   - text: the tag's text.

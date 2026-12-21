@@ -17,12 +17,13 @@ import (
 
 // Seeking an item partway through.
 const (
-	// TickDuration is the length of one tick, the 100 nanoseconds the server counts time in.
+	// TickDuration is the length of one tick, the unit of 100 nanoseconds the server counts time
+	// in.
 	TickDuration = time.Second / ticksPerSecond
 	// transcodeContainer is the one format a request for a transcode from an offset accepts, so a
 	// file in any other format is transcoded rather than sent as it is from its start.
 	transcodeContainer = "mp3"
-	// anyType accepts any media type, as a file of any format may come back.
+	// anyType accepts any media type.
 	anyType = "*/*"
 )
 
@@ -45,10 +46,11 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 	return c.send(ctx, http.MethodGet, path, query, nil, audioRange(first, last))
 }
 
-// StreamAt opens an item's audio transcoded to MP3 from offset, from byte first of that
-// transcode to its end. The server starts the transcode at the offset. It sends a file in a
-// format the request accepts as it is, from its start. That format is MP3 alone, and an item in
-// any other format starts partway through. A transcode it sends as it goes ignores the Range
+// StreamAt opens an item's audio transcoded to MP3 from offset, from byte first of that transcode
+// to its end.
+//
+// The server starts the transcode at the offset. It sends a file in a format the request accepts,
+// which is MP3 alone, as it is from its start. A transcode it sends as it goes ignores the Range
 // header and comes whole, with status 200.
 //
 // Parameters:
@@ -70,15 +72,13 @@ func (c *Client) StreamAt(
 	return c.send(ctx, http.MethodGet, universalPath(id), query, nil, audioRange(first, -1))
 }
 
-// PrimaryImage downloads an item's primary image, such as an album's cover. It reads the image
-// whole, which the caller can use after the context ends. The token goes in the Authorization
-// header, as on every call.
+// PrimaryImage downloads an item's whole primary image, such as an album's cover. The caller can
+// then use it after the context ends. The token goes in the Authorization header, as on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - id: the item ID.
-//   - size: the largest side in pixels the server scales the image to, or 0 for the stored
-//     image.
+//   - size: the largest side in pixels the server scales the image to, or 0 for the stored image.
 //
 // Returns:
 //   - httpx.Image: the image, of at most [source.ArtLimit] bytes.

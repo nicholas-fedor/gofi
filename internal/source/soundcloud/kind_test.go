@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// testKind is the kind the tests sign in with: it listens on a free loopback port.
+// testKind is the kind the tests sign in with, which listens on a free loopback port.
 var testKind = Kind{Listen: "127.0.0.1:0", Base: ""}
 
 // appInputs returns the inputs of a sign-in with the fake's app.
@@ -32,8 +32,8 @@ func appInputs() *signin.Inputs {
 	}}
 }
 
-// approved takes a flow's first step and approves it with the address the fake's browser ends
-// on, pasted. Then it takes the flow's last step.
+// approved takes a flow's first step, approves it with the address the fake's browser ends on,
+// pasted, and takes the flow's last step.
 //
 // Parameters:
 //   - t: the test.
@@ -67,8 +67,8 @@ func approved(t *testing.T, fake *soundcloudtest.Fake, flow signin.Flow) (signin
 
 // TestKindAdd covers a sign-in with the user's app:
 //   - its page and redirect address.
-//   - its result, which holds the app and the refresh token and nothing else, with the username,
-//     the redirect address and soundcloud.com.
+//   - its result. The credentials are the app and the refresh token alone, and the username, the
+//     redirect address, and soundcloud.com come with them.
 //   - the source built from it once stored, which plays from the stored sign-in.
 func TestKindAdd(t *testing.T) {
 	t.Parallel()
@@ -105,10 +105,11 @@ func TestKindAdd(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
-// TestKindSignInAgain covers signing in to a source again. With no app given, the sign-in uses
-// the app the source keeps and listens where its redirect address says. Its approval replaces the
-// refresh token and keeps the source's ID. A source whose app the store does not hold cannot
-// start without one.
+// TestKindSignInAgain covers signing in to a source again.
+//
+// With no app given, the sign-in uses the app the source keeps and listens where its redirect
+// address says. Its approval replaces the refresh token and keeps the source's ID. A source whose
+// app the store does not hold cannot start without one.
 func TestKindSignInAgain(t *testing.T) {
 	t.Parallel()
 
@@ -143,9 +144,9 @@ func TestKindSignInAgain(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 }
 
-// TestKindConnect covers the source of a SoundCloud account. It keeps playlists alone, in the
-// order they were added, at soundcloud.com. A source whose sign-in the store does not hold fails
-// every listing and asks to sign in again.
+// TestKindConnect covers the source of a SoundCloud account. It keeps playlists alone, in the order
+// they were added, at soundcloud.com. A source whose sign-in the store does not hold fails every
+// listing and asks to sign in again.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -185,8 +186,8 @@ func keysOf(fields map[string]secrets.Secret) []string {
 	return keys
 }
 
-// TestKindRevise covers an edit returning the account as it is, since an edit changes the
-// account's name alone.
+// TestKindRevise covers an edit returning the account as it is, since an edit changes the account's
+// name alone.
 func TestKindRevise(t *testing.T) {
 	t.Parallel()
 
@@ -198,8 +199,8 @@ func TestKindRevise(t *testing.T) {
 	assert.Equal(t, acct, revised)
 }
 
-// TestMethods covers the sign-in methods the kind declares: Begin starts each with the fields it
-// declares, and refuses a method the kind does not declare.
+// TestMethods covers the sign-in methods the kind declares, each started by Begin with the fields
+// it declares, and the refusal of a method the kind does not declare.
 func TestMethods(t *testing.T) {
 	t.Parallel()
 
@@ -238,10 +239,11 @@ func methodNames(methods []signin.Method) []string {
 	return names
 }
 
-// TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, tracks
-// its users post that are no videos, the redirect address to register, a check that renews the
-// sign-in, an edit that renames or signs in again, and the credential items a sign-in keeps. The
-// items' names must never change, or gofi could not read the credentials already stored.
+// TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, tracks its
+// users post that are no videos, the redirect address to register, a check that renews the sign-in,
+// an edit that renames or signs in again, and the credential items a sign-in keeps.
+//
+// The items' names must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 

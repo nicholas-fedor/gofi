@@ -47,7 +47,7 @@ func (o ownItems) Items(context.Context, int64) ([]queue.Item, int, error) {
 }
 
 // TestPlaylistItems covers loading a playlist's items:
-//   - the entries of one of gofi's own playlists, as they are.
+//   - the entries of one of gofi's own playlists.
 //   - a source's tracks as list items, without the ones found unavailable.
 //   - a ref no playlist of gofi's own has.
 //   - a library and a source that fail.

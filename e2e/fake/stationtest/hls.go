@@ -16,10 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// HLS is a fake internet radio station that streams over HLS, as the BBC's stations do.
-// Its address serves a master playlist with one audio variant. The variant's live playlist gains
-// a two-second segment every two seconds and lists the latest four. Each segment is silent MP3
-// audio after an ID3 tag that gives what is on air.
+// HLS is a fake internet radio station that streams over HLS.
+//
+// Its address serves a master playlist with one audio variant. The variant's live playlist gains a
+// two-second segment every two seconds and lists the latest four. Each segment is silent MP3 audio
+// after an ID3 tag that gives what is on air.
 type HLS struct {
 	// start is when the station went on air, which numbers the segments.
 	start time.Time
@@ -50,11 +51,11 @@ type hlsDrop struct {
 
 // The fake station's stream.
 const (
-	// hlsSegment is how long a segment plays, its target duration.
+	// hlsSegment is how long a segment plays, which is also the target duration.
 	hlsSegment = 2 * time.Second
 	// hlsWindow is how many segments the live playlist holds.
 	hlsWindow = 4
-	// hlsFrames is how many silent frames fill a segment: two seconds of 1,152-sample frames at
+	// hlsFrames is how many silent frames fill a segment of two seconds, in 1,152-sample frames at
 	// 44.1 kHz, rounded up.
 	hlsFrames = 77
 	// hlsBandwidth is the variant's bandwidth in bits per second.
@@ -90,9 +91,8 @@ func (s *HLS) Close() {
 	s.server.Close()
 }
 
-// DropOnce makes the first segment requested after a delay fail with 503 Service Unavailable, as
-// a broken edge server's does. Then the station refuses the next loads of the playlist, as many
-// as the caller sets, and plays on.
+// DropOnce makes the first segment requested after a delay fail with 503 Service Unavailable. Then
+// the station refuses as many of the next playlist loads as the caller sets, and plays on.
 //
 // Parameters:
 //   - after: how long from now the drop comes.
@@ -115,7 +115,7 @@ func (s *HLS) Loads() int {
 	return s.loads
 }
 
-// URL returns the station's address, its master playlist.
+// URL returns the station's address, which is that of its master playlist.
 //
 // Returns:
 //   - string: the address, such as http://127.0.0.1:41234/hls/master.m3u8.
@@ -123,7 +123,7 @@ func (s *HLS) URL() string {
 	return s.server.URL + "/hls/master.m3u8"
 }
 
-// live serves the live playlist: the latest segments, or a refusal during a drop.
+// live serves the live playlist, which lists the latest segments, or a refusal during a drop.
 //
 // Parameters:
 //   - resp: the response.
@@ -205,8 +205,7 @@ func (s *HLS) segment(resp http.ResponseWriter, _ *http.Request) {
 	_, _ = resp.Write(body) //nolint:errcheck // A listener that hung up needs nothing more.
 }
 
-// nowOnAir returns the ID3v2.3 tag a packed audio segment starts with, which gives what is on
-// air.
+// nowOnAir returns the ID3v2.3 tag a packed audio segment starts with, which gives what is on air.
 //
 // Parameters:
 //   - artist: the artist.

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// rowZone is a station row of the Radio view. A click selects the station, and a double-click
-// plays it. The wheel scrolls the list.
+// rowZone is a station row of the Radio view. A click selects the station, a double-click plays it,
+// and the wheel scrolls the list.
 type rowZone struct {
 	// Index is the station's place in the list.
 	Index int
@@ -29,9 +29,10 @@ type buttonZone struct {
 // listBar names the scrollbar of the station list in its [scrollbar.Zone].
 type listBar struct{}
 
-// Click acts on a click of one of the Radio view's zones. While a picker's menu of Browse shows,
-// the menu takes every click. A row selects its station and does not scroll the list. A button
-// does what its key does. A zone of Browse acts on Browse.
+// Click acts on a click of one of the Radio view's zones.
+//
+// While a picker's menu of Browse shows, the menu takes every click. A row selects its station and
+// does not scroll the list. A button does what its key does, and a zone of Browse acts on Browse.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -72,10 +73,12 @@ func (s *State) Hover(tag any) {
 	}
 }
 
-// Context acts on a right click of a station: it selects the station, as a click does, and gives
-// its name and the entries of its context menu. A station the user added takes Play, Add to queue
-// and Edit…, whose dialog also removes it. While Browse shows, a station it found takes Browse's
-// entries. Either takes Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
+// Context acts on a right click of a station.
+//
+// It selects the station and gives its name and the entries of its context menu. A station the user
+// added takes Play, Add to queue, and Edit…, and its dialog also removes it. While Browse shows, a
+// station it found takes Browse's entries. Either takes Favorite, or Unfavorite on a favorite,
+// while gofi keeps favorites.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -128,7 +131,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 }
 
 // CursorZone returns the tag of the row of the station under the cursor, whose menu the menu key
-// opens, of Browse while it shows.
+// opens, which while Browse shows is that of Browse's row.
 //
 // Returns:
 //   - any: the tag, or nil while the cursor is on no row.
@@ -144,9 +147,8 @@ func (s *State) CursorZone() any {
 	return rowZone{Index: s.pos.Cursor}
 }
 
-// DoubleClick acts on a double-click of a row: it selects the station and plays it, as enter
-// does. A double-click of a station Browse found plays it. While a picker's menu of Browse shows,
-// a double-click does nothing.
+// DoubleClick selects and plays a station on a double-click of its row. A double-click of a station
+// Browse found plays it. While a picker's menu of Browse shows, a double-click does nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -172,8 +174,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.withStation(play), true
 }
 
-// Scroll acts on a step of the wheel over a row: it scrolls the list 3 rows and leaves the cursor on
-// its station. Over a picker's open menu of Browse, it moves the menu's cursor.
+// Scroll scrolls the list 3 rows for a step of the wheel over a row, and leaves the cursor on its
+// station. Over a picker's open menu of Browse, it moves the menu's cursor.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -200,8 +202,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// ScrollTo shows the window that a press or a drag on a scrollbar selects. The window is of the
-// stations, or of Browse's results while Browse shows. The cursor stays on its station.
+// ScrollTo shows the window that a press or a drag on a scrollbar selects, of the stations, or of
+// Browse's results while Browse shows, with the cursor kept on its station.
 //
 // Parameters:
 //   - to: the window.
@@ -223,9 +225,8 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// favoriteEntry returns a station's Favorite entry, which reads Unfavorite when one of the favorite
-// stations streams from the same address, and presses the favorite key on the station under the
-// cursor.
+// favoriteEntry returns a station's Favorite entry, which presses the favorite key's action, and
+// reads Unfavorite when one of the favorite stations streams from the same address.
 //
 // Parameters:
 //   - stream: the station's stream address.

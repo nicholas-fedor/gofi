@@ -35,8 +35,8 @@ func artistsPanelRows(t *testing.T, col *Column) []string {
 	return strings.Split(cv.Plain(), "\n")
 }
 
-// noteColumn returns a column 26 cells wide, as wide as the board's Artists column, that shows one
-// note below its header.
+// noteColumn returns a column 26 cells wide that shows one note below its header, the width of the
+// board's Artists column.
 //
 // Parameters:
 //   - title: the header text.

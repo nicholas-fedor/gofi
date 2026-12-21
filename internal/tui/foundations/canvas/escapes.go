@@ -45,12 +45,14 @@ func (e *escapes) of(style Style) string {
 	return seq
 }
 
-// sgr returns the escape sequence that switches to style from any previous style. It always
-// sets both colors. The terminal's own colors take the basic codes. A basic foreground takes
-// 30 to 37 and 90 to 97. A basic background takes 40 to 47 and 100 to 107. The default
-// foreground and background take 39 and 49. A color of the xterm palette, an
-// [ansi.IndexedColor], takes the 256-color codes 38;5 and 48;5. Any other color takes the
-// 24-bit codes 38;2 and 48;2.
+// sgr returns the escape sequence that switches to style from any previous style.
+//
+// It always sets both colors. The terminal's own colors take the basic codes: 30 to 37 and 90 to 97
+// for a foreground, and 40 to 47 and 100 to 107 for a background.
+//
+// The default foreground and background take 39 and 49. A color of the xterm palette, an
+// [ansi.IndexedColor], takes the 256-color codes 38;5 and 48;5. Any other color takes the 24-bit
+// codes 38;2 and 48;2.
 //
 // Parameters:
 //   - style: the style to switch to.

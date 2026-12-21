@@ -14,12 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Linker signs in to the scrobbling services the link dialogs link and stores the sign-ins.
-// Its calls run outside the update loop, and the credentials go only to the secrets store.
+// Linker signs in to the scrobbling services the link dialogs link and stores the sign-ins. Its
+// calls run outside the update loop, and the credentials go only to the secrets store.
 type Linker interface {
 	// Begin starts a sign-in to service with method and what the user gave.
 	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
-	// Link takes the rest of a sign-in to service, stores it and returns the account's name.
+	// Link takes the rest of a sign-in to service, stores it, and returns the account's name.
 	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
 }
 
@@ -46,10 +46,12 @@ type linkedMsg struct {
 // A link identifies the dialog that asked.
 var _ dialog.Outcome = linkedMsg{}
 
-// Target returns what a link dialog's calls reach. The linker signs in to the service and stores
-// the sign-in, and the service's methods say which fields are secret and which a link needs. A
-// link that succeeded makes the ask that reads the links again. A sign-in that waits for the user, as
-// Last.fm's does, starts through the linker and is stored through it once the user allowed gofi.
+// Target returns what a link dialog's calls reach.
+//
+// The linker signs in to the service and stores the sign-in, and the service's methods say which
+// fields are secret and which a link needs. A link that succeeded makes the ask that reads the links
+// again. A sign-in that waits for the user starts through the linker and is stored through it once
+// the user allowed gofi.
 //
 // Parameters:
 //   - linker: signs in and stores the sign-in.

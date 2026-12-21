@@ -12,9 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSealReleasesDerivation covers the memory a key derivation takes, 32 MiB at the work factor
-// of 15 used here: sealing and unsealing each leave it collected, a wrong passphrase included. The
-// test reads the heap of the whole process, so it runs apart from the parallel tests.
+// TestSealReleasesDerivation covers the memory a key derivation takes.
+//
+// That is 32 MiB at the work factor of 15 used here. Sealing and unsealing each leave it collected,
+// even with a wrong passphrase. The test reads the heap of the whole process, so it runs apart from
+// the parallel tests.
 func TestSealReleasesDerivation(t *testing.T) {
 	const (
 		// workFactor makes each derivation take 32 MiB.

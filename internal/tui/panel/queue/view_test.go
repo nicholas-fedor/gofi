@@ -26,7 +26,7 @@ func boardArea() layout.Rect {
 	return layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 }
 
-// boardFavorite reports the favorites of the Queue board: Black Milk, Glory Box and Kelly Watch
+// boardFavorite reports the favorites of the Queue board: Black Milk, Glory Box, and Kelly Watch
 // the Stars.
 //
 // Parameters:
@@ -83,7 +83,7 @@ func (boardMarks) Queued(item *queue.Item) bool { return boardFavorite(item) }
 // repeatZone takes the place of the caller's zone of the repeat button.
 type repeatZone struct{}
 
-// boardState returns the Queue view state the board shows: opened on the playing entry, then
+// boardState returns the Queue view state the board shows: opened on the playing entry and then
 // moved down twice to Black Milk.
 //
 // Parameters:
@@ -133,7 +133,7 @@ func drawn(t *testing.T, width, height int, area *layout.Rect, st *playback.Stat
 }
 
 // cut returns the cells of line from col for width cells. That holds as long as every character
-// takes one cell, as the Queue frames' characters do.
+// takes one cell.
 //
 // Parameters:
 //   - line: the row of text.
@@ -148,8 +148,8 @@ func cut(line string, col, width int) string {
 	return string(runes[col : col+width])
 }
 
-// TestDrawMatchesBoard covers Draw reproducing the Queue panel of the 120x36 board,
-// cut from the board's frame, character for character.
+// TestDrawMatchesBoard covers Draw reproducing the Queue panel of the 120x36 board, cut from the
+// board's frame, character for character.
 func TestDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -166,10 +166,10 @@ func TestDrawMatchesBoard(t *testing.T) {
 	}
 }
 
-// TestDrawCompact covers the same queue drawn in the main panel of the compact layout at
-// 80x24, 80 cells wide and 17 rows high. The design has no 80x24 Queue board. The expected rows
-// follow the 120-column board's rules:
-//   - the title, artist and album narrow.
+// TestDrawCompact covers the same queue drawn in the main panel of the compact layout at 80x24, 80
+// cells wide and 17 rows high. The design has no 80x24 Queue board, and the expected rows follow
+// the 120-column board's rules:
+//   - the title, artist, and album narrow.
 //   - the toolbar and the lengths keep their places from the right edge.
 //   - the favorites keep their marks.
 func TestDrawCompact(t *testing.T) {
@@ -203,8 +203,8 @@ func TestDrawCompact(t *testing.T) {
 	assert.Equal(t, want, got)
 }
 
-// TestDrawScrollsToCursor covers a cursor below the visible rows scrolling the list, and
-// a scroll position past the end of a shrunken queue showing its last rows.
+// TestDrawScrollsToCursor covers a cursor below the visible rows scrolling the list, and a scroll
+// position past the end of a shrunken queue showing its last rows.
 func TestDrawScrollsToCursor(t *testing.T) {
 	t.Parallel()
 
@@ -215,7 +215,7 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	state := New(&view.Runtime{Player: nil, Call: nil, State: func() *playback.State { return &st }, Gone: nil})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: area.Height})
 
-	// A click on the last entry leaves the list scrolled to the top. The draw then scrolls to the
+	// A click on the last entry leaves the list scrolled to the top, until the draw scrolls to the
 	// entry.
 	state.cursor.Point(&st, len(st.Queue)-1)
 
@@ -236,8 +236,8 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	assert.Equal(t, "│"+strings.Repeat(" ", area.Width-2)+"│", got[6])
 }
 
-// TestDrawToolbar covers the toolbar showing the repeat mode, and a panel too narrow for it
-// showing the title alone.
+// TestDrawToolbar covers the toolbar showing the repeat mode, and a panel too narrow for it showing
+// the title alone.
 func TestDrawToolbar(t *testing.T) {
 	t.Parallel()
 
@@ -282,7 +282,7 @@ func TestDrawToolbar(t *testing.T) {
 	}
 }
 
-// TestDrawEmpty covers an empty queue: the title alone, the header and no rows or footer.
+// TestDrawEmpty covers an empty queue: the title alone, the header, and no rows or footer.
 func TestDrawEmpty(t *testing.T) {
 	t.Parallel()
 

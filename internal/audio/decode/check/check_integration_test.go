@@ -25,8 +25,8 @@ func TestDecodeMalformedVorbis(t *testing.T) {
 	require.ErrorIs(t, err, check.ErrBadOgg)
 }
 
-// TestDecodeMalformedWAV covers a malformed WAV file, which fails to decode. Without the check,
-// the decoder would read a block size of 0.
+// TestDecodeMalformedWAV covers a malformed WAV file, which fails to decode. Without the check, the
+// decoder would read a block size of 0.
 func TestDecodeMalformedWAV(t *testing.T) {
 	t.Parallel()
 

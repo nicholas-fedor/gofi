@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestRootProps covers the fixed root properties: a player without a window, a track list or URIs
+// TestRootProps covers the fixed root properties: a player without a window, a track list, or URIs
 // to open.
 func TestRootProps(t *testing.T) {
 	t.Parallel()
@@ -176,7 +176,7 @@ func TestMetadata(t *testing.T) {
 	}
 }
 
-// TestFileURL covers which items get a file URL: only local items with an absolute path.
+// TestFileURL covers only local items with an absolute path getting a file URL.
 func TestFileURL(t *testing.T) {
 	t.Parallel()
 
@@ -215,9 +215,10 @@ func TestChanges(t *testing.T) {
 	assert.Len(t, changes(map[string]dbus.Variant{}, before), len(before)-1, "every property but the position")
 }
 
-// TestSeeked covers telling a seek from playing by the controller's count of seeks. A counted
-// move on the same entry is a seek, while paused too. Playing on, a stall that holds the
-// position, a new entry, a stop and an entry still opening are not.
+// TestSeeked covers telling a seek from playing by the controller's count of seeks.
+//
+// A counted move on the same entry is a seek, even while paused. Playing on, a stall that holds the
+// position, a new entry, a stop, and an entry still opening are not.
 func TestSeeked(t *testing.T) {
 	t.Parallel()
 
@@ -289,7 +290,7 @@ func TestFromMicros(t *testing.T) {
 	assert.Negative(t, fromMicros(math.MinInt64))
 }
 
-// TestLoopStatus covers the loop statuses, which round-trip with the repeat modes.
+// TestLoopStatus covers the loop statuses, each of which round-trips with its repeat mode.
 func TestLoopStatus(t *testing.T) {
 	t.Parallel()
 

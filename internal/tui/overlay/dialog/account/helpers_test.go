@@ -31,7 +31,7 @@ const (
 	urlField = signin.FieldURL
 	// userField is the Username.
 	userField = signin.FieldUser
-	// passwordField is the Password.
+	// passwordField holds the user's password.
 	passwordField = signin.FieldPassword
 )
 
@@ -53,9 +53,9 @@ func (declaring) Declaration(kind string) (gofiaccounts.Declaration, error) {
 	return (&accounts.Accounts{}).Declaration(kind)
 }
 
-// deps returns the dialogs' dependencies over the accounts passed in, with their calls run at
-// once. The kinds the dialogs open on are declared as their drivers declare them, even when the
-// test gives no accounts.
+// deps returns the dialogs' dependencies over the accounts passed in, with their calls run at once.
+// The kinds the dialogs open on are declared as their drivers declare them, even when the test
+// gives no accounts.
 func deps(t *testing.T, accts call.Accounts) Deps {
 	t.Helper()
 
@@ -65,8 +65,7 @@ func deps(t *testing.T, accts call.Accounts) Deps {
 	}
 }
 
-// named returns the declaration of a kind by the name the accounts manager gives it, as the account
-// dialog serves it.
+// named returns the declaration of a kind by the name the accounts manager gives it.
 func named(t *testing.T, name string) kind.Kind {
 	t.Helper()
 
@@ -98,8 +97,8 @@ func jellyfinOver(t *testing.T, fake *accounts.Jellyfin) *accounts.Accounts {
 	return accts
 }
 
-// plexOver returns a manager that sends its Plex calls to the fake passed in, and each other
-// kind's calls to a new fake of that kind.
+// plexOver returns a manager that sends its Plex calls to the fake passed in, and each other kind's
+// calls to a new fake of that kind.
 func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 	t.Helper()
 
@@ -109,8 +108,8 @@ func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 	return accts
 }
 
-// soundcloudOver returns a manager that sends its SoundCloud calls to the fake passed in, and
-// each other kind's calls to a new fake of that kind.
+// soundcloudOver returns a manager that sends its SoundCloud calls to the fake passed in, and each
+// other kind's calls to a new fake of that kind.
 func soundcloudOver(t *testing.T, fake *accounts.SoundCloud) *accounts.Accounts {
 	t.Helper()
 
@@ -183,7 +182,7 @@ func typeInto(d *Dialog, text string) {
 	}
 }
 
-// filledDialog returns the dialog with the board's address, user and password typed in, over
+// filledDialog returns the dialog with the board's address, user, and password typed in, over
 // adder, with the focus on the password.
 func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 	t.Helper()
@@ -201,8 +200,8 @@ func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 	return d
 }
 
-// editDialog returns the Edit dialog of the board's Navidrome server with editor, its address
-// and user filled in.
+// editDialog returns the Edit dialog of the board's Navidrome server with editor, its address and
+// user filled in.
 func editDialog(t *testing.T, editor call.Accounts) *Dialog {
 	t.Helper()
 

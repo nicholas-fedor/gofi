@@ -16,9 +16,11 @@ type keptRows[Listing comparable, Row any] struct {
 	rows []Row
 }
 
-// Kept keeps the rows of the listings a backend was last asked for, each in its order, so a page
-// of a listing costs the same at any depth and in any order. It reads a listing again once the
-// version of what the listings are read from has changed. Its zero value keeps nothing yet.
+// Kept keeps the rows of the listings a backend was last asked for, each in its order, so a page of
+// a listing costs the same at any depth and in any order.
+//
+// It reads a listing again once the version of what the listings are read from has changed, and
+// keeps nothing as its zero value.
 //
 // It is safe for concurrent use.
 type Kept[Listing comparable, Row any] struct {
@@ -36,13 +38,13 @@ const keptListings = 2
 
 // Page returns a copy of the rows of one page of a listing, and how many rows the listing holds.
 //
-// It reads the version first, in the caller's read of the backend, and drops the kept listings
-// when the version is not the one they were read at. A listing that is not among them is read
-// whole and becomes the latest of the 2 kept.
+// It reads the version first, in the caller's read of the backend, and drops the kept listings when
+// the version is not the one they were read at. A listing that is not among them is read whole and
+// becomes the latest of the 2 kept.
 //
 // Parameters:
-//   - version: reads the version of what the listings are read from, such as a counter every
-//     change to them raises.
+//   - version: reads the version of what the listings are read from, such as a counter every change
+//     to them raises.
 //   - key: names the listing.
 //   - offset: how many rows come before the page.
 //   - limit: the most rows the page has.
@@ -77,8 +79,8 @@ func (k *Kept[Listing, Row]) Page(
 	return slices.Clone(all[first:min(first+max(limit, 0), len(all))]), len(all), nil
 }
 
-// rows returns the rows of a listing, reading them when they are not kept. The listing becomes
-// the latest of the kept ones.
+// rows returns the rows of a listing, reading them when they are not kept. The listing becomes the
+// latest of the kept ones.
 //
 // Parameters:
 //   - key: names the listing.

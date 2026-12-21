@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// songTrack returns the track of a catalog song, by the song's ID, artist and title.
+// songTrack returns the track of a catalog song, by the song's ID, artist, and title.
 func songTrack(id, artist, title string) *catalog.Track {
 	return &catalog.Track{Source: serverKey, Ref: id, Artist: artist, Title: title}
 }
@@ -107,9 +107,10 @@ func TestServerLyricsFailures(t *testing.T) {
 	assert.Equal(t, catalog.Lyrics{}, lyrics)
 }
 
-// TestChosenLyrics covers the set of a song's lyrics gofi shows: the first synced set over a
-// plain one ahead of it, the first set when none is synced, and none for no set or a set without
-// lines. A synced line that starts before the song starts with it.
+// TestChosenLyrics covers the set of a song's lyrics gofi shows: the first synced set over a plain
+// one ahead of it, the first set when none is synced, and none for no set or a set without lines.
+//
+// A synced line that starts before the song starts with it.
 func TestChosenLyrics(t *testing.T) {
 	t.Parallel()
 

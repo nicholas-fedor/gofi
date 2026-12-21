@@ -8,16 +8,17 @@ import (
 	"os"
 )
 
-// OpenRegular opens a file for reading only when it is a regular file. It opens without
-// waiting. A named pipe or a device is then refused rather than holding up the open until
-// something writes to it. That holds for one in a music folder and for one put in a file's place
-// since the scan.
+// OpenRegular opens a file for reading only when it is a regular file.
+//
+// It opens without waiting. A named pipe or a device is then refused rather than holding up the
+// open until something writes to it. That holds for one in a music folder and for one put in a
+// file's place since the scan.
 //
 // Parameters:
 //   - path: the file.
 //
 // Returns:
-//   - *[os.File]: the file, which the caller closes.
+//   - *[os.File]: the file. The caller closes it.
 //   - error: an error for a file that is not a regular file, or the open failure.
 func OpenRegular(path string) (*os.File, error) {
 	file, err := os.OpenFile(path, os.O_RDONLY|openNoWait, 0)
@@ -34,10 +35,10 @@ func OpenRegular(path string) (*os.File, error) {
 //
 // Parameters:
 //   - dir: the folder.
-//   - rel: the file, relative to the folder.
+//   - rel: the file's path relative to the folder.
 //
 // Returns:
-//   - *[os.File]: the file, which the caller closes.
+//   - *[os.File]: the file. The caller closes it.
 //   - error: an error for a file that is not a regular file, or the open failure.
 func OpenRegularIn(dir *os.Root, rel string) (*os.File, error) {
 	file, err := dir.OpenFile(rel, os.O_RDONLY|openNoWait, 0)

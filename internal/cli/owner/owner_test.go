@@ -78,8 +78,8 @@ func TestReading(t *testing.T) {
 	require.ErrorContains(t, err, "playlist: ")
 }
 
-// TestLocking covers a locking command holding the lock for its length. It also covers a gofi
-// that holds the lock, which gives the refusal when there is one and the lock's error otherwise.
+// TestLocking covers a locking command holding the lock for its length, and a gofi that holds the
+// lock. It gives the refusal when there is one and the lock's error otherwise.
 func TestLocking(t *testing.T) {
 	t.Parallel()
 

@@ -78,7 +78,7 @@ func albumCover(n int) *image.RGBA {
 // Parameters:
 //   - t: the test.
 //   - loader: loads the covers, or nil.
-//   - mode: the ui.cover_art setting, such as blocks, kitty or sixel.
+//   - mode: the ui.cover_art setting, such as blocks, kitty, or sixel.
 //   - themeName: the ui.theme setting, such as gofi or terminal.
 //   - mouse: whether the TUI takes the mouse.
 //   - src: the source.
@@ -100,8 +100,8 @@ func coverRig(t *testing.T, loader artwork.CoverLoader, mode, themeName string, 
 // artModel builds the TUI over one source at a window size, with every page the first frame
 // requests loaded.
 //
-// It loads covers through the loader and draws them in half blocks, in the caller's theme. It
-// knows no color depth until the test sends one. It is called inside a synctest bubble.
+// It loads covers through the loader and draws them in half blocks, in the caller's theme. It knows
+// no color depth until the test sends one. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.

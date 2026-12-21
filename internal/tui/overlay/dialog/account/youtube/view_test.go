@@ -22,8 +22,8 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// drawnYouTube draws the form as its dialog shows it, alone in the middle of a 64x17 canvas, the
-// form's size.
+// drawnYouTube draws the form as its dialog shows it, alone in the middle of a canvas of its own
+// size, 64x17.
 //
 // Parameters:
 //   - t: the test.
@@ -42,8 +42,8 @@ func drawnYouTube(t *testing.T, f *Form) (*canvas.Canvas, *style.Palette) {
 	return cv, pal
 }
 
-// shown is the form as its dialog shows it, titled as the dialog is, so a test draws and fits it
-// as the dialog does.
+// shown is the form as its dialog shows it, titled as the dialog is, so a test draws and fits it as
+// the dialog does.
 type shown struct {
 	*Form
 
@@ -51,8 +51,7 @@ type shown struct {
 	title string
 }
 
-// titled returns the form as its dialog shows it: titled Add YouTube, or Edit YouTube for an
-// edit.
+// titled returns the form as its dialog shows it: titled Add YouTube, or Edit YouTube for an edit.
 func titled(f *Form) *shown {
 	if f.editing != "" {
 		return &shown{Form: f, title: "Edit YouTube"}
@@ -71,7 +70,7 @@ func (s *shown) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 //   - a checked row's box filled in the accent, and an unchecked one's empty in text-dim.
 //   - the titles bold and the notes dim.
 //   - a checked row's labels muted and its client ID in the body text.
-//   - an unchecked row's labels, browser and arrow dim, in place.
+//   - an unchecked row's labels, browser, and arrow dim, in place.
 func TestYouTubeFormLook(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +113,8 @@ func TestYouTubeFormLook(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(4, googleRow), "its box")
 }
 
-// TestYouTubeFormStatus covers the form's status line. It shows the check of yt-dlp, and a
-// refusal or a failure in its place. The check shows again once an edit clears the refusal.
+// TestYouTubeFormStatus covers the form's status line. It shows the check of yt-dlp, and a refusal
+// or a failure in its place. The check shows again once an edit clears the refusal.
 func TestYouTubeFormStatus(t *testing.T) {
 	t.Parallel()
 
@@ -140,7 +139,7 @@ func TestYouTubeFormStatus(t *testing.T) {
 	assert.Equal(t, "× The Google account denied access", line(), "a failure the dialog writes shows in its place")
 }
 
-// TestYouTubeFormZones covers the zones of the form: each row, label and field, and the buttons,
+// TestYouTubeFormZones covers the zones of the form: each row, label, and field, and the buttons,
 // which the clicks reach by their place in the focus order.
 func TestYouTubeFormZones(t *testing.T) {
 	t.Parallel()
@@ -177,11 +176,14 @@ func TestYouTubeFormZones(t *testing.T) {
 	}
 }
 
-// TestYouTubeFits covers the rows the Add and Edit YouTube dialogs keep. Both show whole in the
-// 22 rows a 120x28 window gives them. In the compact layout's 15 rows at 80x24, Add leaves out the
-// row below its buttons and the one below its top border. Edit leaves out those, the one below the
-// status line, the one under the Name field and the one under the Google account's fields. Every
-// row with something on it still shows.
+// TestYouTubeFits covers the rows the Add and Edit YouTube dialogs keep.
+//
+// Both show whole in the 22 rows a 120x28 window gives them.
+//
+// In the compact layout's 15 rows at 80x24, Add leaves out the row below its buttons and the one
+// below its top border. Edit leaves out those, the one below the status line, the one under the
+// Name field, and the one under the Google account's fields. Every row with something on it still
+// shows.
 func TestYouTubeFits(t *testing.T) {
 	t.Parallel()
 

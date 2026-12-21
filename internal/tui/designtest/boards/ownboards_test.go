@@ -65,9 +65,9 @@ func ownDetailContextBoard(t *testing.T, board string, width, height int) *rig.R
 }
 
 // ownBoards returns how the rig builds these Playlists boards of gofi's own lists:
-//   - the listing, newest first, with the cursor on Late Night.
+//   - the listing, the newest first and with the cursor on Late Night.
 //   - the same with the help overlay open.
-//   - the same with a right click on Late Night, which opens its context menu.
+//   - the same with a right click on Late Night to open its context menu.
 //   - the same with the New playlist dialog open on Trip Hop.
 //   - the listing with its sort menu open, at 120x36 and 80x24.
 //   - the Favorites detail, with its 148 favorites and the cursor on Mezzanine.
@@ -117,11 +117,11 @@ func ownBoards(board string) (boardBuild, bool) {
 // lateNightShown is how many entries Late Night's detail shows.
 const lateNightShown = 15
 
-// ownBoard returns the build of a board of gofi's own lists, on which enter opens the list on a
-// row. Then the keys are pressed.
+// ownBoard returns the build of a board of gofi's own lists, on which enter opens the list on a row
+// and then the keys are pressed.
 //
 // Parameters:
-//   - keep: fills gofi's own lists, the favorites and the plays.
+//   - keep: fills gofi's own lists, the favorites, and the plays.
 //   - row: the row of the list the detail shows.
 //   - keys: the keys, such as down to move the detail's cursor.
 //
@@ -133,11 +133,11 @@ func ownBoard(keep func(t *testing.T, cfg *rig.Config), row int, keys ...string)
 
 // ownListsBuild returns the build of a board of gofi's own lists.
 //
-// keep fills the libraries, and the Playlists view lists Navidrome and YouTube and then gofi's own
-// lists. Then the keys are pressed.
+// keep fills the libraries, the Playlists view lists Navidrome, YouTube, and then gofi's own lists,
+// and the keys are pressed.
 //
 // Parameters:
-//   - keep: fills gofi's own lists, the favorites and the plays.
+//   - keep: fills gofi's own lists, the favorites, and the plays.
 //   - keys: the keys, such as down to move the cursor.
 //
 // Returns:
@@ -167,9 +167,9 @@ func ownListsBuild(keep func(t *testing.T, cfg *rig.Config), keys ...string) boa
 // keepOwnPlaylists keeps the user's four playlists of the boards, each with as many tracks and as
 // long as the gofi board lists.
 //
-// They are Bristol Sound, Sunday Morning, Road Trip 2026 and Late Night with its 27 entries, made
-// in that order. Listed newest first, they come in the board's order. Late Night takes the ID the
-// boards' playback state names. Glory Box's server is gone.
+// They are Bristol Sound, Sunday Morning, Road Trip 2026, and Late Night with its 27 entries, made
+// in that order, so listed newest first they come in the board's order. Late Night takes the ID the
+// boards' playback state names, and Glory Box's server is gone.
 //
 // Parameters:
 //   - t: the test.
@@ -324,7 +324,7 @@ func recordPlays(t *testing.T, cfg *rig.Config) {
 }
 
 // newPlaylistBoard builds the board of gofi's own lists with the New playlist dialog open over the
-// listing, on Trip Hop, as n opens it with the cursor on Late Night.
+// listing, on Trip Hop.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -346,7 +346,8 @@ func newPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // keepLateNight keeps the favorites for Late Night's boards.
 //
-// They are Hyperballad, Unfinished Sympathy and Roygbiv among its entries, and the video that plays.
+// They are Hyperballad, Unfinished Sympathy, and Roygbiv among its entries, and the video that
+// plays.
 //
 // Parameters:
 //   - t: the test.

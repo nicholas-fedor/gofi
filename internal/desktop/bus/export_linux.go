@@ -13,17 +13,17 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Interface is one interface of an object: the value that serves its methods, and its
-// description for clients that introspect the object.
+// Interface is one interface of an object: the value that serves its methods, and its description
+// for clients that introspect the object.
 type Interface struct {
-	// Value serves the interface's methods, as godbus exports a value, or is nil for an interface
-	// served apart from Export, such as the properties that prop.Export serves.
+	// Value serves the interface's methods or is nil for an interface served apart from Export,
+	// such as the properties that prop.Export serves.
 	Value any
-	// Renamed maps a method's Go name to the name it has on the bus, for a method whose bus name
-	// Go cannot use, such as one that would read as the io.Seeker method, or nil.
+	// Renamed maps a method's Go name to the name it has on the bus, for a method whose bus name Go
+	// cannot use, such as one that would read as the io.Seeker method, or nil.
 	Renamed map[string]string
-	// Introspection describes the interface by the methods' Go names. Its Name field is the
-	// interface's name.
+	// Introspection describes the interface by the methods' Go names, with the interface's name in
+	// its Name field.
 	Introspection introspect.Interface
 }
 
@@ -46,9 +46,9 @@ const (
 	logMethod = "method"
 )
 
-// Export puts an object on conn: the methods of each interface that has a value, under their
-// names on the bus, and an Introspectable that describes them all, after the standard
-// introspection interface itself.
+// Export puts an object on conn: the methods of each interface that has a value, under their names
+// on the bus, and an Introspectable that describes them all, after the standard introspection
+// interface itself.
 //
 // Parameters:
 //   - conn: the bus connection.
@@ -132,8 +132,8 @@ func Emit(conn *dbus.Conn, path dbus.ObjectPath, signal string, log *zerolog.Log
 	}
 }
 
-// unexport takes an object's interfaces off the connection, which other integrations may still
-// use after the one that exported them stops.
+// unexport takes an object's interfaces off the connection, which other integrations may still use
+// after the one that exported them stops.
 //
 // Parameters:
 //   - conn: the bus connection.
@@ -146,8 +146,8 @@ func unexport(conn *dbus.Conn, path dbus.ObjectPath, ifaces ...string) {
 }
 
 // Failed answers a client whose method call failed. The client reads only that gofi could not do
-// it, because the failure's detail can name files and addresses, and any process on the session
-// bus can call. The log keeps the detail, at warning level.
+// it, because the failure's detail can name files and addresses, and any process on the session bus
+// can call. The log keeps the detail, at warning level.
 //
 // Parameters:
 //   - err: the failure.

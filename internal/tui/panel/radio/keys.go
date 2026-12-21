@@ -14,29 +14,30 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Key handles a key press of the Radio view. While Browse's search field has the focus, it takes
-// every key but ctrl+c, which quits. While a picker's menu of Browse shows, the menu takes every
-// key. While Browse shows, esc goes back to the list and Browse takes its own keys. Otherwise the
-// list takes its keys:
+// Key handles a key press of the Radio view.
+//
+// While Browse's search field has the focus, it takes every key but ctrl+c, which quits. While a
+// picker's menu of Browse shows, the menu takes every key. While Browse shows, it takes its own
+// keys, and esc goes back to the list. Otherwise the list takes its keys:
 //   - the list keys move the cursor.
 //   - enter plays the station under it.
 //   - "a" adds it to the queue.
 //   - ctrl+r loads the stations again.
-//   - "n", "e" and "i" ask the caller to open the Add station dialog, the Edit station dialog of
-//     the station under the cursor and the Import M3U/PLS dialog.
+//   - "n", "e", and "i" ask the caller to open the Add station dialog, the Edit station dialog of
+//     the station under the cursor, and the Import M3U/PLS dialog.
 //   - "b" opens Browse in the list's place.
 //
-// The view takes "n", "e", "i" and "b" even when nothing opens. That stops "n" from skipping the
+// The view takes "n", "e", "i", and "b" even when nothing opens. That stops "n" from skipping the
 // track while the Radio view shows.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - text: the text the key types, which the search field takes.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the view handled the key. Other keys, such as the playback keys, are left
-//     to the caller.
+//   - bool: whether the view handled the key. Other keys, such as the playback keys, are left to
+//     the caller.
 func (s *State) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case s.Typing():
@@ -105,7 +106,7 @@ func (s *State) askKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// listKey handles a key press of the Radio view's list, as Key describes.
+// listKey handles a key press of the Radio view's list.
 //
 // Parameters:
 //   - key: the key press.

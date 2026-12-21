@@ -86,8 +86,8 @@ func TestSeal(t *testing.T) {
 	assert.Equal(t, private.Sealed{Moved: 0, Left: 0}, sealed)
 }
 
-// TestSealWithoutStore covers rows to move with no secrets store. They are left as they are and
-// still work. The failure counts them.
+// TestSealWithoutStore covers rows to move with no secrets store, which are left as they are and
+// still work, and which the failure counts.
 func TestSealWithoutStore(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +184,7 @@ func filesHold(t *testing.T, db *store.Store, text string) bool {
 //   - db: the database.
 //
 // Returns:
-//   - string: the setting, 0 for off.
+//   - string: the setting, or 0 for off.
 func secureDelete(t *testing.T, db *store.Store) string {
 	t.Helper()
 

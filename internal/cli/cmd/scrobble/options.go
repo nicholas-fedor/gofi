@@ -28,7 +28,7 @@ type options struct {
 	services scrobble.Services
 }
 
-// newOptions returns what connects the scrobble commands to the secrets store, the terminal and
+// newOptions returns what connects the scrobble commands to the secrets store, the terminal, and
 // the services.
 //
 // Parameters:

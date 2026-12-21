@@ -16,8 +16,8 @@ func (c *Controller) unavailable(id uint64) bool {
 	return ok && c.opener.Unavailable(&entry.Item)
 }
 
-// passed reports whether playback moving forward passes over an entry: one that failed to open,
-// or one known to be unable to play.
+// passed reports whether playback moving forward passes over an entry: one that failed to open, or
+// one known to be unable to play.
 //
 // Parameters:
 //   - id: the entry.
@@ -30,9 +30,8 @@ func (c *Controller) passed(id uint64) bool {
 	return failed || c.unavailable(id)
 }
 
-// playable returns the first entry from want on, in play order, that is not known to be unable
-// to play. It stops at stop and returns it as it is. It tries each entry of the queue once at
-// most.
+// playable returns the first entry from want on, in play order, that is not known to be unable to
+// play. It stops at stop and returns it as it is. It tries each entry of the queue once at most.
 //
 // Parameters:
 //   - want: the entry playback moves to, or 0 for none.
@@ -52,8 +51,8 @@ func (c *Controller) playable(want, stop uint64) uint64 {
 	return 0
 }
 
-// upcoming returns the first entry from want on, in play order, that has not failed to open and
-// is not known to be unable to play. It tries each entry of the queue once at most.
+// upcoming returns the first entry from want on, in play order, that has not failed to open and is
+// not known to be unable to play. It tries each entry of the queue once at most.
 //
 // Parameters:
 //   - want: the entry playback moves to, or 0 for none.

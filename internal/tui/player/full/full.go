@@ -32,13 +32,12 @@ const (
 	nowPlayingEndInset = 3
 	// sourceMarkGap is the space between the source's status mark and its name.
 	sourceMarkGap = 1
-	// formatGap is the space between the source's name and the track's format after it, as the
-	// 200x50 board shows them.
+	// formatGap is the space between the source's name and the track's format after it.
 	formatGap = 2
 )
 
-// PlayerTile returns the size of the cover art the Now playing panel shows, which the covers load
-// at: 8 cells wide and 4 rows high.
+// PlayerTile returns the size of the cover art the Now playing panel shows: 8 cells wide and 4 rows
+// high, at which the covers load.
 //
 // Returns:
 //   - artwork.TileSize: the size.
@@ -55,8 +54,9 @@ func PlayerTile() artwork.TileSize {
 //
 // The panel's top border is the divider, labeled Now playing on the left and Next on the right. A
 // radio station with no entry after it shows its description where the next track would be. It
-// shows the live row with the stream's format in place of the progress row. The art and the info
-// block open the Now playing view, and the next track opens the Queue view.
+// shows the live row with the stream's format in place of the progress row.
+//
+// The art and the info block open the Now playing view, and the next track opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -129,13 +129,12 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *player.Play
 	cv.Text(col-sourceMarkGap-1, row, playing.Source.Mark, pal.Style(playing.Source.Tone, theme.Surface, false), 1)
 }
 
-// drawFormat draws the current track's format right-aligned to end and dim: its codec, bit depth
+// drawFormat draws the current track's format right-aligned to end and dim: its codec, bit depth,
 // and sample rate, without the bitrate.
 //
-// A live stream has none. It draws in a window wide enough for the Up next panel, as the 200x50
-// board shows it after the source. Narrower windows leave it out, as the 120x36 board does. It
-// shows only when the source's line still fits whole left of it. On a short row, the format is
-// left out before the source's line is.
+// A live stream has none. It draws in a window wide enough for the Up next panel, and only when the
+// source's line still fits whole left of it, so on a short row it is left out before the source's
+// line is.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -146,8 +145,8 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *player.Play
 //   - pal: the styles on the panel's surface.
 //
 // Returns:
-//   - int: the first column right of the room left for the source's line, which is the end
-//     column when the format does not show.
+//   - int: the first column right of the room left for the source's line, which is the end column
+//     when the format does not show.
 func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal *style.Palette) int {
 	encoding := trackFormat(st)
 	col := end - canvas.Width(encoding)
@@ -161,8 +160,8 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 	return col - formatGap
 }
 
-// trackFormat returns the format the Now playing panel names after the current track's source:
-// its codec, bit depth and sample rate, without the bitrate, as the 200x50 board shows them.
+// trackFormat returns the format the Now playing panel names after the current track's source: its
+// codec, bit depth, and sample rate, without the bitrate.
 //
 // A radio station or another live stream gets none, because the live player shows the stream's
 // format itself.

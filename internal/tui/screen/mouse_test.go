@@ -47,8 +47,8 @@ const (
 
 // TestMouseSetting covers the ui.mouse setting.
 //
-// On, the view requests every move of the mouse and a click acts. Off, the view leaves the
-// mouse to the terminal. A click then changes nothing.
+// On, the view requests every move of the mouse and a click acts. Off, the view leaves the mouse to
+// the terminal, and a click changes nothing.
 func TestMouseSetting(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +137,7 @@ func TestOtherButtons(t *testing.T) {
 }
 
 // TestMiddleClick covers the middle button on a row of the open view. It moves the cursor to the
-// row and adds the row's album to the queue, as the row's Add to queue entry does.
+// row and adds the row's album to the queue.
 func TestMiddleClick(t *testing.T) {
 	t.Parallel()
 
@@ -194,9 +194,8 @@ func TestMenuTakesClicks(t *testing.T) {
 // The header's hint opens it, and the wheel does nothing while it shows. A click anywhere closes it
 // without reaching what is under it.
 //
-// The cell the test clicks is the play button's while no overlay shows, as a click on a rig of its
-// own shows. The controller, which expects no call, then fails the test if the player took the
-// click.
+// The cell the test clicks is the play button's while no overlay shows. The controller expects no
+// call, and fails the test if the player took the click.
 func TestHelpTakesClicks(t *testing.T) {
 	t.Parallel()
 
@@ -223,7 +222,7 @@ func TestHelpTakesClicks(t *testing.T) {
 // TestColumnSortZones covers the column titles at both layouts, which list the albums in their
 // order as the sort menu does.
 //
-// The titles are Album, Artist and Year. The panel's sort picker names the order.
+// The titles are Album, Artist, and Year, and the panel's sort picker names the order.
 func TestColumnSortZones(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +254,8 @@ var sortLabels = map[catalog.AlbumSort]string{
 	catalog.SortYear: "Year",
 }
 
-// TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the
-// source menu, and the Tracks view's sort, which opens nothing while gofi keeps no favorites.
+// TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the source
+// menu, and the Tracks view's sort, which opens nothing while gofi keeps no favorites.
 func TestOtherPickers(t *testing.T) {
 	t.Parallel()
 
@@ -287,10 +286,10 @@ func TestOtherPickers(t *testing.T) {
 
 // TestContextMenu covers the context menu a right click opens on a row of the Tracks view:
 //   - the cursor moves to the row, and the menu opens below the pointer, titled with the track. The
-//     view's own entries come first, then Add to playlist…, Copy and Details…, then Go to album and
-//     Go to artist below a rule.
-//   - enter on Play plays from the track, as enter does on the row.
-//   - a click on Add to queue adds the track, as a does, and one on Play next has it play next.
+//     view's own entries come first, then Add to playlist…, Copy, and Details…, then Go to album
+//     and Go to artist below a rule.
+//   - enter on Play plays from the track.
+//   - a click on Add to queue adds the track and one on Play next has it play next.
 //   - Go to album opens the album's detail.
 //   - esc closes the menu.
 //   - Details… opens the track's details over the main panel, and esc closes them.
@@ -392,8 +391,7 @@ func TestPickClicks(t *testing.T) {
 	})
 }
 
-// TestMenuKey covers the menu key opening the context menu of the row under the cursor at the row,
-// as a right click on it does:
+// TestMenuKey covers the menu key opening the context menu of the row under the cursor at the row:
 //   - shift+f10 opens the menu of the track under the Tracks view's cursor.
 //   - the Menu key does the same.
 //   - in the mini layout the key opens nothing.
@@ -475,7 +473,7 @@ func TestContextMenuCopy(t *testing.T) {
 // TestAlbumContextMenu covers a right click on an album of the Albums view opening its context
 // menu, titled with the album, and its entries:
 //   - Play plays the album from its first track, and Shuffle turns shuffle on first.
-//   - Open, the first entry, opens the album's detail, as enter does.
+//   - Open is the first entry, and opens the album's detail.
 //   - Go to artist opens the artist's albums.
 func TestAlbumContextMenu(t *testing.T) {
 	t.Parallel()
@@ -517,7 +515,7 @@ func TestAlbumContextMenu(t *testing.T) {
 // border. The rule and the bottom border have no label.
 //
 // Parameters:
-//   - rows: the menu's rows below its title, the rule among them.
+//   - rows: the menu's rows below its title, the rule included.
 //   - box: the column of the box's left border.
 //
 // Returns:
@@ -571,14 +569,14 @@ func TestViewKeepsFrame(t *testing.T) {
 // TestReattachForgetsClick covers a click before a reattach and one on the same row 100 ms after
 // it.
 //
-// They do not pair as a double-click. The second only selects the row, as the first did.
-// Without the reattach, the same two clicks open the album.
+// They do not pair as a double-click, and the second only selects the row. Without the reattach,
+// the same two clicks open the album.
 func TestReattachForgetsClick(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		// clicks is a pair of clicks on Moon Safari, 100 ms apart, with a step run between them.
-		// It returns the path to the open view.
+		// clicks is a pair of clicks on Moon Safari, 100 ms apart, with a step run between them. It
+		// returns the path to the open view.
 		clicks := func(between func(r *mouseRig)) string {
 			r := newMouseRig(t, 120, 36)
 			col, row := r.cellOf(t, "Moon Safari", 0)

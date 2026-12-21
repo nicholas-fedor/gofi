@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Run shows a desktop notification for each new track of states until it closes or ctx is
-// canceled, through the shared session bus connection.
+// Run shows a desktop notification for each new track of states until it closes or ctx is canceled,
+// through the shared session bus connection.
 //
 // Parameters:
 //   - ctx: cancellation for the notifications.

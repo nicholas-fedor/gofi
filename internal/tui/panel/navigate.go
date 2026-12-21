@@ -10,8 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// GoTo opens a view of the compact and full layouts from wherever the main panel shows, as the
-// view's number key does.
+// GoTo opens a view of the compact and full layouts from wherever the main panel shows.
 //
 // Before the view opens, the search stops. The Now playing and Settings views close, and a theme
 // preview is put back.
@@ -31,9 +30,10 @@ func (p *Panel) GoTo(next view.TabNumber) tea.Cmd {
 // Navigate takes the views' asks to show another place.
 //
 // Those are the artist a search found or a favorite names, the way back from an artist's albums, a
-// favorite album, another active source, and a refresh of the active source. They are also a tab,
-// a source's card in the Sources view, and a section of the Settings view. It also takes the
-// changes the Sources view made to the source list.
+// favorite album, another active source, and a refresh of the active source. They are also a tab, a
+// source's card in the Sources view, and a section of the Settings view.
+//
+// It also takes the changes the Sources view made to the source list.
 //
 // Parameters:
 //   - msg: the message.
@@ -96,7 +96,7 @@ func (p *Panel) openPlace(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 	}
 }
 
-// PickSource lists a source of the sidebar, as a click on its row does.
+// PickSource lists a source of the sidebar.
 //
 // A source that keeps playlists alone, such as YouTube, opens the Playlists view on it, and so does
 // any source that keeps playlists while that view shows. Any other source becomes the active
@@ -126,8 +126,7 @@ func (p *Panel) PickSource(index int) tea.Cmd {
 	}
 }
 
-// OpenList opens the detail of one of gofi's built-in lists on the Playlists view, as its row in
-// the sidebar does.
+// OpenList opens the detail of one of gofi's built-in lists on the Playlists view.
 //
 // Parameters:
 //   - ref: [library.FavoritesRef] or [library.RecentRef].
@@ -138,10 +137,11 @@ func (p *Panel) OpenList(ref string) tea.Cmd {
 	return tea.Batch(p.GoTo(view.TabPlaylists), p.lists.OpenBuiltin(ref))
 }
 
-// TakeListing lists the sources as the registry lists them now. A removed active source makes the
-// first one active, and the views list it. An active source that stays and lists in other orders
-// than before, as a server does once gofi has a copy of its listings, is listed again in place.
-// Its views then offer the new orders.
+// TakeListing lists the sources as the registry lists them now.
+//
+// A removed active source makes the first one active, and the views list it. An active source that
+// stays and lists in other orders than before is listed again in place, and its views then offer
+// the new orders.
 //
 // Parameters:
 //   - msg: the registry's listing.

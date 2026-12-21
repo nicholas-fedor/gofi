@@ -34,7 +34,7 @@ type Controls interface {
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
-	// Stop stops output and releases the current track. It leaves the queue as it is.
+	// Stop stops output and releases the current track, but leaves the queue as it is.
 	Stop(ctx context.Context) error
 	// SetSleep sets the sleep timer, or turns it off with the zero timer.
 	SetSleep(ctx context.Context, timer sleep.Timer) error
@@ -79,8 +79,8 @@ func NewKeys(ctrl Controls, call ask.Call) *Keys {
 }
 
 // Asked takes the asks of the menu of what plays that no key does:
-//   - a stop, which leaves the queue as it is, with the current entry at its start.
-//   - a sleep timer to set, a wait counting from now.
+//   - a stop that leaves the queue as it is with the current entry at its start.
+//   - a sleep timer to set, as a wait counting from now.
 //
 // Parameters:
 //   - msg: the message.
@@ -101,8 +101,8 @@ func (k *Keys) Asked(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// Key handles the transport keys: play/pause, next, previous, shuffle, repeat, the seek keys,
-// the volume keys and mute.
+// Key handles the transport keys: play/pause, next, previous, shuffle, repeat, the seek keys, the
+// volume keys, and mute.
 //
 // Parameters:
 //   - key: the key press.
@@ -120,8 +120,8 @@ func (k *Keys) Key(key string, st *playback.State) (tea.Cmd, bool) {
 	case keymap.Prev:
 		return k.call(k.ctrl.Prev), true
 	case keymap.Shuffle:
-		// The shuffle is read now, on the update loop, since the command runs on another
-		// goroutine while snapshots keep replacing the state.
+		// The shuffle is read now, on the update loop, since the command runs on another goroutine
+		// while snapshots keep replacing the state.
 		on := !st.Shuffle
 
 		return k.call(func(ctx context.Context) error { return k.ctrl.SetShuffle(ctx, on) }), true
@@ -161,8 +161,7 @@ func (k *Keys) Mute(st *playback.State) tea.Cmd {
 	return k.call(func(ctx context.Context) error { return k.ctrl.SetMuted(ctx, muted) })
 }
 
-// Seek moves the current entry to a position, as the seek keys and a drag of the progress bar
-// do.
+// Seek moves the current entry to a position.
 //
 // Parameters:
 //   - target: the position.
@@ -173,8 +172,7 @@ func (k *Keys) Seek(target time.Duration) tea.Cmd {
 	return k.call(func(ctx context.Context) error { return k.ctrl.Seek(ctx, target) })
 }
 
-// Wheel changes the volume by [playback.WheelStep] for a notch of the wheel over it, and ends
-// mute.
+// Wheel changes the volume by [playback.WheelStep] for a notch of the wheel over it, and ends mute.
 //
 // A step down turns it down, and any other step turns it up. Steps within 15 ms of the one that
 // turned the volume belong to its notch, and turn nothing.
@@ -197,9 +195,9 @@ func (k *Keys) Wheel(key string, st *playback.State) tea.Cmd {
 	return k.volume(playback.WheelStep, st)
 }
 
-// WheelSeek seeks 5 seconds for a notch of the wheel over the progress bar, as the arrow keys do:
-// back for a step down, and on for any other step. Steps within 15 ms of the one that sought
-// belong to its notch, and seek nothing.
+// WheelSeek seeks 5 seconds for a notch of the wheel over the progress bar: back for a step down,
+// and on for any other step. Steps within 15 ms of the one that sought belong to its notch, and
+// seek nothing.
 //
 // Parameters:
 //   - key: keymap.Down for a step down, or keymap.Up for a step up.
@@ -220,8 +218,8 @@ func (k *Keys) WheelSeek(key string, st *playback.State) tea.Cmd {
 	return k.Seek(playback.SeekTarget(st.Position, step))
 }
 
-// notch reports whether a step of the wheel starts a notch of its own, as a step more than 15 ms
-// after the last notch does. It counts the step as the notch's start when it does.
+// notch reports whether a step of the wheel starts a notch of its own. It counts the step as the
+// notch's start when it does.
 //
 // Returns:
 //   - bool: whether the step starts a notch.

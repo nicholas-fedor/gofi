@@ -34,7 +34,7 @@ type choiceBody struct {
 	Size int `json:"size"`
 }
 
-// choice is one choice of a library's filter, as a real server lists it.
+// choice is one choice of a library's filter.
 type choice struct {
 	// FastKey lists the choice's albums.
 	FastKey string `json:"fastKey"`
@@ -42,7 +42,7 @@ type choice struct {
 	Key string `json:"key"`
 	// Title names the choice, such as Trip Hop or 1990s.
 	Title string `json:"title"`
-	// Type is the filter, genre or decade.
+	// Type is the filter by genre or decade.
 	Type string `json:"type"`
 }
 
@@ -62,8 +62,8 @@ const (
 
 var (
 	// sectionGenres lists the genres that every album of each music library has, by the library's
-	// key. Each library keys a genre with a tag ID of its own. Trip Hop is 301 in library 3 and
-	// 401 in library 4. Library 3 has no Downtempo.
+	// key. Each library keys a genre with a tag ID of its own, such as Trip Hop's 301 in library 3
+	// and 401 in library 4, and library 3 has no Downtempo.
 	sectionGenres = map[string][]fakeGenre{
 		"3": {{key: "301", tag: "Trip Hop"}},
 		"4": {{key: "401", tag: "Trip Hop"}, {key: "402", tag: "Downtempo"}},
@@ -79,8 +79,8 @@ var (
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
-//   - key: the music library's key, one the library has.
-//   - filter: the filter, genre or decade.
+//   - key: the music library's key, which the library has.
+//   - filter: the filter on genre or decade.
 func (l *library) serveFilter(resp http.ResponseWriter, req *http.Request, key, filter string) {
 	if req.URL.Query().Get("type") != albumType {
 		http.Error(resp, "filter choices of albums only", http.StatusBadRequest)
@@ -126,7 +126,7 @@ func (l *library) serveFilter(resp http.ResponseWriter, req *http.Request, key, 
 //
 // Returns:
 //   - []*entry: the albums kept, in the same order.
-//   - bool: whether the decade, where named, is a year.
+//   - bool: whether the decade is a year where it is named.
 func shelved(albums []*entry, key string, query url.Values) ([]*entry, bool) {
 	if query.Has(decadeFilter) {
 		decade, err := strconv.Atoi(query.Get(decadeFilter))
@@ -177,7 +177,7 @@ func sectionTags(key string) []fakeTag {
 //
 // Parameters:
 //   - key: the music library's key.
-//   - filter: the filter, genre or decade.
+//   - filter: the filter on genre or decade.
 //   - value: the choice's value.
 //   - title: the choice's name.
 //

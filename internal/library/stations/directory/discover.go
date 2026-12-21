@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Resolver looks names up in DNS, as [net.Resolver] does.
+// Resolver looks names up in DNS.
 type Resolver interface {
 	// LookupSRV returns the SRV records of _service._proto.name.
 	LookupSRV(ctx context.Context, service, proto, name string) (string, []*net.SRV, error)
@@ -26,7 +26,7 @@ type Resolver interface {
 
 // The DNS names radio-browser.info lists its servers under.
 const (
-	// srvService is the service of the SRV record that lists the servers,
+	// srvService is the service of the SRV record that lists the servers, which is
 	// _api._tcp.radio-browser.info.
 	srvService = "api"
 	// srvProto is the SRV record's protocol.
@@ -47,10 +47,9 @@ const (
 var _ Resolver = (*net.Resolver)(nil)
 
 // discover finds radio-browser's servers through DNS. The SRV record of
-// _api._tcp.radio-browser.info gives them at once, as the directory's preferred example does.
-// When it names none, the addresses of all.api.radio-browser.info are looked up again for their
-// names, as the directory's documentation describes. Only names inside radio-browser.info count,
-// so a reverse lookup cannot send gofi elsewhere.
+// _api._tcp.radio-browser.info gives them at once. When it names none, the addresses of
+// all.api.radio-browser.info are looked up again for their names. Only names inside
+// radio-browser.info count, so a reverse lookup cannot send gofi elsewhere.
 //
 // Parameters:
 //   - ctx: bounds the lookups, within 10 seconds.
@@ -118,8 +117,8 @@ func fromSRV(ctx context.Context, resolver Resolver) ([]string, error) {
 	return servers, nil
 }
 
-// fromAddresses reads the servers from the addresses of all.api.radio-browser.info, each looked
-// up again for its name. Several addresses, such as a server's IPv4 and IPv6 ones, share a name.
+// fromAddresses reads the servers from the addresses of all.api.radio-browser.info, looking each up
+// again for its name. Several addresses, such as a server's IPv4 and IPv6 ones, share a name.
 //
 // Parameters:
 //   - ctx: bounds the lookups.
@@ -178,8 +177,8 @@ func serverName(raw string) (string, bool) {
 	return name, true
 }
 
-// hostLabel reports whether label can be a part of a host name: letters, digits and hyphens,
-// neither starting nor ending with a hyphen.
+// hostLabel reports whether label can be a part of a host name: letters, digits, and hyphens, with
+// no hyphen at either end.
 //
 // Parameters:
 //   - label: the part between two dots, in lower case.

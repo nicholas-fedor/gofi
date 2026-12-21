@@ -13,15 +13,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 )
 
-// refreshPodcasts fetches the feed of a podcast, or of every podcast when name is "". It reports
+// refreshPodcasts fetches the feed of a podcast, or of every podcast when name is "", and reports
 // what each refresh found. While gofi runs, the running gofi fetches them. Otherwise the command
 // does, opening the secrets store for the private feeds.
 //
 // Parameters:
-//   - ctx: bounds connecting, the fetches and the writes.
+//   - ctx: bounds connecting, the fetches, and the writes.
 //   - out: where the results are reported.
 //   - dataDir: the data directory override, or "" for the default.
-//   - name: the podcast's title, part of it or its feed's address, or "" for every podcast.
+//   - name: the podcast's title, part of it, or its feed's address, or "" for every podcast.
 //   - opts: opens the secrets store.
 //
 // Returns:

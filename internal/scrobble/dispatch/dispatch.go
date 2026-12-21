@@ -13,17 +13,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// dispatcher does the scrobbler's I/O. It reports the plays that start and stop. It queues the
+// dispatcher does the scrobbler's I/O, and reports the plays that start and stop. It queues the
 // plays that count and sends the queue.
 type dispatcher struct {
-	// deps reaches the database, the settings and the network.
+	// deps reaches the database, the settings, and the network.
 	deps *Deps
 	// queue is the scrobble queue.
 	queue *queue.Queue
 	// resolve finds each service's sender.
 	resolve *resolver
-	// failing holds the services whose failures were logged at Info since they last worked, so
-	// a service that stays down is logged once.
+	// failing holds the services whose failures were logged at Info since they last worked, so a
+	// service that stays down is logged once.
 	failing map[string]bool
 	// current follows how the current play stands with each service, for the feed.
 	current tracker
@@ -66,8 +66,8 @@ func (d *dispatcher) enabled(ctx context.Context, service string) bool {
 	return on
 }
 
-// enqueue queues a play that counts for the services that take it and are on. A scrobbling
-// service takes it only when linked. It then follows the play as it waits there.
+// enqueue queues a play that counts for the services that take it and are on. A scrobbling service
+// takes it only when linked, and then follows the play as it waits there.
 //
 // Parameters:
 //   - ctx: bounds the reads and writes.
@@ -103,9 +103,11 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 	}
 }
 
-// failed logs a service's failure. The first failure since the service last worked is logged at
-// Info, and the ones after at Debug, so a service that stays down is logged once. The failure of
-// a service that is not linked, or that waits for a new sign-in, is not logged.
+// failed logs a service's failure.
+//
+// The first failure since the service last worked is logged at Info, and the ones after at Debug,
+// so a service that stays down is logged once. The failure of a service that is not linked, or that
+// waits for a new sign-in, is not logged.
 //
 // Parameters:
 //   - service: the service.
@@ -126,8 +128,8 @@ func (d *dispatcher) failed(service string, err error) {
 	d.deps.Log.Info().Err(err).Str(logService, service).Msg("scrobbling failed, plays wait and go later")
 }
 
-// finish queues the plays that counted and wait in box, once ctx has ended. It has 5 seconds of
-// its own for that. The rest of the events are dropped, because nothing reports them now.
+// finish queues the plays that counted and wait in box, once ctx has ended, taking up to 5 seconds
+// of its own. The rest of the events are dropped, because nothing reports them now.
 //
 // Parameters:
 //   - ctx: the dispatcher's context, which has ended.
@@ -145,9 +147,8 @@ func (d *dispatcher) finish(ctx context.Context, box *mailbox) {
 	}
 }
 
-// handle queues the plays that count among events and follows the plays that start, in order.
-// It publishes how they stand. It then reports the starts and stops in order and sends the
-// queue.
+// handle queues the plays that count among events and follows the plays that start, in order, and
+// publishes how they stand. It then reports the starts and stops in order, and sends the queue.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -297,10 +298,13 @@ func (d *dispatcher) stopped(ctx context.Context, ev *event) {
 }
 
 // timer returns a channel that receives when the next queued play is due, or nil when none is
-// queued. The timer is armed right after a flush. A play still due then cannot go yet, because
-// its service is off or the queue could not be written. Such plays are looked at again after a
-// minute, the wait before a first retry, rather than at once, over and over. A play due later is
-// looked at when it falls due.
+// queued.
+//
+// The timer is armed right after a flush. A play still due then cannot go yet, because its service
+// is off or the queue could not be written.
+//
+// Such plays are looked at again after a minute, the wait before a first retry, rather than at once
+// over and over. A play due later is looked at when it falls due.
 //
 // Parameters:
 //   - ctx: bounds the query.

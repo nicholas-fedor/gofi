@@ -19,7 +19,7 @@ import (
 // TestSubsonicTranscode covers the fake's transcodes from a time offset through gofi's own
 // Subsonic client:
 //   - the server lists the transcodeOffset extension.
-//   - a song is a WAV file until ServeFLAC, then a FLAC file.
+//   - a song is a WAV file until ServeFLAC and then a FLAC file.
 //   - a transcode from 300 seconds into a song of 5:21 sends MP3 for the 21 seconds left, and
 //     its offset is recorded.
 func TestSubsonicTranscode(t *testing.T) {

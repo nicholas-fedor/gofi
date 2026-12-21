@@ -25,7 +25,7 @@ import (
 func TestSettingsThemeKeys(t *testing.T) {
 	t.Parallel()
 
-	// tests lists key presses, the cursor after them and the previews they paint.
+	// tests lists key presses, the cursor after them, and the previews they paint.
 	tests := []struct {
 		name    string
 		keys    []string
@@ -64,9 +64,9 @@ func TestSettingsThemeKeys(t *testing.T) {
 	}
 }
 
-// TestSettingsAppearanceKeys covers down past the last theme focusing the appearance choice.
-// Left and right preview the family variant for each appearance, and auto asks the terminal for
-// its background. Up goes back to the list.
+// TestSettingsAppearanceKeys covers down past the last theme focusing the appearance choice. Left
+// and right preview the family variant for each appearance, auto asks the terminal for its
+// background, and up goes back to the list.
 func TestSettingsAppearanceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -212,10 +212,11 @@ func TestSettingsPreviewPaintsTheCursorTheme(t *testing.T) {
 	}
 }
 
-// TestThemeAsk covers "i", "n" and "e" requesting the Import theme dialog and the theme editor on
-// the theme under the cursor. The "e" key edits a theme the user saved in place and a built-in
-// theme as a copy. The "n" key opens a copy of either. An empty list requests no editor, and any
-// other key requests nothing.
+// TestThemeAsk covers "i", "n", and "e" requesting the Import theme dialog and the theme editor on
+// the theme under the cursor.
+//
+// The "e" key edits a theme the user saved in place and a built-in theme as a copy. The "n" key
+// opens a copy of either. An empty list requests no editor, and any other key requests nothing.
 func TestThemeAsk(t *testing.T) {
 	t.Parallel()
 

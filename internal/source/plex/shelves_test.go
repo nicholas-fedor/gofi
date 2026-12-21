@@ -22,8 +22,8 @@ const (
 )
 
 // TestServerShelves covers the genres and decades of the albums of both music libraries. A genre
-// both libraries have is listed once, the genres by name and the decades newest first. A library
-// without albums offers none.
+// both libraries have is listed once, and the genres are by name and the decades newest first. A
+// library without albums offers none.
 func TestServerShelves(t *testing.T) {
 	t.Parallel()
 
@@ -81,9 +81,11 @@ func TestServerShelvesFailure(t *testing.T) {
 }
 
 // TestServerShelfAlbums covers listing one genre's or one decade's albums across both music
-// libraries. Each library's albums of a genre are asked for by the tag ID that library keys it
-// with, looked up by the genre's name. A library without the genre is not asked for albums, and a
-// decade is asked of every library by its first year.
+// libraries.
+//
+// Each library's albums of a genre are asked for by the tag ID that library keys it with, looked up
+// by the genre's name. A library without the genre is not asked for albums, and a decade is asked
+// of every library by its first year.
 func TestServerShelfAlbums(t *testing.T) {
 	t.Parallel()
 

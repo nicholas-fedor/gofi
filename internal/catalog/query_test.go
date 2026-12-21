@@ -20,7 +20,7 @@ func TestErrUnsupportedSort(t *testing.T) {
 }
 
 // TestCheckArtistQuery covers an artist page being refused when it starts before the first artist
-// or holds none, and an order that names none being refused. Every order either way passes.
+// or holds none, and for an order that names none, while every order either way passes.
 func TestCheckArtistQuery(t *testing.T) {
 	t.Parallel()
 
@@ -37,7 +37,7 @@ func TestCheckArtistQuery(t *testing.T) {
 }
 
 // TestCheckTrackQuery covers a track page being refused when it starts before the first track or
-// holds none, and an order that names none being refused. Every order either way passes.
+// holds none, and for an order that names none, while every order either way passes.
 func TestCheckTrackQuery(t *testing.T) {
 	t.Parallel()
 

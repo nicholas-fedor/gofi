@@ -9,13 +9,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// mp4Index is what the start of a fragmented MP4 file says about where to start it partway
-// through. YouTube's M4A audio is such a file. The index records where the header ends, which is
-// the end of the moov box, and the fragments the sidx box lists.
+// mp4Index is what the start of a fragmented MP4 file says about where to start it partway through.
+//
+// YouTube's M4A audio is such a file. The index records where the header ends and the fragments the
+// sidx box lists. The header ends at the end of the moov box.
 type mp4Index struct {
 	// frags are the fragments' start times and bytes, in order.
 	frags []cuePoint
-	// header is where the moov box ends. The bytes before it are the header.
+	// header is where the moov box ends, which the header lies before.
 	header int
 }
 
@@ -42,14 +43,14 @@ const (
 	// sidxRef is the length of one sidx reference.
 	sidxRef = 12
 	// sidxFixed is the length of a version 0 sidx before its references: version and flags,
-	// reference ID, timescale, two 32-bit times, reserved and reference count.
+	// reference ID, timescale, two 32-bit times, reserved, and reference count.
 	sidxFixed = 24
-	// sidxWide is the length of each of a version 1 sidx's two times, and how much longer its
-	// fixed part is.
+	// sidxWide is the length of each of a version 1 sidx's two times, and how much longer its fixed
+	// part is.
 	sidxWide = 8
 	// sidxNarrow is the length of each of a version 0 sidx's two times.
 	sidxNarrow = 4
-	// sidxScale is where a sidx's timescale starts, after its version, flags and reference ID.
+	// sidxScale is where a sidx's timescale starts, after its version, flags, and reference ID.
 	sidxScale = 8
 	// sidxTimes is where its earliest time and first offset start.
 	sidxTimes = 12
@@ -102,8 +103,8 @@ func parseMP4(head []byte) (mp4Index, bool) {
 //   - at: where the box starts.
 //
 // Returns:
-//   - size: the box's whole size, or 0 when it is unknown, does not fit an int, or is smaller
-//     than the box's own size and type.
+//   - size: the box's whole size, or 0 when it is unknown, does not fit an int, or is smaller than
+//     the box's own size and type.
 //   - body: where its body starts, counted from at, or 0 with a size of 0.
 //
 //nolint:nonamedreturns // Same-type returns need names.
@@ -167,8 +168,8 @@ func readSidx(body []byte, end int) []cuePoint {
 	return frags
 }
 
-// readSidxHead reads the fields of a sidx box before its references: version 0 with 32-bit
-// times, or version 1 with 64-bit ones.
+// readSidxHead reads the fields of a sidx box before its references: version 0 with 32-bit times,
+// or version 1 with 64-bit ones.
 //
 // Parameters:
 //   - body: the box's body.

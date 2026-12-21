@@ -30,8 +30,8 @@ var errRefused = errors.New("refused")
 //   - the movement keys move its cursor within the sources.
 //   - esc and ctrl+s close it without a switch.
 //
-// A switch would list the source it makes active. The browsers recorded no new query, which
-// shows that nothing switched.
+// A switch would list the source it makes active. The browsers recorded only the queries from
+// before, which shows that the source is the same.
 func TestMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +71,9 @@ func TestMenuKeys(t *testing.T) {
 
 // TestMenuSelect covers enter making the source under the cursor active.
 //
-// The menu closes and the new source lists from its first album, which takes the cursor. The source between is
-// not asked. Enter on the active source only closes the menu, and lists nothing again.
+// The menu closes and the new source lists from its first album, which takes the cursor, without
+// the source between being asked. Enter on the active source only closes the menu, and lists
+// nothing again.
 func TestMenuSelect(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +111,8 @@ func TestMenuSelect(t *testing.T) {
 
 // TestMenuTakesKeys covers the open menu taking every key press.
 //
-// List, tab, source and playback keys do nothing, and ctrl+r does not refresh. The quit keys still quit. The
-// controller mock has no expectations, so a key that made a controller call would fail the test.
+// List, tab, source, and playback keys do nothing, ctrl+r does not refresh, and the quit keys still quit.
+// The controller mock has no expectations, so a key that made a controller call would fail the test.
 func TestMenuTakesKeys(t *testing.T) {
 	t.Parallel()
 
@@ -141,7 +142,7 @@ func TestMenuTakesKeys(t *testing.T) {
 	})
 }
 
-// TestMenuOpensOnBrowseTabs covers ctrl+s opening the menu on the Albums, Artists and Tracks tabs.
+// TestMenuOpensOnBrowseTabs covers ctrl+s opening the menu on the Albums, Artists, and Tracks tabs.
 //
 // Those tabs' parts have a source picker. ctrl+s does nothing on another tab or in the mini player. A resize out
 // of the compact layout closes the open menu, which only that layout draws.
@@ -186,8 +187,8 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 
 // TestMenuLiveUpdates covers the open menu showing statuses and counts as they change.
 //
-// A server that fails its first page reads offline. Once its listing tells its total, the count shows. The local
-// files show their count from the start.
+// A server that fails its first page reads offline, and shows its count once its listing tells its total. The
+// local files show their count from the start.
 //
 // A connected source's mark shows in the success color and a source not checked yet in the dim
 // text, except on the menu's cursor, which draws its row in the selection's colors.
@@ -241,7 +242,8 @@ func ctrlKey(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Mod: tea.ModCtrl}
 }
 
-// menuModel builds the TUI at 80x24 over the local files and two servers, with the local files' first page loaded.
+// menuModel builds the TUI at 80x24 over the local files and two servers, with the local files' first page
+// loaded.
 //
 // It is called inside a synctest bubble.
 //

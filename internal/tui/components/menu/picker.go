@@ -26,19 +26,23 @@ type Picker struct {
 	Cursor int
 }
 
-// DrawPicker draws a picker's open menu in the add source menu's style. The box is 4 cells wider
-// than its widest entry. Its names start 2 cells in, at the column of the picker's text, which
-// is one cell into its fill. The cursor's entry shows in the selection colors. The menu hangs
-// from the row below the picker and opens above it when area has no room below. When it has room
-// on neither side, it keeps to area and shows the entries around the cursor if area is too short
-// for them all. Each entry takes the clicks on it with its ItemTag, and the box takes the clicks
-// between them with BoxTag.
+// DrawPicker draws a picker's open menu in the add source menu's style.
+//
+// The box is 4 cells wider than its widest entry. Its names start 2 cells in, at the column of the
+// picker's text. The cursor's entry shows in the selection colors.
+//
+// The menu hangs from the row below the picker and opens above it when area has no room below. When
+// it has room on neither side, it keeps to area and shows the entries around the cursor if area is
+// too short for them all.
+//
+// Each entry takes the clicks on it with its ItemTag, and the box takes the clicks between them
+// with BoxTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the menu keeps to, such as the dialog area.
 //   - fill: the picker's fill.
-//   - rows: the entries, the cursor and the zones the clicks hit.
+//   - rows: the entries, the cursor, and the zones the clicks hit.
 //   - pal: the styles to draw with.
 func DrawPicker(cv *canvas.Canvas, area, fill *layout.Rect, rows *Picker, pal *style.Palette) {
 	menuRows := make([]Row, 0, len(rows.Names))

@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// Player plays the items of a detail, as the playback controller plays queue items.
+// Player plays the items of a detail.
 type Player[T any] interface {
 	// SetShuffle turns shuffle mode on or off.
 	SetShuffle(ctx context.Context, on bool) error
@@ -18,7 +18,7 @@ type Player[T any] interface {
 	Play(ctx context.Context, items []T, start int) error
 }
 
-// RowZone is a track row of a detail. A click selects it and a double-click plays from it. The
+// RowZone is a track row of a detail. A click selects it, a double-click plays from it, and the
 // wheel scrolls the tracks.
 type RowZone struct {
 	// Index is the track's place in the list.
@@ -40,8 +40,8 @@ type BackZone struct{}
 // barID names the scrollbar of a detail's tracks in its [scrollbar.Zone].
 type barID struct{}
 
-// Play returns the command of a Play or a Shuffle button: it plays items from the first, and the
-// Shuffle button turns shuffle on first.
+// Play returns the command of a Play or a Shuffle button, which plays items from the first, once
+// shuffle is on for the Shuffle button.
 //
 // Parameters:
 //   - zone: the button.
@@ -65,7 +65,7 @@ func Play[T any](
 
 // Start returns what a Play or a Shuffle button does, to run in the calling goroutine.
 //
-// It plays the items from the first. The Shuffle button turns shuffle on first.
+// It plays the items from the first, once shuffle is on for the Shuffle button.
 //
 // Parameters:
 //   - zone: the button.

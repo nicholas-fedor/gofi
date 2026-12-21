@@ -18,7 +18,7 @@ import (
 // and whose adds and edits answer from memory. A held wait for approval lasts until its context
 // ends.
 type Jellyfin struct {
-	// Err fails every add, edit and sign-in when set.
+	// Err fails every add, edit, and sign-in when set.
 	Err error
 	// Calls records each call as its name followed by the key or user and then the password.
 	Calls []string
@@ -30,8 +30,8 @@ type Jellyfin struct {
 	Hold bool
 }
 
-// jellyfinFlow is a sign-in of the fake. A password sign-in is one step. A Quick Connect sign-in
-// gives its code and then waits for approval.
+// jellyfinFlow is a sign-in of the fake. A password sign-in is one step, and a Quick Connect
+// sign-in gives its code and then waits for approval.
 type jellyfinFlow struct {
 	// fake holds the wait while held.
 	fake *Jellyfin
@@ -138,7 +138,7 @@ func (f *Jellyfin) beginAgain(_ context.Context, key, method string, in *signin.
 // Parameters:
 //   - key: the server's key.
 //   - name: the new name.
-//   - in: the address, or the address, the user and the password.
+//   - in: the address, or the address, the user, and the password.
 //
 // Returns:
 //   - source.Connection: Conn.
@@ -170,7 +170,7 @@ func (f *Jellyfin) editSignIn(ctx context.Context, key, _ string, flow signin.Fl
 	return f.finish(ctx, "edit-quick "+key, flow)
 }
 
-// finish records a call and finishes the sign-in, which waits while held. It returns Conn, or Err.
+// finish records a call, finishes the sign-in, which waits while held, and returns Conn, or Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
@@ -233,7 +233,7 @@ func (*jellyfinFlow) Close() error {
 //   - ctx: ends a held wait.
 //
 // Returns:
-//   - signin.Step: [signin.Prompt] with the board's code, then [signin.Done].
+//   - signin.Step: [signin.Prompt] with the board's code and then [signin.Done].
 //   - error: the end of a held wait.
 //
 //nolint:ireturn // A flow hands out the steps of every type.

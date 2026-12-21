@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// The boards' Google sign-in, yt-dlp and browsers.
+// The boards' Google sign-in, yt-dlp, and browsers.
 const (
 	// BoardClientID is the OAuth client ID the Add YouTube board shows cut short.
 	BoardClientID = "104372688193-k2v9q3l0hbn5r8d2vjq7m4c1s6a0e.apps.googleusercontent.com"
@@ -66,7 +66,7 @@ func BoardBrowsers() []browsers.Found {
 	return found
 }
 
-// nickChannel returns the options of the boards' fake Google: the account's channel is nick's.
+// nickChannel returns the options of the boards' fake Google, whose account's channel is nick's.
 //
 // Returns:
 //   - *googletest.Options: the options.

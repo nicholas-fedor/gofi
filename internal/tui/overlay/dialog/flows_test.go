@@ -49,7 +49,7 @@ type flowRig struct {
 	accts *accountstest.Accounts
 	// adder records the Subsonic servers added.
 	adder *accountstest.Subsonic
-	// setup counts, keeps and scans the music folders the first run picks.
+	// setup counts, keeps, and scans the music folders the first run picks.
 	setup *mocks.MockFolderScanner
 	// stations records the stations added.
 	stations *radiotest.Stations
@@ -144,8 +144,8 @@ func (l *syncLog) String() string {
 //
 // The sources more lists follow Zed. Its first run shows when welcome is set, over the local files
 // alone. It is called inside a synctest bubble. A test whose TUI waits on a timer builds the fake
-// sign-ins outside the bubble, since the fake Jellyfin and Plex servers listen on sockets. The
-// bubble's clock then moves while they wait.
+// sign-ins outside the bubble, since the fake Jellyfin and Plex servers listen on sockets, which
+// would stop the bubble's clock.
 //
 // Parameters:
 //   - t: the test.
@@ -209,7 +209,7 @@ func newFlowRig(
 // newSetup returns a music library that finds the first run board's 8,412 audio files in any
 // folders.
 //
-// It keeps and scans every folder. Its list of music folders is empty.
+// It keeps and scans every folder, from an empty list of music folders.
 //
 // Parameters:
 //   - t: the test.
@@ -230,7 +230,7 @@ func newSetup(t *testing.T) *mocks.MockFolderScanner {
 
 // openFlow gives the TUI a message and delivers the asks its commands make until the frame changes.
 //
-// The asks include the secrets gate's. The frame changes once a dialog shows. The dialog's own
+// The asks include the secrets gate's. The frame changes once a dialog shows, and the dialog's own
 // calls are not run.
 //
 // Parameters:
@@ -310,7 +310,7 @@ func gated(then tea.Msg) ask.SecretsMsg {
 }
 
 // signInAsk returns the ask of a source's Sign in button, for a source whose card names no address,
-// user or method.
+// user, or method.
 //
 // Parameters:
 //   - kind: the source's kind.
@@ -323,7 +323,7 @@ func signInAsk(kind, key, name string) tea.Msg {
 	return ask.SignInSourceMsg{Kind: kind, Source: ask.Source{Key: key, Name: name, URL: "", User: "", Method: ""}}
 }
 
-// signInRig returns a flow rig whose TUI lists a Plex, a Jellyfin and a Subsonic server that need
+// signInRig returns a flow rig whose TUI lists a Plex, a Jellyfin, and a Subsonic server that need
 // signing in.
 //
 // The Subsonic server's address and user show on its card, and each kind has fake sign-ins. The
@@ -392,8 +392,8 @@ func withKeeper(keeper *fakeKeeper) flowOption {
 
 // TestFlowDialogKeys covers ctrl+c quitting while a dialog shows.
 //
-// It also covers a dialog not taking keys at the mini layout, which does not draw it. The dialog
-// takes them again once the window grows.
+// It also covers a dialog not taking keys at the mini layout, which does not draw the dialog. The
+// dialog takes them again once the window grows.
 func TestFlowDialogKeys(t *testing.T) {
 	t.Parallel()
 
@@ -420,7 +420,7 @@ func TestFlowDialogKeys(t *testing.T) {
 	})
 }
 
-// TestWarnFailed covers the log of a failed add, sign-in or edit.
+// TestWarnFailed covers the log of a failed add, sign-in, or edit.
 //
 // A call its dialog stopped as it closed is not logged, and any other failure is.
 func TestWarnFailed(t *testing.T) {
@@ -439,7 +439,7 @@ func TestWarnFailed(t *testing.T) {
 
 // TestAddSourceFlow covers adding a server through the add source flow.
 //
-// On the Sources view, n opens the add source menu. Its Navidrome / Subsonic entry opens the Add
+// On the Sources view, n opens the add source menu, whose Navidrome / Subsonic entry opens the Add
 // Navidrome / Subsonic dialog, which takes the keys the views bind. The added server joins the
 // sources between the local files and Zed, with the album count its login gave. The dialog closes,
 // and the password reaches only the adder.
@@ -559,8 +559,8 @@ func TestOpenPlex(t *testing.T) {
 	})
 }
 
-// TestWithSecretsOpensFlows covers each flow that keeps credentials opening once the secrets
-// store opened, and at once for a TUI with nothing to check the store with.
+// TestWithSecretsOpensFlows covers each flow that keeps credentials opening once the secrets store
+// opened, and at once for a TUI with nothing to check the store with.
 func TestWithSecretsOpensFlows(t *testing.T) {
 	t.Parallel()
 
@@ -603,8 +603,8 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 // waits. Any other failure is logged and opens the flow to say why.
 //
 // A retry checks the keyring again, and while the keyring is still unavailable the dialog opens
-// again with the retry picked. Once the keyring is available, Continue on the retry opens the flow
-// the dialog waits for. A skip opens nothing.
+// again with the retry picked. Once it is available, Continue on the retry opens the flow the
+// dialog waits for. A skip opens nothing.
 func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
@@ -650,9 +650,9 @@ func TestWithSecretsFails(t *testing.T) {
 
 // TestOpenSignIn covers signing in to a server again by its kind.
 //
-// Link Plex opens for Plex and asks plex.tv for a code as it opens. Quick Connect opens for
-// Jellyfin. The password opens for Subsonic, with the address and user filled in. The local files
-// and a key no source has open nothing.
+// Link Plex opens for Plex and asks plex.tv for a code as it opens, Quick Connect for Jellyfin, and
+// the password for Subsonic, with the address and user filled in. The local files and a key no
+// source has open nothing.
 func TestOpenSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -779,14 +779,13 @@ func withYouTube(adder *accountstest.YouTube) flowOption {
 	}
 }
 
-// youTubeMode returns the ways of signing in that a YouTube dialog's form shows checked, as its
-// rows' check boxes draw them.
+// youTubeMode returns the ways of signing in that a YouTube dialog's form shows checked.
 //
 // Parameters:
 //   - shown: the text the dialog shows, one line per row.
 //
 // Returns:
-//   - accountstest.Ways: the ways, none for neither.
+//   - accountstest.Ways: the ways, or none for neither.
 func youTubeMode(shown string) accountstest.Ways {
 	var login youtubelogin.Login
 
@@ -806,11 +805,10 @@ func youTubeMode(shown string) accountstest.Ways {
 	return accountstest.WaysOf(login)
 }
 
-// TestYouTubeFitsCompact covers the dialog in the compact layout at 80x24, whose 15 rows are
-// shorter than it.
+// TestYouTubeFitsCompact covers the 15 rows of the dialog fitting in the compact layout at 80x24.
 //
 // The dialog leaves out its blank rows first, as in a short area of the full layout. The status
-// line, every way, the fields and the buttons of the form then still show inside its borders.
+// line, every way, the fields, and the buttons of the form then still show inside its borders.
 func TestYouTubeFitsCompact(t *testing.T) {
 	t.Parallel()
 
@@ -850,7 +848,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindYouTube}))
 		require.Contains(t, fr.Frame(), "╭─ Add YouTube")
 
-		// Both rows checked, then the client typed into the Google account's fields.
+		// Both rows checked and then the client typed into the Google account's fields.
 		fr.Press("space", "tab", "tab", "tab", "space", "tab")
 		fr.Send(tea.PasteMsg{Content: accountstest.BoardClientID})
 		fr.Press("tab")
@@ -878,7 +876,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 func TestYouTubeSignInFlow(t *testing.T) {
 	t.Parallel()
 
-	// The fake servers listen outside the bubble. Its clock then moves while the sign-in polls
+	// The fake servers listen outside the bubble, whose clock then moves while the sign-in polls
 	// Google.
 	accts := accountstest.NewAccounts(t)
 
@@ -914,7 +912,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	})
 }
 
-// youtubeSource returns the YouTube source of the boards with a status, as the sources list it.
+// youtubeSource returns the YouTube source of the boards with a status.
 //
 // Parameters:
 //   - status: the source's status.
@@ -929,7 +927,7 @@ func youtubeSource(status source.Status) source.Connection {
 
 // openCard opens the Sources view and moves the cursor to the card of the source with name.
 //
-// The cards show the details of the YouTube source of the Edit YouTube board. It reads Brave's
+// The cards show the details of the YouTube source of the Edit YouTube board, which reads Brave's
 // cookies and keeps no Google account.
 //
 // Parameters:
@@ -1007,8 +1005,8 @@ func TestReopenAccount(t *testing.T) {
 		fr.Press("e")
 		require.Contains(t, fr.Frame(), "╭─ Edit YouTube")
 
-		// Tab moves from the Name field to the Google account row, which space checks. Then it moves
-		// to the row's fields.
+		// Tab moves from the Name field to the Google account row, which space checks, and then to
+		// the row's fields.
 		fr.Press("tab", "tab", "tab", "tab", "space", "tab")
 		fr.Send(tea.PasteMsg{Content: accountstest.BoardClientID})
 		fr.Press("tab")
@@ -1047,7 +1045,7 @@ func TestReopenAccount(t *testing.T) {
 // TestRelinkedServer covers a server signed in to again taking its old connection's place in the
 // sources.
 //
-// It is tested at once and listed again while it is active. A failed sign-in is logged. The new
+// It is tested at once and listed again while it is active, and a failed sign-in is logged. The new
 // connection is of a server that could not be built, and its listing fails without a server. The
 // commands are not run, since the toasts of the servers that need signing in wait on timers.
 func TestRelinkedServer(t *testing.T) {
@@ -1114,7 +1112,7 @@ func editRig(t *testing.T, options ...flowOption) *flowRig {
 }
 
 // editAsk returns the ask of a source's Edit button, for a source whose card names no address,
-// user or method.
+// user, or method.
 //
 // Parameters:
 //   - kind: the source's kind.
@@ -1129,8 +1127,8 @@ func editAsk(kind, key, name string) tea.Msg {
 
 // TestOpenEdit covers what Edit opens for each source, through the message the cards send.
 //
-// The local files open the Settings view's Library section, and every other kind opens its Edit
-// dialog. A server without an editor opens nothing.
+// The local files open the Settings view's Library section, and every other kind its Edit dialog,
+// or nothing for a server without an editor.
 func TestOpenEdit(t *testing.T) {
 	t.Parallel()
 

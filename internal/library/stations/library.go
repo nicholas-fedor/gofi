@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Library keeps the radio stations, for the running gofi's TUI and commands and for a command
-// that runs without it. It adds, changes, removes and imports them, and tells of each change. It
-// reads the playlists an import names. It lists the stations.
+// Library keeps the radio stations, for the running gofi's TUI and commands and for a command that
+// runs without it. It adds, changes, removes, imports, and lists them, reads the playlists an
+// import names, and tells of each change.
 type Library struct {
 	// db is the open store, which holds the stations.
 	db *store.Store
@@ -29,10 +29,12 @@ type Library struct {
 	changed func()
 }
 
-// Picks remembers the radio-browser.info IDs of the stations played straight from the
-// directory, by stream URL. [SendClicks] then counts their starts as it counts the starts of the
-// stations added from there. It keeps the IDs in memory alone, for the run. Its methods are safe
-// to call from several goroutines.
+// Picks remembers the radio-browser.info IDs of the stations played straight from the directory, by
+// stream URL.
+//
+// [SendClicks] then counts their starts as it counts the starts of the stations added from there.
+// It keeps the IDs in memory alone, for the run. Its methods are safe to call from several
+// goroutines.
 type Picks struct {
 	// ids holds the IDs by stream URL.
 	ids map[string]string
@@ -58,8 +60,8 @@ func NewLibrary(db *store.Store) *Library {
 	return &Library{db: db, changed: func() {}}
 }
 
-// AddStation records a station with the details known of it, and tells of the change. The
-// details left out stay unknown until the station's stream reports them.
+// AddStation records a station with the details known of it, and tells of the change. The details
+// left out stay unknown until the station's stream reports them.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -83,7 +85,7 @@ func (l *Library) AddStation(ctx context.Context, name, rawURL string, details D
 	return station, nil
 }
 
-// Find returns the station the user keeps with an ID, as a play or a favorite names it.
+// Find returns the station the user keeps with an ID.
 //
 // A library with no database keeps no station.
 //
@@ -112,8 +114,8 @@ func (l *Library) Find(ctx context.Context, ref string) (Station, error) {
 	return found[0], nil
 }
 
-// Keep returns the station the user added with a stream address. When the stations do not hold
-// it, Keep adds it first, as it does for a station found in a directory and made a favorite.
+// Keep returns the station the user added with a stream address. When the stations do not hold it,
+// Keep adds it first.
 //
 // Parameters:
 //   - ctx: bounds the lookups and the add.
@@ -152,8 +154,8 @@ func (l *Library) OnChange(changed func()) {
 	l.changed = changed
 }
 
-// ReadPlaylist reads the stations of a playlist file, as gofi radio import does. A path that
-// starts with ~ starts in the home directory, and a relative one in the working directory.
+// ReadPlaylist reads the stations of a playlist file. A path that starts with ~ starts in the home
+// directory, and a relative one in the working directory.
 //
 // Parameters:
 //   - ctx: ends the read before it starts once canceled.
@@ -190,8 +192,8 @@ func (l *Library) ReadPlaylist(ctx context.Context, path string) ([]Entry, error
 //   - name: the station name.
 //
 // Returns:
-//   - queue.Item: the station, played from its stream URL, with the codec and bitrate known
-//     of its stream, as the Radio view plays it.
+//   - queue.Item: the station, played from its stream URL, with the codec and bitrate known of its
+//     stream.
 //   - error: [ErrNoStation], or the query failure.
 func (l *Library) Station(ctx context.Context, name string) (queue.Item, error) {
 	station, err := Find(ctx, l.db, name)
@@ -202,8 +204,8 @@ func (l *Library) Station(ctx context.Context, name string) (queue.Item, error) 
 	return Item(station.Name, station.URL, station.Codec, station.Logo, station.Kbps), nil
 }
 
-// Stations returns every station by name through [List]. Each has the details the user gave or
-// the station's stream reported. A detail neither one gave stays blank.
+// Stations returns every station by name through [List], each with the details the user gave or the
+// station's stream reported. A detail neither one gave stays blank.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -247,7 +249,7 @@ func (p *Picks) Note(rawURL, id string) {
 	p.ids[rawURL] = strings.ToLower(strings.TrimSpace(id))
 }
 
-// id returns the ID of the station a stream URL plays, as Note remembered it.
+// id returns the ID of the station a stream URL plays.
 //
 // Parameters:
 //   - rawURL: the stream URL.

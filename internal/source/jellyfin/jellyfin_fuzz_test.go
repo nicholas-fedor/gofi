@@ -20,14 +20,15 @@ import (
 // and small enough for each run to be fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecode feeds arbitrary bytes to the server as the body of a listing, as any server can
-// send. The client decodes it, and the server turns the listing's items into gofi's artists,
-// albums, playlists and tracks. It checks that every converted track has a ref, a bitrate of at
-// least 0 and gain data a source may give.
+// FuzzDecode feeds arbitrary bytes to the server as the body of a listing.
 //
-// The seed corpus has the album, track and search listings of the unit tests. It also has
-// tracks whose streams have no audio or a bitrate at the edge of an int. Last, it has gains
-// past their limits and bodies that are not listings.
+// The client decodes it, and the server turns the listing's items into gofi's artists, albums,
+// playlists, and tracks. It checks that every converted track has a ref, a bitrate of at least 0,
+// and gain data a source may give.
+//
+// The seed corpus has the album, track, and search listings of the unit tests. It also has tracks
+// whose streams have no audio or a bitrate at the edge of an int. Last, it has gains past their
+// limits and bodies that are not listings.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
 		`{"Items":[{"Name":"Mezzanine","ServerId":"srv1","Id":"al3",

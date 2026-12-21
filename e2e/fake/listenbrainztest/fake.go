@@ -34,7 +34,7 @@ type Fake struct {
 
 // Submission is one submit-listens call the fake received.
 type Submission struct {
-	// Type is the listen type: playing_now, single or import.
+	// Type is the listen type: playing_now, single, or import.
 	Type string
 	// Listens lists the listens, in order.
 	Listens []Listen
@@ -112,9 +112,9 @@ func New(tb testing.TB, token, user string) *Fake {
 	return fake
 }
 
-// Client returns an HTTP client that hands each request straight to the fake, in memory. Tests
-// in a synctest bubble use it, because time there stands still while a goroutine waits on a
-// network connection.
+// Client returns an HTTP client that hands each request straight to the fake, in memory. Tests in a
+// synctest bubble use it, because time there stands still while a goroutine waits on a network
+// connection.
 //
 // Returns:
 //   - *[http.Client]: the client.
@@ -191,7 +191,7 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// submit records one submission, or answers with the next failure.
+// submit records one submission, or returns the next failure.
 //
 // Parameters:
 //   - resp: the response.

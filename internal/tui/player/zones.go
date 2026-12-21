@@ -44,8 +44,8 @@ type AlbumZone struct {
 	Track string
 }
 
-// QueueViewZone is the next track at the right of a player and the Next label above it, which
-// open the Queue view.
+// QueueViewZone is the next track at the right of a player and the Next label above it, which open
+// the Queue view.
 type QueueViewZone struct{}
 
 // Album returns the album the zone opens.
@@ -68,9 +68,10 @@ func (z ArtistZone) Artist() catalog.Artist {
 	return catalog.Artist{Source: z.Source, Ref: z.Ref, Name: z.Name, Albums: 0}
 }
 
-// MarkInfoBlock marks the rows of a player's info block, each as far as it may run. The artist row
-// of a track whose artist ref is known is an [ArtistZone], and the album row of a track with an
-// album and its ref is an [AlbumZone]. Every other row opens the Now playing view.
+// MarkInfoBlock marks the rows of a player's info block, each as far as it may run.
+//
+// The artist row of a track whose artist ref is known is an [ArtistZone], and the album row of a
+// track with an album and its ref is an [AlbumZone]. Every other row opens the Now playing view.
 //
 // Parameters:
 //   - cv: the canvas to mark.

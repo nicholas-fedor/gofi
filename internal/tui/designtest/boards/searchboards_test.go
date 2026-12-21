@@ -34,8 +34,7 @@ import (
 //   - error: the failure, or nil.
 type reply func(ctx context.Context) (catalog.Results, error)
 
-// timesOut is the reply of a server that did not answer within its timeout, as the boards' timed out
-// Navidrome shows.
+// timesOut is the reply of a server that did not answer within its timeout.
 //
 // Parameters:
 //   - ctx: bounds the reply.
@@ -49,15 +48,14 @@ func timesOut(ctx context.Context) (catalog.Results, error) {
 
 // searchBoards returns how the rig builds the Search boards and the find board, each searching
 // "boards" or finding "blue" as a user types it:
-//   - the 80x24 board. Local answered in 18 ms, and Jellyfin failed with HTTP 500. Navidrome is
-//     still searching, and Plex is out of search.
-//   - the 120x36 board. Local answered in 18 ms, and Jellyfin is still searching. Navidrome timed
-//     out, and Plex is out of search. Two of Local's albums and two of its tracks are favorites.
+//   - the 80x24 board. Local answered in 18 ms, Jellyfin failed with HTTP 500, Navidrome is still
+//     searching, and Plex is out of search.
+//   - the 120x36 board. Local answered in 18 ms, Jellyfin is still searching, Navidrome timed out,
+//     and Plex is out of search. Two of Local's albums and two of its tracks are favorites.
 //   - the 120x36 single-source board, with the search scoped to Navidrome, which answered in 41 ms.
 //   - the find board, with the Local albums that match "blue" in place of the Albums board.
 //
-// The Search boards highlight the first album, one row below the artist, with the results in
-// focus.
+// The Search boards highlight the first album, one row below the artist, with the results in focus.
 //
 // Parameters:
 //   - board: the board's name.
@@ -86,7 +84,7 @@ func searchBoards(board string) (boardBuild, bool) {
 
 // searchingBoard returns the build of a board that searches every source in search for "boards".
 //
-// The local files, Jellyfin and Navidrome reply as given, and Plex is out of search. The answer of
+// The local files, Jellyfin, and Navidrome reply as given, and Plex is out of search. The answer of
 // each source that replies is delivered to the TUI, and one that hangs is still searching.
 //
 // Parameters:
@@ -121,8 +119,8 @@ func searchingBoard(local, jellyfin, navidrome reply) boardBuild {
 // scopedSearchBoard builds the single-source board, with "boards" scoped to Navidrome by a click on
 // its group before the debounce ends.
 //
-// Navidrome answered in 41 ms with one artist, nine albums and 50 tracks, the most a search of one
-// source requests.
+// Navidrome answered in 41 ms with one artist, nine albums, and 50 tracks, which is the most a
+// search of one source requests.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -145,7 +143,7 @@ func scopedSearchBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	debounce := r.Type("boards")
 
 	r.Click(r.Cell("Navidrome ─"))
-	// The debounce ends after the scope's search started, which drops it.
+	// The debounce ends after the scope's search started, which drops the debounce.
 	r.Run(debounce)
 	r.Press(keymap.Down, keymap.Down)
 
@@ -155,8 +153,8 @@ func scopedSearchBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // findBoard builds the filter board, with the find of the Local albums for "blue" in the Albums
 // board's place and Moon Safari highlighted under it.
 //
-// Local answers in 18 ms with an artist, two albums and a track. The find keeps the albums, Blue
-// Lines and Kind of Blue.
+// Local answers in 18 ms with an artist, two albums, and a track. The find keeps the albums, which
+// are Blue Lines and Kind of Blue.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -191,7 +189,7 @@ func findBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // searchSources returns the design boards' sources as the search boards search them.
 //
-// The local files, Jellyfin and Navidrome give their replies. Plex is out of search and fails the
+// The local files, Jellyfin, and Navidrome give their replies. Plex is out of search and fails the
 // test if it is asked.
 //
 // Parameters:
@@ -215,8 +213,8 @@ func searchSources(t *testing.T, local, jellyfin, navidrome reply) []source.Conn
 	return srcs
 }
 
-// scopedResults returns the one artist, nine albums and 50 tracks that Navidrome finds for "boards"
-// on the single-source board.
+// scopedResults returns the one artist, nine albums, and 50 tracks that Navidrome finds for
+// "boards" on the single-source board.
 //
 // Returns:
 //   - catalog.Results: the matches.
@@ -283,8 +281,8 @@ func favorSearchBoard(t *testing.T, favs *favorites.Library) {
 // landAnswers runs the asks of a search, each on its own goroutine, and hands the TUI as many of
 // the first answers as the count passed in.
 //
-// It runs every command each answer starts. An ask still waiting after those answers keeps
-// waiting, as a source still searching does, and the TUI does not receive its answer.
+// It runs every command each answer starts. An ask still waiting after those answers keeps waiting
+// and the TUI does not receive its answer.
 //
 // Parameters:
 //   - t: the test.

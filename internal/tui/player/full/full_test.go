@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
-// TestNowPlayingArtZone covers the cover art of the Now playing panel opening the Now playing
-// view: its zone takes the whole art, 8 cells wide and 4 rows high, below the panel's border.
+// TestNowPlayingArtZone covers the cover art of the Now playing panel opening the Now playing view,
+// over the whole art below the panel's border, 8 cells wide and 4 rows high.
 func TestNowPlayingArtZone(t *testing.T) {
 	t.Parallel()
 
@@ -35,7 +35,7 @@ func TestNowPlayingArtZone(t *testing.T) {
 }
 
 // TestTrackFormat covers the format the Now playing panel names after the source: the codec, the
-// bit depth and the sample rate without the bitrate, none for a station or another live stream,
+// bit depth, and the sample rate without the bitrate, none for a station or another live stream,
 // and none without a current track.
 func TestTrackFormat(t *testing.T) {
 	t.Parallel()

@@ -15,7 +15,7 @@ import (
 )
 
 // TestEncodeSixel covers a picture as a sixel image. It is a DCS sequence that keeps the cells
-// behind unset pixels. Its payload decodes to the picture's size and colors.
+// behind unset pixels, and whose payload decodes to the picture's size and colors.
 func TestEncodeSixel(t *testing.T) {
 	t.Parallel()
 

@@ -27,7 +27,7 @@ type Fake struct {
 	requests []Request
 	// failures holds the statuses the next requests answer with, in order.
 	failures []int
-	// mu guards clicks, requests and failures.
+	// mu guards clicks, requests, and failures.
 	mu sync.Mutex
 }
 
@@ -61,7 +61,7 @@ type Station struct {
 	Clicks int
 	// HLS reports whether the stream is sent over HLS.
 	HLS bool
-	// Broken reports whether the last check failed, which hides the station.
+	// Broken reports whether the last check failed, which Such a station is hidden.
 	Broken bool
 }
 
@@ -206,7 +206,7 @@ func (f *Fake) URL() string {
 	return f.server.URL
 }
 
-// byUUID answers a lookup of stations by UUID, broken ones too.
+// byUUID answers a lookup of stations by UUID, broken ones included.
 //
 // Parameters:
 //   - resp: the response.
@@ -225,8 +225,7 @@ func (f *Fake) byUUID(resp http.ResponseWriter, req *http.Request) {
 	writeStations(resp, found)
 }
 
-// click counts a click on a station the fake lists, as radio-browser does when a client starts
-// one. It answers with the station's stream URL.
+// click counts a click on a station the fake lists, and answers with the station's stream URL.
 //
 // Parameters:
 //   - resp: the response.

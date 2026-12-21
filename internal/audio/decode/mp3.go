@@ -16,7 +16,7 @@ import (
 
 // mp3Stream plays an MPEG audio file or stream of any layer through package mp3.
 type mp3Stream struct {
-	// ctx bounds the stream's seeks. It is the context the stream was opened for, which lasts as
+	// ctx is the context the stream was opened for, which bounds its seeks. The context lasts as
 	// long as the stream plays.
 	ctx context.Context //nolint:containedctx // beep's Seek takes no context.
 	// closer closes the source.
@@ -27,16 +27,17 @@ type mp3Stream struct {
 	err error
 }
 
-// mp3Precision is the number of bytes a sample's precision takes: 24 bits, the precision the
-// decoder's accuracy is measured against.
+// mp3Precision is the number of bytes a sample's precision takes, which is 24 bits, the precision
+// the decoder is measured against.
 const mp3Precision = 3
 
 // decodeMP3 starts decoding an MPEG audio file or stream of any layer, such as an MP3 or MP2 file.
 //
-// A source that can seek is a file. Its length is known, and it can seek to any sample. Any other
-// source is a stream, which may start partway through a frame, as on joining an internet radio
-// station. It starts at its first frame that the header after it confirms, and the frames whose
-// audio began before the join give silence.
+// A source that can seek is a file. Its length is known, and it can seek to any sample.
+//
+// Any other source is a stream. It may start partway through a frame, such as when joining an
+// internet radio station. It starts at its first frame that the header after it confirms, and the
+// frames whose audio began before the join give silence.
 //
 // Parameters:
 //   - ctx: bounds the search for the first frame, and the stream's seeks for as long as it plays.

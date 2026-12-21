@@ -140,7 +140,7 @@ func (r *rpcRig) setQueue(current int, names ...string) {
 	r.queue = queue.Saved{Items: songs(names...), Order: order, Current: current}
 }
 
-// shown returns what the socket gives back of a playlist: its name, count and length.
+// shown returns what the socket gives back of a playlist: its name, count, and length.
 //
 // Parameters:
 //   - playlist: the playlist.
@@ -151,8 +151,8 @@ func shown(playlist Playlist) Playlist {
 	return Playlist{Name: playlist.Name, Count: playlist.Count, Duration: playlist.Duration}
 }
 
-// TestRemoteChanges covers create, rename, delete, remove and move through the running gofi. Each
-// changes its library as a local call would, and comes back with the playlist's name, count and
+// TestRemoteChanges covers create, rename, delete, remove, and move through the running gofi. Each
+// changes its library as a local call would, and comes back with the playlist's name, count, and
 // length.
 func TestRemoteChanges(t *testing.T) {
 	t.Parallel()
@@ -227,7 +227,7 @@ func TestRemoteRefusals(t *testing.T) {
 }
 
 // TestRemoteAddPicked covers playlist.add. The current item, or every queued item in play order,
-// goes from the running gofi's queue to the playlist. What it added comes back.
+// goes from the running gofi's queue to the playlist, and what it added comes back.
 func TestRemoteAddPicked(t *testing.T) {
 	t.Parallel()
 
@@ -255,7 +255,7 @@ func TestRemoteAddPicked(t *testing.T) {
 	assert.Equal(t, []string{"B", "C", "B", "A"}, titles(t, rig.lib, "Mix"))
 }
 
-// TestRemoteAddPickedFails covers an add that fails. Nothing playing, an unknown pick and a queue
+// TestRemoteAddPickedFails covers an add that fails. Nothing playing, an unknown pick, and a queue
 // of stations alone are the caller's mistake. A queue that cannot be read fails in the running
 // gofi.
 func TestRemoteAddPickedFails(t *testing.T) {
@@ -292,8 +292,8 @@ func TestRemoteAddPickedFails(t *testing.T) {
 }
 
 // TestRemotePlay covers playlist.play. The entries that can play replace the queue from the first,
-// in the player's shuffle mode. The ones that cannot are counted. A shuffled play turns shuffle on
-// and starts at an entry of the playlist.
+// in the player's shuffle mode, and the ones that cannot are counted. A shuffled play turns shuffle
+// on and starts at an entry of the playlist.
 func TestRemotePlay(t *testing.T) {
 	t.Parallel()
 

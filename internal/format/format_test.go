@@ -128,8 +128,8 @@ func TestLength(t *testing.T) {
 	assert.Equal(t, "1:02:03", Length(time.Hour+2*time.Minute+3*time.Second))
 }
 
-// TestListLength covers the lengths the command line's lists show, under and over an hour, and
-// an unknown one as -.
+// TestListLength covers the lengths the command line's lists show, under and over an hour, and an
+// unknown one as -.
 func TestListLength(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +195,8 @@ func TestHomePath(t *testing.T) {
 	}
 }
 
-// TestTracks covers a track count with its noun, an empty count included. A playlist's delete
-// dialog names that count.
+// TestTracks covers a track count with its noun, even an empty count, which a playlist's delete
+// dialog names.
 func TestTracks(t *testing.T) {
 	t.Parallel()
 

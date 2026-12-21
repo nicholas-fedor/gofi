@@ -10,8 +10,8 @@ import (
 	"math/bits"
 )
 
-// setupBits reads a Vorbis setup header's bits, least significant first, as the Vorbis decoder
-// does. Unlike the decoder, which reads zeros past the end, it says when the bits run out.
+// setupBits reads a Vorbis setup header's bits, least significant first. The decoder reads zeros
+// past the end, and this says when the bits run out.
 type setupBits struct {
 	// data is the header after its packet type and "vorbis".
 	data []byte
@@ -21,7 +21,7 @@ type setupBits struct {
 
 // Limits of a Vorbis setup header that the Vorbis decoder sizes its tables by.
 const (
-	// vorbisSetupMagic starts a Vorbis setup header: the packet type, then "vorbis".
+	// vorbisSetupMagic starts a Vorbis setup header: the packet type and then "vorbis".
 	vorbisSetupMagic = "\x05vorbis"
 	// vorbisBookSync starts each codebook.
 	vorbisBookSync = 0x564342
@@ -56,11 +56,13 @@ const (
 	bookFloats        = 2
 )
 
-// checkVorbisSetup walks the codebooks of a Vorbis setup header, which the decoder sizes its
-// tables by before it checks anything. A codebook with no entries underflows the decoder's code
-// table. An ordered codebook whose counts never reach its entries loops it forever. A lookup
-// table has a value for each dimension of each entry, which can ask for terabytes. Each is
-// refused, as is a header whose bits run out before its codebooks end.
+// checkVorbisSetup walks the codebooks of a Vorbis setup header, which the decoder sizes its tables
+// by before it checks anything.
+//
+// A codebook with no entries underflows the decoder's code table. An ordered codebook whose counts
+// never reach its entries loops it forever. A lookup table has a value for each dimension of each
+// entry, so it can ask for terabytes. Each of these is refused, as is a header whose bits run out
+// before its codebooks end.
 //
 // Parameters:
 //   - packet: the setup header.
@@ -162,8 +164,7 @@ func (b *setupBits) bookCodes() (dimensions, entries uint64, err error) {
 	return uint64(dims), uint64(count), nil
 }
 
-// bookLookup reads a codebook's lookup table, whose values the decoder builds whatever their
-// count.
+// bookLookup reads a codebook's lookup table, whose values the decoder builds whatever their count.
 //
 // Parameters:
 //   - lookup: the lookup type.
@@ -200,8 +201,8 @@ func (b *setupBits) bookLookup(lookup uint32, entries, dimensions uint64) (uint6
 	return (values + multiplicands) * vorbisValueBytes, nil
 }
 
-// lengths reads the code lengths of an unordered codebook, every entry's or a sparse
-// codebook's used ones.
+// lengths reads the code lengths of an unordered codebook: every entry's, or the used entries' of a
+// sparse one.
 //
 // Parameters:
 //   - entries: the codebook's entries.
@@ -225,9 +226,9 @@ func (b *setupBits) lengths(entries uint64) bool {
 	return ok
 }
 
-// orderedLengths reads the code lengths of an ordered codebook. They come as runs of entries,
-// each one code length longer than the last. The runs must add up to the codebook's entries
-// within the longest code.
+// orderedLengths reads the code lengths of an ordered codebook. They come as runs of entries, each
+// one code length longer than the last. The runs must add up to the codebook's entries within the
+// longest code.
 //
 // Parameters:
 //   - entries: the codebook's entries.

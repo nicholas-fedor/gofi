@@ -22,11 +22,10 @@ type Toast struct {
 	Body string
 }
 
-// toastRows is how many rows a toast takes: its top border, its body and its bottom border.
+// toastRows is how many rows a toast takes: its top border, its body, and its bottom border.
 const toastRows = 3
 
-// Cell returns where text first shows on the frame, as [designtest.Locate] finds it, and fails the
-// test when it does not show.
+// Cell returns where text first shows on the frame and fails the test when it does not show.
 //
 // Parameters:
 //   - text: the text.
@@ -47,8 +46,8 @@ func (r *Rig) Cell(text string) (col, row int) {
 	return col, row
 }
 
-// CursorTexts returns the texts the main panel draws in the bold selection, which marks the
-// primary cell of the cursor row in the list or column in focus.
+// CursorTexts returns the texts the main panel draws in the bold selection, which marks the primary
+// cell of the cursor row in the list or column in focus.
 //
 // The main panel is what shows below and right of the corner of the border that opens with the
 // panel's title. It fails the test when the title does not show.
@@ -57,7 +56,7 @@ func (r *Rig) Cell(text string) (col, row int) {
 //   - panel: the start of the main panel's title, such as Tracks.
 //
 // Returns:
-//   - []string: the texts, trimmed, top down and left to right, or nil when none shows.
+//   - []string: the texts, trimmed, top down, and left to right, or nil when none shows.
 func (r *Rig) CursorTexts(panel string) []string {
 	r.tb.Helper()
 
@@ -154,10 +153,10 @@ func (r *Rig) Rows() []string {
 	return strings.Split(r.Screen().View().Content, "\n")
 }
 
-// Toasts returns the toasts the frame shows, top down.
+// Toasts returns the toasts the frame shows from the top down.
 //
-// A toast is a box three rows tall. Its top border contains a mark one cell wide and the title.
-// The one row inside it is the body.
+// A toast is a box three rows tall, with a mark one cell wide and the title in its top border and
+// the body in the one row inside it.
 //
 // Returns:
 //   - []Toast: the toasts, or nil when none shows.
@@ -215,7 +214,7 @@ func toastAt(rows []string, col int) (Toast, bool) {
 	body, shut := strings.CutSuffix(body, " │")
 	bottom := ansi.Cut(rows[2], col, col+width)
 
-	// The bottom rule runs under the top border, less its left corner.
+	// The bottom rule runs under the top border, except for the left corner.
 	rule := strings.Repeat("─", canvas.Width(border)-1)
 
 	if !opened || !shut || bottom != "╰"+rule+"╯" {

@@ -19,10 +19,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// listOrder lists the paths of the listing tests' index in the order of the track listing, by
-// each track's own artist. In that order, Black Milk, whose artist is Massive Attack feat.
-// Elizabeth Fraser, follows every track of Massive Attack. It is not listed with Mezzanine, the
-// album it is filed under. The tracks without an artist come last.
+// listOrder lists the paths of the listing tests' index in the order of the track listing, by each
+// track's own artist.
+//
+// In that order, Black Milk, whose artist is Massive Attack feat. Elizabeth Fraser, follows every
+// track of Massive Attack rather than listing with Mezzanine, the album it is filed under. The
+// tracks without an artist come last.
 var listOrder = []string{
 	"/music/AIR/Talkie Walkie/01 Venus.flac",
 	"/music/air/Moon Safari/01 La femme d'argent.flac",
@@ -54,7 +56,7 @@ func TestCatalogArtists(t *testing.T) {
 
 	lib := listCatalog(t)
 
-	// artists are the artists of the catalog by name, as it lists them.
+	// artists are the artists of the catalog by name.
 	artists := map[string]catalog.Artist{}
 	for name, albums := range map[string]int{
 		"AIR": 1, "air": 1, "Björk": 1, "Massive Attack": 3, "YOASOBI": 1, "宇多田ヒカル": 1,
@@ -106,16 +108,15 @@ func TestCatalogArtists(t *testing.T) {
 	}
 }
 
-// TestCatalogArtistOrders covers the artist listing in each order, either way: by name, A to Z
-// and exactly the other way; by album count, the most first, or the fewest; and by the latest
-// change to any file of an artist's albums, newest first, or oldest. Names break the ties.
+// TestCatalogArtistOrders covers the artist listing in each order, either way: by name, by album
+// count, and by the latest change to any file of an artist's albums, with names to break the ties.
 func TestCatalogArtistOrders(t *testing.T) {
 	t.Parallel()
 
 	lib := listCatalog(t)
 
-	// latest maps each artist to its latest file change. An artist is the album artist of an
-	// album, or its track artist when it has none.
+	// latest maps each artist to its latest file change. An artist is the album artist of an album,
+	// or its track artist when it has none.
 	latest := map[string]int64{}
 	for _, row := range listRows() {
 		who := row.albumArtist
@@ -169,9 +170,11 @@ func TestCatalogArtistOrders(t *testing.T) {
 	}
 }
 
-// TestCatalogSortKeys covers the names the listings sort by. A name sorts under its sort tag, or
-// else without a leading article. The Beatles sort under B. Beethoven sorts under B too, by his
-// sort tag. Artists, albums by name and by artist, and tracks by title follow the rule.
+// TestCatalogSortKeys covers the names the listings sort by.
+//
+// A name sorts under its sort tag, or else without a leading article, for artists, albums by name
+// and by artist, and tracks by title. The Beatles sort under B, and so does Beethoven, by his sort
+// tag.
 func TestCatalogSortKeys(t *testing.T) {
 	t.Parallel()
 
@@ -209,8 +212,8 @@ func TestCatalogSortKeys(t *testing.T) {
 	assert.Equal(t, []string{"/m/4.flac", "/m/2.flac", "/m/1.flac", "/m/3.flac"}, trackRefs(tracks.Items))
 }
 
-// TestCatalogArtistsSelectAlbums covers the ref of each listed artist selecting its albums
-// through [Catalog.Albums], as many as the artist's album count.
+// TestCatalogArtistsSelectAlbums covers the ref of each listed artist selecting its albums through
+// [Catalog.Albums], as many as the artist's album count.
 func TestCatalogArtistsSelectAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -229,11 +232,11 @@ func TestCatalogArtistsSelectAlbums(t *testing.T) {
 }
 
 // TestCatalogTracks covers paging through every local track:
-//   - the order by each track's own artist, album, disc, track number and path.
+//   - the order by each track's own artist, album, disc, track number, and path.
 //   - the listing's total on every page.
 //   - short and empty pages at and past the end.
 //
-// A track is listed even when it lacks an album, an artist or both.
+// A track is listed even when it lacks an album, an artist, or both.
 func TestCatalogTracks(t *testing.T) {
 	t.Parallel()
 
@@ -268,9 +271,11 @@ func TestCatalogTracks(t *testing.T) {
 	}
 }
 
-// TestCatalogTrackOrders covers the track listing in each order, either way: every track listed
-// once, each next to the one before it in the order's direction, names compared ignoring case,
-// and the tracks missing what the order sorts by last both ways. Ties fall to the path.
+// TestCatalogTrackOrders covers the track listing in each order, either way.
+//
+// Every track is listed once and next to the one before it in the order's direction, with names
+// compared ignoring case. The tracks missing what the order sorts by come last both ways, and ties
+// fall to the path.
 func TestCatalogTrackOrders(t *testing.T) {
 	t.Parallel()
 
@@ -342,9 +347,9 @@ func TestCatalogTrackOrders(t *testing.T) {
 //   - the catalog's key.
 //   - the file path as the ref.
 //   - the track's own artist rather than the album artist it is filed under.
-//   - the album artist it is filed under as its artist ref, as the Artists view lists it.
+//   - the album artist it is filed under as its artist ref.
 //   - the ref of the album it is filed under.
-//   - its genre, disc and track number.
+//   - its genre, disc, and track number.
 //   - the format its header declares.
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
@@ -368,8 +373,8 @@ func TestCatalogTracksFields(t *testing.T) {
 	}}, Total: len(listOrder)}, page)
 }
 
-// TestCatalogListEmpty covers the listings of an empty index: an empty first page and an empty
-// page past the end, both with a total of zero.
+// TestCatalogListEmpty covers the listings of an empty index: an empty first page and an empty page
+// past the end, both with a total of zero.
 func TestCatalogListEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -498,8 +503,10 @@ func listRows() []indexRow {
 
 // TestCatalogTracksUsesIndex covers the track listing's order matching the tracks_listing index
 // term for term, so SQLite reads the order of every track from the index alone rather than sorting
-// every track. An order that drifts from the index would still list right, but the Tracks view
-// would open slower on a large library.
+// every track.
+//
+// An order that drifts from the index would still list right, but the Tracks view would open slower
+// on a large library.
 func TestCatalogTracksUsesIndex(t *testing.T) {
 	t.Parallel()
 

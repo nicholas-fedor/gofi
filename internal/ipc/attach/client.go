@@ -15,8 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
-// Attach hands the running gofi this terminal over client, and gofi runs the TUI on it. It
-// waits until the TUI closes or ctx is canceled. Each size resized delivers reaches the TUI. The
+// Attach hands the running gofi this terminal over client, and gofi runs the TUI on it.
+//
+// It waits until the TUI closes or ctx is canceled, handing it each size resized delivers. The
 // caller keeps the terminal as it is meanwhile and reads nothing from it.
 //
 // Parameters:

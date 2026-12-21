@@ -13,23 +13,22 @@ import (
 )
 
 // library is the server's music to browse and search: artists, their albums, and the albums'
-// tracks, each track with a file. It never changes once made.
+// tracks, each with a file.
 type library struct {
-	// items maps a rating key to its artist, album or track.
+	// items maps a rating key to its artist, album, or track.
 	items map[string]*entry
-	// artists lists each music library's artists by the library's key, in the order they were
-	// made.
+	// artists lists each music library's artists by the library's key, in the order they were made.
 	artists map[string][]*entry
 	// albums lists each music library's albums by the library's key, newest first.
 	albums map[string][]*entry
-	// tracks lists each music library's tracks by the library's key, in the order they were
-	// made: by artist, then album, then track number.
+	// tracks lists each music library's tracks by the library's key, in the order they were made:
+	// by artist, then album, then track number.
 	tracks map[string][]*entry
 	// all lists every item, each artist before its albums and each album before its tracks.
 	all []*entry
 }
 
-// entry is one artist, album or track of the library.
+// entry is one artist, album, or track of the library.
 type entry struct {
 	// children lists an artist's albums or an album's tracks.
 	children []*entry
@@ -37,11 +36,11 @@ type entry struct {
 	item item
 }
 
-// item is one artist, album or track as the server lists it.
+// item is one artist, album, or track as the server lists it.
 type item struct {
 	// RatingKey identifies the item.
 	RatingKey string `json:"ratingKey"`
-	// Type is artist, album or track.
+	// Type is artist, album, or track.
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.
 	Title string `json:"title"`
@@ -91,9 +90,9 @@ type listing struct {
 	MediaContainer listingBody `json:"MediaContainer"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
 
-// listingBody is the body of a response that lists items. Like a real server, the fake hoists
-// the album, its rating key, artist, the artist's rating key and year of an album's tracks onto
-// the body instead of repeating them.
+// listingBody is the body of a response that lists items. Like a real server, the fake hoists the
+// album, its rating key, artist, the artist's rating key, and year of an album's tracks onto the
+// body instead of repeating them.
 type listingBody struct {
 	// ParentRatingKey is the rating key of an album's tracks' album.
 	ParentRatingKey string `json:"parentRatingKey,omitempty"`
@@ -121,9 +120,11 @@ const (
 	artistAlbums = 2
 	// albumTracks is how many tracks an album has.
 	albumTracks = 2
-	// playCycle sets the play count of an album and of each of its tracks: the album's number in
-	// its music library, modulo playCycle. Album 0 was never played, album 1 was played once and
-	// album 2 twice, and so on. A track played at least once was last played at [LastViewed].
+	// playCycle sets the play count of an album and of each of its tracks.
+	//
+	// That is the album's number in its music library, modulo playCycle. Album 0 was never played,
+	// album 1 was played once, and album 2 twice, and so on. A track played at least once was last
+	// played at [LastViewed].
 	playCycle = 3
 	// artistDigit marks an artist's rating key.
 	artistDigit = "1"
@@ -179,7 +180,7 @@ func (l *library) add(it *item) *entry {
 //
 // Parameters:
 //   - section: the music library's key.
-//   - number: the album's number in the music library, 0 for the newest.
+//   - number: the album's number in the music library, or 0 for the newest.
 //   - artist: the album's artist.
 //
 // Returns:
@@ -241,8 +242,8 @@ func (l *library) addArtist(section string, first, end int) {
 	}
 }
 
-// serve answers the library's requests: searches, an item's children and thumbnail, and items
-// by rating key. It answers 404 to any other path.
+// serve answers the library's requests: searches, an item's children and thumbnail, and items by
+// rating key, and answers 404 to any other path.
 //
 // Parameters:
 //   - resp: the response.
@@ -266,9 +267,9 @@ func (l *library) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveChildren answers an item's children: an artist's albums or an album's tracks. An album's
-// tracks come with their album, its rating key, artist and year hoisted onto the body. A track
-// has none.
+// serveChildren answers an item's children: an artist's albums, an album's tracks, or none for a
+// track. An album's tracks come with their album, its rating key, artist, and year hoisted onto the
+// body.
 //
 // Parameters:
 //   - resp: the response.
@@ -303,8 +304,10 @@ func (l *library) serveChildren(resp http.ResponseWriter, req *http.Request, key
 }
 
 // serveItems answers the items whose rating keys the request lists, and leaves out the ones the
-// library does not have. It answers 404 when the library has none of them. Like a real server, it
-// lists the streams of each track's file, which listings leave out.
+// library does not have.
+//
+// It answers 404 when the library has none of them. Like a real server, it lists the streams of
+// each track's file, which listings leave out.
 //
 // Parameters:
 //   - resp: the response.
@@ -343,7 +346,7 @@ func (l *library) serveItems(resp http.ResponseWriter, req *http.Request, keys s
 //   - entries: the entries.
 //
 // Returns:
-//   - []item: the items, which the caller may change.
+//   - []item: the items. The caller may change them.
 func itemsOf(entries []*entry) []item {
 	items := make([]item, 0, len(entries))
 

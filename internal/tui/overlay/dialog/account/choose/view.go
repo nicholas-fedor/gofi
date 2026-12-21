@@ -69,8 +69,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal 
 		}, pal)
 }
 
-// StatusRow returns the row of the status line while the options show: the code's, or the row
-// after the options when they reach it.
+// StatusRow returns the row of the status line while the options show: the code's, or the row after
+// the options when they reach it.
 //
 // Parameters:
 //   - code: how the code shows, with its status line's row.

@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Method names a method of the protocol whose params are P and whose result is R. A domain
-// declares each of its methods once, and both the handler it registers and its callers name it.
+// Method names a method of the protocol whose params are P and whose result is R. A domain declares
+// each of its methods once, and both the handler it registers and its callers name it.
 type Method[P, R any] struct {
 	// Name is the method's name on the wire, such as queue.add.
 	Name string
@@ -27,8 +27,8 @@ type Subscription[N any] struct {
 	Note string
 }
 
-// StreamMethod names a method that sends notifications before its result R. Each notification is
-// named Note and carries an N. A scan of the music folders sends its progress this way.
+// StreamMethod names a method that sends notifications named Note, each with an N, before its
+// result R. A scan of the music folders sends its progress this way.
 type StreamMethod[P, N, R any] struct {
 	// Name is the method's name on the wire, such as local.scan.
 	Name string
@@ -58,14 +58,14 @@ type rawHandler func(ctx context.Context, params json.RawMessage) (any, error)
 // through notify before it returns its result.
 type rawStreamer func(ctx context.Context, params json.RawMessage, notify func(note any) error) (any, error)
 
-// rawFeed runs on a connection that subscribed and sends each whole notification through send.
-// It runs until ctx ends or a send fails.
+// rawFeed runs on a connection that subscribed and sends each whole notification through send,
+// until ctx ends or a send fails.
 type rawFeed func(ctx context.Context, send func(params any) error) error
 
 // refuser is a failure that is the caller's mistake, such as a name nothing has.
 //
-// The server answers it with [CodeInvalidParams] and its own message, where any other failure
-// gets code 1. Domain errors implement it, so it has no mock.
+// The server answers it with [CodeInvalidParams] and its own message, where any other failure gets
+// code 1. Domain errors implement it, so it has no mock.
 //
 //mockery:generate: false
 type refuser interface {
@@ -152,14 +152,14 @@ func RegisterStream[Params, Note, Result any](
 
 // RegisterFeed gives a server the feed of a subscription.
 //
-// A client that calls the subscription's method gets a response. Then it gets each notification
-// the feed sends, until it hangs up.
+// A client that calls the subscription's method gets a response. Then it gets each notification the
+// feed sends, until it hangs up.
 //
 // Parameters:
 //   - srv: the server.
 //   - sub: the subscription.
-//   - feed: runs on each connection that subscribed and sends each notification through send.
-//     It runs until ctx ends or a send fails.
+//   - feed: runs on each connection that subscribed and sends each notification through send, until
+//     ctx ends or a send fails.
 func RegisterFeed[Note any](
 	srv *Server, sub Subscription[Note], feed func(ctx context.Context, send func(note *Note) error) error,
 ) {
@@ -174,10 +174,10 @@ func RegisterFeed[Note any](
 // Call calls a method and decodes its result.
 //
 // Parameters:
-//   - ctx: bounds the call. Canceling it closes the connection.
+//   - ctx: bounds the call, and closes the connection when canceled.
 //   - client: the client.
 //   - method: the method.
-//   - params: the arguments, which a method of [None] params sends none of.
+//   - params: the arguments, which a method of [None] params does not send.
 //
 // Returns:
 //   - Result: the result.
@@ -211,14 +211,14 @@ func Call[Params, Result any](
 	return result, nil
 }
 
-// CallStream calls a method that sends notifications before its result and decodes the result.
-// It hands each notification to note.
+// CallStream calls a method that sends notifications before its result and decodes the result,
+// handing each notification to note.
 //
 // Parameters:
 //   - ctx: bounds the call. Canceling it closes the connection, which stops the method.
 //   - client: the client.
 //   - method: the method.
-//   - params: the arguments, which a method of [None] params sends none of.
+//   - params: the arguments, which a method of [None] params does not send.
 //   - note: receives each notification, and fails the call when it fails.
 //
 // Returns:
@@ -287,12 +287,11 @@ func Fail(action string, err error) error {
 	return fmt.Errorf("%s: %w", action, err)
 }
 
-// Follow subscribes and calls a function with each notification. It ends when the context is
-// canceled or the function fails. It also ends when the instance hangs up. The connection serves
-// nothing else afterwards.
+// Follow subscribes and calls a function with each notification, until the context is canceled, the
+// function fails, or the instance hangs up. The connection serves nothing else afterwards.
 //
 // Parameters:
-//   - ctx: bounds the stream. Canceling it closes the connection.
+//   - ctx: bounds the stream, and closes the connection when canceled.
 //   - client: the client.
 //   - sub: the subscription.
 //   - fn: receives each notification's params.

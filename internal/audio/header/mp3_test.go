@@ -25,7 +25,7 @@ const (
 	layer3 = 1
 )
 
-// frameHeader returns an unprotected frame header with a version, a layer, a bitrate index and a
+// frameHeader returns an unprotected frame header with a version, a layer, a bitrate index, and a
 // sample rate index, and no padding.
 func frameHeader(version, layer, bitrate, rate uint32) []byte {
 	return binary.BigEndian.AppendUint32(nil, 0x7ff<<21|version<<19|layer<<17|1<<16|bitrate<<12|rate<<10)
@@ -57,7 +57,7 @@ func TestMP3(t *testing.T) {
 
 	// tests lists each file and the sample rate of its stream.
 	tests := map[string]struct {
-		// file is the file.
+		// file is the start of the MP3 file.
 		file []byte
 		// rate is the sample rate.
 		rate int
@@ -108,10 +108,11 @@ func TestMP3Unrecognized(t *testing.T) {
 	}
 }
 
-// TestMP3Samples covers the lengths a stream's first frame gives. A Xing tag and a VBRI one give
-// the frame count, which a LAME extension's delay and padding shorten. The tag lies after the side
-// information even in a frame with a CRC. A tag that has no frame count gives no length, as does
-// a frame that has no tag.
+// TestMP3Samples covers the lengths a stream's first frame gives.
+//
+// A Xing tag and a VBRI one give the frame count, which a LAME extension's delay and padding
+// shorten. The tag lies after the side information even in a frame with a CRC. A tag without a
+// frame count and a frame without a tag give no length.
 func TestMP3Samples(t *testing.T) {
 	t.Parallel()
 

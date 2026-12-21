@@ -26,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
-// Source plays podcast episodes by their IDs, which are the refs of their queue items, from their
-// start or partway through.
+// Source plays podcast episodes from their start or partway through, finding each by its ID, the
+// ref of its queue item.
 type Source struct {
 	// db is the database the podcasts are in.
 	db *store.Store
@@ -79,17 +79,19 @@ func NewSource(db *store.Store, client *http.Client, locate *podcasts.Library) *
 	return &Source{db: db, http: client, private: httpx.Private(client), locate: locate}
 }
 
-// Open streams an episode's audio from its start. It reads ahead on its own goroutine, and the
-// decoder then waits on memory instead of on the host. When the host sends ranges and the
-// connection drops or stalls, the stream requests the rest of the file from the next byte.
+// Open streams an episode's audio from its start.
+//
+// It reads ahead on its own goroutine, and the decoder then waits on memory instead of on the host.
+// When the host sends ranges and the connection drops or stalls, the stream requests the rest of
+// the file from the next byte.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the episode's ID.
 //
 // Returns:
-//   - *audio.Stream: the audio, named so its extension gives the codec, with the episode's
-//     length when the feed gives it.
+//   - *audio.Stream: the audio, named so its extension gives the codec, with the episode's length
+//     when the feed gives it.
 //   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed], or the
 //     redacted request failure. An episode whose host refuses its audio fails with an error of its
 //     own, and so does one whose audio format gofi cannot tell.
@@ -126,10 +128,11 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	}, nil
 }
 
-// OpenAt opens an episode partway through, for a seek or a resume. An MP3, FLAC or WAV file is
-// read by a range request from the byte where offset lies, and a WebM or fragmented MP4 file from
-// the last cluster or fragment its index names at or before it, as a media server's songs are.
-// Other formats, and hosts that do not send ranges, cannot start partway through.
+// OpenAt opens an episode partway through, for a seek or a resume.
+//
+// An MP3, FLAC, or WAV file is read by a range request from the byte where offset lies, and a WebM
+// or fragmented MP4 file from the last cluster or fragment its index names at or before it. Other
+// formats, and hosts that do not send ranges, cannot start partway through.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -177,10 +180,11 @@ func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response
 	return e.get(ctx, http.Header{"Range": {httpx.RangeHeader(first, last)}})
 }
 
-// enclosureOf returns the file of an episode's audio, at the address the locator finds. A
-// private feed's episode, whose row keeps no address, is fetched by a client that passes the
-// address to no other server. A failure shows only the address's scheme and host, since its path
-// can contain the feed's token.
+// enclosureOf returns the file of an episode's audio, at the address the locator finds.
+//
+// A private feed's episode is fetched by a client that passes the address to no other server, and
+// its row keeps no address. A failure shows only the address's scheme and host, since its path can
+// contain the feed's token.
 //
 // Parameters:
 //   - ctx: bounds finding the address.
@@ -230,12 +234,12 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 	return episode, nil
 }
 
-// privateFile returns an audio file a private feed names. A client that passes its address to
-// no other server fetches it. Its failures show only the address's scheme and host.
+// privateFile returns an audio file a private feed names. A client that passes its address to no
+// other server fetches it, and its failures show only the address's scheme and host.
 //
 // Parameters:
 //   - address: the file's address.
-//   - feed: the address of the feed that names it, as the database keeps it.
+//   - feed: the address of the feed that names it.
 //
 // Returns:
 //   - enclosure: the file.
@@ -282,8 +286,8 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 	return resp, nil
 }
 
-// codecOf tells the codec of an episode's audio: by the media type the host sent, else the one
-// the feed gave, else the file name's extension.
+// codecOf tells the codec of an episode's audio: by the media type the host sent, else the one the
+// feed gave, else the file name's extension.
 //
 // Parameters:
 //   - contentType: the Content-Type the host sent.

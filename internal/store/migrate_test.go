@@ -18,8 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// migrationsFS returns an in-memory migrations folder with one numbered file per step,
-// in order.
+// migrationsFS returns an in-memory migrations folder with one numbered file per step, in order.
 func migrationsFS(steps ...string) fstest.MapFS {
 	files := fstest.MapFS{}
 	for i, body := range steps {
@@ -135,8 +134,8 @@ func TestMigrationErrors(t *testing.T) {
 	}
 }
 
-// TestEmbeddedMigrationsAreValid covers loading the embedded migrations folder, which
-// yields one step per file.
+// TestEmbeddedMigrationsAreValid covers loading the embedded migrations folder, which yields one
+// step per file.
 func TestEmbeddedMigrationsAreValid(t *testing.T) {
 	t.Parallel()
 
@@ -259,10 +258,11 @@ func TestCompactClosed(t *testing.T) {
 	require.Error(t, s.compact(t.Context()))
 }
 
-// TestRewrite covers rewriting the database after a write that removed a secret. The update leaves
-// the old value in the free space of its page. Once the file is rewritten and its log truncated,
-// the secret's bytes are gone from the database file and from the log. They are gone while the
-// store is still open, before closing it could checkpoint anything.
+// TestRewrite covers rewriting the database after a write that removed a secret.
+//
+// The update leaves the old value in the free space of its page. Once the file is rewritten and its
+// log truncated, the secret's bytes are gone from the database file and from the log. They are gone
+// while the store is still open, before closing it could checkpoint anything.
 func TestRewrite(t *testing.T) {
 	t.Parallel()
 

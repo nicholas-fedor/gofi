@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseMP4 covers a fragmented MP4 file laid out as YouTube's M4A audio. The header ends with
-// its moov box. Its sidx lists fragments that each start with a moof box, from time 0 upwards.
+// TestParseMP4 covers a fragmented MP4 file laid out as YouTube's M4A audio, whose header ends with
+// its moov box and whose sidx lists fragments that each start with a moof box, from time 0 upwards.
 func TestParseMP4(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +50,8 @@ func TestParseMP4Refuses(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestBoxSize covers the sizes a box header can give. A size smaller than the header it is
-// written in would slice the box's body backwards, so it reads as unknown.
+// TestBoxSize covers the sizes a box header can give. A size smaller than the header it is written
+// in would slice the box's body backwards, so it reads as unknown.
 func TestBoxSize(t *testing.T) {
 	t.Parallel()
 
@@ -87,8 +87,8 @@ func TestBoxSize(t *testing.T) {
 	}
 }
 
-// TestReadSidx covers a version 1 sidx with 64-bit times, and one whose reference points at
-// another sidx, which gofi does not follow.
+// TestReadSidx covers a version 1 sidx with 64-bit times, and one whose reference points at another
+// sidx, which gofi does not follow.
 func TestReadSidx(t *testing.T) {
 	t.Parallel()
 
@@ -115,10 +115,12 @@ func TestReadSidx(t *testing.T) {
 	assert.Nil(t, readSidx(body[:20], 1000))
 }
 
-// TestReadSidxOverflow covers a version 1 sidx whose times run past the longest a
-// [time.Duration] holds, about 292 years. At one tick a second, the first fragment starts at the
-// last whole second a Duration holds and lasts 2 seconds, which starts the second fragment past
-// it. The fragments stop at the first whose time does not fit. A start past it lists none.
+// TestReadSidxOverflow covers a version 1 sidx whose times run past the longest a [time.Duration]
+// holds, about 292 years.
+//
+// At one tick a second, the first fragment starts at the last whole second a Duration holds and
+// lasts 2 seconds, which starts the second fragment past the longest Duration. The fragments stop
+// at the first whose time does not fit, and a start past it lists none.
 func TestReadSidxOverflow(t *testing.T) {
 	t.Parallel()
 

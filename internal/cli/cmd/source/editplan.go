@@ -20,13 +20,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// planKind works out what the flags give the source's kind and how the kind plans the edit. The
-// kind refuses what it cannot take before anything is asked. A server's address gets the warning
-// an add gives for plain http. A new password is asked for on the terminal, once the secrets
-// store opens, and the plan takes it.
+// planKind works out what the flags give the source's kind and how the kind plans the edit.
+//
+// The kind refuses what it cannot take before anything is asked. A server's address gets the
+// warning an add gives for plain http. A new password for the plan is asked for on the terminal,
+// once the secrets store opens.
 //
 // Parameters:
-//   - ctx: bounds the plan, the store and the question.
+//   - ctx: bounds the plan, the store, and the question.
 //   - out: where the warning goes.
 //   - accts: the accounts manager.
 //   - acct: the source.
@@ -37,7 +38,7 @@ import (
 // Returns:
 //   - *signin.Inputs: what the edit gives.
 //   - accounts.EditPlan: the kind's plan.
-//   - error: the kind's refusal, the warning's, the store's or the prompt's failure.
+//   - error: the kind's refusal, the warning's, the store's, or the prompt's failure.
 func planKind(
 	ctx context.Context, out io.Writer, accts *manager.Manager, acct *accounts.Account, decl *accounts.Declaration,
 	change *edit, opts *options,
@@ -81,8 +82,8 @@ func planKind(
 	return in, plan, nil
 }
 
-// warnServer warns about a server's address at plain http outside a private network, the one the
-// edit gives or the server's own.
+// warnServer warns about a server's address at plain http outside a private network, whether it is
+// the one the edit gives or the server's own.
 //
 // Parameters:
 //   - out: where the warning goes.
@@ -124,8 +125,8 @@ func planEdit(
 }
 
 // editInputs returns what an edit's flags give the source's kind. A server gets its address and,
-// for a sign-in that takes one, its user, each the source's own unless a flag changes it. A
-// YouTube source gets the ways its flags name.
+// for a sign-in that takes one, its user, each the source's own unless a flag changes it. A YouTube
+// source gets the ways its flags name.
 //
 // Parameters:
 //   - acct: the source.
@@ -177,10 +178,12 @@ func youTubeEditClashes(change *edit) bool {
 	}
 }
 
-// youTubeInputs returns what an edit's flags give a YouTube source. The cookies are the browser
-// and profile --cookies-from-browser names, or none for --no-cookies and --no-account. The Google
-// account is on for --google, forgotten for --forget-google, or off for --no-google and
-// --no-account. The inputs leave out a way the flags do not name, and the source keeps that way.
+// youTubeInputs returns what an edit's flags give a YouTube source.
+//
+// The cookies are the browser and profile --cookies-from-browser names, or none for --no-cookies
+// and --no-account. The Google account is on for --google, forgotten for --forget-google, or off
+// for --no-google and --no-account. The inputs leave out a way the flags do not name, and the
+// source keeps that way.
 //
 // Parameters:
 //   - change: what changes.

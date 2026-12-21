@@ -69,7 +69,7 @@ func TestAlbumsKey(t *testing.T) {
 	})
 }
 
-// TestAlbumsPointer covers the clicks, double-clicks and wheel steps the pointer gives the Albums
+// TestAlbumsPointer covers the clicks, double-clicks, and wheel steps the pointer gives the Albums
 // view, which takes its own zones and leaves the others.
 //
 // The Search view shows over the Albums tab, and the Albums view is offered each zone first. The
@@ -347,8 +347,8 @@ func TestAlbumDetailInModel(t *testing.T) {
 	})
 }
 
-// TestCrumbClick covers a click on the breadcrumb's Albums while an album's detail shows, which goes
-// back to the album list as esc does. A click on the current place does nothing.
+// TestCrumbClick covers a click on the breadcrumb's Albums while an album's detail shows, which
+// goes back to the album list as esc does. A click on the current place does nothing.
 func TestCrumbClick(t *testing.T) {
 	t.Parallel()
 
@@ -370,7 +370,7 @@ func TestCrumbClick(t *testing.T) {
 	})
 }
 
-// TestAlbumDetailCloses covers the album detail closing on a tab key, the Albums key included.
+// TestAlbumDetailCloses covers the album detail closing on a tab key, even the Albums key.
 //
 // It also closes on a source switch, which drops its late tracks too. The keys of the album list,
 // such as the source menu key, wait for it to close.
@@ -599,8 +599,8 @@ func TestDetailButtonsBeforeTracks(t *testing.T) {
 
 // TestDetailRowZones covers the tracks of the album detail.
 //
-// A click selects a track, and the wheel leaves the cursor on it, as every track fits. A
-// double-click plays the album from the track.
+// A click selects a track, and the wheel leaves the cursor on it. A double-click plays the album
+// from the track.
 func TestDetailRowZones(t *testing.T) {
 	t.Parallel()
 
@@ -664,8 +664,8 @@ func TestRandomSampleTotal(t *testing.T) {
 
 // TestFavoritesOnlyAlbums covers the Favorites only toggle in the Albums tab's top border.
 //
-// F lists the active source's favorite albums alone, in the order in use, and the toggle's star
-// fills. The count counts those albums. A click on the toggle lists every album again.
+// F lists the active source's favorite albums alone, in the order in use, and counts them, and the
+// toggle's star fills. A click on the toggle lists every album again.
 func TestFavoritesOnlyAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -748,7 +748,7 @@ func compactRig(t *testing.T) (*rig.Rig, *library.AlbumsBrowser) {
 
 // favoritesOf returns a favorites library over a database of the test's own.
 //
-// The library finds every favorite it keeps available. The database closes when the test ends.
+// The library finds every favorite it keeps available, and its database closes when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -767,8 +767,7 @@ func favoritesOf(t *testing.T) *favorites.Library {
 	return favs
 }
 
-// press presses a key and runs the command it starts once, without handing its message to the
-// TUI.
+// press presses a key and runs the command it starts once, without handing its message to the TUI.
 //
 // Parameters:
 //   - r: the rig.
@@ -785,8 +784,8 @@ func press(r *rig.Rig, key string) tea.Msg {
 	return cmd()
 }
 
-// albumRow returns a cell on the row of the Albums list that shows the album at a place, while
-// the list shows from its first album.
+// albumRow returns a cell on the row of the Albums list that shows the album at a place, while the
+// list shows from its first album.
 //
 // Parameters:
 //   - t: the test.

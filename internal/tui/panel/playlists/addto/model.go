@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// Library is gofi's own playlists, as the Add to playlist menu lists them and adds to them.
+// Library is gofi's own playlists.
 type Library interface {
 	// List returns every playlist in an order, one of [playlists.Sorts].
 	List(ctx context.Context, order catalog.PlaylistSort) ([]playlists.Playlist, error)
@@ -35,14 +35,14 @@ type Notifier interface {
 	Fail(err error, title string) tea.Cmd
 }
 
-// Deps is what the Add to playlist menu lists from, reports to and drives outside itself.
+// Deps is what the Add to playlist menu lists from, reports to, and drives outside itself.
 type Deps struct {
 	// Library is gofi's own playlists, or nil while gofi keeps none.
 	Library Library
 	// Run runs the listing and the add outside the update loop.
 	Run ask.Run
-	// Sources returns the source with a key, whose browser loads an album's tracks, and whether the
-	// TUI lists it.
+	// Sources returns the source with a key and whether the TUI lists it, where the source's
+	// browser loads an album's tracks.
 	Sources func(key string) (source.Connection, bool)
 	// Toasts shows the toasts that report the outcomes.
 	Toasts Notifier
@@ -66,7 +66,7 @@ type addRequest struct {
 	Title string
 	// Artist is the track's artist, or "".
 	Artist string
-	// Album reports whether the request adds an album, whose outcome counts its tracks.
+	// Album reports whether the request adds an album, whose outcome counts the album's tracks.
 	Album bool
 	// Several reports whether the request adds several rows, such as the tracks the user picked,
 	// whose outcome counts their tracks alone.
@@ -112,7 +112,8 @@ type Menu struct {
 	covered func() bool
 	// adding is what the menu adds.
 	adding addRequest
-	// server is the name of the row's server, which heads its playlists, or "".
+	// server is the name of the row's server, which heads the server's playlists, or "" for a row
+	// without one.
 	server string
 	// entries are the menu's entries, in its order.
 	entries []entry
@@ -198,14 +199,14 @@ func (m *Menu) show(msg *listedMsg) {
 	}
 }
 
-// body says what a request added, for its outcome: a track's title and artist, an album's title
-// and how many of its tracks joined, or how many tracks several rows added.
+// body says what a request added, for its outcome: a track's title and artist, an album's title and
+// how many of its tracks joined, or how many tracks several rows added.
 //
 // Parameters:
 //   - count: how many items were added.
 //
 // Returns:
-//   - string: the body, such as Teardrop · Massive Attack, Mezzanine · 11 tracks or 4 tracks.
+//   - string: the body, such as Teardrop · Massive Attack, Mezzanine · 11 tracks, or 4 tracks.
 func (r *addRequest) body(count int) string {
 	switch {
 	case r.Several:

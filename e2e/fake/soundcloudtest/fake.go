@@ -10,11 +10,12 @@ import (
 	"testing"
 )
 
-// Fake plays SoundCloud for one app and one account: its sign-in and API on one server, and the
-// CDN its stream links redirect to on another. [Fake.Client] sends requests for SoundCloud's own
-// hosts to those servers, which lets the code under test use SoundCloud's addresses. With
-// [Options.Direct], the fake's links have its servers' own addresses instead, for a gofi binary
-// that connects to it through GOFI_E2E_SOUNDCLOUD.
+// Fake plays SoundCloud for one app and one account: its sign-in and API on one server, and the CDN
+// its stream links redirect to on another.
+//
+// [Fake.Client] sends requests for SoundCloud's own hosts to those servers, so the code under test
+// can use SoundCloud's addresses. With [Options.Direct], the fake's links have its servers' own
+// addresses instead, for a gofi binary that connects to it through GOFI_E2E_SOUNDCLOUD.
 type Fake struct {
 	// servers are the API and CDN servers, and the transport [Fake.Client] reaches them through.
 	servers *router
@@ -44,8 +45,8 @@ type Fake struct {
 type Options struct {
 	// User is the account's username.
 	User string
-	// PageSize is the most entries a page of a listing has, whatever limit the request sets. A
-	// small size makes a listing of few entries span pages. 0 means the request's limit.
+	// PageSize is the most entries a page of a listing has, whatever limit the request sets, or 0
+	// for the request's limit. A small size makes a listing of few entries span pages.
 	PageSize int
 	// ExpiresIn is how many seconds an access token lasts, or 0 for an hour.
 	ExpiresIn int
@@ -62,7 +63,7 @@ type Options struct {
 	RateLimited bool
 }
 
-// The fake's app, tokens and signatures. Tests look for each in errors, logs, output and run
+// The fake's app, tokens, and signatures. Tests look for each in errors, logs, output, and run
 // arguments, which must never hold one.
 const (
 	// ClientID is the app's client ID.
@@ -75,7 +76,7 @@ const (
 	RefreshPrefix = "sc-refresh-"
 	// CodePrefix starts every sign-in code.
 	CodePrefix = "sc-code-"
-	// Signature is the signature in every CDN link, as SoundCloud signs its media links.
+	// Signature is the signature in every CDN link.
 	Signature = "fake-cdn-signature"
 	// DefaultUser is the account's username when [Options.User] names none.
 	DefaultUser = "nick"

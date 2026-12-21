@@ -19,8 +19,8 @@ import (
 const playColumns = `id, source, ref, title, artist, artist_ref, album, album_ref, year, duration_ms,
 	stream_title, started, heard_ms`
 
-// List returns one page of the plays, newest first. A page shorter than its limit ends the
-// listing, and an offset at or past the end returns an empty page.
+// List returns one page of the plays, newest first. A page shorter than its limit ends the listing,
+// and an offset at or past the end returns an empty page.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -51,8 +51,8 @@ func (l *Log) List(ctx context.Context, query catalog.ListQuery) (catalog.Page[P
 	return catalog.Page[Play]{Items: plays, Total: total}, nil
 }
 
-// Length returns how long the plays' entries are together, as Recently played adds them up. A
-// play of a station, which has no length, adds nothing.
+// Length returns how long the plays' entries are together. A play of a station adds nothing because
+// it has no length.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -77,7 +77,7 @@ func (l *Log) Length(ctx context.Context) (time.Duration, error) {
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - key: the item, as its plays keep it: a station by its ID, never by an address.
+//   - key: the item: a station by its ID and never by an address.
 //
 // Returns:
 //   - catalog.PlayCount: the count, or the zero count for an item with no play kept.
@@ -98,9 +98,9 @@ func (l *Log) PlayCount(ctx context.Context, key Key) (catalog.PlayCount, error)
 	}
 }
 
-// AlbumPlays returns how many plays of each of a source's albums the history counted: the counts of
-// the album's tracks added together. It covers each play since the history was last cleared, and
-// leaves out an album that has no counted play.
+// AlbumPlays returns how many plays the history counted of the tracks of each of a source's albums.
+// It covers each play since the history was last cleared, and leaves out an album that has no
+// counted play.
 //
 // Parameters:
 //   - ctx: bounds the query.

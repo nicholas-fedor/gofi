@@ -19,15 +19,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// submit starts the dialog's action: an add, a sign-in again or a save, unless one is in flight
-// or a field it needs is empty. A call in flight leaves the status line as it reads, since the
-// call took the secrets from their fields. An edit of a kind whose credentials belong to its user,
-// given no secret, saves the address alone. The secrets leave their fields for the call, and the
-// fields are wiped.
+// submit starts the dialog's action: an add, a sign-in again, or a save, unless one is in flight or
+// a field it needs is empty.
+//
+// A call in flight leaves the status line as it reads, since the call took the secrets from their
+// fields. An edit of a kind whose credentials belong to its user, given no secret, saves the
+// address alone. The secrets leave their fields for the call, and the fields are wiped.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers an [ask.ServerAddedMsg], an [ask.SourceEditedMsg] or an
-//     [Ended], or nil.
+//   - tea.Cmd: the call, which delivers an [ask.ServerAddedMsg], an [ask.SourceEditedMsg], or an
+//     [Ended].
 func (d *Dialog) submit() tea.Cmd {
 	if d.busy {
 		return nil
@@ -139,8 +140,8 @@ func (d *Dialog) save() tea.Cmd {
 	return d.account().Edit(d.gen, name, d.shown().Name, in)
 }
 
-// test starts testing the login the dialog would make, unless a field it needs is empty or a
-// call is in flight. In an edit, empty secrets test the stored ones.
+// test starts testing the login the dialog would make, unless a field it needs is empty or a call
+// is in flight. In an edit, empty secrets test the stored ones.
 //
 // Returns:
 //   - tea.Cmd: the test, which delivers a [call.TestedMsg], or nil.
@@ -157,10 +158,12 @@ func (d *Dialog) test() tea.Cmd {
 	return d.account().Test(d.gen, d.shown().Name, in)
 }
 
-// filled returns what the shown method's fields hold as the sign-in takes them. Or it puts in the
-// status line the first field left empty that the dialog needs. An add or a sign-in needs every
-// field the kind does not declare optional. An edit needs the name, the fields the kind declares an
-// edit requires, and the kept fields of a method the source does not sign in with.
+// filled returns what the shown method's fields hold as the sign-in takes them.
+//
+// Or it puts in the status line the first field left empty that the dialog needs. An add or a
+// sign-in needs every field the kind does not declare optional. An edit needs the name, the fields
+// the kind declares an edit requires, and the kept fields of a method the source does not sign in
+// with.
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names.
@@ -208,7 +211,7 @@ func (d *Dialog) editName() (string, bool) {
 	return name, true
 }
 
-// ends takes in the end of the dialog's add, sign-in, save or rename, or of its target's call.
+// ends takes in the end of the dialog's add, sign-in, save, or rename, or of its target's call.
 //
 // Parameters:
 //   - msg: the message.
@@ -231,12 +234,14 @@ func (d *Dialog) ends(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // landed takes in the end of an add or a sign-in outside an edit, or of a save or a rename in an
-// edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A closed
-// secrets store hands over to the flow that opens it. Any other failure says why and stops the
-// sign-in. A new source that waits for the browser, or the kind's own form, goes back to its form.
+// edit.
+//
+// A success closes the dialog. A wait the dialog stopped itself changes nothing. A closed secrets
+// store hands over to the flow that opens it. Any other failure says why, stops the sign-in, and
+// returns a new source that waits for the browser, or the kind's own form, to its form.
 //
 // Parameters:
-//   - msg: the end, an [ask.ServerAddedMsg], an [ask.SourceEditedMsg] or an
+//   - msg: the end, an [ask.ServerAddedMsg], an [ask.SourceEditedMsg], or an
 //     [ask.SourceRenamedMsg].
 //
 // Returns:
@@ -267,10 +272,11 @@ func (d *Dialog) landed(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// ended takes in the end of a call the dialog's target made. A success makes the target's ask and
-// closes the dialog, or names the account it linked with Done when the kind says so. A wait the
-// dialog stopped itself changes nothing. Any other failure says why, in the kind's words or in
-// those of the wait for the user on a page, and stops the call.
+// ended takes in the end of a call the dialog's target made.
+//
+// A success makes the target's ask and closes the dialog, or shows the account it linked with Done
+// when the kind says so. A wait the dialog stopped itself changes nothing. Any other failure says
+// why, in the kind's words or in those of the wait for the user on a page, and stops the call.
 //
 // Parameters:
 //   - msg: the end.
@@ -335,7 +341,7 @@ func (d *Dialog) told() tea.Cmd {
 	return func() tea.Msg { return done }
 }
 
-// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
+// endOf returns whether a message ends an add, a sign-in, a save, or a rename, whether that call
 // was an edit's, and the call's failure.
 //
 // Parameters:

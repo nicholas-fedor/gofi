@@ -15,14 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
-// bytesPerFrame is the size of one interleaved float32 stereo frame, as a device takes it. The
-// benchmarks report their throughput in it.
+// bytesPerFrame is the size of one interleaved float32 stereo frame, in which the benchmarks report
+// their throughput.
 const bytesPerFrame = check.Channels * 4
 
-// BenchmarkGain measures the gain stage on one chunk of 1,024 frames. That is the most the engine
-// fills per lock hold on the audio goroutine. One chunk is 23 ms of audio at 44.1 kHz. The cases
-// are:
-//   - unity, which skips the multiply.
+// BenchmarkGain measures the gain stage on one chunk of 1,024 frames, the most the engine fills per
+// lock hold on the audio goroutine and 23 ms of audio at 44.1 kHz. The cases are:
+//   - Unity gain skips the multiply.
 //   - a steady gain.
 //   - a ramp that steps every frame.
 func BenchmarkGain(b *testing.B) {
@@ -60,9 +59,9 @@ func BenchmarkGain(b *testing.B) {
 	}
 }
 
-// BenchmarkEngineStreamGain measures the engine filling a device read of 4,096 frames from a
-// track at a steady gain. It compares that with the same track at unity, so the gain stage's
-// share of the audio goroutine's work shows.
+// BenchmarkEngineStreamGain measures the engine filling a device read of 4,096 frames from a track
+// at a steady gain. It compares that with the same track at unity, so the gain stage's share of the
+// audio goroutine's work shows.
 func BenchmarkEngineStreamGain(b *testing.B) {
 	for _, tc := range []struct {
 		// name names the case.
@@ -88,9 +87,9 @@ func BenchmarkEngineStreamGain(b *testing.B) {
 	}
 }
 
-// BenchmarkResample measures the resampler the engine puts before a track whose rate differs
-// from the output's. Each case fills one device read of 4,096 frames. The cases resample down
-// from high resolution rates and up from CD audio.
+// BenchmarkResample measures the resampler the engine puts before a track whose rate differs from
+// the output's, filling one device read of 4,096 frames in each case. The cases resample down from
+// high resolution rates and up from CD audio.
 func BenchmarkResample(b *testing.B) {
 	for _, rates := range [][2]beep.SampleRate{
 		{48_000, 44_100},

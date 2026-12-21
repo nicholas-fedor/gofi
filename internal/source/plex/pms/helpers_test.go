@@ -28,7 +28,7 @@ const (
 	testMachine = "machine-1"
 )
 
-// fakePlex plays one Plex Media Server. It checks the server token on every call.
+// fakePlex plays one Plex Media Server, checking the server token on every call.
 type fakePlex struct {
 	// t is the test.
 	t *testing.T
@@ -104,8 +104,7 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// newFakeServer returns a server client against the shared fake, with the token its server
-// accepts.
+// newFakeServer returns a server client against the shared fake, with the token its server accepts.
 //
 // Parameters:
 //   - t: the test.
@@ -209,7 +208,7 @@ func refusingServer(t *testing.T) *MediaServer {
 //   - items: the items.
 //
 // Returns:
-//   - []string: the rating keys, empty for no items.
+//   - []string: the rating keys, or an empty list for no items.
 func keysOf(items []Metadata) []string {
 	keys := make([]string, 0, len(items))
 

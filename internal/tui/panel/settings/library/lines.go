@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Settings, copy and layout of the Library section, from its board.
+// Settings, copy, and layout of the Library section, from its board.
 const (
 	// musicFoldersHintCopy follows the music folders.
 	musicFoldersHintCopy = "Folders gofi scans for music."
@@ -56,7 +56,7 @@ const (
 	rescanButton
 )
 
-// addFolder adds a folder to the music folders, as the Add folder dialog keeps it.
+// addFolder adds a folder to the music folders.
 //
 // Parameters:
 //   - root: the folder.
@@ -67,7 +67,7 @@ func (s *State) addFolder(root string) tea.Cmd {
 	return s.host.Write(settings.LocalPathsKey, append(s.host.Values().Folders(), root)...)
 }
 
-// removeFolder removes a folder from the music folders, as the dialog that asks before it does.
+// removeFolder removes a folder from the music folders.
 //
 // Parameters:
 //   - folder: the folder.
@@ -78,9 +78,9 @@ func (s *State) removeFolder(folder string) tea.Cmd {
 	return s.host.Write(settings.LocalPathsKey, settings.WithoutFolder(s.host.Values().Folders(), folder)...)
 }
 
-// folderStatus says how a music folder is kept current, as the watch last reported it. The
-// folder is watched, checked every so many minutes, or missing. The status is empty while the
-// watch has not reported the folder or watching is off.
+// folderStatus says how a music folder is kept current. The folder is watched, checked every so
+// many minutes, or missing. The status is empty while the watch has not reported the folder or
+// watching is off.
 //
 // Parameters:
 //   - folder: the music folder.

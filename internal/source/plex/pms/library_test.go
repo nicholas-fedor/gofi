@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestChildren covers an artist's albums, an album's tracks and a track, which has none. Each
-// child comes with its type and parent.
+// TestChildren covers an artist's albums, an album's tracks, and a track, which has none, each with
+// its type and parent.
 func TestChildren(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +59,8 @@ func TestChildren(t *testing.T) {
 	}
 }
 
-// TestAlbumTracks covers an album's tracks in order with their files. What the server hoisted
-// onto the listing is filled back in: the album, its rating key, its artist and its year.
+// TestAlbumTracks covers an album's tracks in order with their files. What the server hoisted onto
+// the listing is filled back in: the album, its rating key, its artist, and its year.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,8 @@ func TestKeyRefusals(t *testing.T) {
 	}
 }
 
-// TestExpiredToken covers the library calls reporting a refused token as [ErrExpired], which
-// tells the caller to renew it and try again.
+// TestExpiredToken covers the library calls reporting a refused token as [ErrExpired], which tells
+// the caller to renew it and try again.
 func TestExpiredToken(t *testing.T) {
 	t.Parallel()
 
@@ -180,7 +180,7 @@ func TestExpiredToken(t *testing.T) {
 }
 
 // TestLibraryWithTransientToken covers browsing and searching with a transient token, which the
-// server knows locally. Only the trade uses the stored token.
+// server knows locally. The trade alone uses the stored token.
 func TestLibraryWithTransientToken(t *testing.T) {
 	t.Parallel()
 
@@ -283,7 +283,7 @@ func TestMetadataArtist(t *testing.T) {
 		name string
 		// want is the artist.
 		want string
-		// item is the item.
+		// item is the metadata the server sends.
 		item Metadata
 	}{
 		{name: "artist", want: "Massive Attack", item: Metadata{Type: ItemArtist, Title: "Massive Attack"}},
@@ -306,7 +306,7 @@ func TestMetadataArtist(t *testing.T) {
 }
 
 // TestMetadataLastViewed covers when an item was last played, in epoch seconds, and an item the
-// server says nothing of, as for one never played.
+// server says nothing of, such as one never played.
 func TestMetadataLastViewed(t *testing.T) {
 	t.Parallel()
 
@@ -314,8 +314,8 @@ func TestMetadataLastViewed(t *testing.T) {
 	assert.True(t, (&Metadata{}).LastViewed().IsZero())
 }
 
-// TestMetadataLength covers an item's length in milliseconds, and the lengths that read as
-// unknown: none, a negative one, and one too long for a duration, which would otherwise wrap.
+// TestMetadataLength covers an item's length in milliseconds, and the lengths that read as unknown:
+// none, a negative one, and one too long for a duration.
 func TestMetadataLength(t *testing.T) {
 	t.Parallel()
 
@@ -325,9 +325,9 @@ func TestMetadataLength(t *testing.T) {
 	assert.Zero(t, (&Metadata{Duration: math.MaxInt64}).Length())
 }
 
-// TestLevelUnmarshal covers decoding the loudness values of an audio stream: numbers, numeric
-// strings, null, text that is not a number, and a value the server leaves out. The stream
-// decodes with each of them.
+// TestLevelUnmarshal covers decoding the loudness values of an audio stream, which decodes with
+// each of them: numbers, numeric strings, null, text that is not a number, and a value the server
+// leaves out.
 func TestLevelUnmarshal(t *testing.T) {
 	t.Parallel()
 

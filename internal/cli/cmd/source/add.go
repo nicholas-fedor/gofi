@@ -35,13 +35,13 @@ type reporter func(out io.Writer, added *addedSource) error
 type addRequest struct {
 	// values are the text fields the sign-in takes, by field name.
 	values map[string]string
-	// method is the sign-in method, as the kind declares it.
+	// method is the sign-in method.
 	method *signin.Method
 	// name is the source's name.
 	name string
 }
 
-// addedSource is a source that gofi source add added, as its report reads it.
+// addedSource is a source that gofi source add added.
 type addedSource struct {
 	// account is the source as stored.
 	account *accounts.Account
@@ -85,8 +85,8 @@ func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return cmd
 }
 
-// addSubcommand returns the source add subcommand of one kind, as its addition and the kind's
-// declaration declare it. NAME is optional for a kind with a default name for its sources.
+// addSubcommand returns the source add subcommand of one kind. NAME is optional for a kind with a
+// default name for its sources.
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -135,20 +135,21 @@ func addSubcommand(rootFlags *root.Flags, add *addition, decl *accounts.Declarat
 	return cmd
 }
 
-// addSource signs in to a new source of a kind and adds it through the accounts manager. It checks
-// what the add takes before anything is asked, signs in, and stores the source only once the
-// service accepts the sign-in. A kind with a default name for its sources takes a free variant of
-// that name when the user gives none.
+// addSource signs in to a new source of a kind and adds it through the accounts manager.
+//
+// It checks what the add takes before anything is asked, signs in, and stores the source only once
+// the service accepts the sign-in. A kind with a default name for its sources takes a free variant
+// of that name when the user gives none.
 //
 // Parameters:
-//   - ctx: bounds the questions, the sign-in and the writes.
-//   - out: where the warning, the steps and the result go.
+//   - ctx: bounds the questions, the sign-in, and the writes.
+//   - out: where the warning, the steps, and the result go.
 //   - sess: the session, which holds the instance lock.
 //   - add: the kind's addition.
 //   - name: the source's name, or "" for the kind's own.
 //   - args: the arguments after NAME, which fill the fields the addition names.
 //   - af: the flags.
-//   - opts: the kinds, the secrets store, the prompt and the HTTP client.
+//   - opts: the kinds, the secrets store, the prompt, and the HTTP client.
 //
 // Returns:
 //   - error: a name the manager refuses, what the addition's method refuses, the store's or the
@@ -185,11 +186,12 @@ func addSource(
 	})
 }
 
-// checkAdd checks what an add takes before anything is asked. The manager first refuses a kind
-// that is not ready, such as YouTube without yt-dlp. Then it refuses a name no source may take or
-// another source has. Last, the addition fills the fields the arguments and the flags give, and
-// refuses what they leave out. checkAdd then warns about a server at plain http outside a private
-// network.
+// checkAdd checks what an add takes before anything is asked.
+//
+// The manager first refuses a kind that is not ready, such as YouTube without yt-dlp, and a name no
+// source may take or another source has. The addition then fills the fields the arguments and the
+// flags give, and refuses what they leave out. checkAdd warns about a server at plain http outside
+// a private network.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
@@ -245,9 +247,11 @@ func checkAdd(
 	return &addRequest{values: values, name: name, method: method}, nil
 }
 
-// beginAdd signs in to the new source. It opens the secrets store before it asks on the terminal
-// for each secret the sign-in method declares, never as a flag, so no secret has nowhere to go.
-// Then it starts the sign-in through the manager and takes its steps.
+// beginAdd signs in to the new source.
+//
+// It opens the secrets store before it asks on the terminal for each secret the sign-in method
+// declares, so every secret has somewhere to go. No secret is taken as a flag. Then it starts the
+// sign-in through the manager and takes its steps.
 //
 // Parameters:
 //   - ctx: bounds the questions and the sign-in.
@@ -258,7 +262,7 @@ func checkAdd(
 //   - opts: the prompt and the yt-dlp check.
 //
 // Returns:
-//   - signin.Flow: the sign-in, done, for the manager to store.
+//   - signin.Flow: the sign-in, which the manager stores.
 //   - string: what the kind notes for the report, such as yt-dlp's version.
 //   - error: the store's or the prompt's failure, or a sign-in failure as the addition names it.
 //

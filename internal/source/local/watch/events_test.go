@@ -15,11 +15,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Timing of the tests that watch real folders, which fsnotify reads on a goroutine of its own,
-// so they run in real time.
+// Timing of the tests that watch real folders, which fsnotify reads on a goroutine of its own, so
+// they run in real time.
 const (
-	// realDebounce is how long the watcher waits after a change, long enough that two files
-	// written one after the other are always part of one burst.
+	// realDebounce is how long the watcher waits after a change, long enough that two files written
+	// one after the other are always part of one burst.
 	realDebounce = 500 * time.Millisecond
 	// realTimeout is how long a test waits for a rescan.
 	realTimeout = 5 * time.Second
@@ -56,8 +56,8 @@ func newRealRig(t *testing.T, root string) *realRig {
 	return watched
 }
 
-// expect waits until the rescans have included each of the paths, and fails the test when they
-// have not within 5 seconds.
+// expect waits until the rescans have included each of the paths, and fails the test when they have
+// not within 5 seconds.
 func (r *realRig) expect(what string, paths ...string) {
 	r.t.Helper()
 
@@ -82,7 +82,7 @@ func (r *realRig) write(path string) {
 }
 
 // TestWatchRealFolders covers watching real folders through fsnotify:
-//   - new, renamed and removed files and folders are rescanned.
+//   - new, renamed, and removed files and folders are rescanned.
 //   - two files written at once are rescanned together once the burst settles.
 //   - a folder created or renamed while watched is watched under its new name, so files written
 //     into it later are seen.
@@ -141,7 +141,7 @@ func TestWatchRealFolders(t *testing.T) {
 	}
 }
 
-// TestHidden covers the paths under a hidden name, which no scan indexes.
+// TestHidden covers the paths under a hidden name, which scans skip.
 func TestHidden(t *testing.T) {
 	t.Parallel()
 

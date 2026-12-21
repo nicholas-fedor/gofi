@@ -19,8 +19,8 @@ import (
 
 // TestSpec covers the music folders' asks:
 //   - the Add folder dialog.
-//   - the question before a folder is removed, which says the tracks leave the library while
-//     other folders stay and stay with the last one, and whose yes removes the folder.
+//   - the question before a folder is removed, which says the tracks leave the library while other
+//     folders stay and stay with the last one, and whose yes removes the folder.
 //   - any other message, which the spec leaves.
 func TestSpec(t *testing.T) {
 	t.Parallel()

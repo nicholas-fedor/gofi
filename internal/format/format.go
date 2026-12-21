@@ -18,19 +18,19 @@ import (
 const (
 	// digitGroup is how many digits a thousands separator sets apart.
 	digitGroup = 3
-	// firstYear is the earliest year shown. Earlier years come from broken tags.
+	// firstYear is the earliest year shown, since earlier years come from broken tags.
 	firstYear = 1000
 )
 
-// Gains in dB, as the Now playing board writes a ReplayGain of −7.1 dB.
+// Gains in dB.
 const (
-	// Minus comes before a gain below zero. It is the minus sign U+2212, as the board writes it.
+	// Minus comes before a gain below zero, the minus sign U+2212.
 	Minus = "−"
 	// Plus comes before a gain above zero.
 	Plus = "+"
 	// DecibelUnit follows a gain.
 	DecibelUnit = " dB"
-	// decibelTenths is how many steps a dB of gain shows in: one decimal place.
+	// decibelTenths is how many steps a dB of gain shows in, which is one decimal place.
 	decibelTenths = 10
 )
 
@@ -138,13 +138,13 @@ func Noun(n int, word string) string {
 	return word + "s"
 }
 
-// Clock formats a length as m:ss, or as h:mm:ss from one hour. A negative length reads as 0:00.
+// Clock formats a length as m:ss, or as h:mm:ss from one hour, or 0:00 when it is negative.
 //
 // Parameters:
 //   - length: the length.
 //
 // Returns:
-//   - string: such as 4:05 or 1:02:03.
+//   - string: the length, such as 4:05, or 1:02:03.
 func Clock(length time.Duration) string {
 	length = max(length, 0)
 
@@ -187,14 +187,14 @@ func ListLength(length time.Duration) string {
 	return Clock(length)
 }
 
-// Minutes formats a length to the nearest minute, in hours and minutes, such as a playlist's
-// length or the time a sleep timer has left. Under a minute reads as 1 min.
+// Minutes formats a length to the nearest minute, at least one, in hours and minutes, such as a
+// playlist's length or the time a sleep timer has left.
 //
 // Parameters:
 //   - length: the length, or 0 or less when unknown.
 //
 // Returns:
-//   - string: such as 27 h 48 min, 3 h or 48 min, or "" when the length is unknown.
+//   - string: such as 27 h 48 min, 3 h, or 48 min, or "" when the length is unknown.
 func Minutes(length time.Duration) string {
 	if length <= 0 {
 		return ""
@@ -213,8 +213,8 @@ func Minutes(length time.Duration) string {
 	}
 }
 
-// AlbumLength formats an album's length as its total minutes and seconds, without hours. The
-// album list and the album detail show it that way.
+// AlbumLength formats an album's length as its total minutes and seconds, without hours. The album
+// list and the album detail show it that way.
 //
 // Parameters:
 //   - length: the length.
@@ -225,8 +225,8 @@ func AlbumLength(length time.Duration) string {
 	return fmt.Sprintf("%d:%02d", int(length/time.Minute), int(length%time.Minute/time.Second))
 }
 
-// Countdown formats the time left as its total minutes and seconds, without hours. A sign-in
-// code's countdown shows it that way. Time already gone reads as 0:00.
+// Countdown formats the time left as its total minutes and seconds, without hours, as a sign-in
+// code's countdown shows it. Time already gone reads as 0:00.
 //
 // Parameters:
 //   - left: the time left.
@@ -254,8 +254,8 @@ func Year(year int) string {
 	return strconv.Itoa(year)
 }
 
-// Decibels formats a gain to one decimal place with the minus sign the board writes, such as
-// −7.1 dB or +3.2 dB. A gain that rounds to zero reads 0.0 dB, with no sign.
+// Decibels formats a gain to one decimal place with the minus sign the board writes, such as −7.1
+// dB or +3.2 dB. A gain that rounds to zero reads 0.0 dB, with no sign.
 //
 // Parameters:
 //   - db: the gain in dB.
@@ -276,7 +276,7 @@ func Decibels(db float64) string {
 	}
 }
 
-// HomePath writes a path in the home directory with a tilde, as the TUI shows folders.
+// HomePath writes a path in the home directory with a tilde.
 //
 // Parameters:
 //   - path: the absolute path.
@@ -298,7 +298,7 @@ func HomePath(path string) string {
 	}
 }
 
-// Tracks counts tracks with their noun, such as 0 tracks, 1 track or 1,287 tracks.
+// Tracks counts tracks with their noun, such as 0 tracks, 1 track, or 1,287 tracks.
 //
 // Parameters:
 //   - count: the number of tracks.

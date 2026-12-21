@@ -4,11 +4,11 @@
 package youtube
 
 // Click focuses the control at a place in the focus order and presses it when it is a button or a
-// row, as enter does.
+// row.
 //
-// A click on a row checks or unchecks it. A click on a field of an unchecked row checks the row,
-// and a click on a picker opens its menu. A click on an entry of the open menu chooses it. A click
-// elsewhere closes the menu.
+// A click on a row checks or unchecks it, and one on a field of an unchecked row checks the row. A
+// click on a picker opens its menu, one on an entry of the menu chooses it, and one elsewhere
+// closes the menu.
 //
 // Parameters:
 //   - at: the control's place in the focus order.
@@ -45,8 +45,8 @@ func (f *Form) Click(at int) Press {
 	return Press{Submit: false, Closed: false}
 }
 
-// Hover puts the cursor of the open picker menu on its entry at a place in the focus order, as
-// the pointer moves over it. Any other place, and a closed menu, changes nothing.
+// Hover puts the cursor of the open picker menu on its entry at a place in the focus order, as the
+// pointer moves over it. Any other place, and a closed menu, changes nothing.
 //
 // Parameters:
 //   - at: the place in the focus order under the pointer.

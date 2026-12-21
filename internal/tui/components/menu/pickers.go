@@ -24,8 +24,8 @@ type Sources interface {
 	Listed() string
 	// Choose returns the command that lists the source with key.
 	Choose(key string) tea.Cmd
-	// Step returns the command that lists the source by places after the listed one, or before
-	// it for a negative by.
+	// Step returns the command that lists the source by places after the listed one, or before it
+	// for a negative by.
 	Step(by int) tea.Cmd
 }
 
@@ -53,8 +53,8 @@ type Sorts interface {
 	Sort(at int) tea.Cmd
 }
 
-// Pickers is the source and sort pickers in the top border of a tab that lists a source, with
-// the menu one of them shows. It holds no lock, so only the update loop may use it.
+// Pickers is the source and sort pickers in the top border of a tab that lists a source, with the
+// menu one of them shows. It holds no lock, so only the update loop may use it.
 type Pickers struct {
 	// sources is the source side.
 	sources Sources
@@ -110,11 +110,13 @@ func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segme
 	p.bar.draw(cv, area, menus, p.rows(pal), rule, pal)
 }
 
-// Key acts on a key press. While a menu shows, the menu takes every key but the quit keys: the
-// list keys move its cursor, enter chooses the entry under it, esc closes it, and the other
-// picker's key opens the other menu. Otherwise [ and ] step through the sources, ctrl+s opens the
-// source menu, ctrl+o opens the sort menu while it has something to offer, and F turns Favorites
-// only on or off where the tab offers it.
+// Key acts on a key press.
+//
+// While a menu shows, the menu takes every key but the quit keys: the list keys move its cursor,
+// enter chooses the entry under it, esc closes it, and the other picker's key opens the other menu.
+// Otherwise [ and ] step through the sources, ctrl+s opens the source menu, ctrl+o opens the sort
+// menu while it has something to offer, and F turns Favorites only on or off where the tab offers
+// it.
 //
 // Parameters:
 //   - key: the key press.
@@ -163,16 +165,16 @@ func (p *Pickers) Menu() bool {
 	return p.bar.showing() != noPicker
 }
 
-// OpenSort opens the sort menu on the entry in use, as ctrl+o does, such as once its entries
-// change to what the last one chosen lists. A tab with no sort picker opens nothing.
+// OpenSort opens the sort menu on the entry in use, such as once its entries change to what the
+// last one chosen lists. A tab with no sort picker opens nothing.
 func (p *Pickers) OpenSort() {
 	if p.sorts != nil {
 		p.open(sortPicker)
 	}
 }
 
-// Segments returns the pickers in the panel's top border, with the open menu's picker in the
-// accent. A wide panel labels them.
+// Segments returns the pickers in the panel's top border, labeled in a wide panel, with the open
+// menu's picker in the accent.
 //
 // Parameters:
 //   - source: the source picker's text, such as the name of the source listed.
@@ -196,8 +198,8 @@ func (p *Pickers) Segments(source, order string, width int, pal *style.Palette) 
 	return p.bar.Segments(source, order, state, width, pal)
 }
 
-// UseFavorites gives the tab the Favorites only filter, which its top border toggles after the
-// pickers while the tab offers it.
+// UseFavorites gives the tab the Favorites only filter. Its top border toggles it after the pickers
+// while the tab offers it.
 //
 // Parameters:
 //   - favorites: the filter.
@@ -205,7 +207,7 @@ func (p *Pickers) UseFavorites(favorites Favorites) {
 	p.favorites = favorites
 }
 
-// choose acts on an entry chosen in a menu: a source lists that source, and an order lists in it.
+// choose acts on an entry chosen in a menu, listing a source or listing in an order.
 //
 // Parameters:
 //   - open: the menu the entry was chosen in.
@@ -327,8 +329,7 @@ func (p *Pickers) rows(pal *style.Palette) []Row {
 // sortNames returns the sort menu's entries.
 //
 // Returns:
-//   - []string: the entries, or nil for a tab without a sort menu or while it has nothing to
-//     offer.
+//   - []string: the entries, or nil for a tab without a sort menu or while it has nothing to offer.
 func (p *Pickers) sortNames() []string {
 	if p.sorts == nil {
 		return nil
@@ -338,7 +339,7 @@ func (p *Pickers) sortNames() []string {
 }
 
 // sourceRow returns how a source shows in a source menu away from the cursor, on the menu's
-// surface: its status mark, its name and its label, each in its color.
+// surface: its status mark, its name, and its label, each in its color.
 //
 // Parameters:
 //   - entry: the source's entry.

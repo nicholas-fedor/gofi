@@ -61,7 +61,7 @@ const (
 const (
 	// SampleRateKey is the output sample rate: auto, or a rate in Hz.
 	SampleRateKey = "audio.sample_rate"
-	// ReplayGainKey is the ReplayGain mode: off, track, album or auto.
+	// ReplayGainKey is the ReplayGain mode: off, track, album, or auto.
 	ReplayGainKey = "audio.replaygain"
 	// ReplayGainPreampKey is the gain added to ReplayGain's, in dB.
 	ReplayGainPreampKey = "audio.replaygain_preamp"
@@ -119,16 +119,17 @@ const (
 	ScrobbleServersKey = "scrobble.servers"
 )
 
-// refreshHoursMax is the longest wait between refreshes of the podcasts' feeds: a week.
+// refreshHoursMax is the longest wait between refreshes of the podcasts' feeds, a week.
 const refreshHoursMax = 7 * 24
 
 // audioDefs returns the settings of the audio output and ReplayGain.
 //
 // ReplayGain is off by default, so gofi plays every file as it is until the user turns it on.
-// Libraries are often only partly tagged, and the tracks without gain data would then play
-// louder than the tagged ones around them. The clip limit is on, because it only ever lowers a
-// gain. The preamp and the fallback gain are 0 dB. A tagged track then plays at the ReplayGain
-// reference, and an untagged one plays unchanged.
+// Libraries are often only partly tagged, and the tracks without gain data would then play louder
+// than the tagged ones around them. The clip limit is on, because it only ever lowers a gain.
+//
+// The preamp and the fallback gain are 0 dB. A tagged track then plays at the ReplayGain reference,
+// and an untagged one plays unchanged.
 //
 // Returns:
 //   - []Def: the settings, in list order.
@@ -185,8 +186,10 @@ func audioDefs() []Def {
 }
 
 // equalizerDefs returns the settings of the equalizer: whether it is on, its preamp, and the gain
-// of each of its ten bands, lowest first. It is off by default, and every gain is 0 dB. Turning
-// it on changes nothing until the user moves a band.
+// of each of its ten bands, lowest first.
+//
+// It is off by default, and every gain is 0 dB. Turning it on changes nothing until the user moves
+// a band.
 //
 // Returns:
 //   - []Def: the settings, in list order.
@@ -243,8 +246,8 @@ func equalizerBandKeys() [eq.Bands]Key[float64] {
 	return keys
 }
 
-// bandFrequency writes an equalizer band's frequency from the name its key ends with, such as
-// 63 Hz for 63 and 2 kHz for 2k.
+// bandFrequency writes an equalizer band's frequency from the name its key ends with, such as 63 Hz
+// for 63 and 2 kHz for 2k.
 //
 // Parameters:
 //   - name: the band's name.
@@ -260,7 +263,7 @@ func bandFrequency(name string) string {
 }
 
 // EqualizerKeys returns the names of the equalizer's settings, which a follower of the equalizer
-// asks [Watcher.Changes] for.
+// asks [Watcher.Changes].
 //
 // Returns:
 //   - []string: the names, in list order.
@@ -316,9 +319,9 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 	}, nil
 }
 
-// FirstRunDue reports whether the settings make the first run due. They do when ui.first_run is
-// on and gofi has no music folders. The first run also needs gofi to have no servers, which the
-// caller checks.
+// FirstRunDue reports whether the settings make the first run due. They do when ui.first_run is on
+// and gofi has no music folders. The first run also needs gofi to have no servers, which the caller
+// checks.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -340,9 +343,9 @@ func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
 	return on && len(folders) == 0, nil
 }
 
-// podcastDefs returns the settings of the podcasts. The running gofi refreshes each podcast's
-// feed every 6 hours by default, which finds a daily show's new episode the same day without
-// asking its server often.
+// podcastDefs returns the settings of the podcasts. The running gofi refreshes each podcast's feed
+// every 6 hours by default, which finds a daily show's new episode the same day without asking its
+// server often.
 //
 // Returns:
 //   - []Def: the settings, in list order.
@@ -361,8 +364,7 @@ func podcastDefs() []Def {
 }
 
 // radioDefs returns the settings of internet radio. Playing a station found on radio-browser.info
-// tells the directory it started, as its API documentation asks every app to. It does so until the
-// user turns that off.
+// tells the directory it started, until the user turns that off.
 //
 // Returns:
 //   - []Def: the settings, in list order.

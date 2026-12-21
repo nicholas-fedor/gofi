@@ -27,8 +27,8 @@ const screenTimeout = 10 * time.Second
 // errBuild is the failure of a model that cannot start.
 var errBuild = errors.New("no model")
 
-// hostedScreen is the controlling side of a pseudo-terminal a hosted model draws on, whose
-// output it keeps.
+// hostedScreen is the controlling side of a pseudo-terminal a hosted model draws on, whose output
+// it keeps.
 type hostedScreen struct {
 	// drawn is what the program wrote.
 	drawn bytes.Buffer
@@ -36,8 +36,8 @@ type hostedScreen struct {
 	mu sync.Mutex
 }
 
-// ptyTerminal returns a pseudo-terminal as an attached terminal, and the screen that keeps what
-// is drawn on it. Both close when the test ends.
+// ptyTerminal returns a pseudo-terminal as an attached terminal, and the screen that keeps what is
+// drawn on it, both of which close when the test ends.
 func ptyTerminal(t *testing.T) (*tty.Terminal, *hostedScreen) {
 	t.Helper()
 
@@ -108,10 +108,11 @@ func newFakeHost(t *testing.T, resume *bool) (*Host, *[]*fakeModel) {
 	return NewHost(t.Context(), build, func(context.Context) bool { return *resume }), built
 }
 
-// TestHostAttach covers a model on attached terminals. It starts on the first. A second terminal
-// takes it over, which ends the first with tty.ErrReplaced. Then canceling the second ends it
-// cleanly with its farewell written. While the host resumes, the second terminal runs the same
-// model, made ready for it.
+// TestHostAttach covers a model on attached terminals.
+//
+// It starts on the first. A second terminal takes it over, which ends the first with
+// tty.ErrReplaced, and canceling the second ends it cleanly with its farewell written. While the
+// host resumes, the second terminal runs the same model, made ready for it.
 func TestHostAttach(t *testing.T) {
 	t.Parallel()
 
@@ -170,7 +171,7 @@ func TestHostModel(t *testing.T) {
 	assert.Equal(t, 1, (*built)[0].reattached, "a new model is not readied")
 }
 
-// TestHostModelStops covers the context of a model the host replaces, which ends with it.
+// TestHostModelStops covers the context of a model the host replaces, which ends with the model.
 func TestHostModelStops(t *testing.T) {
 	t.Parallel()
 

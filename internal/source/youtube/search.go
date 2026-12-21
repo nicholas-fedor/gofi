@@ -24,15 +24,16 @@ const (
 	playlistGrace = time.Second
 )
 
-// searchAll finds the videos and the playlists that match a query, in YouTube's order. It runs
-// two searches at once. The videos come through yt-dlp's "ytsearch" prefix, and the playlists
-// through YouTube's search page with its playlist filter. YouTube Music's own search gives
-// yt-dlp each song's ID and title alone, without its artist, length or thumbnail, so YouTube's
-// search serves both. A failed or slow playlist search leaves the videos found.
+// searchAll finds the videos and the playlists that match a query, in YouTube's order.
+//
+// It runs two searches at once. The videos come through yt-dlp's "ytsearch" prefix, and the
+// playlists through YouTube's search page with its playlist filter. YouTube Music's own search
+// gives yt-dlp each song's ID and title alone, without its artist, length, or thumbnail, so
+// YouTube's search serves both. A failed or slow playlist search leaves the videos found.
 //
 // Parameters:
 //   - ctx: bounds the runs.
-//   - query: the words to match, as the user typed them.
+//   - query: the words to match.
 //   - limit: the most videos and the most playlists to return, at most 50.
 //
 // Returns:
@@ -76,13 +77,13 @@ func (s *service) searchAll(ctx context.Context, query string, limit int) (catal
 }
 
 // Search finds the videos and the playlists that match a query, or the matches of one kind alone.
-// A search of one kind runs only the search of that kind, the playlist search or the video
-// search. A find then runs yt-dlp for nothing it drops. Search finds no artists or albums, which
-// YouTube's search does not find, and runs no yt-dlp for them.
+//
+// A search of one kind runs only the playlist search or the video search. Search finds no artists
+// or albums because YouTube's search does not find them, and runs no yt-dlp for them.
 //
 // Parameters:
 //   - ctx: bounds the run.
-//   - query: the words to match, as the user typed them.
+//   - query: the words to match.
 //   - kind: the kind of match to return, or [catalog.KindAll] for every kind.
 //   - limit: the most matches to return, at most 50.
 //
@@ -121,8 +122,8 @@ func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, l
 	}
 }
 
-// Link reads what a YouTube or YouTube Music link names: a video, or a playlist, a mix or an
-// album, with the video it names to start from.
+// Link reads what a YouTube or YouTube Music link names: a video, a playlist, a mix, or an album,
+// the last three with the video it names to start from.
 //
 // Parameters:
 //   - ctx: bounds the run.

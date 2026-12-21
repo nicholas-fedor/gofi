@@ -78,9 +78,9 @@ func Read(ctx context.Context, cfg settings.Reader) (Settings, error) {
 	return gain, nil
 }
 
-// Watch hands the ReplayGain settings to player now and after each change of one of them,
-// until ctx ends. A change to other settings does not wake the watch. A failure is logged and
-// the watch goes on, so the next change can still apply.
+// Watch hands the ReplayGain settings to player now and after each change of one of them, until ctx
+// ends. A change to other settings does not wake the watch. A failure is logged and the watch goes
+// on, so the next change can still apply.
 //
 // Parameters:
 //   - ctx: the lifetime of the watch.
@@ -108,8 +108,8 @@ func Watch(ctx context.Context, cfg settings.Watcher, player Player, log *zerolo
 	}
 }
 
-// apply reads the settings and hands them to the player when they differ from the ones it
-// applied last. It logs a failure.
+// apply reads the settings and hands them to the player when they differ from the ones it applied
+// last, and logs a failure.
 //
 // Parameters:
 //   - ctx: bounds the read and the call.

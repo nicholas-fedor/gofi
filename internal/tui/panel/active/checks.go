@@ -20,9 +20,9 @@ type checkedMsg struct {
 	key string
 }
 
-// Check checks each server whose status no call has told yet, as Test in the Sources view does,
-// once for each time the registry built it. The cards and the sidebar then show each server's
-// status soon after gofi starts, and after a server is added or edited.
+// Check checks each server whose status no call has told yet, once each time the registry builds
+// it. The cards and the sidebar then show each server's status soon after gofi starts, and after a
+// server is added or edited.
 //
 // Parameters:
 //   - run: turns each check into a command that runs outside the update loop.
@@ -53,8 +53,8 @@ func (s *Sources) Check(run ask.Run) tea.Cmd {
 	return tea.Batch(checks...)
 }
 
-// LandCheck takes in the outcome of a check and sets the server's status from it, whatever the
-// active source. A failure is logged.
+// LandCheck takes in the outcome of a check, sets the server's status from it, whatever the active
+// source, and logs a failure.
 //
 // Parameters:
 //   - msg: the message.

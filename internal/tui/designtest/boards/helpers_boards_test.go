@@ -7,8 +7,7 @@ package boards
 const (
 	// boardServerName is the display name of the Navidrome server the boards list.
 	boardServerName = "Navidrome"
-	// boardServerHost is the host of the Navidrome server's address, as the Sources board shows
-	// it in https://music.home.lan.
+	// boardServerHost is the host of the Navidrome server's address.
 	boardServerHost = "music.home.lan"
 	// boardPlexKey is the key of the Plex server the boards list.
 	boardPlexKey = "plex:2"

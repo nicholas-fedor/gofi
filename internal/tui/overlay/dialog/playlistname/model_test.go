@@ -44,9 +44,9 @@ func TestNew(t *testing.T) {
 	renamed.OverPanel()
 }
 
-// TestDialogLand covers a name the playlists refuse. The status line says "That name is taken",
-// and the dialog does not close. It also covers the outcome of a save the dialog no longer waits
-// for or of another dialog, which the dialog drops.
+// TestDialogLand covers a name the playlists refuse. The status line says "That name is taken", and
+// the dialog does not close. It also covers the outcome of a save the dialog no longer waits for or
+// of another dialog, which the dialog drops.
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 
@@ -140,9 +140,9 @@ func TestDialogKey(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestDialogDraw covers the dialog drawn in the middle of its area, as the New playlist board
-// draws it. It shows its title and the Name field with its text. Cancel and the save are at its
-// bottom right. Its blank rows are a one-field form's.
+// TestDialogDraw covers the dialog drawn in the middle of its area. It shows its title and the Name
+// field with its text. Cancel and the save are at its bottom right, and its blank rows are a
+// one-field form's.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 

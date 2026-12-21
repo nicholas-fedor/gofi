@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Play replaces the queue with items and plays the one at start. It waits until the entry opens
-// or nothing does, so the caller hears of a play that failed. The controller returns once the
-// open starts, and shows how the open ended only in its state. The wait follows that state until
-// the context ends.
+// Play replaces the queue with items and plays the one at start.
+//
+// It waits until the entry opens or nothing does, so the caller hears of a play that failed. The
+// controller returns once the open starts, and shows how the open ended only in its state. The wait
+// follows that state until the context ends.
 //
 // Parameters:
 //   - ctx: cancellation for the call and the wait.
@@ -25,8 +26,8 @@ import (
 //
 // Returns:
 //   - playback.State: the state the open ended in, which shows where the entry opened.
-//   - error: the controller failure, or the failures of the entries that would not open when
-//     none did.
+//   - error: the controller failure, or the failures of the entries that would not open when none
+//     did.
 func (d Deps) Play(ctx context.Context, items []queue.Item, start int) (playback.State, error) {
 	watch, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -56,8 +57,8 @@ func (d Deps) Play(ctx context.Context, items []queue.Item, start int) (playback
 	return st, nil
 }
 
-// playLinks replaces the queue with what the links name and plays it from the track the first
-// link names to start at. It waits for the track to open, as [Deps.Play] does.
+// playLinks replaces the queue with what the links name and plays it from the track the first link
+// names to start at, waiting for the track to open.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -65,8 +66,8 @@ func (d Deps) Play(ctx context.Context, items []queue.Item, start int) (playback
 //
 // Returns:
 //   - ipc.None: no result.
-//   - error: an invalid params error for no links or links that name nothing to play, the
-//     resolve or controller failure, or why nothing opened.
+//   - error: an invalid params error for no links or links that name nothing to play, the resolve
+//     or controller failure, or why nothing opened.
 func (d Deps) playLinks(ctx context.Context, params linksParams) (ipc.None, error) {
 	if len(params.Links) == 0 {
 		return ipc.None{}, &ipc.Error{Message: "no links", Code: ipc.CodeInvalidParams}
@@ -87,9 +88,10 @@ func (d Deps) playLinks(ctx context.Context, params linksParams) (ipc.None, erro
 	return ipc.None{}, err
 }
 
-// awaitOpen waits until the play that after follows has opened an entry or given up. Snapshots
-// from before the play are skipped. The wait ends once the state no longer shows an entry of the
-// play's queue opening, which also covers another command playing something else meanwhile.
+// awaitOpen waits until the play that after follows has opened an entry or given up.
+//
+// Snapshots from before the play are skipped. The wait ends once the state no longer shows an entry
+// of the play's queue opening, even when another command played something else meanwhile.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -136,10 +138,10 @@ func awaitOpen(ctx context.Context, states <-chan playback.State, after *playbac
 //   - queued: the entries of the play's queue.
 //
 // Returns:
-//   - bool: whether the open ended: the state no longer shows an entry of the play's queue
+//   - bool: whether the open ended, so the state no longer shows an entry of the play's queue
 //     opening.
-//   - error: the failures in the state when playback stopped on an entry of the play's queue,
-//     or nil.
+//   - error: the failures in the state when playback stopped on an entry of the play's queue, or
+//     nil.
 func outcome(st *playback.State, queued map[uint64]bool) (bool, error) {
 	switch {
 	case st.Loading && queued[st.Current]:

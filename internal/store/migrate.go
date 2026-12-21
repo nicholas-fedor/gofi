@@ -23,14 +23,14 @@ type migration struct {
 	version int
 }
 
-// compactShare is the share of free pages, as one page in compactShare, at which compact
-// rewrites the database: one page in four.
+// compactShare is the share of free pages at which compact rewrites the database, where 4 means one
+// page in four.
 const compactShare = 4
 
 var (
 	// ErrNewerSchema is returned when the database was written by a newer gofi.
 	ErrNewerSchema = errors.New("database was created by a newer gofi")
-	// errBadMigration is returned for a migration set that is not numbered 1, 2, 3 and so on.
+	// errBadMigration is returned for a migration set that is not numbered 1, 2, 3, and so on.
 	errBadMigration = errors.New("invalid migration set")
 )
 
@@ -67,15 +67,17 @@ func (s *Store) apply(ctx context.Context, steps []migration) error {
 }
 
 // compact rewrites the database with VACUUM when at least a quarter of its pages are free, such as
-// after a migration deleted most of its rows. Then it checkpoints the log so the file shrinks at
-// once. It runs on the writer outside any transaction, before the read pool opens. The backup a
-// migration takes still has the rows it deleted.
+// after a migration deleted most of its rows.
+//
+// Then it checkpoints the log so the file shrinks at once. It runs on the writer outside any
+// transaction, before the read pool opens. The backup a migration takes still has the rows it
+// deleted.
 //
 // Parameters:
 //   - ctx: bounds the checks and the rewrite.
 //
 // Returns:
-//   - error: the check, rewrite or checkpoint failure.
+//   - error: the check, rewrite, or checkpoint failure.
 func (s *Store) compact(ctx context.Context) error {
 	var free, total int64
 
@@ -191,7 +193,7 @@ func loadMigrations(migrations fs.FS) ([]migration, error) {
 //   - db: the database.
 //
 // Returns:
-//   - int: the version, 0 for a database without a schema.
+//   - int: the version, or 0 for a database without a schema.
 //   - error: the read failure.
 func schemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 	var version int
@@ -208,20 +210,25 @@ func schemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 //
 // Parameters:
 //   - free: the free pages, from PRAGMA freelist_count.
-//   - total: every page, free or not, from PRAGMA page_count.
+//   - total: every page from PRAGMA page_count, free ones included.
 //
 // Returns:
-//   - bool: true for a database with pages, a quarter or more of them free.
+//   - bool: true for a database with a quarter or more of its pages free.
 func mostlyFree(free, total int64) bool {
 	return total > 0 && free*compactShare >= total
 }
 
 // Rewrite rebuilds the database file with VACUUM. Then it checkpoints the write-ahead log and
-// truncates it. That removes the bytes of rows that earlier writes deleted or overwrote from the
-// free space of the file and from its log. Run after a write that removes something private, such
-// as a credential, it leaves only the rows there are. It runs on the writer outside any
-// transaction. A reader with an open snapshot stops the log from being truncated until the reader
-// ends. The backups taken before migrations keep what they held.
+// truncates it.
+//
+// That removes the bytes of rows that earlier writes deleted or overwrote from the free space of
+// the file and from its log. Run after a write that removes something private, such as a
+// credential, it leaves only the rows there are.
+//
+// It runs on the writer outside any transaction. A reader with an open snapshot stops the log from
+// being truncated until the reader ends.
+//
+// The backups taken before migrations keep what they held.
 //
 // Parameters:
 //   - ctx: bounds the rewrite and the checkpoint.

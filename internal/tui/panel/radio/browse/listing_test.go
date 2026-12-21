@@ -17,7 +17,7 @@ import (
 //   - whether it shows.
 //   - whether its field or a picker's menu has the focus, which only counts while it shows.
 //   - the station under the cursor once one has loaded.
-//   - a nil Browse, as a model without a directory leaves it, that never shows.
+//   - a nil Browse that never shows.
 func TestBrowseListing(t *testing.T) {
 	t.Parallel()
 

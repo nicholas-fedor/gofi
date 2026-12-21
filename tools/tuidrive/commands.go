@@ -20,7 +20,7 @@ import (
 // channelShift turns a 16-bit color channel into 8 bits.
 const channelShift = 8
 
-// cell prints the text, colors and attributes of the cell at X Y.
+// cell prints the text, colors, and attributes of the cell at X Y.
 //
 // Parameters:
 //   - term: the running gofi.
@@ -109,7 +109,7 @@ func pair(args []string) (first, second int, err error) {
 	return first, second, nil
 }
 
-// point runs a mouse command: "click X Y", "dclick X Y", "wheel up X Y" or "wheel down X Y".
+// point runs a mouse command: "click X Y", "dclick X Y", "wheel up X Y", or "wheel down X Y".
 //
 // Parameters:
 //   - term: the running gofi.
@@ -199,7 +199,7 @@ func sleep(ctx context.Context, args []string) error {
 // Parameters:
 //   - ctx: bounds the wait.
 //   - term: the running gofi.
-//   - args: the words of the text, then the timeout if any.
+//   - args: the words of the text and then the timeout if any.
 //
 // Returns:
 //   - error: [ErrBadArguments], or the [terminal.Term.WaitFor] failure.

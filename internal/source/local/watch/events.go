@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// notifier reports the changes in watched folders, as [fsnotify.Watcher] does. A folder's watch
-// covers the folder's own entries, not those of the folders under it.
+// notifier reports the changes in watched folders. A folder's watch covers the folder's own
+// entries, not those of the folders under it.
 type notifier interface {
 	// Add watches a folder.
 	Add(name string) error
@@ -32,7 +32,7 @@ type notifier interface {
 	Errors() <-chan error
 }
 
-// fsNotifier is a notifier backed by fsnotify: inotify on Linux, kqueue on macOS and
+// fsNotifier is a notifier backed by fsnotify: inotify on Linux, kqueue on macOS, and
 // ReadDirectoryChangesW on Windows.
 type fsNotifier struct {
 	// watcher is the fsnotify watcher.
@@ -42,9 +42,9 @@ type fsNotifier struct {
 // fsNotifier reports the changes the folders are watched for.
 var _ notifier = (*fsNotifier)(nil)
 
-// created takes in a path that appeared in a watched folder. A new folder is watched at once,
-// with every folder under it. It is rescanned whole, which covers the files written into it
-// before its watch was added. A new file is rescanned alone.
+// created takes in a path that appeared in a watched folder. A new folder is watched at once, with
+// every folder under it, and rescanned whole, which covers the files written into it before its
+// watch was added. A new file is rescanned alone.
 //
 // Parameters:
 //   - ctx: stops the walk of a new folder.
@@ -68,7 +68,7 @@ func (l *loop) created(ctx context.Context, root, path string) {
 	l.mark(root, path)
 }
 
-// changedFile takes in a file that changed, appeared or disappeared in a watched folder, which is
+// changedFile takes in a file that changed, appeared, or disappeared in a watched folder, which is
 // rescanned when a decoder reads its kind of file.
 //
 // Parameters:
@@ -82,8 +82,8 @@ func (l *loop) changedFile(root, path string) {
 	l.mark(root, path)
 }
 
-// event takes in one change in a watched folder. Changes under a hidden name, which no scan
-// indexes, and changes of a file's mode or owner, which no scan reads, are dropped.
+// event takes in one change in a watched folder. Changes under a hidden name and changes of a
+// file's mode or owner are dropped, since scans read none of these.
 //
 // Parameters:
 //   - ctx: stops the walk of a new folder.
@@ -111,7 +111,7 @@ func (l *loop) event(ctx context.Context, event fsnotify.Event) {
 	}
 }
 
-// lost takes in the end of the notifier's changes, which only a closed notifier sends: every
+// lost takes in the end of the notifier's changes, which only a closed notifier brings. Every
 // folder is then checked on a timer.
 func (l *loop) lost() {
 	l.fs = nil
@@ -125,14 +125,15 @@ func (l *loop) lost() {
 	l.report()
 }
 
-// removed takes in a path that disappeared from a watched folder, removed or moved out. A watched
-// folder loses its watches and every track under it, and a file its track. A music folder that
-// itself disappeared is missing. It is checked on a timer until it holds files again, and its
+// removed takes in a path that disappeared from a watched folder, removed or moved out.
+//
+// A watched folder loses its watches and every track under it, and a file its track. A music folder
+// that itself disappeared is missing. It is checked on a timer until it holds files again, and its
 // tracks are kept meanwhile.
 //
-// A watched folder still there is watched again. A folder renamed shares its inode with its new
-// name. The new name's watch may be added before the notifier reads the old folder's move. Then
-// the notifier reports that move under the new name, whose folder is still there.
+// A watched folder still there is watched again. A renamed folder shares its inode with its new
+// name, whose watch may be added before the notifier reads the old folder's move. The notifier then
+// reports that move under the new name, whose folder is still there.
 //
 // Parameters:
 //   - ctx: stops the walk of a folder watched again.

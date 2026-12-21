@@ -22,14 +22,16 @@ type albumListing struct {
 	reversed bool
 }
 
-// Catalog lists one source's albums, artists and tracks from the mirror's copies, a page at a
-// time, in the orders the local files list in. Its artists are the album artists of its albums.
-// It keeps the order of each listing last asked for, which makes a page cost the same at any
-// depth.
+// Catalog lists one source's albums, artists, and tracks from the mirror's copies, a page at a
+// time, in the orders the local files list in.
 //
-// Every listing fails with [ErrNoCopy] while the mirror has no whole copy to list from, and so
-// does a listing the copies cannot answer: the albums of a genre or a decade, which the server
-// narrows by its own rules, and the albums of an artist no album of the copy is filed under.
+// Its artists are the album artists of its albums. It keeps the order of each listing last asked
+// for. That makes a page cost the same at any depth.
+//
+// Every listing fails with [ErrNoCopy] while the mirror has no whole copy to list from. A listing
+// the copies cannot answer does the same: the albums of a genre or a decade and the albums of an
+// artist no album of the copy is filed under. The server narrows genres and decades by its own
+// rules.
 //
 // It is safe for concurrent use.
 type Catalog struct {
@@ -45,9 +47,11 @@ type Catalog struct {
 
 const (
 	// listedAlbums selects the albums of a source's copy under the names the album orders sort by,
-	// given the source and the generation. Its added column is an album's place in the copy, which
-	// was written in the server's own order of its newest albums. That makes the order by when an
-	// album was added the server's own, whatever times the server gives.
+	// given the source and the generation.
+	//
+	// Its added column is an album's place in the copy. The copy was written in the server's own
+	// order of its newest albums. That makes the order by when an album was added the server's own,
+	// whatever times the server gives.
 	listedAlbums = `(SELECT ref, who, who_key, artist_ref, album, album_key, year, tracks, duration_ms, genre,
 		added AS added_at, -id AS added FROM mirror_albums WHERE source = ? AND gen = ?) a`
 	// albumColumns lists the columns of an album row, in the order the album scan reads them.
@@ -103,8 +107,8 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return listed, nil
 }
 
-// Artists returns one page of the source's album artists in the query's order, either way: the
-// artists its albums name, each with how many albums it has.
+// Artists returns one page of the artists the source's albums credit in the query's order, either
+// way, each with how many albums it has.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -175,13 +179,13 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 // Parameters:
 //   - ctx: bounds the queries.
 //   - tx: the read the page belongs to.
-//   - query: the page, whose Artist names the artist.
+//   - query: the page, whose Artist is the artist's ref.
 //   - order: the ORDER BY terms of the listing.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
-//   - error: [ErrNoCopy], also for an artist no album of the copy is filed under, or the query
-//     failure.
+//   - error: [ErrNoCopy] or the query failure. An artist no album of the copy is filed under also
+//     gives [ErrNoCopy].
 func (c *Catalog) artistAlbums(
 	ctx context.Context, tx *sql.Tx, query *catalog.AlbumQuery, order string,
 ) (catalog.Page[catalog.Album], error) {
@@ -247,7 +251,7 @@ func (c *Catalog) copied(ctx context.Context) (int64, error) {
 // Parameters:
 //   - ctx: bounds the queries.
 //   - tx: the read the page belongs to.
-//   - query: the page, of a listing no artist, genre or decade narrows.
+//   - query: the page, of a listing no artist, genre, or decade narrows.
 //   - order: the ORDER BY terms of the listing.
 //
 // Returns:

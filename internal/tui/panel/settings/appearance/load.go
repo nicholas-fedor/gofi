@@ -11,11 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// exportMsg asks the Appearance section to export the theme under the cursor, as its Export…
-// button does.
+// exportMsg asks the Appearance section to export the theme under the cursor.
 type exportMsg struct{}
 
-// Update takes in what the section asked of itself: the export of its context menu's Export….
+// Update takes in what the section asked of itself, the export of its context menu's Export….
 //
 // Parameters:
 //   - msg: the message.
@@ -35,8 +34,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // has nothing to write themes with.
 //
 // Returns:
-//   - tea.Cmd: the export, which delivers an [ask.ThemeExportedMsg], or nil when the list is empty or the
-//     view has nothing to write themes with.
+//   - tea.Cmd: the export, which delivers an [ask.ThemeExportedMsg], or nil when the list is empty or
+//     the view has nothing to write themes with.
 func (s *State) export() tea.Cmd {
 	exporter := s.exporter
 	if exporter == nil {

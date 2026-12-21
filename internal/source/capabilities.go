@@ -18,15 +18,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// ArtFetcher fetches the cover art of a source's albums. A source that has cover art
-// implements it. One that has none, such as internet radio, leaves it out.
+// ArtFetcher fetches the cover art of a source's albums. A source without cover art, such as
+// internet radio, leaves it out.
 //
 // The album refs it takes are the opaque refs [Browser.Albums] returns. A source attaches its
 // credentials only to the request it makes for the image, and never returns or keeps a URL that
 // contains them.
 type ArtFetcher interface {
-	// Art returns the cover image of the album whose Ref is album, as the source stores it or
-	// scaled down to about [ArtSize] pixels a side. The caller closes the image.
+	// Art returns the cover image of the album whose Ref is album. The caller closes the image.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests and reads.
@@ -48,7 +47,7 @@ type Linker interface {
 	//
 	// Parameters:
 	//   - ctx: bounds the reads.
-	//   - raw: the link, as the user gave it.
+	//   - raw: the link.
 	//
 	// Returns:
 	//   - []catalog.Track: the tracks.
@@ -57,9 +56,8 @@ type Linker interface {
 	Link(ctx context.Context, raw string) ([]catalog.Track, int, error)
 }
 
-// PlaylistEditor changes the playlists a source keeps for its user, as a music server lets its
-// user change them. A playlist is named by its Ref, and its tracks by theirs. An entry is named
-// by a [catalog.PlaylistEntry].
+// PlaylistEditor changes the playlists a source keeps for its user. A playlist and its tracks are
+// named by their Refs, and an entry by a [catalog.PlaylistEntry].
 //
 // Its callers offer only the edits [catalog.Playlist.Editable] and
 // [catalog.Playlist.EntriesEditable] allow. A change the source refuses the user matches
@@ -83,9 +81,8 @@ type PlaylistEditor interface {
 	) error
 }
 
-// Reporter tells a server what its user plays, so the server's play counts and what it shows
-// as playing now follow gofi. Each kind of server hears what it understands, and leaves the
-// rest out.
+// Reporter tells a server what its user plays, so the server's play counts and what it shows as
+// playing now follow gofi. Each kind of server hears what it understands, and leaves the rest out.
 type Reporter interface {
 	// ReportPlaying tells the server that the track started playing, without counting a play.
 	ReportPlaying(ctx context.Context, play *Play) error
@@ -95,7 +92,7 @@ type Reporter interface {
 	ReportStopped(ctx context.Context, play *Play) error
 }
 
-// Play is one play of a server's own track, as the server hears of it.
+// Play is one play of a server's own track.
 type Play struct {
 	// At is when the play started.
 	At time.Time
@@ -110,31 +107,30 @@ type Play struct {
 	Length time.Duration
 }
 
-// Seeker is a source whose items open partway through, such as a media server's songs. Those
-// stream forward only, so they seek by opening again at the new position.
+// Seeker is a source whose items open partway through, such as a media server's songs. Those stream
+// forward only, so they seek by opening again at the new position.
 type Seeker interface {
-	// OpenAt returns ref's stream from offset, or from a point before it the stream allows.
-	// [audio.Stream.Start] says where the stream starts. It fails with an error wrapping
-	// [audio.ErrNotSeekable] when the item cannot open partway through. The caller closes the
-	// stream.
+	// OpenAt returns ref's stream from offset, or from a point before it the stream allows, which
+	// [audio.Stream.Start] gives. It fails with an error wrapping [audio.ErrNotSeekable] when the
+	// item cannot open partway through. The caller closes the stream.
 	OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error)
 }
 
-// Seekable is a source whose items open from their start and partway through, as every library
-// server's songs do.
+// Seekable is a source whose items open from their start and partway through.
 type Seekable interface {
 	Source
 	Seeker
 }
 
-// Warmer is a source whose items are slow to start, such as a YouTube video that yt-dlp
-// resolves first. It can do that part ahead of [Source.Open] for an item the listener may play
-// soon. A warm plays nothing and keeps nothing on disk. It also learns which items the source
-// cannot play at all, and reports them from then on. A list can then show them and skip them
-// without asking the source again.
+// Warmer is a source whose items are slow to start, such as a YouTube video that yt-dlp resolves
+// first.
+//
+// It can do that part ahead of [Source.Open] for an item the listener may play soon. A warm plays
+// nothing and keeps nothing on disk. It also learns which items the source cannot play at all, and
+// reports them from then on, so a list can show them and skip them without asking the source again.
 type Warmer interface {
-	// Warm readies an item so a later open starts sooner. Concurrent warms of the same item
-	// share one run, and a source bounds how many run at once.
+	// Warm readies an item so a later open starts sooner. Concurrent warms of the same item share
+	// one run, and a source bounds how many run at once.
 	//
 	// Parameters:
 	//   - ctx: bounds the warm, which ends when it is canceled.
@@ -144,7 +140,7 @@ type Warmer interface {
 	//   - error: why the warm failed, which changes nothing but the item's availability.
 	Warm(ctx context.Context, ref string) error
 	// Unavailable reports whether the source found that ref cannot play, such as a removed or
-	// private video. It sends no request.
+	// private video, without sending a request.
 	//
 	// Parameters:
 	//   - ref: the item.
@@ -175,12 +171,12 @@ var errNoLinks = errors.New("no source plays links: turn YouTube on with gofi so
 // listing read now could hold half of the scan's changes.
 var ErrLibraryBusy = errors.New("the server is scanning its library")
 
-// ErrUnknownTrack is returned by a server's play report, play count or lyrics when the server does
+// ErrUnknownTrack is returned by a server's play report, play count, or lyrics when the server does
 // not have the track it names, so asking again cannot succeed.
 var ErrUnknownTrack = cause.New("the server does not have the track", cause.NotFound)
 
-// ErrNoEntry is returned by a [PlaylistEditor] for an entry the playlist no longer has, such as
-// one another client removed since the playlist was listed.
+// ErrNoEntry is returned by a [PlaylistEditor] for an entry the playlist no longer has, such as one
+// another client removed since the playlist was listed.
 var ErrNoEntry = errors.New("the playlist no longer has that entry")
 
 // Cover turns a server's cover art download into the cover an [ArtFetcher] returns, telling an
@@ -194,7 +190,7 @@ var ErrNoEntry = errors.New("the playlist no longer has that entry")
 // Returns:
 //   - [io.ReadCloser]: the image, or nil on failure.
 //   - string: the media type the server sent.
-//   - error: err, also matching [ErrNoArt] when the server has no image or sent an empty one.
+//   - error: err. It also matches [ErrNoArt] when the server has no image or sent an empty one.
 func Cover(img httpx.Image, err, notFound error) (io.ReadCloser, string, error) {
 	switch {
 	case err == nil:
@@ -207,7 +203,7 @@ func Cover(img httpx.Image, err, notFound error) (io.ReadCloser, string, error) 
 }
 
 // NoAlbums answers an Albums call of a source that keeps playlists alone, such as SoundCloud or
-// YouTube, whose [Connection] is PlaylistsOnly. Such a source lists no albums, in the one order
+// YouTube, and whose [Connection] is PlaylistsOnly. Such a source lists no albums, in the one order
 // it takes.
 //
 // Parameters:
@@ -224,8 +220,8 @@ func NoAlbums(query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 }
 
-// UnknownTrack marks a play report, a play count or a lyrics fetch that a server refused because it
-// does not have the track, so it is not tried again.
+// UnknownTrack marks a play report, a play count, or a lyrics fetch that a server refused because
+// it does not have the track, so it is not tried again.
 //
 // Parameters:
 //   - err: the report's failure, or nil.

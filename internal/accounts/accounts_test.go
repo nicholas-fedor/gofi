@@ -47,14 +47,14 @@ func navidrome() *Account {
 	}
 }
 
-// keepAccount stores acct with its credentials through [Record], as a sign-in that found them does,
-// then leaves it out of search when acct is.
+// keepAccount stores acct with its credentials through [Record] then leaves it out of search when
+// acct is.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - db: the database.
 //   - creds: the secrets store.
-//   - acct: the account, whose kind, name, address, user, software and details are kept.
+//   - acct: the account, whose kind, name, address, user, software, and details are kept.
 //   - fields: the credential values by field name.
 //
 // Returns:
@@ -128,7 +128,7 @@ func TestAccountLifecycle(t *testing.T) {
 	assert.Greater(t, again.ID, added.ID, "a removed source's ID is never given out again")
 }
 
-// TestAddRefusals covers a duplicate name, a bad name and an address holding a password. It also
+// TestAddRefusals covers a duplicate name, a bad name, and an address holding a password. It also
 // covers a secrets store that is down, which leaves no source behind.
 func TestAddRefusals(t *testing.T) {
 	t.Parallel()
@@ -170,10 +170,11 @@ func TestAddRefusals(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoAccount, "a source is never left without its credentials")
 }
 
-// TestNamesIgnoreCase covers source names that differ only in case. Add refuses a second one, as
-// for "gofi source add youtube" beside a source named "YouTube". Find matches a name in any case.
-// Add never writes two such names. A database that holds them anyway finds each in its own case,
-// and the one added first for any other case.
+// TestNamesIgnoreCase covers source names that differ only in case.
+//
+// Add refuses a second one, such as for "gofi source add youtube" beside a source named "YouTube".
+// Find matches a name in any case. A database with two such names anyway finds each in its own
+// case, and the one added first for any other case.
 func TestNamesIgnoreCase(t *testing.T) {
 	t.Parallel()
 
@@ -212,8 +213,8 @@ func TestNamesIgnoreCase(t *testing.T) {
 }
 
 // TestSetInSearch covers a source added in search or out of it reading back that way. It covers
-// taking the source out of search and back in, which Find and List both see. It also covers an
-// ID no source has.
+// taking the source out of search and back in, which Find and List both see. It also covers an ID
+// no source has.
 func TestSetInSearch(t *testing.T) {
 	t.Parallel()
 
@@ -229,7 +230,7 @@ func TestSetInSearch(t *testing.T) {
 	_, err = keepAccount(ctx, db, creds, mirror, fields)
 	require.NoError(t, err)
 
-	// inSearch returns whether each source is in search, by name, as Find and List read it.
+	// inSearch returns whether each source is in search, by name.
 	inSearch := func() map[string]bool {
 		all, listErr := List(ctx, db)
 		require.NoError(t, listErr)
@@ -259,8 +260,8 @@ func TestSetInSearch(t *testing.T) {
 	assert.Equal(t, map[string]bool{"home": true, "plex": false}, inSearch(), "nothing changes")
 }
 
-// TestRemoveKeepsSourceWhenSecretsDown covers Remove refusing to drop a source whose
-// credentials cannot be deleted, and Credentials failing the same way.
+// TestRemoveKeepsSourceWhenSecretsDown covers Remove refusing to drop a source whose credentials
+// cannot be deleted, and Credentials failing the same way.
 func TestRemoveKeepsSourceWhenSecretsDown(t *testing.T) {
 	t.Parallel()
 
@@ -303,8 +304,8 @@ func TestClosedStore(t *testing.T) {
 	require.Error(t, rollback(ctx, db, navidrome()))
 }
 
-// TestIsService covers telling the streaming services, which register through their own source
-// packages, from the library servers.
+// TestIsService covers telling the streaming services from the library servers, which register
+// through their own source packages.
 func TestIsService(t *testing.T) {
 	t.Parallel()
 
@@ -314,8 +315,8 @@ func TestIsService(t *testing.T) {
 	assert.False(t, IsService(""))
 }
 
-// TestAccountSummary covers how a server's account reads after an edit: its user at its address,
-// or its address alone.
+// TestAccountSummary covers how a server's account reads after an edit: its user at its address, or
+// its address alone.
 func TestAccountSummary(t *testing.T) {
 	t.Parallel()
 

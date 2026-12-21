@@ -2,6 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package tty describes the terminal a gofi hands to gofi serve when it attaches, and the
-// [Attacher] that runs the TUI on it. The socket server, the TUI host and the attaching client
+// [Attacher] that runs the TUI on it. The socket server, the TUI host, and the attaching client
 // share these types without depending on one another.
 package tty

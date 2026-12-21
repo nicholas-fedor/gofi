@@ -37,9 +37,9 @@ func answer(yes bool, asked *string) confirm.Func {
 	}
 }
 
-// TestDelete covers deleting a playlist. The question names it and its size. No keeps it. Yes
-// deletes it, alone and through a running gofi. A playlist that changed while the question waited
-// is kept.
+// TestDelete covers deleting a playlist. The question names it and its size. No keeps it, and yes
+// deletes it, both alone and through a running gofi. A playlist that changed while the question
+// waited is kept.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +79,8 @@ func TestDelete(t *testing.T) {
 	assert.Equal(t, "Deleted Other.\n", out.String())
 }
 
-// TestDeleteWithoutTerminal covers asking without a terminal, which refuses and names --yes
-// rather than read an answer. It refuses the delete before anything is deleted.
+// TestDeleteWithoutTerminal covers asking without a terminal, which refuses and names --yes rather
+// than read an answer, and does so before anything is deleted.
 func TestDeleteWithoutTerminal(t *testing.T) {
 	t.Parallel()
 

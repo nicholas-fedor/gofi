@@ -25,8 +25,8 @@ import (
 // testCookies is the browser and profile the tests' cookie accounts read.
 const testCookies = "firefox:work"
 
-// cookieAccount returns a YouTube account that reads the cookies of Firefox's work profile,
-// whose source is keyed youtube:1.
+// cookieAccount returns a YouTube account that reads the cookies of Firefox's work profile, whose
+// source is keyed youtube:1.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -59,7 +59,7 @@ func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media
 }
 
 // TestCookieTracks covers the videos of a cookie account's playlists: Liked Music from YouTube
-// Music's page, as yt-dlp reads it with the account's cookies, and Liked Videos from YouTube's.
+// Music's page and Liked Videos from YouTube's.
 func TestCookieTracks(t *testing.T) {
 	t.Parallel()
 
@@ -79,9 +79,10 @@ func TestCookieTracks(t *testing.T) {
 }
 
 // TestCookieViewer covers what a signed-in viewer plays that an anonymous one does not: a
-// members-only video a search finds, and an age-restricted video a link names, which YouTube
-// judges when the video opens. A placeholder for a video no one but its owner sees is left out
-// either way.
+// members-only video a search finds, and an age-restricted video a link names, which YouTube judges
+// when the video opens.
+//
+// A placeholder for a video no one but its owner sees is left out either way.
 func TestCookieViewer(t *testing.T) {
 	t.Parallel()
 
@@ -134,11 +135,14 @@ func trackRefs(tracks []catalog.Track) []string {
 	return refs
 }
 
-// TestCookiesEveryRun covers a cookie account end to end. Every run that contacts YouTube
-// has the cookie option once, before "--". Those runs are a search, a link to a video and
-// to a playlist, a playlist's videos and its art, Watch later and History, the playlists and the
-// source test. Asking yt-dlp for its version reads no cookies. Nor do the resolves of playing
-// and seeking a video that plays without cookies, whose media gofi then fetches itself.
+// TestCookiesEveryRun covers a cookie account end to end.
+//
+// Every run that contacts YouTube has the cookie option once, before "--". Those runs are a search,
+// a link to a video and to a playlist, a playlist's videos and its art, Watch later and History,
+// the playlists, and the source test.
+//
+// Asking yt-dlp for its version reads no cookies, and neither do the resolves of playing and
+// seeking a video that plays without cookies, whose media gofi then fetches itself.
 func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +237,8 @@ func refsOf(playlists []catalog.Playlist) []string {
 	return refs
 }
 
-// bothAccount returns a YouTube account that reads the cookies of Firefox's work profile and
-// lists its playlists through a Google account, whose source is keyed youtube:1.
+// bothAccount returns a YouTube account that reads the cookies of Firefox's work profile and lists
+// its playlists through a Google account, whose source is keyed youtube:1.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -290,9 +294,10 @@ func bothRules(t *testing.T) []ytdlptest.Rule {
 }
 
 // TestBothWithoutChannel covers a source with browser cookies and a Google account that has no
-// YouTube channel, such as one whose channel is a Brand Account's. The Data API reads only the
-// channel. The listing comes from the browser's session, and the playlists' videos through
-// yt-dlp with the cookies.
+// YouTube channel, such as one whose channel is a Brand Account's.
+//
+// The Data API reads only the channel. The listing comes from the browser's session, and the
+// playlists' videos through yt-dlp with the cookies.
 func TestBothWithoutChannel(t *testing.T) {
 	t.Parallel()
 
@@ -318,11 +323,14 @@ func TestBothWithoutChannel(t *testing.T) {
 	}
 }
 
-// TestBothPlaylists covers a source with browser cookies and a Google account. Its playlists
-// list through the Data API, with their counts. Watch later and History list through the cookies
-// after the liked ones, without a run of yt-dlp. The videos and the art of the playlists the API
-// listed come through the API. The videos of Watch later and of History, and the art of Watch
-// later, come through yt-dlp with the cookies. Every run reads the cookies.
+// TestBothPlaylists covers a source with browser cookies and a Google account.
+//
+// Its playlists list through the Data API, with their counts. Watch later and History list through
+// the cookies after the liked ones, without a run of yt-dlp.
+//
+// The videos and the art of the playlists the API listed come through the API. The videos of Watch
+// later and of History, and the art of Watch later, come through yt-dlp with the cookies, which
+// every run reads.
 func TestBothPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -386,8 +394,8 @@ func TestBothPlaylists(t *testing.T) {
 }
 
 // TestBothLikedMusic covers Liked Music with both ways. It reads through the cookies when the API
-// does not list it, and also when the API listed it but fails to read it. Liked Videos, which
-// the API always reads, reports the API's failure.
+// does not list it, and also when the API listed it but fails to read it. Liked Videos reports the
+// API's failure because the API always reads it.
 func TestBothLikedMusic(t *testing.T) {
 	t.Parallel()
 
@@ -434,8 +442,8 @@ func TestBothLikedMusic(t *testing.T) {
 	require.ErrorContains(t, err, "the YouTube Data API v3 is not enabled in the Google Cloud project")
 }
 
-// TestBothDescribe covers the source test of a source with both ways: yt-dlp's version, both
-// ways with the channel's name, and how many playlists it lists.
+// TestBothDescribe covers the source test of a source with both ways, which gives yt-dlp's version,
+// both ways with the channel's name, and how many playlists it lists.
 func TestBothDescribe(t *testing.T) {
 	t.Parallel()
 
@@ -451,8 +459,8 @@ func TestBothDescribe(t *testing.T) {
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
 }
 
-// keptListing returns a listing a Google account's source might keep: Liked Music, Liked Videos
-// and Watch later, then three playlists the user made, in YouTube's order. Their names and their
+// keptListing returns a listing a Google account's source might keep: Liked Music, Liked Videos,
+// and Watch later and then three playlists the user made, in YouTube's order. Their names and their
 // counts each give a different order.
 //
 // Returns:
@@ -468,11 +476,14 @@ func keptListing() []catalog.Playlist {
 	}
 }
 
-// TestPlaylistOrders covers the orders a YouTube account's playlists list in. A Google account's
-// list in YouTube's order, by name, or the most videos first. One read through browser cookies
-// alone lists in YouTube's order or by name. The playlists YouTube keeps for the account are
-// always listed first, in YouTube's order, and the orders gofi sorts in apply to the rest. Any
-// other order is refused before the listing is read.
+// TestPlaylistOrders covers the orders a YouTube account's playlists list in.
+//
+// A Google account's list in YouTube's order, by name, or the most videos first. One read through
+// browser cookies alone lists in YouTube's order or by name. The playlists YouTube keeps for the
+// account are always listed first, in YouTube's order, and the orders gofi sorts in apply to the
+// rest.
+//
+// Any other order is refused before the listing is read.
 func TestPlaylistOrders(t *testing.T) {
 	t.Parallel()
 
@@ -491,7 +502,7 @@ func TestPlaylistOrders(t *testing.T) {
 		name string
 		// want are the refs past the first, in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{

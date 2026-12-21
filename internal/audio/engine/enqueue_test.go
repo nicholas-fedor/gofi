@@ -82,9 +82,9 @@ func TestEngineEnqueue(t *testing.T) {
 	})
 }
 
-// TestEngineEnqueueAt covers a track queued partway through its entry, as an episode that
-// resumes is. Its position counts from its offset whether it starts at once or follows the
-// current track. A track queued from its start in its place counts from 0.
+// TestEngineEnqueueAt covers a track queued partway through its entry. Its position counts from its
+// offset whether it starts at once or follows the current track. A track queued from its start in
+// its place counts from 0.
 func TestEngineEnqueueAt(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +136,9 @@ func TestEngineEnqueueAt(t *testing.T) {
 	})
 }
 
-// TestEngineSwap covers replacing the current track with one opened at an offset, as a remote
-// seek does. The replacement plays at once from its own first frame, and the position counts
-// from the offset. The queued next track stays queued, and the replaced track is handed back.
+// TestEngineSwap covers replacing the current track with one opened at an offset. The replacement
+// plays at once from its own first frame, and the position counts from the offset. The queued next
+// track stays queued, and the replaced track is handed back.
 func TestEngineSwap(t *testing.T) {
 	t.Parallel()
 

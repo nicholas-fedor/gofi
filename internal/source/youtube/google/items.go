@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Item is a video of a playlist, as the YouTube Data API lists it.
+// Item is a video of a playlist.
 type Item struct {
 	// Video is the video ID.
 	Video string
@@ -36,10 +36,10 @@ type ItemPage struct {
 	Items []Item
 }
 
-// isoDuration is the form of a video's length: days, then hours, minutes and seconds.
+// isoDuration is the form of a video's length: days, then hours, minutes, and seconds.
 var isoDuration = regexp.MustCompile(`^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$`)
 
-// Items reads one page of a playlist's videos, [PageSize] at a time.
+// Items reads one page of a playlist's videos by up to [PageSize] at a time.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -83,8 +83,8 @@ func (s *Session) Items(ctx context.Context, playlist, token string) (ItemPage, 
 //   - videos: the video IDs, at most [PageSize].
 //
 // Returns:
-//   - map[string]time.Duration: each video's length by its ID. A video whose length the API
-//     does not give, such as a live stream's, has 0, as does one whose length does not fit a
+//   - map[string]time.Duration: each video's length by its ID. A video whose length the API does
+//     not give, such as a live stream's, has 0, and so does one whose length does not fit a
 //     Duration. The videos the API leaves out, such as deleted and private ones, are missing.
 //   - error: as the call fails.
 func (s *Session) Durations(ctx context.Context, videos []string) (map[string]time.Duration, error) {
@@ -128,7 +128,7 @@ func parseDuration(text string) (time.Duration, bool) {
 
 	units := []time.Duration{24 * time.Hour, time.Hour, time.Minute, time.Second}
 
-	// The parts add up as seconds in a float, which cannot wrap. The sum converts once.
+	// The parts add up as seconds in a float, which cannot wrap, and the sum converts once.
 	var seconds float64
 
 	for i, unit := range units {

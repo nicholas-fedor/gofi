@@ -8,10 +8,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// DrawUnfolded draws a cut text in full over its cut and the cells after it, as the pointer
-// resting on it shows it. The text keeps its color on surface-alt, with one cell of surface-alt
-// after it. A text that would run past the canvas's right edge moves left to end there, and one
-// wider than the canvas is cut short.
+// DrawUnfolded draws a cut text in full over its cut and the cells after it.
+//
+// The text keeps its color on surface-alt, with one cell of surface-alt after it. A text that would
+// run past the canvas's right edge moves left to end there, and one wider than the canvas is cut
+// short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

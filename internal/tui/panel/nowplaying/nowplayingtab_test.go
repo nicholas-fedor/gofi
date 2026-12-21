@@ -30,7 +30,7 @@ import (
 
 // outcome is what a key press leaves that a user sees.
 type outcome struct {
-	// frame is the styled frame once the Now playing view is closed. It shows the tab the view hid.
+	// frame is the styled frame once the Now playing view is closed, showing the tab the view hid.
 	frame []string
 	// calls are the calls the playback controller received, each as its method and its arguments
 	// after the context.
@@ -110,9 +110,9 @@ func TestNowViewSource(t *testing.T) {
 //   - the keys of another view close it and pass through.
 //   - the list keys do nothing.
 //
-// A key the view takes leaves the TUI as it was before the key. A key the view passes on leaves
-// the TUI as the same key leaves it without the view. Each key acts on the TUI without the view,
-// which makes the two outcomes differ.
+// A key the view takes leaves the TUI as it was before the key. A key the view passes on leaves the
+// TUI as the same key leaves it without the view. Each key acts on the TUI without the view, which
+// makes the two outcomes differ.
 //
 // The Search and Settings views cover the main panel and its title. Once the covering view closes
 // again, the frame matches the one a TUI without the Now playing view shows, so a Now playing view
@@ -120,12 +120,12 @@ func TestNowViewSource(t *testing.T) {
 func TestNowPlayingKey(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the key presses. Each names whether the view shows before the key. It names
+	// tests lists the key presses, each with whether the view shows before the key. It names
 	// whether the view takes the key and whether the view shows afterwards.
 	tests := []struct {
 		// name names the case.
 		name string
-		// key is the key press, as [tea.KeyPressMsg.String] names it.
+		// key is the key press.
 		key string
 		// open reports whether the view shows before the key.
 		open bool
@@ -215,8 +215,7 @@ func TestNowPlayingKey(t *testing.T) {
 // TestFollowOutput covers the Output row of the Now playing view taking the device of a snapshot
 // that arrives while Settings is open.
 //
-// The row takes a switch to another rate too, as an output that follows the tracks' rates makes. A
-// snapshot without a device leaves the row as it is.
+// The row takes a switch to another rate too. A snapshot without a device leaves the row as it is.
 //
 // The open Settings view shows the device on its own Output row. Opened again, it shows the
 // device the Now playing view keeps for its Output row.
@@ -248,10 +247,10 @@ func TestFollowOutput(t *testing.T) {
 // menuSources returns the sources listed on the boards of the source menu.
 //
 // The sources stand as follows:
-//   - the local files, connected.
-//   - Navidrome at music.home.lan, connected.
-//   - Jellyfin, not checked yet.
-//   - Plex, waiting for a sign-in.
+//   - the local files are connected.
+//   - Navidrome at music.home.lan is connected.
+//   - Jellyfin and not checked yet.
+//   - Plex, which waits for a sign-in.
 //
 // Returns:
 //   - []source.Connection: the sources, the local files first.
@@ -297,7 +296,7 @@ func menuSources() []source.Connection {
 //   - enter opens an album.
 //   - j moves to the next album.
 //   - a adds an album to the queue.
-//   - a second source, which ] switches to.
+//   - a second source. ] switches to it.
 //   - the controller accepts every call.
 //
 // Parameters:
@@ -344,7 +343,7 @@ func show(t *testing.T, r *rig.Rig) {
 //
 // Parameters:
 //   - r: the rig.
-//   - key: the key, as [tea.KeyPressMsg.String] names it.
+//   - key: the key.
 //
 // Returns:
 //   - bool: whether the key quit the TUI.
@@ -356,8 +355,8 @@ func press(r *rig.Rig, key string) bool {
 	return quit
 }
 
-// noteQuit returns a command that runs another command and sets a flag when that command, or one
-// it batches, quits the TUI.
+// noteQuit returns a command that runs another command and sets a flag when that command, or one it
+// batches, quits the TUI.
 //
 // Parameters:
 //   - cmd: the command, or nil.

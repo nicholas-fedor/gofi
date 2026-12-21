@@ -27,7 +27,7 @@ func TestCatalogAlbums(t *testing.T) {
 
 	lib := fixtureCatalog(t)
 
-	// tests lists each query, the titles of the page it should return and the listing's total.
+	// tests lists each query, the titles of the page it should return, and the listing's total.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -132,8 +132,8 @@ func TestCatalogAlbums(t *testing.T) {
 }
 
 // TestCatalogShelves covers browsing the index by genre and decade: the genres its albums carry in
-// name order, the decades they come from newest first, and the albums of one genre or one decade
-// in the listing's order, with the count of that listing.
+// name order, the decades they come from newest first, and the albums of one genre or one decade in
+// the listing's order, with the count of that listing.
 func TestCatalogShelves(t *testing.T) {
 	t.Parallel()
 
@@ -163,9 +163,8 @@ func TestCatalogShelves(t *testing.T) {
 	assert.Equal(t, 4, page.Total, "a page past the end counts the decade's albums")
 }
 
-// TestCatalogAlbumOverlong covers an album whose tracks add up past the longest Duration, about
-// 292 years, as two files whose headers claim such lengths do. Its length is the longest
-// Duration rather than one that wraps.
+// TestCatalogAlbumOverlong covers an album whose tracks add up past the longest Duration, about 292
+// years. Its length is the longest Duration rather than one that wraps.
 func TestCatalogAlbumOverlong(t *testing.T) {
 	t.Parallel()
 
@@ -211,9 +210,9 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumTracks covers listing an album's tracks by disc, track number and path. It
-// covers albums filed under an album artist, a track artist or no artist. It also covers refs
-// that match no local album.
+// TestCatalogAlbumTracks covers listing an album's tracks by disc, track number, and path. It
+// covers albums filed under an album artist, a track artist, or no artist, and refs that match no
+// local album.
 func TestCatalogAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -271,9 +270,9 @@ func TestCatalogAlbumTracks(t *testing.T) {
 //   - the catalog's key.
 //   - the file path as the ref.
 //   - the track's own artist rather than the album artist it is filed under.
-//   - the album artist it is filed under as its artist ref, as the Artists view lists it.
+//   - the album artist it is filed under as its artist ref.
 //   - the ref of the album it is filed under.
-//   - its genre, disc and track number.
+//   - its genre, disc, and track number.
 //   - the format its header declares.
 func TestCatalogAlbumTracksFields(t *testing.T) {
 	t.Parallel()
@@ -434,8 +433,8 @@ func TestCatalogClosedStore(t *testing.T) {
 	}
 }
 
-// TestAlbumSorts covers the orders the local catalog offers, in menu order, and each call
-// returning its own slice.
+// TestAlbumSorts covers the orders the local catalog offers, in menu order, and each call returning
+// its own slice.
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
@@ -449,16 +448,18 @@ func TestAlbumSorts(t *testing.T) {
 	assert.Equal(t, catalog.SortAdded, store.AlbumOrders()[0])
 }
 
-// TestCatalogAlbumsSorted covers each order the catalog supports over the whole listing, one
-// artist's albums and a page cut from the middle. Names ignore ASCII case and a leading article,
-// which sorts THE BOOK under B. The album without an artist files last by artist. A year is an album's latest,
-// which puts Mezzanine at 2019 for its bonus disc. Demos, without a year, comes last.
+// TestCatalogAlbumsSorted covers each order the catalog supports over the whole listing, one artist's albums,
+// and a page cut from the middle.
+//
+// Names ignore ASCII case and a leading article, which sorts THE BOOK under B. The album without an artist
+// files last by artist. A year is an album's latest, which puts Mezzanine at 2019 for its bonus disc and
+// Demos, without a year, last.
 func TestCatalogAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
 	lib := fixtureCatalog(t)
 
-	// tests lists each query, the titles of the page it should return and the listing's total.
+	// tests lists each query, the titles of the page it should return, and the listing's total.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -642,9 +643,9 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in: play
-// counts and a random order. It also covers a value that is not an order. Each is refused with
-// or without an artist.
+// TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in: play counts
+// and a random order. It also covers a value that is not an order, which is refused with or without
+// an artist.
 func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 	t.Parallel()
 

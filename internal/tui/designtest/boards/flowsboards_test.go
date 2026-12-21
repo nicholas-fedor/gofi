@@ -177,8 +177,8 @@ func addFlowBoard(row int, held func(cfg *rig.Config), fill func(r *rig.Rig)) bo
 	}
 }
 
-// editFlowBoard returns the build of a board whose Edit dialog opens on Navidrome, the focused
-// card of the Sources board.
+// editFlowBoard returns the build of a board whose Edit dialog opens on Navidrome, the focused card
+// of the Sources board.
 //
 // The accounts are the Sources board's, changed by change.
 //
@@ -214,8 +214,8 @@ func apiKeyServer(acct *accounts.Account) {
 	acct.User, acct.Fields = "", []string{signin.FieldAPIKey}
 }
 
-// subsonicPassword fills in the Add Navidrome / Subsonic dialog with the server's address, nick and
-// the board's password, tests the sign-in and puts the focus back on the password.
+// subsonicPassword fills in the Add Navidrome / Subsonic dialog with the server's address, nick,
+// and the board's password, tests the sign-in, and puts the focus back on the password.
 //
 // Parameters:
 //   - r: the TUI, with the dialog open on the address.
@@ -224,7 +224,7 @@ func subsonicPassword(r *rig.Rig) {
 	r.Click(r.Cell("••••"))
 }
 
-// subsonicWith returns a fill of the Add Navidrome / Subsonic dialog with address, nick and the
+// subsonicWith returns a fill of the Add Navidrome / Subsonic dialog with address, nick, and the
 // board's password.
 //
 // The fill tests the sign-in and moves the focus back from Test by back controls, two to the user
@@ -243,7 +243,7 @@ func subsonicWith(address string, back int) func(r *rig.Rig) {
 	}
 }
 
-// subsonicTested types address, nick and the board's password into the Add Navidrome / Subsonic
+// subsonicTested types address, nick, and the board's password into the Add Navidrome / Subsonic
 // dialog and tests the sign-in with its Test button.
 //
 // Parameters:
@@ -259,7 +259,7 @@ func subsonicTested(r *rig.Rig, address string) {
 }
 
 // subsonicAPIKey fills in the Add Navidrome / Subsonic dialog with the server's address and an API
-// key in place of a user and password, tests the sign-in and puts the focus back on the key.
+// key in place of a user and password, tests the sign-in, and puts the focus back on the key.
 //
 // Parameters:
 //   - r: the TUI, with the dialog open on the address.
@@ -271,7 +271,7 @@ func subsonicAPIKey(r *rig.Rig) {
 	r.Click(r.Cell("••••"))
 }
 
-// paste hands the TUI pasted text, as the terminal delivers a paste.
+// paste hands the TUI pasted text.
 //
 // Parameters:
 //   - r: the TUI.

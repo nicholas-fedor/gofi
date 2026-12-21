@@ -133,8 +133,8 @@ func TestIndexFailures(t *testing.T) {
 	}
 }
 
-// TestScanWriteFailure covers a scan whose writes the index refuses, which fails the scan
-// rather than reporting the files as read.
+// TestScanWriteFailure covers a scan whose writes the index refuses, which fails the scan rather
+// than reporting the files as read.
 func TestScanWriteFailure(t *testing.T) {
 	t.Parallel()
 

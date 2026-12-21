@@ -18,10 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
-// AddJellyfin adds server to the sandbox as a music server named name. It keeps credentials in
-// an encrypted secrets file locked with passphrase. It creates the file with gofi auth init when
-// the sandbox has none. Then it logs in with a password through "gofi source add jellyfin". Start
-// gofi with the same [harness.Options.Passphrase].
+// AddJellyfin adds server to the sandbox as a music server named name.
+//
+// It keeps credentials in an encrypted secrets file locked with passphrase, which it creates with
+// gofi auth init when the sandbox has none. Then it runs "gofi source add jellyfin" with a
+// password. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -43,18 +44,20 @@ func AddJellyfin(
 }
 
 // LinkLastfm links Last.fm in the sandbox through "gofi scrobble lastfm login", with the API
-// account of [lastfmtest.E2EAccount]. It runs against the fake that GOFI_E2E_LASTFM_URL names,
-// which must allow every token at once with [lastfmtest.Fake.AllowAll]. It keeps the credentials
-// in an encrypted secrets file locked with passphrase. It creates the file with gofi auth init
-// when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
+// account of [lastfmtest.E2EAccount].
+//
+// It runs against the fake that GOFI_E2E_LASTFM_URL names, which must allow every token at once
+// with [lastfmtest.Fake.AllowAll]. It keeps the credentials in an encrypted secrets file locked
+// with passphrase, which it creates with gofi auth init when the sandbox has none. Start gofi with
+// the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
-//   - sb: the sandbox, whose environment names the fake.
+//   - sb: the sandbox, whose environment has the fake's address.
 //   - passphrase: the secrets file's passphrase.
 //
 // Returns:
-//   - string: what the command printed, the authorization page among it.
+//   - string: what the command printed, with the authorization page.
 //   - error: the command failure.
 func LinkLastfm(ctx context.Context, sb *harness.Sandbox, passphrase string) (string, error) {
 	stdin := passphrase + "\n" + lastfmtest.Key + "\n" + lastfmtest.Secret + "\n"
@@ -62,15 +65,16 @@ func LinkLastfm(ctx context.Context, sb *harness.Sandbox, passphrase string) (st
 	return runLocked(ctx, sb, passphrase, stdin, "scrobble", "lastfm", "login")
 }
 
-// LinkListenBrainz links ListenBrainz in the sandbox with the token, through
-// "gofi scrobble listenbrainz login". The command checks the token with the fake that
-// GOFI_E2E_LISTENBRAINZ_URL names. It keeps the token in an encrypted secrets file locked with
-// passphrase. It creates the file with gofi auth init when the sandbox has none. Start gofi with
-// the same [harness.Options.Passphrase].
+// LinkListenBrainz links ListenBrainz in the sandbox with the token, through the scrobble login
+// command.
+//
+// The command checks the token with the fake that GOFI_E2E_LISTENBRAINZ_URL names. It keeps the
+// token in an encrypted secrets file locked with passphrase, which it creates with gofi auth init
+// when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
-//   - sb: the sandbox, whose environment names the fake.
+//   - sb: the sandbox, whose environment has the fake's address.
 //   - token: the ListenBrainz token.
 //   - passphrase: the secrets file's passphrase.
 //
@@ -83,12 +87,13 @@ func LinkListenBrainz(ctx context.Context, sb *harness.Sandbox, token, passphras
 	return err
 }
 
-// AddPlex adds the account's only Plex server to the sandbox as a music server with the source
-// name passed in, through "gofi source add plex". gofi signs in through the plex.tv that
-// GOFI_E2E_PLEX_TV names in [harness.Options.Env], such as the fake in e2e/fake/plextest. The fake
-// approves the sign-in. It keeps credentials in an encrypted secrets file locked with passphrase.
-// It creates the file with gofi auth init when the sandbox has none. Start gofi with the same
-// [harness.Options.Passphrase].
+// AddPlex adds the account's only Plex server to the sandbox as a music server with the source name
+// passed in, through "gofi source add plex".
+//
+// gofi signs in through the plex.tv that GOFI_E2E_PLEX_TV names in [harness.Options.Env], such as
+// the fake in e2e/fake/plextest, which approves the sign-in. It keeps credentials in an encrypted
+// secrets file locked with passphrase, which it creates with gofi auth init when the sandbox has
+// none. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -142,10 +147,11 @@ func AddStation(ctx context.Context, sb *harness.Sandbox, name string, station *
 	return nil
 }
 
-// AddSubsonic adds server to the sandbox as a music server named name. It keeps credentials in
-// an encrypted secrets file locked with passphrase. It creates the file with gofi auth init when
-// the sandbox has none. Then it logs in with gofi source add subsonic. Start gofi with the same
-// [harness.Options.Passphrase].
+// AddSubsonic adds server to the sandbox as a music server named name.
+//
+// It keeps credentials in an encrypted secrets file locked with passphrase, which it creates with
+// gofi auth init when the sandbox has none. Then it logs in with gofi source add subsonic. Start
+// gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -166,8 +172,8 @@ func AddSubsonic(
 	return err
 }
 
-// AddSubsonicKey adds server to the sandbox as a music server named name, as [AddSubsonic] does,
-// but signs in with the server's API key rather than a password.
+// AddSubsonicKey adds server to the sandbox as a music server named name but signs in with the
+// server's API key rather than a password.
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -193,7 +199,7 @@ func AddSubsonicKey(
 //
 // Parameters:
 //   - ctx: bounds the command.
-//   - sb: the sandbox, whose PATH holds the fake.
+//   - sb: the sandbox, whose PATH includes the fake.
 //   - flags: the command's flags, such as "--cookies-from-browser firefox", or none for no account.
 //
 // Returns:
@@ -208,16 +214,20 @@ func AddYouTube(ctx context.Context, sb *harness.Sandbox, flags ...string) error
 }
 
 // AddYouTubeGoogle turns YouTube on in the sandbox with "gofi source add youtube --google". The
-// command runs the fake yt-dlp for its version. It signs in to the Google that GOFI_E2E_GOOGLE
-// names in [harness.Options.Env], such as the fake in e2e/fake/googletest. That fake approves the
-// sign-in. The passphrase of the secrets file, then the OAuth client's ID and secret, go on
-// standard input in the order the command reads them. It keeps the client and the refresh token
-// in an encrypted secrets file locked with passphrase. It creates the file with gofi auth init
-// when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
+// command runs the fake yt-dlp for its version.
+//
+// It signs in to the Google that GOFI_E2E_GOOGLE names in [harness.Options.Env], such as the fake
+// in e2e/fake/googletest, which approves the sign-in.
+//
+// The passphrase of the secrets file and then the OAuth client's ID and secret go on standard input
+// in the order the command reads them. It keeps the client and the refresh token in an encrypted
+// secrets file locked with passphrase. gofi auth init creates the file when the sandbox has none.
+//
+// Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
-//   - sb: the sandbox, whose PATH holds the fake yt-dlp.
+//   - sb: the sandbox, whose PATH includes the fake yt-dlp.
 //   - passphrase: the secrets file's passphrase.
 //   - id: the OAuth client ID.
 //   - secret: the OAuth client secret.

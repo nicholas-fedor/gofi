@@ -96,8 +96,8 @@ func TestURLExpiry(t *testing.T) {
 }
 
 // TestResolveCacheFresh covers hits until a margin before the URL expires. It also covers two
-// formats the cache does not keep: one whose URL says nothing of its expiry, and one already
-// inside the margin.
+// formats the cache does not keep: one whose URL says nothing of its expiry, and one already inside
+// the margin.
 func TestResolveCacheFresh(t *testing.T) {
 	t.Parallel()
 
@@ -125,7 +125,8 @@ func TestResolveCacheFresh(t *testing.T) {
 	}
 }
 
-// TestResolveCacheEvicts covers the cap: the entry kept first goes once one too many is kept.
+// TestResolveCacheEvicts covers the cap, which drops the entry kept first once one too many is
+// kept.
 func TestResolveCacheEvicts(t *testing.T) {
 	t.Parallel()
 
@@ -145,7 +146,7 @@ func TestResolveCacheEvicts(t *testing.T) {
 	}
 }
 
-// TestResolveCacheDrop covers dropping a refused format, which leaves a newer one alone, and a
+// TestResolveCacheDrop covers dropping a refused format, which leaves a newer format alone, and a
 // video marked unavailable, which loses its entry.
 func TestResolveCacheDrop(t *testing.T) {
 	t.Parallel()
@@ -174,8 +175,8 @@ func TestResolveCacheDrop(t *testing.T) {
 	assert.False(t, cache.isGone("b"))
 }
 
-// TestResolveCacheFlights covers a second caller joining a resolve in flight, and the end of
-// the flight keeping its format.
+// TestResolveCacheFlights covers a second caller joining a resolve in flight, and the end of the
+// flight keeping its format.
 func TestResolveCacheFlights(t *testing.T) {
 	t.Parallel()
 

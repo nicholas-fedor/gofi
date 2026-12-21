@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Spec returns the spec of the dialog that asks before something is done, as a view's
-// [ask.ConfirmMsg] words it. Its outcome is that of the ask.
+// Spec returns the spec of the dialog that asks before something is done, whose outcome is that of
+// the ask.
 //
 // Returns:
 //   - dialog.Spec: the spec.

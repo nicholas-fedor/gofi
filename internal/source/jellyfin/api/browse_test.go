@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// fakeAlbums returns the fake library's albums, the most recently added first. Massive Attack
-// is the album artist of three of them.
+// fakeAlbums returns the fake library's albums, the most recently added first. Massive Attack is
+// the album artist of three of them.
 //
 // Returns:
 //   - []Item: the albums.
@@ -41,9 +41,9 @@ func fakeAlbums() []Item {
 	}
 }
 
-// albumLibrary serves albums the way Jellyfin pages a listing. It filters them by
-// AlbumArtistIds when the request has it. It cuts them by StartIndex and Limit and counts them
-// in TotalRecordCount before the cut. It checks the parameters every album listing sends.
+// albumLibrary serves albums the way Jellyfin pages a listing: filtered by AlbumArtistIds when the
+// request has it, counted in TotalRecordCount, and then cut by StartIndex and Limit. It checks the
+// parameters every album listing sends.
 //
 // Parameters:
 //   - t: the test.
@@ -93,9 +93,9 @@ func albumLibrary(t *testing.T, albums []Item) *httptest.Server {
 	})
 }
 
-// TestAlbums covers paging through the album listing, alone and filtered by album artist. It
-// covers full pages, the short page that ends the listing and a page past the end. The total
-// always counts the whole listing, whatever page was asked for.
+// TestAlbums covers paging through the album listing, alone and filtered by album artist. It covers
+// full pages, the short page that ends the listing, and a page past the end. The total always
+// counts the whole listing, whatever page was asked for.
 func TestAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -139,9 +139,9 @@ func TestAlbums(t *testing.T) {
 	}
 }
 
-// TestAlbumShelves covers browsing the albums by genre and decade: a genre's or a decade's albums
-// ask /Items for its genre or its ten years, /Genres lists the albums' genres and
-// /Items/Filters the years they come from.
+// TestAlbumShelves covers browsing the albums by genre and decade. A genre's or a decade's albums
+// query /Items for its genre or its ten years. /Genres lists the albums' genres and /Items/Filters
+// the years they come from.
 func TestAlbumShelves(t *testing.T) {
 	t.Parallel()
 
@@ -187,7 +187,7 @@ func TestAlbumShelves(t *testing.T) {
 }
 
 // TestAlbumsDecode covers an album as Jellyfin sends it: its album artists with their IDs, its
-// child count and the length of all its tracks.
+// child count, and the length of all its tracks.
 func TestAlbumsDecode(t *testing.T) {
 	t.Parallel()
 
@@ -215,10 +215,12 @@ func TestAlbumsDecode(t *testing.T) {
 	assert.Equal(t, 3851*time.Second, album.Length())
 }
 
-// TestAlbumsSorts covers the SortBy and SortOrder each album order sends, for every album and
-// for one album artist. SortName breaks every tie but the random order's. The server sorts an
-// album artist's albums too. The paging and the other parameters stay as the default order
-// sends them. A value that is not an order is refused before any request.
+// TestAlbumsSorts covers the SortBy and SortOrder each album order sends, for every album and for
+// one album artist.
+//
+// SortName breaks every tie but the random order's, for an album artist's albums too. The paging
+// and the other parameters stay as the default order sends them. A value that is not an order is
+// refused before any request.
 func TestAlbumsSorts(t *testing.T) {
 	t.Parallel()
 
@@ -282,8 +284,8 @@ func TestAlbumsSorts(t *testing.T) {
 	})
 }
 
-// TestAlbumTracks covers listing an album's tracks through every folder below it in disc and
-// track order. Each track has its numbers and artists.
+// TestAlbumTracks covers listing an album's tracks through every folder below it in disc and track
+// order, each with its numbers and artists.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -338,9 +340,9 @@ func TestAlbumTracks(t *testing.T) {
 		tracks[1].ArtistItems)
 }
 
-// TestBrowseErrors covers the failures album and track listings report, each naming its
-// listing. They are a refused token, a server error, an item ID the server rejects, a body that
-// is not JSON and a context that has ended. The errors never contain the token.
+// TestBrowseErrors covers the failures album and track listings report, each of which includes its
+// listing and never the token: a refused token, a server error, an item ID the server rejects, a
+// body that is not JSON, and a context that has ended.
 func TestBrowseErrors(t *testing.T) {
 	t.Parallel()
 
@@ -404,8 +406,8 @@ func TestBrowseErrors(t *testing.T) {
 	}
 }
 
-// TestAlbumTracksEmptyID covers an empty album ID failing before any request, because the
-// server would read a missing parent as the whole library and list every track in it.
+// TestAlbumTracksEmptyID covers an empty album ID failing before any request, because the server
+// would read a missing parent as the whole library and list every track in it.
 func TestAlbumTracksEmptyID(t *testing.T) {
 	t.Parallel()
 
@@ -497,10 +499,11 @@ func pagedLibrary(t *testing.T, items []Item) *httptest.Server {
 	})
 }
 
-// TestListingQuery covers the exact request each listing sends. The artist listing sends no
-// Recursive, IncludeItemTypes or Fields, since an item type would make the server count every
-// artist's items. The track listing requests the tracks' genres and leaves out their streams,
-// which the server would look up for every track on the page.
+// TestListingQuery covers the exact request each listing sends.
+//
+// The artist listing sends no Recursive, IncludeItemTypes, or Fields, since an item type would make
+// the server count every artist's items. The track listing requests the tracks' genres and leaves
+// out their streams. The server would look them up for every track on the page.
 func TestListingQuery(t *testing.T) {
 	t.Parallel()
 
@@ -578,7 +581,7 @@ func TestListingQuery(t *testing.T) {
 }
 
 // TestListingPages covers paging through each listing: full pages, the short page that ends the
-// listing, a page past the end and the whole listing in one page. The total always counts the
+// listing, a page past the end, and the whole listing in one page. The total always counts the
 // whole listing, whatever page was asked for.
 func TestListingPages(t *testing.T) {
 	t.Parallel()
@@ -622,8 +625,8 @@ func TestListingPages(t *testing.T) {
 	}
 }
 
-// TestListingEmpty covers an empty library, both as Jellyfin sends it and as a bare object
-// without items or a total.
+// TestListingEmpty covers an empty library, both as Jellyfin sends it and as a bare object without
+// items or a total.
 func TestListingEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -720,10 +723,11 @@ func TestTracksDecode(t *testing.T) {
 	assert.Equal(t, 329*time.Second, track.Length())
 }
 
-// TestListingErrors covers the failures each listing reports, each naming its listing. They are
-// a token the server refuses, a user the server rejects with a 403, a missing endpoint, a server
-// error, a body that is not JSON and a context that has ended. A failed listing's items are
-// empty and its total is 0. Its error does not contain the token.
+// TestListingErrors covers the failures each listing reports.
+//
+// Each includes its listing. They are a token the server refuses, a user the server rejects with a
+// 403, a missing endpoint, a server error, a body that is not JSON, and a context that has ended. A
+// failed listing's items are empty and its total is 0, and its error does not contain the token.
 func TestListingErrors(t *testing.T) {
 	t.Parallel()
 

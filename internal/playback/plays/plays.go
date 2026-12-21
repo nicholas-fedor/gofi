@@ -16,9 +16,9 @@ type Step struct {
 	Prev Snapshot
 	// Now is this snapshot.
 	Now Snapshot
-	// Moved is how far the position moved forward since the snapshot before, within the same
-	// entry. It counts only a move that is no seek, which is one no further than the time
-	// between the snapshots allows. It is 0 otherwise.
+	// Moved is how far the position moved forward since the snapshot before, within the same entry.
+	// It counts only a move that is no seek, one no further than the time between the snapshots
+	// allows, and is 0 otherwise.
 	Moved time.Duration
 	// Since is the time since the snapshot before, or 0 for the first.
 	Since time.Duration
@@ -34,8 +34,8 @@ type Snapshot struct {
 	Entry uint64
 	// Position is the position in the current entry.
 	Position time.Duration
-	// Length is the current entry's length: the decoder's, or the item's while the decoder does
-	// not know it yet, or 0 when neither does.
+	// Length is the current entry's length: the decoder's, or the item's while the decoder does not
+	// know it yet, or 0 when neither does.
 	Length time.Duration
 	// Index is the current entry's index in the queue, or -1.
 	Index int
@@ -88,7 +88,7 @@ func (o *Observer) Observe(st *playback.State, now time.Time) Step {
 }
 
 // Audible reports whether the snapshot played the entry's own audio: heard, and not redialing a
-// dropped stream, which plays silence meanwhile.
+// dropped stream, which plays silence.
 //
 // Returns:
 //   - bool: whether the entry's audio played.
@@ -118,8 +118,8 @@ func snapshotOf(st *playback.State) Snapshot {
 	return snap
 }
 
-// lengthOf returns the length of the current entry: the decoder's, or the item's when the
-// decoder does not know it yet.
+// lengthOf returns the length of the current entry: the decoder's, or the item's when the decoder
+// does not know it yet.
 //
 // Parameters:
 //   - st: the snapshot.

@@ -112,9 +112,9 @@ func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
 	})
 }
 
-// TestTrimRemovesLeftovers covers the files eviction removes whatever the budget: temporary
-// files older than an hour and stale markers. Fresh ones, files that are not the cache's own
-// and folders stay.
+// TestTrimRemovesLeftovers covers the files eviction removes whatever the budget: temporary files
+// older than an hour and stale markers. Fresh ones, files that are not the cache's own, and folders
+// stay.
 func TestTrimRemovesLeftovers(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +199,7 @@ func TestTrimMissingDir(t *testing.T) {
 
 // TestWrite covers writing a cache file atomically:
 //   - the content lands under its name with no temporary file left.
-//   - the directory and the file are readable by the owner only, where the OS has Unix
-//     permissions.
+//   - the directory and the file are readable by the owner only, where the OS has Unix permissions.
 //   - a failure to fill or to rename the file leaves nothing behind.
 func TestWrite(t *testing.T) {
 	t.Parallel()

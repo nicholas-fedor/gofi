@@ -33,7 +33,8 @@ type fakeSubscriber struct {
 	err error
 }
 
-// showFeed is a podcast's feed with one episode, whose %[1]s verb becomes the host's address.
+// showFeed is a podcast's feed with one episode, in which the %[1]s verb becomes the host's
+// address.
 const showFeed = `<?xml version="1.0"?><rss version="2.0"><channel><title>Show</title>` +
 	`<item><title>One</title><guid>g1</guid><pubDate>Fri, 20 Oct 2026 07:00:00 GMT</pubDate>` +
 	`<enclosure url="%[1]s/audio/g1.mp3" type="audio/mpeg"/></item></channel></rss>`
@@ -148,7 +149,7 @@ func newProgress(db *store.Store) *progress {
 // TestProgressSaves covers following an episode as it plays:
 //   - each move of a second or more is saved, and a smaller one is not.
 //   - a pause saves at once.
-//   - a stop, which resets the position, keeps the position heard before it.
+//   - a stop keeps the position heard before it even though it resets the position.
 func TestProgressSaves(t *testing.T) {
 	t.Parallel()
 
@@ -227,8 +228,8 @@ func TestProgressFinishes(t *testing.T) {
 	assert.True(t, episodeAt(t, db, id).Finished, "within a tenth of the item's length")
 }
 
-// TestProgressLeaves covers playback moving on. Leaving an episode saves where it was. Another
-// source's item is left alone, and so is an item whose ref is no episode's.
+// TestProgressLeaves covers playback moving on. Leaving an episode saves where it was, while
+// another source's item and an item whose ref is no episode's are left alone.
 func TestProgressLeaves(t *testing.T) {
 	t.Parallel()
 
@@ -256,9 +257,9 @@ func TestProgressLeaves(t *testing.T) {
 	assert.Zero(t, follow.episode)
 }
 
-// TestProgressRanOut covers an episode whose length nobody gives. Once the queue runs out after
-// it, it played to its end and is marked finished. Removing it from the queue saves where it was,
-// and so does a failure that stopped it.
+// TestProgressRanOut covers an episode whose length nobody gives. Once the queue runs out after it,
+// it played to its end and is marked finished. Removing it from the queue saves where it was, and
+// so does a failure that stopped it.
 func TestProgressRanOut(t *testing.T) {
 	t.Parallel()
 
@@ -300,7 +301,7 @@ func TestProgressRanOut(t *testing.T) {
 	}
 }
 
-// TestFollowProgress covers the follower on a subscription. The last position is saved once the
+// TestFollowProgress covers the follower on a subscription, whose last position is saved once the
 // subscription closes. A subscription that fails ends it at once.
 func TestFollowProgress(t *testing.T) {
 	t.Parallel()

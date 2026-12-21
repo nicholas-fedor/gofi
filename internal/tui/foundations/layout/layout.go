@@ -24,10 +24,10 @@ const (
 	TooSmall Mode = iota + 1
 	// Mini shows the bottom-anchored player with the queue above it.
 	Mini
-	// Compact shows the tab strip, one panel and the compact player.
+	// Compact shows the tab strip, one panel, and the compact player.
 	Compact
-	// Full shows the sidebar, the main panel and the Now playing panel, with the Up next
-	// panel on the right of wide windows.
+	// Full shows the sidebar, the main panel, and the Now playing panel, with the Up next panel on
+	// the right of wide windows.
 	Full
 )
 
@@ -43,8 +43,8 @@ const (
 	FullMinHeight = 28
 	// UpNextMinWidth is the narrowest window whose full layout adds the Up next panel.
 	UpNextMinWidth = 180
-	// SidebarWidth is the width of the full layout's sidebar, border included, from the 120x36
-	// and 200x50 design boards.
+	// SidebarWidth is the width of the full layout's sidebar with its border, from the 120x36 and
+	// 200x50 design boards.
 	SidebarWidth = 24
 )
 
@@ -97,7 +97,7 @@ func For(width, height int) Mode {
 	}
 }
 
-// Browses reports whether a layout shows the main panel, which the tab keys, the source menu and
+// Browses reports whether a layout shows the main panel, which the tab keys, the source menu, and
 // the Search view need.
 //
 // Parameters:
@@ -122,7 +122,7 @@ func ShowsUpNext(width, height int) bool {
 }
 
 // Wide reports whether a panel is wide enough for the columns and the picker names of the full
-// layout's main panel, as that panel always is.
+// layout's main panel.
 //
 // Parameters:
 //   - width: the width of the panel, including its border.

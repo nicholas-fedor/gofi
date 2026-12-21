@@ -23,10 +23,10 @@ import (
 
 // viewBoards returns how the rig builds the Queue and Now playing boards:
 //   - the Queue board, with its queue opened on the playing entry and the cursor two entries down
-//     on Black Milk. Black Milk, Glory Box and Kelly Watch the Stars are favorites.
+//     on Black Milk. Black Milk, Glory Box, and Kelly Watch the Stars are favorites.
 //   - the help overlay over the Queue board.
-//   - the Queue board with a right click on Teardrop, which opens its context menu.
-//   - the Queue board with a right click below the queue, which opens the view's own menu.
+//   - the Queue board with a right click on Teardrop to open its context menu.
+//   - the Queue board with a right click below the queue to open the view's own menu.
 //   - the Queue board with the three entries after Black Milk picked.
 //   - the Now playing board, with the board's audio output and the play sent to Last.fm and
 //     ListenBrainz.
@@ -81,8 +81,8 @@ func queuePanelMenuBoard(t *testing.T, board string, width, height int) *rig.Rig
 	return r
 }
 
-// queueContextBoard builds the Queue board with a right click on Teardrop, the third entry,
-// which moves the cursor there and opens the entry's context menu below the pointer.
+// queueContextBoard builds the Queue board with a right click on Teardrop, the third entry, which
+// moves the cursor there and opens the entry's context menu below the pointer.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -238,9 +238,8 @@ func nowPlayingLyricsBoard(t *testing.T, board string, width, height int) *rig.R
 	return r
 }
 
-// nowPlayingOver builds the Now playing board over the sources the TUI lists: Navidrome's
-// Dissolved Girl playing at 2:07 with both scrobbling services sent, and the view open on its
-// details.
+// nowPlayingOver builds the Now playing board over the sources the TUI lists, with Navidrome's
+// Dissolved Girl playing at 2:07, both scrobbling services sent, and the view open on its details.
 //
 // Parameters:
 //   - t: the test of the bubble.

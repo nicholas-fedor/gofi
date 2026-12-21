@@ -73,8 +73,8 @@ func TestAvailability(t *testing.T) {
 	assert.Nil(t, listed.ArtFetcher(source.LocalKey), "a source with no fetcher fetches none")
 }
 
-// TestKeepArt covers the art of a source the lists leave out, such as internet radio's. It is
-// kept, then dropped by keeping none.
+// TestKeepArt covers the art of a source the lists leave out, such as internet radio's, which is
+// kept and then dropped by keeping none.
 func TestKeepArt(t *testing.T) {
 	t.Parallel()
 

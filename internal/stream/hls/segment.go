@@ -50,7 +50,7 @@ const (
 	peekSize = 4 << 10
 	// sniffSize is how many bytes tell a segment's format.
 	sniffSize = 8
-	// maxID3 is the largest ID3 tag read for its title. A larger one is skipped unread.
+	// maxID3 is the largest ID3 tag read for its title, above which one is skipped unread.
 	maxID3 = 1 << 20
 	// tsSync is the byte every MPEG-TS packet starts with.
 	tsSync = 0x47
@@ -58,7 +58,7 @@ const (
 	frameSync = 0xff
 	// adtsMask keeps the sync bits and the layer of an ADTS header's second byte.
 	adtsMask = 0xf6
-	// adtsSync is what the 0xf6 mask keeps of an ADTS header: the sync bits and layer 0.
+	// adtsSync is what the 0xf6 mask keeps of an ADTS header, the sync bits and layer 0.
 	adtsSync = 0xf0
 	// mpegMask keeps the sync bits of an MPEG audio header's second byte.
 	mpegMask = 0xe0
@@ -71,8 +71,8 @@ const (
 )
 
 var (
-	// errFragmentedMP4 is returned for a stream of fragmented MP4 segments that the caller did
-	// not ask to read with [Options.Fragmented], or a live one.
+	// errFragmentedMP4 is returned for a stream of fragmented MP4 segments that the caller did not
+	// ask to read with [Options.Fragmented], or a live one.
 	errFragmentedMP4 = errors.New("the stream sends fragmented MP4 segments, which gofi does not play")
 	// errUnknownSegment is returned for a stream whose segments are in a format gofi does not know.
 	errUnknownSegment = errors.New("the stream's segments are in a format gofi does not play")
@@ -144,8 +144,8 @@ func (s *Stream) openSegment(next playlist.Segment) (*segmentBody, error) {
 
 	var content io.Reader = resp.Body
 
-	// The initialization section of fragmented MP4 goes first, once, so the segments that
-	// follow read as one fragmented MP4 file.
+	// The initialization section of fragmented MP4 goes first, once, so the segments that follow
+	// read as one fragmented MP4 file.
 	if s.init != nil {
 		content, s.init = io.MultiReader(bytes.NewReader(s.init), resp.Body), nil
 	}
@@ -164,9 +164,9 @@ func (s *Stream) openSegment(next playlist.Segment) (*segmentBody, error) {
 	return body, nil
 }
 
-// prepare reads past the ID3 tag at the start of a packed audio segment, and tells the
-// segments' format from the stream's first segment. Fragmented MP4 segments, whose format the
-// playlist told, are read as they are.
+// prepare reads past the ID3 tag at the start of a packed audio segment, and tells the segments'
+// format from the stream's first segment. Fragmented MP4 segments are read as they are because the
+// playlist told their format.
 //
 // Parameters:
 //   - body: the segment.

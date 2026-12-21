@@ -27,7 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// fakeLineup is a lineup that lists the sources from memory and counts them from maps. It records
+// fakeLineup is a lineup that lists the sources from memory and counts them from maps, recording
 // the outcomes reported for them.
 type fakeLineup struct {
 	// reported holds the outcome last reported for each source, by key.
@@ -127,7 +127,7 @@ func (f *fakeLineup) Sources() []sourcecard.Source {
 	return slices.Clone(f.list)
 }
 
-// Connection returns the source with key as a connection, by its key, name and kind.
+// Connection returns the source with key as a connection, by its key, name, and kind.
 //
 // Parameters:
 //   - key: the source's key.
@@ -193,16 +193,16 @@ func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	return lineup
 }
 
-// admin is what the tests' Sources views change and read through: the accounts, where
-// credentials are kept and the music folders.
+// admin is what the tests' Sources views change and read through: the accounts, where credentials
+// are kept and the music folders.
 type admin interface {
 	Accounts
 	Backend
 	Folders
 }
 
-// newViewOf returns the Sources view of a fake lineup. Its calls go to admin and run at once
-// under the test's context. Its failures go to log.
+// newViewOf returns the Sources view of a fake lineup. Its calls go to admin and run at once under
+// the test's context, and its failures go to log.
 func newViewOf(t *testing.T, lineup *fakeLineup, admin admin, log *zerolog.Logger) *State {
 	t.Helper()
 
@@ -241,7 +241,7 @@ func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, 
 
 // testState returns the Sources view of list with a fake lineup that counts nothing and an admin
 // that answers nothing, without handing back its fakes. The view's calls run at once under the
-// test's context. It logs nowhere.
+// test's context, and it logs nowhere.
 func testState(t *testing.T, list []sourcecard.Source) *State {
 	t.Helper()
 
@@ -250,9 +250,9 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 	return newViewOf(t, newFakeLineup(list), accountstest.NewSourceAdmin(), &log)
 }
 
-// boardList returns the sources that the Sources board lists: the local files, Jellyfin and
-// Navidrome connected and in search, and Plex out of search with its credentials missing.
-// Jellyfin and Navidrome answer their tests through server.
+// boardList returns the sources that the Sources board lists: the local files, Jellyfin, and
+// Navidrome connected and in search, and Plex out of search with its credentials missing. Jellyfin
+// and Navidrome answer their tests through server.
 func boardList(server *accountstest.TestedServer) []sourcecard.Source {
 	return []sourcecard.Source{
 		{
@@ -300,7 +300,7 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 	return s, lineup
 }
 
-// numbered returns n sources named source 0, source 1 and on, none of them connected.
+// numbered returns n sources named source 0, source 1, and so on, none of them connected.
 func numbered(n int) []sourcecard.Source {
 	list := make([]sourcecard.Source, 0, n)
 
@@ -314,8 +314,8 @@ func numbered(n int) []sourcecard.Source {
 	return list
 }
 
-// TestMain points the home and XDG directories at a temporary directory, since the tests that
-// run the whole TUI open a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -333,8 +333,8 @@ func TestTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestFollow covers follow moving the cursor to a source's card, and leaving it for a key no
-// source has. An ask to focus a source's card follows it too.
+// TestFollow covers follow moving the cursor to a source's card, and leaving it for a key no source
+// has. An ask to focus a source's card follows it too.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 

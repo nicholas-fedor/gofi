@@ -120,10 +120,11 @@ func drawNote(cv *canvas.Canvas, col, row, width int, note []style.Segment) {
 	}
 }
 
-// noteOf returns the note a line shows in place of a row. The loading note is the glyph and what
-// loads, as the Albums tab's is. The failure note shows the key that loads the source again. The
-// notes for a source that cannot list its artists and for one that has none are dim, as a source
-// out of search is in the Search view.
+// noteOf returns the note a line shows in place of a row.
+//
+// The loading note is the glyph and what loads. The failure note shows the key that loads the
+// source again. The notes for a source that cannot list its artists and for one that has none are
+// dim.
 //
 // Parameters:
 //   - gap: the note.
@@ -154,13 +155,18 @@ func noteOf(gap gapKind, loading string, pal *style.Palette) []style.Segment {
 	}
 }
 
-// cellStyle returns the style of a value of a line. The cursor row of the column in focus takes
-// the selection, with its name or title bold. The cursor row of a column left of the focus keeps
-// its colors on the alternate surface, with its name bold. A playing track takes the playing
-// color in its marker, number and title, with the title bold. A row still loading is dim. Years
-// and lengths are muted away from the selection. The playing title and the muted years and
-// lengths match the Albums, Tracks, Queue and album detail boards, where the Artists board draws
-// a regular title and dim years and lengths.
+// cellStyle returns the style of a value of a line.
+//
+// The cursor row of the column in focus takes the selection, with its name or title bold. The
+// cursor row of a column left of the focus keeps its colors on the alternate surface, with its name
+// bold.
+//
+// A playing track takes the playing color in its marker, number, and title, with the title bold,
+// and a row still loading is dim.
+//
+// Years and lengths are muted away from the selection. The playing title and the muted years and
+// lengths match the Albums, Tracks, Queue, and album detail boards, where the Artists board draws a
+// regular title and dim years and lengths.
 //
 // Parameters:
 //   - kind: how the value is drawn.
@@ -191,13 +197,13 @@ func cellStyle(kind cellKind, line *Line, mark highlight, pal *style.Palette) ca
 	case line.Pending:
 		text = theme.TextDim
 	default:
-		// Names, titles and numbers keep the body text.
+		// Names, titles, and numbers keep the body text.
 	}
 
 	return pal.Style(text, background, primary && (mark == MarkTrail || line.Playing))
 }
 
-// drawRowless draws a line that shows no row: the note in place of rows that did not load, or the
+// drawRowless renders a line that shows no row: the note in place of rows that did not load or the
 // bars of a row still loading.
 //
 // Parameters:
@@ -234,7 +240,7 @@ func drawRowless(cv *canvas.Canvas, col *Column, line *Line, row int, pal *style
 //   - places: the places of the column's cells.
 //
 // Returns:
-//   - []table.Column: the columns, left to right.
+//   - []table.Column: the columns from left to right.
 func barColumns(places []CellPlace) []table.Column {
 	columns := make([]table.Column, 0, len(places))
 	for _, place := range places {

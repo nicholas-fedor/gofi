@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// benchQueues are the queue lengths the benchmarks use: an album, a long playlist and a whole
+// benchQueues are the queue lengths the benchmarks use: an album, a long playlist, and a whole
 // library queued.
 var benchQueues = []int{10, 1_000, 20_000}
 
@@ -81,8 +81,8 @@ func BenchmarkSave(b *testing.B) {
 	}
 }
 
-// BenchmarkSavePosition measures the save the saver makes every five seconds while a track
-// plays, when only the position changed.
+// BenchmarkSavePosition measures the save the saver makes every five seconds while a track plays,
+// when only the position changed.
 func BenchmarkSavePosition(b *testing.B) {
 	for _, n := range benchQueues {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {

@@ -34,12 +34,12 @@ func probeArt(t *testing.T, mode string, logged *strings.Builder) *Artwork {
 	return New(t.Context(), nil, mode, &logger)
 }
 
-// sentProbe runs the command an environment or a setting returned and returns the probe it
-// writes, without waiting out the probe's timer.
+// sentProbe runs the command an environment or a setting returned and returns the probe it writes,
+// without waiting out the probe's timer.
 //
 // Parameters:
 //   - t: the test.
-//   - cmd: the command, a batch of the probe and its wait.
+//   - cmd: the command. That is a batch of the probe and its wait.
 //
 // Returns:
 //   - string: the probe.
@@ -79,8 +79,8 @@ func answer(t *testing.T, a *Artwork, msgs ...tea.Msg) {
 // kittyOK is the kitty graphics answer to the probe's query.
 var kittyOK = uv.KittyGraphicsEvent{Options: kitty.Options{ID: graphics.ProbeID}, Payload: []byte("OK")}
 
-// TestProbeKitty covers a probe kitty answers. The environment sends the probe. The answers
-// pick kitty graphics once the attributes arrive. The pick is logged with the terminal.
+// TestProbeKitty covers a probe kitty answers. The environment sends the probe, whose answers pick
+// kitty graphics once the attributes arrive. The pick is logged with the terminal.
 func TestProbeKitty(t *testing.T) {
 	t.Parallel()
 
@@ -105,8 +105,8 @@ func TestProbeKitty(t *testing.T) {
 	assert.Equal(t, graphics.Kitty, m.gfx.protocol, "the wait after the answers changes nothing")
 }
 
-// TestProbeInTmux covers the probe passing through tmux. The probe ends only on the attributes
-// of the terminal tmux runs in, so sixel needs both tmux and Konsole to list it.
+// TestProbeInTmux covers the probe passing through tmux. The probe ends only on the attributes of
+// the terminal tmux runs in, so sixel needs both tmux and Konsole to list it.
 func TestProbeInTmux(t *testing.T) {
 	t.Parallel()
 
@@ -125,8 +125,7 @@ func TestProbeInTmux(t *testing.T) {
 	assert.Contains(t, logged.String(), `"tmux":true`)
 }
 
-// TestProbeTimesOut covers a terminal that never finishes answering, as one behind tmux with
-// passthrough off: the wait ends the probe with blocks.
+// TestProbeTimesOut covers a terminal that never finishes answering.
 func TestProbeTimesOut(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +140,8 @@ func TestProbeTimesOut(t *testing.T) {
 	assert.Equal(t, graphics.Blocks, m.gfx.protocol)
 }
 
-// TestProbeSkipped covers the terminal not being asked while ui.cover_art is blocks, nor inside
-// zellij. Both pick blocks at once.
+// TestProbeSkipped covers the terminal not being asked while ui.cover_art is blocks. zellij is not
+// asked either, and both pick blocks at once.
 func TestProbeSkipped(t *testing.T) {
 	t.Parallel()
 
@@ -237,7 +236,7 @@ func TestProbeOtherMessages(t *testing.T) {
 	assert.Zero(t, none.Protocol())
 }
 
-// TestRefusedImage covers the terminal refusing an upload: the answer is logged for the image.
+// TestRefusedImage covers the terminal refusing an upload, whose answer is logged for the image.
 func TestRefusedImage(t *testing.T) {
 	t.Parallel()
 

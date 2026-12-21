@@ -47,11 +47,11 @@ func TestFromItem(t *testing.T) {
 	bare := item
 	bare.AlbumRef, bare.Artist = "", ""
 
-	// cases lists each item, kind and the error it gets.
+	// cases lists each item, kind, and the error it gets.
 	cases := []struct {
 		// name names the case.
 		name string
-		// item is the item.
+		// item is the queue's current item.
 		item queue.Item
 		// kind is what of it to mark.
 		kind Kind
@@ -112,8 +112,8 @@ func TestFromItemArtistRef(t *testing.T) {
 	assert.Equal(t, Key{Source: "youtube:1", Ref: "Massive Attack", Kind: KindArtist}, byName.Key())
 }
 
-// TestFromListings covers the favorites of an album, an artist and a station a listing shows:
-// a station keeps its ID and when it was added, never its stream URL.
+// TestFromListings covers the favorites of an album, an artist, and a station a listing shows, of
+// which a station keeps its ID and when it was added, never its stream URL.
 func TestFromListings(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +138,10 @@ func TestFromListings(t *testing.T) {
 	require.NoError(t, check(&station))
 }
 
-// TestCurrent covers the favorite of the current item. A track is as FromItem makes it. A radio
-// stream is the station the user added with its address, as a track or a station. It has no album,
-// and it is refused when the user did not add it.
+// TestCurrent covers the favorite of the current item.
+//
+// A track is as FromItem makes it. A radio stream is the station the user added with its address,
+// as a track or a station. It has no album, and it is refused when the user did not add it.
 func TestCurrent(t *testing.T) {
 	t.Parallel()
 

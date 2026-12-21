@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestSortNamesMigration covers migrating a database from the version before names sorted by
-// keys. Each key starts out as its name, and every track has its tags read again by the next
-// scan. The albums table keys each album too, and a server's copy keeps its rows with keys of
-// their names.
+// TestSortNamesMigration covers migrating a database from the version before names sorted by keys.
+//
+// Each key starts out as its name, and every track has its tags read again by the next scan. The
+// albums table keys each album too, and a server's copy keeps its rows with keys of their names.
 func TestSortNamesMigration(t *testing.T) {
 	t.Parallel()
 

@@ -18,21 +18,21 @@ import (
 )
 
 // adder adds the stations the Add station dialog asks for: the first run's setup or the Radio
-// view's editor. Its calls run outside the update loop.
+// view's editor, with its calls run outside the update loop.
 type adder interface {
 	// AddStation adds a station with the details known of it.
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
-// editor saves the stations changed in the Edit station dialog. Its calls run outside the update
-// loop.
+// editor saves the stations changed in the Edit station dialog, with its calls run outside the
+// update loop.
 type editor interface {
-	// UpdateStation changes the name, the stream URL, the genre, the country and the logo of the
+	// UpdateStation changes the name, the stream URL, the genre, the country, and the logo of the
 	// station with name.
 	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
 }
 
-// remover removes the stations the remove dialog confirms. Its calls run outside the update
+// remover removes the stations the remove dialog confirms, with its calls run outside the update
 // loop.
 type remover interface {
 	// RemoveStation removes the station with name.
@@ -51,7 +51,7 @@ type keepers struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// listedStation is a listedStation the dialogs edit or remove, as the Radio view lists it.
+// listedStation is a station of the Radio view that the dialogs edit or remove.
 type listedStation struct {
 	// Name is the station's name.
 	Name string
@@ -65,12 +65,13 @@ type listedStation struct {
 	Logo string
 }
 
-// stationDialog is the Add station dialog or the Edit station dialog, which the account dialog runs.
+// stationDialog is the Add station dialog or the Edit station dialog, which the account dialog
+// runs.
 //
 // The Radio view's n and the first run's Radio button open Add station. The Radio view's e opens Edit
-// station on the station under the cursor. Both hold the station's name, stream URL, genre, country
-// and logo, drawn as the Add Navidrome / Subsonic dialog is, with the Genre and Country fields sharing
-// the third row.
+// station on the station under the cursor. Both hold the station's name, stream URL, genre, country,
+// and logo, drawn as the Add Navidrome / Subsonic dialog is, with the Genre and Country fields
+// sharing the third row.
 type stationDialog = account.Dialog
 
 // The station's fields, by the names the dialogs' calls read them under.
@@ -107,7 +108,7 @@ const (
 const (
 	// kindName names the station dialogs' kind and their one way to add or save a station.
 	kindName = "station"
-	// genreWidth is the width of the Genre field, which the Country field shares its row with.
+	// genreWidth is the width of the Genre field, which shares its row with the Country field.
 	genreWidth = 38
 )
 
@@ -115,8 +116,7 @@ const (
 var _ dialog.Dialog = (*removeDialog)(nil)
 
 // newAdd returns the Add station dialog with empty fields and the focus on the name. Enter in the
-// Name field moves on to the Stream URL, and enter in a later field adds the station, as Add
-// station does.
+// Name field moves on to the Stream URL, and enter in a later field adds the station.
 //
 // Parameters:
 //   - deps: the adder that adds the station, and how its call runs.
@@ -130,8 +130,8 @@ func newAdd(deps keepers) *stationDialog {
 		declared(addStationCopy, addStationCopy, status.AddingCopy, &none))
 }
 
-// newEdit returns the Edit station dialog of a station, its fields filled in and the focus on the
-// name. Save changes the station under its old name, and Remove asks for the remove dialog.
+// newEdit returns the Edit station dialog of a station, with its fields filled in and the focus on
+// the name. Save changes the station under its old name, and Remove asks for the remove dialog.
 //
 // Parameters:
 //   - deps: the editor that saves the station, and how its call runs.
@@ -160,7 +160,7 @@ func dialogDeps(run func(fn func(ctx context.Context) tea.Msg) tea.Cmd, target *
 }
 
 // declared returns the declaration of a station dialog: the station's name and stream URL across
-// the box, then its genre and its country side by side, then its logo. The dialog's action does
+// the box, then its genre and its country side by side, and then its logo. The dialog's action does
 // without the last three.
 //
 // Parameters:

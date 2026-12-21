@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// TestBoardYouTubeTools covers the boards' yt-dlp with Deno, and their browsers. Brave and Zen
-// are found first. Every other browser gofi reads cookies from follows as not found.
+// TestBoardYouTubeTools covers the boards' yt-dlp with Deno, and their browsers. Brave and Zen are
+// found first, and every other browser gofi reads cookies from follows as not found.
 func TestBoardYouTubeTools(t *testing.T) {
 	t.Parallel()
 

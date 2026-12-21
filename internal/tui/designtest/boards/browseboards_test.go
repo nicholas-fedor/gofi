@@ -38,10 +38,10 @@ var errBrowseBoard = errors.New("no radio-browser server answered")
 
 // browseBoards returns how the rig builds the Browse boards, each with the eclectic tag picked in
 // Browse over the Radio view:
-//   - the board whose query's 250 stations have loaded with NTS Radio 1 highlighted. NTS Radio 1
-//     is a favorite station the user added, with the stream address the directory lists for it,
-//     and Talk Radio Europe would not play.
-//   - the same with a right click on Ellinikos 93.2, which opens its context menu.
+//   - the board whose query's 250 stations have loaded with NTS Radio 1 highlighted. NTS Radio 1 is
+//     a favorite station the user added, with the stream address the directory lists for it, and
+//     Talk Radio Europe would not play.
+//   - the same with a right click on Ellinikos 93.2 to open its context menu.
 //   - the board whose first page is still loading.
 //   - the board whose directory does not answer.
 //
@@ -86,11 +86,11 @@ func browseContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// pickedBrowseBoard returns the build of a Browse board whose directory fails its searches with err,
-// or answers them when it is nil.
+// pickedBrowseBoard returns the build of a Browse board whose directory fails its searches with
+// err, or answers them when it is nil.
 //
-// Browse opens, and its tag picker opens on its first choice after any. That choice is the board's
-// tag, which pick picks.
+// Browse opens, and its tag picker opens on its first choice after any, the board's tag, which pick
+// picks.
 //
 // Parameters:
 //   - err: the failure of the directory's searches, or nil.
@@ -111,8 +111,8 @@ func pickedBrowseBoard(err error, pick func(r *rig.Rig)) boardBuild {
 
 // loadedBrowseBoard builds the Browse board whose stations have loaded.
 //
-// The listing loads a page each time the cursor goes to its end, until its last station shows.
-// Then the cursor goes back up to NTS Radio 1.
+// The listing loads a page each time the cursor goes to its end, until its last station shows. Then
+// the cursor goes back up to NTS Radio 1.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -150,8 +150,7 @@ func loadedBrowseBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // It opens Browse from the Radio view, and the tag picker on its first choice after any.
 //
 // The user added NTS Radio 1 from the directory, with its stream address, and made it a favorite.
-// Talk Radio Europe failed to open from Browse, as a playback snapshot says, before the board's
-// own snapshot came again.
+// Talk Radio Europe failed to open from Browse before the board's own snapshot came again.
 //
 // Parameters:
 //   - t: the test of the bubble.

@@ -19,9 +19,9 @@ import (
 // testVideo is the video the tests resolve.
 const testVideo = "dQw4w9WgXcQ"
 
-// TestWarm covers a warm resolving into the cache, so the format after it comes from the cache
-// and runs no yt-dlp. A warm of a video already cached runs none either, until the URL's margin,
-// inside which a warm resolves again.
+// TestWarm covers a warm resolving into the cache, so the format after it comes from the cache and
+// runs no yt-dlp. A warm of a video already cached runs none either, until the URL's margin, inside
+// which a warm resolves again.
 func TestWarm(t *testing.T) {
 	t.Parallel()
 
@@ -46,9 +46,9 @@ func TestWarm(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 2, "a warm inside the margin resolves again")
 }
 
-// TestWarmSlots covers the cap on warms that resolve. With every slot taken, a warm of a new
-// video waits and ends with its context, running nothing. A warm of a video whose resolve is in
-// flight takes no slot and joins it.
+// TestWarmSlots covers the cap on warms that resolve. With every slot taken, a warm of a new video
+// waits and ends with its context, running nothing. A warm of a video whose resolve is in flight
+// takes no slot and joins it.
 func TestWarmSlots(t *testing.T) {
 	t.Parallel()
 

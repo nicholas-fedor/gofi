@@ -15,7 +15,7 @@ import (
 
 // TestStationIDsMigration covers migrating a version 28 database:
 //   - the stations keep their IDs and details.
-//   - a new station takes an ID past every ID in use, the favorites of stations included.
+//   - a new station takes an ID past every ID in use, even those of the favorites of stations.
 //   - a favorite whose station's ID another station took since names no station.
 func TestStationIDsMigration(t *testing.T) {
 	t.Parallel()

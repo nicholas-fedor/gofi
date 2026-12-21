@@ -11,12 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// TestBrowseSorts covers each sort's name and how the directory orders it, an unknown sort
-// reading as the most popular.
+// TestBrowseSorts covers each sort's name and how the directory orders it, where an unknown sort
+// reads as the most popular.
 func TestBrowseSorts(t *testing.T) {
 	t.Parallel()
 
-	// tests lists a sort, its name, the directory's order and whether it runs from the most.
+	// tests lists a sort, its name, the directory's order, and whether it runs from the most.
 	tests := []struct {
 		order   directory.Order
 		name    string
@@ -54,8 +54,8 @@ func TestPickKinds(t *testing.T) {
 	assert.Equal(t, PickTag, PickSort.Step(1))
 }
 
-// TestBrowseFilterQuery covers the filters making the directory's query of a page, and the
-// values the pickers show.
+// TestBrowseFilterQuery covers the filters making the directory's query of a page, and the values
+// the pickers show.
 func TestBrowseFilterQuery(t *testing.T) {
 	t.Parallel()
 

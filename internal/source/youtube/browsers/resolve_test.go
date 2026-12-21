@@ -16,10 +16,10 @@ import (
 //   - Zen in its legacy folder.
 //   - LibreWolf in its XDG folder.
 //   - Floorp as a flatpak.
-//   - Firefox, Brave and Chromium only as a flatpak and a snap.
+//   - Firefox, Brave, and Chromium only as a flatpak and a snap.
 //   - Chrome native.
 //
-// A fork becomes "firefox" with its profile's folder. Firefox does too when profiles.ini lists
+// A fork becomes "firefox" with its profile's folder, and so does Firefox when profiles.ini lists
 // the profile. A sandboxed Chromium browser becomes the browser with its folder. The rest go to
 // yt-dlp as they are.
 func TestBrowserSpec(t *testing.T) {

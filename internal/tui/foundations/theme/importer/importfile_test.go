@@ -23,9 +23,9 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestImportFormats covers each format told apart by what its file contains. The theme takes
-// the name the file gives, or else the file's name title-cased. An ID or a name that a theme
-// already has takes a number.
+// TestImportFormats covers each format told apart by what its file contains. The theme takes the
+// name in the file or else the file's name title-cased. An ID or a name that a theme already has
+// takes a number.
 func TestImportFormats(t *testing.T) {
 	t.Parallel()
 
@@ -33,7 +33,7 @@ func TestImportFormats(t *testing.T) {
 	gofiDark, err := theme.Resolve(taken, "gofi-dark", theme.Dark)
 	require.NoError(t, err)
 
-	// tests lists each file with the format, ID and name it imports as.
+	// tests lists each file with the format, ID, and name it imports as.
 	tests := []struct {
 		// data is the file.
 		data []byte
@@ -130,8 +130,8 @@ func TestFreeID(t *testing.T) {
 	assert.Equal(t, []string{"dusk-3", "Dusk 3"}, []string{id, name})
 }
 
-// TestTitleCase covers file names turned into theme names, split at "-", "_" and ".", with
-// their accents kept.
+// TestTitleCase covers file names turned into theme names, split at "-", "_", and ".", with their
+// accents kept.
 func TestTitleCase(t *testing.T) {
 	t.Parallel()
 
@@ -140,9 +140,10 @@ func TestTitleCase(t *testing.T) {
 	assert.Equal(t, "Rosé Pine Moon", titleCase("rosé-pine-moon"))
 }
 
-// TestImportKeepsASCIIIDs covers a theme whose name has accents, kept and read back. Its ID and
-// its file name are the same ASCII text, which every file system returns unchanged. The ID the
-// import gave is then the one the themes directory reads, and the name is read back with its
+// TestImportKeepsASCIIIDs covers a theme whose name has accents, kept and read back.
+//
+// Its ID and its file name are the same ASCII text, which every file system returns unchanged, so
+// the ID the import gave is the one the themes directory reads. The name is read back with its
 // accents.
 func TestImportKeepsASCIIIDs(t *testing.T) {
 	t.Parallel()
@@ -150,8 +151,8 @@ func TestImportKeepsASCIIIDs(t *testing.T) {
 	taken := builtins(t)
 	dir := t.TempDir()
 
-	// files lists each theme file, by the name the import reads it under, with the ID and name
-	// it takes: one the file names, and one named by its file name.
+	// files lists each theme file, by the name the import reads it under, with the ID and name it
+	// takes: one the file names, and one named by its file name.
 	files := []struct {
 		// data is the file.
 		data []byte
@@ -224,8 +225,8 @@ func TestReadImport(t *testing.T) {
 	require.ErrorIs(t, err, errUnknownFormat)
 }
 
-// TestReadTheme covers reading a theme file named from the home directory, which takes an ID
-// and a name no theme has, and a file that is not there.
+// TestReadTheme covers reading a theme file named from the home directory, which takes an ID and a
+// name no theme has, and a file that is not there.
 func TestReadTheme(t *testing.T) {
 	t.Parallel()
 

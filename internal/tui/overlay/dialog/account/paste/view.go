@@ -25,8 +25,7 @@ const (
 	pasteButtonsRow = pasteFieldRow + form.Stride + 1
 	// pasteHeight is the wait's height, borders included.
 	pasteHeight = pasteButtonsRow + form.ButtonsToBottom + 1
-	// cancelOverhang is how many cells of the right inset the wait's Cancel covers, as its board
-	// draws it.
+	// cancelOverhang is how many cells of the right inset the wait's Cancel covers.
 	cancelOverhang = 1
 	// pageButtonsRow is the row of Copy link and Cancel in the wait for the user on a page, which
 	// has no field.

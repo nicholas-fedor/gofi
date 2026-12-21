@@ -76,8 +76,8 @@ func (r *refreshedSaves) save(ctx context.Context, file *outcome) error {
 	return nil
 }
 
-// upsert inserts or updates tracks in one transaction. Every track was read whole, header and
-// tags included, so each is recorded as probed and with its loudness and sort tags read.
+// upsert inserts or updates tracks in one transaction. Every track was read whole, with the header
+// and the tags included, so each is recorded as probed and with its loudness and sort tags read.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
@@ -134,14 +134,15 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 	return nil
 }
 
-// saveRefreshed records what was read of unchanged files, in one transaction. It records the
-// format of each file whose header was read, which marks it probed. It records the gain data and
-// sort names of each file whose loudness and sort tags were read, which marks them read, and the
-// keys its names sort under. The other tags stay as they are.
+// saveRefreshed records what was read of unchanged files, in one transaction.
+//
+// It records the format of each file whose header was read, which marks the file as probed. It
+// records the gain data and sort names of each file whose loudness and sort tags were read and the
+// keys its names sort under, which marks the tags read. The other tags stay as they are.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
-//   - files: the files, each with its path and what was read of it.
+//   - files: the files. Each has its path and what was read of it.
 //
 // Returns:
 //   - error: the write failure.
@@ -260,7 +261,7 @@ func (s *Scanner) dropOtherRoots(ctx context.Context, roots []string) (int, erro
 	return int(removed), nil
 }
 
-// nullText returns s for a nullable column, NULL when it is empty.
+// nullText returns s for a nullable column, with an empty s as NULL.
 //
 // Parameters:
 //   - s: the text.
@@ -271,7 +272,7 @@ func nullText(s string) sql.NullString {
 	return sql.NullString{String: s, Valid: s != ""}
 }
 
-// nullCount returns n for a nullable column, NULL when it is not positive.
+// nullCount returns n for a nullable column, with an n that is not positive as NULL.
 //
 // Parameters:
 //   - n: the count, such as a sample rate.
@@ -283,7 +284,7 @@ func nullCount(n int) sql.NullInt64 {
 }
 
 // gainArgs returns gain data as the four nullable gain columns take it, in the order track gain,
-// track peak, album gain and album peak.
+// track peak, album gain, and album peak.
 //
 // Parameters:
 //   - gain: the gain data.
@@ -299,8 +300,8 @@ func gainArgs(gain *audio.Gain) []any {
 	}
 }
 
-// trackArgs returns the values a track's row takes in the upsert, in its column order: the file
-// and its tags, the format, the gain data, the sort tags, then the keys its names sort under.
+// trackArgs returns the values a track's row takes in the upsert, in its column order: the file and
+// its tags, the format, the gain data, the sort tags, then the keys its names sort under.
 //
 // Parameters:
 //   - track: the track, read whole.
@@ -325,7 +326,7 @@ func trackArgs(track *local.Track, articles catalog.Articles) []any {
 }
 
 // sortKeys returns the keys a track's names sort under, in the order of their columns: the title's,
-// the artist's, the album's and then the album artist's.
+// the artist's, the album's, and the album artist's.
 //
 // Parameters:
 //   - articles: the articles a name sorts without.

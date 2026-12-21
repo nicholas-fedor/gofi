@@ -27,13 +27,13 @@ type file struct {
 
 // Reading the header.
 const (
-	// headSize is how much of the file's start is fetched first, which holds the header of
-	// most files.
+	// headSize is how much of the file's start is fetched first, which holds the header of most
+	// files.
 	headSize = 64 << 10
 	// windowSize is the least fetched for a part of the header past the head.
 	windowSize = 4 << 10
-	// maxFetches is how many more fetches the header may take, so a file whose header is
-	// scattered cannot keep the seek waiting.
+	// maxFetches is how many more fetches the header may take, so a file whose header is scattered
+	// cannot keep the seek waiting.
 	maxFetches = 8
 	// maxHeader is the most bytes one part of a header may hold, such as a FLAC SEEKTABLE.
 	maxHeader = 1 << 20
@@ -81,8 +81,8 @@ func readHead(ctx context.Context, fetcher Fetcher) (*file, error) {
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: an unreadable header failure for bytes past the end of the file or a header that
-//     takes too many fetches, or the fetch failure.
+//   - error: an unreadable header failure for bytes past the end of the file or a header that takes
+//     too many fetches, or the fetch failure.
 func (f *file) at(ctx context.Context, off int64, count int) ([]byte, error) {
 	end := off + int64(count)
 

@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestReadEnvironment reads every address from its variable, and none when the variables are
-// empty. Loopback media and the null output are always on.
+// TestReadEnvironment covers reading every address from its variable, and none when the variables
+// are empty. Loopback media and the null output are always on.
 func TestReadEnvironment(t *testing.T) {
 	for _, name := range variables() {
 		t.Setenv(name, "")

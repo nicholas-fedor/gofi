@@ -23,24 +23,26 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// State is the state of the Tracks view: the listing of the active source's tracks, with its
-// cursor and scroll position. It lists one source under one generation of the lineup.
-// Opening the view, or a key press in it, follows a new active source or generation by starting
-// a new listing. A page of an old listing that arrives afterwards is dropped.
+// State is the state of the Tracks view: the listing of the active source's tracks, with its cursor
+// and scroll position.
 //
-// It holds no lock, so only the update loop may use it. The pages load outside the loop under
-// the generation's context and come back as pageMsg.
+// It lists one source under one generation of the lineup. Opening the view, or a key press in it,
+// follows a new active source or generation by starting a new listing. A page of an old listing
+// that arrives afterwards is dropped.
+//
+// It holds no lock, so only the update loop may use it. The pages load outside the loop under the
+// generation's context and come back as pageMsg.
 type State struct {
 	// down is why the source could not be connected, or nil.
 	down error
-	// rt is the runtime, through which the view uses the sources, the player and the TUI.
+	// rt is the runtime, through which the view uses the sources, the player, and the TUI.
 	rt *view.Runtime
 	// list is the listing of the source's tracks.
 	list *list.List[catalog.Track]
 	// source is the display name of the source the view lists, such as "Local".
 	source string
-	// pickers is the source and sort pickers in the panel's top border, with the menu one of
-	// them shows.
+	// pickers is the source and sort pickers in the panel's top border, with the menu one of them
+	// shows.
 	pickers menu.Pickers
 	// order is the order the view lists every track in, and the orders the source offers.
 	order menu.Order[catalog.TrackSort]
@@ -54,9 +56,8 @@ var _ view.View = (*State)(nil)
 // New returns a Tracks view that lists no source until it is opened.
 //
 // Parameters:
-//   - rt: the lineup, whose active source the view lists, and the player that "enter" and "a"
-//     drive. It also gives the favorites listed under Favorites only, and how the view's calls
-//     and loads run.
+//   - rt: the lineup, whose active source the view lists, the player that "enter" and "a" drive,
+//     the favorites listed under Favorites only, and how the view's calls and loads run.
 //
 // Returns:
 //   - *State: the view.
@@ -152,8 +153,10 @@ func (s *State) Menu() bool {
 }
 
 // Open lists the active source when the Tracks view opens, or after the source changes or is
-// refreshed while it shows, with the panel's menus closed. It asks for the pages the list shows.
-// The source and generation the view lists already keep what has loaded and where the cursor is.
+// refreshed while it shows, with the panel's menus closed.
+//
+// It asks for the pages the list shows. The source and generation the view lists already keep what
+// has loaded and where the cursor is.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
@@ -172,10 +175,11 @@ func (s *State) Picked() []view.Row {
 	return view.TrackRows(s.list.Picked())
 }
 
-// Resize takes the panel the view draws in and keeps the cursor in view. It asks for the tracks
-// the larger list may now show. It never starts a listing. Before the view opens, it asks for
-// nothing. After the source changes, it asks for nothing until the view opens again. An empty
-// panel closes the menus.
+// Resize takes the panel the view draws in and keeps the cursor in view.
+//
+// It asks for the tracks the larger list may now show, without ever starting a listing, and for
+// nothing before the view opens or after the source changes until it opens again. An empty panel
+// closes the menus.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -205,8 +209,8 @@ func (s *State) Typing() bool {
 //
 // Returns:
 //   - tea.Cmd: one command per missing page, or nil when none is missing or the source lists no
-//     tracks. It is nil too when the listing belongs to an older generation, which the next open
-//     or key press replaces.
+//     tracks. It is nil too when the listing belongs to an older generation, which the next open or
+//     key press replaces.
 func (s *State) load() tea.Cmd {
 	ctx, gen := s.rt.Lineup.Generation()
 
@@ -214,12 +218,16 @@ func (s *State) load() tea.Cmd {
 }
 
 // renew lists the active source again in place under the current generation, after its listing
-// changed behind the view as a scan of the local files or a new copy of a server's listings
-// changes it. The cursor and the scroll position stay, and the cursor goes back to its track once
-// the track's row loads. The rows load as the view opens. It takes the orders the source offers
-// now, as a server offers more once gofi holds a copy of its tracks. When that changes the order
-// in use, the listing starts from the top, as after a choice in the sort menu. A view that lists
-// another source, or none, starts over as it opens instead.
+// changed behind the view, such as after a scan of the local files or a new copy of a server's
+// listings.
+//
+// The cursor and the scroll position stay, and the cursor goes back to its track once the track's
+// row, which loads as the view opens, has loaded.
+//
+// It takes the orders the source offers now. When that changes the order in use, the listing starts
+// from the top, such as after a choice in the sort menu.
+//
+// A view that lists another source, or none, starts over as it opens instead.
 func (s *State) renew() {
 	_, gen := s.rt.Lineup.Generation()
 
@@ -237,11 +245,12 @@ func (s *State) renew() {
 	s.list.Refresh(gen, func(held, track *catalog.Track) bool { return held.Ref == track.Ref })
 }
 
-// sync makes the view list the active source under the current generation. A new source or
-// generation empties the list and starts it from the first track. A source that could not be
-// connected shows the failure, and one that lists no tracks shows the
-// note that it lists no tracks. While Favorites only lists them, the favorites list the source's
-// favorite tracks in its place.
+// sync makes the view list the active source under the current generation.
+//
+// A new source or generation empties the list and starts it from the first track. A source that
+// could not be connected shows the failure, and one that lists no tracks shows the note that it
+// lists no tracks. While Favorites only lists them, the favorites list the source's favorite tracks
+// in its place.
 //
 // Returns:
 //   - bool: whether the view lists a new source or generation. The one it lists already, and no

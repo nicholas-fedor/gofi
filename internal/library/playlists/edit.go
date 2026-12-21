@@ -46,9 +46,9 @@ func (l *Library) Create(ctx context.Context, name string) (Playlist, error) {
 	})
 }
 
-// Delete deletes a playlist with its entries, as the user confirmed it: the playlist with the ID
-// and the count of entries the question showed. A playlist renamed since keeps its ID, and is
-// deleted under its new name.
+// Delete deletes the playlist with an ID and all its entries, as long as it still has the count of
+// entries the question showed. A playlist renamed since keeps its ID, and is deleted under its new
+// name.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -135,7 +135,7 @@ func (l *Library) Rename(ctx context.Context, name, newName string) (Playlist, e
 // Parameters:
 //   - ctx: bounds the write.
 //   - action: what the change does, for its failure.
-//   - apply: the change, given the transaction and the time in Unix seconds. It returns the ID of
+//   - apply: the change, given the transaction and the time in Unix seconds, returning the ID of
 //     the playlist it changed.
 //
 // Returns:
@@ -228,7 +228,7 @@ func summary(ctx context.Context, tx *sql.Tx, id int64) (Playlist, error) {
 //   - ctx: bounds the query.
 //   - tx: the transaction.
 //   - name: the cleaned name.
-//   - self: the ID of the playlist taking the name, which may keep it, or 0.
+//   - self: the ID of the playlist taking the name, which may keep it.
 //
 // Returns:
 //   - error: [ErrExists], or the query failure.

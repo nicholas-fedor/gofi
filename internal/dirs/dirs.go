@@ -27,9 +27,9 @@ type Dirs struct {
 	State string
 	// Runtime holds the control socket.
 	Runtime string
-	// Temp holds the control socket instead when its path in Runtime is too long to bind. It is
-	// a directory of the user's own in the system's temporary directory, such as /tmp/gofi-1000.
-	// It is "" on systems where the socket always stays in Runtime.
+	// Temp holds the control socket instead when its path in Runtime is too long to bind. It is a
+	// directory of the user's own in the system's temporary directory, such as /tmp/gofi-1000. It
+	// is "" on systems where the socket always stays in Runtime.
 	Temp string
 }
 
@@ -43,8 +43,8 @@ const (
 // errNoBaseDir is returned when the OS reports no base directory for gofi's files.
 var errNoBaseDir = errors.New("no base directory")
 
-// Resolve returns gofi's directories. A dataOverride that is not empty replaces the data directory.
-// The directories are not created. Call [Dirs.Ensure] for that.
+// Resolve returns gofi's directories without creating them, which [Dirs.Ensure] does. A
+// dataOverride that is not empty replaces the data directory.
 func Resolve(dataOverride string) (Dirs, error) {
 	if slices.Contains([]string{xdg.DataHome, xdg.ConfigHome, xdg.CacheHome, xdg.StateHome, xdg.RuntimeDir}, "") {
 		return Dirs{}, errNoBaseDir
@@ -71,8 +71,8 @@ func Resolve(dataOverride string) (Dirs, error) {
 	return resolved, nil
 }
 
-// Art returns the directory of the cover art cache. It is inside the cache directory, because
-// every file in it can be fetched again.
+// Art returns the directory of the cover art cache. It is inside the cache directory, because every
+// file in it can be fetched again.
 //
 // Returns:
 //   - string: the art directory, such as $XDG_CACHE_HOME/gofi/art.
@@ -85,11 +85,12 @@ func (d *Dirs) Database() string {
 	return filepath.Join(d.Data, "gofi.db")
 }
 
-// Ensure creates any missing directories with owner-only permissions. Existing directories keep
-// their permissions, since the data directory may be one the user set up and chose with
-// --data-dir. The database and the secrets file in it are readable by the owner only on their
-// own. When the socket is in Temp, Ensure also creates that directory and checks that it is
-// a private directory of this user's own.
+// Ensure creates any missing directories with owner-only permissions.
+//
+// Existing directories keep their permissions, since the data directory may be one the user set up
+// and chose with --data-dir. The database and the secrets file in it are readable by the owner only
+// on their own. When the socket is in Temp, Ensure also creates that directory and checks that it
+// is a private directory of this user's own.
 //
 // Returns:
 //   - error: a refusal of a socket directory that is not private, or the failure to create a
@@ -119,8 +120,8 @@ func (d *Dirs) Log() string {
 	return filepath.Join(d.State, "gofi.log")
 }
 
-// RadioSearch returns the file that keeps the station IDs of the last radio-browser.info search.
-// A short ID from that search identifies a station through it. The file is inside the cache
+// RadioSearch returns the file that keeps the station IDs of the last radio-browser.info search. A
+// short ID from that search identifies a station through it. The file is inside the cache
 // directory, because a search can run again.
 //
 // Returns:
@@ -129,14 +130,14 @@ func (d *Dirs) RadioSearch() string {
 	return filepath.Join(d.Cache, "radio-search.json")
 }
 
-// SecretsFile returns the path of the encrypted secrets file, used when the user chose it over
-// the OS keyring.
+// SecretsFile returns the path of the encrypted secrets file, used when the user chose it over the
+// OS keyring.
 func (d *Dirs) SecretsFile() string {
 	return filepath.Join(d.Data, "secrets.age")
 }
 
-// Themes returns the directory of the themes the user imported, which the theme picker lists
-// after the built-in ones.
+// Themes returns the directory of the themes the user imported, which the theme picker lists after
+// the built-in ones.
 func (d *Dirs) Themes() string {
 	return filepath.Join(d.Config, "themes")
 }

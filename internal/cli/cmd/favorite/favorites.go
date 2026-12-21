@@ -23,7 +23,7 @@ var errBadTarget = errors.New("--album and --artist go with --current, and --sta
 // the saved queue's.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the command.
+//   - ctx: bounds connecting, opening, and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command.
 //

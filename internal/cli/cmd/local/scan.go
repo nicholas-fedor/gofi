@@ -21,7 +21,7 @@ import (
 
 // progressPrinter prints how far a scan has come, at most once a second.
 //
-// It prints nothing in the first second. A quick scan prints only its summary.
+// It prints nothing in the first second. A quick scan prints its summary alone.
 type progressPrinter struct {
 	// next is the earliest time the next line prints.
 	next time.Time
@@ -32,9 +32,9 @@ type progressPrinter struct {
 // progressEvery is the least time between two lines of a scan's progress.
 const progressEvery = time.Second
 
-// sessionIndexer returns the indexer of a session, for a scan without a running gofi. The
-// indexer indexes the folders the session's settings hold, or the OS music folder when they
-// hold none. When ffmpeg is installed, it reads the formats only ffmpeg decodes.
+// sessionIndexer returns the indexer of a session, for a scan without a running gofi. The indexer
+// indexes the folders the session's settings hold, or the OS music folder when they hold none. When
+// ffmpeg is installed, it reads the formats only ffmpeg decodes.
 //
 // Parameters:
 //   - ctx: bounds looking for ffmpeg.
@@ -60,20 +60,20 @@ func sessionIndexer(ctx context.Context, sess *session.Session) *scan.Indexer {
 	})
 }
 
-// scanLibrary indexes the configured folders, or the OS music folder when none are set. It
-// prints how far the scan has come to errOut about once a second, from a second in. At the end
-// it prints a summary to out. While gofi runs, the running gofi scans as the one writer of its
-// database. It lists what the scan found at once. Otherwise the command scans under the
-// instance lock.
+// scanLibrary indexes the configured folders, or the OS music folder when none are set.
+//
+// It prints how far the scan has come to errOut about once a second, from a second in, and at the
+// end a summary to out. While gofi runs, the running gofi scans as the one writer of its database,
+// and lists what the scan found at once. Otherwise the command scans under the instance lock.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the scan.
+//   - ctx: bounds connecting, opening, and the scan.
 //   - out: where the summary goes.
 //   - errOut: where the progress goes.
 //   - dataDir: the data directory override, or "" for the default.
 //
 // Returns:
-//   - error: the refusal of a scan with no music folder, or the connect, open, settings, scan or
+//   - error: the refusal of a scan with no music folder, or the connect, open, settings, scan, or
 //     print failure, naming the command.
 func scanLibrary(ctx context.Context, out, errOut io.Writer, dataDir string) error {
 	start := time.Now()
@@ -115,7 +115,7 @@ func scanWith(
 	return printResult(out, &res, time.Since(start))
 }
 
-// printResult writes the scan summary, missing folders and the first errors.
+// printResult writes the scan summary, missing folders, and the first errors.
 //
 // Parameters:
 //   - out: where the summary goes.

@@ -77,8 +77,8 @@ func TestTileMemo(t *testing.T) {
 // TestTileMemoBound covers the memo's bound:
 //   - the memo keeps 64 tiles and drops the one used least recently.
 //   - touching a tile makes another one the least recently used, and getting it does not.
-//   - the memo keeps every tile on screen when the screen shows more, until the screen shows
-//     fewer again.
+//   - the memo keeps every tile on screen when the screen shows more, until the screen shows fewer
+//     again.
 func TestTileMemoBound(t *testing.T) {
 	t.Parallel()
 

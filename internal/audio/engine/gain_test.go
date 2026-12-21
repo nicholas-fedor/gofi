@@ -30,9 +30,10 @@ func constFrames(count int, value float64) [][2]float64 {
 	return frames
 }
 
-// TestLevelApply covers the gain stage on a known buffer. A steady gain of 1 leaves every sample
-// as it is. A steady gain multiplies every sample exactly. A ramp steps once per frame and ends
-// on exactly its target, after which the gain does not change.
+// TestLevelApply covers the gain stage on a known buffer.
+//
+// A steady gain multiplies every sample exactly, and one of 1 leaves it as it is. A ramp steps once
+// per frame and ends on exactly its target, after which the gain does not change.
 func TestLevelApply(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +89,8 @@ func TestLevelApply(t *testing.T) {
 	})
 }
 
-// TestLevelRampTo covers starting ramps. A ramp to the target already set changes nothing. A new
-// target during a ramp ramps on from where the gain is. A call to set ends any ramp at once.
+// TestLevelRampTo covers starting ramps: a ramp to the target already set changes nothing, a new
+// target during a ramp ramps on from where the gain is, and a call to set ends any ramp at once.
 func TestLevelRampTo(t *testing.T) {
 	t.Parallel()
 
@@ -108,10 +109,11 @@ func TestLevelRampTo(t *testing.T) {
 	assert.Equal(t, level{gain: 2, target: 2, step: 0, left: 0}, lvl)
 }
 
-// TestEngineGain covers the engine applying each track's own gain. A track plays at the gain it
-// was made with from its first frame. The gain switches on the exact frame where the next track
-// starts gaplessly. A change to the queued track applies at once. A change to the decoding track
-// ramps over 50 ms of output.
+// TestEngineGain covers the engine applying each track's own gain.
+//
+// A track plays at the gain it was made with from its first frame, even when it starts gaplessly. A
+// change to the queued track applies at once. A change to the decoding track ramps over 50 ms of
+// output.
 func TestEngineGain(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +176,8 @@ func TestEngineCurve(t *testing.T) {
 	}
 }
 
-// TestNewTrackGain covers a track made with a gain playing at it from its first frame, and the
-// ramp length at real output rates.
+// TestNewTrackGain covers a track made with a gain playing at it from its first frame, and the ramp
+// length at real output rates.
 func TestNewTrackGain(t *testing.T) {
 	t.Parallel()
 

@@ -13,8 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// NameID names an artist together with the ID of its artist item, as [Item] lists an item's
-// artists.
+// NameID names an artist together with the ID of its artist item.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type NameID struct {
@@ -24,7 +23,7 @@ type NameID struct {
 	Name string `json:"Name"`
 }
 
-// MediaStream is one stream of a track's file, as [Item] lists them.
+// MediaStream is one stream of a track's file.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type MediaStream struct {
@@ -37,7 +36,7 @@ type MediaStream struct {
 	// SampleRate is the number of samples per second, or 0.
 	SampleRate int `json:"SampleRate"`
 	// BitRate is the stream's bitrate in bits per second, or 0. When an audio file's stream has no
-	// bitrate, the server gives the file's average. A FLAC file's stream has none.
+	// bitrate, as a FLAC file's has none, the server gives the file's average.
 	BitRate int `json:"BitRate"`
 }
 
@@ -47,40 +46,43 @@ const (
 	typeAlbum = "MusicAlbum"
 	// typeAudio is the item type of tracks.
 	typeAudio = "Audio"
-	// streamAudio is the type of an audio stream, which Jellyfin spells as it spells the item
-	// type of tracks.
+	// streamAudio is the type of an audio stream, which Jellyfin spells as it spells the item type
+	// of tracks.
 	streamAudio = typeAudio
 )
 
-// Optional fields the requests list, beyond the ones the server sends unasked. Genres,
-// DateCreated and SortName come from the item's own record. MediaStreams costs a lookup of each item's
-// streams, so only requests that return a bounded number of tracks list it.
+// Optional fields the requests list, beyond the ones the server sends unasked, since genres,
+// DateCreated, and SortName come from the item's own record. MediaStreams costs a lookup of each
+// item's streams, so only requests that return a bounded number of tracks list it.
 const (
-	// listedFields requests an item's genres, when the server added it and the name it sorts
-	// under. The album listings request them, and so does a page of the whole track listing. That
-	// page skips the streams. Its tracks have their container but no bit depth or sample rate.
+	// listedFields requests an item's genres, when the server added it, and the name it sorts
+	// under.
+	//
+	// The album listings request them, and so does a page of the whole track listing, which skips
+	// the streams. Its tracks have their container but no bit depth or sample rate.
 	listedFields = "Genres,DateCreated,SortName"
 	// trackFields asks for a track's genres and its streams, which give its bit depth and sample
 	// rate. The requests for an album's tracks and for a search's tracks list them.
 	trackFields = "Genres,MediaStreams"
 )
 
-// Albums returns one page of the user's albums in the order page.Sort names. The albums have
-// their genres and when the server added them. The server sorts an album artist's albums too,
-// so page.Artist selects them in the same order, and so do page.Genre and page.Decade. A random
-// order is shuffled again on every call.
+// Albums returns one page of the user's albums in the order page.Sort names.
+//
+// The albums have their genres and when the server added them. The server sorts an album artist's
+// albums too, so page.Artist selects them in the same order, and so do page.Genre and page.Decade.
+// A random order is shuffled again on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose library is listed.
-//   - page: the page, whose Artist is the ID of the album artist whose albums to list, or ""
-//     for every album, and whose Genre and Decade keep to one genre or decade where set.
+//   - page: the page. Its Artist is the ID of the album artist whose albums to list, or "" for
+//     every album. Its Genre and Decade keep to one genre or decade where set.
 //
 // Returns:
-//   - []Item: the albums, fewer than page.Limit only at the end of the listing.
+//   - []Item: the albums. The page is shorter than page.Limit only at the end of the listing.
 //   - int: how many albums the whole listing holds.
-//   - error: [catalog.ErrUnsupportedSort] for a value that is not an order, or a random order
-//     run the other way, which sends no request. Otherwise the call failure.
+//   - error: [catalog.ErrUnsupportedSort] for a value that is not an order, or a random order run
+//     the other way, which sends no request, or the call failure.
 func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQuery) ([]Item, int, error) {
 	sortBy, sortOrder, err := albumOrder(&page)
 	if err != nil {
@@ -145,8 +147,8 @@ func (c *Client) AlbumGenres(ctx context.Context, userID string) ([]string, erro
 	return names, nil
 }
 
-// AlbumYears returns the years the user's albums come from, through the legacy filters the
-// server lists for them.
+// AlbumYears returns the years the user's albums come from, through the legacy filters the server
+// lists for them.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -169,9 +171,9 @@ func (c *Client) AlbumYears(ctx context.Context, userID string) ([]int, error) {
 	return filters.Years, nil
 }
 
-// AlbumTracks returns an album's tracks in disc and track order, with their genres and
-// streams. The request covers the whole album, because the server keeps the tracks of an album
-// stored in disc folders below those folders rather than below the album.
+// AlbumTracks returns an album's tracks in disc and track order, with their genres and streams. The
+// request covers the whole album, because the server keeps the tracks of an album stored in disc
+// folders below those folders rather than below the album.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -180,8 +182,7 @@ func (c *Client) AlbumYears(ctx context.Context, userID string) ([]int, error) {
 //
 // Returns:
 //   - []Item: the tracks.
-//   - error: [ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
-//     failure.
+//   - error: [ErrNotFound] for an empty album ID, which sends no request, or the call failure.
 func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Item, error) {
 	if albumID == "" {
 		// Without a parent, the server would list every track in the library.
@@ -205,8 +206,8 @@ func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Ite
 	return result.Items, nil
 }
 
-// listQuery returns the /Items parameters every listing shares. A listing covers everything
-// below its parent.
+// listQuery returns the /Items parameters every listing shares, which covers everything below its
+// parent.
 //
 // Parameters:
 //   - userID: the user whose library is listed.
@@ -222,8 +223,8 @@ func listQuery(userID, itemType string) url.Values {
 	return query
 }
 
-// userQuery returns the parameters every request about the user's library shares. They leave
-// out images and user data, which the server would otherwise look up for every item.
+// userQuery returns the parameters every request about the user's library shares, which leave out
+// images and user data. The server would otherwise look them up for every item.
 //
 // Parameters:
 //   - userID: the user.
@@ -238,10 +239,11 @@ func userQuery(userID string) url.Values {
 	}
 }
 
-// AlbumArtists returns one page of the user's album artists in the page's order, by name or by
-// when the server added each, either way. The request leaves out item counts, which the server
-// would work out for every artist on the page. [Item.AlbumCount] is then 0 unless the server
-// sends it anyway.
+// AlbumArtists returns one page of the user's album artists in the page's order, by name or by when
+// the server added each, either way.
+//
+// The request leaves out item counts, which the server would work out for every artist on the page,
+// so [Item.AlbumCount] is 0 unless the server sends it anyway.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -249,7 +251,7 @@ func userQuery(userID string) url.Values {
 //   - page: the page and its order.
 //
 // Returns:
-//   - []Item: the artists, fewer than the page's limit only at the end of the listing. An ID
+//   - []Item: the artists. The page is shorter than its limit only at the end of the listing. An ID
 //     selects that artist's albums in [Client.Albums].
 //   - int: how many artists the whole listing holds.
 //   - error: [catalog.ErrUnsupportedSort] for an order the server cannot list in, or the call
@@ -273,9 +275,10 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, page *catalog.
 	return items, total, nil
 }
 
-// Tracks returns one page of the user's tracks in the query's order. The request lists the
-// tracks' genres and when the server added each, on top of the fields the server sends unasked.
-// It leaves out their streams, so each track's format is its container alone.
+// Tracks returns one page of the user's tracks in the query's order.
+//
+// The request lists the tracks' genres and when the server added each, on top of the fields the
+// server sends unasked. It leaves out their streams, so each track's format is its container alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -283,7 +286,7 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, page *catalog.
 //   - page: the page and its order.
 //
 // Returns:
-//   - []Item: the tracks, fewer than the page's limit only at the end of the listing.
+//   - []Item: the tracks. The page is shorter than its limit only at the end of the listing.
 //   - int: how many tracks the whole listing holds.
 //   - error: [catalog.ErrUnsupportedSort] for a value that is not an order, or the call failure.
 func (c *Client) Tracks(ctx context.Context, userID string, page *catalog.TrackQuery) ([]Item, int, error) {
@@ -339,7 +342,7 @@ func (c *Client) page(ctx context.Context, path string, query url.Values, offset
 //   - first: the decade's first year, such as 1990.
 //
 // Returns:
-//   - string: the years, comma separated, such as 1990,1991,…,1999.
+//   - string: the years, separated by commas, such as 1990,1991,…,1999.
 func decadeYears(first int) string {
 	years := make([]string, 0, catalog.DecadeYears)
 	for year := first; year < first+catalog.DecadeYears; year++ {

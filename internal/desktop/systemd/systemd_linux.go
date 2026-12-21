@@ -37,7 +37,7 @@ const unit = "gofi.service"
 // errNoCommand is returned for a transient unit with nothing to run.
 var errNoCommand = errors.New("no command to run")
 
-// Installed reports whether gofi's user unit is installed, as task install installs it.
+// Installed reports whether gofi's user unit is installed.
 //
 // Parameters:
 //   - ctx: bounds the call, and a dial of the shared connection.
@@ -89,7 +89,7 @@ func (u User) Enabled(ctx context.Context) (bool, error) {
 	return state == enabledState, err
 }
 
-// Enable makes gofi's user unit start with the desktop session, as systemctl --user enable does.
+// Enable makes gofi's user unit start with the desktop session.
 //
 // Parameters:
 //   - ctx: bounds the calls, and a dial of the shared connection.
@@ -105,8 +105,7 @@ func (u User) Enable(ctx context.Context) error {
 	return enable(ctx, conn)
 }
 
-// Disable stops gofi's user unit starting with the desktop session, as systemctl --user disable
-// does. A running gofi serve keeps running.
+// Disable stops gofi's user unit starting with the desktop session, but not a running gofi serve.
 //
 // Parameters:
 //   - ctx: bounds the calls, and a dial of the shared connection.
@@ -166,14 +165,13 @@ func enable(ctx context.Context, conn *dbus.Conn) error {
 	return reload(ctx, conn)
 }
 
-// StartTransient runs argv as a transient user unit called name, as systemd-run --user does.
-// The program runs in a unit of its own with the user manager's environment, and it still runs
-// after gofi exits. The unit goes once the program ends.
+// StartTransient runs argv as a transient user unit called name, with the user manager's
+// environment. The program still runs after gofi exits, and the unit goes once the program ends.
 //
 // Parameters:
 //   - ctx: bounds the call, and a dial of the shared connection.
 //   - name: the unit's name, such as app-gofi-1.service.
-//   - description: what the unit runs, as systemctl shows it.
+//   - description: what the unit runs.
 //   - argv: the command line, its first word an absolute path.
 //
 // Returns:

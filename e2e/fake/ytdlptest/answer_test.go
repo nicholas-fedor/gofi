@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAnswerRunOutsideTheFake covers the test binary started as itself: it answers no run.
+// TestAnswerRunOutsideTheFake covers the test binary started as itself, which answers no run.
 func TestAnswerRunOutsideTheFake(t *testing.T) {
 	t.Parallel()
 
@@ -20,8 +20,8 @@ func TestAnswerRunOutsideTheFake(t *testing.T) {
 	assert.False(t, faking)
 }
 
-// TestRunRefuses covers a configuration the fake cannot read, which exits 3, and a run that
-// matches no rule, which exits 2.
+// TestRunRefuses covers a configuration the fake cannot read, which exits 3, and a run that matches
+// no rule, which exits 2.
 func TestRunRefuses(t *testing.T) {
 	t.Parallel()
 

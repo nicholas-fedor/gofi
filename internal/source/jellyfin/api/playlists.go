@@ -19,23 +19,23 @@ import (
 const (
 	// typePlaylist is the item type of playlists.
 	typePlaylist = "Playlist"
-	// playlistFields asks for a playlist's entry count and length, which the server sends only
-	// when asked.
+	// playlistFields asks for a playlist's entry count and length, which the server sends only when
+	// asked.
 	playlistFields = "ChildCount,CumulativeRunTimeTicks"
-	// itemPage is the most items in one request of a whole listing, such as a playlist's entries
-	// or every playlist.
+	// itemPage is the most items in one request of a whole listing, such as a playlist's entries or
+	// every playlist.
 	//
 	// A longer listing takes several requests.
 	itemPage = 500
 )
 
-// Playlists returns one page of the playlists the user may play, in an order the server sorts
-// them in.
+// Playlists returns one page of the playlists the user may play, in an order the server sorts them
+// in.
 //
-// Each comes with its entry count and length. Playlists of videos list too, because the entry
-// count includes entries of any kind. Jellyfin's item listing sorts by the ItemSortBy values its
-// API documents, at https://api.jellyfin.org/#tag/Items/operation/GetItems. Those hold
-// DateCreated and SortName, and no entry count.
+// Each comes with its entry count and length. Playlists of videos list too, because the entry count
+// includes entries of any kind. Jellyfin's item listing sorts by the ItemSortBy values its API
+// documents, at https://api.jellyfin.org/#tag/Items/operation/GetItems, which hold DateCreated and
+// SortName, and no entry count.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -43,8 +43,8 @@ const (
 //   - page: the page and its order, the newest first or by name, either way.
 //
 // Returns:
-//   - []Item: the playlists, fewer than the page's limit only at the end of the listing. An ID selects the
-//     playlist's tracks in [Client.PlaylistTracks] and its image in [Client.PrimaryImage].
+//   - []Item: the playlists. The page is shorter than its limit only at the end of the listing. An ID
+//     selects the playlist's tracks in [Client.PlaylistTracks] and its image in [Client.PrimaryImage].
 //   - int: how many playlists the whole listing holds.
 //   - error: [catalog.ErrUnsupportedSort] for another order, before any request, or the call
 //     failure.
@@ -72,7 +72,7 @@ func (c *Client) Playlists(
 //
 // It reads them in pages of 500 until the listing's total, so it sends as many requests as the
 // listing's length takes, and reads at most 100,000 playlists. Each comes with its entry count and
-// length, as [Client.Playlists] gives them.
+// length.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -98,8 +98,8 @@ func (c *Client) AllPlaylists(ctx context.Context, userID string) ([]Item, error
 	return lists, nil
 }
 
-// PlaylistTracks returns a playlist's audio entries in playlist order, as
-// [Client.PlaylistEntries] lists them. A playlist can hold videos too, which are left out.
+// PlaylistTracks returns a playlist's audio entries in playlist order. A playlist can hold videos
+// too, which are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -118,9 +118,9 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 	return slices.DeleteFunc(entries, func(entry Item) bool { return entry.Type != typeAudio }), nil
 }
 
-// PlaylistEntries returns every entry of a playlist the user may see, in playlist order, with
-// their genres, streams and entry IDs. It sends as many requests as the playlist's length takes,
-// and reads at most 100,000 entries.
+// PlaylistEntries returns every entry of a playlist the user may see, in playlist order, with their
+// genres, streams, and entry IDs. It sends as many requests as the playlist's length takes, and
+// reads at most 100,000 entries.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -129,8 +129,8 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 //
 // Returns:
 //   - []Item: the entries, of any kind.
-//   - error: [ErrNotFound] for a playlist the server does not have, or for an empty playlist
-//     ID without a request. Otherwise the call failure.
+//   - error: [ErrNotFound] for a playlist the server does not have, or for an empty playlist ID
+//     without a request, or the call failure.
 func (c *Client) PlaylistEntries(ctx context.Context, userID, playlistID string) ([]Item, error) {
 	if playlistID == "" {
 		return nil, fmt.Errorf("playlist tracks: %w", ErrNotFound)
@@ -157,7 +157,7 @@ func (c *Client) PlaylistEntries(ctx context.Context, userID, playlistID string)
 // sends only that.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
+//   - [time.Duration]: the length, or 0 when unknown, negative, or too long for a duration.
 func (it *Item) PlaylistLength() time.Duration {
 	length, ok := audio.FrameTime(cmp.Or(it.CumulativeRunTimeTicks, it.RunTimeTicks), ticksPerSecond)
 	if !ok {
@@ -170,8 +170,8 @@ func (it *Item) PlaylistLength() time.Duration {
 // playlistOrder returns the SortBy and SortOrder parameters that list the user's playlists in an
 // order the server sorts them in.
 //
-// The newest first falls to the name among playlists of one date, since some server versions add
-// no tiebreak of their own. Reversed runs the first field the other way.
+// The newest first falls to the name among playlists of one date, since some server versions add no
+// tiebreak of their own. Reversed runs the first field the other way.
 //
 // Parameters:
 //   - page: the listing, whose order and direction are read.
@@ -199,8 +199,8 @@ func playlistOrder(page *catalog.PlaylistQuery) (sortBy, sortOrder string, err e
 	return sortBy, sortOrder, nil
 }
 
-// playlistQuery returns the /Items parameters of a listing of the user's playlists, which asks for
-// each playlist's entry count and length.
+// playlistQuery returns the /Items parameters of a listing of the user's playlists, with each
+// playlist's entry count and length.
 //
 // Parameters:
 //   - userID: the user whose playlists are listed.

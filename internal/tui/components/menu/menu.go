@@ -21,11 +21,11 @@ type Row struct {
 	Name string
 	// Label is the count or status word after the name, or "".
 	Label string
-	// MarkStyle is the style of the mark.
+	// MarkStyle draws the mark before the name.
 	MarkStyle canvas.Style
-	// NameStyle is the style of the name.
+	// NameStyle draws the entry's name.
 	NameStyle canvas.Style
-	// LabelStyle is the style of the label.
+	// LabelStyle draws the count or status word at the right.
 	LabelStyle canvas.Style
 }
 
@@ -57,14 +57,14 @@ type Layout struct {
 	Rows []Row
 	// Cursor is the position of the highlighted entry.
 	Cursor int
-	// Inset is how far the names start from the menu's left border, so they start at the column
-	// the menu hangs from, such as under the sort picker's text.
+	// Inset is how far the names start from the menu's left border, so they start at the column the
+	// menu hangs from, such as under the sort picker's text.
 	Inset int
 	// Chrome is how many cells of a row are outside the name and its label.
 	Chrome int
-	// End is the column of the menu's right border for a menu that ends under the last cell of
-	// the button it hangs from, such as the add source menu. It is 0 for a menu whose names line
-	// up under its picker.
+	// End is the column of the menu's right border for a menu that ends under the last cell of the
+	// button it hangs from, such as the add source menu. It is 0 for a menu whose names line up
+	// under its picker.
 	End int
 	// LabelCells is the least room a row's label takes, or 0 for a label as wide as its text.
 	LabelCells int
@@ -83,22 +83,27 @@ const (
 	PlainChrome = 4
 	// LabelGap is the least space between an entry's name and its label.
 	LabelGap = 2
-	// labelInset is how far the labels end from the menu's right border: one space.
+	// labelInset is how far the labels end from the menu's right border, one space.
 	labelInset = 2
 )
 
-// Draw draws an open menu over the top of a panel, on the row under its top border, with a
-// rule above the layout's rule row when it has one. The menu hides the cells under it. Its names
-// start at the picker's column, or its right border is at the layout's end column. It moves
-// left when the panel is too narrow for that. A panel too short for every entry shows the ones
-// around the cursor, and the cursor's entry shows in the selection colors. Each entry takes the
-// clicks on it with the layout's ItemTag, and the box takes the clicks between them with BoxTag.
+// Draw draws an open menu over the top of a panel, on the row under its top border, with a rule
+// above the layout's rule row when it has one.
+//
+// The menu hides the cells under it. Its names start at the picker's column, or its right border is
+// at the layout's end column. It moves left when the panel is too narrow for that.
+//
+// A panel too short for every entry shows the ones around the cursor, and the cursor's entry shows
+// in the selection colors.
+//
+// Each entry takes the clicks on it with the layout's ItemTag, and the box takes the clicks between
+// them with BoxTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - panel: the panel the menu hangs in, including its border.
 //   - picker: the column of the picker's text in the panel's top border.
-//   - geometry: the menu's rows, its cursor and where its names go.
+//   - geometry: the menu's rows, its cursor, and where its names go.
 //   - pal: the styles to draw with.
 func Draw(cv *canvas.Canvas, panel *layout.Rect, picker int, geometry *Layout, pal *style.Palette) {
 	ruled := 0
@@ -124,13 +129,13 @@ func Draw(cv *canvas.Canvas, panel *layout.Rect, picker int, geometry *Layout, p
 	drawBox(cv, &box, geometry, pal)
 }
 
-// drawBox draws a menu's box with as many of its entries as the box holds, those around the
-// cursor, the box taking the clicks between them with the layout's BoxTag.
+// drawBox draws a menu's box with as many of its entries as the box holds, those around the cursor.
+// The box takes the clicks between them with the layout's BoxTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the menu, including its border.
-//   - geometry: the menu's rows, its cursor and where its names go.
+//   - geometry: the menu's rows, its cursor, and where its names go.
 //   - pal: the styles to draw with.
 func drawBox(cv *canvas.Canvas, box *layout.Rect, geometry *Layout, pal *style.Palette) {
 	ruled := 0
@@ -150,14 +155,14 @@ func drawBox(cv *canvas.Canvas, box *layout.Rect, geometry *Layout, pal *style.P
 	}
 }
 
-// drawEntry draws one entry of an open menu on its row, below the rule when the menu has one
-// that shows above it. Under the cursor it draws in the selection colors. It marks the entry for
+// drawEntry draws one entry of an open menu on its row, below the rule when the menu has one that
+// shows above it. Under the cursor it draws in the selection colors, and it marks the entry for
 // clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the menu, including its border.
-//   - geometry: the menu's rows, its cursor and its rule.
+//   - geometry: the menu's rows, its cursor, and its rule.
 //   - first: the first entry that shows.
 //   - index: the entry.
 //   - pal: the styles to draw with.
@@ -184,8 +189,8 @@ func drawEntry(cv *canvas.Canvas, box *layout.Rect, geometry *Layout, first, ind
 	cv.Mark(box.Col+1, line, box.Width-style.BorderCells, 1, geometry.ItemTag(index))
 }
 
-// Highlight turns the row into the one the cursor shows: every text in the selection colors,
-// with the name in bold.
+// Highlight turns the row into the one the cursor shows: every text in the selection colors, with
+// the name in bold.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -195,9 +200,8 @@ func (r *Row) Highlight(pal *style.Palette) {
 	r.MarkStyle, r.NameStyle, r.LabelStyle = plain, pal.Style(theme.SelectionFg, theme.SelectionBg, true), plain
 }
 
-// DrawRow draws one entry on its row of a menu: the mark when it has one, the name, and the
-// label at the right, such as a source's count or status word. A name too long for the row is
-// cut short.
+// DrawRow draws one entry on its row of a menu: the mark when it has one, the name, and the label
+// at the right, such as a source's count or status word. A name too long for the row is cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -230,7 +234,7 @@ func DrawRow(cv *canvas.Canvas, box *layout.Rect, line int, shown *Row, inset in
 //   - labelCells: the least room a label takes, or 0 for a label as wide as its text.
 //
 // Returns:
-//   - int: the width of the widest name, plus the gap and the label when it has one.
+//   - int: the width of the widest name, with the gap and the label of a menu with labels.
 func content(rows []Row, labelCells int) int {
 	widest := 0
 

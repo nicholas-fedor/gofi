@@ -18,9 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// TestClickPicker covers the mouse on the Terminal picker. The Desktop board marks the picker. A
-// click on it moves the cursor there and opens the menu. A click inside the menu's box between
-// entries keeps it open, and a second click on the picker closes it.
+// TestClickPicker covers the mouse on the Terminal picker.
+//
+// The Desktop board marks the picker. A click on it moves the cursor there and opens the menu. A
+// click inside the menu's box between entries keeps it open, and a second click on the picker
+// closes it.
 func TestClickPicker(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +53,8 @@ func TestClickPicker(t *testing.T) {
 // terminalStop is the Terminal row's place among the Desktop section's lines the cursor stops on.
 const terminalStop = 5
 
-// typeKeys hands key presses to the field being edited and lands what they lead to. Each press
-// types the text a printable key types.
+// typeKeys hands key presses to the field being edited and lands what they lead to, each press
+// typing the text a printable key types.
 func (r *sectionRig) typeKeys(t *testing.T, keys ...string) {
 	t.Helper()
 
@@ -87,7 +89,7 @@ func (r *sectionRig) openCustom(t *testing.T) {
 	require.NotNil(t, r.state.edit, "Custom command edits the field")
 }
 
-// TestFieldEdit covers the Terminal row's command field. Custom command opens it empty. The keys
+// TestFieldEdit covers the Terminal row's command field, which Custom command opens empty. The keys
 // type into it and move its cursor, and a paste goes in at the cursor. ctrl+c is left to the
 // caller, and enter writes the text once, trimmed.
 func TestFieldEdit(t *testing.T) {
@@ -115,8 +117,8 @@ func TestFieldEdit(t *testing.T) {
 	assert.Equal(t, []string{settings.TerminalKey + "=kOnsole -e"}, rig.store.Writes())
 }
 
-// TestFieldEditUnchanged covers the ways out of the command field that write nothing: esc puts
-// it back, and enter on blank text keeps the setting.
+// TestFieldEditUnchanged covers the ways out of the command field that write nothing: esc puts it
+// back, and enter on blank text keeps the setting.
 func TestFieldEditUnchanged(t *testing.T) {
 	t.Parallel()
 
@@ -132,7 +134,7 @@ func TestFieldEditUnchanged(t *testing.T) {
 	}
 }
 
-// TestFieldEditMouse covers a click and a step of the wheel, which each put back the field
+// TestFieldEditMouse covers a click and a step of the wheel, each of which puts back the field
 // being edited.
 func TestFieldEditMouse(t *testing.T) {
 	t.Parallel()
@@ -171,10 +173,11 @@ func TestFieldDraws(t *testing.T) {
 	assert.NotNil(t, value.Input)
 }
 
-// TestTerminalMenu covers the Terminal menu. Enter opens it on the choice held, and the list keys
-// move in it. Enter writes the terminal chosen, and System default writes nothing in its place.
-// Esc closes it, and the close and quit keys are left to the caller. A click chooses an entry,
-// and a click elsewhere closes the menu.
+// TestTerminalMenu covers the Terminal menu.
+//
+// Enter opens it on the choice held, and the list keys move in it. Enter writes the terminal
+// chosen, and System default writes nothing in its place. Esc closes it, and the close and quit
+// keys are left to the caller. A click chooses an entry, and a click elsewhere closes the menu.
 func TestTerminalMenu(t *testing.T) {
 	t.Parallel()
 
@@ -213,7 +216,7 @@ func TestTerminalMenu(t *testing.T) {
 	assert.Equal(t, []string{settings.TerminalKey + "=kitty.desktop", settings.TerminalKey + "="}, rig.store.Writes())
 }
 
-// mustClick clicks a zone of the view, which takes it, and returns what the click starts.
+// mustClick clicks a zone of the view, which must take it, and returns what the click starts.
 func mustClick(t *testing.T, rig *sectionRig, tag any) tea.Cmd {
 	t.Helper()
 

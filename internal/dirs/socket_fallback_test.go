@@ -13,9 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestTempDir covers the socket's fallback directory being named for the user, inside the
-// temporary directory that TMPDIR names. It sets the environment, so it does not run in
-// parallel.
+// TestTempDir covers the socket's fallback directory being named for the user, inside the temporary
+// directory that TMPDIR names. It sets the environment, so it does not run in parallel.
 func TestTempDir(t *testing.T) {
 	t.Setenv("TMPDIR", "/var/tmp/short")
 

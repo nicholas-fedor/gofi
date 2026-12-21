@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestSorts covers the orders gofi lists its own playlists in, in menu order with the default
-// first, each call returning its own slice.
+// TestSorts covers the orders of gofi's own playlists in menu order, the default first, each call
+// returning its own slice.
 func TestSorts(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +49,7 @@ func TestParseSort(t *testing.T) {
 	}
 }
 
-// TestSortNames covers the names of the orders gofi lists its own playlists in, in menu order, as
-// the CLI's help and refusal write them.
+// TestSortNames covers the names of the orders of gofi's own playlists in menu order.
 func TestSortNames(t *testing.T) {
 	t.Parallel()
 

@@ -38,7 +38,7 @@ func TestPlaylists(t *testing.T) {
 		sortBy string
 		// sortOrder is the SortOrder parameter.
 		sortOrder string
-		// order is the order.
+		// order is what the listing is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{name: "added", order: catalog.PlaylistAdded, sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending"},
@@ -143,13 +143,14 @@ func TestAllPlaylists(t *testing.T) {
 	assert.Equal(t, itemPage, items[itemPage].ChildCount)
 }
 
-// TestPlaylistTracks covers a playlist's entries being read in pages of 500 until a short page
-// ends the listing, whether the server counts the entries or not. The entries come in playlist
-// order, and the ones that are not audio are dropped.
+// TestPlaylistTracks covers a playlist's entries being read in pages of 500 until a short page ends
+// the listing, whether the server counts the entries or not. The entries come in playlist order,
+// and the ones that are not audio are dropped.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
-	// entries is the playlist: one more entry than a page holds, the second a music video.
+	// entries is the playlist, which has one more entry than a page holds, the second of which is a
+	// music video.
 	entries := make([]Item, 0, itemPage+1)
 
 	for i := range itemPage + 1 {
@@ -232,9 +233,9 @@ func TestPlaylistTracksRefused(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestItemPlaylistLength covers a playlist's cumulative run time, its own run time when the
-// server sends only that, and the run times that read as unknown: a negative one, and one too
-// long for a duration, which would otherwise wrap.
+// TestItemPlaylistLength covers a playlist's cumulative run time, its own run time when the server
+// sends only that, and the run times that read as unknown: a negative one, and one too long for a
+// duration.
 func TestItemPlaylistLength(t *testing.T) {
 	t.Parallel()
 

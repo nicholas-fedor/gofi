@@ -16,7 +16,7 @@ import (
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
-	// account holds the API account, the user and the user's session key.
+	// account holds the API account, the user, and the user's session key.
 	account Account
 	// tokens maps each request token handed out to whether the user allowed it.
 	tokens map[string]bool
@@ -52,7 +52,7 @@ type Account struct {
 
 // Scrobble is one play the fake heard of.
 type Scrobble struct {
-	// Artist is the artist.
+	// Artist is the artist as gofi sent it.
 	Artist string
 	// Track is the track title.
 	Track string
@@ -72,8 +72,8 @@ const (
 	IgnoredDailyLimit = 5
 )
 
-// The API account and the user a fake Last.fm knows, distinctive so the leak checks can look
-// for them.
+// The API account and the user a fake Last.fm knows, distinctive so the leak checks can look for
+// them.
 const (
 	// Key is the API key, which is in the address of the authorization page.
 	Key = "e2e-lastfm-api-key-5c1d"
@@ -88,7 +88,7 @@ const (
 // E2EAccount returns what a fake Last.fm for the end-to-end tests knows, for [New].
 //
 // Returns:
-//   - Account: the API account, the user and the session key.
+//   - Account: the API account, the user, and the session key.
 func E2EAccount() Account {
 	return Account{Key: Key, Secret: Secret, User: User, Session: Session}
 }
@@ -97,7 +97,7 @@ func E2EAccount() Account {
 //
 // Parameters:
 //   - tb: the test.
-//   - account: the API account, the user and the session key.
+//   - account: the API account, the user, and the session key.
 //
 // Returns:
 //   - *Fake: the fake.
@@ -115,8 +115,7 @@ func New(tb testing.TB, account Account) *Fake {
 	return fake
 }
 
-// Allow allows every request token handed out so far, as the user does on the authorization
-// page.
+// Allow allows every request token handed out so far.
 func (f *Fake) Allow() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -126,9 +125,9 @@ func (f *Fake) Allow() {
 	}
 }
 
-// AllowAll allows every request token handed out so far and every one handed out later, as a
-// user who allows gofi as soon as the page opens. A sign-in that gets every answer at once, such
-// as one through a command line fed from a pipe, then finishes.
+// AllowAll allows every request token handed out so far and every one handed out later. A sign-in
+// that gets every answer at once, such as one through a command line fed from a pipe, then
+// finishes.
 func (f *Fake) AllowAll() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -151,9 +150,9 @@ func (f *Fake) Batches() []int {
 	return append([]int(nil), f.batches...)
 }
 
-// Client returns an HTTP client that hands each request straight to the fake, in memory. Tests
-// in a synctest bubble use it, because time there stands still while a goroutine waits on a
-// network connection.
+// Client returns an HTTP client that hands each request straight to the fake, in memory. Tests in a
+// synctest bubble use it, because time there stands still while a goroutine waits on a network
+// connection.
 //
 // Returns:
 //   - *[http.Client]: the client.
@@ -172,8 +171,8 @@ func (f *Fake) Fail(codes ...int) {
 	f.failures = append(f.failures, codes...)
 }
 
-// Ignore makes the next scrobbles come back ignored with the codes, one each, in order. A code
-// of 0 accepts the scrobble.
+// Ignore makes the next scrobbles come back ignored with the codes, one each, in order, where 0
+// accepts the scrobble.
 //
 // Parameters:
 //   - codes: the ignored codes, such as [IgnoredTooOld].

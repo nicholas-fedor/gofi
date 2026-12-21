@@ -11,25 +11,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// KeyringProbe asks the OS keyring whether it answers. It reads only an item gofi never writes,
-// so it reads no credential and writes nothing. A locked keyring may ask to be unlocked, as it
-// does when gofi opens it. [secrets.Keyring.Check] is the production implementation, the same
-// check gofi makes as it opens the keyring.
+// KeyringProbe asks the OS keyring whether it answers.
+//
+// It reads only an item gofi never writes, so it reads no credential and writes nothing. A locked
+// keyring may ask to be unlocked. [secrets.Keyring.Check] is the production implementation.
 type KeyringProbe func(ctx context.Context) error
 
-// keyringTimeout bounds the keyring check as long as gofi waits for the keyring itself, which
-// may be showing an unlock prompt.
+// keyringTimeout bounds the keyring check as long as gofi waits for the keyring itself, which may
+// be showing an unlock prompt.
 const keyringTimeout = secrets.DefaultTimeout
 
-// checkKeyring reports whether the OS keyring answers: Secret Service on the session bus on
-// Linux, the Keychain on macOS, and Credential Manager on Windows. While the secrets.backend
-// setting selects the encrypted file, gofi stores nothing in the keyring. The probe does not run
-// then.
+// checkKeyring reports whether the OS keyring answers: Secret Service on the session bus on Linux,
+// the Keychain on macOS, and Credential Manager on Windows. While the secrets.backend setting
+// selects the encrypted file, gofi stores nothing in the keyring and the probe does not run.
 //
 // Parameters:
 //   - ctx: bounds the check.
 //   - probe: asks the keyring.
-//   - backend: the secrets.backend setting, [secrets.BackendKeyring] or [secrets.BackendFile].
+//   - backend: the secrets.backend setting, which is [secrets.BackendKeyring] or
+//     [secrets.BackendFile].
 //
 // Returns:
 //   - Check: the result, failed when the keyring that holds gofi's credentials does not answer.
@@ -66,7 +66,7 @@ func checkKeyring(ctx context.Context, probe KeyringProbe, backend string) Check
 // keyringName names the OS keyring of a system.
 //
 // Parameters:
-//   - goos: the system, as [runtime.GOOS] names it.
+//   - goos: the system.
 //
 // Returns:
 //   - string: the keyring's name.

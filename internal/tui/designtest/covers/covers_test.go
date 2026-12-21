@@ -56,7 +56,7 @@ func TestLoader(t *testing.T) {
 
 // TestAlbums covers the order of the albums and their source.
 //
-// Mezzanine comes first and Blue Lines second, before the fillers. Every album is local.
+// Mezzanine comes first and Blue Lines second, before the fillers, and every album is local.
 func TestAlbums(t *testing.T) {
 	t.Parallel()
 

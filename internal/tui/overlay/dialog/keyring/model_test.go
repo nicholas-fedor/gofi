@@ -60,7 +60,7 @@ func TestWordsFor(t *testing.T) {
 
 	// tests lists each OS with its words.
 	tests := []struct {
-		// goos is the OS, as runtime.GOOS names it.
+		// goos is the OS.
 		goos string
 		// want are its words.
 		want osWords

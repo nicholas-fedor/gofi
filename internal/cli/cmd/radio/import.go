@@ -13,19 +13,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
-// importStations adds every station of an M3U or PLS playlist, skipping names already in use.
-// The command reads the playlist itself. A relative path is read from the command's working
-// directory. While gofi runs, the running gofi adds the stations, and its Radio view lists them
-// at once.
+// importStations adds every station of an M3U or PLS playlist.
+//
+// It skips names already in use. The command reads the playlist itself, from a path relative to its
+// working directory. While gofi runs, the running gofi adds the stations, and its Radio view lists
+// them at once.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the writes.
+//   - ctx: bounds connecting, opening, and the writes.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - path: the playlist file.
 //
 // Returns:
-//   - error: [stations.ErrNoEntries], or the read, connect, open or write failure.
+//   - error: [stations.ErrNoEntries], or the read, connect, open, or write failure.
 func importStations(ctx context.Context, out io.Writer, dataDir, path string) error {
 	entries, err := readPlaylist(path)
 	if err != nil {

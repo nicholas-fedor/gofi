@@ -25,8 +25,8 @@ func (c *frameCounter) Stream(dst [][2]float64) {
 	c.frames.Add(int64(len(dst)))
 }
 
-// TestNullOutputPullsInRealTime covers the null sink, which pulls frames at the sample rate
-// while it plays, and none while it is paused or after its context ends.
+// TestNullOutputPullsInRealTime covers the null sink, which pulls frames at the sample rate while
+// it plays, and none while it is paused or after its context ends.
 func TestNullOutputPullsInRealTime(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +67,8 @@ func TestNullOutputPullsInRealTime(t *testing.T) {
 	})
 }
 
-// TestNullOutputDevice covers the device-free answers of the null sink, which names itself null
-// at the default rate and the float32 format. It also covers that Flush runs its callback.
+// TestNullOutputDevice covers the device-free answers of the null sink. It names itself null at the
+// default rate in the float32 format, and its Flush runs the callback.
 func TestNullOutputDevice(t *testing.T) {
 	t.Parallel()
 

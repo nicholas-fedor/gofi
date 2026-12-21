@@ -18,14 +18,14 @@ import (
 // listBar names the scrollbar of the Playlists list in its [scrollbar.Zone].
 type listBar struct{}
 
-// rowZone is a row of the Playlists list. A click selects it and a double-click opens it. The
+// rowZone is a row of the Playlists list. A click selects it, a double-click opens it, and the
 // wheel moves the cursor.
 type rowZone struct {
 	// Index is the playlist's place in the listing.
 	Index int
 }
 
-// cardZone is a card of the Playlists grid. A click selects it and a double-click opens it. The
+// cardZone is a card of the Playlists grid. A click selects it, a double-click opens it, and the
 // wheel scrolls the grid a card row.
 type cardZone struct {
 	// Index is the playlist's place in the listing.
@@ -41,12 +41,13 @@ type toggleZone struct {
 // Click acts on a click of one of the view's zones.
 //
 // A click on the source or the sort picker opens its menu, which takes every click while it shows.
-// A row or a card selects its playlist. A button shows the list or the grid, as the view toggle key
-// does when the other one shows. A column's title lists in its order, or runs the order in use the
-// other way. While the detail shows, a click on its zones acts on it. A row
-// selects its track. Play and Shuffle play the playlist from its first track that can play, and
-// Shuffle turns shuffle on first. Add to queue adds the playlist, as A does. The back hint closes
-// the detail, as esc does.
+//
+// A row or a card selects its playlist, a button shows the list or the grid, and a column's title
+// lists in its order, or runs the order in use the other way.
+//
+// While the detail shows, a click on its zones acts on it: a row selects its track. Play and
+// Shuffle play the playlist from its first track that can play, and Shuffle turns shuffle on first.
+// Add to queue adds the playlist, and the back hint closes the detail.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -99,10 +100,12 @@ func (s *State) Hover(tag any) {
 	s.pickers.Hover(tag)
 }
 
-// Context acts on a right click of a row or a card: it selects the playlist, as a click does, and
-// gives its title and the entries of its context menu: Open, Play, Shuffle and Add to queue, and
-// on one of gofi's own playlists Rename… and Delete…. The row that creates a playlist has no menu.
-// While the detail shows, a right click of its row gives the detail's menu of the row.
+// Context acts on a right click of a row or a card: it selects the playlist and gives its title and
+// the entries of its context menu: Open, Play, Shuffle, and Add to queue, and on one of gofi's own
+// playlists Rename… and Delete….
+//
+// The row that creates a playlist has no menu. While the detail shows, a right click of its row
+// gives the detail's menu of the row.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -172,9 +175,9 @@ func (s *State) CursorZone() any {
 	return rowZone{Index: s.playlists.Cursor()}
 }
 
-// DoubleClick acts on a double-click of a row or a card, or of a track of the detail. On a row or
-// a card, it selects the playlist and opens its detail, as enter does. On a track, it selects the
-// track and plays from it.
+// DoubleClick acts on a double-click of a row or a card, or of a track of the detail. On a row or a
+// card, it selects the playlist and opens its detail. On a track, it selects the track and plays
+// from it.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -199,15 +202,15 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Pick acts on a click with ctrl or shift held on a row of the playlist detail, which picks rows
-// as the detail says. The list of playlists picks none.
+// Pick acts on a click with ctrl or shift held on a row of the playlist detail, which picks rows as
+// the detail says, while the list of playlists picks none.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
 //   - pick: how the click picks.
 //
 // Returns:
-//   - tea.Cmd: nil, as picking a row loads nothing.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is a row of the detail that shows.
 func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	if s.detail == nil || s.Menu() {
@@ -217,9 +220,11 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return nil, s.detail.Pick(tag, pick)
 }
 
-// Scroll acts on a step of the wheel over a row, a card or a track of the detail. Over a row or a
-// track, it scrolls the list 3 rows, and over a card the grid a card row. The grid scrolls the same
-// way over the blank part of the panel around its cards. Each leaves the cursor where it is.
+// Scroll acts on a step of the wheel over a row, a card, or a track of the detail.
+//
+// Over a row or a track, it scrolls the list 3 rows, and over a card the grid a card row. The grid
+// scrolls the same way over the blank part of the panel around its cards, each leaving the cursor
+// where it is.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -259,8 +264,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 }
 
-// ScrollSideways moves the cursor a card for a sideways step of the wheel over the grid, as the
-// left and right keys do.
+// ScrollSideways moves the cursor a card for a sideways step of the wheel over the grid.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -279,15 +283,15 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// ScrollTo shows the window a press or a drag on a scrollbar scrolls to. The window is of
-// playlists on the list's or the grid's scrollbar, or of tracks on the open detail's. The cursor
-// is left on its row.
+// ScrollTo shows the window a press or a drag on a scrollbar scrolls to, with the cursor left on
+// its row: playlists on the list's or the grid's scrollbar, or tracks on the open detail's.
 //
 // Parameters:
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the playlists the list may now show, or nil while a drag moves the thumb.
+//   - tea.Cmd: the commands for the playlists the list may now show, or nil while a drag moves the
+//     thumb.
 //   - bool: whether the window is of the view's scrollbar.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if s.detail != nil {
@@ -308,8 +312,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 }
 
 // play loads the tracks of the playlist under the cursor that can play and plays them from the
-// first, in place of the queue, outside the update loop, as the detail's Play and Shuffle buttons
-// do.
+// first, in place of the queue, outside the update loop.
 //
 // Parameters:
 //   - msg: the ask, which says whether shuffle turns on first.
@@ -336,8 +339,9 @@ func (s *State) pointRow(index int) tea.Cmd {
 }
 
 // background returns the Playlists view's own menu, for a right click where no row or card lies:
-// Show as grid or Show as list, Sort…, then Source…, Find… and Refresh. gofi's own lists take New
-// playlist… in place of Find…, which finds only in a source's playlists.
+// Show as grid or Show as list, Sort…, then Source…, Find…, and Refresh.
+//
+// gofi's own lists take New playlist… in place of Find…, which finds only in a source's playlists.
 //
 // Returns:
 //   - view.ContextMenu: the menu.

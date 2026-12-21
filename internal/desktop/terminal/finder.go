@@ -16,18 +16,17 @@ import (
 	"github.com/adrg/xdg"
 )
 
-// Dirs are where the finder looks, as the XDG Base Directory Specification names them.
+// Dirs are where the finder looks.
 type Dirs struct {
-	// Path is where programs are looked for, as PATH holds it.
+	// Path is where programs are looked for.
 	Path string
 	// Config are the config folders, XDG_CONFIG_HOME first, then XDG_CONFIG_DIRS.
 	Config []string
 	// Data are the data folders, XDG_DATA_HOME first, then XDG_DATA_DIRS.
 	Data []string
-	// SystemData are the system data folders, XDG_DATA_DIRS, which hold the distribution's
-	// lists.
+	// SystemData are the system data folders, XDG_DATA_DIRS, which hold the distribution's lists.
 	SystemData []string
-	// Desktops are the current desktops, as XDG_CURRENT_DESKTOP lists them.
+	// Desktops are the current desktops.
 	Desktops []string
 }
 
@@ -64,9 +63,9 @@ const (
 // errNotFound is returned when no terminal is found, or the program asked for is not.
 var errNotFound = errors.New("terminal not found")
 
-// knownExecArgs are the execution arguments of terminals whose entries name none yet. They are
-// the ones the reference implementation of the specification includes, and WezTerm's, whose
-// start command takes a program after "--".
+// knownExecArgs are the execution arguments of terminals whose entries name none yet. They are the
+// ones the reference implementation of the specification includes, and WezTerm's, whose start
+// command takes a program after "--".
 var knownExecArgs = map[string]string{
 	"com.raggesilver.BlackBox.desktop": "-c", "contour.desktop": "execute", "deepin-terminal.desktop": "-x",
 	"io.elementary.terminal.desktop": "-x", "org.codeberg.dnkl.foot.desktop": "--",
@@ -75,8 +74,8 @@ var knownExecArgs = map[string]string{
 	"org.wezfurlong.wezterm.desktop": "--",
 }
 
-// knownExcluded are the entries the reference implementation leaves out of the fallback: ones
-// that open no command, or are clients of a server that may not run.
+// knownExcluded are the entries the reference implementation leaves out of the fallback: ones that
+// open no command, or are clients of a server that may not run.
 var knownExcluded = []string{
 	"org.kde.yakuake.desktop", "kitty-open.desktop", "foot-server.desktop", "footclient.desktop",
 }
@@ -154,8 +153,8 @@ func (f *Finder) Terminals() []Entry {
 	return f.fallback(f.entries(), &prefs)
 }
 
-// Which returns the absolute path of a program: the name itself when it has a folder, or the
-// first runnable file of that name on the search path.
+// Which returns the absolute path of a program: the name itself when it has a folder, or the first
+// runnable file of that name on the search path.
 //
 // Parameters:
 //   - name: the program, such as "konsole" or "/usr/bin/konsole".
@@ -183,8 +182,8 @@ func (f *Finder) Which(name string) (string, error) {
 	return "", fmt.Errorf("%w: %s", errNotFound, name)
 }
 
-// entries reads every desktop entry of the data folders that parses, by ID. When two folders
-// have an entry of the same ID, the entry of the folder that comes first is used.
+// entries reads every desktop entry of the data folders that parses, by ID. When two folders have
+// an entry of the same ID, the entry of the folder that comes first is used.
 //
 // Returns:
 //   - map[string]Entry: the entries.
@@ -253,7 +252,7 @@ func (f *Finder) installed(entry *Entry) bool {
 	return err == nil
 }
 
-// native reports whether an entry is one of the current desktop's own, as its categories say.
+// native reports whether an entry is one of the current desktop's own.
 //
 // Parameters:
 //   - entry: the entry.
@@ -266,7 +265,7 @@ func (f *Finder) native(entry *Entry) bool {
 	})
 }
 
-// nativeFirst puts the current desktop's own terminals first. The order is otherwise unchanged.
+// nativeFirst puts the current desktop's own terminals first, in an order otherwise unchanged.
 //
 // Parameters:
 //   - terminals: the terminals.
@@ -296,9 +295,8 @@ func (f *Finder) rank(entry *Entry) int {
 	return 1
 }
 
-// addEntry reads the desktop entry at path under root into entries, unless an entry of its ID
-// is there already or it does not parse. Its ID is its path under root, with dashes for the
-// folders.
+// addEntry reads the desktop entry at path under root into entries, unless an entry of its ID is
+// there already or it does not parse. Its ID is its path under root, with dashes for the folders.
 //
 // Parameters:
 //   - entries: the entries by ID.

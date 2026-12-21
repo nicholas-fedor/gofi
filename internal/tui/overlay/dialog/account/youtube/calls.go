@@ -63,8 +63,8 @@ type Request struct {
 // browsers on this computer, with the read of the client ID an edited source keeps.
 //
 // Returns:
-//   - tea.Cmd: the check, the search and the read, which deliver a probedMsg, a browsersMsg
-//     and a clientMsg.
+//   - tea.Cmd: the check, the search, and the read, which deliver a probedMsg, a browsersMsg, and a
+//     clientMsg.
 func (f *Form) Open() tea.Cmd {
 	tools := f.deps.Tools
 
@@ -110,17 +110,21 @@ func (f *Form) Land(msg tea.Msg) bool {
 	}
 }
 
-// Failed moves the focus to Add source, or an edit's Save, once the call the form asked for
-// failed and the status line says why.
+// Failed moves the focus to Add source, or an edit's Save, once the call the form asked for failed
+// and the status line says why.
 func (f *Form) Failed() {
 	f.focus = addControl
 }
 
-// Submit asks for the add or the save through the checked rows. An add with neither checked adds
-// an anonymous viewer, and one with the browser cookies alone adds them once yt-dlp can read the
-// profile. A checked Google account, alone or beside the cookies, asks Google for a code for the
-// client, whose approval adds the source with the cookies kept beside it. An edit saves as save
-// does. A field left empty, or a profile yt-dlp cannot read, puts its refusal in the status line.
+// Submit asks for the add or the save through the checked rows.
+//
+// An add with neither checked adds an anonymous viewer, and one with the browser cookies alone adds
+// them once yt-dlp can read the profile. A checked Google account, alone or beside the cookies,
+// asks Google for a code for the client. The approval adds the source with the cookies kept beside
+// it.
+//
+// An edit saves as save does. A field left empty, or a profile yt-dlp cannot read, puts its refusal
+// in the status line.
 //
 // Returns:
 //   - *Request: the call, or nil.
@@ -146,11 +150,15 @@ func (f *Form) Submit() *Request {
 	return &Request{In: youtubelogin.CookiesInputs(cookies), Method: method, Name: "", Code: false}
 }
 
-// save asks for an edit's save through the checked rows, unless the name is empty or yt-dlp
-// cannot read the profile. A checked Google account the source keeps no sign-in for asks Google
-// for a code first, as does a new client typed into its row. The code's approval saves the edit
-// with the cookies checked beside it. Every other edit saves at once. A checked Google account
-// uses the sign-in the source keeps, and an unchecked one keeps it in the secrets store, unused.
+// save asks for an edit's save through the checked rows, unless the name is empty or yt-dlp cannot
+// read the profile.
+//
+// A checked Google account the source keeps no sign-in for asks Google for a code first. A new
+// client typed into its row does the same. The code's approval saves the edit with the cookies
+// checked beside it.
+//
+// Every other edit saves at once. A checked Google account uses the sign-in the source keeps, and
+// the unused unchecked one keeps it in the secrets store.
 //
 // Returns:
 //   - *Request: the call, or nil.
@@ -225,9 +233,11 @@ func (f *Form) client() (id, secret secrets.Secret, ok bool) {
 	return secrets.Secret{}, secrets.Secret{}, false
 }
 
-// signsIn reports whether saving an edit signs in to Google. It does while the Google account row
-// is checked for a source that keeps no Google sign-in. It also does when a new client is typed
-// into the row: a client secret, or a client ID other than the one kept.
+// signsIn reports whether saving an edit signs in to Google.
+//
+// It does while the Google account row is checked for a source that keeps no Google sign-in. It
+// also does when a new client is typed into the row: a client secret, or a client ID other than the
+// one kept.
 //
 // Returns:
 //   - bool: whether the save asks Google for a code first.
@@ -241,8 +251,8 @@ func (f *Form) signsIn() bool {
 	return !f.kept || newID || !f.clientSecret.Empty()
 }
 
-// chosenCookies returns the browser and profile of the checked Browser cookies row, or puts in
-// the status line why yt-dlp cannot read the profile.
+// chosenCookies returns the browser and profile of the checked Browser cookies row, or puts in the
+// status line why yt-dlp cannot read the profile.
 //
 // Returns:
 //   - *browsers.Cookies: the browser and profile, or nil while the row is unchecked.
@@ -266,8 +276,8 @@ func (f *Form) chosenCookies() (*browsers.Cookies, bool) {
 // update loop.
 //
 // Returns:
-//   - tea.Cmd: the read, which delivers a clientMsg, or nil outside an edit of a source
-//     that keeps a Google sign-in.
+//   - tea.Cmd: the read, which delivers a clientMsg, or nil outside an edit of a source that keeps
+//     a Google sign-in.
 func (f *Form) readClient() tea.Cmd {
 	if f.editing == "" || !f.kept {
 		return nil

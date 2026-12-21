@@ -27,8 +27,8 @@ import (
 // not take.
 var errRefusedURL = refusal.New("stream URL must start with http:// or https://")
 
-// deps returns the dialogs' dependencies over editor, with their calls run at once. The editor
-// adds, saves and removes stations.
+// deps returns the dialogs' dependencies over editor, which adds, saves, and removes stations, with
+// their calls run at once.
 func deps(t *testing.T, editor *radio.Stations) keepers {
 	t.Helper()
 
@@ -111,9 +111,11 @@ func TestNew(t *testing.T) {
 	edit.Release()
 }
 
-// TestDialogKeyAdd covers adding a station. It types the name and presses enter. It pastes the
-// stream address in, then types the genre and the country. Enter in the last field adds the
-// station through the setup with the genre and country it gave, which closes the dialog.
+// TestDialogKeyAdd covers adding a station.
+//
+// It types the name and presses enter. It pastes the stream address in and then types the genre and
+// the country. Enter in the last field adds the station through the setup with the genre and
+// country it gave, which closes the dialog.
 func TestDialogKeyAdd(t *testing.T) {
 	t.Parallel()
 
@@ -144,7 +146,7 @@ func TestDialogKeyAdd(t *testing.T) {
 }
 
 // TestDialogKeyURLEnter covers enter in the Stream URL field adding the station with its genre and
-// its country empty, as in the first run.
+// its country empty.
 func TestDialogKeyURLEnter(t *testing.T) {
 	t.Parallel()
 
@@ -355,8 +357,8 @@ func TestDialogDraw(t *testing.T) {
 	assert.NotContains(t, tags, dialog.ControlZone{Index: designtest.Control(t, d, addStationCopy) + 1})
 }
 
-// TestEditDraw covers the Edit station dialog with its title and its fields filled in. Remove
-// sits at the left, with Cancel and Save at the right.
+// TestEditDraw covers the Edit station dialog with its title and its fields filled in. Remove sits
+// at the left, with Cancel and Save at the right.
 func TestEditDraw(t *testing.T) {
 	t.Parallel()
 

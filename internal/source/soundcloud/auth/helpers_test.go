@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// roundTrip sends a request, as an [http.RoundTripper] does.
+// roundTrip sends a request.
 type roundTrip func(req *http.Request) (*http.Response, error)
 
 // testRedirect is the redirect address the tests sign in with.

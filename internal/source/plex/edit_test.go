@@ -208,7 +208,7 @@ func (l *listFake) set(change func()) {
 	change()
 }
 
-// state returns the playlist's name, its tracks' rating keys and its requests.
+// state returns the playlist's name, its tracks' rating keys, and its requests.
 //
 // Returns:
 //   - string: the name.
@@ -226,7 +226,7 @@ func (l *listFake) state() (string, []string, []string) {
 	return l.title, keys, slices.Clone(l.calls)
 }
 
-// writeItems writes a listing of items, all on one page.
+// writeItems writes a listing of items on one page.
 //
 // Parameters:
 //   - w: the answer.
@@ -315,8 +315,8 @@ func TestServerRenameAndDeletePlaylist(t *testing.T) {
 	assert.Empty(t, title)
 }
 
-// TestServerAddToPlaylist covers tracks added to the end in order, and a smart playlist, which
-// the server would refill from the tracks, refused before any change.
+// TestServerAddToPlaylist covers tracks added to the end in order, and a smart playlist, which the
+// server would refill from the tracks, refused before any change.
 func TestServerAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -377,9 +377,9 @@ func TestServerRemoveFromPlaylist(t *testing.T) {
 	}
 }
 
-// TestServerMoveInPlaylist covers moves down, up and to the start, and a later copy of a track
-// moved up. It also covers a move after the entry before it, which changes nothing, and an entry
-// the playlist no longer has.
+// TestServerMoveInPlaylist covers moves down, up, and to the start, and a later copy of a track
+// moved up. It also covers a move after the entry before it and an entry the playlist no longer
+// has, neither of which changes anything.
 func TestServerMoveInPlaylist(t *testing.T) {
 	t.Parallel()
 

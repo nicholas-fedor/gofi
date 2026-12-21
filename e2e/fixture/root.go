@@ -18,8 +18,8 @@ const modulePath = "github.com/nicholas-fedor/gofi"
 // errNoModule is returned when the gofi module root cannot be found.
 var errNoModule = errors.New("cannot find the gofi module root")
 
-// ModuleRoot returns the directory of gofi's go.mod, searched for upwards from this source file
-// and then from the working directory.
+// ModuleRoot returns the directory of gofi's go.mod, searched for upwards from this source file and
+// then from the working directory.
 //
 // Returns:
 //   - string: the module root.

@@ -20,7 +20,7 @@ func TestBind(t *testing.T) {
 	t.Parallel()
 
 	// tests lists the values of the environment and the arguments, with the data directory, the
-	// --log-level value and the resolved log level they give.
+	// --log-level value, and the resolved log level they give.
 	tests := []struct {
 		// env holds the environment variables FromEnv reads.
 		env map[string]string
@@ -122,8 +122,8 @@ func TestBind(t *testing.T) {
 	}
 }
 
-// TestLevelUnbound covers the flags of a command built without Bind, as the tests of other
-// commands build them. The log level they hold is the level, and Debug still asks for debug.
+// TestLevelUnbound covers the flags of a command built without Bind. The log level they hold is the
+// level, and Debug still asks for debug.
 func TestLevelUnbound(t *testing.T) {
 	t.Parallel()
 

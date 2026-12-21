@@ -21,27 +21,31 @@ import (
 type Program struct {
 	*screen.Model
 
-	// in are the playback snapshots, the settings' changes, the source registry's listings and
-	// the changes made outside the TUI, which the program hears while it runs.
+	// in are the playback snapshots, the settings' changes, the source registry's listings, and the
+	// changes made outside the TUI, which the program hears while it runs.
 	in live.Inputs
 }
 
 // A program hosts the TUI.
 var _ terminal.Hosted = (*Program)(nil)
 
-// New returns the TUI. It reads the "ui" settings, the themes the user imported and whether the first
-// run shows. It lists the sources the registry holds as it starts. It follows the settings
-// from before it reads them, so [Run] forwards every later change. Controller calls run with ctx,
-// outside the update loop, and the requests made of the sources run under contexts derived from it.
+// New returns the TUI.
+//
+// It reads the "ui" settings, the themes the user imported, and whether the first run shows. It lists
+// the sources the registry holds as it starts.
+//
+// It follows the settings from before it reads them, so [Run] forwards every later change. Controller
+// calls run with ctx, outside the update loop, and the requests made of the sources run under
+// contexts derived from it.
 //
 // Parameters:
 //   - ctx: the context controller calls run with, the root of the source requests, and the
 //     lifetime of the settings' change signal.
 //   - ctrl: the controller the TUI drives.
-//   - opts: the source registry, the libraries and the settings.
+//   - opts: the source registry, the libraries, and the settings.
 //
 // Returns:
-//   - *Program: the TUI, which shows the first run when gofi has no music folders and no servers.
+//   - *Program: the TUI. It shows the first run when gofi has no music folders and no servers.
 //   - error: the theme or settings failure.
 func New(ctx context.Context, ctrl assembly.Controls, opts *assembly.Options) (*Program, error) {
 	// The TUI follows every setting, since the Settings view shows the value of each.
@@ -66,16 +70,19 @@ func New(ctx context.Context, ctrl assembly.Controls, opts *assembly.Options) (*
 	return &Program{Model: parts.Screen, in: in}, nil
 }
 
-// NewHost returns the host of the TUI of gofi serve, which runs the TUI on each terminal that
-// attaches, one at a time. While ui.resume is on, the TUI opens as it was left. The same TUI runs
-// on each terminal and forgets only what belonged to the terminal before, such as the covers
-// uploaded to it. With ui.resume off, each attach starts a TUI afresh. A terminal that attaches
-// while another shows the TUI takes it over.
+// NewHost returns the host of the TUI of gofi serve.
+//
+// The host runs the TUI on one terminal at a time. While ui.resume is on, the TUI opens as it was
+// left. The same TUI runs on each terminal and forgets only what belonged to the terminal before,
+// such as the covers uploaded to it.
+//
+// With ui.resume off, each attach starts a TUI afresh. A terminal that attaches while another shows
+// the TUI takes it over.
 //
 // Parameters:
 //   - ctx: the lifetime of gofi serve, which bounds the kept TUI.
 //   - ctrl: the controller each TUI drives.
-//   - opts: what each TUI works with, with Stop set to stop gofi serve.
+//   - opts: what each TUI works with, whose Stop stops gofi serve.
 //   - states: streams the playback snapshots each TUI shows, such as the controller.
 //
 // Returns:
@@ -97,12 +104,17 @@ func NewHost(
 	return terminal.NewHost(ctx, open, func(ctx context.Context) bool { return resumes(ctx, opts) })
 }
 
-// Run runs the TUI in a bubbletea program until the user quits or ctx is canceled, which quits the
-// program as a [terminal.DetachMsg] does. The program hears what reaches the TUI from outside it:
-// the playback snapshots, the settings' changes and the source registry's listings, along with the
-// changes made outside the TUI and the scrobbler's reports. It runs on gofi's own terminal or on
-// the terminal of a gofi that attached to gofi serve. It hears the attached terminal's resizes. On
-// the way out it deletes the kitty graphics images the TUI uploaded.
+// Run runs the TUI in a bubbletea program until the user quits or ctx is canceled. A cancellation
+// quits the program as a [terminal.DetachMsg] does.
+//
+// The program hears what reaches the TUI from outside it: the playback snapshots, the settings'
+// changes, and the source registry's listings, along with the changes made outside the TUI and the
+// scrobbler's reports.
+//
+// It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi serve, and
+// hears the attached terminal's resizes.
+//
+// On the way out it deletes the kitty graphics images the TUI uploaded.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -120,7 +132,7 @@ func Run(ctx context.Context, prog *Program, states playback.Subscriber, term *t
 	return terminal.Run(ctx, &hosted, term) //nolint:wrapcheck // The program names its failure itself.
 }
 
-// Follow hands send what reaches the TUI from outside it, each as the model's message. It returns
+// Follow hands send what reaches the TUI from outside it, each as the model's message, and returns
 // once ctx ends, with every forwarding stopped.
 //
 // Parameters:
@@ -137,7 +149,7 @@ func (p *Program) Follow(ctx context.Context, send func(tea.Msg)) {
 //   - opts: the options, with the settings and the log.
 //
 // Returns:
-//   - bool: whether it does, as it does unless the setting reads off.
+//   - bool: whether it does.
 func resumes(ctx context.Context, opts *assembly.Options) bool {
 	if opts.Settings == nil {
 		return true

@@ -36,8 +36,8 @@ const (
 	ButtonPlain
 )
 
-// DrawButtonRow draws a row of buttons: left from the row's first column and right ending at
-// its last, each group with [box.ButtonGap] cells between its buttons.
+// DrawButtonRow draws a row of buttons, left from the row's first column and right ending at its
+// last, with [box.ButtonGap] cells between the buttons of a group.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -76,8 +76,8 @@ func DrawButtons(cv *canvas.Canvas, col, row, gap int, buttons []Button, pal *st
 	}
 }
 
-// drawButton draws one button: its label with a space on either side, in the look of its kind.
-// A focused button underlines its label. A button with a tag takes the clicks on it.
+// drawButton draws one button: its label with a space on either side, in the look of its kind. A
+// focused button underlines its label, and a button with a tag takes the clicks on it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

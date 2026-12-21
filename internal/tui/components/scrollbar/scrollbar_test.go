@@ -19,7 +19,7 @@ import (
 // barID names the bar the tests draw.
 type barID struct{}
 
-// TestColumn covers the bar's column: the last column of the area, as tall as the area.
+// TestColumn covers the bar's column, which is the last of the area and as tall as it.
 func TestColumn(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +60,7 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, pal.Dim, blurred.StyleAt(2, 5), "the thumb of a panel without the focus")
 }
 
-// TestDrawFits covers the lists that draw no bar: one whose rows all show, and a bar with no
-// cells.
+// TestDrawFits covers the lists that draw no bar: one whose rows all show, and a bar with no cells.
 func TestDrawFits(t *testing.T) {
 	t.Parallel()
 
@@ -88,7 +87,7 @@ func TestThumb(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// height, first, visible and total are the track's cells and the list's window.
+		// height, first, visible, and total are the track's cells and the list's window.
 		height, first, visible, total int
 		// top and length are the thumb.
 		top, length int
@@ -114,8 +113,9 @@ func TestThumb(t *testing.T) {
 }
 
 // TestFirstAt covers the window a thumb's place gives: the first window at the top, the last at the
-// bottom, and every place between them back to the first row that puts the thumb there. A place in
-// pixels, 20 to a row, gives the same windows at whole rows and others between them.
+// bottom, and every place between them back to the first row that puts the thumb there.
+//
+// A place in pixels, 20 to a row, gives the same windows at whole rows and others between them.
 func TestFirstAt(t *testing.T) {
 	t.Parallel()
 

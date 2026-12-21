@@ -12,20 +12,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// sectionLister asks a server for one page of a music library's items of one kind, in the
-// order that kind lists in.
+// sectionLister asks a server for one page of a music library's items of one kind, in the order
+// that kind lists in.
 type sectionLister func(
 	server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
 ) ([]pms.Metadata, int, error)
 
 // Artists returns one page of the artists of every music library, and every page walks the
-// libraries afresh. Each library's artists come by name or by when the server added each, either
-// way. The libraries come in the server's order, and a second library's artists follow the
-// first's. Each artist's Ref is its rating key, which selects its albums through
-// [catalog.AlbumQuery.Artist].
+// libraries afresh.
+//
+// Each library's artists come by name or by when the server added each, either way. The libraries
+// come in the server's order, and a second library's artists follow the first's. Each artist's Ref
+// is its rating key, which selects the artist's albums through [catalog.AlbumQuery.Artist].
 //
 // Parameters:
-//   - ctx: bounds the calls, each within its own timeout.
+//   - ctx: bounds each call within its own timeout.
 //   - query: the page.
 //
 // Returns:
@@ -49,18 +50,19 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 	return catalog.Page[catalog.Artist]{Items: catalog.Convert(listed.Items, s.artist), Total: listed.Total}, nil
 }
 
-// Tracks returns one page of the tracks of every music library, and every page walks the
-// libraries afresh. Each library's tracks come in the query's order, either way. By artist they
-// come by album artist, album, disc and track. The libraries come in the server's order. Each
-// track's Ref is its rating key, and tracks without a file are left out.
+// Tracks returns one page of the tracks of every music library, and every page walks the libraries
+// afresh.
+//
+// Each library's tracks come in the query's order, either way. By artist they come by album artist,
+// album, disc, and track. The libraries come in the server's order. Each track's Ref is its rating
+// key, and tracks without a file are left out.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within its own timeout.
+//   - ctx: bounds each call within its own timeout.
 //   - query: the page.
 //
 // Returns:
-//   - catalog.Page[catalog.Track]: the playable tracks, and how many the libraries hold
-//     together.
+//   - catalog.Page[catalog.Track]: the playable tracks, and how many the libraries hold together.
 //   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for a value that is not a
 //     track order, or the call failure.
 func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
@@ -80,12 +82,13 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 }
 
 // DatedTracks returns one page of the tracks of every music library, each with when the server
-// added it, and every page walks the libraries afresh. Each library's tracks come by album
-// artist, album, disc and track, and the libraries come in the server's order. Each track's Ref
-// is its rating key, and tracks without a file are left out.
+// added it, and every page walks the libraries afresh.
+//
+// Each library's tracks come by album artist, album, disc, and track, and the libraries come in the
+// server's order. Each track's Ref is its rating key, and tracks without a file are left out.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within its own timeout.
+//   - ctx: bounds each call within its own timeout.
 //   - query: the page.
 //
 // Returns:
@@ -113,8 +116,8 @@ func (s *server) DatedTracks(
 	}, nil
 }
 
-// musicSections lists the server's music libraries, renewing the token once when the server
-// refuses it. It keeps them between listings, and the pages of a listing request them once.
+// musicSections lists the server's music libraries, renewing the token once when the server refuses
+// it. It keeps them between listings, and the pages of a listing request them once.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -134,8 +137,8 @@ func (s *server) musicSections(ctx context.Context) ([]pms.Section, error) {
 	})
 }
 
-// sectionPage returns one page of a music library's items of one kind, renewing the token once
-// when the server refuses it.
+// sectionPage returns one page of a music library's items of one kind, renewing the token once when
+// the server refuses it.
 //
 // Parameters:
 //   - ctx: bounds the call, within the listing timeout.
@@ -170,18 +173,19 @@ func (s *server) sectionPage(
 	return listed, nil
 }
 
-// walk returns one page of one kind of item across every music library. Each library's items
-// come in the order that kind lists in. The libraries come in the server's order. The listing
-// is not sorted across libraries.
+// walk returns one page of one kind of item across every music library, in the server's order of
+// the libraries. Each library's items come in the order that kind lists in, and the listing is not
+// sorted across libraries.
 //
-// Every page walks the libraries afresh, since the libraries' counts are not kept between
-// calls. It lists the libraries, then requests what the page still lacks from each, one after
-// another. It reads each library's count of the kind to find where the page starts in the next
-// one. Once the page is full, each later library is still asked for one item, which reads its
-// count. A request for none would not do, because it can mean no limit.
+// Every page walks the libraries afresh, since the libraries' counts are not kept between calls. It
+// lists the libraries and then requests what the page still lacks from each, one after another. It
+// reads each library's count of the kind to find where the page starts in the next one.
+//
+// Once the page is full, each later library is still asked for one item to read its count. A
+// request for none would not do, because it can mean no limit.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within its own timeout.
+//   - ctx: bounds each call within its own timeout.
 //   - kind: names the items in errors, such as albums.
 //   - list: asks for one page of a library's items.
 //   - query: the page, already checked.
@@ -221,8 +225,8 @@ func (s *server) walk(
 	return page, nil
 }
 
-// listerOf returns the lister of a music library's items through one of the server's listings, in
-// a query's order, for the walk across every music library and for one library's page.
+// listerOf returns the lister of a music library's items through one of the server's listings, in a
+// query's order, for the walk across every music library and for one library's page.
 //
 // Parameters:
 //   - list: the server's listing, such as (*pms.MediaServer).Albums.

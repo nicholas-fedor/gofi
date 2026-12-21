@@ -34,9 +34,10 @@ func answered(name string, kitty bool, cell Size, attrs ...int) *Answers {
 }
 
 // TestChooseAuto covers auto against the terminals the spike checked, from what each answered.
-// kitty and Ghostty draw kitty graphics. Konsole, WezTerm and VS Code take the kitty query but
-// draw sixel. A terminal that answered nothing draws blocks, as does one that listed sixel
-// without a cell size. Any terminal inside GNU screen or zellij draws blocks too.
+//
+// kitty and Ghostty draw kitty graphics. Konsole, WezTerm, and VS Code take the kitty query but
+// draw sixel. A terminal that answered nothing draws blocks, and so does one that listed sixel
+// without a cell size and any terminal inside GNU screen or zellij.
 func TestChooseAuto(t *testing.T) {
 	t.Parallel()
 
@@ -79,9 +80,10 @@ func TestChooseAuto(t *testing.T) {
 }
 
 // TestChooseInTmux covers auto inside tmux, from the order tmux gives the answers in: its own
-// attributes first, then those of the terminal it runs in. Kitty graphics pass through to
-// Ghostty. Sixel needs tmux and Konsole both to list it. The probe ends only on the second
-// attributes.
+// attributes first and then those of the terminal it runs in.
+//
+// Kitty graphics pass through to Ghostty, and sixel needs tmux and Konsole both to list it. The
+// probe ends only on the second attributes.
 func TestChooseInTmux(t *testing.T) {
 	t.Parallel()
 
@@ -143,7 +145,7 @@ func TestGraphics(t *testing.T) {
 	assert.True(t, a.Kitty)
 }
 
-// TestTerminalOf covers reading tmux, GNU screen and zellij from the environment.
+// TestTerminalOf covers reading tmux, GNU screen, and zellij from the environment.
 func TestTerminalOf(t *testing.T) {
 	t.Parallel()
 

@@ -10,8 +10,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// The xterm 256-color palette past the 16 colors a terminal theme redefines: a 6x6x6 color
-// cube, then a ramp of 24 grays.
+// The xterm 256-color palette past the 16 colors a terminal theme redefines: a 6x6x6 color cube and
+// then a ramp of 24 grays.
 const (
 	// cubeFirst is the index of the cube's first color, black.
 	cubeFirst = 16
@@ -42,9 +42,11 @@ const (
 )
 
 // nearest256 returns the color of xterm's palette of 256 colors that is nearest to another color,
-// among the color cube and the gray ramp. It measures by the redmean distance, which weighs the
-// channels the way the eye does better than a plain distance. It never returns one of the first
-// 16 colors, because a terminal theme redefines those.
+// among the color cube and the gray ramp.
+//
+// It measures by the redmean distance. That distance weighs the channels more like the eye does
+// than a plain one. It never returns one of the first 16 colors, because a terminal theme redefines
+// those.
 //
 // Parameters:
 //   - want: the color, whose alpha is ignored.
@@ -64,7 +66,7 @@ func nearest256(want color.RGBA) ansi.IndexedColor {
 	return ansi.IndexedColor(best)
 }
 
-// paletteColor returns the color of a palette index from 16 to 255, as xterm defines it.
+// paletteColor returns the color of a palette index from 16 to 255.
 //
 // Parameters:
 //   - index: the palette index.
@@ -88,8 +90,8 @@ func paletteColor(index int) color.RGBA {
 	}
 }
 
-// cubeLevel returns the channel value of one of the color cube's six levels: 0, 95, 135, 175,
-// 215 or 255.
+// cubeLevel returns the channel value of one of the color cube's six levels: 0, 95, 135, 175, 215,
+// or 255.
 //
 // Parameters:
 //   - step: the level, from 0 to 5.
@@ -104,8 +106,8 @@ func cubeLevel(step int) uint8 {
 	return uint8(cubeBase + cubeStep*step) //nolint:gosec // The level is at most 255.
 }
 
-// redmean returns the squared redmean distance between two colors: red weighs more and blue
-// less the redder the pair is, and green always weighs most.
+// redmean returns the squared redmean distance between two colors, in which red weighs more and
+// blue less the redder the pair is, and green always weighs most.
 //
 // Parameters:
 //   - a: one color.

@@ -17,13 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// sectionCall lists one page of a music library, as [MediaServer.Albums], [MediaServer.Artists] and
-// [MediaServer.AllTracks] do.
+// sectionCall lists one page of a music library.
 type sectionCall = func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) (
 	[]Metadata, int, error)
 
-// sectionCalls lists each call that pages through a music library, by name, with albums in
-// the default order.
+// sectionCalls lists each call that pages through a music library, by name, with albums in the
+// default order.
 //
 // Returns:
 //   - map[string]sectionCall: the calls.
@@ -41,9 +40,11 @@ func sectionCalls() map[string]sectionCall {
 	}
 }
 
-// TestAlbumSorts covers the sort parameter each album order sends. The server advertises it for
-// its own album sorts, or accepts it in the random order's case. The year sort has the title
-// as its tiebreak. A value that is not an album order is refused before any request.
+// TestAlbumSorts covers the sort parameter each album order sends.
+//
+// The server advertises it for its own album sorts, or accepts it in the random order's case. The
+// year sort has the title as its tiebreak. A value that is not an album order is refused before any
+// request.
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +94,9 @@ func TestAlbumSorts(t *testing.T) {
 	})
 }
 
-// TestAlbumSortsFake covers the fake listing a library's albums in each order the client asks
-// for. The order by play count lists them most played first, by the fake's play counts. A
-// random order lists every album once.
+// TestAlbumSortsFake covers the fake listing a library's albums in each order the client asks for.
+// The order by play count lists them most played first, by the fake's play counts, and a random
+// order lists every album once.
 func TestAlbumSortsFake(t *testing.T) {
 	t.Parallel()
 
@@ -112,10 +113,11 @@ func TestAlbumSortsFake(t *testing.T) {
 	assert.Equal(t, 4, total)
 }
 
-// TestAlbumShelves covers a genre's and a decade's albums of one library. A genre is asked for by
-// the tag ID the library keys it with, and each of the fake's two libraries lists its own Trip
-// Hop albums. A genre the library does not have lists none without a listing, and a decade is
-// asked for by its first year without a lookup.
+// TestAlbumShelves covers a genre's and a decade's albums of one library.
+//
+// A genre is asked for by the tag ID the library keys it with, and each of the fake's two libraries
+// lists its own Trip Hop albums. A genre the library does not have lists none without a listing,
+// and a decade is asked for by its first year without a lookup.
 func TestAlbumShelves(t *testing.T) {
 	t.Parallel()
 
@@ -191,8 +193,8 @@ func TestAlbumShelves(t *testing.T) {
 	})
 }
 
-// TestSectionPages covers paging through a music library's albums, artists and tracks: a full
-// page, a short last page, a page past the end and an empty library, each with the listing's
+// TestSectionPages covers paging through a music library's albums, artists, and tracks: a full
+// page, a short last page, a page past the end, and an empty library, each with the listing's
 // total.
 func TestSectionPages(t *testing.T) {
 	t.Parallel()
@@ -290,7 +292,7 @@ func TestSectionPageQuery(t *testing.T) {
 }
 
 // TestAlbumFields covers what a listed album has: its type, title, artist, year, track count,
-// length and when it was added.
+// length, and when it was added.
 func TestAlbumFields(t *testing.T) {
 	t.Parallel()
 
@@ -308,7 +310,7 @@ func TestAlbumFields(t *testing.T) {
 	assert.Equal(t, time.Unix(1700000000, 0), album.Added())
 }
 
-// TestArtistFields covers what a listed artist has: its type, name and track count.
+// TestArtistFields covers what a listed artist has: its type, name, and track count.
 func TestArtistFields(t *testing.T) {
 	t.Parallel()
 
@@ -322,8 +324,8 @@ func TestArtistFields(t *testing.T) {
 	assert.Equal(t, 2, artist.LeafCount)
 }
 
-// TestAllTrackFields covers what a listed track has without anything hoisted onto the listing:
-// its file, number, disc, album, artist, year and length.
+// TestAllTrackFields covers what a listed track has without anything hoisted onto the listing: its
+// file, number, disc, album, artist, year, and length.
 func TestAllTrackFields(t *testing.T) {
 	t.Parallel()
 
@@ -349,8 +351,8 @@ func TestAllTrackFields(t *testing.T) {
 	}
 }
 
-// TestSectionPagesIgnoredPaging covers a server that ignores the paging and sends more items
-// than asked for: only as many as asked for are returned, with the server's total.
+// TestSectionPagesIgnoredPaging covers a server that ignores the paging and sends more items than
+// asked for, of which only as many as asked for are returned, with the server's total.
 func TestSectionPagesIgnoredPaging(t *testing.T) {
 	t.Parallel()
 
@@ -370,8 +372,8 @@ func TestSectionPagesIgnoredPaging(t *testing.T) {
 }
 
 // TestSectionPageRefusals covers pages that start before the first item or have a size below 1
-// being refused before any request. Some servers read a page of none as no limit, which is slow
-// on a large library.
+// being refused before any request. Some servers read a page of none as no limit, which is slow on
+// a large library.
 func TestSectionPageRefusals(t *testing.T) {
 	t.Parallel()
 

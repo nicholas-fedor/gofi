@@ -15,7 +15,7 @@ import (
 type feedServer struct {
 	// server is the HTTP server.
 	server *httptest.Server
-	// body is the feed, whose %[1]s verbs become the server's address.
+	// body is the feed, in which each %[1]s verb becomes the server's address.
 	body string
 }
 
@@ -56,11 +56,11 @@ const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel>
 </rss>`
 
-// newFeedServer starts a fake podcast host that serves the body it is given. The test closes it.
+// newFeedServer starts a fake podcast host that serves the body it is given until the test ends.
 //
 // Parameters:
 //   - t: the test.
-//   - body: the feed, whose %[1]s verbs become the host's address.
+//   - body: the feed, in which each %[1]s verb becomes the host's address.
 //
 // Returns:
 //   - *feedServer: the host.

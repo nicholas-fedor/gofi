@@ -17,15 +17,15 @@ import (
 
 // artistZone is the album's artist, which opens the artist's albums on its source.
 type artistZone struct {
-	// artist is the artist.
+	// artist is whose albums a click lists.
 	artist catalog.Artist
 }
 
 // Click acts on a click of one of the album detail's zones:
 //   - a row puts the cursor on its track and drops the tracks the user picked.
-//   - Play and Shuffle play the album from its first track, Shuffle with shuffle turned on first.
-//   - Add to queue adds the album, as A does.
-//   - the back hint closes the detail, as esc does.
+//   - Play and Shuffle play the album from its first track, once shuffle is on for Shuffle.
+//   - Add to queue adds the album.
+//   - the back hint closes the detail.
 //   - the artist asks to open the artist's albums.
 //
 // Parameters:
@@ -62,18 +62,19 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a track's row. On a track the user picked it gives the menu of
-// every track picked, titled with their count: Play, Play next and Add to queue. On any other
-// track it drops the tracks picked, puts the cursor on the track, as a click does, and gives the
-// entries of its context menu that are the detail's own: Play, Play next, Add to queue and Add
-// album.
+// Context acts on a right click of a track's row.
+//
+// On a track the user picked it gives the menu of every track picked, titled with their count:
+// Play, Play next, and Add to queue. On any other track it drops the tracks picked, puts the cursor
+// on the track, and gives the entries of its context menu that are the detail's own: Play, Play
+// next, Add to queue, and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
 //   - view.ContextMenu: the track's title and the detail's own entries of its menu.
-//   - tea.Cmd: nil, as selecting a track loads nothing.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is a track's row.
 func (d *Detail) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	zone, ok := tag.(detail.RowZone)
@@ -109,8 +110,7 @@ func (d *Detail) CursorZone() any {
 	return detail.RowZone{Index: d.list.Pos.Cursor}
 }
 
-// DoubleClick acts on a double-click of a track row: it selects the track and plays the
-// album from it, as enter does.
+// DoubleClick selects a track on a double-click of its row, and plays the album from it.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -122,16 +122,16 @@ func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	return d.list.DoubleClick(tag, d.play)
 }
 
-// Pick acts on a click with ctrl or shift held on a track's row: ctrl picks the track, or drops it
-// while it is picked, and shift picks the tracks from the anchor to it. The cursor moves to the
-// track.
+// Pick acts on a click with ctrl or shift held on a track's row, to which the cursor moves: ctrl
+// picks the track, or drops it while it is picked, and shift picks the tracks from the anchor to
+// it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
 //   - pick: how the click picks.
 //
 // Returns:
-//   - tea.Cmd: nil, as picking a track loads nothing.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is a track's row.
 func (d *Detail) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	zone, ok := tag.(detail.RowZone)
@@ -151,8 +151,8 @@ func (d *Detail) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// Scroll acts on a step of the wheel over a track row: it scrolls the tracks 3 rows and leaves
-// the cursor on its track.
+// Scroll scrolls the tracks 3 rows for a step of the wheel over a track row, and leaves the cursor
+// on its track.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.

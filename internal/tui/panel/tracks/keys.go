@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// sorts is the sort side of the Tracks view's pickers. Its menu offers the orders the active
-// source offers, or by artist alone.
+// sorts is the sort side of the Tracks view's pickers. Its menu offers the orders the active source
+// offers, or by artist alone.
 type sorts struct {
 	// state is the view.
 	state *State
@@ -32,8 +32,8 @@ type favoritesToggle struct {
 	state *State
 }
 
-// playLimit is the most tracks enter queues: the track under the cursor and the loaded tracks
-// after it, as many as a page holds.
+// playLimit is the most tracks enter queues: the track under the cursor and the loaded tracks after
+// it, as many as a page holds.
 const playLimit = catalog.DefaultPageSize
 
 // The Tracks view's orders serve its pickers.
@@ -42,19 +42,19 @@ var _ menu.Sorts = sorts{state: nil}
 // The Tracks view's Favorites only serves its pickers.
 var _ menu.Favorites = favoritesToggle{state: nil}
 
-// Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
-// but the quit keys. Otherwise:
+// Key acts on a key press. A menu of the panel's pickers takes every key but the quit keys while it
+// shows. Otherwise:
 //   - [ and ] ask the TUI to make the source before or after the active one active.
 //   - ctrl+s opens the source menu, and ctrl+o opens the sort menu while gofi keeps favorites.
 //   - enter plays the tracks the user picked, or those from the cursor on, up to a page of them.
-//   - a adds the tracks the user picked to the queue, or the track under the cursor, and A adds
-//     the album of the track under the cursor.
+//   - a adds the tracks the user picked to the queue, or the track under the cursor, and A adds the
+//     album of the track under the cursor.
 //   - t picks the track under the cursor or drops it, shift+up and shift+down pick a range, and
 //     esc drops every track picked.
 //   - the list keys move the cursor.
 //
-// A key the view binds first follows a new active source or generation, and is taken to start
-// the new listing. The view leaves every other key to the TUI.
+// A key the view binds first follows a new active source or generation, and is taken to start the
+// new listing. The view leaves every other key to the TUI.
 //
 // Parameters:
 //   - key: the key press.
@@ -97,7 +97,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// InUse returns the entry the view lists in: the order in use.
+// InUse returns the entry the view lists in, the order in use.
 //
 // Returns:
 //   - int: the entry.
@@ -105,7 +105,7 @@ func (o sorts) InUse() int {
 	return max(slices.Index(o.state.order.Menu(), o.state.order.InUse()), 0)
 }
 
-// Names returns the sort menu's entries: the orders.
+// Names returns the sort menu's entries, the orders.
 //
 // Returns:
 //   - []string: the entries, or nil while the menu would offer the order in use alone.
@@ -123,7 +123,7 @@ func (o sorts) Names() []string {
 	return names
 }
 
-// Rule returns the entry a rule shows above: none, since the menu lists orders alone.
+// Rule returns the entry a rule shows above, which is none, since the menu lists orders alone.
 //
 // Returns:
 //   - int: 0.
@@ -147,7 +147,7 @@ func (o sorts) Sort(at int) tea.Cmd {
 	return o.state.sortBy(orders[at])
 }
 
-// Offered reports whether the view offers Favorites only, as it does while gofi keeps favorites.
+// Offered reports whether the view offers Favorites only.
 //
 // Returns:
 //   - bool: whether it does.
@@ -171,8 +171,7 @@ func (f favoritesToggle) Toggle() tea.Cmd {
 	return f.state.toggleFavorites()
 }
 
-// enqueue hands the tracks the user picked to the queue, or the track under the cursor, as a and
-// Play next do.
+// enqueue hands the tracks the user picked to the queue, or the track under the cursor.
 //
 // Parameters:
 //   - act: how the tracks join the queue.
@@ -196,9 +195,8 @@ func (s *State) enqueue(act view.Enqueue) tea.Cmd {
 	return s.rt.Call(func(ctx context.Context) error { return act(ctx, player, items) })
 }
 
-// addAlbum appends the album of the track under the cursor to the queue, as A does on a track
-// in the Artists view. The album loads from the listed source, and how that went sets the
-// source's status.
+// addAlbum appends the album of the track under the cursor to the queue. The album loads from the
+// listed source, and how that went sets the source's status.
 //
 // Returns:
 //   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
@@ -250,8 +248,8 @@ func (s *State) from(first, limit int) []queue.Item {
 	return items
 }
 
-// toggleFavorites turns Favorites only on or off: the source's favorite tracks alone, in the
-// order in use, or every track again, from the top.
+// toggleFavorites turns Favorites only on or off: the source's favorite tracks alone, in the order
+// in use, or every track again, from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil while gofi keeps no favorites.
@@ -265,7 +263,7 @@ func (s *State) toggleFavorites() tea.Cmd {
 	return s.listAgain()
 }
 
-// listAgain lists the source again from the top, as a new source does.
+// listAgain lists the source again from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
@@ -276,7 +274,7 @@ func (s *State) listAgain() tea.Cmd {
 	return s.Open()
 }
 
-// sortText returns the sort picker's text: the order the view lists in.
+// sortText returns the sort picker's text, the order the view lists in.
 //
 // Returns:
 //   - string: the text.
@@ -284,10 +282,11 @@ func (s *State) sortText() string {
 	return caption.TrackSortName(s.order.InUse())
 }
 
-// sortBy chooses the order the tracks list in, every track or the favorites alone, which stays for
-// the session. Choosing the order in use again runs it the other
-// way, where the source lists it so, and another order runs its own way first. When the order or
-// its direction changes, the source lists again from the top.
+// sortBy chooses the order the tracks list in.
+//
+// That is every track or the favorites alone, and it stays for the session. Choosing the order in
+// use again runs it the other way, where the source lists it so, and another order runs its own way
+// first. When the order or its direction changes, the source lists again from the top.
 //
 // Parameters:
 //   - chosen: the chosen order.
@@ -302,9 +301,9 @@ func (s *State) sortBy(chosen catalog.TrackSort) tea.Cmd {
 	return s.listAgain()
 }
 
-// play replaces the queue with the tracks the user picked and plays the first. With none picked,
-// it queues the track under the cursor and the loaded tracks after it, as many as a page holds, up
-// to the first track still loading.
+// play replaces the queue with the tracks the user picked and plays the first. With none picked, it
+// queues the track under the cursor and the loaded tracks after it, as many as a page holds, up to
+// the first track still loading.
 //
 // Returns:
 //   - tea.Cmd: the play command, or nil when nothing is picked and the cursor is on no loaded

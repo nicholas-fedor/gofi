@@ -28,7 +28,7 @@ type tokenLook struct {
 	fail canvas.Style
 }
 
-// channelSpot is one of the theme editor's R, G and B steppers as it is drawn.
+// channelSpot is one of the theme editor's R, G, and B steppers as it is drawn.
 type channelSpot struct {
 	// value is the channel's value, three cells wide.
 	value string
@@ -38,8 +38,8 @@ type channelSpot struct {
 	focused bool
 }
 
-// Layout of the theme editor, from its boards, in cells from the box's top left corner or from
-// the left inset.
+// Layout of the theme editor, from its boards, in cells from the box's top left corner or from the
+// left inset.
 const (
 	// editorWidth is the editor's width, borders included.
 	editorWidth = 84
@@ -72,7 +72,7 @@ const (
 	editorValueEnd = 35
 	// editorFailInset is where the mark of a token below the contrast policy goes in its row.
 	editorFailInset = 36
-	// editorDetailRow is the row of the token under the cursor, its hex field and its steppers.
+	// editorDetailRow is the row of the token under the cursor, its hex field, and its steppers.
 	editorDetailRow = 15
 	// editorHexField is where the hex field's fill starts from the left inset.
 	editorHexField = 16
@@ -103,10 +103,10 @@ const (
 	channelCells = 3
 )
 
-// channelLabels returns the labels of the R, G and B steppers, in the order they show.
+// channelLabels returns the labels of the R, G, and B steppers, in the order they show.
 //
 // Returns:
-//   - []string: R, G and B.
+//   - []string: R, G, and B.
 func channelLabels() []string {
 	return []string{"R", "G", "B"}
 }
@@ -114,7 +114,7 @@ func channelLabels() []string {
 // Draw draws the editor in the middle of area:
 //   - the Name field and the appearance choice.
 //   - the 20 tokens in two columns of ten, with their swatches and colors.
-//   - the token under the cursor, with its hex field and its R, G and B steppers.
+//   - the token under the cursor, with its hex field and its R, G, and B steppers.
 //   - the contrast check, with the pairs below the policy.
 //   - the key line, with Cancel and Save.
 //
@@ -186,8 +186,8 @@ func (d *editor) Gaps() []int {
 	return []int{editorBlankAboveKeys, 1, editorBlankBelowList, editorBlankBelowKeys}
 }
 
-// drawNameRow draws the Name field at the left and the appearance choice at the right. The
-// chosen appearance is on the accent, underlined while the choice has focus.
+// drawNameRow draws the Name field at the left and the appearance choice at the right. The chosen
+// appearance is on the accent, underlined while the choice has focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -233,10 +233,11 @@ func (d *editor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cv.Text(cols[0]-editorModeGap-canvas.Width(caption.AppearanceCopy), row, caption.AppearanceCopy, label, -1)
 }
 
-// drawToken draws one token row: its swatch, its name and its color. A token drawn in a pair
-// below the contrast policy gets a mark in the error color. The cursor row takes the selection
-// colors while the list has focus. While another control has focus, the cursor row takes the
-// alternate surface with its name in bold. A click on a row moves the cursor to it.
+// drawToken draws one token row: its swatch, its name, and its color.
+//
+// A token drawn in a pair below the contrast policy gets a mark in the error color. The cursor row
+// takes the selection colors while the list has focus, or else the alternate surface with its name
+// in bold. A click on a row moves the cursor to it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -299,9 +300,9 @@ func (d *editor) tokenLook(at int, pal *style.Palette) tokenLook {
 	}
 }
 
-// drawDetail draws the token under the cursor: its name, the hex field of its color, and the R,
-// G and B steppers of its channels. A color the terminal sets has no channels, and its steppers
-// show no value.
+// drawDetail draws the token under the cursor: its name, the hex field of its color, and the R, G,
+// and B steppers of its channels. A color the terminal sets has no channels, and its steppers show
+// no value.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -335,16 +336,17 @@ func (d *editor) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.P
 	}
 }
 
-// drawChannel draws a stepper of a color channel in the Settings view's stepper style. Its value
-// shows between the arrows that step it, on the alternate surface. The value is underlined
-// while the stepper has focus. A click on an arrow steps the channel, and a click on the value
-// focuses the stepper.
+// drawChannel draws a stepper of a color channel in the Settings view's stepper style.
+//
+// Its value shows between the arrows that step it, on the alternate surface. The value is
+// underlined while the stepper has focus. A click on an arrow steps the channel, and a click on the
+// value focuses the stepper.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - col: the stepper's first column.
 //   - row: the row.
-//   - spot: the stepper's value, its control and whether it has focus.
+//   - spot: the stepper's value, its control, and whether it has focus.
 //   - pal: the styles to draw with.
 func drawChannel(cv *canvas.Canvas, col, row int, spot *channelSpot, pal *style.Palette) {
 	arrow, shown := pal.Style(theme.TextMuted, theme.SurfaceAlt, false), pal.Style(theme.Text, theme.SurfaceAlt, false)

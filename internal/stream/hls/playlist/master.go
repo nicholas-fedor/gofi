@@ -25,8 +25,7 @@ type variant struct {
 	uri *url.URL
 	// audio is the GROUP-ID of the audio renditions the variant plays with, or "".
 	audio string
-	// codecs are the variant's codecs, such as mp4a.40.2, or none when the playlist does not
-	// say.
+	// codecs are the variant's codecs, such as mp4a.40.2, or none when the playlist does not say.
 	codecs []string
 	// bandwidth is the variant's peak bitrate in bits per second, or 0 when unknown.
 	bandwidth int64
@@ -69,11 +68,14 @@ var ErrNoAudio = errors.New("the playlist offers no audio gofi plays")
 // audioCodecs are the prefixes of the audio codecs, in lower case.
 var audioCodecs = []string{"mp4a", "ac-3", "ec-3", "opus", "flac", "alac", "mp3"}
 
-// Choose picks the variant to play. An audio-only variant is picked over one whose codecs are
-// unknown, which is picked over one with video. Among audio-only variants and among unknown
-// ones, it picks the highest bandwidth, for the best sound. Among variants with video, it picks
-// the lowest, since only their audio plays. A variant with video whose audio group has a
-// rendition of its own plays that rendition, which has audio alone.
+// Choose picks the variant to play.
+//
+// An audio-only variant is picked over one whose codecs are unknown, and that over one with video.
+// Among audio-only variants and among unknown ones, it picks the highest bandwidth, for the best
+// sound. Among variants with video, it picks the lowest, since only their audio plays.
+//
+// A variant with video whose audio group has a rendition of its own plays that rendition, which has
+// audio alone.
 //
 // Returns:
 //   - [Choice]: the media playlist to play.
@@ -106,8 +108,8 @@ func (m *Master) Choose() (Choice, error) {
 	return picked, nil
 }
 
-// rendition returns the address of the audio rendition of group that has a playlist of its
-// own: the group's default, or else its first.
+// rendition returns the address of the audio rendition of group that has a playlist of its own: the
+// group's default, or else its first.
 //
 // Parameters:
 //   - group: the GROUP-ID, or "" for none.
@@ -221,8 +223,8 @@ func parseRendition(base *url.URL, value string) (rendition, bool, error) {
 //   - codecs: the variant's codecs.
 //
 // Returns:
-//   - int: the variant's class. A variant of audio only ranks highest. One whose codecs the
-//     playlist does not give ranks next, and one with video as well as audio lowest.
+//   - int: the variant's class. A variant of audio only ranks highest, then one whose codecs the
+//     playlist does not give, and one with video as well as audio lowest.
 func classOf(codecs []string) int {
 	if len(codecs) == 0 {
 		return classUnknown

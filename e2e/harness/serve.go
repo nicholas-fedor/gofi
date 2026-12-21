@@ -89,8 +89,8 @@ func (sb *Sandbox) Serve(ctx context.Context) (*Service, error) {
 	}
 }
 
-// Stop stops gofi serve with SIGTERM, as systemd does. It sends SIGKILL when gofi serve has not
-// exited after 5 seconds.
+// Stop stops gofi serve with SIGTERM. It sends SIGKILL when gofi serve has not exited after 5
+// seconds.
 //
 // Returns:
 //   - error: the exit failure, with what gofi wrote, or nil for a clean exit.
@@ -112,13 +112,13 @@ func (s *Service) Stop() error {
 	return nil
 }
 
-// Wait waits for gofi serve to exit on its own, as gofi quit has it.
+// Wait waits for gofi serve to exit on its own.
 //
 // It kills gofi serve when it has not exited after 5 seconds.
 //
 // Returns:
-//   - error: a failure when it had to be killed. Otherwise the exit failure with what gofi
-//     wrote, or nil for a clean exit.
+//   - error: a failure when it had to be killed, the exit failure with what gofi wrote, or nil for
+//     a clean exit.
 func (s *Service) Wait() error {
 	select {
 	case <-s.done:

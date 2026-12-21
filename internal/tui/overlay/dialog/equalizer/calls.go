@@ -19,13 +19,14 @@ type Settings interface {
 	settings.Setter
 }
 
-// writer stores the dialog's settings in the order the dialog made them. The writes run outside
-// the update loop, each in a command of its own, and one that started before a later one already
-// stored nothing, so the last setting the dialog made is the one kept.
+// writer stores the dialog's settings in the order the dialog made them.
+//
+// The writes run outside the update loop, each in a command of its own, and one that started before
+// a later one already stored nothing, so the last setting the dialog made is the one kept.
 type writer struct {
 	// cfg holds the settings.
 	cfg Settings
-	// made counts the settings the dialog made. Only the update loop changes it.
+	// made counts the settings the dialog made, which only the update loop changes.
 	made uint64
 	// stored is the count of the last setting stored.
 	stored uint64

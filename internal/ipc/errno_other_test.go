@@ -16,7 +16,7 @@ import (
 
 // TestHungUp covers which send failures mean the peer hung up.
 //
-// They are a broken pipe and a reset connection, as the net package wraps them.
+// They are a broken pipe and a reset connection.
 func TestHungUp(t *testing.T) {
 	t.Parallel()
 

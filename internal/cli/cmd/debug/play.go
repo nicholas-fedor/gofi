@@ -74,8 +74,7 @@ var (
 	errNothingPlayable = errors.New("none of the files can be played")
 )
 
-// playFiles plays the files in opts until the queue ends or q is pressed. Canceling ctx stops it
-// too.
+// playFiles plays the files in opts until the queue ends, q is pressed, or ctx is canceled.
 func playFiles(ctx context.Context, opts playOptions) error {
 	if len(opts.Paths) == 0 {
 		return errNoFiles
@@ -135,7 +134,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	return errors.Join(loopErr, runErr)
 }
 
-// applySetting applies a volume, repeat, or shuffle control. Other controls do nothing.
+// applySetting applies a volume, repeat, or shuffle control, and does nothing for any other.
 func (p *player) applySetting(ctx context.Context, pressed key) error {
 	var err error
 
@@ -158,7 +157,7 @@ func (p *player) applySetting(ctx context.Context, pressed key) error {
 	return nil
 }
 
-// applyTransport applies a transport control. Any other control is applied as a volume, repeat or
+// applyTransport applies a transport control. Any other control is applied as a volume, repeat, or
 // shuffle setting.
 func (p *player) applyTransport(ctx context.Context, pressed key) error {
 	var err error
@@ -193,8 +192,8 @@ func (p *player) handle(ctx context.Context, pressed key) {
 	}
 }
 
-// linef prints a full line above the status line, its text from tags and errors made safe to
-// show.
+// linef prints a full line above the status line, which is made safe to show since it comes from
+// tags and errors.
 func (p *player) linef(layout string, args ...any) {
 	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+format.Printable(fmt.Sprintf(layout, args...), "")+"\r\n")
 }
@@ -219,7 +218,7 @@ func (p *player) listen(ctx context.Context, keys chan<- key) func() {
 	return board.close
 }
 
-// loop plays items and handles state changes and keys until playback ends.
+// loop plays items, and handles state changes and keys until playback ends.
 func (p *player) loop(ctx context.Context, items []queue.Item) error {
 	states, err := p.ctrl.Subscribe(ctx)
 	if err != nil {

@@ -34,8 +34,7 @@ const (
 	docsLink = "https://developers.soundcloud.com"
 )
 
-// DropAccess makes the API refuse every access token handed out so far, as it refuses one that
-// expired before its stated time.
+// DropAccess makes the API refuse every access token handed out so far.
 func (f *Fake) DropAccess() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -43,7 +42,7 @@ func (f *Fake) DropAccess() {
 	f.access = map[string]bool{}
 }
 
-// Issue signs the account in without the browser, as a sign-in that finished earlier did.
+// Issue signs the account in without the browser.
 //
 // Returns:
 //   - string: the refresh token, the only one the token endpoint accepts now.
@@ -78,9 +77,9 @@ func (f *Fake) Refreshes() int {
 	return f.refreshes
 }
 
-// authorize plays the page where the user lets the app in. It checks the app, the PKCE challenge
-// and the redirect address. It sends the browser to the redirect address with a fresh code and
-// the state, or with access_denied when the user refuses.
+// authorize plays the page where the user lets the app in. It checks the app, the PKCE challenge,
+// and the redirect address. It sends the browser to the redirect address with a fresh code and the
+// state, or with access_denied when the user refuses.
 //
 // Parameters:
 //   - resp: the response.
@@ -132,8 +131,8 @@ func (f *Fake) authorize(resp http.ResponseWriter, req *http.Request) {
 }
 
 // token plays the token endpoint. It trades a code once, for the verifier whose challenge the
-// sign-in sent and the same redirect address. It spends a refresh token once. It answers each
-// with a new access token and a new refresh token.
+// sign-in sent and the same redirect address, and spends a refresh token once. It answers each with
+// a new access token and a new refresh token.
 //
 // Parameters:
 //   - resp: the response.
@@ -182,8 +181,8 @@ func (f *Fake) trade(resp http.ResponseWriter, form url.Values) {
 	}
 }
 
-// renew answers a refresh token's grant: the token works once, and only while it is the one the
-// fake handed out last. The caller holds the lock.
+// renew answers a refresh token's grant, which works once, and only while it is the one the fake
+// handed out last. The caller holds the lock.
 //
 // Parameters:
 //   - resp: the response.
@@ -241,8 +240,8 @@ func (f *Fake) newTokens() (access, refresh string) {
 	return access, refresh
 }
 
-// oauthError answers with an OAuth error, in the format [Options.MessageShape] chooses. The
-// caller may hold the lock, because the option is read without it.
+// oauthError answers with an OAuth error, in the format [Options.MessageShape] chooses. The caller
+// may hold the lock, because the option is read without it.
 //
 // Parameters:
 //   - resp: the response.
@@ -258,8 +257,8 @@ func (f *Fake) oauthError(resp http.ResponseWriter, status int, code string) {
 	reply(resp, status, map[string]string{"error": code})
 }
 
-// authorized checks a request's access token, and records the call. The caller does not hold
-// the lock.
+// authorized checks a request's access token, and records the call. The caller does not hold the
+// lock.
 //
 // Parameters:
 //   - req: the request.
@@ -313,8 +312,8 @@ func apiError(resp http.ResponseWriter, status int) {
 	})
 }
 
-// Approve opens a sign-in's link as the browser does, without following the redirect, and
-// returns the address the browser would end on, as a user who approves the sign-in sees it.
+// Approve opens a sign-in's link as the browser does, without following the redirect, and returns
+// the address the browser would end on.
 //
 // Parameters:
 //   - tb: the test, failed when the sign-in page does not send the browser back.

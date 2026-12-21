@@ -32,8 +32,8 @@ type account struct {
 	Username string `json:"username"`
 	// LikesCount is how many tracks the user likes.
 	LikesCount int `json:"likes_count"`
-	// PublicFavoritesCount is how many tracks the user likes publicly, which older accounts give
-	// in place of LikesCount.
+	// PublicFavoritesCount is how many tracks the user likes publicly, which older accounts give in
+	// place of LikesCount.
 	PublicFavoritesCount int `json:"public_favorites_count"`
 	// RepostsCount is how many tracks and playlists the user reposted.
 	RepostsCount int `json:"reposts_count"`
@@ -51,7 +51,7 @@ type track struct {
 	Title string `json:"title"`
 	// ArtworkURL is the track's artwork at the API's default size, or "".
 	ArtworkURL string `json:"artwork_url"`
-	// Access is the account's access to the track: playable, preview or blocked.
+	// Access is the account's access to the track: playable, preview, or blocked.
 	Access string `json:"access"`
 	// Genre is the track's genre.
 	Genre string `json:"genre"`
@@ -93,8 +93,8 @@ type page[T any] struct {
 	Collection []T `json:"collection"`
 }
 
-// streamLinks are the links of a track's transcodings, from /tracks/{urn}/streams. A
-// transcoding SoundCloud does not have is left out.
+// streamLinks are the links of a track's transcodings, from /tracks/{urn}/streams. A transcoding
+// SoundCloud does not have is left out.
 //
 //nolint:tagliatelle // The fields match SoundCloud's API.
 type streamLinks struct {
@@ -112,8 +112,8 @@ const (
 	accessPreview = "preview"
 	// accessBlocked is a track the account may not stream.
 	accessBlocked = "blocked"
-	// artSize is the size of the artwork gofi requests, which is 500 pixels a side. That is the
-	// largest square SoundCloud's artwork addresses offer below the original, and close to
+	// artSize is the size of the artwork gofi requests, 500 pixels a side. That is the largest
+	// square SoundCloud's artwork addresses offer below the original, and close to
 	// [source.ArtSize].
 	artSize = "t500x500"
 )
@@ -178,7 +178,7 @@ func (s *service) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
 //   - item: the track.
 //
 // Returns:
-//   - catalog.Track: the track, whose ref and album ref are its URN, with no length when the API
+//   - catalog.Track: the track. Its ref and album ref are its URN with no length when the API
 //     writes a negative one or one too long for a duration.
 func (s *service) trackOf(item *track) catalog.Track {
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
@@ -268,8 +268,8 @@ func checkTrack(ref string) error {
 
 // apiDate reads a date as the API writes it, such as 2017/04/10 14:48:03 +0000.
 //
-// A date not in that format is read in RFC 3339, the date-time format the API's User schema names
-// for its dates.
+// A date not in that format is read in RFC 3339, the format the API's User schema names for its
+// dates.
 //
 // Parameters:
 //   - date: the date, or "".

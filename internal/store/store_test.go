@@ -58,8 +58,8 @@ func TestOpenCreatesDatabaseAtExactPath(t *testing.T) {
 	assert.Zero(t, count)
 }
 
-// TestReadPoolRejectsWrites covers the read pool, which is opened read-only and so
-// refuses an INSERT.
+// TestReadPoolRejectsWrites covers the read pool, which is opened read-only and so refuses an
+// INSERT.
 func TestReadPoolRejectsWrites(t *testing.T) {
 	t.Parallel()
 
@@ -73,9 +73,8 @@ func TestReadPoolRejectsWrites(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestHardened covers the settings on every connection. The readers and the writer trust no schema.
-// The writer refuses to write the schema itself, as defensive mode does, even with writable_schema
-// on.
+// TestHardened covers the settings on every connection: the readers and the writer trust no schema,
+// and the writer refuses to write the schema itself even with writable_schema on.
 func TestHardened(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +107,8 @@ func TestHardened(t *testing.T) {
 	assert.Zero(t, trusted, "the writer trusts no schema")
 }
 
-// TestWrite covers Write committing a successful transaction and rolling back one
-// whose callback returns an error, which Write passes back.
+// TestWrite covers Write committing a successful transaction and rolling back one whose callback
+// returns an error, which Write passes back.
 func TestWrite(t *testing.T) {
 	t.Parallel()
 
@@ -154,8 +153,8 @@ func TestWrite(t *testing.T) {
 	assert.Equal(t, []string{"kept"}, keys, "a failed write is rolled back")
 }
 
-// TestView covers View reading in one snapshot: a write that commits while the read runs does not
-// show in it, and shows in the next. View passes the read's failure back.
+// TestView covers View reading in one snapshot, in which a write that commits while the read runs
+// shows only in the next, and passing the read's failure back.
 func TestView(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +194,8 @@ func TestView(t *testing.T) {
 	require.ErrorIs(t, s.View(t.Context(), func(*sql.Tx) error { return errAbort }), errAbort)
 }
 
-// TestConcurrentWritesSerialize covers 20 concurrent read-modify-write transactions,
-// which Write serializes so no increment is lost.
+// TestConcurrentWritesSerialize covers 20 concurrent read-modify-write transactions, which Write
+// serializes so no increment is lost.
 func TestConcurrentWritesSerialize(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +232,7 @@ func TestConcurrentWritesSerialize(t *testing.T) {
 	assert.Equal(t, "20", value)
 }
 
-// TestOpenCanceled covers Open with an already canceled context, which returns
-// [context.Canceled].
+// TestOpenCanceled covers Open with an already canceled context, which returns [context.Canceled].
 func TestOpenCanceled(t *testing.T) {
 	t.Parallel()
 

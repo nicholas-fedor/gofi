@@ -29,7 +29,7 @@ const (
 //   - tools: what [ytdlp.Probe] found.
 //
 // Returns:
-//   - []Check: the yt-dlp, yt-dlp-ejs and JavaScript runtime checks.
+//   - []Check: the yt-dlp, yt-dlp-ejs, and JavaScript runtime checks.
 func checkYouTube(tools *toolchain.Toolchain) []Check {
 	checks := []Check{ytdlpCheck(&tools.Ytdlp)}
 
@@ -67,7 +67,7 @@ func ytdlpCheck(tool *toolchain.Tool) Check {
 	return check
 }
 
-// runtimeCheck reports the JavaScript runtime yt-dlp uses: the first supported one in yt-dlp's
+// runtimeCheck reports the JavaScript runtime yt-dlp uses, the first supported one in yt-dlp's
 // order, with the others found after it.
 //
 // Parameters:
@@ -123,7 +123,7 @@ func runtimeCheck(runtimes []toolchain.Runtime) Check {
 //   - runtimes: the runtimes.
 //
 // Returns:
-//   - []string: such as deno 2.9.7, node 20.1.0 (older than 22.0.0) or bun 1.4.2 (newer than
+//   - []string: such as deno 2.9.7, node 20.1.0 (older than 22.0.0), or bun 1.4.2 (newer than
 //     1.3.14).
 func describeAll(runtimes []toolchain.Runtime) []string {
 	described := make([]string, 0, len(runtimes))

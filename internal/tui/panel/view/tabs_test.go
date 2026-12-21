@@ -38,8 +38,8 @@ const (
 	mp3Station = "Groove"
 )
 
-// menuRig builds the TUI at 80x24 over the local files and two servers, with the local files'
-// first page loaded. It is called inside a synctest bubble.
+// menuRig builds the TUI at 80x24 over the local files and two servers, with the local files' first
+// page loaded. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -180,7 +180,7 @@ func TestTabFor(t *testing.T) {
 
 // TestPartMenuKeys covers the keys while the open tab's part shows a menu.
 //
-// The menu takes the playback and focus keys ahead of the global keys. It leaves the quit key to
+// The menu takes the playback and focus keys ahead of the global keys, but leaves the quit key to
 // them. A source chosen in the Tracks view's menu becomes the active one, and the view lists it.
 func TestPartMenuKeys(t *testing.T) {
 	t.Parallel()
@@ -210,8 +210,8 @@ func TestPartMenuKeys(t *testing.T) {
 
 // TestPartMenuPointer covers the pointer while the open tab's part shows a menu.
 //
-// The part takes every click and wheel step. The wheel moves the menu's cursor. A click on an entry
-// chooses it. A click elsewhere only closes the menu.
+// The part takes every click and wheel step. The wheel moves the menu's cursor, a click on an entry
+// chooses it, and a click elsewhere only closes the menu.
 func TestPartMenuPointer(t *testing.T) {
 	t.Parallel()
 
@@ -277,8 +277,8 @@ func TestPartsFollow(t *testing.T) {
 	})
 }
 
-// TestActivateSource covers a view's ask for another active source, either by its key or by a step
-// through the sources. A step of none, and the source that is active already, change nothing.
+// TestActivateSource covers a view's ask for another active source by its key or by a step through
+// the sources. A step of none, and the source that is active already, change nothing.
 func TestActivateSource(t *testing.T) {
 	t.Parallel()
 
@@ -310,9 +310,8 @@ func TestActivateSource(t *testing.T) {
 
 // TestTypingPart covers the part that takes the keys while a field of it has the focus.
 //
-// Only the open tab's part takes them, and only while it types. The layout must draw the main
-// panel. Another tab leaves the keys to the TUI, as do a layout without the main panel and a part
-// that does not type.
+// Only the open tab's part takes them, and only while it types in a layout that draws the main
+// panel. Otherwise the keys are left to the TUI.
 //
 // The Radio view types while its Browse search field has the focus. The quit key types itself
 // there, and quits wherever the keys stay with the TUI. The help key opens the help overlay only

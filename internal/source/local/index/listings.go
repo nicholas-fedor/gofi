@@ -30,10 +30,11 @@ type albumListing struct {
 	reversed bool
 }
 
-// listings keeps the rows of the listings last asked for, as [catalog.Kept] keeps them. A track
-// listing is kept as the tracks' ids and an album listing as the albums themselves. They are read
-// again once the index's listing version has changed, as after a scan that changed what a listing
-// shows.
+// listings keeps the rows of the listings last asked for.
+//
+// A track listing is kept as the tracks' ids and an album listing as the albums themselves. They
+// are read again once the index's listing version has changed, such as after a scan that changed
+// what a listing shows.
 type listings struct {
 	// tracks holds the ids of the tracks of the track listings last asked for.
 	tracks catalog.Kept[trackListing, int64]
@@ -120,8 +121,8 @@ func versionIn(ctx context.Context, tx *sql.Tx) func() (int64, error) {
 	}
 }
 
-// tracksByID reads the tracks with ids, in the order of ids. An id the index does not hold is
-// left out.
+// tracksByID reads the tracks with ids, in the order of ids. An id the index does not hold is left
+// out.
 //
 // Parameters:
 //   - ctx: bounds the query.

@@ -34,7 +34,7 @@ type removals struct {
 
 // managerFixture holds a manager over a fresh database with two servers, and what it changes.
 type managerFixture struct {
-	// manager is the manager.
+	// manager is the manager under test.
 	manager *Manager
 	// creds is the secrets store.
 	creds *secretstest.Memory
@@ -100,8 +100,8 @@ func (r *removals) tell(_ context.Context, key string) error {
 }
 
 // newManagerFixture opens a database with a Navidrome server and a Jellyfin server, each with a
-// token. It builds a manager over the database whose connector builds stub servers, and records
-// the removals it tells of.
+// token. It builds a manager over the database whose connector builds stub servers, and records the
+// removals it tells of.
 //
 // Parameters:
 //   - t: the test.
@@ -139,8 +139,8 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	return f
 }
 
-// TestManagerAccounts covers listing the servers by name and finding one by key. It also covers
-// a key no server has.
+// TestManagerAccounts covers listing the servers by name and finding one by key, including a key no
+// server has.
 func TestManagerAccounts(t *testing.T) {
 	t.Parallel()
 
@@ -206,8 +206,8 @@ func TestManagerEnlist(t *testing.T) {
 	assert.Equal(t, []string{"Jellyfin=t"}, f.opened)
 }
 
-// TestManagerSetInSearch covers putting the music folders and a server in search or leaving
-// them out. The registry's listing of the server follows. It also covers a key no server has.
+// TestManagerSetInSearch covers putting the music folders and a server in search or leaving them
+// out, which the registry's listing of the server follows, and a key no server has.
 func TestManagerSetInSearch(t *testing.T) {
 	t.Parallel()
 
@@ -234,9 +234,9 @@ func TestManagerSetInSearch(t *testing.T) {
 	require.ErrorIs(t, f.manager.SetInSearch(ctx, "plex:9", true), accounts.ErrNoAccount)
 }
 
-// TestManagerRemove covers removing a server. Its credentials and record go, and it lists and
-// plays no more. Then the removal is told once, with its key. The other server keeps its
-// credentials and its player.
+// TestManagerRemove covers removing a server. Its credentials and record go, it lists and plays no
+// more, and its removal is told once, with its key. The other server keeps its credentials and its
+// player.
 func TestManagerRemove(t *testing.T) {
 	t.Parallel()
 
@@ -258,7 +258,7 @@ func TestManagerRemove(t *testing.T) {
 	assert.Len(t, f.registry.All(), 1, "it lists no more")
 }
 
-// enlistAll builds the fixture's servers, as startup does.
+// enlistAll builds the fixture's servers.
 //
 // Parameters:
 //   - t: the test.
@@ -297,7 +297,7 @@ func listed(t *testing.T, registry *source.Registry, key string) source.Connecti
 }
 
 // TestManagerRemoveYouTube covers removing a YouTube source that keeps no credentials while no
-// secrets store can open, which it needs none for.
+// secrets store can open.
 func TestManagerRemoveYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -369,11 +369,13 @@ func TestManagerRemoveFails(t *testing.T) {
 	}
 }
 
-// TestManagerCheckNew covers the checks of the first call of an add, before anything is asked. A
-// kind that is not ready refuses the add, probed once. A name the user typed is refused when
-// another source has it in any case, or when no source may take it. A kind's own name is the
-// default, and a free variant of it once a source has it. A kind with no name of its own leaves
-// the name to the sign-in.
+// TestManagerCheckNew covers the checks of the first call of an add, before anything is asked.
+//
+// A kind that is not ready refuses the add, probed once. A name the user typed is refused when
+// another source has it in any case, or when no source may take it.
+//
+// A kind's own name is the default, and a free variant of it once a source has it. A kind with no
+// name of its own leaves the name to the sign-in.
 func TestManagerCheckNew(t *testing.T) {
 	t.Parallel()
 

@@ -98,7 +98,7 @@ func (n *navidrome) record(query url.Values) {
 // scrobbles returns the recorded scrobble calls.
 //
 // Returns:
-//   - []url.Values: the calls' IDs, submissions and times.
+//   - []url.Values: the calls' IDs, submissions, and times.
 func (n *navidrome) scrobbles() []url.Values {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -126,7 +126,7 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 		Kind: "subsonic", Name: "den", URL: fake.server.URL, Server: "navidrome", InSearch: true,
 	}, auth.Fields())
 
-	// The server connects without a request, as gofi connects its sources at startup.
+	// The server connects without a request.
 	open := func(context.Context) (secrets.Store, error) { return r.creds, nil }
 	log := zerolog.Nop()
 	connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
@@ -138,9 +138,11 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 	return acct, acct.Key()
 }
 
-// TestServerReports covers a music server's own tracks. The server hears of a play that starts.
-// Then it hears of the play that counts, with the time it started, and the play leaves the
-// queue. A local track goes to no server. The stop of a play sends a Subsonic server nothing.
+// TestServerReports covers a music server's own tracks.
+//
+// The server hears of a play that starts, and of the play that counts, with the time it started,
+// after which the play leaves the queue. A local track goes to no server, and the stop of a play
+// sends a Subsonic server nothing.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
@@ -206,8 +208,7 @@ func TestServerGone(t *testing.T) {
 	assert.Zero(t, r.queued(t, key))
 }
 
-// TestServerNotConnected covers a server gofi has not connected, as one that was down at startup:
-// its plays wait for it.
+// TestServerNotConnected covers a server gofi has not connected.
 func TestServerNotConnected(t *testing.T) {
 	t.Parallel()
 
@@ -233,7 +234,7 @@ func TestServerNotConnected(t *testing.T) {
 // reporter is a music server whose play reports fail with the errors it is given, one per
 // report, and that records the refs it was told of.
 type reporter struct {
-	// errs holds the result of each report, in order. A report past the end succeeds.
+	// errs holds the result of each report, in order, past the end of which a report succeeds.
 	errs []error
 	// refs holds the refs reported, in order.
 	refs []string

@@ -13,14 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// deviceStream is one stream of the output device at one rate, which a [Following] plays
-// through and replaces to change rates.
+// deviceStream is one stream of the output device at one rate, which a [Following] plays through
+// and replaces to change rates.
 type deviceStream interface {
 	// Rate returns the rate the stream runs at, which the device may have chosen.
 	Rate() int
 	// Latency returns how long the device takes to play the frames it has taken.
 	Latency() time.Duration
-	// Stop stops the stream asking for frames. The frames it has taken still play.
+	// Stop stops the stream asking for frames, while those it has taken still play.
 	Stop()
 	// Close closes the stream.
 	Close()
@@ -28,14 +28,16 @@ type deviceStream interface {
 	Err() error
 }
 
-// deviceOpener opens a device stream at a rate. The stream asks fill for its frames, as
-// interleaved float32 samples, from the device's own goroutine.
+// deviceOpener opens a device stream at a rate. The stream asks fill for its frames, as interleaved
+// float32 samples, from the device's own goroutine.
 type deviceOpener func(rate int, fill func(samples []float32)) (deviceStream, error)
 
-// Following is the [Sink] that follows its source's rate, such as an engine that plays
-// each track at its own rate. A goroutine, the pump, pulls frames from the source into a ring that
-// the device stream drains, as a device player does. When the source requests another rate, the
-// pump lets the device play out the frames already pulled. Then it opens a stream at that rate.
+// Following is the [Sink] that follows its source's rate, such as an engine that plays each track
+// at its own rate.
+//
+// The pump is a goroutine that pulls frames from the source into a ring, which the device stream
+// drains. When the source requests another rate, the pump lets the device play out the frames
+// already pulled and then opens a stream at that rate.
 type Following struct {
 	// feed is what the device streams read, which the pump fills.
 	feed
@@ -60,8 +62,8 @@ type Following struct {
 	buffer time.Duration
 	// rate is the output's rate.
 	rate atomic.Int64
-	// mu is locked for each pull, each flush and the install of a new stream, so none of them
-	// runs during another.
+	// mu is locked for each pull, each flush, and the install of a new stream, so none of them runs
+	// during another.
 	mu sync.Mutex
 	// errMu guards failure.
 	errMu sync.Mutex
@@ -78,14 +80,14 @@ const (
 	followChunk = 1024
 )
 
-// errNoFollowing is returned by OpenFollowing where no output can follow its tracks' rates,
-// such as a system without PulseAudio or PipeWire.
+// errNoFollowing is returned by OpenFollowing where no output can follow its tracks' rates, such as
+// a system without PulseAudio or PipeWire.
 var errNoFollowing = errors.New("no output that follows the tracks' rates")
 
 var _ DeviceSink = (*Following)(nil)
 
-// Device returns what the output plays through: its sound system, its format and the rate it
-// runs at now.
+// Device returns what the output plays through: its sound system, its format, and the rate it runs
+// at now.
 //
 // Returns:
 //   - Device: the device.
@@ -108,9 +110,9 @@ func (s *Following) Err() error {
 	return nil
 }
 
-// Flush discards the frames pulled and not yet taken by the device, then runs a function while
-// no pull is in flight. What the device holds plays out, as it does through oto. A PulseAudio
-// flush of the stream would stall it, waiting to fill again.
+// Flush discards the frames pulled and not yet taken by the device, and then runs a function while
+// no pull is in flight, while what the device holds plays out. A PulseAudio flush of the stream
+// would stall it, waiting to fill again.
 //
 // Parameters:
 //   - fn: runs between the discard and the next pull.

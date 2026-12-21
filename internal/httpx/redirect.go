@@ -21,7 +21,7 @@ type origin struct {
 	port string
 }
 
-// maxRedirects is how many redirects a request follows, as net/http does by default.
+// maxRedirects is how many redirects a request follows.
 const maxRedirects = 10
 
 // The schemes of the addresses remote sources talk to.
@@ -36,8 +36,8 @@ const (
 const refererHeader = "Referer"
 
 var (
-	// errUnsafeRedirect is returned for a redirect that a [Guard] client refuses to follow,
-	// because it leads to another server or from https to plain http.
+	// errUnsafeRedirect is returned for a redirect that a [Guard] client refuses to follow, because
+	// it leads to another server or from https to plain http.
 	errUnsafeRedirect = errors.New("refused a redirect that would take credentials to another server or to plain http")
 	// errDowngradeRedirect is returned for a redirect from https to plain http that a [Private]
 	// client refuses to follow.
@@ -48,8 +48,8 @@ var (
 	errRedirectLoop = errors.New("stopped after 10 redirects")
 )
 
-// Guard returns a copy of client for a source that sends credentials, which follows a redirect
-// only on the server of the first request and never from https to plain http.
+// Guard returns a copy of client for a source that sends credentials, which follows a redirect only
+// on the server of the first request and never from https to plain http.
 //
 // A redirect may keep or upgrade the scheme, so http://music.example may move to
 // https://music.example. Every other redirect fails before anything is sent to its target, with an
@@ -64,8 +64,8 @@ var (
 //   - in the Authorization header, which net/http keeps on the same host name whatever the
 //     scheme.
 //
-// Other users of client, such as radio streams, keep following redirects anywhere. A
-// CheckRedirect that client already has still runs after the guard allows a redirect.
+// Other users of client, such as radio streams, keep following redirects anywhere. A CheckRedirect
+// that client already has still runs after the guard allows a redirect.
 //
 // Parameters:
 //   - client: the HTTP client.
@@ -92,8 +92,8 @@ func Guard(client *http.Client) *http.Client {
 	return &guarded
 }
 
-// checkRedirect allows a redirect only on the server of the first request and within 10
-// redirects. It refuses any step from https to plain http.
+// checkRedirect allows a redirect only on the server of the first request and within 10 redirects,
+// and never from https to plain http.
 //
 // Parameters:
 //   - req: the request the redirect leads to.
@@ -145,11 +145,14 @@ func originOf(target *url.URL) origin {
 
 // Private returns a copy of client for addresses that include credentials of their own, such as a
 // private podcast feed with a token in its query string or its path, and the audio such a feed
-// names. It follows redirects to any server, as podcast hosts and the networks that serve their
-// files need. It sends no Referer header with them, which net/http fills with the previous
-// address and its query string. It never follows one from https to plain http, where net/http
-// keeps the Authorization header that user info in the address made. It stops after ten
-// redirects. A CheckRedirect that client already has still runs after it allows a redirect.
+// names.
+//
+// It follows redirects to any server. It sends no Referer header with them, since net/http fills it
+// with the previous address and its query string. It never follows a redirect from https to plain
+// http, where net/http keeps the Authorization header that user info in the address made, and stops
+// after ten redirects.
+//
+// A CheckRedirect that client already has still runs after it allows a redirect.
 //
 // Parameters:
 //   - client: the HTTP client.
@@ -178,11 +181,12 @@ func Private(client *http.Client) *http.Client {
 	return &private
 }
 
-// NoReferer returns a copy of client that sends no Referer header when it follows a redirect,
-// which net/http fills with the previous address and its query string. A radio station's address
-// can include a listener key in its query string. Unlike a [Private] client, it follows a redirect
-// from https to plain http. Some stations' streams take one. It stops after ten redirects. A
-// CheckRedirect that client already has still runs after it allows a redirect.
+// NoReferer returns a copy of client that sends no Referer header when it follows a redirect.
+//
+// net/http fills it with the previous address and its query string, which for a radio station can
+// include a listener key. Unlike a [Private] client, it follows a redirect from https to plain
+// http, which some stations' streams take. It stops after ten redirects. A CheckRedirect that
+// client already has still runs after it allows a redirect.
 //
 // Parameters:
 //   - client: the HTTP client.
@@ -210,8 +214,8 @@ func NoReferer(client *http.Client) *http.Client {
 	return &copied
 }
 
-// checkPrivateRedirect allows a redirect to any server within 10 redirects, except one from
-// https to plain http.
+// checkPrivateRedirect allows a redirect to any server within 10 redirects, except one from https
+// to plain http.
 //
 // Parameters:
 //   - req: the request the redirect leads to.

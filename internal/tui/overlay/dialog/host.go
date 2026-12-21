@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Host opens, routes and closes the dialogs.
+// Host opens, routes, and closes the dialogs.
 //
 // It holds the dialog open over the screen and the one beneath the others, such as the first run's
 // Welcome dialog, and notes a dialog refused for its toast.
@@ -28,13 +28,12 @@ type Host struct {
 	runtime *Runtime
 	// toasts shows the toasts the host raises, in the same update.
 	toasts Notifier
-	// specs returns the specs of every dialog, read again for each message so each spec reads
-	// the TUI's options as they are.
+	// specs returns the specs of every dialog, read again for each message so each spec reads the
+	// TUI's options as they are.
 	specs func() []Spec
-	// closeSettings closes the Settings view, which a dialog beneath the others shows in place
-	// of.
+	// closeSettings closes the Settings view, in whose place a dialog beneath the others shows.
 	closeSettings func()
-	// repaint repaints the screen, which paints in the theme editor's draft while it is open.
+	// repaint repaints the screen, which paints in the draft while the theme editor is open.
 	repaint func()
 	// refused reports whether a dialog was refused since the last update, which a toast says.
 	refused bool
@@ -60,8 +59,8 @@ type Notifier interface {
 	Push(kind ask.Kind, title, body string) tea.Cmd
 }
 
-// beneath is a dialog that shows in place of the open tab and the Settings view, beneath the other
-// dialogs, such as the first run's Welcome dialog.
+// beneath is a dialog that shows beneath the other dialogs in place of the open tab and the
+// Settings view, such as the first run's Welcome dialog.
 //
 // The other dialogs open over it and close back to it.
 type beneath interface {
@@ -85,7 +84,7 @@ const (
 // NewHost returns a host with no dialog open.
 //
 // Parameters:
-//   - deps: the runtime, the toasts, the specs and what the host closes and repaints.
+//   - deps: the runtime, the toasts, the specs, and what the host closes and repaints.
 //
 // Returns:
 //   - *Host: the host.
@@ -165,8 +164,8 @@ func (h *Host) Covers() bool {
 	return h.dialog != nil || h.beneath != nil
 }
 
-// Draft returns the theme the open theme editor edits, which the screen paints in while the
-// editor is open.
+// Draft returns the theme the open theme editor edits, which the screen paints in while the editor
+// is open.
 //
 // Returns:
 //   - *theme.Theme: the draft, or nil.
@@ -247,8 +246,8 @@ func (h *Host) RefusedToast() tea.Cmd {
 	return h.toasts.Push(ask.Warning, editorHeldTitle, editorHeldBody)
 }
 
-// Stray takes in an outcome that landed after the dialog that asked for it closed, which the spec
-// of its dialogs drops, such as a sign-in started for an account dialog no longer open.
+// Stray takes in an outcome that landed after the dialog that asked for it closed, such as a
+// sign-in started for an account dialog no longer open, which the spec of its dialogs drops.
 //
 // Parameters:
 //   - msg: the message.
@@ -280,8 +279,8 @@ func (h *Host) close() {
 	open.Release()
 }
 
-// closeBeneath closes the dialog beneath the others, the first run's Welcome dialog, dropping what
-// it holds.
+// closeBeneath closes the first run's Welcome dialog, the one beneath the others, and drops what it
+// holds.
 func (h *Host) closeBeneath() {
 	under := h.beneath
 	if under == nil {
@@ -313,7 +312,7 @@ func (h *Host) editorHeld(width, height int) bool {
 // open opens a dialog over the screen, in place of one already open.
 //
 // A theme editor hidden below the full layout that holds unsaved edits refuses the dialog and drops
-// it. The refusal is noted for its toast.
+// it, which is noted for its toast.
 //
 // Parameters:
 //   - opened: the dialog.
@@ -321,7 +320,8 @@ func (h *Host) editorHeld(width, height int) bool {
 //   - height: the window height.
 //
 // Returns:
-//   - bool: whether the dialog opened. Its caller starts the dialog's opening command only then.
+//   - bool: whether the dialog opened, since its caller starts the dialog's opening command only
+//     then.
 func (h *Host) open(opened Dialog, width, height int) bool {
 	if h.Refuse(width, height) {
 		opened.Release()
@@ -337,11 +337,11 @@ func (h *Host) open(opened Dialog, width, height int) bool {
 	return true
 }
 
-// Area returns the part of the window the dialogs and the help overlay show over. In the compact
-// layout it is the inside of the main panel, below the header and the tab strip. A box then never
-// mixes its corners with the panel's. In the full layout it is every row above the Now playing
-// panel, across the whole width, as the boards place them. In a smaller window it is every row
-// above the player.
+// Area returns the part of the window the dialogs and the help overlay show over.
+//
+// In the compact layout it is the inside of the main panel, below the header and the tab strip,
+// which keeps a box from mixing its corners with the panel's. Otherwise it is every row above the
+// player, across the whole width.
 //
 // Parameters:
 //   - width: the window width.

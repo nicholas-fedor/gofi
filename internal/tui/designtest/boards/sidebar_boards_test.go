@@ -46,11 +46,12 @@ func sidebarOf(t *testing.T, keys ...string) []string {
 	return rows
 }
 
-// TestSidebarSelection covers the sidebar selecting the open view and the active source. It covers
-// the Albums view and Local as the boards show, another view and another active source. gofi's
-// built-in lists follow the views. The SOURCES header stands for the Sources view. While the
-// Playlists view lists gofi's own playlists, the sidebar leaves the sources unselected. While the
-// Search view shows, it leaves the views unselected.
+// TestSidebarSelection covers the sidebar selecting the open view and the active source.
+//
+// It covers the Albums view and Local as the boards show, and another view and another active
+// source. gofi's built-in lists follow the views, and the SOURCES header stands for the Sources
+// view. The sidebar leaves the sources unselected while the Playlists view lists gofi's own
+// playlists, and the views while the Search view shows.
 func TestSidebarSelection(t *testing.T) {
 	t.Parallel()
 
@@ -120,10 +121,12 @@ func TestSidebarSelection(t *testing.T) {
 	}
 }
 
-// TestSidebarLists covers gofi's built-in lists in the sidebar. A click on Favorites opens its
-// detail on the Playlists view and selects its row in the Playlists view's place. Esc goes back to
-// gofi's own playlists, and Playlists is selected again. The board keeps no plays, so gofi's own
-// playlists list no Recently played, and a click on its row shows them without a detail.
+// TestSidebarLists covers gofi's built-in lists in the sidebar.
+//
+// A click on Favorites opens its detail on the Playlists view and selects its row in the Playlists
+// view's place. Esc goes back to gofi's own playlists, and Playlists is selected again. The board
+// keeps no plays, so gofi's own playlists list no Recently played, and a click on its row shows
+// them without a detail.
 func TestSidebarLists(t *testing.T) {
 	t.Parallel()
 

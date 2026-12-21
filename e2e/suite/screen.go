@@ -27,12 +27,12 @@ const (
 	PanelBlankRow = 25
 )
 
-// progressTime finds the elapsed time at the start of the player's progress row, before the
-// bar's first cell.
+// progressTime finds the elapsed time at the start of the player's progress row, before the bar's
+// first cell.
 var progressTime = regexp.MustCompile(`(\d+):(\d\d) [━●]`)
 
-// SameColor reports whether two colors have the same red, green and blue values. The terminal
-// default, nil, matches no color.
+// SameColor reports whether two colors have the same red, green, and blue values. The terminal
+// default is nil and matches no color.
 //
 // Parameters:
 //   - first: one color, or nil.

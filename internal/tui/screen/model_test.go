@@ -48,7 +48,7 @@ var (
 //
 // Parameters:
 //   - t: the test.
-//   - appearance: the appearance setting: auto, dark or light.
+//   - appearance: the appearance setting: auto, dark, or light.
 //
 // Returns:
 //   - *rig.Rig: the rig, whose Ctrl takes the expectations.
@@ -64,8 +64,8 @@ func newTestModel(t *testing.T, appearance string) *rig.Rig {
 	return r
 }
 
-// TestKeysDriveTheController covers each playback key calling the controller, in order, with
-// the argument the design state implies.
+// TestKeysDriveTheController covers each playback key calling the controller, in order, with the
+// argument the design state implies.
 func TestKeysDriveTheController(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +107,8 @@ func TestSeekDoesNotGoBelowZero(t *testing.T) {
 	})
 }
 
-// TestMuteRestoresVolume covers mute asking the controller to mute the output, and a second
-// mute, once the state shows it muted, asking it to bring the volume back.
+// TestMuteRestoresVolume covers mute asking the controller to mute the output, and a second mute,
+// once the state shows it muted, asking it to bring the volume back.
 func TestMuteRestoresVolume(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +261,8 @@ func TestViewShowsTheCursor(t *testing.T) {
 //
 // An unknown theme falls back to gofi.
 //
-// The appearance shows as the ground of the frame, which the first cell of the mini player's
-// bottom row reads.
+// The appearance shows as the ground of the frame, which the first cell of the mini player's bottom
+// row reads.
 func TestAppearance(t *testing.T) {
 	t.Parallel()
 
@@ -297,7 +297,7 @@ func TestAppearance(t *testing.T) {
 	})
 }
 
-// TestInitCountsOnce covers a model that opens again, as on another terminal, in a forced
+// TestInitCountsOnce covers a model that opens again, such as on another terminal, in a forced
 // appearance.
 //
 // The first start counts the local files, and a start after it only asks the terminal about the
@@ -315,7 +315,7 @@ func TestInitCountsOnce(t *testing.T) {
 // TestInitAsksWhilePreviewing covers a model that opens again while the Settings view previews an
 // appearance other than the one stored in the settings.
 //
-// The screen shows "auto" and the settings now store "dark", as after a change made elsewhere
+// The screen shows "auto" and the settings now store "dark", such as after a change made elsewhere
 // while the view is open. The model requests the terminal's background again, since the screen
 // follows it.
 func TestInitAsksWhilePreviewing(t *testing.T) {
@@ -340,8 +340,8 @@ func TestInitAsksWhilePreviewing(t *testing.T) {
 //
 // A snapshot that changes nothing there loads nothing.
 //
-// The station's genre changes in the stations library between the snapshots, as the controller
-// keeps what a stream says about itself, and the Radio view shows it only once it loads again.
+// The station's genre changes in the stations library between the snapshots and the Radio view
+// shows it only once it loads again.
 func TestStateReloadsStations(t *testing.T) {
 	t.Parallel()
 

@@ -18,9 +18,9 @@ import (
 // testToken is the private feeds' token. Nothing but the secrets store may hold it.
 const testToken = "tok-7f3a91c2e5"
 
-// TestPrivate covers telling a private feed by its address. User info or a query string, even an
-// empty one, marks it. A plain address, one with only a fragment and one that does not parse do
-// not.
+// TestPrivate covers telling a private feed by its address. User info and a query string mark it,
+// even an empty query string. A plain address, one with only a fragment, and one that does not
+// parse do not.
 func TestPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +42,8 @@ func TestPrivate(t *testing.T) {
 }
 
 // TestShown covers the address gofi shows:
-//   - without user info, query string and fragment.
-//   - the scheme, host and path left as they were.
+//   - without user info, query string, and fragment.
+//   - the scheme, host, and path left as they were.
 //   - a placeholder for one that does not parse.
 func TestShown(t *testing.T) {
 	t.Parallel()
@@ -78,9 +78,9 @@ func TestKeptAddress(t *testing.T) {
 	}
 }
 
-// TestSealGUID covers the GUID a private feed's episode keeps. One that is no address stays. An
+// TestSealGUID covers the GUID a private feed's episode keeps. One that is no address stays, and an
 // address becomes a hash of it without its query string, so a token that changes from fetch to
-// fetch keeps the GUID. Another path gives another GUID.
+// fetch keeps the GUID while another path gives another.
 func TestSealGUID(t *testing.T) {
 	t.Parallel()
 
@@ -95,7 +95,7 @@ func TestSealGUID(t *testing.T) {
 	assert.Equal(t, sealed, SealGUID(sealed), "a sealed GUID stays")
 }
 
-// TestSafeName covers a name sent to the running gofi. A title and a public address stay. An
+// TestSafeName covers a name sent to the running gofi. A title and a public address stay, and an
 // address with credentials becomes the address its private podcast's row keeps, which identifies
 // the same podcast.
 func TestSafeName(t *testing.T) {
@@ -111,8 +111,8 @@ func TestSafeName(t *testing.T) {
 	assert.Equal(t, Kept(address), safe, "the address the podcast's row keeps")
 }
 
-// TestHideURL covers hiding the address in a failure. A [*url.Error], wrapped or not, shows the
-// address given in its place. Another error stays as it is.
+// TestHideURL covers hiding the address in a failure: a [*url.Error], wrapped or not, shows the
+// address given in its place, and another error stays as it is.
 func TestHideURL(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +142,7 @@ func TestFeedItem(t *testing.T) {
 	assert.Equal(t, "podcast/3/feed", FeedItem(3))
 }
 
-// TestCheckPrivate covers the private addresses gofi keeps: an http or https address up to the
+// TestCheckPrivate covers the private addresses gofi keeps, which are http or https and at most the
 // largest value one item of a secrets store accepts.
 func TestCheckPrivate(t *testing.T) {
 	t.Parallel()

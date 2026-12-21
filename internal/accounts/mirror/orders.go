@@ -14,9 +14,11 @@ import (
 )
 
 // Sorting returns the orders a server's source lists in, given the copies the mirror has of its
-// listings now. A listing the mirror has a whole copy of lists in every order a copy lists in,
-// each either way, beside the server's own orders. A listing with no copy yet lists in the
-// server's own orders alone, since the server still lists it.
+// listings now.
+//
+// A listing the mirror has a whole copy of lists in every order a copy lists in, each either way,
+// beside the server's own orders. A listing with no copy yet lists in the server's own orders
+// alone, since the server still lists it.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -82,12 +84,12 @@ func reversible(albums, own []catalog.AlbumSort) []catalog.AlbumSort {
 	return both
 }
 
-// withCopied returns a server's album orders with the orders only a copy lists in among them:
-// by genre, by track count and by length. They follow the server's other orders and come before
-// its random one, as the local files' menu lists them.
+// withCopied returns a server's album orders with the orders only a copy lists in among them: by
+// genre, by track count, and by length. They follow the server's other orders and come before its
+// random one.
 //
 // Parameters:
-//   - own: the album orders the server itself lists in, in menu order.
+//   - own: the album orders of the server itself in menu order.
 //
 // Returns:
 //   - []catalog.AlbumSort: the orders, in menu order, in a new slice.

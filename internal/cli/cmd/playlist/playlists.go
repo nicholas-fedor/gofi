@@ -15,11 +15,11 @@ import (
 )
 
 // withPlaylists runs a command with the playlists of a data directory. While gofi runs, they are
-// the running gofi's. Otherwise they are a session's of the command's own, whose adds take from
-// the saved queue gofi resumes.
+// the running gofi's. Otherwise they are a session's of the command's own, whose adds take from the
+// saved queue gofi resumes.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the command.
+//   - ctx: bounds connecting, opening, and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command.
 //

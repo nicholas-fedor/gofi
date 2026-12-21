@@ -21,9 +21,11 @@ import (
 
 // TestOAuthFailure covers how each OAuth error code reads: the ones the sign-in tells apart,
 // invalid_grant by the endpoint that gave it, and the rest as an error with Google's code and
-// description. An answer x/oauth2 cannot read is one gofi cannot read either. The
-// codes of a sign-in still waiting, authorization_pending and slow_down, are x/oauth2's to read,
-// and TestDeviceFlow covers them.
+// description.
+//
+// An answer x/oauth2 cannot read is one gofi cannot read either. The codes of a sign-in still
+// waiting, authorization_pending and slow_down, are x/oauth2's to read, and TestDeviceFlow covers
+// them.
 func TestOAuthFailure(t *testing.T) {
 	t.Parallel()
 
@@ -70,8 +72,8 @@ func TestOAuthFailure(t *testing.T) {
 	assert.Equal(t, errBadResponse, unread, "x/oauth2's own words are never kept")
 }
 
-// retrieved returns an error answer as x/oauth2 reads it, with the code and description of
-// RFC 6749 section 5.2 taken from body when it holds them.
+// retrieved returns an error answer as x/oauth2 reads it, with the code and description of RFC 6749
+// section 5.2 taken from body when it holds them.
 //
 // Parameters:
 //   - status: the HTTP status.

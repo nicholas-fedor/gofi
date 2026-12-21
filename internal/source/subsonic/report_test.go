@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// TestServerArt covers an album's cover through getCoverArt at [source.ArtSize] pixels. The
-// cover is read whole, because the call's timeout ends when the call returns. The server's not
-// found error and an empty image count as no cover art.
+// TestServerArt covers an album's cover through getCoverArt at [source.ArtSize] pixels. The cover
+// is read whole, because the call's timeout ends when the call returns. The server's not found
+// error and an empty image count as no cover art.
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
@@ -34,9 +34,9 @@ func TestServerArt(t *testing.T) {
 	assert.Equal(t, 3, count.calls("/rest/getCoverArt"))
 }
 
-// TestServerReports covers a Subsonic server's play reports. Now playing goes as a scrobble
-// that is no submission. A play goes as a submission at the time the play started. A stop sends
-// nothing, and a song the server does not have is unknown.
+// TestServerReports covers a Subsonic server's play reports. Now playing goes as a scrobble that is
+// no submission, and a play as a submission at the time the play started. A stop sends nothing, and
+// a song the server does not have is unknown.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
@@ -67,7 +67,7 @@ func TestServerReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), api.ErrNotFound)
 }
 
-// TestReportsSignIn covers a server's play reports failing. A refused credential matches
+// TestReportsSignIn covers a server's play reports failing: a refused credential matches
 // [source.ErrSignIn], and an unknown track does not. A report that works returns nil.
 func TestReportsSignIn(t *testing.T) {
 	t.Parallel()
@@ -97,9 +97,11 @@ func TestReportsSignIn(t *testing.T) {
 	require.NoError(t, working.ReportPlayed(ctx, play))
 }
 
-// TestServerPlayCount covers a song's play count through getSong. An OpenSubsonic server also
-// says when the song was last played, and sends no date for a song never played. A plain Subsonic
-// server says nothing of the last play. A song the server does not have is unknown.
+// TestServerPlayCount covers a song's play count through getSong.
+//
+// An OpenSubsonic server also says when the song was last played, and sends no date for a song
+// never played. A plain Subsonic server says nothing of the last play. A song the server does not
+// have is unknown.
 func TestServerPlayCount(t *testing.T) {
 	t.Parallel()
 

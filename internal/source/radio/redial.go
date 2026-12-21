@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// backoff paces the redials of a dropped station. The first redial waits first. Each wait after
-// a failure doubles, up to limit. The redials give up once giveUp has passed since the drop.
+// backoff paces the redials of a dropped station, waiting before the first and doubling the wait
+// after each failure, up to limit. The redials give up once giveUp has passed since the drop.
 type backoff struct {
 	// first is the wait before the first redial.
 	first time.Duration
@@ -39,8 +39,8 @@ const (
 	redialGiveUp = 2 * time.Minute
 	// redialStall is how long a new connection may take to send its first audio.
 	redialStall = 10 * time.Second
-	// answerHeaders is how long a station may take to answer with its response headers. It is
-	// far below the HTTP client's own limit, which suits servers that work before they answer.
+	// answerHeaders is how long a station may take to answer with its response headers. It is far
+	// below the HTTP client's own limit, which suits servers that work before they answer.
 	answerHeaders = 15 * time.Second
 	// redialPrime is how much audio a new connection must send to count as connected.
 	redialPrime = 4 << 10
@@ -66,8 +66,8 @@ var (
 //
 // Returns:
 //   - *connection: the connection, with its first audio read ahead.
-//   - error: a failure that says the station sent no audio, for a connection that sends none,
-//     or the connect failure.
+//   - error: a failure that says the station sent no audio, for a connection that sends none, or
+//     the connect failure.
 func (s *Source) answer(ctx context.Context, ref string, feed *audio.LiveFeed) (*connection, error) {
 	log := zerolog.Ctx(ctx)
 	start := time.Now()
@@ -100,9 +100,10 @@ func (s *Source) answer(ctx context.Context, ref string, feed *audio.LiveFeed) (
 	return conn, nil
 }
 
-// redial connects to a dropped station again and waits longer after each failure. It gives up
-// once the source's give-up time of two minutes has passed since the drop. A connection counts
-// only once it sends audio, so a station that answers and hangs up at once keeps failing.
+// redial connects to a dropped station again and waits longer after each failure.
+//
+// It gives up once the source's give-up time of two minutes has passed since the drop. A connection
+// counts only once it sends audio, so a station that answers and hangs up at once keeps failing.
 //
 // Parameters:
 //   - ctx: ends the redials, and bounds the new stream for as long as it plays.

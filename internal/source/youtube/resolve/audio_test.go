@@ -71,9 +71,9 @@ func TestDownloadInfoNone(t *testing.T) {
 	}
 }
 
-// TestResolve covers reading the chosen format. Its URL and headers stay in memory. Its size,
-// its chunk size and its length come from yt-dlp. It resolves through the video's watch page
-// with the format asked for.
+// TestResolve covers reading the chosen format, whose URL and headers stay in memory. Its size, its
+// chunk size, and its length come from yt-dlp. It resolves through the video's watch page with the
+// format asked for.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +119,8 @@ func TestResolveUnsized(t *testing.T) {
 	assert.Equal(t, audio.CodecWebM, found.Codec())
 }
 
-// TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot
-// read, and a failed run.
+// TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot read,
+// and a failed run.
 func TestResolveFails(t *testing.T) {
 	t.Parallel()
 

@@ -158,8 +158,8 @@ func TestFlagRef(t *testing.T) {
 	assert.Equal(t, "`-f`, `--follow`", flagRef(flagDoc{Name: "follow", Shorthand: "f"}))
 }
 
-// TestQuote covers frontmatter values that would change the frontmatter unquoted: a colon, a
-// quote, a hash and a line break all stay inside one double-quoted scalar.
+// TestQuote covers frontmatter values that would change the frontmatter unquoted: a colon, a quote,
+// a hash, and a line break all stay inside one double-quoted scalar.
 func TestQuote(t *testing.T) {
 	t.Parallel()
 

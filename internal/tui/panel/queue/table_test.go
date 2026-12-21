@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestColumnsOf covers the columns at the board's width, at the compact layout's width, and
-// for a queue whose numbers need four digits.
+// TestColumnsOf covers the columns at the board's width, at the compact layout's width, and for a
+// queue whose numbers need four digits.
 func TestColumnsOf(t *testing.T) {
 	t.Parallel()
 
@@ -75,8 +75,8 @@ func TestColumnsOf(t *testing.T) {
 	}
 }
 
-// TestRowStyles covers the styles of the rows, as the board of the list rows component shows them:
-//   - played, playing and up next rows, and the cursor row.
+// TestRowStyles covers the styles of the rows:
+//   - played, playing, and up next rows, and the cursor row.
 //   - the favorite's mark in the accent away from the cursor, and in the selection colors on it.
 //   - the rows an unavailable entry dims.
 func TestRowStyles(t *testing.T) {
@@ -137,8 +137,8 @@ func TestRowStyles(t *testing.T) {
 	}, gone)
 }
 
-// TestRoleOf covers the roles around the playing entry, and every entry being up next
-// while nothing plays.
+// TestRoleOf covers the roles around the playing entry, and every entry being up next while nothing
+// plays.
 func TestRoleOf(t *testing.T) {
 	t.Parallel()
 
@@ -164,10 +164,11 @@ func TestRoleOf(t *testing.T) {
 	}
 }
 
-// TestText covers the title count, the footer and the lengths. The cases include the empty
-// queue, one track, nothing playing and an hour-long track. They also include radio stations,
-// which read live in place of a length. Stations count apart from the tracks, out of the
-// minutes.
+// TestText covers the title count, the footer, and the lengths.
+//
+// The cases include the empty queue, one track, nothing playing, an hour-long track, and radio
+// stations. A station's row reads live in place of a length. Stations count apart from the tracks,
+// out of the minutes.
 func TestText(t *testing.T) {
 	t.Parallel()
 

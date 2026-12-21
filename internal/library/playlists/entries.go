@@ -20,18 +20,18 @@ type Added struct {
 	Playlist Playlist
 	// Added is how many items were added.
 	Added int
-	// Skipped is how many items were left out, as a playlist does not keep them, such as radio
+	// Skipped is how many items were left out because a playlist does not keep them, such as radio
 	// stations.
 	Skipped int
 }
 
-// Add adds items to the end of the playlist named name, in their order. Items a playlist does
-// not keep, such as radio stations, are left out and counted.
+// Add adds items to the end of the playlist named name, in their order. Items a playlist does not
+// keep, such as radio stations, are left out and counted.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - name: the playlist's name, in any case.
-//   - items: the items, as the queue holds them.
+//   - items: the items.
 //
 // Returns:
 //   - Added: the playlist after the add, and how many items were added and left out.
@@ -101,8 +101,8 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 			return id, nil
 		}
 
-		// Each moved entry first takes its new position p as -1-p, which no entry holds. The last
-		// step then turns every such position back to p.
+		// Each moved entry first takes its new position p as -1-p, which entries never have. The
+		// last step then turns every such position back to p.
 		_, err = tx.ExecContext(ctx, `
 			UPDATE playlist_entries SET position = -1 - CASE
 				WHEN position = ?1 THEN ?2 WHEN ?1 < ?2 THEN position - 1 ELSE position + 1 END
@@ -115,8 +115,8 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 	})
 }
 
-// Remove removes the entries at positions from the playlist named name. The entries after them move
-// up, which leaves the positions dense. A position named twice removes one entry.
+// Remove removes the entries at positions from the playlist named name, one for a position named
+// twice. The entries after them move up, which leaves the positions dense.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -156,10 +156,11 @@ func (l *Library) Remove(ctx context.Context, name string, positions []int) (Pla
 	})
 }
 
-// keeps reports whether a playlist keeps an item. A playlist keeps what the queue plays from a
-// source by an opaque ref. It leaves out radio stations, whose ref is their stream's address. It
-// also leaves out any other ref that is an address, and items of no source or of the playlists
-// themselves.
+// keeps reports whether a playlist keeps an item.
+//
+// A playlist keeps what the queue plays from a source by an opaque ref, so it leaves out radio
+// stations, whose ref is their stream's address. It also leaves out any other ref that is an
+// address, and items of no source or of the playlists themselves.
 //
 // Parameters:
 //   - item: the item.
@@ -183,7 +184,8 @@ func keeps(item *queue.Item) bool {
 //   - count: how many positions the playlist has.
 //
 // Returns:
-//   - error: [ErrNoEntry], naming the first position outside it, from 1 as the CLI counts.
+//   - error: [ErrNoEntry]. It gives the first position outside the playlist, counted from 1 as the
+//     CLI does.
 func outside(low, high, count int) error {
 	pos := high
 	if low < 0 {
@@ -220,10 +222,12 @@ func sized(ctx context.Context, tx *sql.Tx, name string) (int64, int, error) {
 	return id, count, nil
 }
 
-// renumber numbers a playlist's entries from 0 in their order, closing the gaps a removal left.
-// SQLite checks a unique position as it updates each row, so an entry moving onto a position
-// another entry still holds would fail. To avoid that, each entry first takes its new position p as
-// -1-p, which no entry has. Then a second update turns every such position back into p.
+// renumber numbers a playlist's entries from 0 in their order.
+//
+// It closes the gaps a removal left. SQLite checks a unique position as it updates each row, so an
+// entry moving onto a position another entry still holds would fail. To avoid that, each entry
+// first takes its new position p as -1-p, which no entry has, and a second update turns it back
+// into p.
 //
 // Parameters:
 //   - ctx: bounds the writes.

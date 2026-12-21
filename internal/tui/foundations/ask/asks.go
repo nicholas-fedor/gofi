@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// LogMsg asks the TUI to log a failure a dialog shows on its own, such as a station that could
-// not be added, whose dialog says why.
+// LogMsg asks the TUI to log a failure a dialog shows on its own, such as a station that could not
+// be added, whose dialog says why.
 type LogMsg struct {
 	// Err is the failure.
 	Err error
@@ -54,36 +54,34 @@ type LinkScrobbleMsg struct {
 	Service string
 }
 
-// CopyMsg asks the TUI to put text on the clipboard, as a context menu's Copy entry does. The
-// TUI sends it to the terminal with OSC 52 and shows a toast that says what it copied.
+// CopyMsg asks the TUI to put text on the clipboard. The TUI sends it to the terminal with OSC 52
+// and shows a toast that says what it copied.
 type CopyMsg struct {
 	// Text is what to copy, such as a station's stream address.
 	Text string
 }
 
-// PressMsg asks the TUI to act on a key press as if it were typed, as a choice in a context menu
-// does with the key it names.
+// PressMsg asks the TUI to act on a key press as if it were typed.
 type PressMsg struct {
-	// Key is the key press, as [tea.KeyPressMsg.String] names it.
+	// Key is the key press.
 	Key string
 }
 
-// DetailsMsg asks the TUI for the details of a track, as a context menu's Details… entry does.
+// DetailsMsg asks the TUI for the details of a track.
 type DetailsMsg struct {
 	// Source names the track's source as the sidebar lists it, with a server's host.
 	Source string
 	// File is the file the track plays from, or "" for a track of a source that keeps no files.
 	File string
-	// Track is the track.
+	// Track is whose details show.
 	Track catalog.Track
 }
 
-// StopMsg asks the TUI to stop playback, as the Stop entry of the menu of what plays does. The
-// queue stays, with the current entry at its start.
+// StopMsg asks the TUI to stop playback. The queue stays, with the current entry at its start.
 type StopMsg struct{}
 
-// SleepMsg asks the TUI to set the sleep timer, as a choice of the menu of what plays does: to a
-// wait, to the end of the track, or off when both fields are zero.
+// SleepMsg asks the TUI to set the sleep timer: to a wait, to the end of the track, or off when
+// both fields are zero.
 type SleepMsg struct {
 	// Wait is how long until playback pauses, or 0.
 	Wait time.Duration
@@ -100,8 +98,8 @@ type WelcomeMsg struct{}
 type SecretsMsg struct {
 	// Then is the ask to deliver once the store is open, such as the one that opens a sign-in.
 	Then tea.Msg
-	// Err is why the store refused a call already, which the TUI answers as a check that failed,
-	// or nil to check the store first.
+	// Err is why the store refused a call already, which the TUI answers as a check that failed, or
+	// nil to check the store first.
 	Err error
 }
 
@@ -131,7 +129,7 @@ type SignInSourceMsg struct {
 	Source Source
 }
 
-// ListedMsg carries what the source registry lists after a change, such as a source added, edited
+// ListedMsg carries what the source registry lists after a change, such as a source added, edited,
 // or removed through the running gofi.
 type ListedMsg struct {
 	// Listing is what the registry lists.
@@ -139,13 +137,13 @@ type ListedMsg struct {
 }
 
 // LocalSearchMsg reports whether a search of every source includes the music folders, which is the
-// value of the search.local setting after a change of the settings.
+// value of the search.local setting.
 type LocalSearchMsg struct {
 	// On is the search.local value.
 	On bool
 }
 
-// AddFolderMsg asks for the Add folder dialog, which hands the folder it adds to Keep.
+// AddFolderMsg asks for the Add folder dialog, which hands the folder it adds.
 type AddFolderMsg struct {
 	// Keep adds a folder to the music folders.
 	Keep func(root string) tea.Cmd
@@ -155,7 +153,7 @@ type AddFolderMsg struct {
 type RemoveFolderMsg struct {
 	// Remove removes the folder from the music folders.
 	Remove func() tea.Cmd
-	// Folder is the folder.
+	// Folder is the path to remove.
 	Folder string
 	// Others reports whether other music folders stay, whose rescan drops the folder's tracks.
 	Others bool
@@ -170,12 +168,12 @@ type ScanProgressMsg struct {
 	Running bool
 }
 
-// ScannedMsg reports that a scan of the music folders ended, whether the running gofi or the
-// first run started it.
+// ScannedMsg reports that a scan of the music folders ended, whether the running gofi or the first
+// run started it.
 type ScannedMsg struct {
 	// Err is the failure, or nil.
 	Err error
-	// Changed reports whether the scan added, changed or removed a track, which the local files'
+	// Changed reports whether the scan added, changed, or removed a track, which the local files'
 	// listings and count then show.
 	Changed bool
 }
@@ -191,7 +189,7 @@ type WatchMsg struct {
 // a command outside it, so a view that lists the library lists it again.
 type ChangedMsg struct {
 	// Kind is the library that changed: [changes.KindFavorites], [changes.KindHistory],
-	// [changes.KindPlaylists] or [changes.KindStations].
+	// [changes.KindPlaylists], or [changes.KindStations].
 	Kind changes.Kind
 }
 
@@ -200,8 +198,8 @@ type ChangedMsg struct {
 type NewPlaylistMsg struct {
 	// Create creates the playlist on its source, or is nil for one of gofi's own playlists.
 	Create func(ctx context.Context, name string) error
-	// Then follows the new playlist with its name, such as by adding to it what the Add to
-	// playlist menu was asked to add, or is nil for nothing more.
+	// Then follows the new playlist with its name, such as by adding to it what the Add to playlist
+	// menu was asked to add, or is nil for nothing more.
 	Then func(name string) tea.Cmd
 }
 
@@ -218,11 +216,11 @@ type RenamePlaylistMsg struct {
 // DeletePlaylistMsg asks before a playlist is deleted: one of gofi's own, or one its source lets
 // the user delete.
 type DeletePlaylistMsg struct {
-	// Delete deletes the playlist, as the question shows it.
+	// Delete deletes the playlist.
 	Delete func() tea.Cmd
 	// Title is the playlist's name.
 	Title string
-	// Details are the playlist's track count and length, as the question shows them.
+	// Details are the playlist's track count and length.
 	Details string
 }
 
@@ -256,8 +254,8 @@ type EqualizerMsg struct {
 	Setting equalizer.Setting
 }
 
-// ScrobbleChangedMsg tells the Settings view that a scrobbling service was linked or unlinked,
-// so it reads the links again.
+// ScrobbleChangedMsg tells the Settings view that a scrobbling service was linked or unlinked, so
+// it reads the links again.
 type ScrobbleChangedMsg struct{}
 
 // Run turns work into a command that runs outside the update loop, under the context the TUI was
@@ -265,7 +263,7 @@ type ScrobbleChangedMsg struct{}
 type Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 
 // Call turns a controller call into a command that runs outside the update loop and reports its
-// failure as a [CallFailedMsg], as the TUI's own controller calls report theirs.
+// failure as a [CallFailedMsg].
 type Call func(fn func(ctx context.Context) error) tea.Cmd
 
 // CallFailedMsg reports a failed controller call.
@@ -305,7 +303,7 @@ func Under(ctx context.Context) Run {
 //   - run: turns the calls into commands that run outside the update loop.
 //
 // Returns:
-//   - Call: the caller, whose command delivers a [CallFailedMsg] for a failed call and nothing for
+//   - Call: the caller. Its command delivers a [CallFailedMsg] for a failed call and nothing for
 //     one that succeeds.
 func Calling(run Run) Call {
 	return func(fn func(ctx context.Context) error) tea.Cmd {
@@ -326,7 +324,7 @@ func Calling(run Run) Call {
 //   - now: the time the timer is set at, which a wait counts from.
 //
 // Returns:
-//   - sleep.Timer: the timer, the zero timer for off.
+//   - sleep.Timer: the timer, or the zero one for off.
 func (m SleepMsg) Timer(now time.Time) sleep.Timer {
 	if m.Wait > 0 {
 		return sleep.In(now, m.Wait)

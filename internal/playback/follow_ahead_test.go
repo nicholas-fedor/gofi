@@ -54,7 +54,7 @@ func TestSlowNextKeepsPlaying(t *testing.T) {
 }
 
 // TestSlowNextBecomesLoading covers the current track ending while the entry to follow it still
-// opens. Once the track has been heard to its end, that entry is current and loading. It plays
+// opens. Once the track has been heard to its end, that entry is current and loading, and it plays
 // from its start once it opens.
 func TestSlowNextBecomesLoading(t *testing.T) {
 	t.Parallel()
@@ -93,8 +93,8 @@ func TestSlowNextBecomesLoading(t *testing.T) {
 	assert.InDelta(t, 0, out[0][0], 0, "b plays from its start")
 }
 
-// TestSlowNextFails covers the entry to follow the current one failing to open after the
-// current track ended: playback moves on to the entry after it, with the failure in the state.
+// TestSlowNextFails covers the entry to follow the current one failing to open after the current
+// track ended, after which playback moves on to the entry after it, with the failure in the state.
 func TestSlowNextFails(t *testing.T) {
 	t.Parallel()
 
@@ -124,10 +124,11 @@ func TestSlowNextFails(t *testing.T) {
 	assert.Equal(t, "gone", failure.Title)
 }
 
-// TestGaplessNextResumes covers playing on into an entry whose item resumes. The open ahead of
-// it for gapless playback starts it where it resumes. It follows the current track on the next
-// frame, and the position counts from there. Both hold when it opened in time and when the
-// current track ended while it still opened.
+// TestGaplessNextResumes covers playing on into an entry whose item resumes.
+//
+// The open ahead of it for gapless playback starts it where it resumes. It follows the current
+// track on the next frame, and the position counts from there. Both hold when it opened in time and
+// when the current track ended while it still opened.
 func TestGaplessNextResumes(t *testing.T) {
 	t.Parallel()
 
@@ -180,9 +181,9 @@ func TestGaplessNextResumes(t *testing.T) {
 	}
 }
 
-// TestLiveEntryOpensAfterTrackDecodes covers a live stream that follows a track. It connects only
-// once the track has decoded. A stream connected earlier would buffer audio that goes stale while
-// the track plays. The stream then plays after the track's last frames.
+// TestLiveEntryOpensAfterTrackDecodes covers a live stream that follows a track, which connects
+// only once the track has decoded. A stream connected earlier would buffer audio that goes stale
+// while the track plays. The stream then plays after the track's last frames.
 func TestLiveEntryOpensAfterTrackDecodes(t *testing.T) {
 	t.Parallel()
 
@@ -202,7 +203,7 @@ func TestLiveEntryOpensAfterTrackDecodes(t *testing.T) {
 }
 
 // TestLiveEntryFailsToOpenAfterTrack covers a live stream that follows a track and fails to open.
-// Playback ends with its failure after the track, as for any entry that follows.
+// Playback ends with its failure after the track, as it does for any entry that follows.
 func TestLiveEntryFailsToOpenAfterTrack(t *testing.T) {
 	t.Parallel()
 
@@ -242,9 +243,9 @@ func TestLiveEntryDoesNotFollowItself(t *testing.T) {
 	}
 }
 
-// TestPauseInTrackTailReleasesLiveEntry covers pausing in the last frames of a track, once the
-// live stream after it decodes. That stream's connection closes when the pause starts. The stream
-// becomes the paused entry, and resuming connects again.
+// TestPauseInTrackTailReleasesLiveEntry covers pausing in the last frames of a track, once the live
+// stream after it decodes, whose connection closes when the pause starts. The stream becomes the
+// paused entry, and resuming connects again.
 func TestPauseInTrackTailReleasesLiveEntry(t *testing.T) {
 	t.Parallel()
 

@@ -38,8 +38,8 @@ type pinCode struct {
 	Code string `json:"code"`
 	// ID identifies the PIN for polling.
 	ID int64 `json:"id"`
-	// ExpiresIn is how many seconds the PIN is valid after plex.tv made it, or 0 when plex.tv
-	// does not say.
+	// ExpiresIn is how many seconds the PIN is valid after plex.tv made it, or 0 when plex.tv does
+	// not say.
 	ExpiresIn int `json:"expiresIn"`
 }
 
@@ -55,31 +55,30 @@ type Resource struct {
 	AccessToken string `json:"accessToken"`
 	// Connections lists the addresses the server may be reached at.
 	Connections []Connection `json:"connections"`
-	// Owned reports whether the server is the account's own, as distinct from one shared with it.
+	// Owned reports whether the server is the account's own rather than one shared with it.
 	Owned flexBool `json:"owned"`
-	// HTTPSRequired reports a server whose Secure connections setting is Required, which
-	// refuses plain http on every network.
+	// HTTPSRequired reports a server whose Secure connections setting is Required, which refuses
+	// plain http on every network.
 	HTTPSRequired flexBool `json:"httpsRequired"`
 }
 
 // Connection is one address of a server.
 type Connection struct {
-	// URI is the address, such as https://10-0-0-5.abc.plex.direct:32400. Its scheme, not
-	// Protocol, decides whether the token may be sent to it.
+	// URI is the address, such as https://10-0-0-5.abc.plex.direct:32400. The token may be sent to
+	// it only when its scheme allows that, whatever Protocol says.
 	URI string `json:"uri"`
 	// Protocol is http or https.
 	Protocol string `json:"protocol"`
-	// Local reports an address on the server's network, as plex.tv sees it.
+	// Local reports an address on the server's network.
 	Local flexBool `json:"local"`
 	// Relay reports Plex's bandwidth-limited relay, which plex.tv lists over https.
 	Relay flexBool `json:"relay"`
 }
 
-// flexBool decodes a flag Plex sends as true, 1 or "1".
+// flexBool decodes a flag Plex sends as true, 1, or "1".
 type flexBool bool
 
-// codeKind is the kind of code a sign-in asks plex.tv for, as the strong parameter of its
-// request names it.
+// codeKind is the kind of code a sign-in asks plex.tv for.
 type codeKind string
 
 // pinResult is a PIN poll response.
@@ -117,15 +116,15 @@ var (
 	ErrNoServer = errors.New("the Plex account has no server")
 )
 
-// errSeveralServers is returned when the account has several servers and no name picks one. It
+// errSeveralServers is returned when the account has several servers and no name picks one, and
 // matches [signin.ErrSeveralChoices].
 var errSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
 
 // NewTV returns a plex.tv client for this gofi.
 //
 // Parameters:
-//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because requests
-//     include the account token or a PIN's code.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because requests include
+//     the account token or a PIN's code.
 //   - base: plex.tv's address, such as [DefaultTV].
 //   - clientID: the stable client identifier, which names gofi among the account's devices.
 //
@@ -218,8 +217,8 @@ func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
-// createPIN starts a sign-in with a kind of code: the long one the user approves through a link,
-// or the short one to enter at [LinkPage].
+// createPIN starts a sign-in with a kind of code: the long one the user approves through a link, or
+// the short one to enter at [LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -247,7 +246,7 @@ func (t *TV) createPIN(ctx context.Context, kind codeKind) (pinCode, error) {
 	return pin, nil
 }
 
-// UnmarshalJSON accepts true, false, 1, 0, "1" and "0".
+// UnmarshalJSON accepts true, false, 1, 0, "1", and "0".
 //
 // Parameters:
 //   - raw: the JSON value.
@@ -282,14 +281,14 @@ func (b *flexBool) UnmarshalJSON(raw []byte) error {
 // named name, matched in any case. When name is empty, it picks the only one.
 //
 // Parameters:
-//   - servers: the account's servers, as plex.tv lists them.
+//   - servers: the account's servers.
 //   - name: the server's name, or "" for the only one.
 //
 // Returns:
 //   - Resource: the server.
-//   - error: [ErrNoServer] for an account with none. [ErrNoServer] with name and the servers'
-//     names when none has the name. An error matching [signin.ErrSeveralChoices], with the
-//     servers' names, when name is empty and the account has several.
+//   - error: [ErrNoServer] for an account with none. [ErrNoServer] with name and the servers' names
+//     when none has the name. An error matching [signin.ErrSeveralChoices], with the servers'
+//     names, when name is empty and the account has several.
 func choose(servers []Resource, name string) (Resource, error) {
 	names := make([]string, 0, len(servers))
 	for i := range servers {
@@ -315,11 +314,11 @@ func choose(servers []Resource, name string) (Resource, error) {
 }
 
 // offerable returns the servers to offer the user after a sign-in. They are the account's own,
-// since servers shared with the account are listed beside them. When none is the account's own,
-// it offers every server.
+// since servers shared with the account are listed beside them. When none is the account's own, it
+// offers every server.
 //
 // Parameters:
-//   - servers: the account's servers, as plex.tv lists them.
+//   - servers: the account's servers.
 //
 // Returns:
 //   - []Resource: the servers to offer, in the order given.

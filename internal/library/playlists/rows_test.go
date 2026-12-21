@@ -20,13 +20,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// gone answers that the items titled in titles cannot play, as their source is gone.
+// gone answers that the items titled in titles cannot play because their source is gone.
 type gone struct {
 	// titles are the titles of the items whose source is gone.
 	titles map[string]bool
 	// err fails the check when set.
 	err error
-	// short answers for one item fewer than asked, as a broken check might.
+	// short answers for one item fewer than asked.
 	short bool
 }
 
@@ -63,9 +63,10 @@ func (g gone) Check(_ context.Context, items []queue.Item) ([]availability.Avail
 	return found, nil
 }
 
-// TestItemsRoundTrip covers an item coming back from a playlist exactly as it went in, naming the
-// playlist as where it is queued from. It keeps every metadata field, the gains known and unknown,
-// and a local ref that is not valid UTF-8, which the column keeps as bytes.
+// TestItemsRoundTrip covers an item coming back from a playlist exactly as it went in.
+//
+// Its origin is the playlist it was queued from. It keeps every metadata field, the gains known and
+// unknown, and a local ref that is not valid UTF-8. The column keeps such a ref as bytes.
 func TestItemsRoundTrip(t *testing.T) {
 	t.Parallel()
 

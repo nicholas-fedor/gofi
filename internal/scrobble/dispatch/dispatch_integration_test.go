@@ -139,7 +139,7 @@ func host(address string) string {
 	return before
 }
 
-// play plays an entry from its start for d, a snapshot each second.
+// play plays an entry from its start for d, publishing a snapshot each second.
 //
 // Parameters:
 //   - states: the subscription.
@@ -204,9 +204,8 @@ func link(
 //   - Last.fm refuses the session.
 //   - the music server cannot be reached by a URL whose query holds its API key.
 //
-// The credentials appear nowhere in the database files, the write-ahead log among them. They
-// appear nowhere in the log, the status or the report the TUI shows. The plays and the failures
-// do appear.
+// The credentials appear nowhere in the database files, the write-ahead log included, nor in the
+// log, the status, or the report the TUI shows. The plays and the failures do appear.
 func TestSecretsNeverLeak(t *testing.T) {
 	t.Parallel()
 
@@ -239,8 +238,8 @@ func TestSecretsNeverLeak(t *testing.T) {
 			InSearch: true,
 		}, auth.Fields())
 
-		// The server connects without a request, as gofi connects its sources at startup. Its
-		// reports then fail against an address that cannot be reached.
+		// The server connects without a request. Its reports then fail against an address that
+		// cannot be reached.
 		players := source.NewRegistry()
 		open := func(context.Context) (secrets.Store, error) { return creds, nil }
 		nop := zerolog.Nop()

@@ -14,17 +14,19 @@ import (
 )
 
 const (
-	// listedArtist selects the tracks that file an album under a named artist. The artist
-	// listing leaves out artists without albums, whose album listing would be empty. It also
-	// leaves out the empty name, which [catalog.AlbumQuery] takes to mean every album.
+	// listedArtist selects the tracks that file an album under a named artist. The artist listing
+	// leaves out the empty name and artists without albums, whose album listing would be empty.
+	// [catalog.AlbumQuery] takes that name to mean every album.
 	listedArtist = "a.album != '' AND a.who != ''"
 )
 
-// Artists returns one page of the local album artists in the query's order, either way: by name,
-// by how many albums each has, or by its latest album. Names compare ignoring ASCII case, and
-// then exactly, which also breaks the ties of the other orders. An artist is the album artist of
-// an album, or its track artist when it has none, as [Catalog.Albums] files albums. Its ref is its
-// name. Artists without an album are left out, and so are albums without any artist.
+// Artists returns one page of the local album artists in the query's order, either way.
+//
+// The orders are by name, by how many albums each has, and by its latest album. Names compare
+// ignoring ASCII case, and then exactly, which also breaks the ties of the other orders.
+//
+// An artist is the album artist of an album, or its track artist when it has none, and its ref is
+// its name. Artists without an album are left out, and so are albums without any artist.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -70,10 +72,12 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 	return catalog.Page[catalog.Artist]{Items: artists, Total: total}, nil
 }
 
-// Tracks returns one page of the local tracks, by their own artist, album, disc, track number
-// and path. The order follows the artist each track shows rather than the album artist it is
-// filed under. A track is listed even when it lacks an album, an artist or both. A track's ref is
-// its file path, as in [Catalog.AlbumTracks].
+// Tracks returns one page of the local tracks, by their own artist, album, disc, track number, and
+// path.
+//
+// The order follows the artist each track shows rather than the album artist it is filed under. A
+// track is listed even when it lacks an album, an artist, or both. A track's ref is its file path,
+// as in [Catalog.AlbumTracks].
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -113,8 +117,8 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 	return catalog.Page[catalog.Track]{Items: c.sourceTracks(tracks), Total: total}, nil
 }
 
-// collectArtists reads every artist row and closes the result set. Each row is an artist's name
-// and album count, then the columns scanned into the extra destinations.
+// collectArtists reads every artist row and closes the result set. Each row is an artist's name and
+// album count, and then the columns scanned into the extra destinations.
 //
 // Parameters:
 //   - rows: the artist rows.

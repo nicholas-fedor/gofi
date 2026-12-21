@@ -39,8 +39,8 @@ type formatFetcher struct {
 // Endpoints are where a YouTube source reaches its services besides yt-dlp. Only the end-to-end
 // tests change them, to reach their fakes. The zero Endpoints are YouTube's and Google's own.
 type Endpoints struct {
-	// Google is the base URL of a server with Google's paths that the sign-in and the Data API
-	// send their requests to, or "" for Google.
+	// Google is the base URL of a server with Google's paths that the sign-in and the Data API send
+	// their requests to, or "" for Google.
 	Google string
 	// LoopbackMedia lets the source fetch media over plain http from the loopback address, where
 	// the end-to-end tests serve it, beside YouTube's own hosts.
@@ -61,13 +61,18 @@ var (
 	mediaHosts = []string{"googlevideo.com", "youtube.com"}
 )
 
-// Open resolves a video's audio, or takes it from the cache while its URL is fresh, and starts
-// its stream. A video marked unavailable fails at once, without yt-dlp. gofi fetches the audio
-// itself in ranges, without cookies, when yt-dlp gives a plain HTTPS media URL and the first
-// range answers. A signed URL's first range answers both when yt-dlp holds cookies for its host
-// and when it holds none. Otherwise, as for a live stream or a URL YouTube refuses without
-// cookies, yt-dlp downloads the audio to its output from what the resolve printed. It reads the
-// browser's cookies when the source reads them, and the stream reads its output instead.
+// Open resolves a video's audio, or takes it from the cache while its URL is fresh, and starts its
+// stream.
+//
+// A video marked unavailable fails at once, without yt-dlp.
+//
+// gofi fetches the audio itself in ranges, without cookies, when yt-dlp gives a plain HTTPS media
+// URL and the first range answers. A signed URL's first range answers both when yt-dlp holds
+// cookies for its host and when it holds none.
+//
+// Otherwise, such as for a live stream or a URL YouTube refuses without cookies, yt-dlp downloads
+// the audio to its output from what the resolve printed. It reads the browser's cookies when the
+// source reads them, and the stream reads its output instead.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -92,16 +97,24 @@ func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	})
 }
 
-// OpenAt starts a video's audio partway through. yt-dlp's format details have no index, so
-// gofi reads the start of the file itself, through [seek.Find]. A WebM file's Cues, or a
-// fragmented MP4 file's sidx, locate the Cluster or fragment a decoder can start at. The stream is
-// the file's header followed by the file from there, with [audio.Stream.Start] at that point's
-// time. The [source.Registry] decodes and drops the rest of the way to the offset. A file without
-// an index reads from its start. The yt-dlp download also reads from the start. A stream falls
-// back to it for a live stream, or when YouTube refuses its head or the cut. Both are decoded and
-// dropped up to the offset. gofi fetches the head and the cut without cookies, even for a source
-// that reads them. The format comes from the cache while its URL is fresh, so a seek soon after
-// an open runs no yt-dlp. A video marked unavailable fails at once.
+// OpenAt starts a video's audio partway through.
+//
+// yt-dlp's format details have no index, so gofi reads the start of the file itself, through
+// [seek.Find]. A WebM file's Cues, or a fragmented MP4 file's sidx, locate the Cluster or fragment
+// a decoder can start at.
+//
+// The stream is the file's header followed by the file from there, with [audio.Stream.Start] at
+// that point's time. The [source.Registry] decodes and drops the rest of the way to the offset.
+//
+// A file without an index reads from its start.
+//
+// The yt-dlp download also reads from the start. A stream falls back to it for a live stream, or
+// when YouTube refuses its head or the cut. Both are decoded and dropped up to the offset.
+//
+// gofi fetches the head and the cut without cookies, even for a source that reads them.
+//
+// The format comes from the cache while its URL is fresh, so a seek soon after an open runs no
+// yt-dlp. A video marked unavailable fails at once.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -157,14 +170,18 @@ func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) 
 	})
 }
 
-// openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch
-// itself: a live stream, or a URL YouTube refuses without cookies. yt-dlp downloads the audio
-// from the info the resolve printed, which it reads on its input, and does not extract the
-// video a second time. It reads the browser's cookies itself when the source has them. It sends
-// the ones it holds for the media's host, which gofi never does. A download from the info
-// that fails makes yt-dlp extract the video again from its watch page. Without the info, as
-// when yt-dlp printed too little to build it, the download extracts the video from its watch
-// page. A download that sends nothing for 20 seconds ends the read.
+// openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch itself: a
+// live stream, or a URL YouTube refuses without cookies.
+//
+// yt-dlp downloads the audio from the info the resolve printed, which it reads on its input, and
+// does not extract the video a second time. With a source that has browser cookies, yt-dlp, and
+// never gofi, reads them and sends the ones it holds for the media's host.
+//
+// A download from the info that fails makes yt-dlp extract the video again from its watch page.
+// Without the info, such as when yt-dlp printed too little to build it, the download extracts the
+// video from its watch page.
+//
+// A download that sends nothing for 20 seconds ends the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -200,24 +217,25 @@ func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio)
 		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}
 
-	// yt-dlp's output cannot be asked for again from a byte, so a download that sends nothing
-	// ends the read rather than resuming.
+	// yt-dlp's output cannot be asked for again from a byte, so a download that sends nothing ends
+	// the read rather than resuming.
 	return &audio.Stream{
 		Body: readahead.New(readahead.NewStallGuard(body, s.idle), 0), Redial: nil, Live: nil, Codec: file.Codec(),
 		Path: "", Start: 0, Length: file.Duration,
 	}, nil
 }
 
-// play opens a video through direct with its cached or resolved format. A format gofi does not
-// fetch itself goes to yt-dlp's download. When YouTube refuses the first request of a cached
-// format, the format is dropped and resolved again once. A fresh format it refuses goes to
-// yt-dlp's download.
+// play opens a video through direct with its cached or resolved format.
+//
+// A format gofi does not fetch itself goes to yt-dlp's download. When YouTube refuses the first
+// request of a cached format, the format is dropped and resolved again once. A fresh format it
+// refuses goes to yt-dlp's download.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the video ID.
-//   - direct: opens the stream gofi fetches itself from a format, or fails with the first
-//     request's failure.
+//   - direct: opens the stream gofi fetches itself from a format, or fails with the first request's
+//     failure.
 //
 // Returns:
 //   - *audio.Stream: the stream.
@@ -258,7 +276,7 @@ func (s *service) play(
 	return s.openPipe(ctx, ref, file)
 }
 
-// Fetch reads a byte range of the format's file, as [seek.Fetcher] does.
+// Fetch reads a byte range of the format's file.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -272,9 +290,9 @@ func (f formatFetcher) Fetch(ctx context.Context, first, last int64) (*http.Resp
 	return f.media.Get(ctx, f.file, first, last)
 }
 
-// trusts reports whether gofi fetches media from an address itself. That is an https address on
-// one of YouTube's media hosts, or, with [Endpoints.LoopbackMedia] set, the loopback address
-// over plain http.
+// trusts reports whether gofi fetches media from an address itself. That is an https address on one
+// of YouTube's media hosts, or, with [Endpoints.LoopbackMedia] set, the loopback address over plain
+// http.
 //
 // Parameters:
 //   - target: the media URL.
@@ -297,8 +315,8 @@ func (e Endpoints) trusts(target *url.URL) bool {
 //
 // Returns:
 //   - *audio.Stream: the stream.
-//   - error: a failure that says the format plays through yt-dlp's download, for a format gofi
-//     does not fetch itself, or the first request's failure.
+//   - error: a failure that says the format plays through yt-dlp's download, for a format gofi does
+//     not fetch itself, or the first request's failure.
 func fetchDirect(
 	file *resolve.Audio, direct func(file *resolve.Audio) (*audio.Stream, error),
 ) (*audio.Stream, error) {

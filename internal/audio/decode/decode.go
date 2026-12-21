@@ -21,10 +21,10 @@ import (
 
 // Decoded is an open decoder for one track.
 type Decoded struct {
-	// Stream yields stereo frames at Format.SampleRate. Closing it closes the source.
+	// Stream yields stereo frames at Format.SampleRate, and closing it closes the source.
 	Stream beep.StreamSeekCloser
-	// Live carries what a live stream says about itself and has on air, for the player to show.
-	// It may be nil.
+	// Live carries what a live stream says about itself and has on air, for the player to show, or
+	// nil when it says nothing.
 	Live *audio.LiveFeed
 	// Format is the stream's native format.
 	Format beep.Format
@@ -34,8 +34,7 @@ type Decoded struct {
 	Seekable bool
 }
 
-// chunkFrames bounds how many frames a stream decoded ahead moves under its lock at a time, as the
-// audio thread rules ask.
+// chunkFrames bounds how many frames a stream decoded ahead moves under its lock at a time.
 const chunkFrames = 1024
 
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
@@ -44,8 +43,8 @@ var ErrUnsupportedCodec = errors.New("unsupported codec")
 // ErrNeedsFFmpeg is returned for a format only ffmpeg decodes when it is not used.
 var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run gofi doctor)")
 
-// errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate, or one
-// past the highest any audio uses.
+// errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate, or one past
+// the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
 
 // Duration returns the track length, or 0 when unknown.
@@ -57,9 +56,8 @@ func (d *Decoded) Duration() time.Duration {
 
 // Decode opens a decoder for encoded audio.
 //
-// Decode takes ownership of the source. On success, closing the returned stream closes the
-// source. On error, Decode closes the source before it returns. Seeking needs the source to
-// implement [io.Seeker].
+// Decode takes ownership of the source. Closing the returned stream closes the source, which Decode
+// closes itself on error. Seeking needs the source to implement [io.Seeker].
 //
 // Parameters:
 //   - ctx: checked before any data is read, and bounds an MP3 stream's search for its first frame
@@ -86,8 +84,8 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 
 	stream, format, err := decodeWith(ctx, checked, codec)
 	if err != nil {
-		// Some decoders close the source on error and some do not, so close it again here. A
-		// second Close only reports an error that does not matter.
+		// Some decoders close the source on error and some do not, so close it again here. A second
+		// Close only reports an error that does not matter.
 		_ = src.Close()
 
 		return nil, err
@@ -173,7 +171,7 @@ func checkHeaders(src io.ReadCloser, codec audio.Codec) (io.ReadCloser, error) {
 //   - codec: the codec.
 //
 // Returns:
-//   - bool: whether the codec is MPEG audio, FLAC, Vorbis in Ogg or WAV.
+//   - bool: whether the codec is MPEG audio, FLAC, Vorbis in Ogg, or WAV.
 func Native(codec audio.Codec) bool {
 	switch codec {
 	case audio.CodecMP3, audio.CodecMP2, audio.CodecFLAC, audio.CodecOgg, audio.CodecVorbis, audio.CodecWAV:

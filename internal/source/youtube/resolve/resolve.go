@@ -13,13 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Resolver resolves the videos of one source to the audio formats gofi plays, through yt-dlp. It
-// keeps the formats while their URLs are fresh, the resolves in flight and the videos YouTube
-// reports unavailable. It reads the source's browser cookies only when YouTube asks for them. It
-// is safe for concurrent use.
+// Resolver resolves the videos of one source to the audio formats gofi plays, through yt-dlp.
+//
+// It keeps the formats while their URLs are fresh, the resolves in flight, and the videos YouTube
+// reports unavailable. It reads the source's browser cookies only when YouTube asks for them. It is
+// safe for concurrent use.
 type Resolver struct {
 	// resolveCache keeps the resolved formats while their URLs are fresh, and the videos YouTube
-	// reports unavailable. Its Drop and MarkGone are the resolver's.
+	// reports unavailable, and its Drop and MarkGone are the resolver's.
 	*resolveCache
 
 	// runner runs yt-dlp.
@@ -56,8 +57,8 @@ func New(runner *ytdlp.Runner, cookies func() (ytdlp.Args, error), trusts func(t
 }
 
 // Renew replaces a format whose URL YouTube refused with a fresh one of the same format: the one
-// the cache keeps when another open renewed it already, or a new resolve, which the cache then
-// keeps. The refused format leaves the cache first.
+// the cache keeps when another open renewed it already, or a new resolve, which the cache keeps in
+// place of the refused one.
 //
 // Parameters:
 //   - ctx: bounds the resolve.
@@ -90,14 +91,18 @@ func (r *Resolver) Renew(ctx context.Context, ref string, file *Audio, size int6
 	return fresh, nil
 }
 
-// resolvePlay resolves a video's format for playback. A source that reads browser cookies
-// resolves without them first, since yt-dlp then reads no cookies and asks YouTube less. It
-// resolves again with them only when YouTube refuses in a way the account fixes. Those refusals
-// are an age-restricted, members-only or private video, any other sign-in YouTube asks for, and
-// a check that the viewer is not a bot. A video the cookies resolved after such a refusal
-// resolves with them from then on, for the session. After the bot check, every video does for
-// ten minutes. A video YouTube reports removed, private or blocked is marked unavailable. One
-// that asks to sign in, or whose run was cut short, is not.
+// resolvePlay resolves a video's format for playback.
+//
+// A source that reads browser cookies resolves without them first, since yt-dlp then reads no
+// cookies and asks YouTube less. It resolves again with them only when YouTube refuses in a way the
+// account fixes. Those refusals are an age-restricted, members-only, or private video, any other
+// sign-in YouTube asks for, and a check that the viewer is not a bot.
+//
+// A video the cookies resolved after such a refusal resolves with them from then on, for the
+// session. After the bot check, every video does for ten minutes.
+//
+// A video YouTube reports removed, private, or blocked is marked unavailable. One that asks to sign
+// in, or whose run was cut short, is not.
 //
 // Parameters:
 //   - ctx: bounds the runs.
@@ -120,9 +125,11 @@ func (r *Resolver) resolvePlay(ctx context.Context, ref, selector string) (*Audi
 	return nil, err
 }
 
-// resolveWay resolves a video's format without the browser cookies, then with them when that
-// fails in a way they fix. Those failures are an age-restricted, members-only or private video,
-// any other sign-in YouTube asks for, and a check that the viewer is not a bot.
+// resolveWay resolves a video's format without the browser cookies and then with them when that
+// fails in a way they fix.
+//
+// Those failures are an age-restricted, members-only, or private video, any other sign-in YouTube
+// asks for, and a check that the viewer is not a bot.
 //
 // Parameters:
 //   - ctx: bounds the runs.
@@ -176,8 +183,8 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 	return file, nil
 }
 
-// cookiesFix reports whether a resolve without cookies failed in a way the account's cookies
-// fix: YouTube asked to sign in, or the video is private.
+// cookiesFix reports whether a resolve without cookies failed in a way the account's cookies fix,
+// because YouTube asked to sign in or the video is private.
 //
 // Parameters:
 //   - err: the failure.

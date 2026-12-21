@@ -12,9 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// Session reads the library of one signed-in account. It renews the access token through an
-// [oauth.Session], which keeps a refresh token Google replaces. It renews the token a minute
-// before it expires, and once more when the API refuses it. It is safe for concurrent use.
+// Session reads the library of one signed-in account.
+//
+// It renews the access token through an [oauth.Session], which keeps a refresh token Google
+// replaces. It renews the token a minute before it expires, and once more when the API refuses it.
+// It is safe for concurrent use.
 type Session struct {
 	// client is the OAuth client.
 	client *Client
@@ -43,8 +45,8 @@ func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Tok
 //
 // Parameters:
 //   - keeper: keeps a refresh token Google replaces.
-//   - token: the refresh token, and the access token when one is at hand, such as right after
-//     the sign-in.
+//   - token: the refresh token, and the access token when one is at hand, such as right after the
+//     sign-in.
 //
 // Returns:
 //   - *Session: the session.
@@ -52,8 +54,8 @@ func (c *Client) Session(keeper oauth.Keeper, token *oauth.Token) *Session {
 	return &Session{client: c, tokens: oauth.NewSession(c, keeper, token)}
 }
 
-// get asks the YouTube Data API for a resource with the session's access token. It renews the
-// token first when it is about to expire, and once more when the API refuses it.
+// get asks the YouTube Data API for a resource with the session's access token. It renews the token
+// first when it is about to expire, and once more when the API refuses it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -63,10 +65,10 @@ func (c *Client) Session(keeper oauth.Keeper, token *oauth.Token) *Session {
 //
 // Returns:
 //   - error: [ErrSignedOut] when no new access token fixes a refusal, the renewal's failure as
-//     [Client.Refresh] returns it, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota],
-//     an error for a playlist the API does not have, an error with the API's reason and message
-//     for any other refusal, an error for an answer gofi cannot read, or the request failure with
-//     its URL redacted.
+//     [Client.Refresh] returns it, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], an
+//     error for a playlist the API does not have, an error with the API's reason and message for
+//     any other refusal, an error for an answer gofi cannot read, or the request failure with its
+//     URL redacted.
 func (s *Session) get(ctx context.Context, resource string, query url.Values, into any) error {
 	access, err := s.tokens.Access(ctx, secrets.Secret{})
 	if err != nil {

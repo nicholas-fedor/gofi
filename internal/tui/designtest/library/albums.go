@@ -18,10 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// AlbumsBrowser is a source's browser that lists albums, the albums of each artist and the tracks
-// of any album from memory. It records what it is asked, along with the error of the context each
-// call ran under. Its calls fail with the context's error once the context ends, as a server's
-// would.
+// AlbumsBrowser is a source's browser that lists albums, the albums of each artist, and the tracks
+// of any album from memory.
+//
+// It records what it is asked, along with the error of the context each call ran under. Its calls
+// fail with the context's error once the context ends.
 type AlbumsBrowser struct {
 	// Err fails every call when set.
 	Err error
@@ -44,14 +45,12 @@ type AlbumsBrowser struct {
 	Total int
 	// FailFrom fails every page that starts at or past it, when it is above zero.
 	FailFrom int
-	// Slow is how long each page after the first takes to arrive, as a slow server's would, or 0
-	// for no wait.
+	// Slow is how long each page after the first takes to arrive, or 0 for no wait.
 	Slow time.Duration
-	// Counted makes AlbumTracks return, while Tracks is nil, as many tracks as the listed album
-	// with the ref counts, which last as long as the album in all.
+	// Counted makes AlbumTracks return as many tracks as the listed album with the ref counts,
+	// which last as long as the album.
 	Counted bool
-	// mu guards the records of the calls, which calls running at once make, as a page of favorite
-	// albums looks up its albums' tracks.
+	// mu guards the records of the calls, which calls that run at once write.
 	mu sync.Mutex
 }
 
@@ -65,7 +64,7 @@ var errPageFailed = errors.New("page failed")
 //
 // Parameters:
 //   - ctx: the context, whose error is recorded and fails the call.
-//   - album: the album's ref, which is recorded.
+//   - album: the album's ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -97,7 +96,7 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]catalo
 //
 // Parameters:
 //   - ctx: the context, whose error is recorded and fails the call.
-//   - query: the page, which is recorded.
+//   - query: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the page, with Total as its total, or the artist's album count.
@@ -145,13 +144,12 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 	return catalog.Page[catalog.Album]{Items: page, Total: total}, nil
 }
 
-// From lists the albums of the listing as the favorite albums of a source, in the listing's
-// order, as the favorites library lists them. Each keeps its added time. The page is recorded as
-// an album query.
+// From lists the albums of the listing as the favorite albums of a source, in the listing's order,
+// each with its added time. The page is recorded as an album query.
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - _: the kind, which is always album.
+//   - _: the kind, always album.
 //   - _: the source's key, which every album of the listing has.
 //   - query: the page.
 //
@@ -161,8 +159,7 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 func (b *AlbumsBrowser) From(
 	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
 ) (catalog.Page[favorites.Favorite], error) {
-	// A limit of 0 or less asks for every favorite from the offset, as the favorites' own listing
-	// reads it.
+	// A limit of 0 or less asks for every favorite from the offset.
 	limit := query.Limit
 	if limit <= 0 {
 		limit = max(b.Total, len(b.Listing))
@@ -232,7 +229,7 @@ func (b *AlbumsBrowser) counted(ref string) []catalog.Track {
 	return tracks
 }
 
-// wait holds a page after the first for as long as Slow says, as a slow server would.
+// wait holds a page after the first for as long as Slow says.
 //
 // Parameters:
 //   - ctx: the call's context, which ends the wait.
@@ -257,7 +254,7 @@ func (b *AlbumsBrowser) wait(ctx context.Context, offset int) error {
 //
 // Parameters:
 //   - listing: the albums.
-//   - query: the query, whose genre and decade keep to where they are set.
+//   - query: the query. Its genre and decade keep to where they are set.
 //
 // Returns:
 //   - []catalog.Album: the albums, in the listing's order.

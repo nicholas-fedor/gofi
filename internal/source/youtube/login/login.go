@@ -16,15 +16,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// Login is how a YouTube account signs in, as the database records it: through a browser's
-// cookies, through a Google account, through both, or through neither, as an anonymous viewer.
-// It includes no secret, which lets the Sources view show it without the secrets store.
+// Login is how a YouTube account signs in: through a browser's cookies, through a Google account,
+// through both, or through neither. It includes no secret, which lets the Sources view show it
+// without the secrets store.
 type Login struct {
-	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, or nil
-	// for a source that reads no browser's cookies.
+	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, or nil for
+	// a source that reads no browser's cookies.
 	Cookies *browsers.Cookies
-	// Channel is the name of the Google account's YouTube channel, or "" without a Google
-	// account or for an account that has no channel.
+	// Channel is the name of the Google account's YouTube channel, or "" without a Google account
+	// or for an account that has no channel.
 	Channel string
 	// Google reports whether the source reads the library through the YouTube Data API with the
 	// user's own OAuth client, whose credentials the secrets store keeps.
@@ -34,13 +34,13 @@ type Login struct {
 // The fields of a YouTube sign-in and edit beyond its credentials, and the values that turn its
 // Google account on and off.
 const (
-	// FieldBrowser is the browser whose cookies yt-dlp reads, or "" for none. An edit or a
-	// sign-in again that leaves it out keeps the source's cookies.
+	// FieldBrowser is the browser whose cookies yt-dlp reads, or "" for none. An edit or a sign-in
+	// again that leaves it out keeps the source's cookies.
 	FieldBrowser = "browser"
 	// FieldProfile is the browser's profile, or "" for its default one.
 	FieldProfile = "profile"
-	// FieldGoogle is on to use the Google account a source keeps, or off to keep it unused. An
-	// edit that leaves it out keeps the source's choice.
+	// FieldGoogle is on to use the Google account a source keeps, or off to keep it unused. An edit
+	// that leaves it out keeps the source's choice.
 	FieldGoogle = "use-google"
 	// GoogleOn turns the Google account on, as [FieldGoogle]'s value.
 	GoogleOn = "on"
@@ -56,17 +56,17 @@ const (
 	// extraMode is the account detail that records the ways: cookies, google, both joined by a plus
 	// sign, or none at all.
 	extraMode = "mode"
-	// extraBrowser is the account detail that records the browser that cookies are read from,
-	// which the edit field of the same name sets.
+	// extraBrowser is the account detail that records the browser that cookies are read from, which
+	// the edit field of the same name sets.
 	extraBrowser = FieldBrowser
-	// extraProfile is the account detail that records the browser profile, when there is one,
-	// which the edit field of the same name sets.
+	// extraProfile is the account detail that records the browser profile, when there is one, which
+	// the edit field of the same name sets.
 	extraProfile = FieldProfile
-	// modeCookies is the part of the mode detail for browser cookies, which is the sign-in
-	// method's name.
+	// modeCookies is the part of the mode detail for browser cookies, which is the sign-in method's
+	// name.
 	modeCookies = signin.MethodCookies
-	// modeGoogle is the part of the mode detail for a Google account, which is the sign-in
-	// method's name.
+	// modeGoogle is the part of the mode detail for a Google account, which is the sign-in method's
+	// name.
 	modeGoogle = signin.MethodGoogle
 	// modeJoin joins the parts of the mode detail, such as cookies+google.
 	modeJoin = "+"
@@ -81,17 +81,17 @@ var (
 	errOtherKind = errors.New("the source is no YouTube source")
 )
 
-// Of reads how a YouTube account signs in from what the database records of it. The mode
-// detail holds cookies, google, or both joined by a plus sign, so an account that records one
-// way reads as it always has.
+// Of reads how a YouTube account signs in from what the database records of it. The mode detail
+// holds cookies, google, or both joined by a plus sign, so an account that records one way reads as
+// it always has.
 //
 // Parameters:
 //   - acct: the account.
 //
 // Returns:
 //   - Login: the sign-in.
-//   - error: a failure for an account of another kind or one whose recorded sign-in gofi does
-//     not know, [browsers.ErrUnknown] or [browsers.ErrBadProfile].
+//   - error: a failure for an account of another kind or one whose recorded sign-in gofi does not
+//     know, [browsers.ErrUnknown], or [browsers.ErrBadProfile].
 func Of(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
 
@@ -130,7 +130,7 @@ func Of(acct *accounts.Account) (Login, error) {
 }
 
 // Anonymous reports whether the source signs in to no account. Such a source reads YouTube as an
-// anonymous viewer: search, links and public playlists, with no playlists of the user's own.
+// anonymous viewer: search, links, and public playlists, with no playlists of the user's own.
 //
 // Returns:
 //   - bool: true without cookies and without a Google account.
@@ -201,18 +201,18 @@ func (l Login) Summary() string {
 //   - mode: what it records.
 //
 // Returns:
-//   - error: the error that the account records a sign-in gofi does not know, naming the account
-//     and what it records.
+//   - error: the error that the account records a sign-in gofi does not know, with the account and
+//     what it records.
 func badLogin(acct *accounts.Account, mode string) error {
 	return fmt.Errorf("%w: %s records %q", errBadLogin, acct.Name, format.Printable(mode, ""))
 }
 
-// KeepsGoogle reports whether the secrets store keeps a Google account's client ID, client
-// secret and refresh token for a YouTube source. The account's credential fields record that,
-// whether the source uses them now or not.
+// KeepsGoogle reports whether the secrets store keeps a Google account's client ID, client secret,
+// and refresh token for a YouTube source. The account's credential fields record that, whether the
+// source uses them now or not.
 //
 // An account of another kind keeps none. That is so even for one whose credentials have the same
-// field names, as a SoundCloud source's do.
+// field names.
 //
 // Parameters:
 //   - acct: the source.
@@ -236,7 +236,7 @@ func KeepsGoogle(acct *accounts.Account) bool {
 // GoogleFields returns the credential fields of a Google account, which the secrets store keeps.
 //
 // Returns:
-//   - []string: the client ID, the client secret and the refresh token.
+//   - []string: the client ID, the client secret, and the refresh token.
 func GoogleFields() []string {
 	return []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}
 }

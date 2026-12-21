@@ -76,8 +76,8 @@ func TestRouterRoute(t *testing.T) {
 	assert.Nil(t, route.wrap(nil))
 }
 
-// TestRouted covers the model as a routed program runs it. It starts and draws as the model does.
-// It takes messages as the model does, with its commands routed.
+// TestRouted covers the model as a routed program runs it, which starts and draws as the model
+// does. It takes messages as the model does, with its commands routed.
 func TestRouted(t *testing.T) {
 	t.Parallel()
 

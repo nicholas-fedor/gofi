@@ -47,11 +47,11 @@ type play struct {
 	played time.Duration
 	// position is the position at the last snapshot.
 	position time.Duration
-	// heard reports whether the last snapshot was heard playing. That takes a playing, opened
+	// heard reports whether the last snapshot was heard playing, which takes a playing, opened
 	// entry. A dropped stream that is redialing is not heard, since its silence is no play.
 	heard bool
-	// begun reports whether the play is playing or paused since it first played, or since it
-	// played again after a stop. Its start was reported then.
+	// begun reports whether the play is playing or paused since it first played, when its start was
+	// reported, or since it played again after a stop.
 	begun bool
 	// counted reports whether the play counted.
 	counted bool
@@ -79,12 +79,13 @@ const (
 const (
 	// minPlayed is the least a play must play to count, and the shortest track that counts.
 	minPlayed = 30 * time.Second
-	// capPlayed is the longest a play has to play before it counts, whatever the length of its track.
+	// capPlayed is the longest a play has to play before it counts, whatever the length of its
+	// track.
 	capPlayed = 4 * time.Minute
-	// seekTolerance is how far back the position must jump for a new play to begin, so a
-	// position that wavers never starts the track over.
+	// seekTolerance is how far back the position must jump for a new play to begin, so a position
+	// that wavers never starts the track over.
 	seekTolerance = time.Second
-	// share is the part of a track a play must play to count: one over share, half of it.
+	// share divides a track's length into the part a play must play to count, which is half of it.
 	share = 2
 	// restartWindow is how close to the start a jump back must land to begin a new play.
 	restartWindow = 5 * time.Second
@@ -121,7 +122,7 @@ func (c *counter) observe(st *playback.State, now time.Time) []event {
 			return events
 		}
 	} else if c.cur.restarted(snap) {
-		// The track started over, as repeat one and going back to the start do.
+		// The track started over.
 		events = append(events, c.cur.stop()...)
 		c.cur = newPlay(snap)
 	} else if c.cur.heard {
@@ -133,9 +134,9 @@ func (c *counter) observe(st *playback.State, now time.Time) []event {
 	return append(events, c.cur.update(snap, now)...)
 }
 
-// newPlay returns a play of the current entry of a snapshot. It returns nil for a live stream
-// whose stream title lacks an artist or a title. It returns nil for a podcast episode too, which
-// is no music play.
+// newPlay returns a play of the current entry of a snapshot. It returns nil for a live stream whose
+// stream title lacks an artist or a title. It returns nil for a podcast episode too, which is no
+// music play.
 //
 // Parameters:
 //   - snap: the snapshot, with a current entry.
@@ -200,9 +201,9 @@ func (p *play) leave(snap *plays.Snapshot) []event {
 	return append(events, p.stop()...)
 }
 
-// reached reports whether the play has played long enough to count. That is half its track or
-// 4 minutes, whichever is less, and never less than 30 seconds. A track of unknown length counts
-// after 4 minutes. A track shorter than 30 seconds never counts.
+// reached reports whether the play has played long enough to count. That is half its track or 4
+// minutes, whichever is less, but never less than 30 seconds, or 4 minutes for a track of unknown
+// length. A track shorter than 30 seconds never counts.
 //
 // Returns:
 //   - bool: whether the play counts.
@@ -217,9 +218,9 @@ func (p *play) reached() bool {
 	}
 }
 
-// restarted reports whether a snapshot shows the play's track starting over: a jump back to
-// near the start after the play counted. A jump back before the play counted is a seek, and
-// the play goes on.
+// restarted reports whether a snapshot shows the play's track starting over, by a jump back to near
+// the start after the play counted. A jump back before the play counted is a seek, and the play
+// goes on.
 //
 // Parameters:
 //   - snap: the snapshot.
@@ -230,8 +231,8 @@ func (p *play) restarted(snap *plays.Snapshot) bool {
 	return p.counted && snap.Position < restartWindow && snap.Position < p.position-seekTolerance
 }
 
-// shows reports whether a snapshot shows this play: the same entry, and on a live stream the
-// same title.
+// shows reports whether a snapshot shows this play: the same entry, and on a live stream the same
+// title.
 //
 // Parameters:
 //   - snap: the snapshot.
@@ -256,7 +257,7 @@ func (p *play) stop() []event {
 	return []event{p.event(eventStopped)}
 }
 
-// update records a snapshot of the play and returns what it started, stopped or counted.
+// update records a snapshot of the play and returns what it started, stopped, or counted.
 //
 // Parameters:
 //   - snap: the snapshot, of the current entry.

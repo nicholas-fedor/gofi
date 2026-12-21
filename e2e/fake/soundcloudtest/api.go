@@ -14,8 +14,7 @@ import (
 
 // What the catalog's entries say.
 const (
-	// trackDuration is how long every track of the catalog lasts, in milliseconds, as its audio
-	// does.
+	// trackDuration is how long every track of the catalog lasts, in milliseconds.
 	trackDuration = 4000
 	// releaseYear is every track's year of release.
 	releaseYear = 2026

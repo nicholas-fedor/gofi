@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Station is a fake internet radio station, such as SomaFM, that streams silent MP3 audio until
-// the listener hangs up. It says what it is in its ICY headers. It sends what is on air as ICY
+// Station is a fake internet radio station, such as SomaFM, that streams silent MP3 audio until the
+// listener hangs up, and says what it is in its ICY headers. It sends what is on air as ICY
 // metadata to a listener that requests the metadata.
 type Station struct {
 	// server is the HTTP server.
@@ -40,12 +40,12 @@ type Station struct {
 	conns int
 	// listeners counts the listeners connected now.
 	listeners int
-	// mu guards drop, conns and listeners.
+	// mu guards drop, conns, and listeners.
 	mu sync.Mutex
 }
 
-// drop is a station's drop and recovery. The first listener after it is set is cut off
-// mid-frame after a while. The next few are refused, and later ones play on.
+// drop is a station's drop and recovery. The first listener after it is set is cut off mid-frame
+// after a while. The next few are refused, and later ones play on.
 type drop struct {
 	// after is how much audio the cut-off listener hears.
 	after time.Duration
@@ -55,9 +55,9 @@ type drop struct {
 	on bool
 }
 
-// pacer writes to a listener no faster than the station's bitrate after a first burst, as an
-// Icecast server does. The listener then has only a few seconds of audio buffered. When a limit
-// is set, the pacer fails once it has written that many bytes.
+// pacer writes to a listener no faster than the station's bitrate after a first burst. The listener
+// then has only a few seconds of audio buffered. When a limit is set, the pacer fails once it has
+// written that many bytes.
 type pacer struct {
 	// ctx ends the waits.
 	ctx context.Context //nolint:containedctx // The pacer lives for one listener's request.
@@ -71,8 +71,8 @@ type pacer struct {
 	limit int
 }
 
-// The fake station streams silent MPEG-1 Layer III frames at 128 kbps and 44.1 kHz in mono,
-// with the interval between metadata blocks that Icecast servers use.
+// The fake station streams silent MPEG-1 Layer III frames at 128 kbps and 44.1 kHz in mono, with
+// the interval between metadata blocks that Icecast servers use.
 const (
 	// stationKbps is the frames' bitrate.
 	stationKbps = 128
@@ -129,10 +129,11 @@ func (s *Station) Connections() int {
 }
 
 // DropOnce makes the station drop its next listener mid-frame after a length of audio the caller
-// sets, as a station whose connection drops does. Then the station refuses the next listeners
-// with 503 Service Unavailable, as many as the caller sets, and takes listeners again. From then
-// on the station sends at its bitrate after a burst of a second, as a real station does. A
-// listener then notices the drop within seconds.
+// sets.
+//
+// Then the station answers as many of the next listeners as the caller sets with 503 Service
+// Unavailable and takes listeners again. From then on the station sends at its bitrate after a
+// burst of a second. A listener then notices the drop within seconds.
 //
 // Parameters:
 //   - after: how much audio the dropped listener hears.
@@ -215,7 +216,7 @@ func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 
 		play(req.Context(), cut, metaint, s.Title)
 
-		// The listener gets part of one more frame. Then the connection ends, as a drop ends it.
+		// The listener gets part of one more frame, and then the connection ends.
 		_, _ = resp.Write(fixture.SilentFrame()[:cutAt]) //nolint:errcheck // The listener is cut off next anyway.
 		_ = http.NewResponseController(resp).Flush()
 
@@ -269,9 +270,9 @@ func (p *pacer) Write(chunk []byte) (int, error) {
 	return written, nil
 }
 
-// play writes silent frames to w until a write fails or ctx ends. With a metadata interval, an
-// ICY metadata block follows every metaint bytes of audio. The first names title. The rest are
-// empty, as a station sends them while the title stays the same.
+// play writes silent frames to w until a write fails or ctx ends. With a metadata interval, an ICY
+// metadata block follows every metaint bytes of audio, the first of which names title while the
+// rest are empty.
 //
 // Parameters:
 //   - ctx: ends the stream.
@@ -309,8 +310,8 @@ func play(ctx context.Context, listener io.Writer, metaint int, title string) {
 	}
 }
 
-// icyMetadata returns the ICY metadata block that gives what is on air. The block is its length
-// in 16-byte units, then the StreamTitle field padded with zeros to that length. A title longer
+// icyMetadata returns the ICY metadata block that gives what is on air. The block is its length in
+// 16-byte units and then the StreamTitle field padded with zeros to that length. A title longer
 // than one length byte counts is cut.
 //
 // Parameters:

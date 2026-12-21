@@ -16,8 +16,8 @@ import (
 const (
 	// toastQueuedOne is the title of the toast for one queued play.
 	toastQueuedOne = "1 scrobble queued"
-	// toastQueuedMany follows the count in the title of the toast for several queued plays, as
-	// in 3 scrobbles queued.
+	// toastQueuedMany follows the count in the title of the toast for several queued plays, as in 3
+	// scrobbles queued.
 	toastQueuedMany = " scrobbles queued"
 	// toastSentBefore comes before the service's name in the body of the toast.
 	toastSentBefore = "Sent when "

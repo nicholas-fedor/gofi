@@ -10,12 +10,16 @@ import (
 )
 
 // router passes the messages for the model of gofi serve to the program that runs the model now.
-// Those messages are the results of the model's commands and what the program follows. A model
-// that opens again as it was left runs in a new program on each terminal. A result that arrives
-// after its terminal closed, such as a page loaded or a toast's timer, is delivered to the next
-// program. While no terminal is attached, the router keeps what arrives, in order. What the model
-// follows from outside waits in the model's own subscriptions meanwhile. Of that, the router keeps
-// only what was being delivered as the program ended.
+//
+// Those messages are the results of the model's commands and what the program follows.
+//
+// A model that opens again as it was left runs in a new program on each terminal. A result that
+// arrives after its terminal closed, such as a page loaded or a toast's timer, is delivered to the
+// next program.
+//
+// While no terminal is attached, the router keeps what arrives, in order. What the model follows
+// from outside waits in the model's own subscriptions meanwhile. Of that, the router keeps only
+// what was being delivered as the program ended.
 type router struct {
 	// send hands a message to the program that runs now, or is nil while none runs.
 	send func(tea.Msg)
@@ -27,9 +31,9 @@ type router struct {
 	mu sync.Mutex
 }
 
-// routed is the model as a routed program runs it: its commands go through the router.
+// routed is the model as a routed program runs it, with its commands going through the router.
 type routed struct {
-	// model is the model.
+	// model is the TUI's root model.
 	model tea.Model
 	// route is the router.
 	route *router
@@ -133,17 +137,18 @@ func (r *router) keep(msg tea.Msg) {
 	r.kept = append(r.kept, msg)
 }
 
-// route takes the result of a command a program started. While that program runs, the result
-// is its own. Once it has ended, the result goes to the program that runs now or is kept. A quit
-// is dropped then. A batch's commands are routed for the same program.
+// route takes the result of a command a program started.
+//
+// While that program runs, the result is its own. Once it has ended, the result goes to the program
+// that runs now or is kept, except a quit, which is dropped. A batch's commands are routed for the
+// same program.
 //
 // Parameters:
 //   - gen: the program that started the command.
 //   - msg: the result.
 //
 // Returns:
-//   - tea.Msg: the result for the program that started the command, or nil when it went
-//     elsewhere.
+//   - tea.Msg: the result for the program that started the command, or nil when it went elsewhere.
 //
 //nolint:ireturn // A command returns a tea.Msg.
 func (r *router) route(gen uint64, msg tea.Msg) tea.Msg {

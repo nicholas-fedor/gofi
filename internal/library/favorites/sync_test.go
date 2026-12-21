@@ -16,9 +16,9 @@ import (
 )
 
 // TestSyncServer covers syncing the favorites of a server's items:
-//   - the first sync marks on the server the favorites gofi kept of its items, and keeps them with
-//     the server's own, each marked when the server says.
-//   - a later sync follows the server: what it no longer keeps goes, and nothing is marked there.
+//   - the first sync marks on the server the favorites gofi kept of its items, each marked when the
+//     server says, and keeps them with the server's own.
+//   - a later sync follows the server, dropping what it no longer keeps and marking nothing there.
 //   - a favorite of another source stays.
 //   - a server that does not answer changes nothing.
 func TestSyncServer(t *testing.T) {
@@ -76,9 +76,9 @@ func TestSyncServer(t *testing.T) {
 	assert.True(t, isFavorite(t, lib, KindAlbum, "al1"), "a failed sync changes nothing")
 }
 
-// TestSyncServerRefusal covers a first sync whose marks the server refuses as one call, as it
-// does for a ref it does not know: gofi marks them one at a time, keeps the ones the server took,
-// and drops the one it refused. A server that does not answer then changes nothing.
+// TestSyncServerRefusal covers a first sync whose marks the server refuses as one call: gofi marks
+// them one at a time, keeps the ones the server took, and drops the one it refused. A server that
+// does not answer then changes nothing.
 func TestSyncServerRefusal(t *testing.T) {
 	t.Parallel()
 

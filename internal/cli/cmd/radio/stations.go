@@ -16,11 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// withStations runs a command with the stations of a data directory. While gofi runs, they are
-// the running gofi's. Otherwise they are a session's of the command's own.
+// withStations runs a command with the stations of a data directory: the running gofi's while it
+// runs, or else a session's of the command's own.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the command.
+//   - ctx: bounds connecting, opening, and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command.
 //
@@ -39,9 +39,9 @@ func withStations(
 	)
 }
 
-// newFinder returns what finds stations in radio-browser.info for the commands. It pairs the
-// directory's client, which names gofi's version, with the file of the last search in the cache
-// directory.
+// newFinder returns what finds stations in radio-browser.info for the commands, with the
+// directory's client. The client sends gofi's version, with the file of the last search in the
+// cache directory.
 //
 // Parameters:
 //   - rootFlags: the root flags.

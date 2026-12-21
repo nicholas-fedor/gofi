@@ -29,7 +29,7 @@ type codec struct {
 	name string
 }
 
-// Decoding limits, which keep a crafted image from taking the memory of a huge one.
+// Decoding limits. They keep a crafted image from taking the memory of a huge one.
 const (
 	// maxSide is the widest and tallest image decoded.
 	maxSide = 8192
@@ -60,8 +60,9 @@ const (
 	webpAt = 8
 )
 
-// decodeImage decodes a cover by its leading bytes, whatever media type its source gave. It
-// reads the image's size from its header first and refuses an image too large to decode, before
+// decodeImage decodes a cover by its leading bytes, whatever media type its source gave.
+//
+// It reads the image's size from its header first and refuses an image too large to decode, before
 // corrupt or crafted bytes take much memory. A decoder that panics on them is a failure too.
 //
 // Parameters:
@@ -135,9 +136,10 @@ func (f codec) read(data []byte) (image.Image, error) {
 	return img, nil
 }
 
-// decodable reports whether an image's header shows a size gofi decodes. That is at least one
-// pixel and at most 8192 pixels a side. It is also at most 33,554,432 pixels, or half that in a
-// model of 16 bits a channel and a quarter of it in CMYK.
+// decodable reports whether an image's header shows a size gofi decodes.
+//
+// That is at least one pixel and at most 8192 pixels a side. It is also at most 33,554,432 pixels,
+// or half that in a model of 16 bits a channel and a quarter of it in CMYK.
 //
 // Parameters:
 //   - cfg: the image's header.
@@ -151,9 +153,10 @@ func decodable(cfg image.Config) bool {
 		width*height <= pixelLimit(cfg.ColorModel)
 }
 
-// pixelLimit returns the most pixels an image of a color model may have. An image in a model
-// that takes more memory a pixel may have fewer. A CMYK JPEG keeps four components in full. A
-// model of 16 bits a channel takes twice the memory of one of 8.
+// pixelLimit returns the most pixels an image of a color model may have.
+//
+// An image in a model that takes more memory a pixel may have fewer. A CMYK JPEG keeps four
+// components in full. A model of 16 bits a channel takes twice the memory of one of 8.
 //
 // Parameters:
 //   - model: the image's color model.
@@ -204,11 +207,13 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 	return img, nil
 }
 
-// framed returns the part of a cover that is kept and the size it is kept at. The whole cover is
-// kept with its longer side at most [source.ArtSize] pixels. A cover kept for a picture keeps the
-// part at its center that has the picture's shape, at the picture's size. A cover is never scaled
-// up, so one with fewer pixels than its picture keeps that part as it is. Each side keeps at
-// least one pixel.
+// framed returns the part of a cover that is kept and the size it is kept at.
+//
+// The whole cover is kept with its longer side at most [source.ArtSize] pixels. A cover kept for a
+// picture keeps the part at its center that has the picture's shape, at the picture's size.
+//
+// A cover is never scaled up, so one with fewer pixels than its picture keeps that part as it is,
+// at least one pixel a side.
 //
 // Parameters:
 //   - bounds: the cover's rectangle.
@@ -251,18 +256,20 @@ func framed(bounds image.Rectangle, size image.Point) (image.Rectangle, image.Po
 	return part, size
 }
 
-// shrink scales an image down to the size a cover is kept at, with the Catmull-Rom filter. The
-// whole cover keeps its aspect ratio. A cover kept for a picture keeps the part at its center
-// that fills the picture. A part that fits keeps its size. Either way the result is a copy in
-// RGBA.
+// shrink scales an image down to the size a cover is kept at, with the Catmull-Rom filter.
+//
+// The whole cover keeps its aspect ratio, and a cover kept for a picture keeps the part at its
+// center that fills the picture. Either way the result is a copy in RGBA.
 //
 // The filter keeps 32 bytes for each pixel of a buffer as wide as its result and as tall as its
-// source, which is 58 MiB for a cover of 3,000 pixels a side. To use a smaller buffer, shrink
-// scales the width first, a strip of 64 rows at a time, and then the height, a strip of 16 columns
-// at a time. A strip scaled along one side alone takes nothing from its neighbors, and the buffer
-// is the size of one strip. The image between the two sides has 8 bits a channel, so a result can
-// differ by a few levels from one pass over the whole image, most where the filter overshoots
-// black or white.
+// source, which is 58 MiB for a cover of 3,000 pixels a side.
+//
+// To use a smaller buffer, shrink scales the width first and then the height. It takes strips of 64
+// rows and then strips of 16 columns. A strip scaled along one side alone takes nothing from its
+// neighbors, and the buffer is the size of one strip.
+//
+// The image between the two sides has 8 bits a channel, so a result can differ by a few levels from
+// one pass over the whole image. They differ most where the filter overshoots black or white.
 //
 // Parameters:
 //   - img: the image.
@@ -316,7 +323,7 @@ func shrink(img image.Image, size image.Point) *image.RGBA {
 //
 // Returns:
 //   - codec: the format's decoder.
-//   - bool: whether the bytes start like a PNG, JPEG, GIF or WebP file.
+//   - bool: whether the bytes start like a PNG, JPEG, GIF, or WebP file.
 func sniff(data []byte) (codec, bool) {
 	switch {
 	case bytes.HasPrefix(data, []byte(pngMagic)):

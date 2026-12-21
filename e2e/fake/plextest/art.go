@@ -44,8 +44,8 @@ func Thumb(ratingKey string) []byte {
 	return buf.Bytes()
 }
 
-// serveThumb answers an item's thumbnail: an album's [Thumb], or 404 for an artist, a track or
-// an item the server does not have. Like a real server, it answers 406 to a request whose Accept
+// serveThumb answers an item's thumbnail: an album's [Thumb], or 404 for an artist, a track, or an
+// item the server does not have. Like a real server, it answers 406 to a request whose Accept
 // header rules out images.
 //
 // Parameters:
@@ -70,7 +70,7 @@ func (l *library) serveThumb(resp http.ResponseWriter, req *http.Request, key st
 	reply(resp, string(Thumb(key)))
 }
 
-// acceptsImages reports whether an Accept header allows an image, as a missing header does.
+// acceptsImages reports whether an Accept header allows an image.
 //
 // Parameters:
 //   - accept: the Accept header.

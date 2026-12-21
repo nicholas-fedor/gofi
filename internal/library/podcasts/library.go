@@ -22,10 +22,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Library adds, refreshes and removes the podcasts of a database. It fetches their feeds. The
-// running gofi holds one, and so does a command that runs without it, under the instance lock.
-// It keeps the addresses of the private feeds in the secrets store. It keeps where their audio
-// and cover art are in memory.
+// Library adds, refreshes, and removes the podcasts of a database.
+//
+// It fetches their feeds. The running gofi holds one, and so does a command that runs without it,
+// under the instance lock. It keeps the addresses of the private feeds in the secrets store, and
+// keeps in memory where their audio and cover art are.
 type Library struct {
 	// db is the database.
 	db *store.Store
@@ -62,8 +63,8 @@ type Refreshed struct {
 // episode the user started or finished is kept beside them.
 const maxEpisodes = 5000
 
-// NewLibrary returns a library of the podcasts in db, which fetches their feeds with client. It
-// has no secrets store, so it refuses private feeds until [Library.UseSecrets] names one.
+// NewLibrary returns a library of the podcasts in db, which fetches their feeds with client. It has
+// no secrets store, so it refuses private feeds until [Library.UseSecrets] names one.
 //
 // Parameters:
 //   - db: the database.
@@ -78,9 +79,9 @@ func NewLibrary(db *store.Store, client *http.Client) *Library {
 	}
 }
 
-// Add subscribes to the podcast whose feed is at rawURL: it fetches the feed and records the
-// podcast with its episodes. A feed whose address has credentials in it, as [private.Is] reports,
-// is added as [Library.AddPrivate] adds it.
+// Add subscribes to the podcast whose feed is at rawURL, fetching the feed and recording the
+// podcast with its episodes. A feed whose address has credentials in it goes through
+// [Library.AddPrivate].
 //
 // Parameters:
 //   - ctx: bounds the fetch and the write.
@@ -136,12 +137,12 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 	return Get(ctx, l.db, id)
 }
 
-// Refresh fetches the feed of the podcast a command names, or of every podcast when name is "".
-// It asks each server for its feed only when it changed. Several feeds are fetched at once.
+// Refresh fetches the feed of the podcast a command names, or of every podcast, several at once,
+// when name is "". It asks each server for its feed only when it changed.
 //
 // Parameters:
 //   - ctx: bounds the fetches and the writes.
-//   - name: the podcast, as [Find] takes it, or "" for every podcast.
+//   - name: the podcast, or "" for every podcast.
 //
 // Returns:
 //   - []Refreshed: what each refresh did, by title, with its failure.
@@ -164,13 +165,13 @@ func (l *Library) Refresh(ctx context.Context, name string) ([]Refreshed, error)
 	return l.refreshAll(ctx, all), nil
 }
 
-// Remove unsubscribes from the podcast a command names, removing its episodes. A private
-// podcast's address leaves the secrets store first, and a private podcast whose address cannot
-// leave it stays.
+// Remove unsubscribes from the podcast a command names, removing its episodes. A private podcast's
+// address leaves the secrets store first, and a private podcast whose address cannot leave it
+// stays.
 //
 // Parameters:
-//   - ctx: bounds the lookup, the store's call and the write.
-//   - name: the podcast, as [Find] takes it.
+//   - ctx: bounds the lookup, the store's call, and the write.
+//   - name: the podcast.
 //
 // Returns:
 //   - Podcast: the podcast removed.
@@ -229,12 +230,12 @@ func (l *Library) checkNew(ctx context.Context, rawURL string) error {
 
 // pick returns the podcast a command names and an episode of it.
 //
-// The episode is the one the command names, by its number from the newest or by its title. With
-// no name it is the one to play next.
+// The episode is the one the command names, by its number from the newest or by its title. With no
+// name it is the one to play next.
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - name: the podcast, as [Find] takes it.
+//   - name: the podcast.
 //   - episode: the episode's number or title, or "".
 //
 // Returns:
@@ -269,8 +270,8 @@ func (l *Library) pick(ctx context.Context, name, episode string) (Podcast, Epis
 //   - id: the podcast's ID.
 //   - got: what the feed says.
 //   - validators: what the server sent with it.
-//   - rawURL: the feed's address, or what [private.Shown] shows of it, whose host titles a podcast whose
-//     feed gives no title.
+//   - rawURL: the feed's address, or what [private.Shown] shows of it, whose host titles a podcast
+//     whose feed gives no title.
 //
 // Returns:
 //   - int: how many episodes were added.
@@ -342,14 +343,14 @@ func newest(episodes []feed.Item, limit int) []feed.Item {
 	return sorted[:limit]
 }
 
-// upsertEpisode adds an episode, or updates the one with its GUID. An update keeps how far the
-// user played it.
+// upsertEpisode adds an episode, or updates the one with its GUID. An update keeps how far the user
+// played it.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - tx: the write transaction.
 //   - podcastID: the podcast's ID.
-//   - episode: the episode, as the feed describes it.
+//   - episode: the episode.
 //
 // Returns:
 //   - error: the write failure.

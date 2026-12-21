@@ -32,7 +32,7 @@ func TestMarkInfoBlock(t *testing.T) {
 	bare := linked
 	bare.ArtistRef, bare.Album = "", ""
 
-	// tests lists each state with the tags of the title, artist and album rows.
+	// tests lists each state with the tags of the title, artist, and album rows.
 	tests := []struct {
 		// name names the case.
 		name string

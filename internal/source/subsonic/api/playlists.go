@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Playlist is one playlist on the server, as getPlaylists and getPlaylist describe it.
+// Playlist is one playlist on the server.
 type Playlist struct {
 	// ID identifies the playlist on the server.
 	ID string `json:"id"`
@@ -21,8 +21,8 @@ type Playlist struct {
 	Name string `json:"name"`
 	// Owner is the user name of the playlist's owner, or "" when the server does not say.
 	Owner string `json:"owner"`
-	// CoverArt is the cover art ID of the playlist, or "" when the server sends none. The
-	// getCoverArt method takes it. Navidrome sends pl-, the playlist ID and a hash of the cover.
+	// CoverArt is the cover art ID of the playlist, which the getCoverArt method takes, or "" when
+	// the server sends none. Navidrome sends pl-, the playlist ID, and a hash of the cover.
 	CoverArt string `json:"coverArt"`
 	// Created is when the playlist was created in ISO 8601, or "".
 	//
@@ -30,14 +30,14 @@ type Playlist struct {
 	Created string `json:"created"`
 	// Changed is when the playlist last changed in ISO 8601, or "".
 	//
-	// It stays text, as Created does.
+	// It stays text.
 	Changed string `json:"changed"`
 	// SongCount is how many songs the playlist holds, or 0 when the server does not say.
 	SongCount int `json:"songCount"`
 	// Duration is the playlist's length in seconds, or 0 when the server does not say.
 	Duration int `json:"duration"`
-	// Readonly reports whether the server refuses the signed-in user's changes to the playlist,
-	// as an OpenSubsonic server says. A server that does not say leaves it false.
+	// Readonly reports whether the server refuses the signed-in user's changes to the playlist. A
+	// server that does not say leaves it false.
 	Readonly bool `json:"readonly"`
 }
 
@@ -47,8 +47,8 @@ type PlaylistChange struct {
 	Name string
 	// Add are the IDs of the songs to add to the end of the playlist, in order.
 	Add []string
-	// Remove are the positions of the entries to remove, from 0, counted before any is removed.
-	// The server removes them before it adds the songs of Add.
+	// Remove are the positions of the entries to remove, from 0, counted before any is removed. The
+	// server removes them before it adds the songs of Add.
 	Remove []int
 }
 
@@ -71,8 +71,8 @@ type playlistWithSongs struct {
 // Added returns when the playlist was created.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
-//     is not RFC 3339.
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that is
+//     not RFC 3339.
 func (p *Playlist) Added() time.Time {
 	return parseDate(p.Created)
 }
@@ -80,7 +80,7 @@ func (p *Playlist) Added() time.Time {
 // Length returns the playlist's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
+//   - [time.Duration]: the length, or 0 when unknown, negative, or too long for a duration.
 func (p *Playlist) Length() time.Duration {
 	length, ok := audio.FrameTime(int64(p.Duration), 1)
 	if !ok {
@@ -93,22 +93,22 @@ func (p *Playlist) Length() time.Duration {
 // Updated returns when the playlist last changed.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
-//     is not RFC 3339.
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that is
+//     not RFC 3339.
 func (p *Playlist) Updated() time.Time {
 	return parseDate(p.Changed)
 }
 
-// Playlists returns every playlist the user may play through one getPlaylists call: the user's
-// own and the public ones of other users. They come in the server's order. The call takes no
-// paging. The whole list arrives at once.
+// Playlists returns every playlist the user may play through one getPlaylists call: the user's own
+// and the public ones of other users. They come in the server's order, all at once, since the call
+// takes no paging.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //
 // Returns:
 //   - []Playlist: the playlists, or nil when the user has none.
-//   - error: an error for an answer without the list, or the call failure.
+//   - error: an error for an answer with no list, or the call failure.
 func (c *Client) Playlists(ctx context.Context) ([]Playlist, error) {
 	resp, err := c.call(ctx, "getPlaylists", nil)
 	if err != nil {
@@ -157,8 +157,7 @@ func (c *Client) Playlist(ctx context.Context, id string) (Playlist, []Song, err
 //   - songs: the IDs of the playlist's songs, in order, or none.
 //
 // Returns:
-//   - Playlist: the playlist, or the zero Playlist when the server's answer leaves it out, as a
-//     server that speaks an API older than 1.14.0 does.
+//   - Playlist: the playlist, or the zero Playlist when the server's answer leaves it out.
 //   - error: the call failure.
 func (c *Client) CreatePlaylist(ctx context.Context, via Encoding, name string, songs []string) (Playlist, error) {
 	resp, err := c.write(ctx, via, "createPlaylist", url.Values{"name": {name}, "songId": songs})
@@ -173,8 +172,8 @@ func (c *Client) CreatePlaylist(ctx context.Context, via Encoding, name string, 
 	return *resp.Playlist.Playlist, nil
 }
 
-// UpdatePlaylist changes a playlist's name and entries through one updatePlaylist call. Only the
-// playlist's owner may change it.
+// UpdatePlaylist changes a playlist's name and entries through one updatePlaylist call, as only the
+// playlist's owner may.
 //
 // See https://opensubsonic.netlify.app/docs/endpoints/updateplaylist/ for the call.
 //
@@ -182,7 +181,7 @@ func (c *Client) CreatePlaylist(ctx context.Context, via Encoding, name string, 
 //   - ctx: bounds the call.
 //   - via: where the request puts its parameters.
 //   - id: the playlist ID.
-//   - change: the new name, the songs to add and the entries to remove.
+//   - change: the new name, the songs to add, and the entries to remove.
 //
 // Returns:
 //   - error: an error matching [source.ErrNotAllowed] for a playlist the user may not change,

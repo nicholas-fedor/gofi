@@ -16,7 +16,7 @@ import (
 
 // Host is a Settings view as a section sees it.
 //
-// It holds the settings, changes them at once on a write and records each write.
+// It holds the settings, changes them at once on a write, and records each write.
 //
 // It holds an open picker menu and a field being edited as a test sets them.
 type Host struct {
@@ -117,7 +117,7 @@ func (h *Host) Values() settings.Values {
 //
 // Parameters:
 //   - key: the setting.
-//   - args: the new value, as gofi config set takes it.
+//   - args: the new value.
 //
 // Returns:
 //   - tea.Cmd: nil, since the host stores nothing.
@@ -143,7 +143,7 @@ func (h *Host) Writes() []string {
 	return append([]string(nil), h.writes...)
 }
 
-// Labels returns the labels of the lines the cursor stops on, top down.
+// Labels returns the labels of the lines the cursor stops on from the top down.
 //
 // Parameters:
 //   - lines: a section's lines.

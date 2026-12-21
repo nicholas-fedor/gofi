@@ -20,8 +20,8 @@ type SettingMsg struct {
 
 // Motion is the clock the TUI's animations measure from, and the source of their frames.
 //
-// A nil Motion does not animate and tells the time with [time.Now]. It holds no lock, so only
-// the update loop may use it.
+// A nil Motion does not animate and tells the time with [time.Now]. It holds no lock, so only the
+// update loop may use it.
 type Motion struct {
 	// now tells the time.
 	now func() time.Time
@@ -43,9 +43,10 @@ type Motion struct {
 
 // Frame intervals.
 const (
-	// focusedFrame is the time between frames while the terminal has focus: 60 a second.
+	// focusedFrame is the time between frames while the terminal has focus, 60 frames a second.
 	focusedFrame = time.Second / 60
-	// blurredFrame is the time between frames while the terminal has lost focus: 20 a second.
+	// blurredFrame is the time between frames while the terminal has lost focus, 20 frames a
+	// second.
 	blurredFrame = time.Second / 20
 )
 
@@ -176,7 +177,8 @@ func (m *Motion) Span(span time.Duration) time.Duration {
 // comes before the scheduled one returns none, so frames never come twice over.
 //
 // Returns:
-//   - tea.Cmd: the command that delivers the next [FrameMsg], or nil once every animation has ended.
+//   - tea.Cmd: the command that delivers the next [FrameMsg], or nil once every animation has
+//     ended.
 func (m *Motion) frame() tea.Cmd {
 	now := m.now()
 	if m.pending.After(now) {
@@ -192,8 +194,8 @@ func (m *Motion) frame() tea.Cmd {
 	return m.schedule(now.Add(m.interval()))
 }
 
-// interval returns the time between frames: 60 a second while the terminal has focus, 20 while
-// it has none.
+// interval returns the time between frames, for 60 a second while the terminal has focus and 20
+// while it has none.
 //
 // Returns:
 //   - [time.Duration]: the time between frames.
@@ -205,8 +207,8 @@ func (m *Motion) interval() time.Duration {
 	return focusedFrame
 }
 
-// schedule returns the command that delivers a frame at a time, unless a frame is due by then.
-// A pending frame whose time has passed without it coming counts as lost.
+// schedule returns the command that delivers a frame at a time, unless a frame is due by then. A
+// pending frame whose time has passed without it coming counts as lost.
 //
 // Parameters:
 //   - at: when the frame should come.
@@ -223,7 +225,7 @@ func (m *Motion) schedule(at time.Time) tea.Cmd {
 	return tea.Tick(max(at.Sub(m.now()), 0), func(time.Time) tea.Msg { return FrameMsg{} })
 }
 
-// EaseIn returns the eased share of an animation that speeds up from rest, a cubic curve.
+// EaseIn returns the eased share of an animation that speeds up from rest, along a cubic curve.
 //
 // Parameters:
 //   - progress: the share of the span that has passed, from 0 to 1.
@@ -234,7 +236,7 @@ func EaseIn(progress float64) float64 {
 	return progress * progress * progress
 }
 
-// EaseOut returns the eased share of an animation that slows down to rest, a cubic curve.
+// EaseOut returns the eased share of an animation that slows down to rest, along a cubic curve.
 //
 // Parameters:
 //   - progress: the share of the span that has passed, from 0 to 1.

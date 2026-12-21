@@ -11,14 +11,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 )
 
-// removePodcast unsubscribes from a podcast with its episodes. A private podcast's URL leaves the
-// secrets store. While gofi runs, the running gofi removes it.
+// removePodcast unsubscribes from a podcast with its episodes, and removes a private podcast's URL
+// from the secrets store. While gofi runs, the running gofi removes it.
 //
 // Parameters:
 //   - ctx: bounds connecting and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
-//   - name: the podcast's title, part of it or its feed's address.
+//   - name: the podcast's title, part of it, or its feed's address.
 //   - opts: opens the secrets store.
 //
 // Returns:

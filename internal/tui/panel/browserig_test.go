@@ -27,8 +27,8 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// favBrowseRig is a 120x36 TUI showing Browse over the stations a database keeps, whose
-// favorites it marks.
+// favBrowseRig is a 120x36 TUI showing Browse over the stations a database keeps, with their
+// favorites marked.
 type favBrowseRig struct {
 	*rig.Rig
 
@@ -158,8 +158,8 @@ func nameCells(name string) string {
 	return string([]rune(name)[:min(len([]rune(name)), browseNameCells)])
 }
 
-// rowName returns the first cells of a station's name that tell its row of Browse apart from
-// every other row of the Browse board, which shares the first cells of many names.
+// rowName returns the first cells of a station's name that tell its row of Browse apart from every
+// other row of the Browse board, which shares the first cells of many names.
 //
 // Parameters:
 //   - name: the station's name.
@@ -170,8 +170,8 @@ func rowName(name string) string {
 	return string([]rune(name)[:min(len([]rune(name)), browseRowCells)])
 }
 
-// browseCursor returns the text Browse draws under its cursor, the start of a station's name. It
-// fails the test unless Browse shows one cursor.
+// browseCursor returns the start of the station's name Browse draws under its cursor, failing the
+// test unless Browse shows one cursor.
 //
 // Parameters:
 //   - t: the test.

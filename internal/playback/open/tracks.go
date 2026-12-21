@@ -12,17 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
-// Tracks keeps the tracks the playback controller loaded: the entry each one plays and the
-// context its stream was opened under. It holds no lock, so only the controller's goroutine may
-// use it.
+// Tracks keeps the tracks the playback controller loaded: the entry each one plays and the context
+// its stream was opened under. It holds no lock, so only the controller's goroutine may use it.
 type Tracks struct {
 	// loaded maps each loaded track to the entry it plays.
 	loaded map[*engine.Track]uint64
 	// retired holds the tracks the engine finished with, which stay mapped while their buffered
 	// tail can still be heard.
 	retired map[*engine.Track]bool
-	// cancels ends the context each loaded track's stream was opened under, once the track
-	// closes.
+	// cancels ends the context each loaded track's stream was opened under, once the track closes.
 	cancels map[*engine.Track]context.CancelFunc
 	// workers tracks the closes of retired tracks.
 	workers *sync.WaitGroup
@@ -49,8 +47,8 @@ func NewTracks(workers *sync.WaitGroup) *Tracks {
 // Parameters:
 //   - track: the track.
 //   - id: the entry it plays.
-//   - cancel: ends the context the track's stream was opened under, which bounds the stream for
-//     as long as it plays, once the track closes.
+//   - cancel: ends the context the track's stream was opened under, which bounds the stream for as
+//     long as it plays, once the track closes.
 func (t *Tracks) Add(track *engine.Track, id uint64, cancel context.CancelFunc) {
 	t.loaded[track] = id
 	t.cancels[track] = cancel
@@ -90,10 +88,12 @@ func (t *Tracks) Prune(heard *engine.Track, forget func(*engine.Track)) {
 	}
 }
 
-// Retire closes a track the engine finished with on a worker. Closing waits on an ffmpeg process
-// or a live stream's decoder, so it runs off the controller's goroutine. The context the track's
-// stream was opened under ends once the decoder has closed. Retire leaves the track mapped to its
-// entry until [Tracks.Prune] forgets it, since its buffered tail can still be heard.
+// Retire closes a track the engine finished with on a worker.
+//
+// Closing waits on an ffmpeg process or a live stream's decoder, so it runs off the controller's
+// goroutine. The context the track's stream was opened under ends once the decoder has closed.
+// Retire leaves the track mapped to its entry until [Tracks.Prune] forgets it, since its buffered
+// tail can still be heard.
 //
 // Parameters:
 //   - track: the finished track.

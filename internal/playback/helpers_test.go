@@ -28,18 +28,16 @@ type fakeOpener struct {
 	lengthless map[string]bool
 	// remote names refs that stream from a server, so they cannot seek in place.
 	remote map[string]bool
-	// asked counts the opens asked for by ref, those that failed included.
+	// asked counts the opens asked for by ref, those that failed.
 	asked map[string]int
-	// held names refs whose opens wait until their channel is closed, as a slow source's do.
-	// A held open ignores its context, as a source that answers late does. An open abandoned
-	// meanwhile still opens, and the controller must close what it opened.
+	// held names refs whose opens wait until their channel is closed, whatever their context. An
+	// open abandoned meanwhile still opens, and the controller must close what it opened.
 	held map[string]chan struct{}
 	// starts, when set, receives the ref of each open as it starts.
 	starts chan string
-	// panics names refs whose opens panic, as a decoder of a malformed file may.
+	// panics names refs whose opens panic.
 	panics map[string]bool
-	// stuck names refs whose decoders' Close waits until their channel is closed, as an ffmpeg
-	// decoder's waits for the process to exit.
+	// stuck names refs whose decoders' Close waits until their channel is closed.
 	stuck map[string]chan struct{}
 	// closing, when set, receives the ref of each stuck decoder as its Close starts.
 	closing chan string
@@ -135,8 +133,8 @@ func (s *seqStream) Close() error {
 	return nil
 }
 
-// Open returns a seekable seqStream for the item's ref, or a missing failure for an unknown ref.
-// A held ref answers once the test lets it go.
+// Open returns a seekable seqStream for the item's ref, or a missing failure for an unknown ref. A
+// held ref answers once the test lets it go.
 func (f *fakeOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	f.mu.Lock()
 	gate, starts := f.held[item.Ref], f.starts
@@ -191,7 +189,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decode
 	}, nil
 }
 
-// OpenAt opens nothing partway through, as a source that cannot.
+// OpenAt opens nothing partway through.
 //
 // Returns:
 //   - *decode.Decoded: nil.
@@ -224,7 +222,7 @@ func (f *fakeOpener) Live(item *queue.Item) bool {
 	return f.feeds[item.Ref] != nil
 }
 
-// tries returns how many opens of ref were asked for, those that failed included.
+// tries returns how many opens of ref were asked for, those that failed.
 func (f *fakeOpener) tries(ref string) int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -240,9 +238,9 @@ func (f *fakeOpener) counts() (int, int) {
 	return f.opened, f.closed
 }
 
-// newHarness starts a controller on a fake sink and an opener serving a track for each ref, of
-// the length in frames mapped to it. On cleanup it stops the controller and checks that every
-// opened track was closed.
+// newHarness starts a controller on a fake sink and an opener serving a track for each ref, of the
+// length in frames mapped to it. On cleanup it stops the controller and checks that every opened
+// track was closed.
 func newHarness(t *testing.T, frames map[string]int) *harness {
 	t.Helper()
 
@@ -251,17 +249,17 @@ func newHarness(t *testing.T, frames map[string]int) *harness {
 	return newHarnessFor(t, opener, opener)
 }
 
-// newHarnessFor starts a controller on a fake sink that opens items through opener, which wraps
-// fake. On cleanup it checks that every track fake opened was closed.
+// newHarnessFor starts a controller on a fake sink that opens items through opener. On cleanup it
+// checks that every track fake opened was closed.
 func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 	t.Helper()
 
 	return newHarnessWith(t, opener, fake, nil)
 }
 
-// newHarnessWith starts a controller on a fake sink that opens items through opener, which wraps
-// fake. On cleanup it checks that every track fake opened was closed. The controller looks up
-// where items resume through the [queue.Resumer], when it is not nil.
+// newHarnessWith starts a controller on a fake sink that opens items through opener. On cleanup it
+// checks that every track fake opened was closed. The controller looks up where items resume
+// through the [queue.Resumer], when it is not nil.
 func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer queue.Resumer) *harness {
 	t.Helper()
 
@@ -295,7 +293,7 @@ func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer queue
 
 // play advances the fake device by n frames and returns the settled state. It lets the opens the
 // last command started end first. Then it advances in steps smaller than the read-ahead and lets
-// the controller react after each, as it would in real time.
+// the controller react after each.
 func (h *harness) play(t *testing.T, n int) State {
 	t.Helper()
 
@@ -312,8 +310,7 @@ func (h *harness) play(t *testing.T, n int) State {
 	return h.settle(t)
 }
 
-// titles takes the titles the live streams set, as the controller's tick does, and returns the
-// settled state.
+// titles takes the titles the live streams set and returns the settled state.
 func (h *harness) titles(t *testing.T) State {
 	t.Helper()
 
@@ -327,10 +324,11 @@ func (h *harness) titles(t *testing.T) State {
 	return h.settle(t)
 }
 
-// queuedNext returns the ID of the entry the engine has opened to follow the decoding one,
-// even when that entry has left the queue, or 0 when none. It waits for the opens the last
-// command started to end. Then, unlike settle, it reads the engine as they left it, without
-// syncing the next track first.
+// queuedNext returns the ID of the entry the engine has opened to follow the decoding one, even
+// when that entry has left the queue, or 0 when none.
+//
+// It waits for the opens the last command started to end. Then, unlike settle, it reads the engine
+// as they left it, without syncing the next track first.
 func (h *harness) queuedNext(t *testing.T) uint64 {
 	t.Helper()
 
@@ -361,9 +359,10 @@ func (h *harness) queuedNext(t *testing.T) uint64 {
 	}
 }
 
-// settle processes finished tracks synchronously and waits until no open is under way. Then it
-// returns the state. The fake opens answer at once, so after settle the controller stands as it
-// did when opens ran on its own goroutine. It fails the test when the opens do not end within
+// settle processes finished tracks synchronously and waits until no open is under way.
+//
+// Then it returns the state. The fake opens answer at once, so after settle the controller stands
+// as it did when opens ran on its own goroutine. It fails the test when the opens do not end within
 // 5 seconds.
 func (h *harness) settle(t *testing.T) State {
 	t.Helper()
@@ -397,7 +396,7 @@ func (h *harness) settle(t *testing.T) State {
 	return st
 }
 
-// tick runs the controller's tick, as its ticker would, and returns the settled state.
+// tick runs the controller's tick and returns the settled state.
 func (h *harness) tick(t *testing.T) State {
 	t.Helper()
 
@@ -459,8 +458,8 @@ func refs(st *State) []string {
 	return out
 }
 
-// waitState settles the controller until its state passes check, and fails the test when it
-// does not within 5 seconds.
+// waitState settles the controller until its state passes check, and fails the test when it does
+// not within 5 seconds.
 func (h *harness) waitState(t *testing.T, check func(st *State) bool) State {
 	t.Helper()
 

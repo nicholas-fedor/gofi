@@ -26,7 +26,7 @@ const dirMode = 0o750
 //   - out: the output directory, created when missing.
 //
 // Returns:
-//   - error: the failure to create a directory, write a page or remove a stale one.
+//   - error: the failure to create a directory, write a page, or remove a stale one.
 func generate(root *cobra.Command, out string) error {
 	err := os.MkdirAll(out, dirMode)
 	if err != nil {
@@ -67,10 +67,10 @@ func generate(root *cobra.Command, out string) error {
 	return prune(out, written)
 }
 
-// prune removes the pages in the output directory that the last run did not write, which leaves
-// no page behind for a removed or renamed command. It then removes the directories that contained
-// only such a page. Only the page file of each directory is removed. Every other file stays with
-// its directory.
+// prune removes the pages in the output directory that the last run did not write.
+//
+// That leaves no page behind for a removed or renamed command. It then removes the directories that
+// contained only such a page, and leaves every other file with its directory.
 //
 // Parameters:
 //   - out: the output directory.

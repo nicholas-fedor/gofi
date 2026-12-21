@@ -19,16 +19,17 @@ type stdWriter struct {
 	lines chan string
 }
 
-// maxStdLines is how many distinct lines of the standard logger the log takes. A library
-// that prints a new line each time then stops reaching the log, such as one with a counter in
-// it.
+// maxStdLines is how many distinct lines of the standard logger the log takes. A library that
+// prints a new line each time, such as one with a counter in it, then stops reaching the log.
 const maxStdLines = 64
 
-// QuietStd keeps what libraries print with the standard library's log package off the
-// terminal for a command. When level is debug, it prints those lines to stderr instead. The
-// FLAC decoder prints a warning for each frame of a track at 176.4 kHz or 24 kHz, which a scan
-// or a probe would otherwise show once per file. [Start] takes the standard logger over while
-// the TUI runs, and gives it back as QuietStd left it.
+// QuietStd keeps what libraries print with the standard library's log package off the terminal for
+// a command.
+//
+// When level is debug, it prints those lines to stderr instead. The FLAC decoder prints a warning
+// for each frame of a track at 176.4 kHz or 24 kHz, which a scan or a probe would otherwise show
+// once per file. [Start] takes the standard logger over while the TUI runs, and gives it back as
+// QuietStd left it.
 //
 // Parameters:
 //   - level: the log level, such as info or debug.
@@ -43,21 +44,23 @@ func QuietStd(level string, stderr io.Writer) {
 	log.SetOutput(io.Discard)
 }
 
-// captureStd sends what the standard library's log package prints to logger until the returned
-// stop runs. That keeps it off stderr, which the TUI draws on. Some libraries print with it. The
-// FLAC decoder warns with it once per frame of a track at 176.4 kHz or 24 kHz.
+// captureStd sends what the standard library's log package prints to logger until the returned stop
+// runs.
 //
-// Those calls come from the audio thread, where printing must not block or write a file.
-// Each line goes over a 1-slot channel with a non-blocking send. A line is dropped while the
+// That keeps it off stderr, which the TUI uses for the screen. Some libraries print with it, such
+// as the FLAC decoder, which warns once per frame of a track at 176.4 kHz or 24 kHz.
+//
+// Those calls come from the audio thread, where printing must not block or write a file. Each line
+// goes over a 1-slot channel with a non-blocking send. A line is dropped while the
 // line before it waits. A goroutine writes each of the first 64 distinct lines once at warn
 // level. One more warning says when later lines are left out.
 //
 // Parameters:
-//   - ctx: ends the goroutine when it is canceled, as stop does.
+//   - ctx: ends the goroutine when it is canceled.
 //   - logger: receives the lines.
 //
 // Returns:
-//   - func(): puts the standard logger's output and flags back and waits for the goroutine.
+//   - func(): puts the standard logger's output and flags back, and waits for the goroutine.
 func captureStd(ctx context.Context, logger *zerolog.Logger) func() {
 	ctx, cancel := context.WithCancel(ctx)
 
@@ -97,9 +100,9 @@ func (w stdWriter) Write(line []byte) (int, error) {
 	return len(line), nil
 }
 
-// writeStd writes each distinct line to the log once, until the context is canceled. The first
-// new line after 64 distinct ones writes one warning that later lines are left out. The warning
-// shows a reader that the log is incomplete.
+// writeStd writes each distinct line to the log once, until the context is canceled. The first new
+// line after 64 distinct ones writes one warning that later lines are left out. The warning shows a
+// reader that the log is incomplete.
 //
 // Parameters:
 //   - ctx: ends the loop.

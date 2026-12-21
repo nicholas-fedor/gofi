@@ -33,12 +33,12 @@ func ListingBrowser(key string, length, total int) *library.AlbumsBrowser {
 	}
 }
 
-// Over returns the sources of the browsers, in order: the local files, then servers named server 1
-// on, keyed server:1 on. Each takes the capabilities its browser has, such as listing artists or
+// Over returns the sources of the browsers, in order: the local files and then servers named server
+// 1 on, keyed server:1 on. Each takes the capabilities its browser has, such as listing artists or
 // a refresh.
 //
-// Every source has a searcher, as a [source.Connection] does. A browser that does not search gets
-// one that finds nothing. The local files return each track's Ref as its file.
+// Every source has a searcher, one that finds nothing for a browser that does not search. The local
+// files return each track's Ref as its file.
 //
 // Parameters:
 //   - browsers: the browsers, the local files' first.
@@ -71,7 +71,7 @@ func Over(browsers ...source.Browser) []source.Connection {
 			conn.Searcher = searcher
 		}
 
-		// The local files return a track's Ref as its file, as the real local files do.
+		// The local files return a track's Ref as its file.
 		if key == source.LocalKey {
 			conn.File = func(ref string) string { return ref }
 		}

@@ -61,7 +61,8 @@ func TestContextClick(t *testing.T) {
 		assert.Contains(t, frame, "│ Copy                    │")
 		assert.Contains(t, frame, "│ Go to artist            │")
 
-		// Favorite is the sixth entry, after Open, Play, Shuffle, Add to queue and Add to playlist….
+		// Favorite is the sixth entry, after Open, Play, Shuffle, Add to queue, and Add to
+		// playlist….
 		r.Press(slices.Repeat([]string{keymap.Down}, 5)...)
 		r.Press(keymap.Enter)
 		synctest.Wait()
@@ -81,9 +82,9 @@ func TestContextClick(t *testing.T) {
 	})
 }
 
-// TestAddClick covers the middle button on the main panel. On an album's row it adds the album
-// to the queue, as the row's Add to queue entry does. A queue entry, whose menu has no Add to
-// queue, and the panel's background take nothing, and neither opens a menu.
+// TestAddClick covers the middle button on the main panel. On an album's row it adds the album to
+// the queue. A queue entry's menu, which has no Add to queue, and the panel's background take
+// nothing, and neither opens a menu.
 func TestAddClick(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +115,8 @@ func TestAddClick(t *testing.T) {
 }
 
 // TestFavoritesContext covers the context menus of Favorites' rows, each of which is a favorite:
-//   - an album takes Open, Add to playlist…, Unfavorite and Copy, then Go to artist.
-//   - an artist takes Open, Unfavorite and Copy.
+//   - an album takes Open, Add to playlist…, Unfavorite, and Copy, then Go to artist.
+//   - an artist takes Open, Unfavorite, and Copy.
 //   - a station takes Play and Unfavorite, and no Copy, since a favorite keeps no stream address.
 //   - Unfavorite on the album unmarks it, which takes it off the list.
 func TestFavoritesContext(t *testing.T) {
@@ -170,8 +171,7 @@ func TestFavoritesContext(t *testing.T) {
 //   - the Queue view's entry offers the queue's entries, then Add to playlist… and Favorite, then
 //     Go to album, since the local files give the ref of the track's album.
 //   - an Up next entry offers the same, without Move down on the last entry.
-//   - Favorite on the Up next entry marks that entry, not the row of the view the main panel
-//     shows.
+//   - Favorite on the Up next entry marks that entry, not the row of the view the main panel shows.
 func TestQueueContext(t *testing.T) {
 	t.Parallel()
 
@@ -209,7 +209,7 @@ func TestQueueContext(t *testing.T) {
 		require.Contains(t, r.Frame(), "─ "+teardrop.Title+" ─")
 		assert.NotContains(t, r.Frame(), "Move down", "the last entry")
 
-		// Favorite is the fifth entry, after Play, Move up, Remove and Add to playlist….
+		// Favorite is the fifth entry, after Play, Move up, Remove, and Add to playlist….
 		r.Press(slices.Repeat([]string{keymap.Down}, 4)...)
 		r.Press(keymap.Enter)
 		synctest.Wait()
@@ -223,8 +223,8 @@ func TestQueueContext(t *testing.T) {
 
 // TestPlayingContext covers the menu of what plays, which a right click on the player's title
 // opens:
-//   - it offers Pause, Stop, Sleep timer…, Next and Previous, then Add to playlist… and Favorite for
-//     the current item, then Go to album, Open Now playing and Open Queue.
+//   - it offers Pause, Stop, Sleep timer…, Next, and Previous, then Add to playlist… and Favorite
+//     for the current item, then Go to album, Open Now playing, and Open Queue.
 //   - Favorite marks the current item.
 //   - Stop stops playback.
 //   - while the Now playing view shows, the menu leaves out Open Now playing.
@@ -255,8 +255,8 @@ func TestPlayingContext(t *testing.T) {
 			assert.Contains(t, frame, line)
 		}
 
-		// Favorite is the seventh entry, after Pause, Stop, Sleep timer…, Next, Previous and Add to
-		// playlist….
+		// Favorite is the seventh entry, after Pause, Stop, Sleep timer…, Next, Previous, and Add
+		// to playlist….
 		r.Press(slices.Repeat([]string{keymap.Down}, 6)...)
 		r.Press(keymap.Enter)
 		synctest.Wait()
@@ -321,7 +321,7 @@ func TestBackgroundContext(t *testing.T) {
 }
 
 // TestMenuKeyTargets covers what the menu key opens a menu on beside a view's row:
-//   - the Queue view with an empty queue, where the cursor is on no row, opens the view's own menu.
+//   - the Queue view with an empty queue opens the view's own menu because the cursor is on no row.
 //   - while the Up next panel of a 200-column window has focus, the entry under its cursor.
 func TestMenuKeyTargets(t *testing.T) {
 	t.Parallel()

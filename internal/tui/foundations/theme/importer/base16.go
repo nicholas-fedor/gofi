@@ -22,8 +22,8 @@ import (
 // base16File is a base16 or base24 scheme in either layout tinted-theming has used. The flat
 // layout puts the slots beside the scheme's name. The other layout holds them in a palette.
 type base16File struct {
-	// Slots are the flat layout's slots, base00 to base0F or base17. The map also takes every
-	// other key of the file that no field below has, and a file with such a key is refused.
+	// Slots are the flat layout's slots, base00 to base0F or base17. The map also takes every other
+	// key of the file that no field below has, and a file with such a key is refused.
 	Slots map[string]string `yaml:",inline"`
 	// Palette is the palette layout's slots.
 	Palette map[string]string `yaml:"palette"`
@@ -47,7 +47,7 @@ type base16File struct {
 const (
 	// systemBase16 is a scheme of 16 slots.
 	systemBase16 = formatBase16
-	// systemBase24 is a scheme of 24 slots, base16's and eight more.
+	// systemBase24 is a scheme of 24 slots, base16's, and eight more.
 	systemBase24 = formatBase24
 	// slotPrefix starts every slot's name.
 	slotPrefix = "base"
@@ -63,8 +63,9 @@ var (
 )
 
 // parseBase16 reads a base16 or base24 scheme, decoded strictly: a key the scheme format does not
-// have, a key twice, a value of the wrong type, or a second document is an error. The tokens
-// take the slots the scheme format gives each use, which base24 shares with base16:
+// have, a key twice, a value of the wrong type, or a second document is an error.
+//
+// The tokens take the slots the scheme format gives each use, which base24 shares with base16:
 //
 //   - base00, the default background: "bg", accent-fg.
 //   - base01, the lighter background: surface, art-placeholder.
@@ -79,9 +80,8 @@ var (
 //   - base0D, blue: accent, border-focus, progress-fill.
 //   - base0E, magenta: accent-alt, playing.
 //
-// base07, base09, base0C and base0F, and base24's base10 to base17, have no token. A scheme that
-// says its variant takes it, and otherwise a background darker than the foreground makes it
-// dark.
+// base07, base09, base0C, and base0F, and base24's base10 to base17, have no token. A scheme that
+// says its variant takes it, and otherwise a background darker than the foreground makes it dark.
 //
 // Parameters:
 //   - id: the theme ID.
@@ -91,8 +91,8 @@ var (
 //   - *theme.Theme: the theme.
 //   - string: the scheme's own name, or "" when it gives none.
 //   - string: base16 or base24.
-//   - error: an error wrapping ErrInvalidTheme for a file that is not a scheme, a missing slot
-//     or a bad color.
+//   - error: an error wrapping ErrInvalidTheme for a file that is not a scheme, a missing slot, or
+//     a bad color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func parseBase16(id string, data []byte) (th *theme.Theme, name, system string, err error) {
@@ -135,7 +135,7 @@ func parseBase16(id string, data []byte) (th *theme.Theme, name, system string, 
 	return th, cmp.Or(file.Name, file.Scheme), base16System(&file, slots), nil
 }
 
-// looksBase16 reports whether data names base00, as every base16 and base24 scheme does.
+// looksBase16 reports whether data names base00.
 //
 // Parameters:
 //   - data: the file.
@@ -146,8 +146,8 @@ func looksBase16(data []byte) bool {
 	return bytes.Contains(data, []byte("base00"))
 }
 
-// base16Appearance returns a scheme's appearance: its variant when it says one, or else dark for
-// a background darker than its foreground.
+// base16Appearance returns a scheme's appearance: its variant when it says one, or else dark for a
+// background darker than its foreground.
 //
 // Parameters:
 //   - variant: the scheme's variant, or "".
@@ -197,7 +197,7 @@ func base16System(file *base16File, slots map[string]string) string {
 	return systemBase16
 }
 
-// base16Tokens returns the slot each token takes, as ParseBase16 lists them.
+// base16Tokens returns the slot each token takes.
 //
 // Returns:
 //   - map[theme.Token]string: the slots, by token.

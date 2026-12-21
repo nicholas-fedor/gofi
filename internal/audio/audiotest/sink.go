@@ -14,9 +14,9 @@ import (
 
 // Sink is a fake [output.Sink] driven by the test instead of a device clock.
 //
-// Like a real device stream it reads ahead of playback: every Advance first tops up a read-ahead
-// buffer of a fixed number of frames from the source, then plays frames out of that buffer.
-// This makes the values Buffered reports realistic for position math.
+// Like a real device stream it reads ahead of playback. Every Advance first tops up a read-ahead
+// buffer of a fixed number of frames from the source, then plays frames out of that buffer. This
+// makes the values Buffered reports realistic for position math.
 type Sink struct {
 	src     output.FrameSource
 	err     error
@@ -57,8 +57,7 @@ func NewSink(src output.FrameSource, rate, ahead int) *Sink {
 	}
 }
 
-// OpenEngine opens an engine at rate, as the player opens one, that plays into a paused fake
-// sink.
+// OpenEngine opens an engine at rate that plays into a paused fake sink.
 //
 // Parameters:
 //   - t: the test.
@@ -119,8 +118,8 @@ func (s *Sink) Buffered() int {
 	return len(s.buf)
 }
 
-// Device returns what the fake sink plays through, a device named "audiotest" that is sent
-// float32 samples at the output sample rate.
+// Device returns what the fake sink plays through, a device named "audiotest" that is sent float32
+// samples at the output sample rate.
 //
 // Returns:
 //   - output.Device: the device.
@@ -186,8 +185,7 @@ func (s *Sink) SetErr(err error) {
 	s.err = err
 }
 
-// SetSampleRate changes the output sample rate, as an output that reopens its device at another
-// rate does.
+// SetSampleRate changes the output sample rate.
 //
 // Parameters:
 //   - rate: the new rate in frames per second.
@@ -231,7 +229,7 @@ func (s *Sink) fill() {
 	s.buf = append(s.buf, frames...)
 }
 
-// open hands the sink the source it pulls from, as an output plays the engine that opens it.
+// open hands the sink the source it pulls from.
 //
 // Parameters:
 //   - src: the frame source to pull from.

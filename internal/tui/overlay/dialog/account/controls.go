@@ -15,8 +15,8 @@ import (
 const (
 	// nameControl is an edit's Name field.
 	nameControl = "name"
-	// pasteControl is the field the browser's address is pasted in, which the wait for the
-	// browser shows.
+	// pasteControl is the field the browser's address is pasted in, which the wait for the browser
+	// shows.
 	pasteControl = "paste"
 	// testControl is the Test button, which a method shows at the left unless its switch takes its
 	// place.
@@ -32,7 +32,7 @@ const (
 	switchControl = "switch"
 	// cancelControl is the Cancel button.
 	cancelControl = "cancel"
-	// actionControl is the button that adds, signs in or saves.
+	// actionControl is the button that adds, signs in, or saves.
 	actionControl = "action"
 	// doneControl is the Done button, which closes the dialog once it shows the account a link
 	// linked.
@@ -42,16 +42,15 @@ const (
 	removeControl = "remove"
 )
 
-// actionButtons is the most buttons the dialog shows below its fields: Test, the switch and Copy
-// code at the left, Cancel and the action.
+// actionButtons is the most buttons the dialog shows below its fields: Test, the switch, and Copy
+// code at the left, Cancel, and the action.
 const actionButtons = 5
 
-// control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
-// dialog's [dialog.ControlZone] tags count.
+// control returns the place in the focus order of a field or a button.
 //
-// A field goes by its sign-in name, by "name" for an edit's Name or by "paste" for the address the
-// browser ended on. The buttons at the left go by "test", "switch", "copy", "copycode", "relink" or
-// "remove", whichever the dialog shows. The others go by "cancel", "action" and "done".
+// A field goes by its sign-in name, by "name" for an edit's Name, or by "paste" for the address the
+// browser ended on. The buttons at the left go by "test", "switch", "copy", "copycode", "relink",
+// or "remove", whichever the dialog shows. The others go by "cancel", "action", and "done".
 //
 // Parameters:
 //   - name: the field or the button.
@@ -93,9 +92,9 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 	return d.fields() + at, true
 }
 
-// buttons returns the names of the buttons the dialog shows, in focus order after the fields.
-// They are the buttons at the left, Cancel and the action. The action is left out when any of
-// these holds:
+// buttons returns the names of the buttons the dialog shows, in focus order after the fields. They
+// are the buttons at the left, Cancel, and the action. The action is left out when any of these
+// holds:
 //   - the shown method waits on a code outside an edit.
 //   - its code shows alone.
 //   - the wait for the browser or for the user on a page shows.
@@ -125,13 +124,13 @@ func (d *Dialog) buttons() []string {
 	return names
 }
 
-// leftNames returns the names of the buttons at the left, in focus order. They are one of these:
-//   - Copy link beside a code that shows alone, the wait for the browser or the wait for the user
+// leftNames returns the names of the buttons at the left, in focus order, which are one of these:
+//   - Copy link beside a code that shows alone, the wait for the browser, or the wait for the user
 //     on a page.
 //   - Link again in the edit that renames, when the kind offers to sign in again.
 //   - none in the edit that renames, when the kind does not.
 //   - Remove over a target that removes, and none over any other target, which tests no sign-in.
-//   - the shown method's own, as [kind.Method] lays them out.
+//   - the shown method's own.
 //
 // Copy code follows Copy link or the method's own buttons while a code shows.
 //
@@ -162,8 +161,8 @@ func (d *Dialog) leftNames() []string {
 	return names
 }
 
-// renames reports whether the dialog is the edit of a kind that renames, which shows the name
-// alone and renames the source.
+// renames reports whether the dialog is the edit of a kind that renames, which shows the name alone
+// and renames the source.
 //
 // Returns:
 //   - bool: whether it is.
@@ -171,7 +170,7 @@ func (d *Dialog) renames() bool {
 	return d.mode == modeEdit && d.kind.Decl.Renames
 }
 
-// controls returns how many controls take focus: the fields, then the buttons.
+// controls returns how many controls take focus: the fields and then the buttons.
 //
 // Returns:
 //   - int: the count.
@@ -180,8 +179,8 @@ func (d *Dialog) controls() int {
 }
 
 // fields returns how many fields the dialog shows: the form's, after the name in an edit, or the
-// address field of the wait for the browser. The wait for the user on a page and the account a
-// link linked show none.
+// address field of the wait for the browser. The wait for the user on a page and the account a link
+// linked show none.
 //
 // Returns:
 //   - int: the count.
@@ -218,8 +217,8 @@ func (d *Dialog) formFields() []kind.Field {
 	return d.shown().Fields
 }
 
-// openOn shows the kind's method named method, and records it as the one the source signs in
-// with. A kind without such a method keeps its first.
+// openOn shows the kind's method named method, and records it as the one the source signs in with.
+// A kind without such a method keeps its first.
 //
 // Parameters:
 //   - method: the method the source signs in with, or "" when it is not known.
@@ -232,9 +231,10 @@ func (d *Dialog) openOn(method string) {
 	d.method, d.signsIn = at, at
 }
 
-// keepsStored reports whether the edit keeps the stored secret of a kept field left empty. It does
-// on the method the source signs in with, and on any method when the dialog does not know which
-// that is. A switch to another method needs that method's secret.
+// keepsStored reports whether the edit keeps the stored secret of a kept field left empty.
+//
+// It does on the method the source signs in with, and on any method when the dialog does not know
+// which that is. A switch to another method needs that method's secret.
 //
 // Returns:
 //   - bool: whether it keeps it.
@@ -242,9 +242,9 @@ func (d *Dialog) keepsStored() bool {
 	return d.mode == modeEdit && (d.signsIn < 0 || d.method == d.signsIn)
 }
 
-// rule returns what the kind declares of a field of the shown method, such as whether an edit
-// needs it. A source's kind declares it through the accounts, and a kind that is no source
-// through its target's methods.
+// rule returns what the kind declares of a field of the shown method, such as whether an edit needs
+// it. A source's kind declares it through the accounts, and a kind that is no source through its
+// target's methods.
 //
 // Parameters:
 //   - name: the field's sign-in name.
@@ -286,7 +286,7 @@ func (d *Dialog) shown() *kind.Method {
 // shows alone.
 //
 // Returns:
-//   - int: 1 in an edit with its name shown, 0 otherwise.
+//   - int: 1 in an edit with its name shown, or 0 otherwise.
 func (d *Dialog) offset() int {
 	if d.mode == modeEdit && !d.alone() {
 		return 1
@@ -300,7 +300,7 @@ func (d *Dialog) offset() int {
 // They are one of these:
 //   - none for a method whose sign-in waits for the browser or for the user on a page, which a
 //     test would sign in to.
-//   - Test, then the switch to the next method, for a method whose switch shows beside Test.
+//   - Test and then the switch to the next method for a method whose switch shows beside Test.
 //   - the switch to the next method.
 //   - Test.
 //

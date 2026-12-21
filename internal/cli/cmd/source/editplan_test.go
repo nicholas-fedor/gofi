@@ -19,13 +19,13 @@ import (
 //   - cookies and a new browser, which never open the secrets store.
 //   - a Google account beside them, signed in again with the client it keeps.
 //   - cookies off and on again while the Google account stays.
-//   - --google on a source that uses its Google account, which does nothing, and --sign-in,
-//     which signs in again with the kept client.
-//   - the Google account off and no account, which keep its client and refresh token. Then
-//     --google turns the kept sign-in on again with no device step. These run without opening
-//     the store.
-//   - --forget-google, alone and with no account, which deletes them. After that --google signs
-//     in again.
+//   - --google and --google --sign-in on a source that uses its Google account. The first does
+//     nothing, and the second signs in again with the kept client.
+//   - turning the Google account off, and a source with no account, both of which keep the client
+//     and refresh token. Then --google turns the kept sign-in on again with no device step, without
+//     opening the store.
+//   - --forget-google, alone and with no account, deletes them, after which --google signs in
+//     again.
 //
 // The source keeps its ID and key throughout.
 func TestEditYouTube(t *testing.T) {

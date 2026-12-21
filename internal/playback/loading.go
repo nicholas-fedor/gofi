@@ -15,17 +15,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// maxFailures is how many entries in a row may fail to open before playback gives up. A queue
-// of entries that all fail, such as the songs of a server that is offline, then stops rather
-// than trying each one.
+// maxFailures is how many entries in a row may fail to open before playback gives up. A queue of
+// entries that all fail, such as the songs of a server that is offline, then stops rather than
+// trying each one.
 const maxFailures = 5
 
-// failLoad records why the current entry failed to open. Then it opens the entry after it in
-// play order where its item resumes, and the state shows that entry as current while it opens.
-// It passes over the entries known to be unavailable without counting them. Playback gives up at
-// the end of the queue, back at the entry it was asked to start, or once 5 entries in a row
-// failed. It then stops with the chosen entry current and the failures in the state. Resume
-// tries that entry again. A chosen entry that left the queue meanwhile leaves none current.
+// failLoad records why the current entry failed to open.
+//
+// Then it opens the entry after it in play order where its item resumes, and the state shows that
+// entry as current while it opens. It passes over the entries known to be unavailable without
+// counting them.
+//
+// Playback gives up at the end of the queue, back at the entry it was asked to start, or once 5
+// entries in a row failed. It then stops with the chosen entry current, which Resume tries again,
+// and the failures in the state.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the next open.
@@ -64,9 +67,11 @@ func (c *Controller) failLoad(ctx context.Context, pending *open.Opening, err er
 	c.state.Gain = c.gains.For(c.queue, next)
 }
 
-// finishOpen takes in what an open's goroutine opened. For the current entry, it loads the entry,
-// or tries the next one when it failed. For the entry to follow the decoding track, it queues the
-// entry, or tries the next one. A result for an open that was abandoned is closed and dropped.
+// finishOpen takes in what an open's goroutine opened.
+//
+// For the current entry, it loads the entry, or tries the next one when it failed. For the entry to
+// follow the decoding track, it queues the entry, or tries the next one. A result for an open that
+// was abandoned is closed and dropped.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens that follow.
@@ -89,10 +94,11 @@ func (c *Controller) finishOpen(ctx context.Context, res *open.Result) {
 }
 
 // finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
-// boundary, with the position where it opened. It sets the transport to the status in the
-// state, which a pause made while the entry opened has changed. A seek made meanwhile moves the
-// track at this point. It moves in place, or by reopening when it cannot seek in place, as a
-// seek in a playing track does. The failures of the entries tried before it show in the state.
+// boundary, with the position where it opened.
+//
+// It sets the transport to the status in the state because a pause made while the entry opened has
+// changed it. A seek made meanwhile moves the track at this point, in place, or by reopening when
+// it cannot seek in place. The failures of the entries tried before it show in the state.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds a reopen and the open of the next entry.
@@ -124,7 +130,7 @@ func (c *Controller) finishLoad(ctx context.Context, pending *open.Opening, dec 
 		err := c.seekHeard(ctx, pending.Target, nil)
 		if err != nil {
 			// The seek was answered when it was made. A track that cannot seek plays on from where
-			// it opened, as one that cannot seek at all stays where it is.
+			// it opened.
 			c.state.Position = start
 		}
 	}
@@ -162,10 +168,11 @@ func (c *Controller) openCurrent(
 	c.state.Loading = true
 }
 
-// promote makes the entry opening to follow the decoding track the current entry, once the
-// decoding track has been heard to its end before that entry opened. The state shows the entry
-// as loading. The failures of what playback skipped on the way show in the state, as when
-// playback moves on by itself.
+// promote makes the entry opening to follow the decoding track the current entry, once the decoding
+// track has been heard to its end before that entry opened.
+//
+// The state shows the entry as loading. The failures of what playback skipped on the way show in
+// the state, such as when playback moves on by itself.
 func (c *Controller) promote() {
 	pending := c.jobs.Promote()
 
@@ -180,17 +187,21 @@ func (c *Controller) promote() {
 	c.state.Gain = c.gains.For(c.queue, pending.Entry.ID)
 }
 
-// begin starts opening entry id at offset, to make it the only loaded track with the transport
-// set to status, playing or paused. The track playing stops at once, so it never plays on out of
-// sight. The state shows the entry as current and loading until it opens. Its position shows
-// offset, or 0 while it is to start where its item resumes. A pause or a seek made meanwhile
-// applies once it opens. Paused, a live stream opens only on resume, and shows offset as its
-// position until then.
+// begin starts opening entry id at offset, to make it the only loaded track, with the transport set
+// to status, playing or paused. The track playing stops at once, so it never plays on out of sight.
+//
+// The state shows the entry as current and loading until it opens. Its position shows offset, or 0
+// while it is to start where its item resumes.
+//
+// A pause or a seek made meanwhile applies once it opens. Paused, a live stream opens only on
+// resume, and shows offset as its position until then.
 //
 // When the entry fails to open, the entries after it in play order are tried where their items
-// resume until one opens. Entries known to be unavailable are passed over. Playback gives up at
-// the end of the queue or back at this entry. It also gives up once 5 entries in a row failed.
-// The failures show in the state while the entry that opened plays, or once playback gives up.
+// resume until one opens. Entries known to be unavailable are passed over.
+//
+// Playback gives up at the end of the queue or back at this entry. It also gives up once 5 entries
+// in a row failed. The failures show in the state while the entry that opened plays, or once
+// playback gives up.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
@@ -230,10 +241,12 @@ func (c *Controller) forgetFailures() {
 	}
 }
 
-// moved updates the state for playback that moved by itself from entry from to entry to, or to
-// 0 when the queue ran out. The failures of what playback skipped on the way replace the state's
-// error: the stream of from that failed while it played, and the entries after it that failed to
-// open. Any other failure is cleared, since playback has moved on from it.
+// moved updates the state for playback that moved by itself from entry from to entry to, or to 0
+// when the queue ran out.
+//
+// The failures of what playback skipped on the way replace the state's error: the stream of from
+// that failed while it played, and the entries after it that failed to open. Any other failure is
+// cleared, since playback has moved on from it.
 //
 // Parameters:
 //   - from: the entry that was current.
@@ -282,8 +295,8 @@ func (c *Controller) setTransport(status Status) {
 	c.state.Status = status
 }
 
-// joined returns failures as one error: nil for none, the failure itself for one, and their
-// join for more, which [errors.As] reads in order.
+// joined returns failures as one error: nil for none, the failure itself for one, and their join
+// for more, which [errors.As] reads in order.
 //
 // Parameters:
 //   - failures: the failures, the earliest first.

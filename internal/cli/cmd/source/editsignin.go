@@ -16,10 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// signInAgain signs the source in again with method, as source add signs in, and gives it its new
-// name. It opens the secrets store first. It uses the credentials the source keeps for the method,
-// or ones asked for on the terminal when the source keeps none or the store does not hold them.
-// Then it shows the sign-in's steps.
+// signInAgain signs the source in again with method and gives it its new name.
+//
+// It opens the secrets store, takes the credentials the source keeps for the method, or asks for
+// them on the terminal when there are none, and shows the sign-in's steps.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -62,7 +62,7 @@ func signInAgain(
 
 // beginAgain starts signing the source in again with method. It starts with the credentials the
 // source keeps when it keeps every secret the method takes. When it keeps none, or the store does
-// not hold them, it asks for them on the terminal, as source add asks for them.
+// not hold them, it asks for them on the terminal.
 //
 // Parameters:
 //   - ctx: bounds the start and the questions.
@@ -139,8 +139,7 @@ func keepsSecrets(acct *accounts.Account, method *signin.Method) bool {
 	return true
 }
 
-// askPassword asks for a server's password on the terminal, as source add asks for it, once the
-// secrets store is open.
+// askPassword asks for a server's password on the terminal once the secrets store is open.
 //
 // Parameters:
 //   - ctx: bounds the store and the question.

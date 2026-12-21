@@ -20,20 +20,23 @@ type TickMsg struct {
 
 // Toast stacking and timing.
 const (
-	// maxToasts is the most toasts in the stack at once, as the notifications board shows.
+	// maxToasts is the most toasts in the stack at once.
 	maxToasts = 3
 	// infoTimeout is how long an info toast shows.
 	infoTimeout = 4 * time.Second
-	// warningTimeout is how long a warning toast shows. It is twice an info toast's time, since
-	// the user has to act on a warning.
+	// warningTimeout is how long a warning toast shows. It is twice an info toast's time, since the
+	// user has to act on a warning.
 	warningTimeout = 8 * time.Second
 	// slideSpan is how long a toast takes to slide in, and to slide out.
 	slideSpan = 200 * time.Millisecond
 )
 
-// Push slides a toast in at the bottom of the stack. A toast with the same kind and title
-// replaces the one shown with its new body and a new timeout, which makes a repeated failure show
-// once. It shows at once where the one it replaces was fully in.
+// Push slides a toast in at the bottom of the stack.
+//
+// A toast with the same kind and title replaces the one shown with its new body and a new timeout,
+// which makes a repeated failure show once. It shows at once where the one it replaces was fully
+// in.
+//
 // When the stack of 3 is full, the oldest timed toast leaves. An error without a timer is shown
 // until the user dismisses it or a push replaces it. Only a stack of such errors drops its oldest
 // error.
@@ -45,33 +48,33 @@ const (
 //
 // Returns:
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, with the frames of
-//     its slide. An error toast has no timeout.
+//     its slide, or no timeout for an error toast.
 func (s *Stack) Push(kind ask.Kind, title, body string) tea.Cmd {
 	return s.show(newItem(kind, title, body, nil), timeoutOf(kind))
 }
 
-// Report pushes a toast a part of the TUI asked for, as Push does. A toast with a failure keeps
-// it, for the log key and a click on the toast to show the failure's entry.
+// Report pushes a toast a part of the TUI asked for. A toast with a failure keeps it, for the log
+// key and a click on the toast to show the failure's entry.
 //
 // Parameters:
 //   - msg: the ask.
 //
 // Returns:
-//   - tea.Cmd: the timer and the frames of the slide, as Push returns them.
+//   - tea.Cmd: the timer and the frames of the slide.
 func (s *Stack) Report(msg *ask.ToastMsg) tea.Cmd {
 	return s.show(newItem(msg.Kind, msg.Title, msg.Body, msg.Err), timeoutOf(msg.Kind))
 }
 
-// Tick slides out the timed toasts whose time is up, and removes those that have slid out. A
-// toast that was pushed again since the timer started has a later deadline, so it stays until its
-// own timer fires.
+// Tick slides out the timed toasts whose time is up, and removes those that have slid out. A toast
+// that was pushed again since the timer started has a later deadline, so it stays until its own
+// timer fires.
 //
 // Parameters:
 //   - msg: the timer's message.
 //
 // Returns:
-//   - tea.Cmd: the frames of the slide and the timer that removes the toasts once they are out,
-//     or nil while no toast slides out.
+//   - tea.Cmd: the frames of the slide and the timer that removes the toasts once they are out, or
+//     nil while no toast slides out.
 func (s *Stack) Tick(msg TickMsg) tea.Cmd {
 	slide := s.motion.Span(slideSpan)
 	leaving := false
@@ -97,11 +100,10 @@ func (s *Stack) Tick(msg TickMsg) tea.Cmd {
 	return tea.Batch(s.motion.Animate(slide), tick(slide))
 }
 
-// show shows a toast at the bottom of the stack, as Push describes, for a timeout of the
-// caller's choosing.
+// show shows a toast at the bottom of the stack for a timeout of the caller's choosing.
 //
 // Parameters:
-//   - toast: the toast's kind, title, body and failure. Its times are set here.
+//   - toast: the toast's kind, title, body, and failure, whose times are set here.
 //   - timeout: how long the toast shows, or 0 for a toast that stays until it is dismissed or
 //     replaced.
 //
@@ -145,8 +147,8 @@ func (s *Stack) show(toast *item, timeout time.Duration) tea.Cmd {
 	return tea.Batch(slide, tick(timeout))
 }
 
-// evictee returns the toast an overfull stack drops: the oldest timed toast before the newest
-// one, or the oldest toast when every toast before the newest is an error without a timer.
+// evictee returns the toast an overfull stack drops: the oldest timed toast before the newest one,
+// or the oldest toast when every toast before the newest is an error without a timer.
 //
 // Returns:
 //   - int: the index of the toast to drop.

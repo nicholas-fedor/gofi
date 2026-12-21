@@ -29,7 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// fixture adds a Plex source for the fake, as gofi source add plex would after sign-in.
+// fixture adds a Plex source for the fake.
 //
 // Parameters:
 //   - t: the test.
@@ -61,8 +61,8 @@ func fixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memo
 }
 
 // serverCalls returns one of each call that browses or searches a Plex server, so token tests can
-// show that every kind renews the token the same way. The calls expect a server with at least
-// one album in its first music library.
+// show that every kind renews the token the same way. The calls expect a server with at least one
+// album in its first music library.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -164,10 +164,12 @@ func TestServerWithoutTransientTokens(t *testing.T) {
 	assert.Zero(t, fake.Lookups())
 }
 
-// TestServerRenewsServerTokenOnce covers the server refusing the stored token while many calls
-// run at once. They are album pages, an artist's albums, an album's tracks, a search and the
-// artist and track listings. gofi looks the server's current token up on plex.tv once for them
-// all and keeps it. Every call carries on.
+// TestServerRenewsServerTokenOnce covers the server refusing the stored token while many calls run
+// at once.
+//
+// They are album pages, an artist's albums, an album's tracks, a search, and the artist and track
+// listings. gofi looks the server's current token up on plex.tv once for them all and keeps it, and
+// every call carries on.
 func TestServerRenewsServerTokenOnce(t *testing.T) {
 	t.Parallel()
 
@@ -275,8 +277,8 @@ func TestServerRenewsAfterTransientRefusal(t *testing.T) {
 	assert.Equal(t, 1, fake.Lookups())
 }
 
-// TestServerTokenWaitHonorsContext covers a call waiting for another call's token renewal: it gives
-// up when its own context ends instead of waiting for the renewal.
+// TestServerTokenWaitHonorsContext covers a call waiting for another call's token renewal, which
+// gives up when its own context ends instead of waiting for the renewal.
 func TestServerTokenWaitHonorsContext(t *testing.T) {
 	t.Parallel()
 
@@ -326,9 +328,11 @@ func (o *offline) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestServerRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
-// fails closed. Every call reports [pms.ErrInsecure] and no request leaves gofi, which means the
-// token never crosses the internet unencrypted. The failure matches a sign-in failure, since a
-// new sign-in finds the server an address the token may be sent to.
+// fails closed.
+//
+// Every call reports [pms.ErrInsecure] and no request leaves gofi, which means the token never
+// crosses the internet unencrypted. The failure matches a sign-in failure, since a new sign-in
+// finds the server an address the token may be sent to.
 func TestServerRefusesPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -356,8 +360,8 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 	assert.Zero(t, transport.sent.Load(), "no request left gofi")
 }
 
-// TestServerSignIn covers which failures of a connected server's calls, playback included,
-// match source.ErrSignIn. These do:
+// TestServerSignIn covers which failures of a connected server's calls match source.ErrSignIn.
+// Playback is among the calls, which are:
 //   - Refused credentials, whether a server says so with HTTP 401 or with a Subsonic error code.
 //   - A revoked Plex sign-in.
 //   - A Plex token that renewing cannot fix.
@@ -461,8 +465,9 @@ func TestServerSignIn(t *testing.T) {
 }
 
 // TestServerMarker covers what the server says of its music libraries: each library's key with its
-// change value and the time of its last scan, asked of the server each time. A change on the
-// server changes it, and a library the server scans has no marker.
+// change value and the time of its last scan, asked of the server each time.
+//
+// A change on the server changes it, and a library the server scans has no marker.
 func TestServerMarker(t *testing.T) {
 	t.Parallel()
 

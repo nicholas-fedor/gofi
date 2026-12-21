@@ -28,8 +28,8 @@ type googleFlow struct {
 	find func() (*ytdlp.Runner, error)
 	// link is the sign-in once its first step started it, or nil.
 	link *google.Link
-	// cookies are the browser and profile the source reads cookies from beside the Google
-	// account, or nil.
+	// cookies are the browser and profile the source reads cookies from beside the Google account,
+	// or nil.
 	cookies *browsers.Cookies
 	// done reports whether the flow handed out its result.
 	done bool
@@ -49,10 +49,12 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 	return err
 }
 
-// Declaration tells the frontends of YouTube sources. A source is called YouTube unless the user
-// names it. It uses YouTube as an anonymous viewer, through a browser's cookies, through a Google
-// account, or through both. The secrets store is opened only for a Google account. An edit turns
-// the cookies and the Google account on or off, or signs in to the Google account again.
+// Declaration tells the frontends of YouTube sources.
+//
+// A source is called YouTube unless the user names it. It uses YouTube as an anonymous viewer, or
+// through a browser's cookies, a Google account, or both. The secrets store is opened only for a
+// Google account. An edit turns the cookies and the Google account on or off, or signs in to the
+// Google account again.
 //
 // Returns:
 //   - accounts.Declaration: the declaration.
@@ -66,8 +68,8 @@ func (k Kind) Declaration() accounts.Declaration {
 	}
 }
 
-// MethodOf tells no methods of a YouTube account apart, since the account records each of the
-// ways it signs in.
+// MethodOf tells no methods of a YouTube account apart, since the account records each of the ways
+// it signs in.
 //
 // Returns:
 //   - string: "".
@@ -75,11 +77,14 @@ func (Kind) MethodOf(*accounts.Account) string {
 	return ""
 }
 
-// PlanEdit plans an edit of a YouTube source. It signs in to a Google account when the edit asks
-// to sign in again. It also does when the edit turns the Google account on, and the source keeps
-// no Google sign-in or the edit gives a new client. Turning on a Google account the source keeps
-// a sign-in for reuses it. Forgetting the Google account deletes its client and refresh token.
-// Every other edit revises the source as [Kind.Revise] does.
+// PlanEdit plans an edit of a YouTube source.
+//
+// It signs in to a Google account when the edit asks to sign in again. It also does when the edit
+// turns the Google account on, and the source keeps no Google sign-in or the edit gives a new
+// client. Turning on a Google account the source keeps a sign-in for reuses it.
+//
+// Forgetting the Google account deletes its client and refresh token. Every other edit revises the
+// source as [Kind.Revise] does.
 //
 // Parameters:
 //   - acct: the account.
@@ -112,8 +117,8 @@ func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPl
 //   - ctx: bounds the run.
 //
 // Returns:
-//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not installed, or the failure of the run
-//     that prints its version.
+//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not installed, or the failure of the run that
+//     prints its version.
 func (k Kind) Ready(ctx context.Context) error {
 	runner, err := k.Find()
 	if err != nil {
@@ -157,18 +162,18 @@ func (f *googleFlow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step. The first step finds yt-dlp and starts the sign-in. It
-// hands out the code to enter. The second step waits for the approval, checking as often as
-// Google asks.
+// Next takes the sign-in's next step, the first of which finds yt-dlp, starts the sign-in, and
+// hands out the code to enter. The second step waits for the approval, checking as often as Google
+// asks.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.
 //
 // Returns:
-//   - signin.Step: [signin.Prompt] with the code and the page to enter it on, then
-//     [signin.Done] with the OAuth client, the refresh token and the channel.
-//   - error: [toolchain.ErrNoYtdlp], the refusal of an empty client, the call failure, such as a sign-in the user
-//     refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
+//   - signin.Step: [signin.Prompt] with the code and the page to enter it on, and then
+//     [signin.Done] with the OAuth client, the refresh token, and the channel.
+//   - error: [toolchain.ErrNoYtdlp], the refusal of an empty client, the call failure, such as a sign-in the
+//     user refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {

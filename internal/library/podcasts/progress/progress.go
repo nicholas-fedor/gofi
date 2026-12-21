@@ -46,11 +46,10 @@ type progress struct {
 const (
 	// saveInterval is how often the position of an episode that plays is saved.
 	saveInterval = 10 * time.Second
-	// finishMargin is how near its end an episode counts as finished. Its credits and trailers
-	// then need not play.
+	// finishMargin is how near its end an episode counts as finished, so its credits and trailers
+	// need not play.
 	finishMargin = 30 * time.Second
-	// finishShare caps the margin of a short episode at this share of its length, as in one in
-	// ten.
+	// finishShare caps the margin of a short episode at this share of its length, as in one in ten.
 	finishShare = 10
 	// moveTolerance is the least move of the position that is saved.
 	moveTolerance = time.Second
@@ -58,15 +57,15 @@ const (
 	finalTimeout = 2 * time.Second
 )
 
-// Follow records how far each episode plays until ctx ends, so it resumes there. It saves
-// the position:
+// Follow records how far each episode plays until ctx ends, so it resumes there, and saves the
+// position:
 //   - every 10 seconds while the episode plays.
 //   - at once when it pauses.
 //   - when playback leaves it.
 //
-// An episode is marked finished and starts over next time when it is heard to within 30 seconds
-// of its end, or a tenth of a short one. One the queue ran out after is marked finished too.
-// Other items are left alone. A failed save is logged and the next one tries again.
+// An episode is marked finished and starts over next time when it is heard to within 30 seconds of
+// its end, or a tenth of a short one, or when the queue ran out after it. Other items are left
+// alone, and a failed save is logged for the next one to try again.
 //
 // Parameters:
 //   - ctx: the lifetime of the follower.
@@ -165,10 +164,12 @@ func (p *progress) nearEnd() bool {
 	return p.position >= p.duration-min(finishMargin, p.duration/finishShare)
 }
 
-// observe takes in a snapshot. It leaves the episode followed when another entry plays or
-// playback stops. It follows the current entry when it is an episode. An episode still opening
-// is followed once it opens. A slow open then saves nothing over where the episode stopped. An
-// episode that opens again keeps the position heard before it did.
+// observe takes in a snapshot.
+//
+// It leaves the episode followed when another entry plays or playback stops, and follows the
+// current entry when it is an episode. An episode still opening is followed once it opens, which
+// keeps a slow open from saving over where the episode stopped. An episode that opens again keeps
+// the position heard before it did.
 //
 // Parameters:
 //   - ctx: bounds the saves.
@@ -204,9 +205,9 @@ func (p *progress) observe(ctx context.Context, state *playback.State) {
 }
 
 // ranOut reports whether playback ran out of queue after the episode followed played to its end.
+//
 // That is a stop that did not fail and left the current entry unset, while the episode's entry is
-// still queued. Removing the entry is not that. Nor is a stop, after which the entry is still
-// current.
+// still queued, unlike a removal of the entry or a stop that leaves the entry current.
 //
 // Parameters:
 //   - state: the snapshot.
@@ -221,8 +222,7 @@ func (p *progress) ranOut(state *playback.State) bool {
 	return slices.ContainsFunc(state.Queue, func(entry queue.Entry) bool { return entry.ID == p.entry })
 }
 
-// save records the position of the episode followed, unless it has not moved since the last
-// save.
+// save records the position of the episode followed, unless it has not moved since the last save.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -242,9 +242,8 @@ func (p *progress) save(ctx context.Context) {
 	p.saved, p.savedAt, p.finished = p.position, time.Now(), false
 }
 
-// track follows the episode a snapshot plays. It starts following one it was not following. It
-// takes in the episode's position and length, using the item's length when the stream does not
-// say.
+// track follows the episode a snapshot plays, with its position and length, starting on one it was
+// not following. It uses the item's length when the stream does not say.
 //
 // Parameters:
 //   - id: the episode's ID.
@@ -261,17 +260,17 @@ func (p *progress) track(id int64, state *playback.State, item *queue.Item) {
 	}
 }
 
-// currentEpisode returns the episode a snapshot's current entry plays, unless playback stopped
-// or the entry still opens, so nothing of it has been heard.
+// currentEpisode returns the episode a snapshot's current entry plays, unless playback stopped or
+// the entry still opens, so nothing of it has been heard.
 //
 // Parameters:
 //   - state: the snapshot.
 //
 // Returns:
-//   - int64: the episode's ID. It is 0 for an entry that is no episode, and when playback
-//     stopped or the entry still opens.
+//   - int64: the episode's ID. It is 0 for an entry that is no episode, and when playback stopped
+//     or the entry still opens.
 //   - *queue.Item: the entry's item, or nil.
-//   - bool: whether the episode plays. It is false for a paused episode.
+//   - bool: whether the episode plays, which is false for a paused episode.
 func currentEpisode(state *playback.State) (int64, *queue.Item, bool) {
 	idx := state.Index()
 	if idx < 0 || state.Status == playback.StatusStopped || state.Loading {

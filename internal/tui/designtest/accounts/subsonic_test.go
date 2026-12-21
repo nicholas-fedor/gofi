@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// TestSubsonic covers the fake recording each form it is asked about, with the server's key as
-// the user of a sign-in again and of an edit. It also covers the fake answering with the board's
-// login or the failures it is given.
+// TestSubsonic covers the fake recording each form it is asked about, with the server's key as the
+// user of a sign-in again and of an edit. It also covers the fake answering with the board's login
+// or the failures it is given.
 func TestSubsonic(t *testing.T) {
 	t.Parallel()
 

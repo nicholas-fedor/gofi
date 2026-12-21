@@ -15,7 +15,7 @@ import (
 type gridBar struct{}
 
 // ScrollTo shows the card rows from the one nearest the row a press or a drag on the grid's
-// scrollbar scrolls to. The cursor stays on its card.
+// scrollbar scrolls to, with the cursor kept on its card.
 //
 // Parameters:
 //   - to: the window, in rows of the panel.
@@ -52,9 +52,11 @@ func (g *State) Wheel(key string, rows Listing) {
 	}
 }
 
-// hold shows the card rows from one card row, within the card rows there are, even when they do
-// not show the cursor. It scrolls the rows' own window to the first card shown, which makes the
-// rows load around the cards in view and not around the cursor.
+// hold shows the card rows from one card row, within the card rows there are, even when they do not
+// show the cursor.
+//
+// It scrolls the rows' own window to the first card shown. That makes the rows load around the
+// cards in view and not around the cursor.
 //
 // Parameters:
 //   - top: the first card row to show.
@@ -67,13 +69,12 @@ func (g *State) hold(top int, rows Listing) {
 }
 
 // shownTop returns the first card row a grid of a size shows. A window a scrollbar or the wheel
-// moved stays where it is, within the card rows there are. Any other window shows the cursor's
-// row.
+// moved stays where it is, within the card rows there are, and any other shows the cursor's row.
 //
 // Parameters:
 //   - size: the columns and rows of cards in view.
 //   - cursor: the card under the cursor.
-//   - bound: how many cards there are, as [catalog.Window.Bound] gives it.
+//   - bound: how many cards there are.
 //
 // Returns:
 //   - int: the first card row in view.

@@ -119,7 +119,7 @@ func (o fakeOutcome) Call() (any, uint64) {
 // TestClaim covers how a dialog takes messages:
 //   - it takes the outcome of its own current call.
 //   - it drops its own outcome of an earlier call.
-//   - it leaves alone another dialog's outcome, an outcome of no dialog and a message that is no
+//   - it leaves alone another dialog's outcome, an outcome of no dialog, and a message that is no
 //     outcome.
 func TestClaim(t *testing.T) {
 	t.Parallel()

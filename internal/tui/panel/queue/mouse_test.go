@@ -54,7 +54,7 @@ func TestClick(t *testing.T) {
 }
 
 // TestContext covers a right click on a row selecting its entry and giving the entry's title with
-// the queue's entries. A toolbar button has no menu.
+// the queue's entries, while a toolbar button has no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -74,9 +74,10 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestPick covers clicks with ctrl or shift held on entries, which pick them, the menu of an entry
-// picked, titled with their count and holding Remove, a right click on another entry, which drops
-// them, and a plain click, which drops them too. A zone that is no entry is left alone.
+// TestPick covers clicks with ctrl or shift held on entries and the menu of an entry picked.
+//
+// The clicks pick the entries, and the menu is titled with their count and has Remove. A right
+// click on another entry and a plain click both drop them. A zone that is no entry is left alone.
 func TestPick(t *testing.T) {
 	t.Parallel()
 
@@ -162,8 +163,8 @@ func TestScroll(t *testing.T) {
 	assert.Equal(t, top+3, state.cursor.Top(&st, rows))
 }
 
-// TestScrollTo covers the Queue view's scrollbar showing the window a press selects with the
-// cursor left on its entry, and another list's scrollbar left to the caller.
+// TestScrollTo covers the Queue view's scrollbar showing the window a press selects with the cursor
+// left on its entry, and another list's scrollbar left to the caller.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 
@@ -185,7 +186,7 @@ func TestScrollTo(t *testing.T) {
 }
 
 // TestMarkToolbar covers the toolbar's buttons taking the view's zones and the caller's repeat
-// zone. The rules between them take none. A toolbar that does not show marks nothing.
+// zone, but not the rules between them. A toolbar that does not show marks nothing.
 func TestMarkToolbar(t *testing.T) {
 	t.Parallel()
 
@@ -196,7 +197,7 @@ func TestMarkToolbar(t *testing.T) {
 
 	boardState(&st, area.Height).Draw(cv, &area, boardFrame(&st), pal)
 
-	// col is the toolbar's first column, past the title, its count, the rule and a space.
+	// col is the toolbar's first column, past the title, its count, the rule, and a space.
 	col := len([]rune("╭─ Queue 18 tracks · 1 h 38 min ────── "))
 
 	// tagAt returns the tag of the zone at a column of the top border.
@@ -234,8 +235,8 @@ func TestBackground(t *testing.T) {
 	}, Places: nil}, own)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the entry under the cursor, and none
-// for an empty queue.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the entry under the cursor,
+// or none for an empty queue.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

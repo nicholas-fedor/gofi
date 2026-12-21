@@ -47,10 +47,10 @@ func TestSearchParameters(t *testing.T) {
 
 // TestSearchDecoding covers what a search returns:
 //   - every field of a station, with its tags split.
-//   - the resolved stream URL, preferred.
+//   - the resolved stream URL is preferred.
 //   - the URL it was added with, used when none is resolved.
 //   - the HLS flag.
-//   - broken stations, left out.
+//   - broken stations are left out.
 func TestSearchDecoding(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +80,8 @@ func TestSearchDecoding(t *testing.T) {
 	assert.True(t, found[0].HLS)
 }
 
-// TestTopLists covers the stations started most and voted most, most first. The limit holds,
-// and broken stations are hidden.
+// TestTopLists covers the stations started most and voted most, most first. The limit holds, and
+// broken stations are hidden.
 func TestTopLists(t *testing.T) {
 	t.Parallel()
 
@@ -133,8 +133,8 @@ func TestStationByID(t *testing.T) {
 	assert.Len(t, fake.Requests(), 3, "an ID that is not a UUID sends no request")
 }
 
-// TestClick covers each call sending one click to the directory. It also covers an ID that is
-// not a UUID, which sends nothing, and a station the directory does not know.
+// TestClick covers each call sending one click to the directory. It also covers an ID that is not a
+// UUID, which sends nothing, and a station the directory does not know.
 func TestClick(t *testing.T) {
 	t.Parallel()
 

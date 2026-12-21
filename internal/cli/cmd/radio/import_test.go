@@ -70,8 +70,8 @@ func TestImportStationsRefusals(t *testing.T) {
 	require.ErrorIs(t, importStations(ctx, &out, data, empty), stations.ErrNoEntries)
 }
 
-// TestImportStationsWithInstance covers radio import while gofi runs: the command reads the
-// playlist itself and sends its stations to the running gofi, which adds them.
+// TestImportStationsWithInstance covers radio import while gofi runs, which reads the playlist
+// itself and sends its stations to the running gofi to add.
 func TestImportStationsWithInstance(t *testing.T) {
 	t.Parallel()
 

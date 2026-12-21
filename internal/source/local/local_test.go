@@ -75,7 +75,7 @@ func TestOpen(t *testing.T) {
 	}
 }
 
-// TestFile covers the file a local track plays from, which is its Ref.
+// TestFile covers the file a local track plays from.
 func TestFile(t *testing.T) {
 	t.Parallel()
 

@@ -38,7 +38,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// shownTile is a cover tile a frame shows, as a test reads it back from the frame.
+// shownTile is a cover tile a frame shows.
 type shownTile struct {
 	// album is the ref of the album whose cover the tile shows.
 	album string
@@ -77,7 +77,7 @@ const (
 	compactTop = 2
 )
 
-// The columns and row of the 120x36 player's shuffle, repeat and favorite icons, from the boards.
+// The columns and row of the 120x36 player's shuffle, repeat, and favorite icons, from the boards.
 const (
 	// shuffleIconCol is the shuffle icon's first column.
 	shuffleIconCol = 48
@@ -85,7 +85,7 @@ const (
 	repeatIconCol = 69
 	// starIconCol is the favorite star's first column.
 	starIconCol = 73
-	// controlIconRow is the row of the controls.
+	// controlIconRow is the frame row of the controls.
 	controlIconRow = 32
 )
 
@@ -105,7 +105,7 @@ var sixelImage = regexp.MustCompile(`\x1b\[\d+;\d+H\x1bP0;1q"1;1;\d+;\d+`)
 // reading order.
 //
 // Each tile is a rectangle of upper half blocks. Its album and panel are the album of the listing
-// and the panel whose cover the tile shows, as a loader of every cover of the listing draws them.
+// and the panel whose cover the tile shows.
 //
 // Parameters:
 //   - t: the test.
@@ -167,7 +167,7 @@ func tilesOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []shownTile {
 //   - row: the row, with or without its styles.
 //
 // Returns:
-//   - [][2]int: the runs, left to right.
+//   - [][2]int: the runs from left to right.
 func halfBlockRuns(row string) [][2]int {
 	var runs [][2]int
 
@@ -265,7 +265,7 @@ func tileShows(t *testing.T, rows []string, tile *shownTile, cells [][]render.Ce
 //   - albums: the listing the covers were drawn from.
 //
 // Returns:
-//   - []string: each tile as its album ref, a space and its width in cells divided by 8.
+//   - []string: each tile as its album ref, a space, and its width in cells divided by 8.
 func wantedOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []string {
 	t.Helper()
 
@@ -285,20 +285,25 @@ func wantedOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []string {
 //
 // In the full layout, those are the player's cover and the cover in the main panel. The main panel
 // shows the cover of the Now playing view, of the album detail, or of every loaded album card in
-// the grid. The album list, the Search view and the Settings view show none. While no track is
-// current, the player shows no cover. The compact layout shows the main panel's covers alone,
-// since its player has no cover, and its shorter Now playing view a smaller square one. The mini
-// layouts show no cover. Each tile loads its cover once, in the order the frame shows them.
+// the grid.
+//
+// The album list, the Search view, and the Settings view show none. While no track is current, the
+// player shows no cover.
+//
+// The compact layout shows the main panel's covers alone, since its player has no cover, and its
+// shorter Now playing view a smaller square one. The mini layouts show no cover.
+//
+// Each tile loads its cover once, in the order the frame shows them.
 func TestWantedArt(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each window size, keys and playback, and the tiles the frame shows.
+	// tests lists each window size, keys, playback, and the tiles the frame shows.
 	tests := []struct {
 		// name names the case.
 		name string
 		// keys are the names of the keys pressed.
 		keys []string
-		// want describes the tiles, each as its album ref, a space and its width in cells over 8.
+		// want describes the tiles, each as its album ref, a space, and its width in cells over 8.
 		want []string
 		// width is the window width.
 		width int
@@ -404,8 +409,8 @@ func TestWantedArtGridScroll(t *testing.T) {
 // The cases are these:
 //   - each from its album's source, once while it loads and not again once drawn.
 //   - an album without a cover, not again either.
-//   - a source the TUI does not list, or one without covers, never.
-//   - a TUI without a loader, which asks for nothing.
+//   - a source the TUI does not list, one that has no covers, and never.
+//   - a TUI without a loader, which requests nothing.
 func TestLoadArt(t *testing.T) {
 	t.Parallel()
 
@@ -603,9 +608,9 @@ func TestArtTilesPlaceholder(t *testing.T) {
 
 // TestArtTilesCompact covers the compact layout drawing the album detail's cover.
 //
-// An album detail whose cover drew at 120x36 shows the same cover once the window shrinks to
-// 80x24, at the compact detail's place, and again once the window grows back. The cover loads
-// once, since each size draws from the tile already drawn.
+// An album detail whose cover drew at 120x36 shows the same cover once the window shrinks to 80x24,
+// at the compact detail's place, and again once the window grows back. The cover loads once, since
+// each size draws from the tile already drawn.
 func TestArtTilesCompact(t *testing.T) {
 	t.Parallel()
 
@@ -625,7 +630,7 @@ func TestArtTilesCompact(t *testing.T) {
 
 		r.Size(80, 24)
 
-		// The album detail is still open, its panel titled with the album.
+		// The album detail is still open, with its panel titled with the album.
 		r.Cell("╭─ Mezzanine")
 
 		// The compact detail's cover starts inside the panel's border, below the header and tabs.
@@ -638,7 +643,7 @@ func TestArtTilesCompact(t *testing.T) {
 }
 
 // TestArtTiles256 covers a terminal of 256 colors drawing the cover in the nearest colors of the
-// xterm palette, as [render.Render] picks them.
+// xterm palette.
 func TestArtTiles256(t *testing.T) {
 	t.Parallel()
 
@@ -660,7 +665,7 @@ func TestArtTiles256(t *testing.T) {
 	})
 }
 
-// kittyModel returns the TUI drawing covers with kitty graphics in truecolor, its terminal having
+// kittyModel returns the TUI drawing covers with kitty graphics in truecolor, for a terminal that
 // answered the probe with a 10 by 20 pixel cell.
 //
 // It is called inside a synctest bubble.
@@ -852,8 +857,8 @@ func TestAskCellSize(t *testing.T) {
 	})
 }
 
-// sixelModel returns the TUI drawing covers as sixel in truecolor, its terminal having answered
-// the probe with a 10 by 20 pixel cell.
+// sixelModel returns the TUI drawing covers as sixel in truecolor, for a terminal that answered the
+// probe with a 10 by 20 pixel cell.
 //
 // It is called inside a synctest bubble.
 //
@@ -916,7 +921,7 @@ func lastPaint(written string) []string {
 //
 // The cases are these:
 //   - the player's tile reserves its cells and places the image, beside the player's shuffle,
-//     repeat and favorite icons.
+//     repeat, and favorite icons.
 //   - a paint draws it at the tile's cell after the frame.
 //   - the same frame again paints nothing.
 //   - a resize paints again, since the screen is redrawn whole.
@@ -982,8 +987,8 @@ func TestSixelAfterBlocks(t *testing.T) {
 
 // TestSixelCovered covers the help overlay over the Albums grid.
 //
-// The frame leaves out the covers the overlay lies over, so no paint draws them over it. They come
-// back once it closes.
+// The frame leaves out the covers the overlay lies over, so no paint draws them over it, and they
+// come back once it closes.
 func TestSixelCovered(t *testing.T) {
 	t.Parallel()
 

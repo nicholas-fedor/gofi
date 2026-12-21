@@ -41,7 +41,7 @@ var grooveReport = audio.Live{
 	ICY:         true,
 }
 
-// TestIsStation covers a station's item, which is a station, and a track, which is not.
+// TestIsStation covers a station's item and a track, which is not a station.
 func TestIsStation(t *testing.T) {
 	t.Parallel()
 
@@ -52,8 +52,8 @@ func TestIsStation(t *testing.T) {
 	assert.False(t, IsStation(&track))
 }
 
-// TestPlaysStream covers a queue item playing a station from its stream address, and the zero
-// item, which plays none.
+// TestPlaysStream covers a queue item playing a station from its stream address, and the zero item,
+// which plays none.
 func TestPlaysStream(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +67,8 @@ func TestPlaysStream(t *testing.T) {
 	assert.False(t, PlaysStream(&none, ""), "the zero item plays no station")
 }
 
-// TestPlaysNamed covers a queue item playing a station by its name, as a favorite or a play
-// names it, and an item of another source with the same title, which plays no station.
+// TestPlaysNamed covers a queue item playing a station by its name and an item of another source
+// with the same title, which plays no station.
 func TestPlaysNamed(t *testing.T) {
 	t.Parallel()
 
@@ -126,7 +126,7 @@ func TestFailed(t *testing.T) {
 }
 
 // TestCurrent covers the current station:
-//   - a radio item current, as the queue holds it, with the station's name as its title.
+//   - a radio item current with the station's name as its title.
 //   - a track current, which is no station.
 //   - nothing current.
 func TestCurrent(t *testing.T) {
@@ -160,7 +160,7 @@ func TestCurrent(t *testing.T) {
 
 // TestFillKeepsUserDetails covers a report filling only the details still unknown:
 //   - the genre and country the user gave stay.
-//   - the codec, bitrate and description come from the stream.
+//   - the codec, bitrate, and description come from the stream.
 //   - a second report changes nothing already filled.
 //   - every station with the stream URL is filled.
 func TestFillKeepsUserDetails(t *testing.T) {
@@ -198,8 +198,8 @@ func TestFillKeepsUserDetails(t *testing.T) {
 	assert.Equal(t, "MP3", plain.Codec)
 }
 
-// TestFillUnknownStaysUnknown covers a report that says nothing leaving every detail unknown, so
-// a later report still fills them. Whether the bitrate varies is known only once the codec is.
+// TestFillUnknownStaysUnknown covers a report that says nothing leaving every detail unknown, so a
+// later report still fills them. Whether the bitrate varies is known only once the codec is.
 func TestFillUnknownStaysUnknown(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +255,8 @@ func TestFillCuts(t *testing.T) {
 	require.Error(t, fill(ctx, db, grooveURL, grooveReport))
 }
 
-// TestRecorderRecord covers a station's details filled from what its stream said. It also covers
-// a stream of another source left alone, and a failed fill being logged.
+// TestRecorderRecord covers a station's details filled from what its stream said. It also covers a
+// stream of another source left alone, and a failed fill being logged.
 func TestRecorderRecord(t *testing.T) {
 	t.Parallel()
 

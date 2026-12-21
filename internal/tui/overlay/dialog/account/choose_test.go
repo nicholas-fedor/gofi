@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// choosing returns Link Plex over linker once the user approved its code for an account with
-// the servers named, listed to choose from.
+// choosing returns Link Plex over linker once the user approved its code for an account with the
+// servers named, listed to choose from.
 func choosing(t *testing.T, linker *accounts.Plex, names ...string) *Dialog {
 	t.Helper()
 
@@ -66,8 +66,8 @@ func TestChooseOne(t *testing.T) {
 	assert.Equal(t, []string{"start", "wait", "add " + plextest.ServerName}, linker.Calls)
 }
 
-// TestChooseSeveral covers an account with several servers. Moving the focus chooses one, and Add
-// source adds the one chosen. Enter on a server adds it. Cancel closes the dialog.
+// TestChooseSeveral covers an account with several servers. Moving the focus chooses one, which Add
+// source adds, as enter on a server does. Cancel closes the dialog.
 func TestChooseSeveral(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +101,8 @@ func TestChooseSeveral(t *testing.T) {
 }
 
 // TestChooseFailures covers the sign-in stopping. A failed wait and a refused choice say why and
-// drop the options. The dialog's own stop says nothing. Another dialog's outcome is not this
-// one's.
+// drop the options, while the dialog's own stop says nothing, and another dialog's outcome is not
+// this one's.
 func TestChooseFailures(t *testing.T) {
 	t.Parallel()
 
@@ -150,8 +150,8 @@ func TestChooseAgain(t *testing.T) {
 	assert.Equal(t, []string{"start", "wait", "relink " + accounts.PlexKey}, linker.Calls)
 }
 
-// TestDrawChoices covers the servers to choose from, with the chosen one marked and Cancel and
-// Add source below. The server in focus is underlined and the code is gone.
+// TestDrawChoices covers the servers to choose from, with the chosen one marked and Cancel and Add
+// source below. The server in focus is underlined and the code is gone.
 func TestDrawChoices(t *testing.T) {
 	t.Parallel()
 

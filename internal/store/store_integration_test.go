@@ -20,8 +20,8 @@ import (
 // v9Rows fills a database at schema version 9 with:
 //   - a source with a sync time and one without.
 //   - local songs.
-//   - synced songs from both sources, one of them sharing a local song's title.
-//   - a queue holding a local song, a synced song and a song of a removed source, whose ID 7 is
+//   - synced songs from both sources, one of which shares a local song's title.
+//   - a queue holding a local song, a synced song, and a song of a removed source, whose ID 7 is
 //     above every source left.
 const v9Rows = `
 	INSERT INTO sources (id, kind, name, url, username, fields, added, server, synced_scan, extra) VALUES
@@ -250,7 +250,7 @@ func TestLiveSourcesMigration(t *testing.T) {
 }
 
 // TestSourceInSearchMigration covers migrating a version 10 database. Every source already added
-// comes out in search. A source added later starts in search when the insert does not say.
+// comes out in search, and a source added later starts in search when the insert does not say.
 func TestSourceInSearchMigration(t *testing.T) {
 	t.Parallel()
 
@@ -296,8 +296,8 @@ func TestSourceInSearchMigration(t *testing.T) {
 	assert.Equal(t, map[string]int64{"home": 1, "den": 1, "later": 1}, inSearch)
 }
 
-// TestQueueFormatMigration covers migrating a version 11 database: the queue gains the format
-// columns after its own, and an entry queued before reads with an unknown format.
+// TestQueueFormatMigration covers migrating a version 11 database, whose queue gains the format
+// columns after its own and reads an entry queued before with an unknown format.
 func TestQueueFormatMigration(t *testing.T) {
 	t.Parallel()
 

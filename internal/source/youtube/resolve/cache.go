@@ -10,12 +10,17 @@ import (
 	"time"
 )
 
-// resolveCache keeps the formats yt-dlp resolved by video ID, in memory only. It keeps each one
-// until ten minutes before its signed URL expires, so a video that plays, seeks or renews again
-// soon runs no second yt-dlp. It holds at most 64 formats and drops the oldest first. It also
-// holds the resolves in flight, so a second caller for the same video waits for the first one.
-// For the session, it holds the videos YouTube reports unavailable and the videos that resolve
-// only with the source's browser cookies. It is safe for concurrent use.
+// resolveCache keeps the formats yt-dlp resolved by video ID, in memory only.
+//
+// It keeps each one until ten minutes before its signed URL expires, so a video that plays, seeks,
+// or renews again soon runs no second yt-dlp. It holds at most 64 formats and drops the oldest
+// first.
+//
+// It also holds the resolves in flight, so a second caller for the same video waits for the first
+// one.
+//
+// For the session, it holds the videos YouTube reports unavailable and the videos that resolve only
+// with the source's browser cookies.
 type resolveCache struct {
 	// botUntil is when resolves try without cookies again after YouTube's bot check, or the zero
 	// time.
@@ -64,11 +69,11 @@ type flight struct {
 const (
 	// cacheEntries is the most formats the cache keeps.
 	cacheEntries = 64
-	// freshMargin is how long before its URL expires an entry stops being used, so a stream
-	// opened from it has time for its first requests.
+	// freshMargin is how long before its URL expires an entry stops being used, so a stream opened
+	// from it has time for its first requests.
 	freshMargin = 10 * time.Minute
-	// expireParam is the query parameter of a signed media URL that says when it expires, in
-	// Unix seconds.
+	// expireParam is the query parameter of a signed media URL that says when it expires, in Unix
+	// seconds.
 	expireParam = "expire"
 )
 
@@ -86,8 +91,8 @@ func newResolveCache(now func() time.Time) *resolveCache {
 	}
 }
 
-// Drop forgets the video's format when it is file, as for a URL YouTube refused. A newer format
-// another open kept stays.
+// Drop forgets the video's format when it is file, such as for a URL YouTube refused, but not a
+// newer format another open kept.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -101,8 +106,7 @@ func (c *resolveCache) Drop(ref string, file *Audio) {
 	}
 }
 
-// MarkGone records that YouTube reports the video unavailable, for the session, as a listing
-// that leaves it out does.
+// MarkGone records that YouTube reports the video unavailable, for the session.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -114,8 +118,8 @@ func (c *resolveCache) MarkGone(ref string) {
 	delete(c.entries, ref)
 }
 
-// begin returns the video's fresh format, or the resolve in flight for it, or starts one that
-// the caller runs and ends with finish.
+// begin returns the video's fresh format, or the resolve in flight for it, or starts one that the
+// caller runs and ends with finish.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -152,7 +156,7 @@ func (c *resolveCache) botChecked() {
 	c.botUntil = c.now().Add(botPause)
 }
 
-// finish ends a resolve the caller ran. It keeps the format and wakes the callers waiting.
+// finish ends a resolve the caller ran, keeps the format, and wakes the callers waiting.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -192,7 +196,7 @@ func (c *resolveCache) fresh(ref string) (*Audio, bool) {
 	return c.freshLocked(ref)
 }
 
-// freshLocked is fresh, with mu held. A stale entry is dropped.
+// freshLocked is fresh, with mu held. It drops a stale entry.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -229,7 +233,7 @@ func (c *resolveCache) isGone(ref string) bool {
 	return c.gone[ref]
 }
 
-// keep keeps a video's format, as a renewal resolves it.
+// keep keeps a video's format.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -241,9 +245,8 @@ func (c *resolveCache) keep(ref string, file *Audio) {
 	c.keepLocked(ref, file)
 }
 
-// keepLocked keeps a format whose URL says when it expires and has more than ten minutes left.
-// It drops the oldest entry beyond 64. A format whose URL says nothing of its expiry is not
-// kept.
+// keepLocked keeps a format whose URL says when it expires and has more than ten minutes left,
+// dropping the oldest entry beyond 64. A format whose URL says nothing of its expiry is not kept.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -282,8 +285,8 @@ func (c *resolveCache) needCookies(ref string) {
 	c.cookied[ref] = true
 }
 
-// pending reports whether the video has a fresh format or a resolve in flight, which a warm
-// joins without a slot of its own.
+// pending reports whether the video has a fresh format or a resolve in flight, which a warm joins
+// without a slot of its own.
 //
 // Parameters:
 //   - ref: the video ID.
@@ -300,8 +303,8 @@ func (c *resolveCache) pending(ref string) bool {
 	return running || kept
 }
 
-// wantsCookies reports whether a video resolves with the browser cookies first: one that
-// needed them before, or any while the bot check's pause lasts.
+// wantsCookies reports whether a video resolves with the browser cookies first: one that needed
+// them before, or any while the bot check's pause lasts.
 //
 // Parameters:
 //   - ref: the video ID.

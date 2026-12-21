@@ -150,12 +150,12 @@ func TestYouTubePlaylists(t *testing.T) {
 // "gofi source add youtube --cookies-from-browser firefox". Inside the running gofi:
 //   - the search of the running TUI runs yt-dlp with "--cookies-from-browser firefox".
 //   - the resolve of the video it plays runs without it, since the video plays without cookies.
-//   - the Playlists view lists the account's Liked Music, Liked Videos, Watch later and History,
+//   - the Playlists view lists the account's Liked Music, Liked Videos, Watch later, and History,
 //     then its own playlist.
 //
-// The TUI's other runs read the cookies too, such as the listing of the playlists and the
-// lookups of their thumbnails. No run's arguments hold a secret: no media URL or signature, and
-// none of the options that pass a password, a cookie file or a header.
+// The TUI's other runs read the cookies too, such as the listing of the playlists and the lookups
+// of their thumbnails. No run's arguments hold a secret: no media URL or signature, and none of the
+// options that pass a password, a cookie file, or a header.
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
@@ -234,7 +234,7 @@ func TestYouTubeCookies(t *testing.T) {
 // ytdlpRun returns the first run of yt-dlp whose arguments hold mark.
 //
 // Parameters:
-//   - runs: the runs, as [youtubetest.Runs] returns them.
+//   - runs: the runs.
 //   - mark: the text one of the arguments contains, such as "ytsearch".
 //
 // Returns:

@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The profiles.ini of a Linux Firefox root with two profiles, whose install opens
-// default-release, the second listed, by default.
+// The profiles.ini of a Linux Firefox root with two profiles, whose install opens default-release,
+// the second listed, by default.
 const linuxProfilesINI = `[Install4F96D1932A9F858E]
 Default=abcd.default-release
 Locked=1
@@ -41,15 +41,15 @@ const profilesFolderINI = "\xef\xbb\xbf[Profile0]\r\nName=default\r\nIsRelative=
 // A Chromium Local State that lists two profiles, out of order.
 const localStateJSON = `{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Nick"}}}}`
 
-// testPlaces returns the folders of a computer of one system, whose home is a fresh
-// temporary directory, with the XDG config home and the Windows application data under it.
+// testPlaces returns the folders of a computer of one system, whose home is a fresh temporary
+// directory, with the XDG config home and the Windows application data under it.
 //
 // Parameters:
 //   - t: the test.
 //   - goos: the system, such as "linux".
 //
 // Returns:
-//   - Places: the folders, none of which exists yet.
+//   - Places: the folders, which are not created yet.
 func testPlaces(t *testing.T, goos string) Places {
 	t.Helper()
 
@@ -74,8 +74,8 @@ func writeFile(t *testing.T, path, content string) {
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 }
 
-// firefoxRoot writes a Linux Firefox profile root at dir: the Linux profiles.ini above and its
-// two profiles, each with a cookie database.
+// firefoxRoot writes a Linux Firefox profile root at dir: the Linux profiles.ini above and its two
+// profiles, each with a cookie database.
 //
 // Parameters:
 //   - t: the test.

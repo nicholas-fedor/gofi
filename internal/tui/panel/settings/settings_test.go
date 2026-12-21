@@ -78,9 +78,9 @@ var (
 
 // settingsRig returns a rig at 120x36 that plays the design state, with the Settings view open.
 //
-// The system supports the desktop integrations and opening the TUI on gofi serve. The Desktop
-// section then shows its rows. Change, when it is not nil, changes the TUI's options on top. The
-// test calls it inside a synctest bubble.
+// The system supports the desktop integrations and opening the TUI on gofi serve, for the Desktop
+// section to show its rows. Change, when it is not nil, changes the TUI's options on top. The test
+// calls it inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -125,7 +125,7 @@ func crumbs(r *rig.Rig) []string {
 	return strings.Split(header, " › ")[1:]
 }
 
-// toasts returns the toasts the frame shows, top down.
+// toasts returns the toasts the frame shows from the top down.
 //
 // Parameters:
 //   - r: the rig.
@@ -275,7 +275,7 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 }
 
 // export clicks "Export…" and gives the TUI the outcome of the export. It does not run the command
-// the outcome starts, which leaves a toast showing where its timer would end it.
+// the outcome starts. That leaves a toast showing where its timer would end it.
 //
 // Parameters:
 //   - t: the test.
@@ -360,7 +360,7 @@ func TestSettingsOpenSources(t *testing.T) {
 
 // TestSettingsWelcomeAgain covers the ask of Show the welcome again.
 //
-// The Welcome dialog shows in place of the Settings view. The Settings view closes.
+// The Welcome dialog shows in place of the Settings view, which closes.
 func TestSettingsWelcomeAgain(t *testing.T) {
 	t.Parallel()
 
@@ -424,8 +424,10 @@ func TestSettingsRescan(t *testing.T) {
 //
 // The TUI takes them and drops them. They are a write and a read that land after the view closed,
 // and the links and checks it asked for. A failure in one of them is still logged, such as a write
-// that fails once the store closed. A change to the stations is no message of the Settings view's,
-// and the Radio view lists the stations again after it.
+// that fails once the store closed.
+//
+// A change to the stations is no message of the Settings view's, and the Radio view lists the
+// stations again after it.
 func TestSettingsMsgsWithoutTheView(t *testing.T) {
 	t.Parallel()
 
@@ -577,8 +579,8 @@ func TestThemeExportLog(t *testing.T) {
 	})
 }
 
-// TestThemeExportLongPath covers a path too long for the toast, cut from its start so the
-// file's name shows.
+// TestThemeExportLongPath covers a path too long for the toast, cut from its start so the file's
+// name shows.
 func TestThemeExportLongPath(t *testing.T) {
 	t.Parallel()
 
@@ -625,8 +627,8 @@ func TestThemeExportNothing(t *testing.T) {
 
 // TestSettingsZones covers the Settings view's theme list and appearance choice under the mouse.
 //
-// A click on a theme previews it. The wheel moves the cursor and previews the theme under it. A
-// double-click keeps the theme. A click on an appearance choice previews that appearance.
+// A click on a theme previews it, a double-click keeps it, and the wheel moves the cursor and
+// previews the theme under it. A click on an appearance choice previews that appearance.
 func TestSettingsZones(t *testing.T) {
 	t.Parallel()
 
@@ -734,7 +736,7 @@ func TestSettingsTyping(t *testing.T) {
 		r.Press(keymap.Enter)
 		require.Contains(t, r.Frame(), "Custom command", "the Terminal menu takes the keys")
 
-		// The menu lists System default, the terminals found and Custom command, which is last.
+		// The menu lists System default, the terminals found, and Custom command, which is last.
 		for range 8 {
 			r.Press(keymap.Down)
 		}

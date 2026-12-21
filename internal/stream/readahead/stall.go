@@ -24,8 +24,8 @@ type StallGuard struct {
 	stalled atomic.Bool
 }
 
-// StreamIdle is how long a stream may send nothing before [StallGuard] ends it: far longer than
-// any gap a station or a server leaves while it plays, and short enough to reconnect before the
+// StreamIdle is how long a stream may send nothing before [StallGuard] ends it, far longer than any
+// gap a station or a server leaves while it plays, and short enough to reconnect before the
 // read-ahead runs out at low bitrates.
 const StreamIdle = 20 * time.Second
 

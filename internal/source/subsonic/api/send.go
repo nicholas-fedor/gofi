@@ -69,9 +69,8 @@ func (c *Client) call(ctx context.Context, method string, params url.Values) (*r
 //   - params: the method's parameters, or nil.
 //
 // Returns:
-//   - *[http.Response]: the response, whose body the caller closes.
-//   - error: the redacted transport failure, or the failure of a response whose status is an
-//     error.
+//   - *[http.Response]: the response. The caller closes its body.
+//   - error: the redacted transport failure, or the failure of a response whose status is an error.
 func (c *Client) get(ctx context.Context, method string, params url.Values) (*http.Response, error) {
 	resp, err := c.send(ctx, method, params)
 	if err != nil {
@@ -85,9 +84,8 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 	return resp, nil
 }
 
-// send sends one signed request with JSON responses asked for, whatever status it gets back.
-// A failure's URL is redacted before it is returned, because the signature goes in the query, as
-// the Subsonic API requires.
+// send sends one signed request with JSON responses asked for, whatever status it gets back. A
+// failure's URL is redacted before it is returned, because the signature goes in the query.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -95,15 +93,15 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 //   - params: the method's parameters, or nil.
 //
 // Returns:
-//   - *[http.Response]: the response, whose body the caller closes.
+//   - *[http.Response]: the response. The caller closes its body.
 //   - error: the redacted transport failure.
 func (c *Client) send(ctx context.Context, method string, params url.Values) (*http.Response, error) {
 	return c.sendWith(ctx, method, params, nil)
 }
 
-// sendWith sends one signed request with extra headers, such as a Range header, whatever status
-// it gets back. A failure's URL is redacted before it is returned, because the signature goes in
-// the query, as the Subsonic API requires.
+// sendWith sends one signed request with extra headers, such as a Range header, whatever status it
+// gets back. A failure's URL is redacted before it is returned, because the signature goes in the
+// query.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -112,7 +110,7 @@ func (c *Client) send(ctx context.Context, method string, params url.Values) (*h
 //   - header: the extra headers, or nil.
 //
 // Returns:
-//   - *[http.Response]: the response, whose body the caller closes.
+//   - *[http.Response]: the response. The caller closes its body.
 //   - error: the redacted transport failure.
 func (c *Client) sendWith(
 	ctx context.Context, method string, params url.Values, header http.Header,
@@ -145,9 +143,8 @@ func (c *Client) sendWith(
 //   - params: the method's parameters, or nil.
 //
 // Returns:
-//   - *[http.Response]: the response, whose body the caller closes.
-//   - error: the redacted transport failure, or the failure of a response whose status is an
-//     error.
+//   - *[http.Response]: the response. The caller closes its body.
+//   - error: the redacted transport failure, or the failure of a response whose status is an error.
 func (c *Client) post(ctx context.Context, method string, params url.Values) (*http.Response, error) {
 	form, err := c.signed(params)
 	if err != nil {
@@ -203,8 +200,8 @@ func (c *Client) write(ctx context.Context, via Encoding, method string, params 
 	return decodeResponse(resp.Body, method)
 }
 
-// signed returns a request's parameters with the API version, the client name, the JSON format
-// and the signature added.
+// signed returns a request's parameters with the API version, the client name, the JSON format, and
+// the signature added.
 //
 // Parameters:
 //   - params: the method's parameters, or nil.
@@ -228,15 +225,15 @@ func (c *Client) signed(params url.Values) (url.Values, error) {
 	return query, nil
 }
 
-// do sends a request. A failure's URL is redacted before it is returned, because the signature
-// can be in the query, as the Subsonic API requires.
+// do sends a request. A failure's URL is redacted before it is returned, because the signature can
+// be in the query.
 //
 // Parameters:
 //   - req: the request.
 //   - method: the method name, for errors.
 //
 // Returns:
-//   - *[http.Response]: the response, whose body the caller closes.
+//   - *[http.Response]: the response. The caller closes its body.
 //   - error: the redacted transport failure.
 func (c *Client) do(req *http.Request, method string) (*http.Response, error) {
 	resp, err := c.http.Do(req)
@@ -276,9 +273,9 @@ func decodeResponse(body io.Reader, method string) (*response, error) {
 }
 
 // statusFailure reads the failure of a response whose status is an error, and closes its body.
-// A server may send its Subsonic error along with the status, and then the error's code says
-// what failed. Without one, HTTP 401 means the server or a proxy in front of it refused the
-// credentials.
+//
+// A server may send its Subsonic error along with the status, and then the error's code says what
+// failed. Without one, HTTP 401 means the server or a proxy in front of it refused the credentials.
 //
 // Parameters:
 //   - resp: the response.

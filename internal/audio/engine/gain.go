@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 )
 
-// level is a track's gain stage: the factor its samples are multiplied by, which ramps to a new
-// target one output frame at a time.
+// level is a track's gain stage, which is the factor its samples are multiplied by, which ramps to
+// a new target one output frame at a time.
 type level struct {
 	// gain is the factor the next frame is multiplied by, before the ramp steps.
 	gain float64
@@ -27,8 +27,9 @@ type level struct {
 // that the change makes no click and short enough to sound immediate.
 const gainRamp = 50 * time.Millisecond
 
-// SetGain changes the factor a track's samples are multiplied by, such as its ReplayGain. The
-// track being decoded ramps to the new gain over 50 ms of output, which keeps the change from
+// SetGain changes the factor a track's samples are multiplied by, such as its ReplayGain.
+//
+// The track being decoded ramps to the new gain over 50 ms of output, which keeps the change from
 // clicking. Any other track, such as the one queued next, takes it at once.
 //
 // SetGain takes the engine lock, so it never runs during a Stream chunk.
@@ -53,8 +54,8 @@ func (e *Engine) SetGain(track *Track, gain float64) {
 // takes no lock, so it never waits on the audio goroutine.
 //
 // Parameters:
-//   - curve: the curve, or nil to turn the equalizer off. The engine keeps the curve. The
-//     caller must leave it unchanged.
+//   - curve: the curve, which the engine keeps and the caller must leave unchanged, or nil to turn
+//     the equalizer off.
 func (e *Engine) SetCurve(curve *eq.Curve) {
 	e.curve.Store(curve)
 }
@@ -67,8 +68,8 @@ func (e *Engine) rampFrames() int {
 	return max(audio.FrameCount(gainRamp, e.rate), 1)
 }
 
-// apply multiplies frames by the gain, stepping a running ramp once per frame. A steady gain of
-// 1 leaves frames untouched.
+// apply multiplies frames by the gain, stepping a running ramp once per frame. A steady gain of 1
+// leaves frames untouched.
 //
 // Parameters:
 //   - frames: the frames, changed in place.

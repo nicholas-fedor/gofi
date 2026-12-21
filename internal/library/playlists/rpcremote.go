@@ -12,7 +12,7 @@ import (
 )
 
 // Remote changes and plays the playlists of the running gofi over its socket. A call's failure is
-// the running gofi's or the connection's. The running gofi's is an [*ipc.Error], which is
+// the running gofi's or the connection's. The running gofi's is an [*ipc.Error], whose code is
 // [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
@@ -25,7 +25,7 @@ type Played struct {
 	Name string
 	// Played is how many entries were queued.
 	Played int
-	// Skipped is how many entries were left out, as they cannot play.
+	// Skipped is how many entries were left out because they cannot play.
 	Skipped int
 }
 
@@ -59,13 +59,13 @@ func (r Remote) AddPicked(ctx context.Context, name string, pick queue.Pick) (Ad
 //   - name: the playlist's name.
 //
 // Returns:
-//   - Playlist: the playlist's name, count and length.
+//   - Playlist: the playlist's name, count, and length.
 //   - error: the call failure.
 func (r Remote) Create(ctx context.Context, name string) (Playlist, error) {
 	return answered(ipc.Call(ctx, r.Client, createMethod, nameParams{Name: name}))
 }
 
-// Delete deletes a playlist of the running gofi, with its entries, as [Library.Delete] does.
+// Delete deletes a playlist of the running gofi, with its entries.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -136,7 +136,7 @@ func (r Remote) Remove(ctx context.Context, name string, positions []int) (Playl
 //   - newName: its new name.
 //
 // Returns:
-//   - Playlist: the playlist's new name, count and length.
+//   - Playlist: the playlist's new name, count, and length.
 //   - error: the call failure.
 func (r Remote) Rename(ctx context.Context, name, newName string) (Playlist, error) {
 	return answered(ipc.Call(ctx, r.Client, renameMethod, renameParams{Name: name, NewName: newName}))
@@ -149,7 +149,7 @@ func (r Remote) Rename(ctx context.Context, name, newName string) (Playlist, err
 //   - err: the call failure.
 //
 // Returns:
-//   - Playlist: the playlist, with its name, count and length.
+//   - Playlist: the playlist, with its name, count, and length.
 //   - error: err.
 func answered(result playlistResult, err error) (Playlist, error) {
 	if err != nil {
@@ -165,7 +165,7 @@ func answered(result playlistResult, err error) (Playlist, error) {
 //   - result: the wire form.
 //
 // Returns:
-//   - Playlist: the playlist, with its name, count and length.
+//   - Playlist: the playlist, with its name, count, and length.
 func playlistOf(result *playlistResult) Playlist {
 	return Playlist{
 		Created: time.Time{}, Updated: time.Time{}, Name: result.Name, ID: 0, Count: result.Count,

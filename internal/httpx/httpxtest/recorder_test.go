@@ -32,9 +32,9 @@ func (c *closeRecorder) Close() error {
 	return nil
 }
 
-// TestTransport covers the handler getting a copy of the request with its method, URL, headers
-// and body, the request's body being closed, and the response having the handler's status,
-// headers and body and the request as its Request field.
+// TestTransport covers the handler getting a copy of the request with its method, URL, headers, and
+// body, the request's body being closed, and the response having the handler's status, headers, and
+// body, and the request as its Request field.
 func TestTransport(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +81,8 @@ func TestTransport(t *testing.T) {
 	assert.Equal(t, "pong", string(body))
 }
 
-// TestTransportNoBody covers a request without a body. The handler gets it with an empty body
-// that is not nil, as a server's handler does.
+// TestTransportNoBody covers a request without a body. The handler gets it with an empty body that
+// is not nil.
 func TestTransportNoBody(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +103,8 @@ func TestTransportNoBody(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
-// TestRecorder covers the recorder keeping each request's method, target, headers and body,
-// and finding a secret in any of them.
+// TestRecorder covers the recorder keeping each request's method, target, headers, and body, and
+// finding a secret in any of them.
 func TestRecorder(t *testing.T) {
 	t.Parallel()
 
@@ -132,8 +132,8 @@ func TestRecorder(t *testing.T) {
 	assert.False(t, rec.Carried("absent"))
 }
 
-// TestRedirects covers both redirect servers sending a request on to the target with its path
-// and query, and keeping the status they were given.
+// TestRedirects covers both redirect servers sending a request on to the target with its path and
+// query, and keeping the status they were given.
 func TestRedirects(t *testing.T) {
 	t.Parallel()
 

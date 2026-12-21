@@ -23,13 +23,13 @@ import (
 )
 
 // Kind adds YouTube sources for the accounts manager and the source commands, and builds their
-// sources. A source uses YouTube as an anonymous viewer, through a browser's cookies, through
-// a Google account, or through both. It keeps playlists alone and plays through yt-dlp.
+// sources. A source uses YouTube as an anonymous viewer, through a browser's cookies, through a
+// Google account, or through both. It keeps playlists alone and plays through yt-dlp.
 type Kind struct {
-	// Find looks for yt-dlp, as [ytdlp.FindRunner] does.
+	// Find looks for yt-dlp.
 	Find func() (*ytdlp.Runner, error)
-	// Ends are the servers the sources use for Google and the media, the zero Endpoints for their
-	// own.
+	// Ends are the servers the sources use for Google and the media, and the zero Endpoints gives
+	// their own.
 	Ends Endpoints
 }
 
@@ -42,8 +42,8 @@ const (
 	name = "YouTube"
 )
 
-// errGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the
-// source keeps no credentials for, which signs in through the device flow.
+// errGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the source
+// keeps no credentials for, which signs in through the device flow.
 var errGoogleLink = errors.New("a Google account signs in through the device flow")
 
 var (
@@ -59,7 +59,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [signin.MethodNone], [signin.MethodCookies] or [signin.MethodGoogle].
+//   - method: [signin.MethodNone], [signin.MethodCookies], or [signin.MethodGoogle].
 //   - in: the browser and profile, and for a Google account the OAuth client, or none for a
 //     source that keeps one.
 //   - existing: the source signed in to again, or nil for a new one.
@@ -119,8 +119,7 @@ func (k Kind) Begin(
 //   - client: sends the calls.
 //
 // Returns:
-//   - signin.Result: the summary, such as yt-dlp 2026.08.19, cookies from Firefox, 14
-//     playlists.
+//   - signin.Result: the summary, such as yt-dlp 2026.08.19, cookies from Firefox, 14 playlists.
 //   - error: [toolchain.ErrNoYtdlp], or the check's failure, which matches [source.ErrSignIn] when
 //     signing in again fixes it.
 func (k Kind) Check(
@@ -148,9 +147,11 @@ func (k Kind) Check(
 	}, nil
 }
 
-// Connect builds the source of a YouTube account, which keeps playlists alone and searches. It
-// also fetches thumbnails and reads the links the user names. Its listings leave out the videos
+// Connect builds the source of a YouTube account, which keeps playlists alone and searches.
+//
+// It also fetches thumbnails and reads the links the user names. Its listings leave out the videos
 // its viewer cannot play, such as those that need an account for a source signed in to none.
+//
 // When yt-dlp is missing or the sign-in cannot be read, every listing and search of the source
 // fails with the reason, and the source's status says why. A source named "youtube" shows as
 // YouTube.
@@ -209,8 +210,8 @@ func (k Kind) Connect(
 	return conn
 }
 
-// Keeps reports whether a sign-in with method keeps credentials. A Google account keeps its
-// OAuth client and refresh token. An anonymous viewer and a browser's cookies keep none.
+// Keeps reports whether a sign-in with method keeps credentials. A Google account keeps its OAuth
+// client and refresh token, and an anonymous viewer and a browser's cookies keep none.
 //
 // Parameters:
 //   - method: the sign-in method.
@@ -224,8 +225,8 @@ func (Kind) Keeps(method string) bool {
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
 //
 // Returns:
-//   - []signin.Method: no account, then a browser's cookies, then a Google account, which can
-//     read a browser's cookies too.
+//   - []signin.Method: no account, then a browser's cookies, then a Google account, which can read
+//     a browser's cookies too.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
 		{Name: signin.MethodNone, Label: "No account", Page: "", Redirect: "", Fields: []signin.Field{}},
@@ -263,12 +264,14 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
-// Revise returns the account as an edit that adds no new Google sign-in leaves it. The account
-// reads the cookies of the browser [youtubelogin.FieldBrowser] names, or none. It uses the Google
-// account it keeps or not, as [youtubelogin.FieldGoogle] says. A field the edit leaves out keeps
-// the account's choice. An account that records a sign-in gofi cannot read starts again from no
-// account. Turning Google off keeps its client and refresh token, unused, and the channel name.
-// Forgetting it drops the channel name, and the plan of the edit deletes the rest.
+// Revise returns the account as an edit that adds no new Google sign-in leaves it.
+//
+// The account reads the cookies of the browser [youtubelogin.FieldBrowser] names, or none, and uses
+// the Google account it keeps or not. A field the edit leaves out keeps the account's choice.
+//
+// An account that records a sign-in gofi cannot read starts again from no account. Turning Google
+// off keeps its client and refresh token, unused, and the channel name. Forgetting it drops the
+// channel name, and the plan of the edit deletes the rest.
 //
 // Parameters:
 //   - acct: the account.
@@ -276,9 +279,9 @@ func (Kind) Methods() []signin.Method {
 //
 // Returns:
 //   - accounts.Account: the account after the edit.
-//   - error: an error to turn on a Google account the source keeps no sign-in for, since that
-//     signs in through the device flow, or [browsers.ErrUnknown] or [browsers.ErrBadProfile] for
-//     cookies gofi cannot read.
+//   - error: an error to turn on a Google account the source keeps no sign-in for, since that signs
+//     in through the device flow, or [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies
+//     gofi cannot read.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	was, err := youtubelogin.Of(acct)
 	if err != nil {

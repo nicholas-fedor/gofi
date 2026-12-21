@@ -24,8 +24,8 @@ type extensions struct {
 	known bool
 }
 
-// newExtensions returns the record of the extensions of client's server, which asks the server
-// on first use.
+// newExtensions returns the record of the extensions of client's server, which asks the server on
+// first use.
 //
 // Parameters:
 //   - client: the server's client.
@@ -45,8 +45,8 @@ func newExtensions(client *api.Client) *extensions {
 //
 // Returns:
 //   - bool: whether it does.
-//   - error: the call failure, other than a server that has no extensions to list. A failed
-//     call records nothing, and the next use makes the call again.
+//   - error: the call failure. A server that has no extensions to list is no failure. A failed call
+//     records nothing, and the next use makes the call again.
 func (e *extensions) has(ctx context.Context, name string) (bool, error) {
 	e.mu.Lock()
 

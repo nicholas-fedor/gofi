@@ -16,7 +16,7 @@ import (
 // overlayBoards returns how the rig builds the boards that show over the Albums board, with Moon
 // Safari, the third album, highlighted:
 //   - the help overlay board, which ? opens.
-//   - the notifications board, with the audio device error, the Plex warning and the scrobble info
+//   - the notifications board, with the audio device error, the Plex warning, and the scrobble info
 //     the TUI was asked to show, oldest first.
 //   - the same board with the scrobble info sliding in.
 //
@@ -65,8 +65,8 @@ func notificationsBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// slidingBoard builds the notifications board with motion on and its newest toast sliding in,
-// 50 ms into its slide of 200 ms. The toasts before it have slid in.
+// slidingBoard builds the notifications board with motion on and its newest toast sliding in, 50 ms
+// into its slide of 200 ms, after the toasts before it.
 //
 // Parameters:
 //   - t: the test of the bubble.

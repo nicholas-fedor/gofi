@@ -65,8 +65,8 @@ func TestRun(t *testing.T) {
 	assert.True(t, conn.Connected(), "the shared connection stays open")
 }
 
-// TestRunWithoutBus covers a session without a bus, which Run reports as unreachable so that
-// gofi runs on without notifications.
+// TestRunWithoutBus covers a session without a bus, which Run reports as unreachable so that gofi
+// runs on without notifications.
 func TestRunWithoutBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 

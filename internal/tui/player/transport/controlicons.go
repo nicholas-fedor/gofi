@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// controlIcon is a control that a picture covers: the picture, its color and its first column.
+// controlIcon is a control that a picture covers: the picture, its color, and its first column.
 type controlIcon struct {
 	// ink is the color of the picture.
 	ink color.Color
@@ -25,7 +25,7 @@ type controlIcon struct {
 	col int
 }
 
-// controlStyle is the styles of the shuffle, repeat and favorite controls.
+// controlStyle is the styles of the shuffle, repeat, and favorite controls.
 type controlStyle struct {
 	// shuffle is the style of shuffle.
 	shuffle canvas.Style
@@ -68,7 +68,7 @@ func (tr Transport) starStart() int {
 //   - styles: the colors of the controls' glyphs.
 //
 // Returns:
-//   - []controlIcon: the controls, left to right.
+//   - []controlIcon: the controls from left to right.
 func (tr Transport) controlIcons(st *playback.State, star icon.Shape, styles controlStyle) []controlIcon {
 	repeat := icon.Repeat
 	if st.Repeat == queue.RepeatOne {
@@ -87,10 +87,11 @@ func (tr Transport) controlIcons(st *playback.State, star icon.Shape, styles con
 	return controls
 }
 
-// controlStyles returns the styles of the shuffle, repeat and favorite controls. A mode takes the
-// accent while it is on and text-dim while it is off, and so does the star while what plays is a
-// favorite and while it is not. While nothing is current, an off icon takes the border color, as
-// the idle play/pause box is drawn.
+// controlStyles returns the styles of the shuffle, repeat, and favorite controls.
+//
+// A mode takes the accent while it is on and text-dim while it is off, and so does the star while
+// what plays is a favorite and while it is not. While nothing is current, an off icon takes the
+// border color.
 //
 // Parameters:
 //   - st: the playback state, for the modes.

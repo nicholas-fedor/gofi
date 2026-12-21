@@ -61,12 +61,12 @@ const (
 	fetchLimit = 4
 )
 
-// Import adds the feeds of a subscription list, leaving out the ones added already. Several
-// feeds are fetched at once, and one that fails is counted without stopping the others.
+// Import adds the feeds of a subscription list, leaving out the ones added already. Several feeds
+// are fetched at once, and one that fails is counted without stopping the others.
 //
 // Parameters:
 //   - ctx: bounds the fetches and the writes.
-//   - feeds: the list's feeds, as [feed.ReadOPMLFile] returns them.
+//   - feeds: the list's feeds.
 //
 // Returns:
 //   - Tally: how many were added, how many left out, and the failures.
@@ -105,10 +105,12 @@ func (l *Library) Import(ctx context.Context, feeds []feed.Outline) (Tally, erro
 	return tally, nil
 }
 
-// RunRefresher refreshes each podcast's feed once the hours of the podcasts.refresh_hours
-// setting have passed since its last refresh. It runs until ctx ends and reads the setting again
-// after each change of it. A podcast refreshed longer ago, such as before gofi started,
-// refreshes at once. A refresh that fails is logged and tried again after the same interval.
+// RunRefresher refreshes each podcast's feed once the hours of the podcasts.refresh_hours setting
+// have passed since its last refresh.
+//
+// It runs until ctx ends and reads the setting again after each change of it. A podcast refreshed
+// longer ago, such as before gofi started, refreshes at once. A refresh that fails is logged and
+// tried again after the same interval.
 //
 // Parameters:
 //   - ctx: the lifetime of the refresher.
@@ -179,7 +181,7 @@ func (l *Library) refreshAll(ctx context.Context, podcasts []Podcast) []Refreshe
 }
 
 // refreshOne fetches one podcast's feed and records what changed. A private feed's rows keep no
-// address from it. The library keeps where its audio and cover art are in memory.
+// address from it. The library keeps in memory where its audio and cover art are.
 //
 // Parameters:
 //   - ctx: bounds the fetch and the write.
@@ -256,7 +258,7 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 //   - podcast: the podcast.
 //
 // Returns:
-//   - feedSource: the address, the client and how a failure hides the address.
+//   - feedSource: the address, the client, and how a failure hides the address.
 //   - error: [private.ErrNoSecrets], or the store's failure.
 func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, error) {
 	if !podcast.Private {
@@ -380,7 +382,7 @@ func refreshInterval(ctx context.Context, reading settings.Reading[int], log *ze
 	return time.Duration(hours) * time.Hour
 }
 
-// outlineName names a feed of a subscription list in a failure: its title, else its redacted
+// outlineName names a feed of a subscription list in a failure by its title or else its redacted
 // address.
 //
 // Parameters:

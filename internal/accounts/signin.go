@@ -27,9 +27,10 @@ type Kind interface {
 		client *http.Client,
 	) (signin.Flow, error)
 	// Connect builds the source of an account and the player that plays it from its stored
-	// credentials, without contacting the service. The secrets store keeps the tokens a service
-	// renews. A source that cannot be built comes back with its Err set, listings that fail with
-	// it, and the zero Player.
+	// credentials, without contacting the service.
+	//
+	// The secrets store keeps the tokens a service renews. A source that cannot be built comes back
+	// with its Err set, listings that fail with it, and the zero Player.
 	Connect(ctx context.Context, acct *Account, creds secrets.Store, client *http.Client) source.Connection
 	// Keeps reports whether a sign-in with method keeps credentials in the secrets store.
 	Keeps(method string) bool
@@ -37,7 +38,7 @@ type Kind interface {
 	// order a form offers them.
 	Methods() []signin.Method
 	// Revise returns the account as an edit that gives no new credential leaves it, such as at a
-	// new address. It checks what the edit gives but contacts nothing.
+	// new address, checking what the edit gives without contacting anything.
 	Revise(acct *Account, in *signin.Inputs) (Account, error)
 	// Check signs in with an account's stored credentials, at its address and as its user. The
 	// secrets store keeps the tokens a service renews on the way.
@@ -45,17 +46,16 @@ type Kind interface {
 		ctx context.Context, acct *Account, stored map[string]secrets.Secret, creds secrets.Store,
 		client *http.Client,
 	) (signin.Result, error)
-	// Declaration tells the frontends of the kind: its names, its sign-in methods and the rules
+	// Declaration tells the frontends of the kind: its names, its sign-in methods, and the rules
 	// its add and edit follow.
 	Declaration() Declaration
 	// Ready refuses to add a source of the kind that could not play, such as a YouTube source on a
 	// computer without yt-dlp. A kind that needs nothing of the computer is always ready.
 	Ready(ctx context.Context) error
-	// MethodOf returns the sign-in method an account signs in with, as its stored credential fields
-	// tell, or "" for a kind whose edit does not tell its methods apart.
+	// MethodOf returns the sign-in method an account's stored credential fields belong to, or ""
+	// for a kind whose edit does not tell its methods apart.
 	MethodOf(acct *Account) string
-	// Summary describes how a source signs in, as the frontends report it after an edit, such as
-	// nick at https://music.example.
+	// Summary describes how a source signs in, such as nick at https://music.example.
 	Summary(acct *Account) (string, error)
 	// CheckEdit refuses what an edit gives that the kind cannot take, before anything is asked,
 	// such as a new user without a new sign-in for a server whose credentials belong to its user.
@@ -75,9 +75,11 @@ const (
 )
 
 // RecordAgain stores what a sign-in to an account again found: the account's credentials, address,
-// user and details. The account keeps its ID and name, so the queue's songs of the source still
-// play. Stored credential fields the sign-in no longer uses are deleted. When the account cannot
-// be updated, the secrets store gets back what it held.
+// user, and details.
+//
+// The account keeps its ID and name, so the queue's songs of the source still play. Stored
+// credential fields the sign-in no longer uses are deleted. When the account cannot be updated, the
+// secrets store gets back what it held.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -100,9 +102,9 @@ func RecordAgain(
 	return relink(ctx, db, creds, &again, found.Secrets)
 }
 
-// Finishing returns the context of the work that follows a sign-in's approval, such as adding
-// the account it approved. The context is ctx without its cancellation, bounded by two minutes.
-// A cancel that lands once the user approved then leaves no half-made account.
+// Finishing returns the context of the work that follows a sign-in's approval, such as adding the
+// account it approved. The context is ctx without its cancellation, bounded by two minutes. A
+// cancel that lands once the user approved then leaves no half-made account.
 //
 // Parameters:
 //   - ctx: the wait's context.

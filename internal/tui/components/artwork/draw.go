@@ -13,13 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// sixelBlank is the text of a cell a sixel image is drawn over: the blank braille pattern. Like a
+// sixelBlank is the text of a cell a sixel image is drawn over, the blank braille pattern. Like a
 // space it shows nothing, but it differs from one.
 const sixelBlank = "\u2800"
 
 // DrawCover fills the area with the cover art placeholder and draws the cover over it.
 //
-// A nil cover leaves the placeholder, as one that has not loaded does.
+// A nil cover leaves the placeholder.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -31,8 +31,7 @@ func DrawCover(cv *canvas.Canvas, area *layout.Rect, tile *Tile, pal *style.Pale
 	DrawTile(cv, area, tile)
 }
 
-// DrawNowPlaying draws the art of the track st plays, as the players and the Now playing view
-// show it.
+// DrawNowPlaying draws the art of the track st plays.
 //
 // It fills the cover art placeholder and draws the cover over it once it has loaded. While no
 // track is current the placeholder shows the note glyph in its middle.
@@ -55,13 +54,19 @@ func DrawNowPlaying(cv *canvas.Canvas, area *layout.Rect, st *playback.State, ti
 	cv.Text(area.Col+(area.Width-1)/layout.Halves, area.Row+(area.Height-1)/layout.Halves, style.GlyphNote, note, 1)
 }
 
-// DrawTile draws a cover over its placeholder, from the tile's top left corner and cut to
-// the area. Half-block cells draw the upper half block, its upper pixel's color as the
-// foreground and its lower pixel's as the background. A kitty graphics image has its
-// placeholders drawn over the placeholder's background, in the color that identifies the image.
-// The terminal then shows in each cell the part of the image that the cell's placeholder selects.
+// DrawTile draws a cover over its placeholder, from the tile's top left corner and cut to the area.
+//
+// Half-block cells draw the upper half block. The upper pixel's color is the foreground and the
+// lower pixel's the background.
+//
+// A kitty graphics image has its placeholders drawn over the placeholder's background, in the color
+// that identifies the image. The terminal then shows in each cell the part of the image that the
+// cell's placeholder selects.
+//
 // A sixel image reserves its cells and places itself over them, when the area is large enough for
-// the whole tile. A nil tile leaves the placeholder as it is.
+// the whole tile.
+//
+// A nil tile leaves the placeholder as it is.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -95,13 +100,13 @@ func drawCells(cv *canvas.Canvas, area *layout.Rect, cells [][]render.Cell) {
 	}
 }
 
-// drawPlaceholders draws the placeholders of a kitty graphics image over the tile's cells, cut
-// to the area. Each gives its row and column in the image.
+// drawPlaceholders draws the placeholders of a kitty graphics image over the tile's cells, cut to
+// the area, each of which gives its row and column in the image.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
-//   - tile: the cover, an image.
+//   - tile: the cover, as an image.
 func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 	for row := range min(area.Height, tile.size.Rows) {
 		for col := range min(area.Width, tile.size.Cols) {
@@ -113,16 +118,17 @@ func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 	}
 }
 
-// placeSixel reserves the cells of a sixel image and places the image over them, for the model
-// to draw once the frame is on the screen. The reserved cells are drawn with a blank that
-// differs from the placeholder's. A frame that draws the placeholder or anything else there
-// instead then rewrites them, which clears the image. An area smaller than the tile keeps the
-// placeholder, since the image cannot be cut to it.
+// placeSixel reserves the cells of a sixel image and places the image over them, for the model to
+// draw once the frame is on the screen.
+//
+// The reserved cells are drawn with a blank that differs from the placeholder's. A frame that draws
+// the placeholder or anything else there instead then rewrites them, which clears the image. An
+// area smaller than the tile keeps the placeholder, since the image cannot be cut to it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
-//   - tile: the cover, a sixel image.
+//   - tile: the cover, as a sixel image.
 func placeSixel(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 	if area.Width < tile.size.Cols || area.Height < tile.size.Rows {
 		return

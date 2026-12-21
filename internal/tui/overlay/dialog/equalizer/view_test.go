@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// board is the Equalizer board's dialog: Bass boost, on, with the focus on the 63 Hz slider.
+// board is the Equalizer board's dialog, Bass boost, on, with the focus on the 63 Hz slider.
 //
 // Parameters:
 //   - t: the test.
@@ -56,8 +56,8 @@ func drawn(t *testing.T, d *equalizerDialog) *canvas.Canvas {
 	return cv
 }
 
-// locate returns where a text first shows on rows of plain text, and fails the test where it
-// shows nowhere.
+// locate returns where a text first shows on rows of plain text, and fails the test where it shows
+// nowhere.
 //
 // Parameters:
 //   - t: the test.
@@ -77,8 +77,10 @@ func locate(t *testing.T, rows []string, text string) (int, int) {
 }
 
 // TestDraw covers the dialog as the Equalizer board draws it: the box, the preset, the choice, the
-// scale, the sliders with their names and gains, and the hint beside the buttons. The slider in
-// focus shows in the accent with its name underlined, and the On pill in the accent fill.
+// scale, the sliders with their names and gains, and the hint beside the buttons.
+//
+// The slider in focus shows in the accent with its name underlined, and the On pill in the accent
+// fill.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -123,9 +125,9 @@ func (o onlyFocus) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette
 	o.d.Draw(cv, area, pal)
 }
 
-// TestDrawFocus covers each control in focus, which the dialog marks with an underline: the
-// name of the preset and the buttons on their own zones, the chosen pill on its pill's, and the name of
-// the slider in focus on that name's.
+// TestDrawFocus covers each control in focus, which the dialog marks with an underline: on their own
+// zones for the name of the preset and the buttons, on its pill's for the chosen pill, and on its
+// name's for the slider.
 func TestDrawFocus(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +139,8 @@ func TestDrawFocus(t *testing.T) {
 	}
 }
 
-// TestDrawOff covers the sliders while the equalizer is off: dim, the one in focus too.
+// TestDrawOff covers the sliders while the equalizer is off, when they are all dim, the one in
+// focus included.
 func TestDrawOff(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +167,8 @@ func TestGaps(t *testing.T) {
 	assert.Implements(t, (*dialog.Scroller)(nil), board(t))
 }
 
-// TestSignedGain covers the gains the sliders show: a plus above zero, the minus sign below it,
-// and 0 bare, in whole dB.
+// TestSignedGain covers the gains the sliders show: a plus above zero, the minus sign below it, and
+// 0 bare, in whole dB.
 func TestSignedGain(t *testing.T) {
 	t.Parallel()
 

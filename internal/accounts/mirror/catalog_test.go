@@ -14,8 +14,9 @@ import (
 )
 
 // TestAlbums covers the album listing of a copy:
-//   - it lists in the orders the local files list in, either way, a page at a time, with the total.
-//   - an artist, a genre or a decade narrows it.
+//   - it lists in the orders the local files list in, either way and a page at a time, with the
+//     total.
+//   - an artist, a genre, or a decade narrows it.
 //   - an order a copy cannot list in, such as by plays, is refused.
 //   - each album has the source's key and what the server said of it.
 func TestAlbums(t *testing.T) {
@@ -100,8 +101,9 @@ func TestAlbumsAddedOrder(t *testing.T) {
 	assert.Equal(t, "al-a", oldest.Items[0].Ref)
 }
 
-// TestArtists covers the artists of a copy: the album artists its albums name, each with its
-// album count, by name or by albums, a page at a time. A page past the end still counts them.
+// TestArtists covers the artists of a copy, which are the album artists its albums name, each with
+// its album count, listed by name or by albums, a page at a time. A page past the end still counts
+// them.
 func TestArtists(t *testing.T) {
 	t.Parallel()
 
@@ -130,10 +132,11 @@ func TestArtists(t *testing.T) {
 	assert.Equal(t, 3, past.Total)
 }
 
-// TestCopyKeys covers the keys a copy sorts names by. A name sorts under the sort title its server sends, and a
-// name without one sorts without a leading article. The albums sort by name and by artist, and the
-// tracks by title, in that light: The Wall, whose server sort title is Wall, comes after Blue, and
-// The Beatles sort under B.
+// TestCopyKeys covers the keys a copy sorts names by.
+//
+// A name sorts under the sort title its server sends, or else without a leading article, for the albums by
+// name and by artist, and for the tracks by title. The server's sort title for The Wall is Wall, which
+// puts it after Blue, and The Beatles sort under B.
 func TestCopyKeys(t *testing.T) {
 	t.Parallel()
 

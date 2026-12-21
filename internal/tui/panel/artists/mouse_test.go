@@ -48,9 +48,11 @@ func TestClick(t *testing.T) {
 	assert.Nil(t, s.point(pane(9), 0), "a column the view does not have picks nothing")
 }
 
-// TestContext covers a right click on a row selecting it, as a click does, and giving its title
-// and its column's entries: the track entries on a track, the play entries on an album, and Open
-// and Add to queue on an artist. A zone that is not the view's has no menu.
+// TestContext covers a right click on a row selecting it and giving its title and its column's
+// entries: the track entries on a track, the play entries on an album, and Open and Add to queue on
+// an artist.
+//
+// A zone that is not the view's has no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +154,8 @@ func TestScrollTo(t *testing.T) {
 	assert.Equal(t, track, s.trackList.Cursor)
 }
 
-// TestScrollSideways covers a sideways step of the wheel over a row. It moves the focus a column
-// from the column under the pointer, as the left and right keys do. Elsewhere it does nothing.
+// TestScrollSideways covers a sideways step of the wheel over a row, which moves the focus a column
+// from the column under the pointer, and elsewhere, where it does nothing.
 func TestScrollSideways(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +175,8 @@ func TestScrollSideways(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestMarkColumn covers each loaded row of a column taking its zone, and the note of a column
-// still loading taking none.
+// TestMarkColumn covers each loaded row of a column taking its zone, and the note of a column still
+// loading taking none.
 func TestMarkColumn(t *testing.T) {
 	t.Parallel()
 
@@ -198,10 +200,12 @@ func TestMarkColumn(t *testing.T) {
 	assert.False(t, ok, "the loading note takes no zone")
 }
 
-// TestArtistsSourceMenu covers the Artists view's source menu. ctrl+s and a click on the source
-// picker open it, and it shows under the picker. While it shows, it takes the keys and the clicks,
-// and the wheel elsewhere does nothing. Picking a source sends the TUI a request to make it
-// active, and a panel with no room or the view opening again closes the menu.
+// TestArtistsSourceMenu covers the Artists view's source menu.
+//
+// ctrl+s and a click on the source picker open it, and it shows under the picker. While it shows,
+// it takes the keys and the clicks, and the wheel elsewhere does nothing. Picking a source sends
+// the TUI a request to make it active, and a panel with no room or the view opening again closes
+// the menu.
 func TestArtistsSourceMenu(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +242,8 @@ func TestArtistsSourceMenu(t *testing.T) {
 	assert.False(t, s.Menu())
 }
 
-// TestBackground covers a right click on the panel's background giving the Artists view's own
-// menu: Sort…, Source…, Find… and Refresh.
+// TestBackground covers a right click on the panel's background giving the Artists view's own menu:
+// Sort…, Source…, Find…, and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +259,8 @@ func TestBackground(t *testing.T) {
 	}, own)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor of the
-// column with focus.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the row under the cursor of
+// the column with focus.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

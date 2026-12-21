@@ -25,8 +25,8 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space
-// on either side and the borders.
+// addMenuWidth is the width of the add source menu on the board, that of Navidrome / Subsonic with
+// a space on either side and the borders.
 const addMenuWidth = 24
 
 // addTitles are the titles of the dialogs the add source menu's kinds open, in its order.
@@ -58,9 +58,9 @@ func addingRig(t *testing.T, width, height int, accts *accountstest.Accounts) *m
 // TestAddMenuBoard covers the add source menu as the add menu board draws it, at the boards' sizes.
 //
 // n opens it on the row under the Sources panel's top border, with its right border under the add
-// source button's last cell. Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube sit two
-// cells in. The first is in the selection colors and bold. Each entry is a zone of its own inside
-// the box's.
+// source button's last cell. Jellyfin, Navidrome / Subsonic, Plex, SoundCloud, and YouTube sit two
+// cells in, with the first in bold and in the selection colors. Each entry is a zone of its own
+// inside the box's.
 //
 // A click on each entry opens the dialog of its kind, before any of the dialog's calls run, and a
 // click on the box's border keeps the menu open.
@@ -270,7 +270,7 @@ func TestAddMenuOpens(t *testing.T) {
 	})
 }
 
-// openFlow passes a message to the TUI, then delivers the asks its commands make, such as the
+// openFlow passes a message to the TUI and then delivers the asks its commands make, such as the
 // secrets gate's, until the dialog with the title passed in shows.
 //
 // The dialog's own calls are not run. A sign-in that needs nothing from the user then does not
@@ -305,8 +305,7 @@ func openFlow(t *testing.T, r *rig.Rig, msg tea.Msg, title string) {
 	}
 }
 
-// menuCursor returns the place of the add source menu's highlighted kind, as the frame of a
-// 120x36 rig draws it in the selection colors.
+// menuCursor returns the place of the add source menu's highlighted kind.
 //
 // Parameters:
 //   - t: the test.

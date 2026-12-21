@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// Catalog is what a fake Jellyfin server holds for its one user. Its albums are numbered
-// from 0, the newest first. Each album artist has two albums, and each album has two tracks.
+// Catalog is what a fake Jellyfin server holds for its one user. Its albums are numbered from 0,
+// the newest first. Each album artist has two albums, and each album has two tracks.
 type Catalog struct {
 	// Albums is how many albums the user has.
 	Albums int
@@ -28,7 +28,7 @@ const (
 	// CatalogPlayed is when the user last played each track played at least once, in ISO 8601 with
 	// the seven decimal places Jellyfin sends.
 	CatalogPlayed = "2026-10-10T12:00:00.0000000Z"
-	// catalogArtSize is the only cover size the catalog serves, which is the size gofi requests.
+	// catalogArtSize is the only cover size the catalog serves, and the size gofi requests.
 	catalogArtSize = 600
 	// albumsPerArtist is how many albums each album artist has.
 	albumsPerArtist = 2
@@ -60,7 +60,7 @@ const (
 // Parameters:
 //   - resp: the response.
 //   - query: the request parameters.
-//   - sortBy: the sort the listing is in, the only one it accepts.
+//   - sortBy: the sort the listing is in, which is the only one it accepts.
 //   - items: the whole listing, in its order.
 func (c Catalog) Page(resp http.ResponseWriter, query url.Values, sortBy string, items []Item) {
 	start, startErr := strconv.Atoi(query.Get("StartIndex"))
@@ -80,8 +80,8 @@ func (c Catalog) Page(resp http.ResponseWriter, query url.Values, sortBy string,
 	c.Reply(resp, query, items[from:from+min(limit, len(items)-from)], len(items))
 }
 
-// Reply writes a listing, or a server error when it cannot be encoded. Like Jellyfin, it
-// leaves out the genres, added dates and streams the request's Fields do not ask for.
+// Reply writes a listing, or a server error when it cannot be encoded. Like Jellyfin, it leaves out
+// the genres, added dates, and streams the request's Fields do not ask for.
 //
 // Parameters:
 //   - resp: the response.
@@ -117,8 +117,7 @@ func (c Catalog) Reply(resp http.ResponseWriter, query url.Values, items []Item,
 	_, _ = resp.Write(raw) //nolint:errcheck // A client that hung up needs no answer.
 }
 
-// Serve answers one request the way Jellyfin would, for the token in the Authorization header
-// only.
+// Serve answers one request the way Jellyfin would, for the token in the Authorization header only.
 //
 // Parameters:
 //   - resp: the response.
@@ -133,7 +132,7 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 		//nolint:errcheck // A client that hung up needs no answer.
 		_, _ = resp.Write([]byte(`{"ServerName":"den","Version":"10.10.3"}`))
 	case strings.HasSuffix(req.URL.Path, "/Images/Primary"):
-		// Images are not per user. A request for one gives no user ID.
+		// Images are not per user, so a request for one gives no user ID.
 		c.primaryImage(resp, req)
 	case strings.HasPrefix(req.URL.Path, "/Sessions/Playing/"):
 		// A play report gives the item in its body, and the session is the token's.
@@ -208,8 +207,8 @@ func (c Catalog) known(resp http.ResponseWriter, id string) {
 	resp.WriteHeader(http.StatusNoContent)
 }
 
-// listing answers a request of the user's own: their album artists, albums and tracks, the
-// report that marks a track played, and the user's data of a track.
+// listing answers a request of the user's own: their album artists, albums, and tracks, the report
+// that marks a track played, and the user's data of a track.
 //
 // Parameters:
 //   - resp: the response.
@@ -254,9 +253,9 @@ func (c Catalog) matches(query url.Values, items []Item) []Item {
 	return found
 }
 
-// playReport answers a progress or stop report that gives a track and its position. Jellyfin
-// needs the position for a stop to count no play. A report without a position gets 400, and one
-// whose track the catalog lacks gets 404.
+// playReport answers a progress or stop report that gives a track and its position. Jellyfin counts
+// a play for a stop report without a position. A report without a position gets 400, and one whose
+// track the catalog lacks gets 404.
 //
 // Parameters:
 //   - resp: the response.
@@ -353,8 +352,8 @@ func (c Catalog) tracks(resp http.ResponseWriter, req *http.Request) {
 }
 
 // userData answers the user's data of a numbered album's track, or 404 for any other item. The
-// track's play count is its album's number. A track played at least once was last played at
-// [CatalogPlayed]. A track never played has a null date.
+// track's play count is its album's number. It was last played at [CatalogPlayed], or at a null
+// date when it never was.
 //
 // Parameters:
 //   - resp: the response.

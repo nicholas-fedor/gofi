@@ -25,8 +25,8 @@ type Position struct {
 // wheelRows is how many rows a step of the wheel scrolls a list.
 const wheelRows = 3
 
-// Fit keeps the window within the rows a panel of visible rows shows, as after a resize. A free
-// window stays where it is, and any other window shows the cursor.
+// Fit keeps the window within the rows a panel of visible rows shows, such as after a resize. A
+// free window stays where it is, and any other window shows the cursor.
 //
 // Parameters:
 //   - visible: how many rows show.
@@ -47,8 +47,8 @@ func (p *Position) Point(index, rows, count int) {
 	p.Show(rows, count)
 }
 
-// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor stays on its
-// row, which may then lie outside the window.
+// ScrollTo shows the window that starts at first, with the cursor kept on its row, which may then
+// lie outside the window.
 //
 // Parameters:
 //   - first: the first row to show, which is kept within the rows of the list.
@@ -119,8 +119,8 @@ func WheelStep(key string) int {
 	}
 }
 
-// Scrolled returns the first visible row that keeps cursor in view. It leaves no blank rows
-// below the last row while the rows fill the view, so a view that grew shows as many rows as fit.
+// Scrolled returns the first visible row that keeps cursor in view. It leaves no blank rows below
+// the last row while the rows fill the view, so a view that grew shows as many rows as fit.
 //
 // Parameters:
 //   - offset: the current first visible row.
@@ -152,7 +152,7 @@ func Scrolled(offset, cursor, visible, count int) int {
 //   - cols: how many cards a row holds.
 //
 // Returns:
-//   - int: the rows, the last one perhaps part full.
+//   - int: the rows, the last of which may be part full.
 func CardRows(count, cols int) int {
 	if count <= 0 || cols <= 0 {
 		return 0
@@ -193,12 +193,11 @@ func Moved(cursor, count, page int, key string) int {
 	return max(min(cursor, count-1), 0)
 }
 
-// Moves reports whether a key moves the cursor. It asks Moved where the key takes the
-// middle row of a three-row list. Every key Moved handles leaves that row and every other key
-// stays on it, which makes the two agree on the list keys.
+// Moves reports whether a key moves the cursor. It asks Moved where the key takes the middle row of
+// a three-row list. Every key Moved handles leaves that row and every other key stays on it.
 //
 // Parameters:
-//   - key: the key press, as bubbletea's KeyPressMsg.String names it.
+//   - key: the key press.
 //
 // Returns:
 //   - bool: whether the key is a list key.
@@ -208,8 +207,8 @@ func Moves(key string) bool {
 	return Moved(middle, rows, page, key) != middle
 }
 
-// CountText formats how many rows a listing holds, such as "1,046", or "500+" while more rows
-// may follow the 500 loaded so far.
+// CountText formats how many rows a listing holds, such as "1,046", or "500+" while more rows may
+// follow the 500 loaded so far.
 //
 // Parameters:
 //   - win: the listing.
@@ -236,7 +235,7 @@ func CountText[T any](win *catalog.Window[T]) string {
 //   - first: the first visible row, from zero.
 //   - visible: how many rows fit.
 //   - length: how many rows are known.
-//   - count: the listing's count, as CountText formats it.
+//   - count: the listing's count.
 //
 // Returns:
 //   - string: the range, or "" when no rows are known.

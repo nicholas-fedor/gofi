@@ -17,16 +17,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Podcast is a podcast the user subscribed to, as its feed last described it.
+// Podcast is a podcast the user subscribed to.
 type Podcast struct {
 	// Added is when the user added the podcast.
 	Added time.Time
 	// Refreshed is when its feed was last fetched.
 	Refreshed time.Time
-	// FeedURL is the feed's address as the database keeps it. A public feed's is its full
-	// address. It is shown through [private.Shown], since it can still carry something private. A
-	// private feed's is what [private.Shown] shows of its full address, with a fragment that tells it
-	// apart. Only the secrets store keeps the full address.
+	// FeedURL is the feed's address as the database keeps it.
+	//
+	// A public feed's is its full address, which is shown through [private.Shown], since it can
+	// still carry something private. A private feed's is what [private.Shown] shows of its full
+	// address, with a fragment that tells it apart. Only the secrets store keeps the full address.
 	FeedURL string
 	// Title is the podcast's title.
 	Title string
@@ -65,11 +66,14 @@ var (
 	errAmbiguous = refusal.New("more than one matches")
 )
 
-// Find returns the podcast a command names: the one whose title is name, ignoring case, else
-// the only one whose title holds name. A name that is a feed address finds the podcast of that
-// feed. That holds for a private feed too, whose full address only the secrets store keeps. A
-// failure shows only the address's scheme and host, since the rest can be a private feed's
-// token.
+// Find returns the podcast a command names.
+//
+// That is the one whose title is name, ignoring case, else the only one whose title holds name.
+//
+// A name that is a feed address finds the podcast of that feed, even that of a private feed. Only
+// the secrets store keeps its full address.
+//
+// A failure shows only the address's scheme and host, since the rest can be a private feed's token.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -164,7 +168,7 @@ func remove(ctx context.Context, db *store.Store, id int64) error {
 	return nil
 }
 
-// pick finds what a command names among items: the one whose text is name, ignoring case, else
+// pick finds what a command names among items: the one whose text is name, ignoring case, or else
 // the only one whose text holds name, ignoring case.
 //
 // Parameters:
@@ -175,8 +179,8 @@ func remove(ctx context.Context, db *store.Store, id int64) error {
 //
 // Returns:
 //   - T: the item.
-//   - error: none when no item matches, or a refusal that lists the items that match when more
-//     than one does.
+//   - error: none when no item matches, or a refusal that lists the items that match when more than
+//     one does.
 //
 //nolint:ireturn // T is the caller's own element type.
 func pick[T any](items []T, name string, text func(item *T) string, none error) (T, error) {
@@ -290,8 +294,8 @@ func unixSeconds(at time.Time) int64 {
 }
 
 // Shareable returns the feeds a subscription list has by default, which are the public ones. A
-// private feed's address is either in the secrets store or still has its credentials in it, and
-// the list leaves it out.
+// private feed's address is either in the secrets store or still has its credentials in it, and the
+// list leaves it out.
 //
 // Parameters:
 //   - all: the podcasts.

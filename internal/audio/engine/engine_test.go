@@ -85,8 +85,8 @@ func TestEngineGapless(t *testing.T) {
 	assert.Empty(t, e.TakeFinished())
 }
 
-// TestEnginePosition covers mapping the device's buffered frame count back to the track and
-// elapsed time being heard, across a track boundary.
+// TestEnginePosition covers mapping the device's buffered frame count back to the track and elapsed
+// time being heard, across a track boundary.
 func TestEnginePosition(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +119,8 @@ func TestEnginePosition(t *testing.T) {
 }
 
 // TestEnginePositionStaleBuffered covers a position asked with a buffered count read before the
-// sink pulled more frames. That count puts the boundary between two tracks behind it for one
-// call. The next call, with the count as it is, still finds the first track being heard.
+// sink pulled more frames. That count puts the boundary between two tracks behind it for one call.
+// The next call, with the count as it is, still finds the first track being heard.
 func TestEnginePositionStaleBuffered(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +137,8 @@ func TestEnginePositionStaleBuffered(t *testing.T) {
 	assert.Equal(t, Position{Track: trackA, Elapsed: ms(1400)}, e.Position(600), "the count as it is")
 }
 
-// TestEngineLoadReplaces covers that Load finishes the current and queued tracks and starts the
-// new track at its offset. It also covers that loading nil stops playback.
+// TestEngineLoadReplaces covers that Load finishes the current and queued tracks and starts the new
+// track at its offset, and that loading nil stops playback.
 func TestEngineLoadReplaces(t *testing.T) {
 	t.Parallel()
 
@@ -289,8 +289,8 @@ func TestEngineStalledStreamDoesNotSpin(t *testing.T) {
 	assert.Len(t, e.TakeFinished(), 1)
 }
 
-// TestEngineEventsNeverBlock covers that finish events coalesce in the one-slot channel when
-// nobody reads them, so the audio callback never blocks.
+// TestEngineEventsNeverBlock covers that finish events coalesce in the one-slot channel when nobody
+// reads them, so the audio callback never blocks.
 func TestEngineEventsNeverBlock(t *testing.T) {
 	t.Parallel()
 
@@ -315,8 +315,7 @@ func TestTrackClose(t *testing.T) {
 	assert.Same(t, stream, track.Decoded().Stream)
 }
 
-// blockingStream is a stream whose first read waits until release closes, as a remote track's
-// decoder waits on a read-ahead the network has not filled.
+// blockingStream is a stream whose first read waits until release closes.
 type blockingStream struct {
 	*seqStream
 
@@ -328,7 +327,7 @@ type blockingStream struct {
 	once sync.Once
 }
 
-// Stream waits for release on its first call, then streams as seqStream does.
+// Stream waits for release on its first call and then streams as seqStream does.
 func (b *blockingStream) Stream(samples [][2]float64) (int, bool) {
 	b.once.Do(func() { close(b.entered) })
 	<-b.release
@@ -383,8 +382,8 @@ func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
 	assert.Same(t, track, cur)
 }
 
-// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks. A
-// decoder of a malformed file may do the same.
+// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks. A decoder
+// of a malformed file may do the same.
 type brokenDecoder struct {
 	seqStream
 
@@ -392,7 +391,7 @@ type brokenDecoder struct {
 	after int
 }
 
-// Stream gives frames until after, then panics.
+// Stream gives frames until after and then panics.
 //
 // Parameters:
 //   - samples: where the frames go.
@@ -435,9 +434,9 @@ func panicTrack(after int) *Track {
 	return NewTrack(dec, 1)
 }
 
-// TestEngineDecoderPanic covers a track whose decoder panics mid-track. The track ends with the
-// panic as its failure, and the next track plays on. The engine streams on afterwards. A seek
-// that panics fails rather than taking the controller down.
+// TestEngineDecoderPanic covers a track whose decoder panics mid-track, which ends with the panic
+// as its failure while the next track plays on. A seek that panics fails rather than taking the
+// controller down.
 func TestEngineDecoderPanic(t *testing.T) {
 	t.Parallel()
 
@@ -464,8 +463,8 @@ func TestEngineDecoderPanic(t *testing.T) {
 	pull(e, 100)
 }
 
-// waitingRedialer redials a live stream only once its context ends. Until then the stream is
-// reconnecting.
+// waitingRedialer redials a live stream only once its context ends, and leaves it reconnecting
+// until then.
 type waitingRedialer struct{}
 
 // Redial waits for ctx to end.

@@ -14,10 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// SyncServer brings the favorites of a server's tracks, albums and artists in line with the ones
-// the server keeps, and from then on a change to them goes to the server first. The first sync of
-// a source marks on the server every favorite gofi kept of its items before. A favorite the server
-// cannot mark, such as an artist gofi kept by its name, goes.
+// SyncServer brings the favorites of a server's tracks, albums, and artists in line with the ones
+// the server keeps, and from then on a change to them goes to the server first.
+//
+// The first sync of a source marks on the server every favorite gofi kept of its items before. A
+// favorite the server cannot mark, such as an artist gofi kept by its name, goes.
 //
 // Parameters:
 //   - ctx: bounds the requests and the write.
@@ -25,8 +26,8 @@ import (
 //   - stars: the server.
 //
 // Returns:
-//   - error: the failure to list or mark the server's favorites, or the write failure. On a
-//     failure the favorites stay as they were.
+//   - error: the failure to list or mark the server's favorites, or the write failure. On a failure
+//     the favorites stay as they were.
 func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starrer) error {
 	starred, err := stars.Starred(ctx)
 	if err != nil {
@@ -64,7 +65,7 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 	return nil
 }
 
-// keptOf returns the keys of the favorite tracks, albums and artists of a source.
+// keptOf returns the keys of the favorite tracks, albums, and artists of a source.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -109,9 +110,11 @@ func (l *Library) keptOf(ctx context.Context, key string) ([]Key, error) {
 	return keys, nil
 }
 
-// replace makes a source's favorite tracks, albums and artists the ones a server keeps, and
-// records that the server keeps them from then on. It deletes the ones kept that the server does not keep and
-// adds the server's that gofi does not keep. A favorite both keep stays as gofi kept it.
+// replace makes a source's favorite tracks, albums, and artists the ones a server keeps, and records that
+// the server keeps them from then on.
+//
+// It deletes the ones kept that the server does not keep and adds the server's that gofi does not keep. A
+// favorite both keep stays as gofi kept it.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -163,8 +166,10 @@ func (l *Library) replace(ctx context.Context, key string, kept []Key, want map[
 }
 
 // adopt marks on a server the favorites gofi kept of its items that the server does not keep yet,
-// in one call. A server that refuses the call, as one does for a ref it does not know, has them
-// marked one at a time instead, each refusal left out. The server's favorites are then read again.
+// in one call.
+//
+// A server that refuses the call has them marked one at a time instead, leaving out each refusal,
+// and its favorites are then read again.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -195,9 +200,9 @@ func adopt(ctx context.Context, stars source.Starrer, kept []Key, want map[Key]*
 	return favoritesOf(&starred), nil
 }
 
-// favoritesOf returns the favorites of a server's starred items, each with when it was marked
-// where the server says. An item that cannot be a favorite, such as one whose ref is an address,
-// is left out.
+// favoritesOf returns the favorites of a server's starred items, each with when it was marked where
+// the server says. An item that cannot be a favorite, such as one whose ref is an address, is left
+// out.
 //
 // Parameters:
 //   - starred: the server's favorites.

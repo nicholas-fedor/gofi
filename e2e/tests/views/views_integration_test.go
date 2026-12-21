@@ -32,8 +32,8 @@ const (
 	longTrackLength = 20 * time.Second
 )
 
-// TestFullViewKeys covers the keys 1 to 7 that open each view of the full layout. It also covers
-// ? and esc, which open and close the help overlay over the open view.
+// TestFullViewKeys covers the keys 1 to 7 that open each view of the full layout. It also covers ?
+// and esc, which open and close the help overlay over the open view.
 func TestFullViewKeys(t *testing.T) {
 	t.Parallel()
 
@@ -113,9 +113,9 @@ func TestAlbumDetailView(t *testing.T) {
 	tui.WaitForFunc(t, "the albums", suite.ContainsAll("╭─ Albums 3 ", "▶ Mezzanine"), suite.ScreenTimeout)
 }
 
-// TestRadioView covers the Radio view listing the station added with gofi radio add before
-// start, and n doing nothing there rather than skipping the playing track. The test makes no
-// network call, since it plays no station.
+// TestRadioView covers the Radio view listing the station added with gofi radio add before start,
+// and n doing nothing there rather than skipping the playing track. The test makes no network call,
+// since it plays no station.
 func TestRadioView(t *testing.T) {
 	t.Parallel()
 
@@ -135,8 +135,8 @@ func TestRadioView(t *testing.T) {
 }
 
 // TestSourcesView covers the Sources view listing the local files and a Subsonic server added
-// before start. It also covers "i" on the server's card taking the server out of search, which
-// the search then leaves out.
+// before start. It also covers "i" on the server's card taking the server out of search, which the
+// search then leaves out.
 func TestSourcesView(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +159,7 @@ func TestSourcesView(t *testing.T) {
 	tui.WaitForFunc(t, "the local matches alone", suite.ContainsAll("1 of 1 source", "Local 8"), suite.ScreenTimeout)
 }
 
-// longAlbum returns one album of 120 tracks from Song 001 on, more than a page of tracks.
+// longAlbum returns one album of 120 tracks from Song 001 on, which is more than a page of tracks.
 func longAlbum() []fixture.Album {
 	tracks := make([]fixture.Track, 0, longTracks)
 	for i := range longTracks {
@@ -186,8 +186,8 @@ func progressRow(t *testing.T, screen []string) string {
 
 // TestArtistsView covers the Artists view:
 //   - 1 opens it on the local artists.
-//   - down moves to Massive Attack, whose albums list by year, as the Albums tab lists one
-//     artist's albums. Blue Lines from 1991 comes before Mezzanine from 1998.
+//   - down moves to Massive Attack, whose albums list by year. Blue Lines from 1991 comes before
+//     Mezzanine from 1998.
 //   - right moves into the albums and then into the tracks of Blue Lines.
 //   - enter on the first track plays the album from it.
 //   - A on the artist adds every album to the queue in the same order.
@@ -288,12 +288,11 @@ func TestAlbumGridView(t *testing.T) {
 }
 
 // TestBrowseSourceKeys covers the source keys on the Artists and Tracks tabs:
-//   - ] lists the next source in the Artists view, the server's artists from its artist index.
-//     Its first artist's albums list beside them.
+//   - ] lists the next source in the Artists view, with the server's artists from its artist index
+//     and the first one's albums beside them.
 //   - [ lists the local artists again from the top.
-//   - the source menu opened with ctrl+s on the Tracks tab lists every one of the server's
-//     tracks once the server is chosen. It does so through the match-all search Navidrome
-//     answers.
+//   - the source menu opened with ctrl+s on the Tracks tab lists every one of the server's tracks
+//     once the server is chosen, through the match-all search Navidrome answers.
 func TestBrowseSourceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -330,11 +329,11 @@ func TestBrowseSourceKeys(t *testing.T) {
 
 // TestWideAlbumColumns covers the 200x50 layout over the seeded library:
 //   - the Albums table adds the Genre and Added columns.
-//   - each album's added time is counted from its files' changes. It ends where the panel's
-//     values end.
+//   - each album's added time is counted from its files' changes, and ends where the panel's values
+//     end.
 //   - the playing track's format follows its source in the Now playing panel.
 //
-// The fixture files have no genre tag. Their Genre cells are blank.
+// The fixture files have no genre tag, so their Genre cells are blank.
 func TestWideAlbumColumns(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,8 @@ import (
 )
 
 // change changes the line under the cursor by one place. A choice moves to the pill beside the
-// chosen one, and a stepper moves by its step. A press line's focus moves to the button beside,
-// and a flip line flips.
+// chosen one, and a stepper moves by its step. A press line's focus moves to the button beside, and
+// a flip line flips.
 //
 // Parameters:
 //   - lines: the section's lines.
@@ -51,8 +51,8 @@ func (s *State) change(lines []pane.Line, stops []int, by int) tea.Cmd {
 	}
 }
 
-// lines returns the lines of the shown section's pane, and keeps the section's cursor on one
-// of the lines it stops on.
+// lines returns the lines of the shown section's pane, and keeps the section's cursor on one of the
+// lines it stops on.
 //
 // Returns:
 //   - []pane.Line: the lines, or nil for the Appearance section, which draws its own.
@@ -105,10 +105,11 @@ func (s *State) moveTo(stop int) {
 	s.stops[s.sectionIndex()] = stop
 }
 
-// paneKey handles a key press while a section's controls have focus. The list keys move the
-// cursor between the lines it stops on. Left and right change a choice or a number, or move
-// between the buttons. Enter takes the next choice or presses, and esc goes back to the section
-// list. Every other key is left to the caller.
+// paneKey handles a key press while a section's controls have focus.
+//
+// The list keys move the cursor between the lines it stops on. Left and right change a choice or a
+// number, or move between the buttons. Enter takes the next choice or presses, and esc goes back to
+// the section list. Every other key is left to the caller.
 //
 // Parameters:
 //   - key: the key press.
@@ -142,8 +143,8 @@ func (s *State) paneKey(key string, lines []pane.Line) (tea.Cmd, bool) {
 	}
 }
 
-// press acts on the line under the cursor. A choice takes its next pill, from the last back to
-// the first. A press line presses the button in focus, and a flip line flips.
+// press acts on the line under the cursor. A choice takes its next pill, from the last back to the
+// first. A press line presses the button in focus, and a flip line flips.
 //
 // Parameters:
 //   - lines: the section's lines.

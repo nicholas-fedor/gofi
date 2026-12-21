@@ -168,8 +168,8 @@ func TestActionRow(t *testing.T) {
 	})
 }
 
-// TestSearchPlaylistRow covers a playlist found by a search, on which neither the favorite key
-// nor the add to playlist key does anything.
+// TestSearchPlaylistRow covers a playlist found by a search, on which neither the favorite key nor
+// the add to playlist key does anything.
 func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,7 @@ import (
 )
 
 // TestLeaks covers the leak scan:
-//   - it finds a credential in any file of a sandbox, nested or not, a fake's token prefix among
-//     them.
+//   - it finds a credential in any file of a sandbox, nested or not, and by a fake's token prefix.
 //   - it finds nothing in a clean sandbox.
 //   - the check that Close runs lists each leak.
 func TestLeaks(t *testing.T) {

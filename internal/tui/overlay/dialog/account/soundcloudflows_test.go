@@ -78,9 +78,9 @@ func only(t *testing.T, cmd tea.Cmd) tea.Msg {
 
 // TestAddSoundCloudFlow covers adding SoundCloud from the Sources view.
 //
-// The add source menu's SoundCloud entry opens the Add SoundCloud dialog. Add source starts the
-// sign-in. The user pastes in the address the browser ended on while the wait runs. That address
-// approves the sign-in. The wait then adds the source once, and the dialog closes. The source joins
+// The add source menu's SoundCloud entry opens the Add SoundCloud dialog, where Add source starts
+// the sign-in. The user pastes in the address the browser ended on while the wait runs, which
+// approves the sign-in. The wait then adds the source once, the dialog closes, and the source joins
 // the sources and is tested at once.
 func TestAddSoundCloudFlow(t *testing.T) {
 	t.Parallel()
@@ -121,10 +121,9 @@ func TestAddSoundCloudFlow(t *testing.T) {
 
 // TestAddSoundCloudGate covers the add of SoundCloud going through the secrets gate.
 //
-// SoundCloud's entry asks the secrets store first. The Add SoundCloud dialog opens once the store
-// opens. While no keyring answers, the No keyring available dialog opens in its place. Retrying the
-// keyring once it answers opens the Add SoundCloud dialog. A TUI with nothing to add SoundCloud
-// with opens nothing.
+// SoundCloud's entry asks the secrets store first, and the Add SoundCloud dialog opens once the
+// store opens. While no keyring answers, the No keyring available dialog opens in its place, until
+// a retry finds the keyring answering. A TUI with nothing to add SoundCloud with opens nothing.
 func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
@@ -160,7 +159,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 
 // TestSoundCloudSignInFromCard covers Sign in on a SoundCloud card.
 //
-// The dialog is titled Sign in to and the source's name. It opens on the wait. It starts the
+// The dialog is titled Sign in to and the source's name, and opens on the wait. It starts the
 // sign-in with the app the source keeps. Enter on the card requests the same sign-in.
 func TestSoundCloudSignInFromCard(t *testing.T) {
 	t.Parallel()
@@ -190,8 +189,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 // TestSoundCloudRenameFromCard covers Edit on a SoundCloud card.
 //
 // The Edit dialog renames the source. The source keeps its place and its sign-in under the new
-// name. It is tested at once. A search then runs on the searcher the source had before the
-// rename.
+// name, and is tested at once. A search then runs on the searcher the source had before the rename.
 func TestSoundCloudRenameFromCard(t *testing.T) {
 	t.Parallel()
 
@@ -226,7 +224,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 
 // TestSoundCloudOutcomes covers the outcomes the TUI takes in whatever dialog shows.
 //
-// A failed rename is logged. The rename of a source the TUI no longer lists changes nothing. A
+// A failed rename is logged, the rename of a source the TUI no longer lists changes nothing, and a
 // start whose dialog closed stops listening.
 func TestSoundCloudOutcomes(t *testing.T) {
 	t.Parallel()

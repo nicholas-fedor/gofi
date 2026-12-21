@@ -39,7 +39,7 @@ import (
 //   - the clicks that tell radio-browser.info of the stations' starts.
 //   - the scrobbler.
 //   - the ReplayGain and equalizer watches.
-//   - the articles names sort without, which key the names again when they change.
+//   - the articles names sort without, whose changes key the names again.
 //   - the podcasts' refresher and progress.
 //
 // Parameters:
@@ -47,7 +47,7 @@ import (
 //   - wg: tracks the followers.
 //   - sess: the session with the settings and the store.
 //   - ctrl: the controller they follow.
-//   - srcs: the radio directory, the secrets store and the podcasts.
+//   - srcs: the radio directory, the secrets store, and the podcasts.
 //   - events: the bus that delivers the scrobbler's reports to the TUI.
 //   - log: receives their failures.
 func follow(
@@ -68,10 +68,12 @@ func follow(
 }
 
 // followDesktop starts the desktop integrations, tracked by a wait group, until its context is
-// canceled. They are the media controls, which the Plasma widget reads too, the notifications and
-// the start at login of gofi's systemd service. For gofi serve, they include the tray icon while
-// desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it. They share one
-// session bus connection, which closes once they have all stopped.
+// canceled.
+//
+// They are the media controls, which the Plasma widget reads too, the notifications, and the start
+// at login of gofi's systemd service. For gofi serve, they include the tray icon while desktop.tray
+// is on. Under gofi serve, the desktop's controls raise and quit it. They share one session bus
+// connection, which closes once they have all stopped.
 //
 // Parameters:
 //   - ctx: cancellation for every integration.
@@ -79,7 +81,7 @@ func follow(
 //   - sess: the session with the settings.
 //   - ctrl: the controller they follow and drive.
 //   - art: the art cache, whose covers the media controls show.
-//   - names: names the sources, as the media controls show them.
+//   - names: names the sources.
 //   - stop: stops gofi serve, or nil when gofi runs its own TUI.
 //   - log: receives their failures.
 func followDesktop(

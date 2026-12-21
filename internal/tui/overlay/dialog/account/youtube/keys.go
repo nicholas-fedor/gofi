@@ -10,12 +10,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter
-// presses the control in focus. Space checks or unchecks the row in focus. Left, right and space
-// change the browser or the profile on its picker. Esc closes the dialog, as Cancel does. Every
-// other key edits the field in focus. While a picker's menu is open, it takes every key. Up and
-// down, or k and j, move its cursor. Enter and space choose the entry under it and close the menu.
-// Esc closes the menu without choosing. Every other key waits for the menu.
+// Key handles a key press.
+//
+// Tab, shift+tab, and the up and down arrows move the focus. Enter presses the control in focus,
+// and space checks or unchecks the row in focus. Left, right, and space change the browser or the
+// profile on its picker. Esc closes the dialog.
+//
+// Every other key edits the field in focus.
+//
+// While a picker's menu is open, it takes every key. Up and down, or k and j, move its cursor.
+// Enter and space choose the entry under it and close the menu, and esc closes it without choosing.
 //
 // Parameters:
 //   - key: the key press.
@@ -88,7 +92,7 @@ func (f *Form) typeKey(key, text string) {
 	}
 }
 
-// moveFocus moves the focus for tab, shift+tab and the up and down arrows.
+// moveFocus moves the focus for tab, shift+tab, and the up and down arrows.
 //
 // Parameters:
 //   - key: the key press.
@@ -120,9 +124,9 @@ func (f *Form) toggleFocused() bool {
 	return f.toggle(f.focus)
 }
 
-// press presses the control in focus. A row checks or unchecks itself, and a picker opens its
-// menu. An edit's Name and the Client ID move on. Enter in the Client secret field submits the add,
-// as Add source does. Cancel closes the dialog.
+// press presses the control in focus. A row checks or unchecks itself, a picker opens its menu, and
+// an edit's Name and the Client ID move on. Enter in the Client secret field submits the add, and
+// Cancel closes the dialog.
 //
 // Returns:
 //   - Press: whether the press submits the add or the save, and whether the dialog closed.

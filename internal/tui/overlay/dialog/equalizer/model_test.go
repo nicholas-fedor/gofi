@@ -22,7 +22,7 @@ import (
 // errFull is the failure the fake settings return while they refuse writes.
 var errFull = errors.New("disk full")
 
-// fakeSettings keeps gofi's settings as text in memory, as the registry checks them.
+// fakeSettings keeps gofi's settings as text in memory.
 type fakeSettings struct {
 	// texts are the stored settings by key. A key without one reads as its default.
 	texts map[string]string
@@ -118,7 +118,7 @@ func opened(t *testing.T, set equalizer.Setting) (*equalizerDialog, *fakeSetting
 	return newDialog(newWriter(cfg), designtest.Run(t), set), cfg
 }
 
-// flat is the equalizer off with a flat curve, as the settings start.
+// flat is the equalizer off with a flat curve.
 var flat = equalizer.Setting{Curve: eq.Curve{Gains: [eq.Bands]float64{}, Preamp: 0}, On: false}
 
 // run runs a command, and each command of its batch, and returns their messages.

@@ -30,8 +30,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// The labels of the YouTube form's controls, as its boards show them, which a test finds a
-// control by.
+// The labels of the YouTube form's controls, as its boards show them, which a test finds a control
+// by.
 const (
 	// cookiesLabel is the Browser cookies row.
 	cookiesLabel = "Browser cookies"
@@ -70,8 +70,8 @@ func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Dep
 	return dep
 }
 
-// withProfiles returns dep with yt-dlp found as the boards find it, which records no call, and
-// browser found alone on the computer with profiles.
+// withProfiles returns dep with yt-dlp found as the boards find it and browser found alone on the
+// computer with profiles, without recording a call for the find.
 func withProfiles(dep Deps, browser string, profiles ...string) Deps {
 	dep.Tools = &youtube.Tools{
 		Probe: func(context.Context) toolchain.Toolchain { return accounts.BoardToolchain() },
@@ -102,8 +102,7 @@ func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Dialog {
 	return ytChecked(t, New(ytDeps(t, adder, youtubelogin.Login{}), named(t, gofiaccounts.KindYouTube)), mode)
 }
 
-// ytChecked checks the rows of the dialog's form that the mode turns on, as clicks do, and returns
-// the dialog.
+// ytChecked checks the rows of the dialog's form that the mode turns on and returns the dialog.
 //
 // A click on the Client ID field checks the Google account row and leaves the focus in the field.
 func ytChecked(t *testing.T, d *Dialog, mode accounts.Ways) *Dialog {
@@ -136,8 +135,7 @@ func ytEdit(t *testing.T, dep Deps) *Dialog {
 	return d
 }
 
-// boardCookiesLogin returns the sign-in of the Edit YouTube board's source: Brave's cookies
-// alone.
+// boardCookiesLogin returns the sign-in of the Edit YouTube board's source, Brave's cookies alone.
 func boardCookiesLogin() youtubelogin.Login {
 	return youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
 }
@@ -152,8 +150,8 @@ func landOpen(t *testing.T, d *Dialog) {
 	}
 }
 
-// openOutcomes runs what a dialog starts as it opens and returns the outcomes, in the order it asked
-// for them.
+// openOutcomes runs what a dialog starts as it opens and returns the outcomes, in the order it
+// asked for them.
 func openOutcomes(t *testing.T, d *Dialog) []tea.Msg {
 	t.Helper()
 
@@ -174,9 +172,9 @@ func openOutcomes(t *testing.T, d *Dialog) []tea.Msg {
 	return msgs
 }
 
-// ytControl returns the place in the focus order of a control of the dialog's form, as the form's
-// zones tag it. The control is the one at the first cell where the frame reads the text passed in,
-// which is the start of the control's label, title or text.
+// ytControl returns the place in the focus order of a control of the dialog's form. The control is
+// the one at the first cell where the frame reads the text passed in, which is the start of the
+// control's label, title, or text.
 func ytControl(t *testing.T, d *Dialog, text string) int {
 	t.Helper()
 
@@ -209,8 +207,8 @@ func ytControl(t *testing.T, d *Dialog, text string) int {
 	return -1
 }
 
-// ytClick clicks the control of the dialog's form that shows the text passed in, and fails the
-// test when the click closes the dialog.
+// ytClick clicks the control of the dialog's form that shows the text passed in, and fails the test
+// when the click closes the dialog.
 func ytClick(t *testing.T, d *Dialog, text string) {
 	t.Helper()
 
@@ -218,7 +216,7 @@ func ytClick(t *testing.T, d *Dialog, text string) {
 	require.False(t, closed, "after a click on %q", text)
 }
 
-// ytType clicks the field of the dialog's form under the label passed in, empties it and pastes
+// ytType clicks the field of the dialog's form under the label passed in, empties it, and pastes
 // the text into it.
 func ytType(t *testing.T, d *Dialog, label, text string) {
 	t.Helper()
@@ -237,7 +235,7 @@ func ytClient(t *testing.T, d *Dialog) {
 	ytType(t, d, signindialog.ClientSecretCopy, accounts.BoardClientSecret)
 }
 
-// ytMode returns the rows the dialog's form shows checked, as its check boxes read.
+// ytMode returns the rows the dialog's form shows checked.
 func ytMode(t *testing.T, d *Dialog) accounts.Ways {
 	t.Helper()
 
@@ -259,15 +257,15 @@ func ytMode(t *testing.T, d *Dialog) accounts.Ways {
 	return accounts.WaysOf(login)
 }
 
-// ytSubmit asks the dialog's form for its add or save, as Add source does.
+// ytSubmit asks the dialog's form for its add or save.
 func ytSubmit(d *Dialog) tea.Cmd {
 	cmd, _ := d.ownPress(youtube.Press{Submit: true, Closed: false})
 
 	return cmd
 }
 
-// youtubeCodeBoard returns the Add YouTube dialog its Google code board shows: the code waiting
-// for approval with 29:41 left by the boards' clock, and the focus on Copy link.
+// youtubeCodeBoard returns the Add YouTube dialog its Google code board shows, with the code
+// waiting for approval, 29:41 left by the boards' clock, and the focus on Copy link.
 func youtubeCodeBoard(t *testing.T) *Dialog {
 	t.Helper()
 
@@ -313,8 +311,8 @@ func TestNewYouTubeDialogs(t *testing.T) {
 }
 
 // TestYouTubeSignIn covers signing in to a YouTube source again, in a dialog titled after the
-// source and as tall as Link Plex. The line naming Google's device page shows while Google is
-// asked for a code. Then Google's code shows as Google gives it.
+// source and as tall as Link Plex. The line naming Google's device page shows while Google is asked
+// for a code. Then Google's code shows as Google gives it.
 func TestYouTubeSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -372,7 +370,7 @@ func TestYouTubeRelease(t *testing.T) {
 //   - an add, with its form back.
 //   - an edit that was signing in to Google, with its Google account row checked and the focus in
 //     the Client ID field.
-//   - an edit that was not, as the source is.
+//   - an edit that was not.
 //   - a sign-in again.
 func TestYouTubeReopen(t *testing.T) {
 	t.Parallel()

@@ -15,11 +15,11 @@ import (
 // within what servers and proxies accept. An album or a page of search results fits in one.
 const plexBatch = 100
 
-// fillFiles fills in the files of the tracks that have none, through one request for them all,
-// or one for each 100 of them. A track the server does not have is left without a file.
+// fillFiles fills in the files of the tracks that have none, through one request for them all, or
+// one for each 100 of them. A track the server does not have is left without a file.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - tracks: the tracks, whose missing files are filled in place.
 //
 // Returns:
@@ -47,13 +47,16 @@ func (s *server) fillFiles(ctx context.Context, tracks []pms.Metadata) error {
 	return nil
 }
 
-// fillStreams fills in the streams of the tracks' files, which album listings leave out. It
-// sends one request for every track, or one for each 100 of them. The streams have the bit
-// depth, the sample rate and the gain data of each track. Each track the server answers for with
-// a file takes the files of its own metadata, and any other keeps the files it was listed with.
+// fillStreams fills in the streams of the tracks' files.
+//
+// Album listings leave them out. It sends one request for every track, or one for each 100 of them.
+// The streams have the bit depth, the sample rate, and the gain data of each track.
+//
+// Each track the server answers for with a file takes the files of its own metadata, and any other
+// keeps the files it was listed with.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - tracks: the tracks, whose files are replaced in place.
 //
 // Returns:
@@ -81,13 +84,15 @@ func (s *server) fillStreams(ctx context.Context, tracks []pms.Metadata) error {
 	return nil
 }
 
-// lookupMedia looks the items up by rating key, batch keys to a request. It returns the files of
-// each item the server answers for with a file. The server answers in its own order, so the
-// files are matched up by rating key. The token goes in the request headers, never in the URL.
+// lookupMedia looks the items up by rating key.
+//
+// A request has at most batch keys and returns the files of each item the server answers for with a
+// file, matched up by rating key, since the server answers in its own order. The token goes in the
+// request headers and never in the URL.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - keys: the items' rating keys. None sends no request.
+//   - ctx: bounds each call within the API timeout.
+//   - keys: the items' rating keys, or none to send no request.
 //   - batch: the most keys one request names, at least 1.
 //
 // Returns:

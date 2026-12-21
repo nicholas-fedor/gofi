@@ -10,11 +10,14 @@ import (
 	"strconv"
 )
 
-// Args builds the argument lists of one source's runs. Every list is fixed but for two parts.
-// The link or search term comes last, after "--", so it never reads as an option. The browser
-// and profile of a source that reads the user's browser cookies pass as one fixed
-// --cookies-from-browser pair before it. The cookies themselves never pass through gofi. The
-// zero value reads YouTube as an anonymous viewer.
+// Args builds the argument lists of one source's runs.
+//
+// Every list is fixed but for two parts. The link or search term comes last, after "--", so it
+// never reads as an option. The browser and profile of a source that reads the user's browser
+// cookies pass as one fixed --cookies-from-browser pair before it.
+//
+// The cookies themselves never pass through gofi. The zero value reads YouTube as an anonymous
+// viewer.
 type Args struct {
 	// cookies is the --cookies-from-browser pair, or nil for a source that reads YouTube as an
 	// anonymous viewer.
@@ -23,15 +26,15 @@ type Args struct {
 
 // The argument lists gofi runs yt-dlp with. The user's yt-dlp configuration is ignored, so no
 // option of theirs, such as --exec or --output, changes what yt-dlp prints. Every JavaScript
-// runtime yt-dlp supports is enabled, since yt-dlp enables only Deno by default. yt-dlp uses the
-// first of them it finds, in its own order.
+// runtime yt-dlp supports is enabled, since yt-dlp enables only Deno by default, and yt-dlp uses
+// the first of them it finds, in its own order.
 const (
-	// AudioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP,
-	// then any audio-only format, such as a live stream's HLS, then the best format of all.
+	// AudioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP, then
+	// any audio-only format, such as a live stream's HLS, then the best format of all.
 	AudioFormat = "bestaudio[protocol=https]/bestaudio[protocol=http]/bestaudio/best"
-	// mediaTemplate prints the chosen format, with its media URL, its manifest or fragments and
-	// its request headers, and the video's details a download from them needs. It lists each
-	// field it prints, which leaves out the cookies yt-dlp keeps with a format.
+	// mediaTemplate prints the chosen format, with its media URL, its manifest or fragments, and
+	// its request headers, and the video's details a download from them needs, listing each field
+	// it prints. It leaves out the cookies yt-dlp keeps with a format.
 	mediaTemplate = `{"video":%(.{id,title,extractor,extractor_key,webpage_url,is_live,live_status})j,` +
 		`"format":%(.{format_id,url,manifest_url,fragment_base_url,fragments,ext,acodec,vcodec,container,` +
 		`protocol,filesize,duration,http_headers,downloader_options})j}`
@@ -100,10 +103,12 @@ func (a Args) Pipe(page, format string) []string {
 }
 
 // PipeInfo returns the run that downloads a video's audio to yt-dlp's output from the info a
-// resolve printed. yt-dlp reads the info on its input, so it skips extracting the video again.
-// The arguments include no link. yt-dlp takes the video from the info, and extracts it again from
-// the info's watch page only when the download from the info fails. --abort-on-error makes a
-// refused download such a failure, since yt-dlp otherwise only reports it and ends.
+// resolve printed.
+//
+// yt-dlp reads the info on its input, so it skips extracting the video again and the arguments
+// include no link. yt-dlp takes the video from the info, and extracts it again from the info's
+// watch page only when the download from the info fails. --abort-on-error makes a refused download
+// such a failure, since yt-dlp otherwise only reports it and ends.
 //
 // Parameters:
 //   - format: the format ID, or [AudioFormat].
@@ -117,7 +122,7 @@ func (a Args) PipeInfo(format string) []string {
 	})
 }
 
-// Playlist returns the run that lists a playlist, a mix, an album or the user's own playlists
+// Playlist returns the run that lists a playlist, a mix, an album, or the user's own playlists
 // flat, up to their first thousand entries.
 //
 // Parameters:
@@ -131,7 +136,7 @@ func (a Args) Playlist(page string) []string {
 	})
 }
 
-// PlaylistSearch returns the run that searches YouTube's playlists: a search page with the
+// PlaylistSearch returns the run that searches YouTube's playlists, through a search page with the
 // playlist filter, listed flat.
 //
 // Parameters:
@@ -146,8 +151,8 @@ func (a Args) PlaylistSearch(page string, limit int) []string {
 	})
 }
 
-// Resolve returns the run that picks a video's audio format and prints its media URL and
-// request headers, downloading nothing.
+// Resolve returns the run that picks a video's audio format and prints its media URL and request
+// headers, downloading nothing.
 //
 // Parameters:
 //   - page: the video's watch page.
@@ -161,7 +166,7 @@ func (a Args) Resolve(page, format string) []string {
 	})
 }
 
-// Search returns the run that searches YouTube's videos: a flat listing of the results, in
+// Search returns the run that searches YouTube's videos, through a flat listing of the results in
 // YouTube's order.
 //
 // Parameters:
@@ -187,10 +192,11 @@ func (a Args) Video(page string) []string {
 	return slices.Concat(a.base(), []string{"--no-playlist", "--print", videoTemplate, "--", page})
 }
 
-// base returns the options every run that contacts YouTube starts with, then the cookie pair of
-// a source that reads the user's browser cookies. The options stop yt-dlp from reading the
-// user's configuration and from loading the plugins in its plugin folders, which run as code
-// inside it.
+// base returns the options every run that contacts YouTube starts with and then the cookie pair of
+// a source that reads the user's browser cookies.
+//
+// The options stop yt-dlp from reading the user's configuration and from loading the plugins in its
+// plugin folders, which run as code inside it.
 //
 // Returns:
 //   - []string: the options, in a new slice.

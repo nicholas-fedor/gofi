@@ -10,14 +10,14 @@ import (
 )
 
 // Key handles a key press:
-//   - y takes the action and n cancels, as in the Sources view's remove dialog.
+//   - y takes the action and n cancels.
 //   - enter presses the button in focus.
 //   - tab and the arrows move the focus.
 //   - esc closes the dialog.
 //
 // Parameters:
 //   - key: the key press.
-//   - text: the text the key types, unused.
+//   - text: the unused text the key types.
 //
 // Returns:
 //   - tea.Cmd: the action, or nil.

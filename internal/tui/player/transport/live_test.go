@@ -18,9 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestDrawLiveTimes covers the lowest player's times for a station. The listening time shows
-// where it fits left of the controls. The badge, or the short badge, shows where it fits right
-// of them.
+// TestDrawLiveTimes covers the lowest player's times for a station. The listening time shows where
+// it fits left of the controls. The badge, or the short badge, shows where it fits right of them.
 func TestDrawLiveTimes(t *testing.T) {
 	t.Parallel()
 
@@ -28,7 +27,7 @@ func TestDrawLiveTimes(t *testing.T) {
 	st := radio.ScreenPlayback()
 	st.Position = 4*time.Minute + 12*time.Second
 
-	// The controls span columns 21 to 43, with the favorite star last, which gives way where the
+	// The controls span columns 21 to 43, with the favorite star last. The star gives way where the
 	// short badge would not fit after it.
 	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Edge: 0, Follows: FollowsTimes, Boxed: false}
 	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕  ↻ "

@@ -14,28 +14,29 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 )
 
-// Remote keeps the podcasts of the running gofi over its socket, which a private feed's address
-// never crosses. Each call that would send one is refused before anything is sent. A name that is
-// a feed address with credentials is sent as [private.SafeName] gives it. Each call's failure is one of
-// these:
+// Remote keeps the podcasts of the running gofi over its socket.
+//
+// A private feed's address never crosses it, since each call that would send one is refused before
+// anything is sent. A name that is a feed address with credentials is sent as [private.SafeName] gives
+// it. Each call's failure is one of these:
 //   - [private.ErrPrivateFeed].
-//   - the running gofi's failure, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
-//     caller's mistake.
+//   - the running gofi's failure, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the caller's
+//     mistake.
 //   - the connection's failure.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
 }
 
-// Add subscribes the running gofi to a public podcast. It refuses a private feed, which [private.Is]
-// tells by its credentials.
+// Add subscribes the running gofi to a public podcast, and refuses a private feed, which
+// [private.Is] tells by its credentials.
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the running gofi to fetch the feed.
 //   - rawURL: the feed's address.
 //
 // Returns:
-//   - Podcast: the podcast's title, author and episode count.
+//   - Podcast: the podcast's title, author, and episode count.
 //   - error: [private.ErrPrivateFeed], the call failure, or a [ipc.CodeInvalidParams] error for a feed
 //     added already or one that is not a podcast feed.
 func (r Remote) Add(ctx context.Context, rawURL string) (Podcast, error) {
@@ -69,7 +70,7 @@ func (Remote) AddPrivate(context.Context, string) (Podcast, error) {
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the running gofi to fetch the feeds.
-//   - feeds: the list's feeds, as [feed.ReadOPMLFile] returns them.
+//   - feeds: the list's feeds.
 //
 // Returns:
 //   - Tally: how many were added and left out, and the failures.
@@ -102,11 +103,11 @@ func (r Remote) Import(ctx context.Context, feeds []feed.Outline) (Tally, error)
 // Parameters:
 //   - ctx: bounds the call.
 //   - name: the podcast's title, part of it, or its feed's address.
-//   - episode: the episode, by its number from the newest or its title, or "" for the one to
-//     play next.
+//   - episode: the episode, by its number from the newest or its title, or "" for the one to play
+//     next.
 //
 // Returns:
-//   - Played: the episode, its podcast and where it resumed.
+//   - Played: the episode, its podcast, and where it resumed.
 //   - error: the call failure, or a [ipc.CodeInvalidParams] error for a name nothing matches.
 func (r Remote) Play(ctx context.Context, name, episode string) (Played, error) {
 	result, err := ipc.Call(ctx, r.Client, playMethod, playParams{Name: private.SafeName(name), Episode: episode})
@@ -175,7 +176,7 @@ func (r Remote) Remove(ctx context.Context, name string) (Podcast, error) {
 //   - result: the wire form.
 //
 // Returns:
-//   - Podcast: the podcast, with its title, author and episode count.
+//   - Podcast: the podcast, with its title, author, and episode count.
 func podcastOf(result *podcastResult) Podcast {
 	return Podcast{
 		Added: time.Time{}, Refreshed: time.Time{}, FeedURL: "", Title: result.Title, Author: result.Author,

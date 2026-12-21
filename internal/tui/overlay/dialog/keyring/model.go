@@ -12,11 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// noKeyring is the No keyring available dialog. It shows in place of a flow when the flow needs the
-// secrets store and the OS keyring cannot be reached. Credentials never fall back to plaintext.
+// noKeyring is the No keyring available dialog.
+//
+// It shows in place of a flow when the flow needs the secrets store and the OS keyring cannot be
+// reached, since credentials never fall back to plaintext.
+//
 // The user picks the encrypted secrets file, or unlocks a keyring and tries again. Or the user
-// skips the flow, which leaves the server disconnected. F is the TUI's flow, which the dialog
-// hands back with the choice.
+// skips the flow, which leaves the server disconnected.
+//
+// F is the TUI's flow, which the dialog returns with the choice.
 //
 // A noKeyring holds no lock, so only the update loop may use it.
 type noKeyring[F any] struct {
@@ -41,7 +45,7 @@ type osWords struct {
 }
 
 // Controls of the No keyring available dialog in focus order. The dialog's Click and its
-// [dialog.ControlZone] tags count in this order. The choices come first.
+// [dialog.ControlZone] tags count in this order, the choices first.
 const (
 	// fileControl picks the encrypted secrets file.
 	fileControl = 0
@@ -79,11 +83,11 @@ const (
 	doctorCopy = "gofi doctor"
 )
 
-// The OSes whose keyrings have words of their own, as [runtime.GOOS] names them.
+// The OSes whose keyrings have words of their own.
 const (
 	// goosMac is macOS.
 	goosMac = "darwin"
-	// goosWindows is Windows.
+	// goosWindows is the GOOS of Windows.
 	goosWindows = "windows"
 )
 
@@ -103,7 +107,7 @@ var (
 
 // newNoKeyring returns the dialog for a flow, with the focus on its choice.
 //
-// It holds the OS's words for its keyring, the first of which says no keyring answers.
+// It holds the OS's words for its keyring, the first of which say no keyring answers.
 //
 // Parameters:
 //   - flow: the flow that opens once credentials have somewhere to go.
@@ -121,8 +125,8 @@ func newNoKeyring[F any](flow F, choice int, words osWords) *noKeyring[F] {
 	}
 }
 
-// newFailed returns the dialog for a flow whose secrets file did not open, with the encrypted
-// file picked and its status line saying why the file did not open.
+// newFailed returns the dialog for a flow whose secrets file did not open, with the encrypted file
+// picked and its status line saying why the file did not open.
 //
 // Parameters:
 //   - flow: the flow that opens once credentials have somewhere to go.
@@ -155,13 +159,12 @@ func (d *noKeyring[F]) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 func (d *noKeyring[F]) Release() {}
 
 // wordsFor returns the dialog's words for an OS:
-//   - the Secret Service and the keyrings that offer it on Linux and the other Unix systems, as
-//     the board says.
+//   - the Secret Service and the keyrings that offer it on Linux and the other Unix systems.
 //   - the Keychain on macOS.
 //   - the Credential Manager on Windows.
 //
 // Parameters:
-//   - goos: the OS, as [runtime.GOOS] names it.
+//   - goos: the OS.
 //
 // Returns:
 //   - osWords: the words.

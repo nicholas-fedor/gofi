@@ -40,8 +40,8 @@ func TestMain(m *testing.M) {
 // unsettledMsg is a message the TUI does nothing with.
 type unsettledMsg struct{}
 
-// failing is a test that records the failures it is told of. FailNow ends the goroutine that
-// calls it, as it does for a test, so a test can check that a rig fails.
+// failing is a test that records the failures it is told of. FailNow ends the goroutine that calls
+// it, so a test can check that a rig fails.
 type failing struct {
 	testing.TB
 
@@ -81,7 +81,7 @@ func miniRig(t *testing.T) *Rig {
 	return r
 }
 
-// TestBoard covers a rig drawing a design board byte for byte: the 37x12 mini player over the
+// TestBoard covers a rig drawing a design board byte for byte, the 37x12 mini player over the
 // design state, through the whole TUI.
 func TestBoard(t *testing.T) {
 	t.Parallel()
@@ -93,10 +93,11 @@ func TestBoard(t *testing.T) {
 	})
 }
 
-// TestCellStyle covers the frame's style read by cell. The top row has the corners of the
-// sidebar and of the main panel, which draw the same character. The main panel's corner shows in
-// the focused border over its ground. The sidebar's shows in the plain border over its own. Tab
-// moves the focus to the sidebar, and the two corners trade their colors.
+// TestCellStyle covers the frame's style read by cell.
+//
+// The top row has the corners of the sidebar and of the main panel, which draw the same character:
+// the main panel's in the focused border over its ground, and the sidebar's in the plain border
+// over its own. Tab moves the focus to the sidebar, and the two corners trade their colors.
 func TestCellStyle(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +122,8 @@ func TestCellStyle(t *testing.T) {
 	})
 }
 
-// TestRunBound covers commands that never settle failing the test at once: a run that hands the
-// TUI more than 1,000 messages fails and names the type of the last one.
+// TestRunBound covers commands that never settle failing the test at once, after more than 1,000
+// messages to the TUI, with the type of the last one named.
 func TestRunBound(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +170,8 @@ func TestRunWritten(t *testing.T) {
 	})
 }
 
-// TestRunRawValue covers a raw write of a value that is no text: the rig writes what the value
-// prints as, as the program does.
+// TestRunRawValue covers a raw write of a value that is no text, for which the rig writes what the
+// value prints as.
 func TestRunRawValue(t *testing.T) {
 	t.Parallel()
 
@@ -203,8 +204,8 @@ func TestRunTimer(t *testing.T) {
 
 // TestHoldTimers covers a rig that holds timers.
 //
-// An info toast stays up with no time passing, where a rig that runs its timers sees it leave
-// after its 4 seconds.
+// An info toast stays up with no time passing, where a rig that runs its timers sees it leave after
+// its 4 seconds.
 func TestHoldTimers(t *testing.T) {
 	t.Parallel()
 
@@ -249,7 +250,7 @@ func TestHoldTimersLater(t *testing.T) {
 	})
 }
 
-// TestStart covers the command the TUI starts with: it counts the local files from one row of
+// TestStart covers the command the TUI starts with, which counts the local files from one row of
 // their albums and asks no server for anything.
 func TestStart(t *testing.T) {
 	t.Parallel()
@@ -283,8 +284,8 @@ func TestUpdate(t *testing.T) {
 	})
 }
 
-// TestSize covers the first window size loading the active source's first page, and ctrl+r
-// emptying a source's cache.
+// TestSize covers the first window size loading the active source's first page, and ctrl+r emptying
+// a source's cache.
 func TestSize(t *testing.T) {
 	t.Parallel()
 
@@ -351,8 +352,7 @@ func TestCanvas(t *testing.T) {
 	})
 }
 
-// TestScreen covers the root model the rig hands out being the one the TUI runs, which draws the
-// frame the TUI shows.
+// TestScreen covers the root model the rig hands out being the one the TUI runs.
 func TestScreen(t *testing.T) {
 	t.Parallel()
 

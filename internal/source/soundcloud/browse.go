@@ -20,7 +20,7 @@ import (
 type listing struct {
 	// at is when the listing was read, or the zero time before the first.
 	at time.Time
-	// playlists are Likes, Reposts, then the account's playlists, each with its dates.
+	// playlists are Likes, Reposts, and then the account's playlists, each with its dates.
 	playlists []catalog.DatedPlaylist
 	// mu guards the fields above.
 	mu sync.Mutex
@@ -43,13 +43,13 @@ const (
 	// listingTTL is how long a listing serves the pages after its first.
 	listingTTL = time.Minute
 	// everyAccess is the access value that requests every track of a listing, whatever the
-	// account's access. The tracks SoundCloud serves as a preview, or blocks, are listed with
-	// their availability.
+	// account's access. The tracks SoundCloud serves as a preview, or blocks, are listed with their
+	// availability.
 	everyAccess = "playable,preview,blocked"
 )
 
 // PlaylistTracks returns a playlist's tracks in order. The playlist is the account's likes, its
-// reposts, one of its playlists or one a search found. It returns every track whatever the
+// reposts, one of its playlists, or one a search found. It returns every track whatever the
 // account's access, and remembers each track's [catalog.Availability].
 //
 // Parameters:
@@ -87,7 +87,7 @@ func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Tra
 // then the account's own playlists in the query's order.
 //
 // The API's "/me/playlists" takes no order. gofi sorts the playlists from the whole listing by
-// their created_at, title, last_modified and track_count. The first page reads the listing again,
+// their created_at, title, last_modified, and track_count. The first page reads the listing again,
 // and the pages after it come from that listing while it is fresh.
 //
 // Parameters:
@@ -96,8 +96,8 @@ func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Tra
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
-//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or as
-//     the API calls return.
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or as the
+//     API calls return.
 func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	err := catalog.CheckPlaylistQuery(query, playlistSorts())
 	if err != nil {
@@ -165,7 +165,7 @@ func (s *service) listing(ctx context.Context) ([]catalog.DatedPlaylist, account
 			Source: s.key, Ref: likesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
 			Smart: false, ReadOnly: false,
 		}},
-		// The account's count of reposts includes its reposted playlists too. The number of
+		// The account's count of reposts includes its reposted playlists too, so the number of
 		// reposted tracks is unknown.
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: repostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
@@ -195,7 +195,7 @@ func newListing() *listing {
 // fresh returns the last listing while it is fresh.
 //
 // Returns:
-//   - []catalog.DatedPlaylist: the playlists, which the caller does not change.
+//   - []catalog.DatedPlaylist: the playlists. The caller does not change them.
 //   - bool: whether a listing was read within the last minute.
 func (l *listing) fresh() ([]catalog.DatedPlaylist, bool) {
 	l.mu.Lock()
@@ -219,8 +219,8 @@ func (l *listing) keep(playlists []catalog.DatedPlaylist) {
 	l.at, l.playlists = time.Now(), playlists
 }
 
-// collect reads every page of a listing and follows each page's next address on the API's host.
-// It reads up to most entries or 25 pages.
+// collect reads every page of a listing and follows each page's next address on the API's host, up
+// to most entries or 25 pages.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -262,9 +262,8 @@ func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) 
 	return all[:min(len(all), most)], nil
 }
 
-// playlistSorts returns the orders a SoundCloud account's playlists list in, in menu order: the
-// newest first, which is the default, then by title, the latest change first and the most tracks
-// first.
+// playlistSorts returns the orders of a SoundCloud account's playlists in menu order: the newest
+// first, which is the default, by title, the latest change first, and the most tracks first.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.

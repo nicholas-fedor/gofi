@@ -23,13 +23,13 @@ type outcome struct {
 	missing []string
 }
 
-// loop is the state of one [Watcher.Run], which only the goroutine of Run uses. Rescans run on
-// a goroutine of their own, one at a time. The loop goes on taking in changes meanwhile.
+// loop is the state of one [Watcher.Run], which only the goroutine of Run uses. Rescans run on a
+// goroutine of their own, one at a time. The loop goes on taking in changes meanwhile.
 type loop struct {
 	// fs is the notifier the folders are watched through, or nil until it is opened or when it
 	// could not be.
 	fs notifier
-	// w is the watcher, with its indexer, settings and timing.
+	// w is the watcher, with its indexer, settings, and timing.
 	w *Watcher
 	// watched holds the music folder of each watched folder, by the watched folder's path.
 	watched map[string]string
@@ -67,7 +67,7 @@ type loop struct {
 	limitLogged bool
 }
 
-// newLoop returns the state of a run of w with nothing watched, nothing pending and the timer
+// newLoop returns the state of a run of w with nothing watched, nothing pending, and the timer
 // stopped.
 //
 // Parameters:
@@ -119,9 +119,9 @@ func (l *loop) events() <-chan fsnotify.Event {
 	return l.fs.Events()
 }
 
-// finished takes in the outcome of the rescan that ran. Its failure is logged. The music
-// folders it reported as missing are checked on a timer until they hold files again. The timer is
-// armed for what changed meanwhile.
+// finished takes in the outcome of the rescan that ran, logging its failure. The music folders it
+// reported as missing are checked on a timer until they hold files again. The timer is armed for
+// what changed meanwhile.
 //
 // Parameters:
 //   - out: the rescan's outcome.
@@ -166,8 +166,7 @@ func (l *loop) fire(ctx context.Context) {
 	})
 }
 
-// mark records a path that changed in a music folder, which is rescanned once the changes
-// settle.
+// mark records a path that changed in a music folder, which is rescanned once the changes settle.
 //
 // Parameters:
 //   - root: the music folder.
@@ -252,8 +251,8 @@ func (l *loop) step(ctx context.Context) bool {
 	return true
 }
 
-// stop stops the timers and waits for the rescan that runs, which the end of the run's context
-// stops. Then it closes the notifier.
+// stop stops the timers, waits for the rescan that runs, which the end of the run's context stops,
+// and closes the notifier.
 func (l *loop) stop() {
 	l.timer.Stop()
 

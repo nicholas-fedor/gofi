@@ -32,13 +32,12 @@ type stationsMsg struct {
 // action is what a key does with the station under the cursor, such as play.
 type action func(ctx context.Context, ctrl view.Player, item *queue.Item) error
 
-// Update handles the messages of the Radio view and its Browse, which arrive whether they show
-// or not:
-//   - the stations, whose failure to list goes to the lineup.
+// Update handles the messages of the Radio view and its Browse, whether they show or not:
+//   - the stations, or the failure to list them, which goes to the lineup.
 //   - each playback snapshot, which the view follows.
 //   - a change to the stations or the favorites, after which it lists the stations again.
-//   - the pages, pauses and lists of Browse, and the outcome of its adds.
-//   - pasted text, which goes into Browse's search field while it has the focus.
+//   - the pages, pauses, and lists of Browse, and the outcome of its adds.
+//   - pasted text goes into Browse's search field while it has the focus.
 //
 // Parameters:
 //   - msg: the message.
@@ -77,8 +76,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// changed lists the stations again after the stations or the favorites changed, since the
-// favorites list first.
+// changed lists the stations again after the stations or the favorites changed, since the favorites
+// list first.
 //
 // Parameters:
 //   - kind: the library that changed.
@@ -95,8 +94,8 @@ func (s *State) changed(kind changes.Kind) (tea.Cmd, bool) {
 	}
 }
 
-// failedStreams returns the stream addresses of the stations that would not play since gofi
-// started and have not played since, which Browse marks.
+// failedStreams returns the stream addresses of the stations that would not play since gofi started
+// and have not played since, which Browse marks.
 //
 // Returns:
 //   - map[string]bool: true for each such station's stream address.
@@ -104,8 +103,8 @@ func (s *State) failedStreams() map[string]bool {
 	return maps.Clone(s.failed)
 }
 
-// land takes in the stations, or why they could not be loaded. It keeps the cursor on the
-// station it was on, or on a station when that one is gone.
+// land takes in the stations, or why they could not be loaded. It keeps the cursor on the station
+// it was on, or on a station when that one is gone.
 //
 // Parameters:
 //   - msg: the stations or the failure.
@@ -145,8 +144,8 @@ func (s *State) list() tea.Cmd {
 }
 
 // noteFailures marks the stations a snapshot's error names as failing to play, and unmarks the
-// current station once it is heard without redialing. A station that fails while it plays is
-// marked again, since its error names it.
+// current station once it is heard without redialing. A station that fails while it plays is marked
+// again, since its error names it.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -162,7 +161,7 @@ func (s *State) noteFailures(st *playback.State) {
 	}
 }
 
-// play replaces the queue with a station and plays it, as gofi radio play does.
+// play replaces the queue with a station and plays it.
 //
 // Parameters:
 //   - ctx: bounds the call.

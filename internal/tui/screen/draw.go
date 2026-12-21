@@ -49,8 +49,8 @@ func (m *Model) Frame() *canvas.Canvas {
 	return m.canvas
 }
 
-// View draws the current frame: the one the last update drew, or else a new one. It changes
-// nothing: the update loop keeps the frame's zones.
+// View draws the current frame: the one the last update drew, or else a new one, and changes
+// nothing, since the update loop keeps the frame's zones.
 //
 // Returns:
 //   - tea.View: the frame in the alternate screen, with the window title, the reports of the
@@ -85,11 +85,11 @@ func (m *Model) View() tea.View {
 	return out
 }
 
-// keepFrame draws the frame the model now shows and keeps what the next messages need of it. It
-// keeps the frame's zones, which the next mouse message is looked up in, and the sixel images it
-// places. It keeps the frame too, for View to render. While ui.mouse is off, the terminal sends no
-// mouse message and the model keeps no zones. While covers draw otherwise than as sixel, the frame
-// places no image.
+// keepFrame draws the frame the model now shows and keeps what the next messages need of it.
+//
+// It keeps the frame for View to render, with its zones, where the next mouse message is looked up,
+// and the sixel images it places. While ui.mouse is off, the terminal sends no mouse message and
+// the model keeps no zones.
 //
 // Returns:
 //   - tea.Cmd: the frame the next move of a scrolling title needs, or nil.
@@ -115,9 +115,11 @@ func (m *Model) keepFrame() tea.Cmd {
 }
 
 // frameLoads returns what the frame on screen asks for: the covers it shows, the player's control
-// icons, which of its rows are favorites, the sixel pictures a resize paints again and the covers
-// to keep warm. While a drag moves a scrollbar's thumb, the covers wait for the thumb to rest,
-// since each is read from a file or a server.
+// icons, which of its rows are favorites, the sixel pictures a resize paints again, and the covers
+// to keep warm.
+//
+// While a drag moves a scrollbar's thumb, the covers wait for the thumb to rest, since each is read
+// from a file or a server.
 //
 // Parameters:
 //   - msg: the message the update handled.

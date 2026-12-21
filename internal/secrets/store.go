@@ -16,13 +16,17 @@ import (
 type Store interface {
 	// Get returns the item, or [ErrNotFound].
 	Get(ctx context.Context, item string) (Secret, error)
-	// Set stores the items, replacing any earlier values. It checks every name and value before
-	// it stores any, and storing no items does nothing. The keyring keeps one entry per item,
-	// and the secrets file takes them all in one write. A write that fails leaves every item as
-	// it was, unless the store also fails to put one back, which the error then says.
+	// Set stores the items.
+	//
+	// It replaces any earlier values. It checks every name and value before it stores any, and
+	// storing no items does nothing. The keyring keeps one entry per item, and the secrets file
+	// takes them all in one write.
+	//
+	// A write that fails leaves every item as it was, unless the store also fails to put one back,
+	// which the error then says.
 	Set(ctx context.Context, items map[string]Secret) error
-	// Delete removes the items. Removing a missing item is not an error, and removing no items
-	// does nothing. The secrets file loses them all in one write.
+	// Delete removes the items, for the secrets file in one write. Removing a missing item is not
+	// an error, and removing no items does nothing.
 	Delete(ctx context.Context, items ...string) error
 	// Check reports whether the store can be used now, or [ErrUnavailable].
 	Check(ctx context.Context) error
@@ -36,8 +40,8 @@ const (
 	BackendFile = "file"
 )
 
-// maxValue is the largest value one item holds. Windows Credential Manager allows 2,560 bytes,
-// the smallest limit of the supported keyrings.
+// maxValue is the largest value one item holds. Windows Credential Manager allows 2,560 bytes, the
+// smallest limit of the supported keyrings.
 const maxValue = 2560
 
 var (
@@ -55,7 +59,7 @@ var (
 	ErrNotOpen = errors.New("the secrets store is not open")
 )
 
-// itemName is the form of an item name: lowercase words, digits and dashes, separated by slashes.
+// itemName is the form of an item name: lowercase words, digits, and dashes, separated by slashes.
 var itemName = regexp.MustCompile(`^[a-z0-9-]+(/[a-z0-9-]+)*$`)
 
 // Item names one credential field of a source, such as "source/3/token".
@@ -154,11 +158,14 @@ func checkNames(items []string) error {
 	return nil
 }
 
-// Replace stores items, then runs commit, such as the database write that records them. When
-// the commit fails, Replace puts every item back as it was before. An item that had a value gets
-// it again, and an item that had none is removed. The store and what the commit writes agree
-// either way. A cancel of ctx does not stop the put back. With no items, Replace runs commit
-// alone and never calls store, which may then be nil.
+// Replace stores items and then runs commit, such as the database write that records them.
+//
+// When the commit fails, Replace puts every item back as it was before. An item that had a value
+// gets it again, and an item that had none is removed. The store and what the commit writes agree
+// either way.
+//
+// A cancel of ctx does not stop the put back. With no items, Replace runs commit alone and never
+// calls store, which may then be nil.
 //
 // Parameters:
 //   - ctx: bounds the store's calls and commit.
@@ -167,8 +174,8 @@ func checkNames(items []string) error {
 //   - commit: the write the items belong with, run once they are stored.
 //
 // Returns:
-//   - error: the store's failure, which runs no commit and leaves every item as it was, or the
-//     commit failure joined with any failure to put the items back.
+//   - error: the store's failure or the commit failure joined with any failure to put the items
+//     back, where a store failure runs no commit and leaves every item as it was.
 func Replace(ctx context.Context, store Store, items map[string]Secret, commit func(ctx context.Context) error) error {
 	if len(items) == 0 {
 		return commit(ctx)

@@ -17,8 +17,7 @@ import (
 
 // TestThemeEditorHex covers the hex field:
 //   - a color typed in either case takes the token at once in upper case and paints the screen.
-//   - text that is no color leaves the token as it was, and is dropped once the field loses
-//     focus.
+//   - text that is no color leaves the token as it was, and is dropped once the field loses focus.
 //   - an ANSI name and default are taken as theme files take them.
 //   - every change is counted.
 func TestThemeEditorHex(t *testing.T) {
@@ -60,9 +59,9 @@ func TestThemeEditorHex(t *testing.T) {
 	assert.Nil(t, editor.draft.Color(theme.Accent))
 }
 
-// TestThemeEditorSteppers covers left and right on a stepper nudging its channel by one, within
-// 0 to 255. The hex field shows the new color. A color the terminal sets has no channels to
-// nudge.
+// TestThemeEditorSteppers covers left and right on a stepper nudging its channel by one, within 0
+// to
+// 255. The hex field shows the new color. A color the terminal sets has no channels to nudge.
 func TestThemeEditorSteppers(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +91,8 @@ func TestThemeEditorSteppers(t *testing.T) {
 	assert.Equal(t, "default", terminal.values[theme.Background])
 }
 
-// TestThemeEditorAppearance covers left and right on the appearance choice choosing the one
-// beside, within the choice. The change counts as a change.
+// TestThemeEditorAppearance covers left and right on the appearance choice choosing the one beside,
+// within the choice, which counts as a change.
 func TestThemeEditorAppearance(t *testing.T) {
 	t.Parallel()
 

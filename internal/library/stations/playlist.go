@@ -167,13 +167,13 @@ func appendEntry(entries []Entry, name, rawURL string) []Entry {
 	return append(entries, Entry{Name: cut(name, maxName), URL: rawURL})
 }
 
-// ImportStations adds the stations of a playlist in order. It leaves out each whose name a
-// station has already. It tells of the change when it added any. A failure stops the import, and
-// the stations added before it stay.
+// ImportStations adds the stations of a playlist in order. It leaves out each whose name a station
+// has already, and tells of the change when it added any. A failure stops the import, and the
+// stations added before it stay.
 //
 // Parameters:
 //   - ctx: bounds the writes.
-//   - entries: the stations, as [ReadPlaylist] returns them.
+//   - entries: the stations.
 //
 // Returns:
 //   - Tally: how many were added and how many left out.

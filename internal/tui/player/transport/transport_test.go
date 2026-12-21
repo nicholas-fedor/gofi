@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// TestTransportColumns covers the controls mirroring around the play/pause button, with the
-// plain glyph at 37 columns and the bordered box at 44, as the boards place them.
+// TestTransportColumns covers the controls mirroring around the play/pause button, with the plain
+// glyph at 37 columns and the bordered box at 44.
 func TestTransportColumns(t *testing.T) {
 	t.Parallel()
 
@@ -83,7 +83,7 @@ func TestRepeatGlyph(t *testing.T) {
 }
 
 // TestVolumeLabel covers the volume as the players show it: the note and the percentage in
-// text-muted, and while muted the muted glyph and the level the output returns to in text-dim.
+// text-muted, or, while muted, the muted glyph and the level the output returns to in text-dim.
 func TestVolumeLabel(t *testing.T) {
 	t.Parallel()
 
@@ -98,11 +98,12 @@ func TestVolumeLabel(t *testing.T) {
 	assert.Equal(t, pal.Dim, paint)
 }
 
-// TestDrawEndVolume covers the volume after the controls of a player centered on column 18, whose
-// repeat icon ends at column 28 and favorite star at column 32. The volume needs a blank cell after
-// the controls, so it drops the note first. Where even 100% would not fit after the star, the star
-// gives way, and the volume follows the repeat icon. With no room after the repeat icon either,
-// nothing shows.
+// TestDrawEndVolume covers the volume after the controls of a player centered on column 18.
+//
+// The repeat icon ends at column 28 and the favorite star at column 32. The volume needs a blank
+// cell after the controls, so it drops the note first. Where even 100% would not fit after the
+// star, the star gives way, and the volume follows the repeat icon. With no room after the repeat
+// icon either, nothing shows.
 func TestDrawEndVolume(t *testing.T) {
 	t.Parallel()
 
@@ -141,9 +142,10 @@ func TestDrawEndVolume(t *testing.T) {
 	}
 }
 
-// TestStarGivesWayToTimes covers the star on the five-row player's row, which gives way to the
-// time left of what plays at its widest, and to a station's short LIVE badge. The star does not
-// move as the time at the end flips between the length and the time left.
+// TestStarGivesWayToTimes covers the star on the five-row player's row.
+//
+// It gives way to the time left of what plays at its widest, and to a station's short LIVE badge.
+// The star does not move as the time at the end flips between the length and the time left.
 func TestStarGivesWayToTimes(t *testing.T) {
 	t.Parallel()
 

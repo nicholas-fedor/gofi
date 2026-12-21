@@ -20,9 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestImportReports covers importing a list with a feed that fails. The feeds that work are
-// added, and the failure is reported by the feed's name. The command fails after the report. A
-// list that is missing or names no feeds is refused.
+// TestImportReports covers importing a list with a feed that fails: the feeds that work are added,
+// the failure is reported by the feed's name, and the command fails after the report. A list that
+// is missing or names no feeds is refused.
 func TestImportReports(t *testing.T) {
 	t.Parallel()
 

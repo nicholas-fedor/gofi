@@ -22,9 +22,11 @@ import (
 // addressMark is what every address a ref could hold contains, as a scheme's end.
 const addressMark = "://"
 
-// Current returns the favorite of a queue item of a kind: the track itself, its album or its
-// artist. A radio stream's item, whose ref is the stream's address, is its station, as a track or a
-// station. The station is found by that address among the stations the user added.
+// Current returns the favorite of a queue item of a kind: the track itself, its album, or its
+// artist.
+//
+// A radio stream's item is its station, as a track or a station, whose ref is the stream's address.
+// The station is found by that address among the stations the user added.
 //
 // Parameters:
 //   - ctx: bounds the station's lookup.
@@ -33,8 +35,8 @@ const addressMark = "://"
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [stations.ErrNotAdded] for a station the user did not add, [ErrNoAlbum] or a
-//     refusal for an item that cannot be a favorite of the kind, or the lookup failure.
+//   - error: [stations.ErrNotAdded] for a station the user did not add, [ErrNoAlbum], or a refusal
+//     for an item that cannot be a favorite of the kind, or the lookup failure.
 func (l *Library) Current(ctx context.Context, item *queue.Item, kind Kind) (Favorite, error) {
 	if item.Source != source.RadioKey {
 		return fromItem(item, kind)
@@ -70,21 +72,20 @@ func (l *Library) station(ctx context.Context, name string) (Favorite, error) {
 	return FromStation(&station), nil
 }
 
-// fromItem returns the favorite of a queue item of a kind: the track itself, its album or its
+// fromItem returns the favorite of a queue item of a kind: the track itself, its album, or its
 // artist.
 //
-// An artist is kept by its ref in its source, as the source lists its artists, or by its name when
-// the item does not know the ref.
+// An artist is kept by its ref in its source or by its name when the item does not know the ref.
 //
 // Parameters:
 //   - item: the queue item.
-//   - kind: [KindTrack], [KindAlbum] or [KindArtist].
+//   - kind: [KindTrack], [KindAlbum], or [KindArtist].
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [ErrNoAlbum] or a refusal for an item that has no album or no artist. A refusal for
-//     a radio stream, which is a station, for the album or artist of a podcast episode and for a
-//     station kind. A refusal of any other kind.
+//   - error: [ErrNoAlbum], or a refusal for an item that has no album or no artist, for a radio
+//     stream, which is a station, for the album or artist of a podcast episode, or for a kind other
+//     than those three.
 func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 	fav := Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
@@ -123,8 +124,8 @@ func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 	return fav, nil
 }
 
-// FromAlbum returns the favorite of an album a source lists, with its length when the source
-// gives it.
+// FromAlbum returns the favorite of an album a source lists, with its length when the source gives
+// it.
 //
 // Parameters:
 //   - album: the album.
@@ -170,8 +171,8 @@ func FromStation(station *stations.Station) Favorite {
 	}
 }
 
-// check refuses a favorite that gofi does not keep. It refuses:
-//   - one of no kind, of no source or of gofi's own playlists.
+// check refuses these favorites, which gofi does not keep:
+//   - one of no kind, of no source, or of gofi's own playlists.
 //   - one with no ref or an address for its ref.
 //   - a radio stream as anything but a station.
 //   - a station by anything but its ID.
@@ -181,7 +182,7 @@ func FromStation(station *stations.Station) Favorite {
 //   - fav: the favorite.
 //
 // Returns:
-//   - error: a refusal of the kind, a refusal of an address or a refusal of what cannot be a
+//   - error: a refusal of the kind, a refusal of an address, or a refusal of what cannot be a
 //     favorite, or nil.
 func check(fav *Favorite) error {
 	switch {
@@ -196,7 +197,7 @@ func check(fav *Favorite) error {
 	}
 }
 
-// checkKind refuses a favorite of a kind its source has none of. It refuses:
+// checkKind refuses a favorite of a kind its source has none of:
 //   - a radio stream as anything but a station.
 //   - a station by anything but its ID.
 //   - the album or artist of a podcast episode.
@@ -252,7 +253,7 @@ func (f *Favorite) AsAlbum() catalog.Album {
 }
 
 // AsTrack returns the track a favorite of any kind shows as. The track has its title, its artist,
-// its album and its length, under its own source and ref.
+// its album, and its length, under its own source and ref.
 //
 // Returns:
 //   - catalog.Track: the track.

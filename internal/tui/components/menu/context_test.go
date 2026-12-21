@@ -129,8 +129,9 @@ func TestContextClick(t *testing.T) {
 }
 
 // TestContextSub covers an entry that opens a sub menu: choosing it shows the sub menu's title and
-// entries at the same pointer, with the cursor on the first and no rule, and chooses nothing. An
-// entry of the sub menu is then chosen as any entry is.
+// entries at the same pointer, with the cursor on the first and no rule, and chooses nothing.
+//
+// An entry of the sub menu is then chosen as any entry is.
 func TestContextSub(t *testing.T) {
 	t.Parallel()
 
@@ -160,8 +161,8 @@ func TestContextSub(t *testing.T) {
 }
 
 // TestContextDraw covers where an open menu draws and how wide it is:
-//   - below the pointer and right of it, as wide as its widest label, two spaces and its widest key
-//     need, with its title in the top border and a rule above its places.
+//   - below the pointer and right of it. It is as wide as its widest label, two spaces, and its
+//     widest key need. Its title is in the top border and a rule is above its places.
 //   - up where it would cross the area's bottom, and left where it would cross its right edge.
 //   - as wide as its title needs when that is wider.
 //   - nothing while it is closed.

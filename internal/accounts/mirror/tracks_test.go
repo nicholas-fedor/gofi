@@ -13,10 +13,10 @@ import (
 )
 
 // TestTracks covers the track listing of a copy:
-//   - it lists by artist, title, album, when the server added each track and length, either way,
-//     a page at a time, with the total.
+//   - it lists by artist, title, album, length, and when the server added each track, either way, a
+//     page at a time, with the total.
 //   - a page deep in the listing has the same tracks as the listing read whole.
-//   - each track comes back as the server gave it, with its format, gain and genre.
+//   - each track comes back as the server gave it, with its format, gain, and genre.
 //   - an album's tracks come by disc and number.
 //   - by when they were added, the newest comes first, or the oldest the other way, and the tracks
 //     the server gave no time for come last either way.

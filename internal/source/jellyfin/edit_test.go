@@ -147,7 +147,7 @@ func (l *listServer) list(w http.ResponseWriter) {
 //
 // Parameters:
 //   - w: the response.
-//   - parts: the entry ID, Move and the position.
+//   - parts: the entry ID, Move, and the position.
 func (l *listServer) move(w http.ResponseWriter, parts []string) {
 	at := slices.Index(l.entries, parts[0])
 
@@ -173,7 +173,7 @@ func (l *listServer) set(change func()) {
 	change()
 }
 
-// state returns the playlist's name, its entries and the calls made.
+// state returns the playlist's name, its entries, and the calls made.
 //
 // Returns:
 //   - string: the name.
@@ -291,7 +291,7 @@ func TestServerRemoveFromPlaylist(t *testing.T) {
 	}
 }
 
-// TestServerMoveInPlaylist covers moves down, up and to the start, and a move after the entry
+// TestServerMoveInPlaylist covers moves down, up, and to the start, and a move after the entry
 // before it, which changes nothing. It also covers an entry the playlist no longer has, and a later
 // copy of a track, which the server cannot move.
 func TestServerMoveInPlaylist(t *testing.T) {

@@ -30,7 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// collect runs a command the covers started and hands every cover it loads back to them. It
+// collect runs a command the covers started and hands every cover it loads back to them, and
 // returns what the commands wrote to the terminal.
 //
 // Parameters:
@@ -61,7 +61,7 @@ func collect(t *testing.T, a *Artwork, cmd tea.Cmd) string {
 		case tea.BatchMsg:
 			queue = append(queue, msg...)
 		case tea.RawMsg:
-			// The program writes the sequence, then hands the message to the update loop.
+			// The program writes the sequence and then hands the message to the update loop.
 			fmt.Fprint(&written, msg.Msg)
 
 			_, _ = a.Update(msg)
@@ -76,7 +76,7 @@ func collect(t *testing.T, a *Artwork, cmd tea.Cmd) string {
 	return written.String()
 }
 
-// gofiTheme returns the default built-in theme, the one the boards are painted in.
+// gofiTheme returns the default built-in theme, in which the boards are painted.
 //
 // Parameters:
 //   - t: the test.
@@ -92,8 +92,7 @@ func gofiTheme(t *testing.T) *theme.Theme {
 	return themes[0]
 }
 
-// playerWant returns the player's cover of an album of the local files, as the full layout
-// shows it.
+// playerWant returns the player's cover of an album of the local files.
 //
 // Parameters:
 //   - album: the album's ref.
@@ -121,7 +120,7 @@ func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
 	}
 }
 
-// awaited marks a tile as loading, as a load the frame still waits for does.
+// awaited marks a tile as loading.
 //
 // Parameters:
 //   - a: the covers.
@@ -130,9 +129,9 @@ func awaited(a *Artwork, key tileKey) {
 	a.pending[key] = loading{cancel: func() {}, serial: 0}
 }
 
-// TestArtworkLoad covers a load. It marks its tile in flight. It loads the cover from the
-// album's source under the generation's context. It draws the cover at the tile's size, in its
-// depth and over its panel's color. A failed load draws nothing.
+// TestArtworkLoad covers a load, which marks its tile in flight. It loads the cover from the
+// album's source under the generation's context, and draws it at the tile's size, in its depth and
+// over its panel's color. A failed load draws nothing.
 func TestArtworkLoad(t *testing.T) {
 	t.Parallel()
 
@@ -320,8 +319,10 @@ func TestArtworkKittyLoad(t *testing.T) {
 }
 
 // TestLoadCoverPicture covers the cover of a kitty graphics tile that the art cache keeps as the
-// tile's own picture. The cache's PNG file is sent as it is, and no pixels are loaded. A file of
-// another size and every tile drawn from the whole cover have their pixels loaded and drawn.
+// tile's own picture.
+//
+// The cache's PNG file is sent as it is, and no pixels are loaded. A file of another size and every
+// tile drawn from the whole cover have their pixels loaded and drawn.
 func TestLoadCoverPicture(t *testing.T) {
 	t.Parallel()
 
@@ -404,10 +405,12 @@ func TestFetch(t *testing.T) {
 	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverstest.CoverRef), fetcher))
 }
 
-// TestFetchCancelsLeftTiles covers a tile that leaves the frame while its cover loads, as after a
-// scroll. Its load is canceled, so its cover is read for nothing no longer. The canceled load
-// says nothing of the cover: the album does not wait to be tried again, and the tile loads anew
-// once a frame shows it again.
+// TestFetchCancelsLeftTiles covers a tile that leaves the frame while its cover loads, such as
+// after a scroll.
+//
+// Its load is canceled, which spares reading a cover for nothing. The canceled load says nothing of
+// the cover. The album does not wait to be tried again, and the tile loads anew once a frame shows
+// it again.
 func TestFetchCancelsLeftTiles(t *testing.T) {
 	t.Parallel()
 
@@ -439,8 +442,10 @@ func TestFetchCancelsLeftTiles(t *testing.T) {
 }
 
 // TestFetchAhead covers a tile the frame does not show yet, such as a card a scroll would bring
-// into view. Its cover waits while the cover of a tile the frame shows loads, and loads once
-// that one has been delivered. A tile near the view that is drawn already stays marked as used.
+// into view.
+//
+// Its cover waits while the cover of a tile the frame shows loads, and loads once that one has been
+// delivered. A tile near the view that is drawn already stays marked as used.
 func TestFetchAhead(t *testing.T) {
 	t.Parallel()
 
@@ -473,10 +478,11 @@ func TestFetchAhead(t *testing.T) {
 	assert.Equal(t, a.memo.clock, a.memo.entries[near].used, "a drawn tile near the view is still marked as used")
 }
 
-// TestFetchSized covers the size each tile's cover is loaded at. A tile marked as sized on a
-// terminal that draws pictures loads its cover at the tile's longer side in pixels, here 16 cells
-// of 10 pixels. A tile without the mark loads the whole cover, as does every tile of cells, whose
-// colors are averaged from the whole cover.
+// TestFetchSized covers the size each tile's cover is loaded at.
+//
+// A tile marked as sized on a terminal that draws pictures loads its cover at the tile's longer
+// side in pixels, here 16 cells of 10 pixels. A tile without the mark and every tile of cells load
+// the whole cover, from which the colors of such cells are averaged.
 func TestFetchSized(t *testing.T) {
 	t.Parallel()
 
@@ -506,9 +512,9 @@ func TestFetchSized(t *testing.T) {
 	assert.Equal(t, []image.Point{{}}, cells.Sizes)
 }
 
-// TestFetchRetriesFailedCover covers a cover that failed to load for another reason than the
-// album having none. The tile keeps the placeholder. The next frames do not ask again while the
-// wait lasts. The frame after the wait asks again and draws the cover.
+// TestFetchRetriesFailedCover covers a cover that failed to load for another reason than the album
+// having none. The tile keeps the placeholder, and the next frames do not ask again until the wait
+// ends, when a frame asks again and draws the cover.
 func TestFetchRetriesFailedCover(t *testing.T) {
 	t.Parallel()
 

@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// upNextZone is an entry of the up next list. A double-click plays it.
+// upNextZone is an entry of the up next list, which a double-click plays.
 type upNextZone struct {
 	// ID is the entry's ID in the queue.
 	ID uint64
@@ -30,7 +30,7 @@ type trackZone struct{}
 
 // artistZone is the current track's artist, which opens the artist's albums on its source.
 type artistZone struct {
-	// artist is the artist.
+	// artist is whose albums a click lists.
 	artist catalog.Artist
 }
 
@@ -93,8 +93,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of the current track's title, artist, album or source line: it
-// gives the menu of what plays, as [view.PlayingMenu] makes it.
+// Context gives the menu of what plays for a right click of the current track's title, artist,
+// album, or source line.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -126,7 +126,7 @@ func (s *State) CursorZone() any {
 	return trackZone{}
 }
 
-// DoubleClick acts on a double-click of an entry of the up next list: it plays the entry.
+// DoubleClick plays an entry of the up next list on a double-click.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -152,8 +152,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}), true
 }
 
-// Scroll acts on a step of the wheel over the lyrics, which moves lyrics that are not synced a
-// row, as the arrow keys do.
+// Scroll acts on a step of the wheel over the lyrics, which moves lyrics that are not synced a row.
 //
 // Parameters:
 //   - tag: the tag of the zone the wheel turned over.
@@ -173,15 +172,15 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 }
 
 // markInfo marks the current track's title with the zone whose right click opens the menu of what
-// plays, and its artist and album lines with the links that open them, when its source gives
-// their refs.
+// plays, and its artist and album lines with the links that open them, when its source gives their
+// refs.
 //
 // Parameters:
 //   - cv: the canvas to mark.
 //   - inside: the inside of the panel.
 //   - row: the artist's row, above the album line.
 //   - item: the current track.
-//   - lines: the title, artist and album lines as the view draws them.
+//   - lines: the title, artist, and album lines as the view draws them.
 func markInfo(
 	cv *canvas.Canvas, inside *layout.Rect, row int, item *queue.Item, lines *[layout.BlockRows]style.Segment,
 ) {
@@ -208,9 +207,8 @@ func markInfo(
 	}
 }
 
-// markSpan marks width cells from col on a row of the panel with a zone, cut where the text
-// written there is cut. A zone that would start left of the inside of the panel or below it marks
-// nothing.
+// markSpan marks width cells from col on a row of the panel with a zone, cut where the text written
+// there is cut. A zone that would start left of the inside of the panel or below it marks nothing.
 //
 // Parameters:
 //   - cv: the canvas to mark.

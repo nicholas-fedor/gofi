@@ -28,8 +28,8 @@ func largeBox(typ string, body []byte) []byte {
 	return append(head, body...)
 }
 
-// sampleEntry returns the fields of an audio sample entry with a sound description version,
-// a sample size and a 16-bit sample rate, followed by extra fields of a size in bytes.
+// sampleEntry returns the fields of an audio sample entry with a sound description version, a
+// sample size, and a 16-bit sample rate, followed by extra fields of a size in bytes.
 func sampleEntry(version, bits uint16, rate uint32, extra int) []byte {
 	fields := make([]byte, entrySize+extra)
 	binary.BigEndian.PutUint16(fields[6:], 1)
@@ -59,8 +59,7 @@ func track(entry []byte) []byte {
 		mp4Box("mdia", mp4Box("mdhd", make([]byte, 24)), mp4Box("minf", mp4Box("stbl", stsd))))
 }
 
-// m4a returns an MP4 file whose audio data comes before its movie box of tracks, as ffmpeg
-// writes it.
+// m4a returns an MP4 file whose audio data comes before its movie box of tracks.
 func m4a(tracks ...[]byte) []byte {
 	ftyp := mp4Box("ftyp", []byte("M4A \x00\x00\x02\x00M4A isom"))
 	moov := mp4Box("moov", append([][]byte{mp4Box("mvhd", make([]byte, 100))}, tracks...)...)
@@ -69,7 +68,7 @@ func m4a(tracks ...[]byte) []byte {
 }
 
 // TestMP4 covers finding the audio track of an MP4 file:
-//   - ALAC with its configuration box in version 0, 1 and 2 sound descriptions.
+//   - ALAC with its configuration box in version 0, 1, and 2 sound descriptions.
 //   - ALAC without a configuration box.
 //   - AAC.
 //   - AAC in a version 2 description, which moves the sample rate.
@@ -85,7 +84,7 @@ func TestMP4(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// file is the file.
+		// file is the MP4 file's bytes.
 		file []byte
 		// want is the format.
 		want Info

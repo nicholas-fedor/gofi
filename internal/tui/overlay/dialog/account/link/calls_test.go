@@ -20,10 +20,11 @@ import (
 // errRefused is the failure the test's linker refuses a sign-in with.
 var errRefused = errors.New("refused")
 
-// TestTargetSubmit covers a link through the target. The linker starts the sign-in to the service
-// with the method and what the user gave, and stores it. The end has the dialog and the call's
-// number, with the account linked or the failure. A link that succeeded asks to read the links
-// again, and the target has the service's methods.
+// TestTargetSubmit covers a link through the target.
+//
+// The linker starts the sign-in to the service with the method and what the user gave, and stores
+// it. The end has the dialog and the call's number, with the account linked or the failure. A link
+// that succeeded asks to read the links again, and the target has the service's methods.
 func TestTargetSubmit(t *testing.T) {
 	t.Parallel()
 

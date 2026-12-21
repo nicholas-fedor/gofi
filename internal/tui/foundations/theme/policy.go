@@ -11,8 +11,8 @@ import (
 	"slices"
 )
 
-// Rule is one pair of the design's contrast policy: a token drawn on another token, and the
-// least contrast ratio between their colors.
+// Rule is one pair of the design's contrast policy: a token drawn on another token, and the least
+// contrast ratio between their colors.
 type Rule struct {
 	// FG is the token drawn.
 	FG Token
@@ -22,8 +22,8 @@ type Rule struct {
 	Min float64
 }
 
-// Adjustment is a token's color that Adjust changed to meet the contrast policy, with the
-// lowest ratio the token's pairs had before and after.
+// Adjustment is a token's color that Adjust changed to meet the contrast policy, with the lowest
+// ratio the token's pairs had before and after.
 type Adjustment struct {
 	// Token is the token changed.
 	Token Token
@@ -43,7 +43,7 @@ const (
 	textMin = 7
 	// mutedMin is the least ratio of secondary text.
 	mutedMin = 6
-	// dimMin is the least ratio of tertiary text, accents and status colors.
+	// dimMin is the least ratio of tertiary text, accents, and status colors.
 	dimMin = 4.5
 	// nonTextMin is the least ratio of borders and bars.
 	nonTextMin = 3
@@ -58,16 +58,16 @@ const (
 )
 
 // policy returns the design's contrast policy:
-//   - text, text-muted and text-dim on each of the backgrounds text is drawn on.
+//   - text, text-muted, and text-dim on each of the backgrounds text is drawn on.
 //   - the accents and status colors on the background.
-//   - accent-fg on the accent, as the primary buttons and the chosen pills draw it.
+//   - accent-fg on the accent.
 //   - the cursor row's text on its fill.
 //   - the focus border and the progress fill on the background.
 //   - the cursor row's fill set apart from the background.
 //
 // Returns:
-//   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before
-//     accent-fg's, and selection-bg's before selection-fg's.
+//   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before accent-fg's,
+//     and selection-bg's before selection-fg's.
 func policy() []Rule {
 	tiers := []Rule{
 		{FG: Text, BG: "", Min: textMin},
@@ -101,13 +101,16 @@ func policy() []Rule {
 	return append(rules, others...)
 }
 
-// Adjust returns a copy of t whose fixed colors meet the contrast policy. Each token with a pair
-// below its least ratio moves the least it must until every one of its pairs passes, as the
-// built-in themes' adjustments did. It moves toward white when it is lighter than its
-// background, and toward black otherwise. When the cursor row's text cannot pass on its fill
-// even so, the fill moves the least it must away from the text. Catppuccin Latte's fill moved
-// that way. Pairs with a color the terminal sets are not checked. A pair that cannot be met
-// keeps the extremes, which Unmet then reports.
+// Adjust returns a copy of t whose fixed colors meet the contrast policy.
+//
+// Each token with a pair below its least ratio moves the least it must until every one of its pairs
+// passes. It moves toward white when it is lighter than its background, and toward black otherwise.
+//
+// When the cursor row's text cannot pass on its fill even so, the fill moves the least it must away
+// from the text.
+//
+// Pairs with a color the terminal sets are not checked. A pair that cannot be met keeps the
+// extremes, which Unmet reports.
 //
 // Parameters:
 //   - t: the theme.
@@ -165,8 +168,8 @@ func Unmet(t *Theme) []Rule {
 	return unmet
 }
 
-// String describes the change as the import dialog lists it, such as "text-dim 3.8 → 4.6:1".
-// Each ratio is cut to one decimal. Rounding could show a pair below its least ratio as passing.
+// String describes the change as the import dialog lists it, such as "text-dim 3.8 → 4.6:1", with
+// each ratio cut to one decimal. Rounding could show a pair below its least ratio as passing.
 //
 // Returns:
 //   - string: the token and its lowest ratio before and after.
@@ -174,8 +177,8 @@ func (a Adjustment) String() string {
 	return fmt.Sprintf("%s %.1f → %.1f:1", a.Token, floorTenth(a.Before), floorTenth(a.After))
 }
 
-// leastMix finds how little a token's color has to move toward white or black for each of the
-// pairs to pass, as a fraction of the distance to that color. It finds the fraction by halving.
+// leastMix finds by halving how little a token's color has to move toward white or black for each
+// of the pairs to pass, as a fraction of the distance to that color.
 //
 // Parameters:
 //   - rules: the pairs that must pass.
@@ -184,7 +187,7 @@ func (a Adjustment) String() string {
 //   - target: white or black.
 //
 // Returns:
-//   - float64: the fraction, 1 when a pair fails even at the target.
+//   - float64: the fraction, or 1 when a pair fails even at the target.
 func (t *Theme) leastMix(rules []Rule, tok Token, from, target color.RGBA) float64 {
 	low, high := 0.0, 1.0
 
@@ -316,10 +319,12 @@ func checkable(t *Theme, tok Token) []Rule {
 	return rules
 }
 
-// extremeFor returns the color a token moves toward. It is white when the token is lighter than
-// the background of its first pair, and black otherwise. Moving a lighter token lighter sets it
-// further apart. When only the other one meets the pair, extremeFor returns that one instead, as
-// for accent-fg on the wrong side of a mid-tone accent.
+// extremeFor returns the color a token moves toward.
+//
+// It is white when the token is lighter than the background of its first pair, and black otherwise.
+// Moving a lighter token lighter sets it further apart. When only the other one meets the pair,
+// extremeFor returns that one instead, such as for accent-fg on the wrong side of a mid-tone
+// accent.
 //
 // Parameters:
 //   - t: the theme.
@@ -373,7 +378,7 @@ func Mix(from, to color.RGBA, fraction float64) color.RGBA {
 	return color.RGBA{R: channel(from.R, to.R), G: channel(from.G, to.G), B: channel(from.B, to.B), A: opaque}
 }
 
-// ruleTokens returns the tokens the contrast policy draws, each once and in policy order. A
+// ruleTokens returns the tokens the contrast policy draws, without repeats and in policy order. A
 // fill is then adjusted before the text drawn on it.
 //
 // Returns:

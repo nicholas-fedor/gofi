@@ -27,8 +27,10 @@ import (
 )
 
 // TestServerShelves covers the server's genre and decade listings: its albums' genres as the server
-// names them, by name ignoring case and each once, and the decades of their years, newest first,
-// each once, leaving out an album with no year.
+// names them and the decades of their years.
+//
+// Genres sort by name ignoring case and each is there once. Decades are the newest first, without
+// any album that has no year.
 func TestServerShelves(t *testing.T) {
 	t.Parallel()
 
@@ -61,9 +63,9 @@ func TestServerShelves(t *testing.T) {
 	assert.Equal(t, []int{2000, 1990}, decades)
 }
 
-// TestServerListings covers pages of the album artists and of every track. Each page is one
-// request that has the page's offset and limit and enables the listing's total. It also covers
-// the totals and the refusals, which send nothing.
+// TestServerListings covers pages of the album artists and of every track. Each page is one request
+// that has the page's offset and limit and enables the listing's total. It also covers the totals
+// and the refusals, which send nothing.
 func TestServerListings(t *testing.T) {
 	t.Parallel()
 
@@ -141,10 +143,11 @@ func TestServerListings(t *testing.T) {
 	}
 }
 
-// TestServerListingsCarryKey covers a listed artist and a listed track having the source key
-// and their details. The track listing leaves out the streams, so a track's format is the codec
-// of its container, without a bitrate. Its normalization gains need no streams, and the track
-// has them.
+// TestServerListingsCarryKey covers a listed artist and a listed track having the source key and
+// their details.
+//
+// The track listing leaves out the streams, so a track's format is the codec of its container,
+// without a bitrate. Its normalization gains need no streams, and the track has them.
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -258,11 +261,12 @@ func TestServerDatedTracks(t *testing.T) {
 }
 
 // connectedPlaylists starts a fake Jellyfin server whose user has two albums and the playlists
-// passed in, and connects to it through a client that counts requests. Playlist jp0 holds album
-// 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 is
-// empty and has no image. Every other request goes to the albums.
+// passed in, and connects to it through a client that counts requests.
 //
-// The server pages the playlists by name, or the newest first, which lists them backwards.
+// Playlist jp0 holds album 1's tracks, a music video, then album 0's tracks, and has a primary
+// image, and playlist jp1 is empty and has none. Every other request goes to the albums.
+//
+// The server pages the playlists by name, or the newest first.
 //
 // Parameters:
 //   - t: the test.
@@ -327,7 +331,7 @@ func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *coun
 	return server, count
 }
 
-// asAudio marks items as audio entries, as Jellyfin types tracks.
+// asAudio marks items as audio entries.
 //
 // Parameters:
 //   - items: the items, which are changed.
@@ -353,9 +357,8 @@ func fakeLists() []jellyfintest.Item {
 	}
 }
 
-// TestServerPlaylists covers the playlist pages with the entry count and length the server
-// gives. It also covers a page past the end, an empty listing and a page refused before any
-// request.
+// TestServerPlaylists covers the playlist pages with the entry count and length the server gives.
+// It also covers a page past the end, an empty listing, and a page refused before any request.
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -388,7 +391,7 @@ func TestServerPlaylists(t *testing.T) {
 
 // TestServerPlaylistOrders covers the orders a Jellyfin server's playlists list in:
 //   - the newest first and by name, each a page the server sorts.
-//   - the most entries first, which gofi sorts from every playlist the server lists by name in
+//   - the most entries first, which gofi sorts itself from every playlist it lists by name in
 //     pages, since the server sorts by no entry count.
 //
 // An order the server's playlists do not list in is refused before any request.
@@ -412,7 +415,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 		sortOrder string
 		// want are the refs in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{
@@ -448,9 +451,9 @@ func TestServerPlaylistOrders(t *testing.T) {
 	assert.Equal(t, len(tests), count.total())
 }
 
-// TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They have the
-// same refs, formats and gain data as the albums' tracks, and the music video in it is dropped.
-// It also covers an empty playlist and a playlist the server does not have.
+// TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They have the same
+// refs, formats, and gain data as the albums' tracks, and the music video in it is dropped. It also
+// covers an empty playlist and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

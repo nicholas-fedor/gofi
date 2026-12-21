@@ -13,12 +13,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestPlexPartRefsMigration covers migrating a version 30 database. The rows of Plex tracks saved
-// by their files' part keys go from the queue, gofi's playlists, the favorites, the plays and the
-// server's waiting reports. Rows of Plex rating keys, rows of other sources and a Last.fm scrobble
-// of a Plex track stay. The queue numbers its entries again in their order. Its current entry was
-// dropped, so the next kept entry in play order becomes current from its start. The playlist
-// numbers its entries again from 0.
+// TestPlexPartRefsMigration covers migrating a version 30 database.
+//
+// The rows of Plex tracks saved by their files' part keys go from the queue, gofi's playlists, the
+// favorites, the plays, and the server's waiting reports. Rows of Plex rating keys, rows of other
+// sources, and a Last.fm scrobble of a Plex track stay.
+//
+// The queue numbers its entries again in their order. Its current entry was dropped, so the next
+// kept entry in play order becomes current from its start. The playlist numbers its entries again
+// from 0.
 func TestPlexPartRefsMigration(t *testing.T) {
 	t.Parallel()
 

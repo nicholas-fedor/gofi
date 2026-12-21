@@ -13,11 +13,12 @@ import (
 )
 
 // PlaylistEditor is a source's playlist editor that records each change it is asked for and makes
-// none of them, as a server's editor would be asked.
+// none of them.
 type PlaylistEditor struct {
 	// Err fails every change when set.
 	Err error
-	// Edits records each change in order, such as "rename pl-04 Day" or "move pl-04 t7@0 after t5@0".
+	// Edits records each change in order, such as a rename of pl-04 to Day or a move of t7@0 after
+	// t5@0.
 	Edits []string
 }
 
@@ -122,7 +123,7 @@ func (e *PlaylistEditor) RenamePlaylist(_ context.Context, playlist, name string
 	return e.record("rename", playlist, name)
 }
 
-// record records a change, its words joined by spaces.
+// record records a change as its words joined by spaces.
 //
 // Parameters:
 //   - words: the change's words.

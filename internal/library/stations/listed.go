@@ -26,27 +26,27 @@ var (
 	// ErrNotAdded is returned for a stream URL no station the user added has, such as a station
 	// played from Browse. Its message leaves the URL out, since a URL may include a credential.
 	ErrNotAdded = refusal.New("that stream is not one of your stations")
-	// ErrGone is returned for an ID no station the user keeps has, such as one a play or a
-	// favorite names after the station was removed.
+	// ErrGone is returned for an ID no station the user keeps has, such as one a play or a favorite
+	// names after the station was removed.
 	ErrGone = errors.New("the station is gone")
 )
 
 // Listed returns the stream and the details to add a station radio-browser.info lists with:
 //   - its name and stream.
 //   - its genre, from its first tags.
-//   - its country, codec, bitrate, homepage and logo.
-//   - whether its bitrate varies, as an HLS or FLAC stream's does.
-//   - its UUID, so a play of it tells the directory.
+//   - its country, codec, bitrate, homepage, and logo.
+//   - whether its bitrate varies.
+//   - its UUID, since a play of it tells the directory.
 //
-// What gofi would refuse is left out, which lets the station still be added. A name is cut to
-// fit. A country code that is not two letters, a codec gofi does not know, and a homepage or a logo
+// What gofi would refuse is left out, which lets the station still be added. A name is cut to fit,
+// and a country code that is not two letters, a codec gofi does not know, and a homepage or a logo
 // that is not a web address are left unknown.
 //
 // Parameters:
-//   - found: the station, as the directory lists it.
+//   - found: the station.
 //
 // Returns:
-//   - Entry: the station's name and stream URL, the resolved one when the directory has it.
+//   - Entry: the station's name and stream URL, resolved when the directory has it.
 //   - Details: what the directory says of the station.
 func Listed(found *directory.Station) (Entry, Details) {
 	codec := codecOf(found.Codec)
@@ -101,16 +101,15 @@ func countryOf(code string) string {
 	return details.Country
 }
 
-// codecOf labels a codec as the directory names it the way gofi labels the codec of a stream,
-// as [audio.Codec.String] does. AAC+ is HE-AAC, which gofi labels AAC. A codec with video, such
-// as AAC,H.264, is labeled by its audio.
+// codecOf labels a codec as the directory names it the way gofi labels the codec of a stream. AAC+,
+// which is HE-AAC, is AAC, and a codec with video, such as AAC,H.264, is labeled by its audio.
 //
 // Parameters:
-//   - codec: the codec, such as "MP3", "AAC+", "OGG" or "UNKNOWN".
+//   - codec: the codec, such as "MP3", "AAC+", "OGG", or "UNKNOWN".
 //
 // Returns:
-//   - string: the label, such as "MP3", "AAC" or "VORBIS". It is "" for a codec that gofi and
-//     ffmpeg are not known to decode, which the stream's report fills.
+//   - string: the label, such as "MP3", "AAC", or "VORBIS", or "" for a codec that gofi and ffmpeg
+//     are not known to decode, which the stream's report fills.
 func codecOf(codec string) string {
 	audioCodec, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(codec)), ",")
 
@@ -123,14 +122,14 @@ func codecOf(codec string) string {
 	return audio.CodecForLabel(name).String()
 }
 
-// FindURL returns the station the user added with a stream URL. When several share it, it
-// returns the one added first. A queue item, whose ref is its stream URL, is then told by the
-// station's ID rather than its address.
+// FindURL returns the station the user added with a stream URL. When several share it, it returns
+// the one added first. A queue item with its stream URL as its ref is then told by the station's ID
+// rather than its address.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - db: the database.
-//   - rawURL: the stream URL, as the queue item holds it.
+//   - rawURL: the stream URL.
 //
 // Returns:
 //   - Station: the station.

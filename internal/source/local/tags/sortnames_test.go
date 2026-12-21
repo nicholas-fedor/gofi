@@ -12,8 +12,10 @@ import (
 )
 
 // TestSortNames covers the sort tags of each tag format: ID3v2.3 and ID3v2.4 frames, the frames
-// iTunes writes in ID3v2.2, and Vorbis comments, which the tag reader keys in lower case. A value
-// counts with its first text alone, trimmed. A file without sort tags has none.
+// iTunes writes in ID3v2.2, and Vorbis comments.
+//
+// The tag reader keys Vorbis comments in lower case. A value counts with its first text alone,
+// trimmed, and a file without sort tags has none.
 func TestSortNames(t *testing.T) {
 	t.Parallel()
 

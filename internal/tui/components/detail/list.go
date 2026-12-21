@@ -16,16 +16,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// List is the track list of a detail. It holds its tracks once they load, or why they did not.
-// It also holds the cursor on them and how many of them show. The tracks load under a
-// generation, so an answer asked for before a refresh is dropped.
+// List is the track list of a detail.
+//
+// It holds its tracks once they load, or why they did not. It also holds the cursor on them and how
+// many of them show. The tracks load under a generation, so an answer asked for before a refresh is
+// dropped.
 type List struct {
 	// Err is why the tracks could not be loaded, or nil.
 	Err error
 	// Selection is the tracks the user picked.
 	//
-	// The views read it and clear it. The list's keys and clicks pick the tracks, since they move the
-	// cursor too.
+	// The views read it and clear it. The list's keys and clicks pick the tracks, since they move
+	// the cursor too.
 	Selection paging.Selection[int]
 	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
 	// in disc and track order, or a playlist's in playlist order.
@@ -63,7 +65,7 @@ func (l *List) DoubleClick(tag any, play func() tea.Cmd) (tea.Cmd, bool) {
 	return play(), true
 }
 
-// Land stores the tracks of an answer or why they could not be loaded. It keeps the cursor on a
+// Land stores the tracks of an answer or why they could not be loaded, and keeps the cursor on a
 // track.
 //
 // Parameters:
@@ -79,7 +81,7 @@ func (l *List) Land(tracks []catalog.Track, err error) {
 // Move moves the cursor for a movement key and scrolls the list to show it.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - bool: whether key is a movement key.
@@ -130,11 +132,11 @@ func (l *List) ScrollTo(to scrollbar.To) bool {
 }
 
 // Start readies the list for tracks asked for in a generation. It drops the tracks loaded so far
-// and the tracks the user picked. The detail then shows its loading row until the answer arrives.
-// It puts the cursor on the first track.
+// and the tracks the user picked. The detail then shows its loading row until the answer arrives,
+// with the cursor on the first track.
 //
 // Parameters:
-//   - gen: the generation, which the answer must match to be stored.
+//   - gen: the generation. The answer must match it to be stored.
 func (l *List) Start(gen uint64) {
 	l.Gen = gen
 	l.Err, l.Tracks, l.Loaded = nil, nil, false
@@ -144,8 +146,8 @@ func (l *List) Start(gen uint64) {
 
 // Totals returns the track count and the length of the album or playlist the list shows.
 //
-// The count is the number of loaded tracks, or the source's own count until they load. The
-// length is the source's own, or the sum of the loaded tracks when the source reports none.
+// The count is the number of loaded tracks, or the source's own count until they load. The length
+// is the source's own, or the sum of the loaded tracks when the source reports none.
 //
 // Parameters:
 //   - tracks: the track count the source reports, or 0 for none.

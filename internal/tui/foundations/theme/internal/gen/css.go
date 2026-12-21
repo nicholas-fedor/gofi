@@ -23,9 +23,11 @@ var (
 	errNoToken = errors.New("theme lacks a token")
 )
 
-// writeCSS rewrites the blocks of one of the docs site's style sheets that define the colors of
-// the gofi themes, one --gofi-<token> variable per token. Each block is between a begin and an end
-// comment that name its theme. The rest of the style sheet is left as it is.
+// writeCSS rewrites the blocks of one of the docs site's style sheets that define the colors of the
+// gofi themes.
+//
+// Each token has one --gofi-<token> variable. Each block is between a begin and an end comment with
+// its theme's name. The rest of the style sheet is left as it is.
 //
 // Parameters:
 //   - path: the style sheet.

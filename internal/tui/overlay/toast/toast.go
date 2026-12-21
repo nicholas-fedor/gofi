@@ -18,22 +18,24 @@ import (
 type item struct {
 	// Shown is when the toast started to slide in.
 	Shown time.Time
-	// Expires is when the toast starts to slide out, or the zero time for a toast that stays
-	// until it is dismissed or replaced.
+	// Expires is when the toast starts to slide out, or the zero time for a toast that stays until
+	// it is dismissed or replaced.
 	Expires time.Time
 	// Title follows the mark in the top border.
 	Title string
 	// Body is the line inside the box.
 	Body string
-	// Failure is the text of the failure the toast reports, as the log has it, or "".
+	// Failure is the text of the failure the toast reports, or "".
 	Failure string
 	// Kind is how serious the toast is.
 	Kind ask.Kind
 }
 
-// Stack is the stack of toasts drawn over the main panel. Its toasts are in order, oldest first,
-// and the newest one is drawn at the bottom of the stack. Its zero value is an empty stack whose
-// toasts show and leave at once. A Stack holds no lock, so only the update loop may use it.
+// Stack is the stack of toasts drawn over the main panel.
+//
+// Its toasts are in order, oldest first, and the newest one is drawn at the bottom of the stack.
+// Its zero value is an empty stack whose toasts show and leave at once. A Stack holds no lock, so
+// only the update loop may use it.
 type Stack struct {
 	// motion is the clock the toasts slide on, or nil to show them at once.
 	motion *motion.Motion
@@ -58,7 +60,7 @@ func New(clock *motion.Motion) *Stack {
 // Dismiss takes one toast off the stack.
 //
 // Parameters:
-//   - index: the toast's place in the stack, oldest first. A place outside the stack changes
+//   - index: the toast's place in the stack, oldest first, where one outside the stack changes
 //     nothing.
 func (s *Stack) Dismiss(index int) {
 	if index < 0 || index >= len(s.shown) {
@@ -74,7 +76,7 @@ func (s *Stack) Dismiss(index int) {
 //   - index: the toast's place in the stack, oldest first.
 //
 // Returns:
-//   - string: the failure's text, as the log has it.
+//   - string: the failure's text.
 //   - bool: whether the toast at that place reports a failure.
 func (s *Stack) Failure(index int) (string, bool) {
 	if index < 0 || index >= len(s.shown) || s.shown[index].Failure == "" {
@@ -84,11 +86,11 @@ func (s *Stack) Failure(index int) (string, bool) {
 	return s.shown[index].Failure, true
 }
 
-// Key clears the stack on esc while any toast shows, as esc clears in the keymap. Every other
-// key, and esc over an empty stack, is left for the rest of the TUI.
+// Key clears the stack on esc while any toast shows. Every other key, and esc over an empty stack,
+// is left for the rest of the TUI.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - bool: whether the key dismissed the toasts.
@@ -102,11 +104,10 @@ func (s *Stack) Key(key string) bool {
 	return true
 }
 
-// TakeFailure takes the newest toast that reports a failure off the stack, as the log key does
-// when it shows the failure's entry.
+// TakeFailure takes the newest toast that reports a failure off the stack.
 //
 // Returns:
-//   - string: the failure's text, as the log has it, or "" while no toast reports one.
+//   - string: the failure's text, or "" while no toast reports one.
 func (s *Stack) TakeFailure() string {
 	for i, shown := range slices.Backward(s.shown) {
 		if shown.Failure != "" {

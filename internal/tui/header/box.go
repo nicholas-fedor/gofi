@@ -18,11 +18,11 @@ type Box struct {
 	Query string
 	// Scope names the sources the search asks, such as "all sources" or "Navidrome".
 	Scope string
-	// Kind names the kind of match a find requests, such as albums, or is "" for a search of
-	// every kind.
+	// Kind names the kind of match a find requests, such as albums, or is "" for a search of every
+	// kind.
 	Kind string
 	// Open reports whether the Search view shows, which turns the box into its input. The query,
-	// the caret and the scope then take the place of the placeholder.
+	// the caret, and the scope then take the place of the placeholder.
 	Open bool
 	// Typing reports whether the input has focus, which shows the caret.
 	Typing bool
@@ -32,8 +32,8 @@ type Box struct {
 const (
 	// glyphInputEdge marks the left edge of the search box while it is the search input.
 	glyphInputEdge = "▎"
-	// shortPlaceholder is the hint in a search box too narrow for the full hint,
-	// "Search artists, albums, tracks…", such as the box a long breadcrumb pushes right.
+	// shortPlaceholder is the hint in a search box too narrow for the full one, such as the box a
+	// long breadcrumb pushes right.
 	shortPlaceholder = "Search…"
 	// placeholder is the hint in the empty search box.
 	placeholder = "Search artists, albums, tracks…"
@@ -49,11 +49,13 @@ const (
 
 // drawOn draws the search box on the header row.
 //
-// Closed, it shows the slash and the placeholder, cut short when the box is narrow. Open, it
-// shows an edge in the accent color, the slash, the query and the caret. At its right it shows
-// the scope, a find's kind and a menu arrow. The scope alone is cut short where the box is too
-// narrow for them, and the kind shows whole. A long query shows its end, next to the caret. The
-// caret shows while the input has focus. The scope takes clicks under the box's ScopeTag.
+// Closed, it shows the slash and the placeholder, cut short when the box is narrow. Open, it shows
+// an edge in the accent color, the slash, the query, and the caret, and at its right the scope, a
+// find's kind, and a menu arrow. The scope alone is cut short where the box is too narrow for them,
+// and the kind shows whole.
+//
+// A long query shows its end, next to the caret, which shows while the input has focus. The scope
+// takes clicks under the box's ScopeTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -81,7 +83,7 @@ func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 		kind = style.Separator + b.Kind
 	}
 
-	// The scope, the kind and the arrow take up to half the box. The rest is left for the query.
+	// The scope, the kind, and the arrow take up to half the box, and the query the rest.
 	scope := canvas.Fit(b.Scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)
@@ -95,7 +97,7 @@ func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	}
 }
 
-// least returns the narrowest the box may be, which still shows its short placeholder, Search….
+// least returns the narrowest the box may be, which still shows its short placeholder.
 //
 // Returns:
 //   - int: the width, in cells.

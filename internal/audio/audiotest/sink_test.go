@@ -36,8 +36,8 @@ func TestSinkPausedPlaysNothing(t *testing.T) {
 	assert.InDelta(t, 0.0, src.next, 0)
 }
 
-// TestSinkAdvance covers that Advance plays frames in source order and keeps the read-ahead
-// buffer full, whatever the step size relative to the read-ahead.
+// TestSinkAdvance covers that Advance plays frames in source order and keeps the read-ahead buffer
+// full, whatever the step size relative to the read-ahead.
 func TestSinkAdvance(t *testing.T) {
 	t.Parallel()
 

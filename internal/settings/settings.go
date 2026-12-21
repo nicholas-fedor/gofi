@@ -27,20 +27,20 @@ type Value struct {
 	Default bool
 }
 
-// Settings reads and writes settings in the store. It is safe for concurrent use.
+// Settings reads and writes settings in the store, and is safe for concurrent use.
 type Settings struct {
 	store    *store.Store
 	registry *Registry
 	now      func() time.Time
-	// watchers receive a value after each change, as [Settings.Changes] hands them out.
+	// watchers receive a value after each change.
 	watchers []*watcher
 	// mu guards watchers.
 	mu sync.Mutex
 }
 
-// Lister reads settings, as gofi config list, gofi config get and gofi doctor read them. It reads
-// the running gofi's over its socket ([Remote]), those in the database while no gofi runs
-// ([Settings]), or every default before gofi first opened the data directory ([Defaults]).
+// Lister reads settings. It reads the running gofi's over its socket ([Remote]), those in the
+// database while no gofi runs ([Settings]), or every default before gofi first opened the data
+// directory ([Defaults]).
 type Lister interface {
 	// Get returns the value of key.
 	Get(ctx context.Context, key string) (Value, error)
@@ -48,9 +48,8 @@ type Lister interface {
 	List(ctx context.Context) ([]Value, error)
 }
 
-// Service changes settings, as gofi config set, reset and import change them. It changes them
-// through the running gofi, which applies each change at once ([Remote]). Or it changes them in the
-// database while no gofi runs ([Settings]).
+// Service changes settings through the running gofi, which applies each change at once ([Remote]).
+// Or it changes them in the database while no gofi runs ([Settings]).
 type Service interface {
 	Lister
 	// Set validates the arguments for the setting and stores the result.
@@ -61,18 +60,20 @@ type Service interface {
 	SetAll(ctx context.Context, values map[string][]string) ([]string, error)
 }
 
-// Setter stores one setting, as [Settings] does.
+// Setter stores one setting.
 type Setter interface {
 	// Set validates the arguments for the setting and stores the result.
 	Set(ctx context.Context, key string, args []string) (Value, error)
 }
 
-// Values holds the value of each setting by key, as the Settings view shows them.
+// Values holds the value of each setting by key.
 type Values map[string]Value
 
-// WriteQueue orders the writes of each setting, so they reach the store one at a time and in
-// the order they were made. A change made while a write of its setting is in flight waits for it,
-// in place of any change that waited before it. The store then ends on the last change.
+// WriteQueue orders the writes of each setting, so they reach the store one at a time and in the
+// order they were made.
+//
+// A change made while a write of its setting is in flight waits for it, in place of any change that
+// waited before it. The store then ends on the last change.
 //
 // It holds no lock, so only one goroutine may use it.
 type WriteQueue struct {
@@ -82,7 +83,7 @@ type WriteQueue struct {
 
 // queuedWrite is the write of a setting in flight, and the change that waits for it.
 type queuedWrite struct {
-	// next is the value of the change that waits, as gofi config set takes it.
+	// next is the value of the change that waits.
 	next []string
 	// waiting reports whether a change waits.
 	waiting bool
@@ -99,8 +100,8 @@ const (
 // errWrongKind is returned by a typed getter used on a setting of another kind.
 var errWrongKind = errors.New("setting has a different type")
 
-// The settings of a database are read and changed as the commands ask, and stored one at a time
-// as the Settings view stores them.
+// The settings of a database are read and changed as the commands ask, and stored one at a time as
+// the Settings view stores them.
 var (
 	_ Service = (*Settings)(nil)
 	_ Setter  = (*Settings)(nil)
@@ -111,8 +112,8 @@ func New(st *store.Store, registry *Registry) *Settings {
 	return &Settings{store: st, registry: registry, now: time.Now, watchers: nil, mu: sync.Mutex{}}
 }
 
-// DefaultValues returns every built-in setting at its default, which the Settings view shows
-// until the settings are read.
+// DefaultValues returns every built-in setting at its default, which the Settings view shows until
+// the settings are read.
 //
 // Returns:
 //   - Values: the defaults, by key.
@@ -147,7 +148,7 @@ func WithoutFolder(folders []string, folder string) []string {
 	return slices.DeleteFunc(slices.Clone(folders), func(each string) bool { return each == folder })
 }
 
-// Display formats the value for people. Path lists are shown one per line.
+// Display formats the value for people, with path lists one per line.
 func (v *Value) Display() string {
 	if v.Def.Kind != kindPaths {
 		return v.Text
@@ -188,8 +189,8 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	}
 }
 
-// List returns every setting's value, in registry order. Stored keys this gofi does not know
-// are left out but kept in the database.
+// List returns every setting's value, in registry order. Stored keys this gofi does not know are
+// left out but kept in the database.
 func (s *Settings) List(ctx context.Context) ([]Value, error) {
 	stored, err := s.stored(ctx)
 	if err != nil {
@@ -332,8 +333,8 @@ func (q *WriteQueue) Busy(key string) bool {
 	return busy
 }
 
-// Done takes in the end of a write of a setting. The change that waited for it goes next, and
-// stays in flight. With none waiting, the setting has no write in flight.
+// Done takes in the end of a write of a setting. The change that waited for it goes next, and stays
+// in flight. With none waiting, the setting has no write in flight.
 //
 // Parameters:
 //   - key: the setting.
@@ -360,7 +361,7 @@ func (q *WriteQueue) Done(key string) ([]string, bool) {
 //
 // Parameters:
 //   - key: the setting.
-//   - args: the new value, as gofi config set takes it.
+//   - args: the new value.
 //
 // Returns:
 //   - bool: whether the write goes to the store now.

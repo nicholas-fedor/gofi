@@ -12,12 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// Directory is a radio-browser directory that lists its stations from memory, a page at a time.
-// It records the queries it is asked.
+// Directory is a radio-browser directory that lists its stations from memory, a page at a time, and
+// records the queries it is asked.
 type Directory struct {
 	// Err fails Search when set.
 	Err error
-	// ListErr fails Tags, Countries and Languages when set.
+	// ListErr fails Tags, Countries, and Languages when set.
 	ListErr error
 	// Found are the stations every search finds.
 	Found []directory.Station
@@ -47,7 +47,7 @@ type Noter struct {
 type browseRow struct {
 	// name is the station's name.
 	name string
-	// codec is its codec, as the directory names it.
+	// codec is the directory's label for the stream's codec.
 	codec string
 	// country is its country code.
 	country string
@@ -71,7 +71,7 @@ const (
 	BrowseTag = "eclectic"
 )
 
-// NewDirectory returns a directory that finds found and lists no tags, countries or languages.
+// NewDirectory returns a directory that finds found and lists no tags, countries, or languages.
 //
 // Parameters:
 //   - found: the stations every search finds.
@@ -185,7 +185,7 @@ func (f *Directory) Languages(context.Context) ([]directory.Count, error) {
 	return f.list(f.LanguageList)
 }
 
-// Lists returns how many tag, country and language lists the directory was asked for.
+// Lists returns how many tag, country, and language lists the directory was asked for.
 //
 // Returns:
 //   - int: the count.
@@ -279,10 +279,10 @@ func (f *Noter) Notes() []string {
 //   - index: its place in the listing, which numbers its UUID.
 //   - name: its name.
 //   - rawURL: its stream URL.
-//   - row: its codec, country, tags, bitrate, votes and whether it streams over HLS.
+//   - row: its codec, country, tags, bitrate, votes, and whether it streams over HLS.
 //
 // Returns:
-//   - directory.Station: the station, as the directory lists it.
+//   - directory.Station: the station.
 func browseStation(index int, name, rawURL string, row *browseRow) directory.Station {
 	return directory.Station{
 		UUID: fmt.Sprintf("00000000-0000-4000-8000-%012d", index), Name: name, URL: rawURL, ResolvedURL: "",

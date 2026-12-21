@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// fakeLineup is a lineup the Tracks view lists under: one of its sources is active, and it
-// keeps the outcome and the track count each source last reported.
+// fakeLineup is a lineup the Tracks view lists under, with one of its sources active, which keeps
+// the outcome and the track count each source last reported.
 type fakeLineup struct {
 	// ctx is the current generation's context.
 	ctx context.Context //nolint:containedctx // The generation's requests stop together when the next one starts.
@@ -57,8 +57,8 @@ type failMsg struct {
 	err error
 }
 
-// loadedMsg is how the test's load reports loading the tracks a key acts on and handing them to
-// the controller, as the caller's load does.
+// loadedMsg is how the test's load reports loading the tracks a key acts on and handing them to the
+// controller.
 type loadedMsg struct {
 	// loadErr is why the tracks could not be loaded, or nil.
 	loadErr error
@@ -101,7 +101,7 @@ func (l *fakeLineup) Active() (source.Connection, bool) {
 	return l.list[l.at], true
 }
 
-// Choices returns every source, as the source menu offers them, with no count.
+// Choices returns every source with no count.
 //
 // Returns:
 //   - []sourcelist.Choice: the sources, in order.
@@ -116,7 +116,7 @@ func (l *fakeLineup) Choices() []sourcelist.Choice {
 	return choices
 }
 
-// Bump starts a new generation, as refresh does.
+// Bump starts a new generation.
 func (l *fakeLineup) Bump() {
 	l.refresh()
 }
@@ -130,8 +130,8 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
-// Report keeps the outcome of a call made in the current generation, as the lineup keeps a
-// status. It drops one from another generation or one the generation canceled.
+// Report keeps the outcome of a call made in the current generation. It drops one from another
+// generation or one the generation canceled.
 //
 // Parameters:
 //   - gen: the generation the call was made in.
@@ -154,7 +154,7 @@ func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
-// next makes the next source active in a new generation, as ] does.
+// next makes the next source active in a new generation.
 //
 // Returns:
 //   - bool: whether there was another source to make active.
@@ -169,8 +169,7 @@ func (l *fakeLineup) next() bool {
 	return true
 }
 
-// refresh starts a new generation, as ctrl+r does, which cancels the requests of the one before
-// it.
+// refresh starts a new generation that cancels the requests of the one before it.
 func (l *fakeLineup) refresh() {
 	l.cancel()
 	//nolint:fatcontext // Each generation derives from the test's context, never from the one before it.
@@ -178,8 +177,8 @@ func (l *fakeLineup) refresh() {
 	l.gen++
 }
 
-// trackSource returns a connected source with key and name that browses through browser, and
-// lists its tracks when browser does.
+// trackSource returns a connected source with key and name that browses through browser, and lists
+// its tracks when browser does.
 func trackSource(key, name string, browser source.Browser) source.Connection {
 	lister, _ := browser.(source.TrackBrowser)
 
@@ -198,10 +197,11 @@ func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowse
 	}
 }
 
-// newTestTracks returns a Tracks view that shows the number of rows asked for, over a lineup of
-// the sources passed in. The first source is active, in generation 1. Its player is a mock with
-// no expectations, and gofi keeps no favorites. The view has not been opened, so it lists
-// nothing yet.
+// newTestTracks returns a Tracks view that shows the number of rows asked for, over a lineup of the
+// sources passed in.
+//
+// The first source is active, in generation 1. Its player is a mock with no expectations, and gofi
+// keeps no favorites. The view has not been opened, so it lists nothing yet.
 func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 	*State, *fakeLineup, *viewmocks.MockPlayer,
 ) {
@@ -268,7 +268,7 @@ func lineupOf(state *State) *fakeLineup {
 	return lineup
 }
 
-// openActive opens a test view on its lineup's active source, as the TUI does.
+// openActive opens a test view on its lineup's active source.
 func openActive(state *State) tea.Cmd {
 	return state.Open()
 }
@@ -278,9 +278,9 @@ func press(state *State, key string) (tea.Cmd, bool) {
 	return state.Key(key, "")
 }
 
-// shownTracks returns an open Tracks view with the rows of the 120x36 board. It lists the local
-// files from a browser with as many tracks as asked for, which reports the total asked for. Every
-// page the view requested has loaded.
+// shownTracks returns an open Tracks view with the rows of the 120x36 board and every page the view
+// requested loaded. It lists the local files from a browser with as many tracks as asked for, which
+// reports the total asked for.
 func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *viewmocks.MockPlayer) {
 	t.Helper()
 
@@ -292,8 +292,8 @@ func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *v
 	return state, browser, ctrl
 }
 
-// landTrackPages runs a command and every command the pages it delivers start, until no command
-// is left. The view takes in each page. Batches are unpacked, as the program would unpack them.
+// landTrackPages runs a command and every command the pages it delivers start, until no command is
+// left, unpacking batches. The view takes in each page.
 func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 	t.Helper()
 
@@ -330,7 +330,7 @@ func firstTrackRow(t *testing.T, state *State) string {
 	return rowText(&rows[0])
 }
 
-// rowText returns the text of a table row: its first cell, then its note.
+// rowText returns the text of a table row: its first cell and then its note.
 func rowText(row *table.Row) string {
 	var text strings.Builder
 
@@ -348,11 +348,11 @@ func rowText(row *table.Row) string {
 // TestTrackOpen covers what opening the view requests and lists:
 //   - the first page of a source that lists its tracks.
 //   - the note of a source whose browser lists none.
-//   - the failure of a server that could not be connected, which requests nothing.
+//   - the failure of a server that could not be connected.
 func TestTrackOpen(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the source to open on, the offsets it should be asked for and the text of the
+	// tests lists the source to open on, the offsets it should be asked for, and the text of the
 	// first row.
 	tests := []struct {
 		name    string
@@ -411,8 +411,8 @@ func TestTrackOpen(t *testing.T) {
 	}
 }
 
-// TestTrackOpenNoSource covers opening the view over a lineup with no source, which lists
-// nothing and requests nothing.
+// TestTrackOpenNoSource covers opening the view over a lineup with no source, which lists nothing
+// and requests nothing.
 func TestTrackOpenNoSource(t *testing.T) {
 	t.Parallel()
 
@@ -480,8 +480,8 @@ func TestTrackResizeStartsNothing(t *testing.T) {
 	assert.Equal(t, []int{0}, other.Offsets())
 }
 
-// TestTrackCanceledBySwitch covers a page in flight when the source changes: its request ends
-// with the generation, and the canceled page is dropped without a failure row.
+// TestTrackCanceledBySwitch covers a page in flight when the source changes, whose request ends
+// with the generation and whose canceled page is dropped without a failure row.
 func TestTrackCanceledBySwitch(t *testing.T) {
 	t.Parallel()
 
@@ -662,10 +662,11 @@ func TestTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestRenew covers the source's listing changing behind the view, as a scan of the local files or
-// a new copy of a server's listings changes it. The view lists it again in place: the cursor
-// follows its track to the row the track moved to, and stays where it is when the track is gone.
-// A listing that starts over for another reason starts from the top.
+// TestRenew covers the source's listing changing behind the view.
+//
+// The view lists it again in place. The cursor follows its track to the row the track moved to, and
+// stays where it is when the track is gone. A listing that starts over for another reason starts
+// from the top.
 func TestRenew(t *testing.T) {
 	t.Parallel()
 
@@ -715,9 +716,10 @@ func TestRenew(t *testing.T) {
 }
 
 // TestRenewTakesNewOrders covers a source that lists in more orders than before as its listing
-// changes behind the view, as a server does once gofi holds a copy of its tracks. The sort menu
-// offers them, and the cursor keeps its place while the order in use stays. An order chosen before
-// the source offered it comes into use, and its listing starts from the top.
+// changes behind the view.
+//
+// The sort menu offers them, and the cursor keeps its place while the order in use stays. An order
+// chosen before the source offered it comes into use, and its listing starts from the top.
 func TestRenewTakesNewOrders(t *testing.T) {
 	t.Parallel()
 
@@ -763,8 +765,8 @@ func TestRenewTakesNewOrders(t *testing.T) {
 	assert.Equal(t, catalog.TrackTitle, files.Queries[len(files.Queries)-1].Sort)
 }
 
-// TestRenewElsewhere covers a listing that changed while the view lists another source or none:
-// the view starts over as it opens.
+// TestRenewElsewhere covers a listing that changed while the view lists another source or none,
+// which starts over as it opens.
 func TestRenewElsewhere(t *testing.T) {
 	t.Parallel()
 

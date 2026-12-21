@@ -41,7 +41,8 @@ func handleVersionOutput(cmd *cobra.Command, vflags *version.Flags) error {
 	return nil
 }
 
-// selectPrinter returns the printer matching the flags. JSON takes precedence over verbose output.
+// selectPrinter returns the printer matching the flags, of which JSON takes precedence over verbose
+// output.
 func selectPrinter(vflags *version.Flags) printer {
 	switch {
 	case vflags.JSON:

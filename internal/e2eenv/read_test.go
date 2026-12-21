@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestReadIgnoresEnvironment keeps a release build from being pointed at another server: with
-// every variable set, it still reads no overrides.
+// TestReadIgnoresEnvironment covers a release build reading no overrides with every variable set,
+// which keeps it from being pointed at another server.
 func TestReadIgnoresEnvironment(t *testing.T) {
 	for _, name := range variables() {
 		t.Setenv(name, "http://127.0.0.1:9")

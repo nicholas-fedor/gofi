@@ -18,10 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// Link is a sign-in to a Google account through the OAuth device flow, with the user's own
-// client. It holds the code waiting for the user to enter it. Then it holds the refresh token and
-// the channel the approval brings. Only the link holds them until a source is added or signed in
-// again. It is safe for concurrent use.
+// Link is a sign-in to a Google account through the OAuth device flow, with the user's own client.
+//
+// It holds the code waiting for the user to enter it. Then it holds the refresh token and the
+// channel the approval brings. Only the link holds them until a source is added or signed in again,
+// and the link is safe for concurrent use.
 type Link struct {
 	// client is the user's OAuth client.
 	client *Client
@@ -46,8 +47,8 @@ var (
 	errNotApproved = errors.New("the Google sign-in was not approved")
 )
 
-// Start starts a sign-in to a Google account with the user's OAuth client, of the TVs and
-// Limited Input devices type, asking for the youtube.readonly scope alone.
+// Start starts a sign-in to a Google account with the user's OAuth client, of the TVs and Limited
+// Input devices type, asking for the youtube.readonly scope alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -57,7 +58,7 @@ var (
 //   - secret: the OAuth client secret.
 //
 // Returns:
-//   - *Link: the sign-in, whose code the user enters on the page Google names.
+//   - *Link: the sign-in. The user enters its code on the page Google names.
 //   - error: a refusal of an empty client ID or secret, a refusal of the OAuth client, or the call
 //     failure.
 func Start(ctx context.Context, client *http.Client, base string, id, secret secrets.Secret) (*Link, error) {
@@ -80,8 +81,8 @@ func Start(ctx context.Context, client *http.Client, base string, id, secret sec
 	}, nil
 }
 
-// StartAgain starts a new sign-in to a Google account with the OAuth client the account keeps,
-// for an account whose sign-in Google no longer accepts.
+// StartAgain starts a new sign-in to a Google account with the OAuth client the account keeps, for
+// an account whose sign-in Google no longer accepts.
 //
 // Parameters:
 //   - ctx: bounds the reads and the call.
@@ -113,7 +114,7 @@ func StartAgain(
 // Approved returns the credentials of the approved sign-in.
 //
 // Returns:
-//   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
+//   - map[string]secrets.Secret: the client ID, the client secret, and the refresh token.
 //   - string: the channel name.
 //   - error: an error before approval.
 func (l *Link) Approved() (map[string]secrets.Secret, string, error) {
@@ -130,7 +131,7 @@ func (l *Link) Approved() (map[string]secrets.Secret, string, error) {
 	}, l.channel, nil
 }
 
-// Code returns the code the user enters, as Google gives it.
+// Code returns the code the user enters.
 //
 // Returns:
 //   - string: such as GQVQ-JKEC.
@@ -154,7 +155,7 @@ func (l *Link) Forget() {
 	l.refresh = secrets.Secret{}
 }
 
-// Page returns where the user enters the code, without its scheme, as the copy shows it.
+// Page returns where the user enters the code, without its scheme.
 //
 // Returns:
 //   - string: such as www.google.com/device.

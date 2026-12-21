@@ -22,7 +22,7 @@ type Imported struct {
 	Original *theme.Theme
 	// Adjusted is the copy whose colors meet the contrast policy, as far as they can.
 	Adjusted *theme.Theme
-	// Format is the file's format: gofi, Ghostty, base16 or base24.
+	// Format is the file's format: gofi, Ghostty, base16, or base24.
 	Format string
 	// Adjustments are the colors [theme.Adjust] changed.
 	Adjustments []theme.Adjustment
@@ -47,14 +47,19 @@ const (
 // errUnknownFormat is returned for a file that is not a theme in a format gofi imports.
 var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 
-// importData reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by
-// what the file contains: TOML with a colors table, then a scheme's base00 slot, then Ghostty's
-// background or palette. The theme takes the name the file gives, as gofi's name or the
-// scheme's. Without one it takes the file's name title-cased, which keeps its accents. Its ID is
-// the name in lower-case ASCII, with each accented Latin letter spelled without its accent and
-// dashes for what is not a letter or a digit. When that ID or the name is taken by a theme or a
-// family, both take the first number from two that frees them. The theme is then checked
-// against the contrast policy and an adjusted copy made.
+// importData reads a theme file in gofi TOML, Ghostty, base16, or base24.
+//
+// It tells them apart by what the file contains: TOML with a colors table, then a scheme's base00
+// slot, then Ghostty's background or palette.
+//
+// The theme takes the name the file gives. Without one it takes the file's name title-cased, which
+// keeps its accents.
+//
+// Its ID is the name in lower-case ASCII, with each accented Latin letter spelled without its
+// accent and dashes for what is not a letter or a digit. When that ID or the name is taken by a
+// theme or a family, both take the first number from two that frees them.
+//
+// The theme is then checked against the contrast policy and an adjusted copy made.
 //
 // Parameters:
 //   - fileName: the file's name, from which a theme without a name of its own takes its name.
@@ -62,7 +67,7 @@ var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 //   - taken: the themes there are, whose IDs and names the import must not take.
 //
 // Returns:
-//   - *Imported: the theme, its adjusted copy and what changed.
+//   - *Imported: the theme, its adjusted copy, and what changed.
 //   - error: a refusal of a file that is no theme it reads, or an error wrapping
 //     [theme.ErrInvalidTheme].
 func importData(fileName string, data []byte, taken []*theme.Theme) (*Imported, error) {
@@ -85,18 +90,18 @@ func importData(fileName string, data []byte, taken []*theme.Theme) (*Imported, 
 	}, nil
 }
 
-// ReadImport reads a theme file for import in gofi TOML, Ghostty, base16 or base24.
+// ReadImport reads a theme file for import in gofi TOML, Ghostty, base16, or base24.
 //
-// The theme takes the name the file gives, or else the file's name title-cased. When its ID or
-// its name is taken, both take the first number from two that frees them. The theme is then
-// checked against the contrast policy and an adjusted copy made.
+// The theme takes the name the file gives, or else the file's name title-cased. When its ID or its
+// name is taken, both take the first number from two that frees them. The theme is then checked
+// against the contrast policy and an adjusted copy made.
 //
 // Parameters:
 //   - path: the file.
 //   - taken: the themes there are.
 //
 // Returns:
-//   - *Imported: the theme, its adjusted copy and what changed.
+//   - *Imported: the theme, its adjusted copy, and what changed.
 //   - error: a failure for a file over 1 MiB, a refusal of a file that is no theme it reads, an
 //     error wrapping [theme.ErrInvalidTheme], or the read failure.
 func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
@@ -113,8 +118,8 @@ func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 	return imported, nil
 }
 
-// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has. A path
-// that starts with ~/ is in the user's home directory.
+// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has. A path that
+// starts with ~/ is in the user's home directory.
 //
 // Parameters:
 //   - _: the context, which reading the file does not need.
@@ -122,7 +127,7 @@ func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 //   - taken: the themes there are.
 //
 // Returns:
-//   - *Imported: the theme, its adjusted copy and what changed.
+//   - *Imported: the theme, its adjusted copy, and what changed.
 //   - error: a refusal of a file that is no theme it reads, an error wrapping
 //     [theme.ErrInvalidTheme], or the read failure.
 func ReadTheme(_ context.Context, path string, taken []*theme.Theme) (*Imported, error) {
@@ -204,8 +209,8 @@ func freeID(taken []*theme.Theme, id, name string) (freeID, freeName string) {
 	return freeID, freeName
 }
 
-// titleCase turns a file name into a theme name. It splits the name into words at "-", "_",
-// "." and spaces, and puts each word's first letter in capitals.
+// titleCase turns a file name into a theme name. It splits the name into words at "-", "_", ".",
+// and spaces, and puts each word's first letter in capitals.
 //
 // Parameters:
 //   - fileName: the file name without its extension, such as rose-pine-moon.

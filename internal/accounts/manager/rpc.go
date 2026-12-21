@@ -9,19 +9,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// Picker puts the sources in the search of every source or leaves them out, as "gofi source
-// search" requests. The running gofi's [SearchPicker] implements it, and so does [Remote] through
-// the running gofi's socket. Its parameters and results are free of credentials.
+// Picker puts the sources in the search of every source or leaves them out. The running gofi's
+// [SearchPicker] implements it, and so does [Remote] through the running gofi's socket. Its
+// parameters and results are free of credentials.
 type Picker interface {
-	// SetInSearch records whether a search of every source includes the source a name identifies.
-	// The name "local", in upper or lower case, means the music folders. It returns what gofi
-	// calls the source.
+	// SetInSearch records whether a search of every source includes the source a name identifies,
+	// and returns what gofi calls the source. The name "local", in upper or lower case, means the
+	// music folders.
 	SetInSearch(ctx context.Context, name string, on bool) (string, error)
 }
 
-// Remote puts the sources of the running gofi in search over its socket. Its failure is the
-// running gofi's or the connection's. The running gofi reports the caller's mistake as an
-// [*ipc.Error] that is [ipc.CodeInvalidParams].
+// Remote puts the sources of the running gofi in search over its socket, and fails as the running
+// gofi or the connection does. The running gofi reports the caller's mistake as an [*ipc.Error]
+// that is [ipc.CodeInvalidParams].
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client

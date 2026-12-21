@@ -17,8 +17,8 @@ import (
 // LibraryChanged follows a change to one of gofi's own libraries, made through the TUI or by a
 // command.
 //
-// After a change to the favorites, the views mark their rows again. Every view hears of the
-// change, so the views that list the library list it again.
+// After a change to the favorites, the views mark their rows again. Every view hears of the change,
+// so the views that list the library list it again.
 //
 // Parameters:
 //   - kind: the library that changed.
@@ -57,12 +57,12 @@ func (p *Panel) Lists(msg tea.Msg) tea.Cmd {
 
 // LoadMarks makes two lookups in the favorites.
 //
-// It looks up which rows of the view the main panel shows are favorites, for the rows not looked
-// up yet. The rows of the views out of sight are looked up once they show. It also looks up whether
+// It looks up which rows of the view the main panel shows are favorites, for the rows not looked up
+// yet. The rows of the views out of sight are looked up once they show. It also looks up whether
 // the current item is one, when that was not looked up yet.
 //
 // Parameters:
-//   - st: the playback state, whose current item it looks up.
+//   - st: the playback state, whose current item the lookup is for.
 //
 // Returns:
 //   - tea.Cmd: the lookups, or nil when gofi keeps no favorites or nothing is left to look up.
@@ -74,8 +74,7 @@ func (p *Panel) LoadMarks(st *playback.State) tea.Cmd {
 	return tea.Batch(p.marks.Ask(p.lookup, p.marked(), p.run), p.marks.AskPlaying(p.lookup, st, p.run))
 }
 
-// FavoritePlaying marks what plays as a favorite, or unmarks it, as the favorite key does in the
-// Now playing view.
+// FavoritePlaying marks what plays as a favorite, or unmarks it.
 //
 // Parameters:
 //   - st: the playback state, for what plays.
@@ -92,8 +91,8 @@ func (p *Panel) FavoritePlaying(st *playback.State) tea.Cmd {
 }
 
 // actionRows returns the rows of the view the main panel shows that the shared keys act on: the
-// rows the user picked, or else the row under the cursor, which is the current item while the Now
-// playing view shows it, a match of the Search view, or a row of the open tab.
+// rows the user picked, or else the row under the cursor, which in the Now playing view is the
+// current item.
 //
 // Returns:
 //   - []view.Row: the rows, or none while the cursor is on no row the keys act on.
@@ -141,7 +140,7 @@ func (p *Panel) favor(rows []view.Row) tea.Cmd {
 }
 
 // marked returns the keys of the rows the view the main panel shows holds that show a favorite's
-// mark, as the view's [view.View.Marked] gives them.
+// mark.
 //
 // Returns:
 //   - []favorites.Key: the keys, perhaps with some twice, or none while no view shows.
@@ -155,7 +154,7 @@ func (p *Panel) marked() []favorites.Key {
 }
 
 // openAddTo opens the Add to playlist menu for the rows the user picked, or the row under the
-// cursor, as the add to playlist key does.
+// cursor.
 //
 // Returns:
 //   - tea.Cmd: the listing of the playlists, the toast's timer, or nil while the cursor is on no
@@ -164,8 +163,8 @@ func (p *Panel) openAddTo() tea.Cmd {
 	return p.addTo.Open(p.actionRows())
 }
 
-// toggleFavorite marks the rows the user picked, or the row under the cursor, as favorites, or
-// unmarks them, as the favorite key does.
+// toggleFavorite marks the rows the user picked as favorites, or unmarks them, and acts on the row
+// under the cursor with none picked.
 //
 // Returns:
 //   - tea.Cmd: the change, or nil while gofi keeps no favorites or the cursor is on no row.

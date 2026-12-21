@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestRekey covers keying the copies again under other articles. With none, The Beatles sort
-// under T, while a sort title the server sent still counts. A second pass changes nothing, and a
-// copy made under articles set with UseArticles keys its names by them.
+// TestRekey covers keying the copies again under other articles. With none, The Beatles sort under
+// T, while a sort title the server sent still counts. A second pass changes nothing, and a copy
+// made under articles set with UseArticles keys its names by them.
 func TestRekey(t *testing.T) {
 	t.Parallel()
 

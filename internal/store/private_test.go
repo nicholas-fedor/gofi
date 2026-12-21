@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCreatePrivate covers a missing database being created empty, and an existing one being
-// left as it is.
+// TestCreatePrivate covers a missing database being created empty, and an existing one being left
+// as it is.
 func TestCreatePrivate(t *testing.T) {
 	t.Parallel()
 
@@ -37,7 +37,7 @@ func TestCreatePrivate(t *testing.T) {
 }
 
 // TestBackupsOf covers the backups of a database being found by name. Other files, a directory with
-// a backup's name and the backups of another database are passed over.
+// a backup's name, and the backups of another database are passed over.
 func TestBackupsOf(t *testing.T) {
 	t.Parallel()
 

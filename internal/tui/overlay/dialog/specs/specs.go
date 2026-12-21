@@ -36,9 +36,9 @@ import (
 )
 
 // Deps is what the dialogs open over: the libraries and stores they change, the accounts they sign
-// in to, the themes and what the first run previews and keeps with.
+// in to, the themes, and what the first run previews and keeps with.
 type Deps struct {
-	// Stations keeps the stations the station dialogs add, edit and import, or is nil.
+	// Stations keeps the stations the station dialogs add, edit, and import, or is nil.
 	Stations interface {
 		stationdialog.Stations
 		stationimport.Importer
@@ -47,19 +47,20 @@ type Deps struct {
 	Secrets keyringdialog.Keeper
 	// Scrobble links ListenBrainz and Last.fm.
 	Scrobble link.Linker
-	// Accounts serves the add, sign-in and Edit dialogs.
+	// Accounts serves the add, sign-in, and Edit dialogs.
 	Accounts call.Accounts
-	// ThemeFiles keeps the themes imported through the Import theme dialog and the theme editor's saves, or
-	// is nil.
+	// ThemeFiles keeps the themes imported through the Import theme dialog and the theme editor's saves,
+	// or is nil.
 	ThemeFiles interface {
 		themeeditordialog.Keeper
 		themeimportdialog.Keeper
 	}
-	// Setup keeps, counts and scans the folders the first run picks, or is nil.
+	// Setup keeps, counts, and scans the folders the first run picks, or is nil.
 	Setup welcomedialog.Setup
-	// Playlists keeps gofi's own playlists, which the playlist dialogs name, or is nil.
+	// Playlists keeps gofi's own playlists, which the playlist dialogs use by name, or is nil for a
+	// TUI without playlists.
 	Playlists *playlists.Library
-	// Refused reports whether a flow is refused, which the secrets store is then not asked for.
+	// Refused reports whether a flow is refused, for which the secrets store is then not asked.
 	Refused func() bool
 	// Logins returns the YouTube login of a source by key.
 	Logins func(key string) (youtubelogin.Login, bool)
@@ -67,11 +68,11 @@ type Deps struct {
 	Tools *youtube.Tools
 	// Listed reports whether gofi lists a source by key.
 	Listed func(key string) bool
-	// Themes returns the themes the TUI paints with, as they are when a dialog asks.
+	// Themes returns the themes the TUI paints with.
 	Themes func() []*theme.Theme
 	// ReadTheme reads the theme files picked in the Import theme dialog, or is nil.
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
-	// Repaint repaints the screen, which paints in the theme editor's draft while it is open.
+	// Repaint repaints the screen, which paints in the draft while the theme editor is open.
 	Repaint func()
 	// Settings keeps the first run's dismissal and theme, or is nil.
 	Settings *settings.Settings
@@ -81,7 +82,8 @@ type Deps struct {
 	KeepTheme func(pick theme.Pick) tea.Cmd
 	// Kept returns the pick stored in the settings.
 	Kept func() theme.Pick
-	// History counts the plays gofi heard, which the Details dialog shows, or is nil.
+	// History counts the plays gofi heard for the Details dialog, or is nil for a TUI without
+	// history.
 	History *history.Log
 	// Sources finds a track's source, whose server counts its plays, or is nil.
 	Sources *sourcelist.Follower
@@ -93,7 +95,7 @@ type Deps struct {
 
 // List returns the spec of every dialog, each opened over the dialogs' runtime: the secrets gate
 // and the confirmation, then the dialogs of the themes, the sources, the scrobbling services, the
-// music folders, the playlists, the stations and the equalizer, and the first run's Welcome
+// music folders, the playlists, the stations, and the equalizer, and the first run's Welcome
 // dialog.
 //
 // Parameters:

@@ -15,15 +15,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
-// Reader reads a video's audio file in ranges of at most 10 MiB, one request at a time,
-// from a byte onwards. It runs on the read-ahead's goroutine, never on the audio thread.
-// A request YouTube refuses with 403 or 410, as it does once the signed URL expires, resolves
-// the video's format again and asks again from the same byte. A connection that drops partway
-// through a range, or sends nothing for 20 seconds, asks again from where it stopped.
+// Reader reads a video's audio file in ranges of at most 10 MiB, one request at a time, from a byte
+// onwards.
+//
+// It runs on the read-ahead's goroutine and never on the audio thread. A request YouTube refuses
+// with 403 or 410 resolves the video's format again and asks again from the same byte. A connection
+// that drops partway through a range, or sends nothing for 20 seconds, asks again from where it
+// stopped.
 type Reader struct {
 	// ctx bounds every request and renewal, for as long as the stream plays.
 	ctx context.Context //nolint:containedctx // Each range is requested under its open's lifetime.
-	// cancel ends ctx, which Close does.
+	// cancel ends ctx, as Close does.
 	cancel context.CancelFunc
 	// client requests the ranges and renews the URL.
 	client *Client
@@ -36,8 +38,8 @@ type Reader struct {
 	ref string
 	// pos is the next byte to read.
 	pos int64
-	// end is the byte after the last of the range being read, or -1 for a response with the rest
-	// of the file.
+	// end is the byte after the last of the range being read, or -1 for a response with the rest of
+	// the file.
 	end int64
 	// size is the file's size, or -1 until a response gives it.
 	size int64
@@ -45,7 +47,7 @@ type Reader struct {
 	idle time.Duration
 	// drops counts the reads in a row that failed without progress.
 	drops int
-	// mu guards body, which Read and Close both reach.
+	// mu guards body, which Read and Close both use.
 	mu sync.Mutex
 }
 
@@ -60,9 +62,9 @@ const (
 
 var _ io.ReadCloser = (*Reader)(nil)
 
-// Open opens a stream of the media from byte first, and requests its first range. A first
-// range YouTube refuses fails the open, without a renewal, so the caller can resolve the video
-// again or fall back to yt-dlp's download.
+// Open opens a stream of the media from byte first, and requests its first range. A first range
+// YouTube refuses fails the open, without a renewal, so the caller can resolve the video again or
+// fall back to yt-dlp's download.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -71,7 +73,7 @@ var _ io.ReadCloser = (*Reader)(nil)
 //   - first: the first byte to read.
 //
 // Returns:
-//   - *Reader: the stream, which the caller closes.
+//   - *Reader: the stream. The caller closes it.
 //   - error: the first request's failure, such as a [StatusError] YouTube refused it with.
 func (c *Client) Open(ctx context.Context, ref string, file *resolve.Audio, first int64) (*Reader, error) {
 	ctx, cancel := context.WithCancel(ctx)
@@ -157,8 +159,8 @@ func (r *Reader) detach() io.ReadCloser {
 	return body
 }
 
-// dropped counts a connection that dropped or could not be made, and waits a moment longer
-// each time before the range is asked for again.
+// dropped counts a connection that dropped or could not be made, and waits a moment longer each
+// time before the range is asked for again.
 //
 // Parameters:
 //   - err: the failure.
@@ -225,7 +227,7 @@ func (r *Reader) ended(err error) error {
 //   - dst: where the bytes go.
 //
 // Returns:
-//   - int: how many bytes were read, 0 with a nil error when the next range is to be read.
+//   - int: how many bytes were read, or 0 with a nil error when the next range is to be read.
 //   - error: a bare [io.EOF] at the end of the file, or the failure.
 func (r *Reader) step(dst []byte) (int, error) {
 	if r.size >= 0 && r.pos >= r.size {

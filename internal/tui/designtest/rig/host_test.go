@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
 
-// countedSources are the sources of the TUIs a host builds, which count the TUIs built over them.
-// Each TUI lists them once as it starts.
+// countedSources are the sources of the TUIs a host builds, which count the TUIs built over them,
+// each of which lists them once as it starts.
 type countedSources struct {
 	assembly.SourceLister
 
@@ -31,7 +31,7 @@ type countedSources struct {
 	built *atomic.Int32
 }
 
-// All counts the TUI, then lists the sources.
+// All counts the TUI and then lists the sources.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -41,9 +41,9 @@ func (c countedSources) All() []source.Connection {
 	return c.SourceLister.All()
 }
 
-// TestHostAttach covers a TUI on an attached terminal. It starts there and shows the track that
-// plays. A second terminal takes it over, which ends the first with tty.ErrReplaced. The second
-// shows the track too. Canceling the second ends it cleanly.
+// TestHostAttach covers a TUI on an attached terminal, which starts there and shows the track that
+// plays. A second terminal takes it over, which ends the first with tty.ErrReplaced, and shows the
+// track too, until it is canceled and ends cleanly.
 func TestHostAttach(t *testing.T) {
 	t.Parallel()
 
@@ -66,10 +66,11 @@ func TestHostAttach(t *testing.T) {
 	require.NoError(t, second.Wait())
 }
 
-// TestResumes covers ui.resume as the host reads it. The TUI opens as it was left unless the
-// setting reads off. It also opens as it was left without settings or when the setting cannot be
-// read. A TUI that opens as it was left is the one the host kept, and one that opens afresh is
-// built anew.
+// TestResumes covers ui.resume as the host reads it.
+//
+// The TUI opens as it was left unless the setting reads off. It also opens as it was left without
+// settings or when the setting cannot be read. A TUI that opens as it was left is the one the host
+// kept, and one that opens afresh is built anew.
 func TestResumes(t *testing.T) {
 	t.Parallel()
 
@@ -153,7 +154,7 @@ func TestHostAttachFails(t *testing.T) {
 	assert.NotErrorIs(t, err, errPanicked, "the attach returns the TUI's failure")
 }
 
-// attachHost attaches a new pseudo-terminal to a host, as a gofi that attaches to gofi serve does.
+// attachHost attaches a new pseudo-terminal to a host.
 //
 // Parameters:
 //   - t: the test.

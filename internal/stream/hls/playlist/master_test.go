@@ -37,9 +37,9 @@ func parseMasterText(t *testing.T, body string) *Master {
 }
 
 // TestParseMaster covers a master playlist's variants and audio renditions:
-//   - each variant's address, bandwidth, codecs and audio group.
+//   - each variant's address, bandwidth, codecs, and audio group.
 //   - the renditions of TYPE=AUDIO, with or without a playlist of their own.
-//   - the other renditions, comments and I-frame variants, which are left out.
+//   - the other renditions, comments, and I-frame variants, which are left out.
 func TestParseMaster(t *testing.T) {
 	t.Parallel()
 

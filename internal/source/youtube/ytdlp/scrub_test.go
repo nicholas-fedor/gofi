@@ -21,8 +21,8 @@ func TestScrub(t *testing.T) {
 		scrub(text))
 }
 
-// TestScrubBrowserFolders covers dropping the folders yt-dlp names when it cannot read a
-// browser's cookies, which gofi never shows.
+// TestScrubBrowserFolders covers dropping the folders yt-dlp names when it cannot read a browser's
+// cookies, which gofi never shows.
 func TestScrubBrowserFolders(t *testing.T) {
 	t.Parallel()
 

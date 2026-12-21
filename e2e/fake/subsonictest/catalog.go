@@ -11,19 +11,18 @@ import (
 	"strings"
 )
 
-// Catalog is what a fake Subsonic server holds. Its albums are numbered from 0, the newest
-// first, or are the albums of a list. Each artist has two numbered albums, and each album has
-// two songs.
+// Catalog is what a fake Subsonic server holds. Its albums are numbered from 0, the newest first,
+// or are the albums of a list. Each artist has two numbered albums, and each album has two songs.
 type Catalog struct {
 	// List, when set, holds the server's albums, the newest first, in place of numbered ones.
 	// Searches and album tracks still cover the numbered albums only.
 	List []Album
 	// Albums is how many numbered albums the server holds.
 	Albums int
-	// Total makes getAlbumList2 send the x-total-count header, as Navidrome does.
+	// Total makes getAlbumList2 send the x-total-count header.
 	Total bool
 	// OpenSubsonic makes the ping report the OpenSubsonic extensions. It also makes search3 answer
-	// the query that matches everything with every song, as OpenSubsonic servers do.
+	// the query that matches everything with every song.
 	OpenSubsonic bool
 	// Scanning makes getScanStatus say a scan runs.
 	Scanning bool
@@ -38,9 +37,9 @@ const (
 	// CatalogPlayed is when an OpenSubsonic catalog says the user last played each song played at
 	// least once, in ISO 8601.
 	CatalogPlayed = "2026-10-10T12:00:00Z"
-	// catalogPage is the most albums the catalog sends in one call, as real servers do.
+	// catalogPage is the most albums the catalog sends in one call.
 	catalogPage = 500
-	// catalogArtSize is the only cover size the catalog serves, which is the size gofi requests.
+	// catalogArtSize is the only cover size the catalog serves, and the size gofi requests.
 	catalogArtSize = 600
 	// albumsPerArtist is how many numbered albums each artist has.
 	albumsPerArtist = 2
@@ -127,8 +126,7 @@ func (c Catalog) album(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, fieldAlbum, album)
 }
 
-// artistIndex answers getArtists with every artist, two to an index group, as a server groups
-// them under their initials.
+// artistIndex answers getArtists with every artist, two to an index group.
 //
 // Parameters:
 //   - resp: the response.
@@ -152,9 +150,8 @@ func (c Catalog) artistIndex(resp http.ResponseWriter, _ url.Values) {
 	WriteReply(resp, "artists", map[string]any{"index": groups})
 }
 
-// coverArt answers getCoverArt with the cover of a numbered album at the size asked for. It
-// answers an empty image for the album named empty, and the server's not found error for
-// anything else.
+// coverArt answers getCoverArt with the cover of a numbered album at the size asked for. It answers
+// an empty image for the album named empty, and the server's not found error for anything else.
 //
 // Parameters:
 //   - resp: the response.
@@ -179,10 +176,11 @@ func (c Catalog) coverArt(resp http.ResponseWriter, query url.Values) {
 	_, _ = resp.Write(CatalogCover(id)) //nolint:errcheck,gosec // A test server's image, for a client that may hang up.
 }
 
-// everySong answers search3 with the query that matches everything. As an OpenSubsonic server,
-// it answers with one page of every song by songOffset and songCount, in album order and at
-// most 500 at a time. As any other server, it answers with no songs, as plain Subsonic servers
-// may. It refuses a call that requests artists or albums too.
+// everySong answers search3 with the query that matches everything.
+//
+// As an OpenSubsonic server, it answers with one page of every song by songOffset and songCount, in
+// album order and at most 500 at a time. As any other server, it answers with no songs. It refuses
+// a call that requests artists or albums too.
 //
 // Parameters:
 //   - resp: the response.
@@ -222,7 +220,7 @@ func (c Catalog) everySong(resp http.ResponseWriter, query url.Values) {
 //   - counts: the most results of each kind, by the parameter that names it.
 //
 // Returns:
-//   - catalogResult: the artists, albums and songs that match.
+//   - catalogResult: the artists, albums, and songs that match.
 func (c Catalog) matches(text string, counts map[string]int) catalogResult {
 	var result catalogResult
 
@@ -294,7 +292,7 @@ func (c Catalog) ping(resp http.ResponseWriter, _ url.Values) {
 //
 // Parameters:
 //   - resp: the response.
-//   - _: unused, as the call takes no parameters.
+//   - _: unused.
 func (c Catalog) scanStatus(resp http.ResponseWriter, _ url.Values) {
 	WriteReply(resp, "scanStatus", map[string]any{
 		"scanning": c.Scanning, "count": c.Albums * songsPerAlbum, "lastScan": CatalogScanned,
@@ -319,8 +317,8 @@ func (c Catalog) scrobble(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "scrobbled", map[string]any{})
 }
 
-// search answers search3 with the artists, albums and songs whose names contain the query in
-// any case, up to each count. It refuses a call without every count, which servers read as 20.
+// search answers search3 with the artists, albums, and songs whose names contain the query in any
+// case, up to each count. It refuses a call without every count, which servers read as 20.
 //
 // Parameters:
 //   - resp: the response.
@@ -349,8 +347,7 @@ func (c Catalog) search(resp http.ResponseWriter, query url.Values) {
 }
 
 // WriteReply writes a Subsonic response with one result, or with the error when the result's name
-// is "error".
-// A result that cannot be encoded gets a server error instead.
+// is "error". A result that cannot be encoded gets a server error instead.
 //
 // Parameters:
 //   - resp: the response.

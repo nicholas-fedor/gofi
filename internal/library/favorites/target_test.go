@@ -152,8 +152,8 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, KindTrack, fav.Kind)
 }
 
-// TestCurrentIs covers whether a queue item is a favorite: a track once it is marked, a radio
-// stream as its station, and a stream of no station the user added, which is none.
+// TestCurrentIs covers whether a queue item is a favorite. A track is one once it is marked, a
+// radio stream counts as its station, and a stream of no station the user added is none.
 func TestCurrentIs(t *testing.T) {
 	t.Parallel()
 

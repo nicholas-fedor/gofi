@@ -25,8 +25,7 @@ type highlight int
 // gapKind is why a line of a column shows no row.
 type gapKind int
 
-// CellPlace is where one value of a row goes in a column of the Artists view, and how it is
-// drawn.
+// CellPlace is where one value of a row goes in a column of the Artists view, and how it is drawn.
 type CellPlace struct {
 	// Col is the first cell of the value.
 	Col int
@@ -50,8 +49,8 @@ type Line struct {
 	Playing bool
 	// Pending marks a row that is still loading.
 	Pending bool
-	// Favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
-	// it shows no playing marker.
+	// Favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while it
+	// shows no playing marker.
 	Favorite bool
 }
 
@@ -97,7 +96,7 @@ const (
 	// MarkPlain is a row away from the cursor. It is also the cursor row of a column right of the
 	// focus, which previews the row picked to its left.
 	MarkPlain highlight = iota + 1
-	// MarkTrail is the cursor row of a column left of the focus, the way to the focus.
+	// MarkTrail is the cursor row of a column left of the focus, which shows the way to the focus.
 	MarkTrail
 	// MarkSelected is the cursor row of the column in focus.
 	MarkSelected
@@ -124,12 +123,12 @@ const (
 	Inset = 1
 	// NumberWidth is the width of the track number, after the playing marker.
 	NumberWidth = 2
-	// TitleInset is where the track title starts in the Tracks column, past the marker, the
-	// number and two spaces.
+	// TitleInset is where the track title starts in the Tracks column, past the marker, the number,
+	// and two spaces.
 	TitleInset = 5
 	// unlistedCopy says the source cannot list its artists.
 	unlistedCopy = "no artist list"
-	// emptyCopy says the source has no artists. No board shows it.
+	// emptyCopy says the source has no artists, which no board shows.
 	emptyCopy = "No artists yet"
 )
 
@@ -147,10 +146,12 @@ var ListGaps = list.Gaps[Line]{
 	Last:    nil,
 }
 
-// DrawColumn draws one column of the Artists view: its header with the count at the right, the
-// rule below it, its lines and its scrollbar. The header and the rule of the column in focus take
-// the accent color. The rule and the cursor row stop short of the last column, where the
-// scrollbar runs while the listing has more rows than show.
+// DrawColumn draws one column of the Artists view: its header with the count at the right, the rule
+// below it, its lines, and its scrollbar.
+//
+// The header and the rule of the column in focus take the accent color. The rule and the cursor row
+// stop short of the last column, where the scrollbar runs while the listing has more rows than
+// show.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -194,7 +195,7 @@ func GapLine(gap gapKind) Line {
 	return Line{Cells: nil, Gap: gap, Playing: false, Pending: false, Favorite: false}
 }
 
-// TrackLine returns the line of a track: the number the album detail gives it, its title and its
+// TrackLine returns the line of a track: the number the album detail gives it, its title, and its
 // length, which is left out when unknown. The track plays when the current item is the track
 // itself, on its source.
 //

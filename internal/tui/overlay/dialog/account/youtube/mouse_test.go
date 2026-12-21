@@ -14,7 +14,7 @@ import (
 
 // TestYouTubeMenuHover covers the pointer over the open browser menu:
 //   - the entry under it takes the menu's cursor, so enter chooses it.
-//   - the menu's box, a control of the form and a place past the last entry leave the cursor.
+//   - the menu's box, a control of the form, and a place past the last entry leave the cursor.
 //   - a closed menu takes no hover.
 func TestYouTubeMenuHover(t *testing.T) {
 	t.Parallel()

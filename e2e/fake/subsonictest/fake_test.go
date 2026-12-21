@@ -35,8 +35,8 @@ func fakeClient(t *testing.T, server *Fake) *api.Client {
 	return client
 }
 
-// TestSubsonicLogins covers the fake's logins through gofi's own Subsonic client: a token and
-// the API key are accepted, and a wrong API key is refused as gofi's client reads a refusal.
+// TestSubsonicLogins covers the fake's logins through gofi's own Subsonic client: a token and the
+// API key are accepted, and a wrong API key is refused as gofi's client reads a refusal.
 func TestSubsonicLogins(t *testing.T) {
 	t.Parallel()
 

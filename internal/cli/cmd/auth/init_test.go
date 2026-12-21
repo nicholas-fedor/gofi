@@ -43,7 +43,7 @@ func answers(replies ...string) secrets.Asker {
 	}
 }
 
-// storesOf returns what auth init reaches the stores through: keyring, answers and a cheap work
+// storesOf returns what auth init reaches the stores through: keyring, answers, and a cheap work
 // factor.
 //
 // Parameters:
@@ -75,8 +75,8 @@ func TestInitKeyring(t *testing.T) {
 	assert.Contains(t, err.Error(), "--backend file")
 }
 
-// TestInitFile covers creating the secrets file, which auth status then reports. It also covers
-// the refusals for a mismatched passphrase, an existing file and an unknown backend.
+// TestInitFile covers creating the secrets file, which auth status then reports. It also covers the
+// refusals for a mismatched passphrase, an existing file, and an unknown backend.
 func TestInitFile(t *testing.T) {
 	t.Parallel()
 

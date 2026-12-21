@@ -38,16 +38,16 @@ const (
 var (
 	// fakeAdded is when the fake server added every album.
 	fakeAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
-	// fakeFormat is the format of every track on the fake server, as its streams give it: a
-	// 24-bit FLAC at 96 kHz and 2,304 kbps.
+	// fakeFormat is the format of every track on the fake server, as its streams give it: a 24-bit
+	// FLAC at 96 kHz and 2,304 kbps.
 	fakeFormat = audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304}
-	// fakeGain is the gain data of every track on the fake server: its own normalization
-	// gain and its album's. It has no peaks, which the server does not send.
+	// fakeGain is the gain data of every track on the fake server: its own normalization gain and
+	// its album's. It has no peaks, which the server does not send.
 	fakeGain = audio.Gain{TrackGain: -7.1, AlbumGain: -6.5, TrackGainKnown: true, AlbumGainKnown: true}
 )
 
-// connected starts a fake server holding catalog and connects to it with token, through
-// a client that counts requests.
+// connected starts a fake server holding catalog and connects to it with token, through a client
+// that counts requests.
 //
 // Parameters:
 //   - t: the test.
@@ -84,7 +84,7 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 //   - client: the HTTP client the source calls the server through.
 //
 // Returns:
-//   - *player: the source, as the server provides it.
+//   - *player: the source.
 func sourceOf(t *testing.T, url string, client *http.Client) *player {
 	t.Helper()
 
@@ -103,8 +103,8 @@ func sourceOf(t *testing.T, url string, client *http.Client) *player {
 	return played
 }
 
-// jellyfinFixture opens a database and adds one Jellyfin source for the server at an address, as
-// "gofi source add jellyfin" would. The source is signed in as user-1 with one access token.
+// jellyfinFixture opens a database and adds one Jellyfin source for the server at an address. The
+// source is signed in as user-1 with one access token.
 //
 // Parameters:
 //   - t: the test.
@@ -136,9 +136,9 @@ func jellyfinFixture(t *testing.T, url, token string) (*store.Store, *secretstes
 	return db, creds, added
 }
 
-// counter is an HTTP transport that counts requests by path before sending them on, so tests
-// can check what an operation costs the server. It fails the requests to the paths it is told
-// to refuse, as a server that stopped accepting connections mid-operation would.
+// counter is an HTTP transport that counts requests by path before sending them on, so tests can
+// check what an operation costs the server. It fails the requests to the paths it is told to
+// refuse.
 type counter struct {
 	// next sends the requests.
 	next http.RoundTripper
@@ -148,11 +148,11 @@ type counter struct {
 	queries map[string][]string
 	// refused holds the URL paths whose requests fail.
 	refused map[string]bool
-	// mu guards paths, queries and refused.
+	// mu guards paths, queries, and refused.
 	mu sync.Mutex
 }
 
-// RoundTrip counts a request, then fails it when its path is refused or sends it on.
+// RoundTrip counts a request and then fails it when its path is refused or sends it on.
 //
 // Parameters:
 //   - req: the request.
@@ -257,7 +257,7 @@ func countingClient() (*http.Client, *counter) {
 //   - albums: the albums.
 //
 // Returns:
-//   - []string: the refs, empty when there are no albums.
+//   - []string: the refs, which are empty when there are no albums.
 func refs(albums []catalog.Album) []string {
 	out := make([]string, 0, len(albums))
 
@@ -274,7 +274,7 @@ func refs(albums []catalog.Album) []string {
 //   - artists: the artists.
 //
 // Returns:
-//   - []string: the refs, empty when there are no artists.
+//   - []string: the refs, which are empty when there are no artists.
 func artistRefs(artists []catalog.Artist) []string {
 	out := make([]string, 0, len(artists))
 
@@ -291,7 +291,7 @@ func artistRefs(artists []catalog.Artist) []string {
 //   - tracks: the tracks.
 //
 // Returns:
-//   - []string: the refs, empty when there are no tracks.
+//   - []string: the refs, which are empty when there are no tracks.
 func trackRefs(tracks []catalog.Track) []string {
 	out := make([]string, 0, len(tracks))
 

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// served lists a server's albums, artists and tracks from the mirror's copies, and asks the
-// server for what the copies cannot answer.
+// served lists a server's albums, artists, and tracks from the mirror's copies, and asks the server
+// for what the copies cannot answer.
 type served struct {
 	// albums lists the server's albums and the tracks of each.
 	albums source.Browser
@@ -24,12 +24,12 @@ type served struct {
 	copies *Catalog
 	// articles returns the articles names sort without.
 	articles func() catalog.Articles
-	// narrowed holds the albums of the narrowed listings last asked for in an order the server
-	// does not list in, each sorted here.
+	// narrowed holds the albums of the narrowed listings last asked for in an order the server does
+	// not list in, each sorted here.
 	narrowed catalog.Kept[narrowing, catalog.Album]
 }
 
-// narrowing names a listing of the albums of one artist, one genre or one decade in one order.
+// narrowing names a listing of the albums of one artist, one genre, or one decade in one order.
 type narrowing struct {
 	// artist is the Ref of the artist, or "".
 	artist string
@@ -52,7 +52,7 @@ var (
 	_ source.TrackBrowser  = (*served)(nil)
 )
 
-// Serve returns a connection with its albums, artists and tracks listed from the mirror's copies,
+// Serve returns a connection with its albums, artists, and tracks listed from the mirror's copies,
 // when the connection gives a server to copy. Any other connection comes back as it is.
 //
 // The connection's own listings answer what the copies cannot:
@@ -61,8 +61,8 @@ var (
 //   - an order the copies do not keep.
 //   - the tracks of an album.
 //
-// The returned connection's pages load as a list's scrollbar moves, as the local files' do. Its
-// Refresh runs the original connection's Refresh, then asks for the copies to be made again.
+// The returned connection's pages load as a list's scrollbar moves. Its Refresh runs the original
+// connection's Refresh and then asks for the copies to be made again.
 //
 // The connection offers the orders conn does. [Keeper.Run] tells the registry of the orders the
 // copies add once they are whole.
@@ -123,9 +123,11 @@ func (s *served) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 }
 
 // Albums returns one page of the server's albums from the copy, or from the server for a listing
-// the copy cannot answer. The albums of one artist, genre or decade come from the server. Where
-// the server does not list them in the query's order, as by genre, track count or length, every
-// album of that listing is read from the server and sorted here.
+// the copy cannot answer.
+//
+// The albums of one artist, genre, or decade come from the server. Where the server does not list
+// them in the query's order, such as by genre, track count, or length, every album of that listing
+// is read from the server and sorted here.
 //
 // Parameters:
 //   - ctx: bounds the queries and the requests.
@@ -188,14 +190,16 @@ func (s *served) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 	return page, err
 }
 
-// sorted returns one page of the albums of one artist, genre or decade in an order the server
-// does not list them in. It reads every album of that listing from the server by name, sorts them
-// in the query's order and keeps them until the server's albums are copied again, so the pages
-// that follow cost no request.
+// sorted returns one page of the albums of one artist, genre, or decade in an order the server does
+// not list them in.
+//
+// It reads every album of that listing from the server by name, sorts them in the query's order,
+// and keeps them until the server's albums are copied again, so the pages that follow cost no
+// request.
 //
 // Parameters:
 //   - ctx: bounds the queries and the requests.
-//   - query: the page, of a listing an artist, a genre or a decade narrows.
+//   - query: the page, of a listing an artist, a genre, or a decade narrows.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, with the listing's total.
@@ -209,7 +213,7 @@ func (s *served) sorted(ctx context.Context, query *catalog.AlbumQuery) (catalog
 	}
 	copied := func() (int64, error) { return s.copies.copied(ctx) }
 
-	// Every server lists the albums of an artist, a genre or a decade by name.
+	// Every server lists the albums of an artist, a genre, or a decade by name.
 	byName := func(ctx context.Context, offset int) (catalog.Page[catalog.Album], error) {
 		return s.albums.Albums(ctx, catalog.AlbumQuery{
 			Artist: query.Artist, Genre: query.Genre, Decade: query.Decade, Offset: offset, Limit: pageRows,

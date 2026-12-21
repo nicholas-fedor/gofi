@@ -20,8 +20,8 @@ type stateFilter struct {
 	sentAt time.Time
 	// last is the last state sent.
 	last Status
-	// held is the latest change of position alone held back, which is sent once a second has
-	// passed since the last state sent.
+	// held is the latest change of position alone held back, which is sent once a second has passed
+	// since the last state sent.
 	held Status
 	// sent reports whether any state was sent.
 	sent bool
@@ -31,7 +31,7 @@ type stateFilter struct {
 
 // steadyStatus is the part of a state that a change of position alone leaves as it is.
 type steadyStatus struct {
-	// status, repeat, err, title and art are the state's Status, Repeat, Error, StreamTitle and
+	// status, repeat, err, title, and art are the state's Status, Repeat, Error, StreamTitle, and
 	// StreamArt.
 	status, repeat, err, title, art string
 	// current and queue are the state's Current and QueueVersion.
@@ -52,12 +52,11 @@ const (
 	RetryInterval = time.Second
 )
 
-// Follow streams the state of the gofi running on a data directory to onState, and reconnects
-// every retry until ctx is canceled.
+// Follow streams the state of the gofi running on a data directory to onState, and reconnects every
+// retry until ctx is canceled.
 //
-// It calls onOffline once at the start while gofi is not running, and once each time gofi goes
-// away after its state was heard. A gofi that hangs up before its state is heard, as one that is
-// stopping does, counts as not running.
+// It calls onOffline once at the start while gofi is not running, and once each time gofi goes away
+// after its state was heard. A gofi that hangs up before its state is heard counts as not running.
 //
 // Parameters:
 //   - ctx: cancellation for the follow.
@@ -89,7 +88,7 @@ func Follow(
 		case ctx.Err() != nil:
 			return nil //nolint:nilerr // Canceling ctx is how a follow ends, so its failure is expected.
 		case errors.Is(err, ipc.ErrNotRunning), errors.Is(err, ipc.ErrClosed):
-			// gofi is not running, or it hung up as it stopped. Say so once, then wait for it.
+			// gofi is not running, or it hung up as it stopped. Say so once and then wait for it.
 		case err != nil:
 			return err //nolint:wrapcheck // The connect and stream failures say what failed.
 		default:
@@ -114,8 +113,10 @@ func Follow(
 }
 
 // feed sends the state of a client that subscribed for every change, until ctx ends or a send
-// fails. A change of position alone is sent at most once a second. The last one held back is
-// sent once its second is up, so a seek while paused still arrives.
+// fails.
+//
+// A change of position alone is sent at most once a second. The last one held back is sent once its
+// second is up, so a seek while paused still arrives.
 //
 // Parameters:
 //   - ctx: cancellation for the stream.
@@ -169,10 +170,11 @@ func (d Deps) feed(ctx context.Context, send func(note *Status) error) error {
 	}
 }
 
-// next returns the wire form of st and whether to send it, which a change of position alone
-// within a second of the last state sent is not. Such a change is held back, in place of any
-// held before it, until the filter releases it. A state next returns as sent is the one the
-// following calls compare with.
+// next returns the wire form of st and whether to send it, which a change of position alone within
+// a second of the last state sent is not.
+//
+// Such a change is held back, in place of any held before it, until the filter releases it. A state
+// next returns as sent is the one the following calls compare with.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -208,8 +210,8 @@ func (f *stateFilter) release(now time.Time) Status {
 	return f.held
 }
 
-// wait returns how long until the change of position alone held back is due, a second after
-// the last state sent.
+// wait returns how long until the change of position alone held back is due, which is a second
+// after the last state sent.
 //
 // Parameters:
 //   - now: the time now.

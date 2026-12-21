@@ -54,8 +54,8 @@ type indexed struct {
 	tagsRead bool
 }
 
-// refresh lists what a scan reads of an unchanged file, whose index entry predates the columns
-// that record it. A refresh with both fields false means the file is read whole.
+// refresh lists what a scan reads of an unchanged file, whose index entry predates the columns that
+// record it. A refresh with both fields false means the file is read whole.
 type refresh struct {
 	// header means the file's stream header is read, for its format.
 	header bool
@@ -81,8 +81,8 @@ type outcome struct {
 	err error
 	// track is what was read.
 	track local.Track
-	// refresh lists what track holds besides its path, for an unchanged file, or nothing for
-	// a file read whole.
+	// refresh lists what track holds besides its path, for an unchanged file, or nothing for a file
+	// read whole.
 	refresh refresh
 	// existed reports whether the file was already in the index.
 	existed bool
@@ -113,11 +113,14 @@ func New(db *store.Store) *Scanner {
 	return scanner
 }
 
-// Scan indexes every folder in roots. Unchanged files are skipped. The scan still reads an
-// unchanged file's stream header once when the index has never recorded its format. It reads
-// the file's loudness tags once when the index has never recorded its gain data. Tracks whose
-// file is gone from a folder that was fully scanned are removed. Tracks under folders that are
-// not among the roots are removed too.
+// Scan indexes every folder in roots.
+//
+// Unchanged files are skipped. The scan still reads an unchanged file's stream header once when the
+// index has never recorded its format. It reads the file's loudness tags once when the index has
+// never recorded its gain data.
+//
+// Tracks whose file is gone from a folder that was fully scanned are removed. Tracks under folders
+// that are not among the roots are removed too.
 func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, error) {
 	var res source.ScanResult
 
@@ -140,8 +143,8 @@ func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, 
 	return res, nil
 }
 
-// UseArticles has the scanner key names by the articles in force when each write starts, in
-// place of the default list.
+// UseArticles has the scanner key names by the articles in force when each write starts, in place
+// of the default list.
 //
 // Parameters:
 //   - articles: returns the articles names sort without.
@@ -149,8 +152,8 @@ func (s *Scanner) UseArticles(articles func() catalog.Articles) {
 	s.articles = articles
 }
 
-// UseFFmpeg lets the scanner index the formats only ffmpeg decodes, such as M4A and Opus.
-// Without it, those files are skipped.
+// UseFFmpeg lets the scanner index the formats only ffmpeg decodes, such as M4A and Opus, which are
+// skipped without it.
 func (s *Scanner) UseFFmpeg(ff *ffmpeg.Decoder) {
 	s.ffmpeg = ff
 }
@@ -164,7 +167,7 @@ func (s *Scanner) UseFFmpeg(ff *ffmpeg.Decoder) {
 //   - res: the result the counts and errors are added to.
 //
 // Returns:
-//   - error: the first write failure. Later batches are not written after one.
+//   - error: the first write failure, after which no batch is written.
 func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *source.ScanResult) error {
 	tracks := make([]local.Track, 0, batchSize)
 	refreshed := make([]outcome, 0, batchSize)
@@ -220,8 +223,8 @@ func (s *Scanner) playable(name string) bool {
 	}
 }
 
-// read reads one queued file, or what the index lacks of it. A panic in a tag or stream parser
-// that a malformed file trips becomes the file's failure, so one file cannot stop gofi.
+// read reads one queued file, or what the index lacks of it. A panic in a tag or stream parser that
+// a malformed file trips becomes the file's failure, so one file cannot stop gofi.
 //
 //nolint:nonamedreturns // The deferred recover sets the results.
 func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track local.Track, err error) {
@@ -238,9 +241,9 @@ func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track loc
 	return readFile(ctx, dir, queued, s.ffmpeg)
 }
 
-// scanRoot indexes one folder, calling found for each audio file its walk comes to. A folder
-// that cannot be opened, or that is empty while the index has tracks under it, is listed as
-// missing. Its tracks are kept.
+// scanRoot indexes one folder. It calls found for each audio file its walk comes to. A folder that
+// cannot be opened, or that is empty while the index has tracks under it, is listed as missing, and
+// its tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -249,7 +252,7 @@ func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track loc
 //   - found: is called for each audio file the walk comes to.
 //
 // Returns:
-//   - error: the index read, walk or write failure.
+//   - error: the index read, walk, or write failure.
 func (s *Scanner) scanRoot(ctx context.Context, root string, res *source.ScanResult, found func()) error {
 	dir, err := os.OpenRoot(root)
 	if err != nil {
@@ -276,8 +279,8 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *source.ScanRes
 	return s.scanTree(ctx, at, res, found)
 }
 
-// work reads queued files: whole, or only what an unchanged file needs, its header or its
-// loudness tags. A read that stalls goes to stalled, and the worker stops.
+// work reads queued files: whole, or only what an unchanged file needs, its header or its loudness
+// tags. A read that stalls goes to stalled, and the worker stops.
 //
 // Parameters:
 //   - ctx: bounds the reads, and stops the worker when it is done.

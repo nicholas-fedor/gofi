@@ -43,14 +43,14 @@ var spanOf = regexp.MustCompile(`(\d[\d,]*)–\d[\d,]* of \d[\d,]*`)
 // sortOf finds the sort picker's label, such as sort Recently added ▾.
 var sortOf = regexp.MustCompile(`sort [^▾│]+▾`)
 
-// yearOf finds a release year, as each card of the grid shows one below its artist.
+// yearOf finds a release year.
 var yearOf = regexp.MustCompile(`\b(19|20)\d\d\b`)
 
 // TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server at
 // startup and loads nothing until it knows its window size.
 //
-// It only counts the local files from their index, one row of their albums. That way the sidebar
-// counts them in every view.
+// It only counts the local files, from one row of their albums in their index, for the sidebar to
+// show in every view.
 func TestNoLoadBeforeResize(t *testing.T) {
 	t.Parallel()
 
@@ -77,7 +77,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 // TestResizeLoadsFirstPage covers the first window size asking the local files for the first page
 // under a live context.
 //
-// The page arrives with its total, and the source counts as connected. A second resize requests
+// The page arrives with its total, the source counts as connected, and a second resize requests
 // nothing more.
 func TestResizeLoadsFirstPage(t *testing.T) {
 	t.Parallel()
@@ -110,8 +110,8 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	})
 }
 
-// TestScrollPrefetches covers moving the cursor near the end of the loaded rows asking for the
-// next page before the cursor is on one of its rows, and only once.
+// TestScrollPrefetches covers moving the cursor near the end of the loaded rows asking for the next
+// page before the cursor is on one of its rows, and only once.
 func TestScrollPrefetches(t *testing.T) {
 	t.Parallel()
 
@@ -173,7 +173,7 @@ func TestSwitchDropsStalePages(t *testing.T) {
 
 // TestLoadFailure covers a source that fails its first page.
 //
-// The list shows the error row, and the source counts as offline. Moving the cursor requests
+// The list shows the error row, the source counts as offline, and moving the cursor requests
 // nothing more.
 func TestLoadFailure(t *testing.T) {
 	t.Parallel()
@@ -318,7 +318,8 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 //
 // Only the orders the active source offers take clicks. A server that offers recently added alone
 // marks none of the narrower panels' titles. On the local files, the Length column lists the
-// longest first. The widest panel's Genre, Trk, Length and Added columns each list in their order.
+// longest first, and the widest panel's Genre, Trk, Length, and Added columns each list in their
+// order.
 func TestColumnZones(t *testing.T) {
 	t.Parallel()
 
@@ -335,7 +336,8 @@ func TestColumnZones(t *testing.T) {
 			assert.Equal(t, shown, r.Lines(), "column %d", col)
 		}
 
-		// The order chosen on a source applies to the next too, so a click that chose one shows here.
+		// The order chosen on a source applies to the next too, so a click that chose one shows
+		// here.
 		r.Press(keymap.PrevSource)
 		require.Contains(t, r.Frame(), "source Local ▾")
 		assert.Equal(t, "sort Recently added ▾", sortLabel(t, r), "no click chose an order")
@@ -419,8 +421,8 @@ func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 
 		span := regexp.MustCompile(`\d+–\d+ of \d+`)
 
-		// sizes lists the window sizes in the order the test sets them, with the rows of the list each
-		// shows, or "" for the mini layout, which shows no list.
+		// sizes lists the window sizes in the order the test sets them, with the rows of the list
+		// each shows, or "" for the mini layout, which shows no list.
 		sizes := []struct {
 			// want is the footer's span of rows.
 			want string
@@ -448,8 +450,8 @@ func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 		r.Size(80, 24)
 		r.Size(200, 50)
 
-		// The grid at 200x50 shows three of its four card rows, seven cards to a row. With the cursor
-		// on the last card, the grid scrolls by one row, not to the cursor's own row.
+		// The grid at 200x50 shows three of its four rows of seven cards. With the cursor on the
+		// last card, the grid scrolls by one row, not to the cursor's own row.
 		assert.Equal(t, "8–26 of 26", span.FindString(r.Frame()),
 			"the grid that grew fills its rows")
 	})
@@ -616,7 +618,7 @@ func selected(t *testing.T, row string, col int) bool {
 //   - col: the column to look at.
 //
 // Returns:
-//   - []int: the rows, top to bottom.
+//   - []int: the rows from top to bottom.
 func selectedRows(t *testing.T, r *rig.Rig, col int) []int {
 	t.Helper()
 
@@ -672,8 +674,8 @@ func listCursor(t *testing.T, r *rig.Rig) int {
 
 // focusedCard finds the card the Albums grid shows under its cursor.
 //
-// That card's title is in the accent below the view toggle. It starts the title of an album of
-// the listing, cut short or whole. It fails the test when there is none.
+// That card's title is in the accent below the view toggle. It starts the title of an album of the
+// listing, cut short or whole, and fails the test when there is none.
 //
 // Parameters:
 //   - t: the test.

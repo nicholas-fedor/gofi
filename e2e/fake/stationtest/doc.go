@@ -2,6 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package stationtest serves fake internet radio stations for tests. [Station] streams silent MP3
-// audio with ICY headers and metadata. [HLS] streams over HLS, a live playlist of silent MP3
-// segments whose ID3 tags give what is on air.
+// audio with ICY headers and metadata. [HLS] is a live playlist of silent MP3 segments whose ID3
+// tags give what is on air.
 package stationtest

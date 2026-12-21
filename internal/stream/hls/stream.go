@@ -22,9 +22,10 @@ import (
 // Options configures a [Stream].
 type Options struct {
 	// Title receives the title of what plays as each segment that has one starts to be read.
-	// The title comes from the segment's ID3 tag or its EXTINF tag, once per change. It runs on
-	// the goroutine that reads the stream, so it must not block. The text comes from the server
-	// as it is, so it must be cleaned before it is shown. Nil drops the titles.
+	//
+	// The title comes from the segment's ID3 tag or its EXTINF tag, once per change. It runs on the
+	// goroutine that reads the stream, so it must not block. The text comes from the server as it
+	// is and must be cleaned before it is shown. Nil drops the titles.
 	Title func(title string)
 	// UserAgent is sent with every request, or "" to send Go's default.
 	UserAgent string
@@ -35,18 +36,18 @@ type Options struct {
 	// Fragmented reads a playlist that ends whose segments are fragmented MP4, for ffmpeg to
 	// decode.
 	//
-	// The initialization section its EXT-X-MAP tag names goes first. Without it, such a stream is
+	// The initialization section its EXT-X-MAP tag names goes first, without which such a stream is
 	// refused.
 	Fragmented bool
 }
 
 // Stream reads the segments of an HLS stream one after another, as one stream of bytes. A live
-// stream reloads its playlist as it runs out of segments. A stream whose playlist ends reads to
-// its last segment and then reports [io.EOF].
+// stream reloads its playlist as it runs out of segments. A stream whose playlist ends reads to its
+// last segment and then reports [io.EOF].
 //
-// Read runs every request, so it waits on the network. Call it from a goroutine that may wait,
-// such as a read-ahead's, never from the audio thread. Close may be called from another
-// goroutine, and ends a Read that waits.
+// Read runs every request, so it waits on the network. Call it from a goroutine that may wait, such
+// as a read-ahead's, never from the audio thread. Close may be called from another goroutine, and
+// ends a Read that waits.
 type Stream struct {
 	// loaded is when the playlist last began to load.
 	loaded time.Time
@@ -66,12 +67,12 @@ type Stream struct {
 	codec string
 	// title is the last title reported.
 	title string
-	// init is the initialization section of fragmented MP4 segments, which the first segment
-	// read is sent after, or nil.
+	// init is the initialization section of fragmented MP4 segments or nil, and is sent before the
+	// first segment read.
 	init []byte
 	// pending are the segments queued and not yet read, oldest first.
 	pending []playlist.Segment
-	// opts holds the title callback, the User-Agent and how the stream starts.
+	// opts holds the title callback, the User-Agent, and how the stream starts.
 	opts Options
 	// next is the media sequence number of the segment after the last one queued.
 	next int64
@@ -108,20 +109,18 @@ const (
 	playlistTimeout = 15 * time.Second
 	// segmentFloor is the least time a segment may take to arrive.
 	segmentFloor = 30 * time.Second
-	// segmentTargets is how many target durations a segment may take to arrive, when that is
-	// longer than 30 seconds.
+	// segmentTargets is how many target durations a segment may take to arrive, when that is longer
+	// than 30 seconds.
 	segmentTargets = 4
 	// segmentCeiling is the most time a segment may take to arrive, whatever target duration the
 	// playlist claims. Real streams' segments last seconds, and a playlist may claim a day.
 	segmentCeiling = 2 * time.Minute
-	// edgeTargets is how many target durations from the end of a live playlist reading starts,
-	// as RFC 8216 section 6.3.3 asks.
+	// edgeTargets is how many target durations from the end of a live playlist reading starts.
 	edgeTargets = 3
 	// staleTargets is how many target durations a live playlist may go without a new segment
 	// before the stream gives up on it.
 	staleTargets = 4
-	// halfTarget divides the target duration for the wait after a reload that found nothing
-	// new, as RFC 8216 section 6.3.4 asks.
+	// halfTarget divides the target duration for the wait after a reload that found nothing new.
 	halfTarget = 2
 )
 

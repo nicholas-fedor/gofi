@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// albumLines returns the count and the visible lines of the Albums column. It shows nothing
-// until an artist is picked, with a count of 0 for a source without artists. Then it shows the
-// picked artist's albums as far as they have loaded.
+// albumLines returns the count and the visible lines of the Albums column. It shows nothing until
+// an artist is picked, with a count of 0 for a source without artists. Then it shows the picked
+// artist's albums as far as they have loaded.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -35,8 +35,8 @@ func (s *State) albumLines(first, visible int) (string, []column.Line) {
 	}, &column.ListGaps)
 }
 
-// artistLines returns the visible lines of the Artists column: a note when the source cannot
-// list its artists or has none, and otherwise the artists as far as they have loaded.
+// artistLines returns the visible lines of the Artists column: a note when the source cannot list
+// its artists or has none, and otherwise the artists as far as they have loaded.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -76,8 +76,8 @@ func (s *State) noArtists() bool {
 }
 
 // emptyCount returns the count the Albums and Tracks headers show while nothing is picked in the
-// column left of them. For a source without artists it is 0, and every header then shows the
-// count of its column. Otherwise it is nothing.
+// column left of them: 0 for a source without artists, where every header then shows the count of
+// its column, or nothing.
 //
 // Returns:
 //   - string: "0" or "".
@@ -89,14 +89,15 @@ func (s *State) emptyCount() string {
 	return ""
 }
 
-// trackLines returns the count and the visible lines of the Tracks column. It shows nothing
-// until an album is picked, with a count of 0 for a source without artists. It shows a note
-// while the album's tracks load or when they failed to, and then the tracks.
+// trackLines returns the count and the visible lines of the Tracks column.
+//
+// It shows nothing until an album is picked, with a count of 0 for a source without artists. It
+// shows a note while the album's tracks load or when they failed to, and then the tracks.
 //
 // Parameters:
 //   - first: the first visible row.
 //   - rows: how many rows fit.
-//   - numbers: the number each track shows, as [caption.TrackNumbers] gives them for the album.
+//   - numbers: the number each track shows.
 //   - playing: the current item, or the zero item, which marks the playing track.
 //
 // Returns:
@@ -149,12 +150,12 @@ func (s *State) favored(pane pane, at int, favs view.Marks) bool {
 	}
 }
 
-// markLines marks the lines of a column that are favorites: the artists, the albums or the
-// tracks of the column, from its first visible row.
+// markLines marks the lines of a column that are favorites: the artists, the albums, or the tracks
+// of the column, from its first visible row.
 //
 // Parameters:
 //   - pane: the column.
-//   - col: the column as drawn, whose lines it marks.
+//   - col: the column as drawn, whose lines the function marks.
 //   - favs: which rows are favorites.
 func (s *State) markLines(pane pane, col *column.Column, favs view.Marks) {
 	for i := range col.Lines {

@@ -86,8 +86,8 @@ func (c *Client) RenamePlaylist(ctx context.Context, playlistID, name string) er
 	return c.change(ctx, http.MethodPost, playlistPath(playlistID), nil, map[string]string{"Name": name}, nil)
 }
 
-// DeletePlaylist deletes a playlist, as only its owner or an administrator may. The server
-// answers HTTP 401 for anyone else.
+// DeletePlaylist deletes a playlist, for which the server answers HTTP 401 to anyone but its owner
+// or an administrator.
 //
 // See https://api.jellyfin.org/#tag/Library/operation/DeleteItem for the call.
 //
@@ -120,7 +120,7 @@ func (c *Client) DeletePlaylist(ctx context.Context, playlistID string) error {
 	return nil
 }
 
-// AddToPlaylist adds items to the end of a playlist, in order. It sends 100 IDs a request.
+// AddToPlaylist adds items to the end of a playlist, in order, sending 100 IDs a request.
 //
 // See https://api.jellyfin.org/#tag/Playlists/operation/AddItemToPlaylist for the call.
 //
@@ -147,9 +147,9 @@ func (c *Client) AddToPlaylist(ctx context.Context, userID, playlistID string, i
 	return nil
 }
 
-// RemoveFromPlaylist removes entries from a playlist. It sends 100 entry IDs a request. Every
-// entry of one item shares its entry ID. The server removes every copy of an item that is in a
-// playlist more than once.
+// RemoveFromPlaylist removes entries from a playlist, sending 100 entry IDs a request. Every entry
+// of one item shares its entry ID. The server removes every copy of an item that is in a playlist
+// more than once.
 //
 // See https://api.jellyfin.org/#tag/Playlists/operation/RemoveItemFromPlaylist for the call.
 //

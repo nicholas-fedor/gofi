@@ -102,8 +102,8 @@ func TestOpenChosen(t *testing.T) {
 	require.ErrorIs(t, err, errFake)
 }
 
-// TestTerminal covers opening the chosen store before the TUI starts: a missing secrets file
-// fails before anything is asked, and the choice is read again at each open.
+// TestTerminal covers opening the chosen store before the TUI starts, where a missing secrets file
+// fails before anything is asked and the choice is read again at each open.
 func TestTerminal(t *testing.T) {
 	t.Parallel()
 

@@ -29,8 +29,7 @@ const (
 )
 
 var (
-	// drivers declares the kinds of source the drivers declare, as the accounts manager hands
-	// them out.
+	// drivers declares the kinds of source the drivers declare.
 	drivers = &accounts.Accounts{}
 	// clipKinds declares two kinds no driver declares. The "clips" kind plays videos, which its
 	// users post. The "youtube" kind declares neither, for the tests to show that a kind's
@@ -89,9 +88,9 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	assert.Equal(t, "Teaser", track.Title, "with no row that plays, the cursor starts on the first")
 }
 
-// TestHeldBackText covers what a track's row shows at its right: its length alone for a track
-// that plays, unavailable in place of the length for a video of a kind that declares videos, and
-// the length beside why for any other source's track.
+// TestHeldBackText covers what a track's row shows at its right: the length alone for a track that
+// plays, unavailable in place of the length for a video of a kind that declares videos, and the
+// length beside why for any other source's track.
 func TestHeldBackText(t *testing.T) {
 	t.Parallel()
 
@@ -124,9 +123,9 @@ func TestHeldBackText(t *testing.T) {
 	assert.Equal(t, catalog.Unavailable.String(), label)
 }
 
-// TestSearchCounts covers the panel title's counts. Matches count only from finished sources. A
-// source counts as finished once it answered, timed out or failed. Sources out of search are left
-// out. The counts also use the singular words.
+// TestSearchCounts covers the panel title's counts. Matches count only from finished sources, which
+// answered, timed out, or failed. Sources out of search are left out. The counts also use the
+// singular words.
 func TestSearchCounts(t *testing.T) {
 	t.Parallel()
 
@@ -227,8 +226,8 @@ func TestNothingFound(t *testing.T) {
 	}
 }
 
-// TestSearchFormats covers the small formatters of the results: answer times, album counts,
-// joined details and track lengths.
+// TestSearchFormats covers the small formatters of the results: answer times, album counts, joined
+// details, and track lengths.
 func TestSearchFormats(t *testing.T) {
 	t.Parallel()
 
@@ -242,10 +241,11 @@ func TestSearchFormats(t *testing.T) {
 	assert.Equal(t, "1,284 albums", albumCount(1284))
 }
 
-// TestSearchVideoText covers what a search counts and shows of a source whose tracks are videos:
-// its playlists count among its results, and a video shows its channel where another source's
-// track shows its album. The user who posted a track shows for each kind that declares its users
-// post its tracks, whatever its name.
+// TestSearchVideoText covers what a search counts and shows of a source whose tracks are videos.
+//
+// Its playlists count among its results, and a video shows its channel where another source's track
+// shows its album. The user who posted a track shows for each kind that declares its users post its
+// tracks, whatever its name.
 func TestSearchVideoText(t *testing.T) {
 	t.Parallel()
 

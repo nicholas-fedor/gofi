@@ -8,13 +8,13 @@ import (
 	"strings"
 )
 
-// Attributes is a parsed attribute list (RFC 8216 section 4.2), by attribute name. Quoted
-// string values are kept without their quotes.
+// Attributes is a parsed attribute list (RFC 8216 section 4.2), by attribute name. Quoted string
+// values are kept without their quotes.
 type Attributes map[string]string
 
 // ParseAttributes parses an attribute list, such as BANDWIDTH=96000,CODECS="mp4a.40.2". A comma
-// inside a quoted string belongs to the value. A pair without an equals sign is skipped, and a
-// name that repeats keeps its last value.
+// inside a quoted string belongs to the value. A pair without an equals sign is skipped, and a name
+// that repeats keeps its last value.
 //
 // Parameters:
 //   - list: the text after the tag's colon.

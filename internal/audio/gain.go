@@ -5,10 +5,11 @@ package audio
 
 import "math"
 
-// Gain is a track's ReplayGain data, as its tags or its server give it. It holds the gain in dB
-// that brings the track or its whole album to the ReplayGain reference loudness of -18 LUFS. It
-// also holds the peak sample level of each. Each value has a flag that reports whether the
-// source gave it, and a value the source does not give is 0.
+// Gain is a track's ReplayGain data.
+//
+// It holds the gain in dB that brings the track or its whole album to the ReplayGain reference
+// loudness of -18 LUFS, and the peak sample level of each. Each value has a flag that reports
+// whether the source gave it, and a value the source does not give is 0.
 type Gain struct {
 	// TrackGain is the track gain in dB.
 	TrackGain float64
@@ -28,18 +29,20 @@ type Gain struct {
 	AlbumPeakKnown bool
 }
 
-// Bounds of the values a source may give. Anything beyond them is a broken tag.
+// Bounds of the values a source may give, beyond which a tag is broken.
 const (
 	// maxGainDB is the largest gain in either direction, in dB.
 	maxGainDB = 50
-	// maxPeak is the largest peak level. Peaks written on an integer sample scale, such as
-	// 32767, lie far beyond it.
+	// maxPeak is the largest peak level. Peaks written on an integer sample scale, such as 32767,
+	// lie far beyond it.
 	maxPeak = 10
 )
 
-// NewGain returns the Gain of the values a source gives. A gain that is not finite or lies
-// beyond 50 dB either way counts as not given. A peak counts as not given when it is not finite,
-// not positive or above 10. A Gain built this way never contains NaN.
+// NewGain returns the Gain of the values a source gives.
+//
+// A gain that is not finite or lies beyond 50 dB either way counts as not given. A peak counts as
+// not given when it is not finite, is not positive, or is above 10. A Gain built this way never
+// contains NaN.
 //
 // Parameters:
 //   - trackGain: the track gain in dB, or nil when not given.

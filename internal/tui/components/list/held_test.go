@@ -18,7 +18,7 @@ import (
 //   - the rows empty, the picked rows drop, and the cursor and the window stay.
 //   - the cursor goes back to its row once that row loads, wherever it moved to nearby.
 //   - a row that is gone is given up on once every page around the cursor has loaded.
-//   - a key or a click that moves the cursor, a failed page and a new listing end the wait.
+//   - a key or a click that moves the cursor, a failed page, and a new listing end the wait.
 //   - a cursor on no loaded row waits for none.
 func TestRefresh(t *testing.T) {
 	t.Parallel()
@@ -37,7 +37,7 @@ func TestRefresh(t *testing.T) {
 	l.SelectKey("t")
 	require.Equal(t, 40, l.Cursor())
 
-	// The listing's own rows now follow three new ones, which puts the row 40 at 43.
+	// The listing's own rows now follow three new ones, which puts row 40 at 43.
 	shifted := func(_ context.Context, offset, limit int) (catalog.Page[int], error) {
 		items := make([]int, 0, limit)
 		for i := offset; i < min(offset+limit, 253); i++ {

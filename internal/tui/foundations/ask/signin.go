@@ -7,7 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Source is a source a dialog signs in to again or edits: its key and name, and the address, user
+// Source is a source a dialog signs in to again or edits: its key and name, and the address, user,
 // and sign-in method its card knows.
 type Source struct {
 	// Key is the source's key, such as "subsonic:3".
@@ -18,13 +18,12 @@ type Source struct {
 	URL string
 	// User is the account name on the server, or "" for an account that logs in with a key.
 	User string
-	// Method is the method the source signs in with, as its kind names it, or "" when the card does
-	// not know it.
+	// Method is the method the source signs in with, or "" when the card does not know it.
 	Method string
 }
 
-// ServerAddedMsg delivers the outcome of adding a server, or of signing in to one again. A
-// server added or signed in to changes the sources whether its dialog still shows or not.
+// ServerAddedMsg delivers the outcome of adding a server, or of signing in to one again. A server
+// added or signed in to changes the sources whether its dialog still shows or not.
 type ServerAddedMsg struct {
 	// Err is the failure, or nil when the server was added or signed in to.
 	Err error
@@ -68,8 +67,7 @@ type SourceRenamedMsg struct {
 	Gen uint64
 }
 
-// AgainMsg asks for the sign-in to a source again, as its card's Sign in button and the Link
-// again button of its Edit dialog do.
+// AgainMsg asks for the sign-in to a source again.
 type AgainMsg struct {
 	// Key is the source's key.
 	Key string

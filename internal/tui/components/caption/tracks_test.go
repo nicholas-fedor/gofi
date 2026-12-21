@@ -21,7 +21,7 @@ import (
 func TestTrackPlace(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each disc, number and count with the place they read.
+	// tests lists each disc, number, and count with the place they read.
 	tests := []struct {
 		name                string
 		want                string
@@ -69,8 +69,7 @@ func TestTrackNumbers(t *testing.T) {
 		return tracks
 	}
 
-	// numbered lists the numbers of an album of discs holding counts tracks each, each padded
-	// to digits.
+	// numbered lists the numbers of an album whose discs hold counts tracks, each padded to digits.
 	numbered := func(digits int, counts ...int) []string {
 		var numbers []string
 
@@ -83,7 +82,7 @@ func TestTrackNumbers(t *testing.T) {
 		return numbers
 	}
 
-	// tests lists albums at the edges of the padding: discs of 9, 10 and 12 tracks, and single
+	// tests lists albums at the edges of the padding: discs of 9, 10, and 12 tracks, and single
 	// discs, which are never padded.
 	tests := []struct {
 		name   string
@@ -111,9 +110,8 @@ func TestTrackNumbers(t *testing.T) {
 	}
 }
 
-// TestPlaylistCount covers a playlist's count: videos for the playlist of a source whose kind
-// declares it plays videos, as YouTube does, tracks for any other, separated thousands, and
-// nothing for an unknown count. Without declarations every playlist counts tracks.
+// TestPlaylistCount covers a playlist's count: videos for a source whose kind plays videos, tracks
+// for any other or without declarations, separated thousands, and nothing for an unknown count.
 func TestPlaylistCount(t *testing.T) {
 	t.Parallel()
 

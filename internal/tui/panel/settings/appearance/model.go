@@ -15,14 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Exporter writes a theme as gofi TOML, as gofi theme export does. Its calls run outside the
-// update loop.
+// Exporter writes a theme as gofi TOML, with its calls run outside the update loop.
 type Exporter interface {
 	// ExportTheme writes a theme and returns the path of the file.
 	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
 }
 
-// Deps is what the Appearance section reads, keeps and paints with outside the Settings view.
+// Deps is what the Appearance section reads, keeps, and paints with outside the Settings view.
 type Deps struct {
 	// Exporter writes the theme under the cursor for Export…, or is nil to write none.
 	Exporter Exporter
@@ -60,8 +59,8 @@ type State struct {
 	kept theme.Pick
 	// pick is the pick the TUI shows now, kept or not.
 	pick theme.Pick
-	// chosen is the ui.appearance value last chosen with the appearance choice, which a pick
-	// made in the theme list starts from.
+	// chosen is the ui.appearance value last chosen with the appearance choice, which a pick made
+	// in the theme list starts from.
 	chosen string
 	// choices are the rows of the theme list.
 	choices []themeChoice
@@ -83,7 +82,7 @@ type themeChoice struct {
 	mode string
 }
 
-// focus is where the Settings view's focus is, as the Appearance section draws itself.
+// focus is where the Settings view's focus is.
 type focus int
 
 // appearanceFocus is the control of the Appearance section that takes the movement keys.
@@ -101,7 +100,7 @@ const (
 const (
 	// focusThemes is the theme list.
 	focusThemes appearanceFocus = iota + 1
-	// focusAppearance is the Auto, Dark and Light choice.
+	// focusAppearance is the Auto, Dark, and Light choice.
 	focusAppearance
 )
 
@@ -110,11 +109,11 @@ const (
 //
 // Parameters:
 //   - rt: how the section's work runs.
-//   - deps: what the section reads, keeps and paints with, the kept pick, the themes and the
+//   - deps: what the section reads, keeps, and paints with, the kept pick, the themes, and the
 //     terminal's appearance.
 //
 // Returns:
-//   - *State: the section, showing the kept pick.
+//   - *State: the section, which shows the kept pick.
 func New(rt *view.Runtime, deps *Deps) *State {
 	choices := make([]themeChoice, 0, len(deps.Themes))
 	for _, each := range deps.Themes {
@@ -133,8 +132,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	return state
 }
 
-// Add lists a newly imported theme and previews it. Then it keeps the theme, as enter keeps a
-// theme.
+// Add lists a newly imported theme, previews it, and keeps it.
 //
 // Parameters:
 //   - th: the theme.
@@ -152,8 +150,8 @@ func (s *State) Add(th *theme.Theme) tea.Cmd {
 	return s.keep()
 }
 
-// Detect takes the terminal's appearance when it changes. It moves the cursor to the theme the
-// pick now paints with, as the caller's repaint does.
+// Detect takes the terminal's appearance when it changes. It moves the cursor to the theme the pick
+// now paints with.
 //
 // Parameters:
 //   - appearance: the terminal's appearance.
@@ -162,8 +160,7 @@ func (s *State) Detect(appearance theme.Appearance) {
 	s.follow()
 }
 
-// FocusThemes moves the section's focus to the theme list, as the Settings view does when it opens
-// the section.
+// FocusThemes moves the section's focus to the theme list.
 func (s *State) FocusThemes() {
 	s.focus = focusThemes
 }
@@ -180,9 +177,10 @@ func (s *State) Offer(added []*theme.Theme) {
 	s.resolver.Themes = append(slices.Clone(s.resolver.Themes), added...)
 }
 
-// Put lists a theme the theme editor saved. The theme takes the place of the theme of its ID when
-// the list has one, and goes at the end otherwise. Put paints with the theme and keeps it as the
-// theme in use, as enter keeps a theme. The cursor moves to it.
+// Put lists a theme the theme editor saved.
+//
+// The theme takes the place of the theme of its ID when the list has one, and goes at the end
+// otherwise. Put paints with the theme, keeps it as the theme in use, and moves the cursor to it.
 //
 // Parameters:
 //   - th: the theme.
@@ -231,8 +229,8 @@ func (s *State) Revert() bool {
 	return true
 }
 
-// Stored takes the pick the settings have after a change made elsewhere, such as through
-// "gofi config set". The view puts that pick back when it closes without keeping another.
+// Stored takes the pick the settings have after a change made elsewhere, such as through gofi
+// config set. The view puts that pick back when it closes without keeping another.
 //
 // Parameters:
 //   - pick: the pick the settings have.
@@ -247,8 +245,8 @@ func (s *State) Stored(pick theme.Pick) {
 //   - mode: the ui.appearance value.
 //
 // Returns:
-//   - tea.Cmd: the terminal background request when the value is "auto", or nil. The terminal's
-//     reply gives its appearance.
+//   - tea.Cmd: the terminal background request when the value is "auto", to which the terminal's
+//     reply gives its appearance, or nil.
 func (s *State) choose(mode string) tea.Cmd {
 	if mode == s.pick.Mode {
 		return nil
@@ -284,8 +282,8 @@ func (s *State) follow() {
 // keep makes the pick the kept one and keeps it in the settings, when the view can.
 //
 // Returns:
-//   - tea.Cmd: the command that keeps the pick, or nil when it is kept already or there is
-//     nothing to keep it with.
+//   - tea.Cmd: the command that keeps the pick, or nil when it is kept already or there is nothing
+//     to keep it with.
 func (s *State) keep() tea.Cmd {
 	if s.pick == s.kept {
 		return nil
@@ -327,8 +325,8 @@ func (s *State) paneFocus(focus focus) appearanceFocus {
 	return s.focus
 }
 
-// point moves the focus to the theme list and the cursor to a row a click picked. It previews the
-// row's theme, as a key that moves the cursor along the theme list does.
+// point moves the focus to the theme list and the cursor to a row a click picked, and previews the
+// row's theme.
 //
 // Parameters:
 //   - at: the row.

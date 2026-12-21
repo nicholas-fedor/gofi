@@ -35,8 +35,8 @@ import (
 // errRefused is the failure the mock controller reports when a test sets it.
 var errRefused = errors.New("refused")
 
-// TestMain points the home and XDG directories at a temporary directory, since the Queue view's
-// rig tests open a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the Queue view's rig
+// tests open a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -84,7 +84,7 @@ func TestTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestHelp covers the keys the help overlay names for the view, the keys that change the queue.
+// TestHelp covers the keys the help overlay names for the view, those that change the queue.
 func TestHelp(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +103,9 @@ func TestHelp(t *testing.T) {
 	}}, state.Help())
 }
 
-// TestResize covers the visible rows following the panel height, as a page down shows them on a
-// queue of 30 entries. A 29-row panel shows 25 entries below its header. A page down from the
-// first entry then moves the cursor to entry 26. A panel too low for any row pages by none.
+// TestResize covers the visible rows following the panel height. A 29-row panel shows 25 entries
+// below its header, so a page down from the first entry moves the cursor to entry 26. A panel too
+// low for any row pages by none.
 func TestResize(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +126,7 @@ func TestResize(t *testing.T) {
 	assert.Equal(t, 25, state.cursor.Position(&st))
 }
 
-// TestFocused covers the row under the cursor, which the shared keys act on: none for an empty
-// queue, and the entry under the cursor otherwise.
+// TestFocused covers the row under the cursor, which the shared keys act on:
 func TestFocused(t *testing.T) {
 	t.Parallel()
 

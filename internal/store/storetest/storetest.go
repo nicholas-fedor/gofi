@@ -17,8 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Backups returns the backups of a database that a migration from version took, as
-// [store.Open] names them beside the database.
+// Backups returns the backups of a database that a migration from version took.
 //
 // Parameters:
 //   - t: the test.
@@ -36,8 +35,7 @@ func Backups(t *testing.T, path string, version int) []string {
 	return backups
 }
 
-// File returns the file a database is in, as SQLite names it, for a test that reads the file
-// itself.
+// File returns the file a database is in for a test that reads the file itself.
 //
 // Parameters:
 //   - t: the test.
@@ -56,8 +54,7 @@ func File(t *testing.T, db *store.Store) string {
 	return file
 }
 
-// Outdated creates a database that is one schema migration behind the latest, with no rows, as
-// the gofi before the last migration left it.
+// Outdated creates a database that is one schema migration behind the latest, with no rows.
 //
 // Parameters:
 //   - t: the test.

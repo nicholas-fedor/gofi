@@ -53,7 +53,7 @@ func hexOf(t *testing.T, th *theme.Theme, tok theme.Token) string {
 }
 
 // TestParseGhostty covers Ghostty's Rosé Pine Moon theme. The tokens take the palette, the
-// background and the foreground as the Terminal theme maps the terminal's. The surfaces are
+// background, and the foreground as the Terminal theme maps the terminal's, and the surfaces are
 // mixed from the background toward the foreground. A dark background makes the theme dark.
 func TestParseGhostty(t *testing.T) {
 	t.Parallel()

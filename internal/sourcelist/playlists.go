@@ -26,9 +26,10 @@ func (f *Follower) Own(lists source.PlaylistBrowser, sorts []catalog.PlaylistSor
 }
 
 // PlaylistSources returns the sources the Playlists view lists, in the order of its source menu.
-// gofi's own playlists come first. The servers come next by name, which list albums as well. Last
-// come the sources that keep playlists alone, the YouTube and SoundCloud accounts, by name. The
-// local files keep no playlists and are left out.
+//
+// gofi's own playlists come first, then the servers by name, which list albums as well, and last
+// the sources that keep playlists alone, the YouTube and SoundCloud accounts, by name. The local
+// files keep no playlists and are left out.
 //
 // Returns:
 //   - []source.Connection: the sources, in a new slice.
@@ -51,8 +52,7 @@ func (f *Follower) PlaylistSources() []source.Connection {
 
 // ownSource returns the source of gofi's own playlists, which the Playlists view lists first.
 //
-// It lists playlists alone, as gofi's own lists hold them and in the orders they offer. It is
-// always there, and has no covers.
+// It lists playlists alone, is always there, and has no covers.
 //
 // Parameters:
 //   - lists: gofi's own lists, or nil for none.

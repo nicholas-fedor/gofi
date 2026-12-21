@@ -18,18 +18,18 @@ import (
 )
 
 // Kind signs in to SoundCloud accounts with the user's own app for the accounts manager and the
-// source commands. It builds their sources, which keep playlists alone. Each source is built
-// once, so one session spends the account's refresh tokens.
+// source commands. It builds their sources, which keep playlists alone. Each source is built once,
+// so one session spends the account's refresh tokens.
 type Kind struct {
 	// Listen is the loopback address a new sign-in listens on for the browser, such as
 	// [auth.ListenAddress].
 	Listen string
-	// Base is the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
-	// fake, or "" for SoundCloud.
+	// Base is the base URL of a server with SoundCloud's paths, such as the end-to-end tests' fake,
+	// or "" for SoundCloud.
 	Base string
 }
 
-// linkFlow is a SoundCloud sign-in under way. Its first step starts it, listens for the browser
+// linkFlow is a SoundCloud sign-in under way. Its first step starts it, listens for the browser,
 // and hands out the page to open. Its second step waits for the browser or a pasted address.
 type linkFlow struct {
 	// start starts the sign-in.
@@ -47,7 +47,7 @@ const (
 	// extraRedirect is the detail that records the redirect address the account signed in with,
 	// which every grant sends again.
 	extraRedirect = "redirect"
-	// home is the address the account records, as the card shows it.
+	// home is the address the account records.
 	home = "https://soundcloud.com"
 	// name is the name a source gets when the user names none.
 	name = "SoundCloud"
@@ -60,8 +60,8 @@ var (
 	_ signin.Flow = (*linkFlow)(nil)
 )
 
-// Begin starts a SoundCloud sign-in with the app in gives. A source signed in to again with no
-// app given uses the app the source keeps, and listens on the address its redirect names.
+// Begin starts a SoundCloud sign-in with the app in gives. A source signed in to again with no app
+// given uses the app the source keeps, and listens on the address its redirect names.
 //
 // Parameters:
 //   - _: unused, since nothing happens before the first step.
@@ -110,8 +110,8 @@ func (k Kind) Begin(
 //
 // Returns:
 //   - signin.Result: the summary, such as the username and how many playlists it lists.
-//   - error: the sign-in's failure, which matches [source.ErrSignIn] when signing in again
-//     fixes it.
+//   - error: the sign-in's failure, which matches [source.ErrSignIn] when signing in again fixes
+//     it.
 func (k Kind) Check(
 	ctx context.Context, acct *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store,
 	client *http.Client,
@@ -141,11 +141,14 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 }
 
 // Connect builds the source of a SoundCloud account from its stored sign-in, without contacting
-// SoundCloud. The source keeps playlists alone and lists them in the order they were added. It
-// searches and fetches covers. It tells how much of each track SoundCloud lets gofi play. A
-// source that could not be built fails every listing and search with the reason. Its status says
-// why. A sign-in that is missing from the store gives the status for signing in again. A source
-// named "soundcloud" shows as SoundCloud.
+// SoundCloud.
+//
+// The source keeps playlists alone and lists them in the order they were added, and it searches and
+// fetches covers. It tells how much of each track SoundCloud lets gofi play.
+//
+// A source that could not be built fails every listing and search with the reason, which its status
+// gives too, or the status for signing in again when the sign-in is missing from the store. A
+// source named "soundcloud" shows as SoundCloud.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -195,9 +198,11 @@ func (k Kind) Connect(
 	return conn
 }
 
-// Declaration tells the frontends of SoundCloud sources: a source is called SoundCloud unless the
-// user names it, and signs in with the user's own app. A check renews the sign-in, which spends
-// the refresh token. An edit renames the source, or signs it in again with the app it keeps.
+// Declaration tells the frontends of SoundCloud sources.
+//
+// A source is called SoundCloud unless the user names it, and signs in with the user's own app. A
+// check renews the sign-in, which spends the refresh token. An edit renames the source, or signs it
+// in again with the app it keeps.
 //
 // Returns:
 //   - accounts.Declaration: the declaration.
@@ -251,9 +256,9 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
-// PlanEdit plans an edit of a SoundCloud source. An edit that asks to sign in again signs in
-// with the user's app, the one the source keeps unless the edit gives another. Any other edit
-// renames it alone.
+// PlanEdit plans an edit of a SoundCloud source. An edit that asks to sign in again signs in with
+// the user's app, the one the source keeps unless the edit gives another, and any other renames it
+// alone.
 //
 // Parameters:
 //   - _: the account.
@@ -283,7 +288,7 @@ func (Kind) Ready(context.Context) error {
 //
 // Parameters:
 //   - acct: the account.
-//   - _: the edit's inputs, none of which changes the account.
+//   - _: the edit's inputs, which leave the account unchanged.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -320,16 +325,17 @@ func (f *linkFlow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step. The first step starts the sign-in and hands out the page to
-// open, with the paste that may approve it, and how long the listener waits for the browser. The
-// second step waits for the browser or a paste. Then it hands out the app, the refresh token and
-// the username.
+// Next takes the sign-in's next step.
+//
+// The first step starts the sign-in and hands out the page to open, with the paste that may approve
+// it, and how long the listener waits for the browser. The second step waits for the browser or a
+// paste. Then it hands out the app, the refresh token, and the username.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.
 //
 // Returns:
-//   - signin.Step: [signin.Prompt], then [signin.Done].
+//   - signin.Step: [signin.Prompt] and then [signin.Done].
 //   - error: a refusal of an empty client ID or secret, the secrets failure of a stored app, the
 //     wait's or the trade's failure, or [signin.ErrFlowDone] once the result was handed out.
 //

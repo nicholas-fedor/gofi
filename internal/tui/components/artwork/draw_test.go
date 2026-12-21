@@ -49,9 +49,8 @@ func TestDrawTile(t *testing.T) {
 	assert.Equal(t, under, cv.StyleAt(0, 0), "a nil tile draws nothing")
 }
 
-// TestDrawPlaceholders covers a kitty graphics tile. Each cell draws the placeholder for its row
-// and column. The placeholders are in the image's ink over the background the cell had. The tile
-// is cut to the area.
+// TestDrawPlaceholders covers a kitty graphics tile, cut to the area. Each cell draws the
+// placeholder for its row and column, in the image's ink over the background the cell had.
 func TestDrawPlaceholders(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +66,8 @@ func TestDrawPlaceholders(t *testing.T) {
 	assert.Equal(t, canvas.Style{FG: graphics.ID(0x123456), BG: ansi.BrightBlack}, cv.StyleAt(1, 1))
 }
 
-// TestPlaceSixelCut covers a sixel tile in an area too small for it: the placeholder stays and
-// nothing is placed, since the image cannot be cut.
+// TestPlaceSixelCut covers a sixel tile in an area too small for it, where the placeholder stays
+// and nothing is placed, since the image cannot be cut.
 func TestPlaceSixelCut(t *testing.T) {
 	t.Parallel()
 

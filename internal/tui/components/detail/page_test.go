@@ -96,8 +96,8 @@ func TestDrawPageArtistLink(t *testing.T) {
 	}
 }
 
-// TestDrawTitle covers the title of a page. On a favorite's page the favorite's mark follows it in
-// the accent, and the title is cut to leave the mark room. Otherwise the title shows alone.
+// TestDrawTitle covers the title of a page, alone, or on a favorite's page with the favorite's mark
+// after it in the accent and cut to leave the mark room.
 func TestDrawTitle(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +120,7 @@ func TestDrawTitle(t *testing.T) {
 	assert.Equal(t, "Mezza… *", cv.Plain())
 }
 
-// TestDrawMeta covers the meta row in text-muted, then its mark in text-dim after the row's
+// TestDrawMeta covers the meta row in text-muted and then its mark in text-dim after the row's
 // separator. A row with no meta shows the mark alone, and one with no mark shows the meta alone.
 func TestDrawMeta(t *testing.T) {
 	t.Parallel()
@@ -163,7 +163,7 @@ func TestArt(t *testing.T) {
 	assert.Equal(t, artwork.Want{Source: "local", Album: "mezzanine", BG: theme.Background, Size: Tile()}, Art("local", "mezzanine"))
 }
 
-// tracksPage returns a page of tracks, the first playing, with the cursor on the second.
+// tracksPage returns a page of tracks, with the first playing and the cursor on the second.
 //
 // Parameters:
 //   - tracks: the tracks.

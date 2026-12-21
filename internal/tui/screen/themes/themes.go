@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Loader reads the themes in the themes directory, such as one gofi theme import kept while the
-// TUI runs. Its calls run outside the update loop.
+// Loader reads the themes in the themes directory, such as one gofi theme import kept while the TUI
+// runs, with its calls run outside the update loop.
 type Loader interface {
 	// LoadThemes reads the themes in the themes directory.
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
@@ -52,14 +52,14 @@ type Deps struct {
 	Area func() layout.Rect
 	// Name is the ui.theme setting the TUI starts with.
 	Name string
-	// Mode is the ui.appearance setting the TUI starts with: auto, dark or light.
+	// Mode is the ui.appearance setting the TUI starts with: auto, dark, or light.
 	Mode string
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 }
 
 // Themes holds the themes the TUI paints with, the pick the screen shows, the pick stored in the
-// settings and the styles of the theme in use.
+// settings, and the styles of the theme in use.
 type Themes struct {
 	// log receives the failures the themes log.
 	log *zerolog.Logger
@@ -82,7 +82,7 @@ type Themes struct {
 	area func() layout.Rect
 	// palette holds the styles of the current theme.
 	palette style.Palette
-	// held is the theme and appearance the settings hold, as their latest change reported them.
+	// held is the theme and appearance the settings hold.
 	held theme.Pick
 	// name is the ui.theme value the screen shows.
 	name string
@@ -115,7 +115,7 @@ type SettingsSavedMsg struct {
 // says otherwise. It takes the pick it starts with as the one stored in the settings.
 //
 // Parameters:
-//   - deps: the themes, the pick and what the themes reach outside themselves through.
+//   - deps: the themes, the pick, and what the themes reach outside themselves through.
 //
 // Returns:
 //   - *Themes: the themes, which paint nothing until [Themes.Repaint].
@@ -128,8 +128,7 @@ func New(deps *Deps) *Themes {
 	}
 }
 
-// Apply paints the TUI with a theme setting and an appearance at once, as the Settings view
-// previews and keeps them.
+// Apply paints the TUI with a theme setting and an appearance at once.
 //
 // Parameters:
 //   - name: the ui.theme value.
@@ -147,7 +146,7 @@ func (t *Themes) Detected() theme.Appearance {
 	return t.detected
 }
 
-// Held returns the theme and appearance the settings hold, as their latest change reported them.
+// Held returns the theme and appearance the settings hold.
 //
 // Returns:
 //   - theme.Pick: the pick.
@@ -155,7 +154,7 @@ func (t *Themes) Held() theme.Pick {
 	return t.held
 }
 
-// KeepPick keeps a pick in the settings, as the Settings view keeps the theme it previews.
+// KeepPick keeps a pick in the settings.
 //
 // Parameters:
 //   - pick: the theme and appearance.

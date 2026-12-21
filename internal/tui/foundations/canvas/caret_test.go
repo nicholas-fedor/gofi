@@ -11,9 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestPlaceCaret covers where a canvas has its caret: on the cell last placed, and none outside
-// the canvas. Drawing over the cell, restyling the whole canvas, a reset or a drop takes it away.
-// Drawing beside the cell, or restyling an area such as the row under the pointer, keeps it.
+// TestPlaceCaret covers where a canvas has its caret: on the cell last placed, and none outside the
+// canvas.
+//
+// Drawing over the cell, restyling the whole canvas, a reset, or a drop takes it away. Drawing
+// beside the cell, or restyling an area such as the row under the pointer, keeps it.
 func TestPlaceCaret(t *testing.T) {
 	t.Parallel()
 
@@ -65,7 +67,7 @@ func TestPlaceCaret(t *testing.T) {
 	assert.False(t, ok, "a cell outside the canvas places no caret")
 }
 
-// TestPasteCaret covers a caret on a canvas copied onto another: it moves with the cells it lies
+// TestPasteCaret covers a caret on a canvas copied onto another, which moves with the cells it lies
 // in, and is left out when they are. A paste over the canvas's own caret takes it.
 func TestPasteCaret(t *testing.T) {
 	t.Parallel()

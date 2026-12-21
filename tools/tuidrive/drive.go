@@ -38,11 +38,13 @@ var (
 	ErrBadArguments = errors.New("bad arguments")
 )
 
-// runCommands runs driver commands, one per line, against a running gofi. After each one, once the
-// output pauses, it writes the screen to out. A failed command prints its error and the
-// screen, and the driver carries on. The package documentation lists the commands.
+// runCommands runs driver commands against a running gofi.
 //
-// Blank lines and lines that start with # are skipped. The end of in quits too.
+// Each line has one command. After each one, once the output pauses, it writes the screen to out. A
+// failed command prints its error and the screen, and the driver carries on. The package
+// documentation lists the commands.
+//
+// Blank lines and lines that start with # are skipped, and the end of in quits too.
 //
 // Parameters:
 //   - ctx: bounds the commands.

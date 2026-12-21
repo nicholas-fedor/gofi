@@ -12,7 +12,7 @@ import (
 )
 
 // TestSearchResults covers what the search boards' sources find: the Local group's artist, six
-// albums and 36 tracks, Navidrome's artist, album and two tracks, and YouTube's ten videos and
+// albums, and 36 tracks, Navidrome's artist, album, and two tracks, and YouTube's ten videos and
 // ten playlists.
 func TestSearchResults(t *testing.T) {
 	t.Parallel()

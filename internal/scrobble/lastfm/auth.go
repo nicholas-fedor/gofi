@@ -39,8 +39,8 @@ type sessionBody struct {
 	Key string `json:"key"`
 }
 
-// token starts a sign-in: it asks Last.fm for a request token for the user to allow at
-// the authorization page. A token lasts an hour and serves one sign-in.
+// token starts a sign-in by asking Last.fm for a request token for the user to allow at the
+// authorization page. A token lasts an hour and serves one sign-in.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -65,9 +65,11 @@ func (c *apiClient) token(ctx context.Context) (string, error) {
 }
 
 // authorizeURL returns the address of the page where the user allows gofi to scrobble with a
-// request token. The address includes the API key, which identifies the application to Last.fm,
-// and is a [secrets.Secret] for that reason. Every way of logging, printing or encoding it shows
-// [secrets.Redacted]. Only the prompt that shows it to the user reveals it.
+// request token.
+//
+// The address is a [secrets.Secret], since it includes the API key, which identifies the
+// application to Last.fm. Every way of logging, printing, or encoding it shows [secrets.Redacted],
+// except the prompt that shows it to the user.
 //
 // Parameters:
 //   - token: the request token Last.fm handed out.
@@ -78,8 +80,7 @@ func (c *apiClient) authorizeURL(token string) secrets.Secret {
 	return secrets.New(authURL + "?" + url.Values{"api_key": {c.key.Reveal()}, "token": {token}}.Encode())
 }
 
-// session finishes a sign-in: once the user allowed the request token, Last.fm trades it for a
-// session key.
+// session finishes a sign-in by trading the request token the user allowed for a session key.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -87,8 +88,8 @@ func (c *apiClient) authorizeURL(token string) secrets.Secret {
 //
 // Returns:
 //   - apiSession: the account and its session key.
-//   - error: a Last.fm error matching [ErrNotAllowed] while the user has not allowed the token,
-//     or the call failure.
+//   - error: a Last.fm error matching [ErrNotAllowed] while the user has not allowed the token, or
+//     the call failure.
 func (c *apiClient) session(ctx context.Context, token string) (apiSession, error) {
 	var result sessionResult
 

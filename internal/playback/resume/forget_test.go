@@ -46,7 +46,7 @@ func fiveQueued() []queue.Item {
 //   - items: the items.
 //
 // Returns:
-//   - []string: the titles, empty for no items.
+//   - []string: the titles, which are empty for no items.
 func titles(items []queue.Item) []string {
 	out := make([]string, 0, len(items))
 
@@ -59,7 +59,7 @@ func titles(items []queue.Item) []string {
 
 // TestWithout covers dropping one source's entries:
 //   - the kept entries and the play order are remapped.
-//   - the current entry is kept with its position when it comes before, between or after the
+//   - the current entry is kept with its position when it comes before, between, or after the
 //     dropped ones.
 //   - a dropped current entry hands over to the next kept entry in play order from its start,
 //     wrapping only when the queue repeats.
@@ -151,8 +151,8 @@ func TestWithout(t *testing.T) {
 	}
 }
 
-// TestWithoutNothingToDrop covers a queue without entries from the source, which comes back as
-// it is.
+// TestWithoutNothingToDrop covers a queue without entries from the source, which comes back as it
+// is.
 func TestWithoutNothingToDrop(t *testing.T) {
 	t.Parallel()
 
@@ -166,8 +166,8 @@ func TestWithoutNothingToDrop(t *testing.T) {
 	assert.Equal(t, saved, kept)
 }
 
-// TestForget covers dropping a source's entries from the saved queue. The other entries remain,
-// with the same current entry. A store without them is left unwritten. A closed store fails.
+// TestForget covers dropping a source's entries from the saved queue, which keeps the other entries
+// with the same current entry and leaves a store without them unwritten. A closed store fails.
 func TestForget(t *testing.T) {
 	t.Parallel()
 

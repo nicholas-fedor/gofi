@@ -80,7 +80,7 @@ func TestEntryPaste(t *testing.T) {
 // TestEntryClick covers clicks:
 //   - on Cancel and on the action, which ask for what they name.
 //   - on a place past the controls, which focuses nothing.
-//   - on the field, which asks for the action, as enter in it does.
+//   - on the field, which asks for the action.
 func TestEntryClick(t *testing.T) {
 	t.Parallel()
 

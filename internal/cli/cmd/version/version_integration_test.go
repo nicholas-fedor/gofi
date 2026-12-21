@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/version"
 )
 
-// TestVersionCommand covers the default, verbose and JSON outputs and rejecting arguments.
+// TestVersionCommand covers the default, verbose, and JSON outputs and rejecting arguments.
 func TestVersionCommand(t *testing.T) {
 	t.Parallel()
 

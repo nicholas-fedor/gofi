@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestThemeKeeper covers the fake reading every file as the board's import and keeping every
-// theme. It also covers the fake recording each, or failing as it is told to.
+// TestThemeKeeper covers the fake reading every file as the board's import and keeping every theme.
+// It also covers the fake recording each, or failing as it is told to.
 func TestThemeKeeper(t *testing.T) {
 	t.Parallel()
 
@@ -51,9 +51,8 @@ func TestThemeKeeper(t *testing.T) {
 	assert.Equal(t, 2, keeper.Loads)
 }
 
-// TestThemeKeeperSaves covers the fake recording the themes the theme editor saves and the
-// Settings view exports. It also covers the fake returning the paths set on it, or the failure set
-// on it.
+// TestThemeKeeperSaves covers the fake recording the themes the theme editor saves and the Settings
+// view exports. It also covers the fake returning the paths set on it, or the failure set on it.
 func TestThemeKeeperSaves(t *testing.T) {
 	t.Parallel()
 

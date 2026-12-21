@@ -24,7 +24,7 @@ import (
 //   - skips hello.
 //   - sends an invalid message.
 //   - speaks another protocol version, such as version 1 without the config methods, version 2
-//     without the source, radio and library methods, or version 3 without the podcast methods.
+//     without the source, radio, and library methods, or version 3 without the podcast methods.
 //
 // It also covers the server accepting a connection that greets with version 5.
 func TestHandshake(t *testing.T) {
@@ -170,8 +170,8 @@ func TestHandshake(t *testing.T) {
 	}
 }
 
-// TestServeOverSocket covers a client calling a method the server registered through a real
-// socket, and canceling the server closing the listener and removing the socket.
+// TestServeOverSocket covers a client calling a method the server registered through a real socket,
+// and canceling the server closing the listener and removing the socket.
 func TestServeOverSocket(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +232,7 @@ func TestServeAcceptFailure(t *testing.T) {
 	require.ErrorIs(t, err, net.ErrClosed)
 }
 
-// stoppingListener is a listener whose Accept stops the server before it hands over a
-// connection, as a server stopping while a client connects does.
+// stoppingListener is a listener whose Accept stops the server before it hands over a connection.
 type stoppingListener struct {
 	net.Listener
 
@@ -245,7 +244,7 @@ type stoppingListener struct {
 	closed atomic.Bool
 }
 
-// Accept stops the server, then hands over the connection the first time and fails after that.
+// Accept stops the server, hands over the connection the first time, and fails after that.
 func (l *stoppingListener) Accept() (net.Conn, error) {
 	l.stop()
 
@@ -267,8 +266,8 @@ func (l *stoppingListener) Close() error {
 }
 
 // TestServeAfterStop covers a server that accepts a connection after its context ended. It closes
-// the connection unanswered and returns with its listener closed, so no later client connects to
-// a socket nobody serves.
+// the connection unanswered and returns with its listener closed, so no later client connects to a
+// socket nobody serves.
 func TestServeAfterStop(t *testing.T) {
 	t.Parallel()
 
@@ -302,7 +301,8 @@ func TestServeConnAfterStop(t *testing.T) {
 
 	wg.Go(func() { srv.serveConn(ctx, server) })
 
-	// The write fails once the server has closed its end, which it may do before the hello is written.
+	// The write fails once the server has closed its end, which it may do before the hello is
+	// written.
 	_, _ = client.Write([]byte(`{"jsonrpc":"2.0","id":0,"method":"hello","params":{"version":1}}` + "\n"))
 
 	_, err := client.Read(make([]byte, 1))
@@ -312,8 +312,8 @@ func TestServeConnAfterStop(t *testing.T) {
 }
 
 // TestServeConnectionLimit covers a client that opens more connections than the server serves at
-// once: the one past the limit is closed as it comes, and a connection is served again once
-// others close.
+// once, which closes the one past the limit as it comes and serves a connection again once others
+// close.
 func TestServeConnectionLimit(t *testing.T) {
 	t.Parallel()
 
@@ -382,8 +382,8 @@ func TestIdleConnectionCloses(t *testing.T) {
 	})
 }
 
-// socketPath returns a socket path short enough for every OS, in a directory removed when the
-// test ends.
+// socketPath returns a socket path short enough for every OS, in a directory removed when the test
+// ends.
 //
 // Parameters:
 //   - t: the test.

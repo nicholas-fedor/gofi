@@ -12,7 +12,7 @@ import (
 )
 
 // Remote marks and unmarks the favorites of the running gofi over its socket. A call's failure is
-// the running gofi's or the connection's. The running gofi's is an [*ipc.Error], which is
+// the running gofi's or the connection's. The running gofi's is an [*ipc.Error], whose code is
 // [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
@@ -21,7 +21,7 @@ type Remote struct {
 
 // targetParams names what a favorite call marks or unmarks.
 type targetParams struct {
-	// Kind is track, album or artist, for the current item, or station.
+	// Kind is track, album, or artist, for the current item, or station.
 	Kind string `json:"kind"`
 	// Station is the name of a station, or "" for the current item.
 	Station string `json:"station"`
@@ -29,14 +29,14 @@ type targetParams struct {
 
 // favoriteResult describes the favorite a call marked or unmarked.
 type favoriteResult struct {
-	// Kind is track, album, artist or station.
+	// Kind is track, album, artist, or station.
 	Kind string `json:"kind"`
-	// Title is the track's or album's title, the artist's name or the station's name.
+	// Title is the track's or album's title, the artist's name, or the station's name.
 	Title string `json:"title"`
 	// Artist is the track's or album's artist, or "".
 	Artist string `json:"artist"`
-	// Changed reports whether the call changed the favorites: it was not one before an add, or
-	// was one before a remove.
+	// Changed reports whether the call changed the favorites, as an add of a new favorite and a
+	// remove of a kept one do.
 	Changed bool `json:"changed"`
 }
 
@@ -51,8 +51,8 @@ var (
 // The running gofi marks its favorites as the library does.
 var _ Service = Remote{Client: nil}
 
-// Serve registers the favorite methods of the running gofi. They mark and unmark the favorites of
-// lib, whose current item is the running gofi's.
+// Serve registers the favorite methods of the running gofi, which mark and unmark the favorites of
+// lib and its own current item.
 //
 // Parameters:
 //   - srv: the server.
@@ -74,7 +74,7 @@ func Serve(srv *ipc.Server, lib *Library) {
 //   - target: what to mark.
 //
 // Returns:
-//   - Favorite: the favorite's kind, title and artist.
+//   - Favorite: the favorite's kind, title, and artist.
 //   - bool: whether it was not a favorite before.
 //   - error: the call failure, a [ipc.CodeInvalidParams] error for nothing playing, an item that
 //     cannot be a favorite of the kind, or a station not added or of a name no station has.
@@ -89,7 +89,7 @@ func (r Remote) Mark(ctx context.Context, target Target) (Favorite, bool, error)
 //   - target: what to unmark.
 //
 // Returns:
-//   - Favorite: the favorite's kind, title and artist.
+//   - Favorite: the favorite's kind, title, and artist.
 //   - bool: whether it was a favorite.
 //   - error: the call failure, or a [ipc.CodeInvalidParams] error as [Remote.Mark] returns.
 func (r Remote) Unmark(ctx context.Context, target Target) (Favorite, bool, error) {
@@ -105,8 +105,8 @@ func (r Remote) Unmark(ctx context.Context, target Target) (Favorite, bool, erro
 //
 // Returns:
 //   - favoriteResult: the favorite, and whether the call changed the favorites.
-//   - error: a refusal as the library returns it, such as a bad kind or nothing playing. Otherwise
-//     the wrapped failure.
+//   - error: a refusal as the library returns it, such as a bad kind or nothing playing, or the
+//     wrapped failure.
 func change(
 	ctx context.Context, params targetParams,
 	apply func(ctx context.Context, target Target) (Favorite, bool, error),
@@ -142,7 +142,7 @@ func paramsOf(target Target) targetParams {
 //   - err: the call's failure.
 //
 // Returns:
-//   - Favorite: the favorite's kind, title and artist.
+//   - Favorite: the favorite's kind, title, and artist.
 //   - bool: whether the call changed the favorites.
 //   - error: err.
 func answered(result favoriteResult, err error) (Favorite, bool, error) {

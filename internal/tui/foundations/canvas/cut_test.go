@@ -13,8 +13,9 @@ import (
 )
 
 // TestFitText covers a text drawn to fit: one that fits is drawn whole and records no cut, and one
-// it cuts short records its whole text, its cells and its style. A cut drawn later lies over one
-// drawn before it, and Reset forgets the cuts.
+// it cuts short records its whole text, its cells, and its style.
+//
+// A cut drawn later lies over one drawn before it, and Reset forgets the cuts.
 func TestFitText(t *testing.T) {
 	t.Parallel()
 

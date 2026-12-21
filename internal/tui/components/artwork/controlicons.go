@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// controlIconKey identifies one picture of a control icon by the icon it draws, the icon's color
+// controlIconKey identifies one picture of a control icon by the icon it draws, the icon's color,
 // and the color of the panel behind it.
 type controlIconKey struct {
 	// shape is the icon.
@@ -27,8 +27,8 @@ type controlIconKey struct {
 	bg color.RGBA
 }
 
-// controlIconsFor is what a set of control icon pictures was drawn for, so a change to any of it draws
-// them again.
+// controlIconsFor is what a set of control icon pictures was drawn for, so a change to any of it
+// draws them again.
 type controlIconsFor struct {
 	// theme is the theme the colors come from.
 	theme *theme.Theme
@@ -40,8 +40,8 @@ type controlIconsFor struct {
 	profile render.Profile
 }
 
-// ControlIcons holds the pictures of the shuffle, repeat and favorite icons, in every color the
-// player draws them in, for the screen's theme, cell size and graphics. A screen that draws no pictures has
+// ControlIcons holds the pictures of the shuffle, repeat, and favorite icons, in every color the player
+// draws them in, for the screen's theme, cell size, and graphics. A screen that draws no pictures has
 // none, and the player keeps the glyphs.
 type ControlIcons struct {
 	// tiles are the pictures, each two cells wide.
@@ -51,9 +51,11 @@ type ControlIcons struct {
 }
 
 // iconsUpload is a set of control icon pictures whose kitty graphics images are being written to
-// the terminal. The program writes the sequences the upload prints as, and then passes the upload
-// to the update loop. That order gives the terminal the images before any frame draws the
-// pictures' cells. Cells drawn before their image arrives remain empty.
+// the terminal.
+//
+// The program writes the sequences the upload prints as, and then passes the upload to the update
+// loop. That order gives the terminal the images before any frame draws the pictures' cells. Cells
+// drawn before their image arrives remain empty.
 type iconsUpload struct {
 	// pool is the pool the pictures' image IDs came from.
 	pool *imagePool
@@ -63,11 +65,11 @@ type iconsUpload struct {
 	icons ControlIcons
 }
 
-// ControlIconWidth is the width of the shuffle, repeat and favorite icons in cells, the width of a
+// ControlIconWidth is the width of the shuffle, repeat, and favorite icons in cells, the width of a
 // skip control.
 const ControlIconWidth = 2
 
-// controlIconTile is the size of a control icon picture: two cells side by side, as a skip control is.
+// controlIconTile is the size of a control icon picture, two cells side by side.
 var controlIconTile = TileSize{Cols: ControlIconWidth, Rows: 1}
 
 // The colors the player draws the control icons in, and the panels it draws them on.
@@ -76,11 +78,11 @@ var (
 	controlIconInks = []theme.Token{theme.Accent, theme.TextDim, theme.Border}
 	// controlIconBacks are the panels a player is drawn on.
 	controlIconBacks = []theme.Token{theme.Background, theme.Surface, theme.SurfaceAlt}
-	// controlIconShapes are the icons.
+	// controlIconShapes are the icons the player shows as pictures.
 	controlIconShapes = []icon.Shape{icon.Shuffle, icon.Repeat, icon.RepeatOne, icon.Star, icon.StarOutline}
 )
 
-// Tile returns the picture of a control icon in the colors it is drawn in, for drawing. It changes
+// Tile returns the picture of a control icon in the colors it is drawn in, for drawing, and changes
 // nothing.
 //
 // Parameters:
@@ -105,11 +107,12 @@ func (i *ControlIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 	return i.tiles[controlIconKey{shape: shape, ink: inkRGB, bg: bgRGB}]
 }
 
-// DrawControlIcons draws the control icon pictures again when the theme, the cell size, the graphics
-// or the color depth changed. Pictures that are kitty graphics images replace the ones in use
-// once the program has written their images to the terminal, and the players draw glyphs until
-// then. Colors the terminal sets have no picture, since their values are the terminal's own. The
-// Terminal theme's colors are such colors.
+// DrawControlIcons draws the control icon pictures again when the theme, the cell size, the
+// graphics, or the color depth changed.
+//
+// Pictures that are kitty graphics images replace the ones in use once the program has written
+// their images to the terminal, and the players draw glyphs until then. Colors the terminal sets,
+// such as the Terminal theme's, have no picture, since their values are the terminal's own.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, or nil before the first paint.
@@ -161,8 +164,8 @@ func (a *Artwork) Icons() *ControlIcons {
 }
 
 // showIcons puts into use the control icon pictures whose images the program has written to the
-// terminal. Pictures the screen stopped waiting for, as after another change of theme, give their
-// images back instead.
+// terminal. Pictures the screen stopped waiting for, such as after another change of theme, give
+// their images back instead.
 //
 // Parameters:
 //   - sent: the pictures.
@@ -230,7 +233,7 @@ func (a *Artwork) drawIcons(icons *ControlIcons) string {
 }
 
 // drawIconShape draws the pictures of one control icon in each ink on each panel the theme gives a
-// fixed color. It skips colors the theme repeats.
+// fixed color, skipping colors the theme repeats.
 //
 // Parameters:
 //   - shape: the icon.

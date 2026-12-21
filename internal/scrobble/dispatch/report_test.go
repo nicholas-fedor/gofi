@@ -91,7 +91,7 @@ func playEvent(kind eventKind, entry uint64, at time.Time) event {
 //   - a new play plays for ListenBrainz and Last.fm.
 //   - a live stream's title plays for ListenBrainz only.
 //   - a play that plays again after a stop keeps how it stands.
-//   - a submission sends, refuses or puts off only the play's own row.
+//   - a submission sends, refuses, or puts off only the play's own row.
 func TestTracker(t *testing.T) {
 	t.Parallel()
 

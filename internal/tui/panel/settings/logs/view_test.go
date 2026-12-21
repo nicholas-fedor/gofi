@@ -44,8 +44,8 @@ func drawnBoard(t *testing.T, focused bool) (*canvas.Canvas, *State) {
 	return cv, s
 }
 
-// TestDraw covers the section as the Log board draws it: the title and the pills, the entries with
-// the cursor's in the selection colors, the rule and the details, cell for cell with the board.
+// TestDraw covers the section cell for cell as the Log board draws it: the title and the pills, the
+// entries with the cursor's in the selection colors, the rule, and the details.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +67,7 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, pal.Dim, blurred.StyleAt(boardArea.Col, boardArea.Row+listTop), "no cursor without the focus")
 }
 
-// TestDrawEmpty covers an empty list, which shows a hint in place of the
-// entries and no details.
+// TestDrawEmpty covers an empty list, which shows a hint in place of the entries and no details.
 func TestDrawEmpty(t *testing.T) {
 	t.Parallel()
 

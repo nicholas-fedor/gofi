@@ -77,7 +77,7 @@ func New(db *store.Store) *Store {
 	return &Store{db: db, now: time.Now, articles: catalog.DefaultArticles}
 }
 
-// Catalog returns the listings of one source, as the mirror holds them.
+// Catalog returns the listings of one source.
 //
 // Parameters:
 //   - source: the key of the source, such as subsonic:3.
@@ -91,7 +91,7 @@ func (s *Store) Catalog(source string) *Catalog {
 	}
 }
 
-// Drop deletes the copies of a source, as when the source is removed.
+// Drop deletes the copies of a source, such as when the source is removed.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -121,7 +121,7 @@ func (s *Store) Drop(ctx context.Context, source string) error {
 	return nil
 }
 
-// Fill starts a new copy of one of a source's listings. It deletes what an unfinished copy left
+// Fill starts a new copy of one of a source's listings, deleting what an unfinished copy left
 // behind first. One copy of a listing is written at a time.
 //
 // Parameters:
@@ -155,8 +155,8 @@ func (s *Store) Fill(ctx context.Context, source string, kind Kind) (*Fill, erro
 	return fill, nil
 }
 
-// Prune deletes the copies of every source but the ones named, as when gofi starts and finds the
-// copies of sources that were removed while it was not running.
+// Prune deletes the copies of every source but the ones named, such as when gofi starts and finds
+// the copies of sources that were removed while it was not running.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -221,8 +221,8 @@ func (s *Store) State(ctx context.Context, source string, kind Kind) (State, err
 	}
 }
 
-// UseArticles has the copies key names by the articles in force when each write starts, in
-// place of the default list. Call it before the store is used.
+// UseArticles has the copies key names by the articles in force when each write starts, in place of
+// the default list. Call it before the store is used.
 //
 // Parameters:
 //   - articles: returns the articles names sort without.

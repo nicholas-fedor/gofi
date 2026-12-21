@@ -129,7 +129,7 @@ func runPlayer(
 
 	var wg sync.WaitGroup
 
-	// Cancel before waiting. The goroutines below end only once the context is canceled.
+	// Cancel before waiting, since the goroutines below end only once the context is canceled.
 	defer wg.Wait()
 	defer cancel()
 
@@ -140,8 +140,8 @@ func runPlayer(
 		log.Warn().Err(err).Msg("could not restore the saved queue")
 	}
 
-	// The socket is bound from the start, so a command sent while gofi starts waits to be
-	// answered rather than finding no gofi.
+	// The socket is bound from the start, so a command sent while gofi starts waits to be answered
+	// rather than finding no gofi.
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
 	names := accounts.Names{Registry: srcs.registry, Kinds: manager.NewConnector(srcs.kinds)}
@@ -191,7 +191,7 @@ func runTUI(ctx context.Context, started *player) error {
 	return tui.Run(ctx, model, started.ctrl, nil)
 }
 
-// hostOf returns the host of the TUIs that gofi serve runs on the started player. Their quit keys
+// hostOf returns the host of the TUIs that gofi serve runs on the started player, whose quit keys
 // stop gofi serve.
 //
 // Parameters:
@@ -205,8 +205,8 @@ func hostOf(ctx context.Context, started *player, stop func()) *terminal.Host {
 	return tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), started.ctrl)
 }
 
-// waitForStop keeps the started player running with nothing in front of it until ctx is
-// canceled. This is how gofi serve runs it, while attached terminals run their own TUIs.
+// waitForStop keeps the started player running with nothing in front of it until ctx is canceled.
+// This is how gofi serve runs it, while attached terminals run their own TUIs.
 //
 // Parameters:
 //   - ctx: cancellation for the player, such as the stop signal or the Q key.
@@ -219,16 +219,16 @@ func waitForStop(ctx context.Context, _ *player) error {
 	return nil
 }
 
-// openDevices opens the audio device at the configured sample rate and finds ffmpeg, which
-// decodes straight to the rate a track plays at. Without ffmpeg, the formats only ffmpeg reads
-// fail to open. gofi doctor says why.
+// openDevices opens the audio device at the configured sample rate and finds ffmpeg, which decodes
+// straight to the rate a track plays at. Without ffmpeg, the formats only ffmpeg reads fail to
+// open, which gofi doctor explains.
 //
 // Parameters:
-//   - ctx: cancellation for the settings read, the device open and the look for ffmpeg.
+//   - ctx: cancellation for the settings read, the device open, and the look for ffmpeg.
 //   - sess: the session with the settings.
 //
 // Returns:
-//   - playerDevices: the engine, the sink and the ffmpeg decoder.
+//   - playerDevices: the engine, the sink, and the ffmpeg decoder.
 //   - error: the settings or audio device failure.
 func openDevices(ctx context.Context, sess *session.Session) (playerDevices, error) {
 	rate, err := sess.Settings.SampleRate(ctx)
@@ -254,9 +254,8 @@ func openDevices(ctx context.Context, sess *session.Session) (playerDevices, err
 	return playerDevices{engine: eng, sink: sink, ffmpeg: ff}, nil
 }
 
-// newController builds the playback controller on the opened devices. It plays from the
-// registered sources at the configured ReplayGain. The podcasts' episodes resume where they were
-// left.
+// newController builds the playback controller on the opened devices. It plays from the registered
+// sources at the configured ReplayGain, and the podcasts' episodes resume where they were left.
 //
 // Parameters:
 //   - ctx: cancellation for the settings reads.

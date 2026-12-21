@@ -24,7 +24,7 @@ import (
 type fakeFetcher struct {
 	// err, when set, is the failure of every fetch.
 	err error
-	// covers maps each album's ref to its encoded cover. An album without one has no art.
+	// covers maps each album's ref to its encoded cover, where an album without one has no art.
 	covers map[string][]byte
 	// gate, when not nil, blocks each fetch until it closes.
 	gate chan struct{}
@@ -41,7 +41,7 @@ const testKey = "subsonic:3"
 
 var _ source.ArtFetcher = (*fakeFetcher)(nil)
 
-// Art counts the fetch and waits for the gate. Then it returns the album's cover.
+// Art counts the fetch, waits for the gate, and returns the album's cover.
 //
 // Parameters:
 //   - ctx: bounds the wait for the gate.
@@ -49,7 +49,7 @@ var _ source.ArtFetcher = (*fakeFetcher)(nil)
 //
 // Returns:
 //   - io.ReadCloser: the cover.
-//   - string: image/png, whatever the cover's format, as servers mislabel images.
+//   - string: image/png, whatever the cover's format.
 //   - error: the context's end, err, or [source.ErrNoArt] for an album without a cover.
 func (f *fakeFetcher) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	f.calls.Add(1)
@@ -97,8 +97,7 @@ func fixture(tb testing.TB, name string) []byte {
 	return data
 }
 
-// newTestCache returns a cache in a temporary directory with the options given, and the
-// directory.
+// newTestCache returns a cache in a temporary directory with the options given, and the directory.
 //
 // Parameters:
 //   - t: the test.

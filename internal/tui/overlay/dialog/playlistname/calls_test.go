@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// TestKeep covers the save: an empty name is refused with the field it needs, and a name starts
-// the save with the busy status line.
+// TestKeep covers the save: an empty name is refused with the field it needs, and a name starts the
+// save with the busy status line.
 func TestKeep(t *testing.T) {
 	t.Parallel()
 

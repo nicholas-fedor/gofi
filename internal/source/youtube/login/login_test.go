@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// TestLoginOf covers reading every way back from what an account records, with its summary and
-// its details. A way recorded alone reads as that way. Cookies and a Google account together
-// read in either order.
+// TestLoginOf covers reading every way back from what an account records, with its summary and its
+// details. A way recorded alone reads as that way. Cookies and a Google account together read in
+// either order.
 func TestLoginOf(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +89,8 @@ func TestLoginOf(t *testing.T) {
 }
 
 // TestLoginOfRefuses covers an account that records what gofi does not know: an unknown way, one
-// way twice, an empty way, and a browser gofi does not read. An account of another kind records
-// no YouTube sign-in, even with a mode detail of its own.
+// way twice, an empty way, and a browser gofi does not read. An account of another kind records no
+// YouTube sign-in, even with a mode detail of its own.
 func TestLoginOfRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -150,7 +150,8 @@ func TestCookiesInputs(t *testing.T) {
 	assert.Equal(t, map[string]string{FieldBrowser: ""}, none.Text)
 }
 
-// TestGoogleFields covers the credential fields of a Google account, a fresh list each call.
+// TestGoogleFields covers the credential fields of a Google account, with a fresh list from each
+// call.
 func TestGoogleFields(t *testing.T) {
 	t.Parallel()
 

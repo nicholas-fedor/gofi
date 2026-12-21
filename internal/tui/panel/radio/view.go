@@ -46,7 +46,7 @@ const (
 	importButton = " Import M3U/PLS "
 	// browseButton browses a station directory.
 	browseButton = " Browse › "
-	// noStationsCopy is the one row of a list with no stations. No board shows it.
+	// noStationsCopy is the one row of a list with no stations, which no board shows.
 	noStationsCopy = "No stations yet"
 )
 
@@ -70,7 +70,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 }
 
 // drawList draws the Radio panel: the station list, and below it the NOW STREAMING block while a
-// station is current. It changes nothing in state. The update loop keeps the scroll position, and
+// station is current, and changes nothing in state. The update loop keeps the scroll position, and
 // drawing only makes sure the cursor row shows.
 //
 // Parameters:
@@ -121,8 +121,8 @@ func drawList(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *S
 	}
 }
 
-// blockFits reports whether a panel has room for the list header, the NOW STREAMING block and
-// the gap above it.
+// blockFits reports whether a panel has room for the list header, the NOW STREAMING block, and the
+// gap above it.
 //
 // Parameters:
 //   - height: the rows inside the panel.
@@ -152,9 +152,11 @@ func stationCount(state *State) string {
 	return strconv.Itoa(len(state.stations)) + " stations"
 }
 
-// drawButtons draws the station buttons over the right of the panel's top border, ending next
-// to its corner as the board does. Buttons with no room after the title are left out, the last
-// one first. A click on a button does what its key does.
+// drawButtons draws the station buttons over the right of the panel's top border, ending next to
+// its corner as the board does.
+//
+// Buttons with no room after the title are left out, the last one first. A click on a button does
+// what its key does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -173,7 +175,7 @@ func drawButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *s
 		{Style: button, Text: browseButton},
 	}
 
-	// titleEnd is the first cell after the title, the count and the space after them.
+	// titleEnd is the first cell after the title, the count, and the space after them.
 	titleEnd := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1
 	if spec.Count != "" {
 		titleEnd += canvas.Width(" " + spec.Count)
@@ -208,9 +210,11 @@ func drawButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *s
 	}
 }
 
-// drawStations draws the visible stations below the list header, or the row that says they
-// failed to load or that there are none. A station that would not play shows the failed mark,
-// and its row dims. A click on a station selects it, and a double-click plays it.
+// drawStations draws the visible stations below the list header, or the row that says they failed
+// to load or that there are none.
+//
+// A station that would not play shows the failed mark, and its row dims. A click on a station
+// selects it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -279,7 +283,7 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *q
 //   - button: the button's place among the buttons and the rules between them.
 //
 // Returns:
-//   - string: the key of Add station, Import or Browse, or "" for a rule.
+//   - string: the key of Add station, Import, or Browse, or "" for a rule.
 func buttonKey(button int) string {
 	switch button {
 	case 0:
@@ -321,13 +325,15 @@ func drawStation(cv *canvas.Canvas, row int, cols *columns, station *listedStati
 }
 
 // drawStream draws the NOW STREAMING block: the label, the stream title, and the station with its
-// codec, bitrate and how long ago the title changed. The codec and the bitrate are what the stream
-// said about itself, or the station's stored details while it has said neither.
+// codec, bitrate, and how long ago the title changed.
+//
+// The codec and the bitrate are what the stream said about itself, or the station's stored details
+// while it has said neither.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - block: where the block goes, one row per line.
-//   - st: the playback state, which holds the current station, its stream title and what its
+//   - st: the playback state, which holds the current station, its stream title, and what its
 //     stream said.
 //   - state: the Radio view's state, which holds the stations and when the title changed.
 //   - pal: the styles to draw with.

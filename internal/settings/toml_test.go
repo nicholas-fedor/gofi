@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestExportImportRoundTrip covers exporting settings to TOML and importing them into
-// a fresh store, which reports every key and reproduces the same values.
+// TestExportImportRoundTrip covers exporting settings to TOML and importing them into a fresh
+// store, which reports every key and reproduces the same values.
 func TestExportImportRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +50,8 @@ func TestExportImportRoundTrip(t *testing.T) {
 	assert.Equal(t, []string{"/music/a", "/music/b c"}, paths)
 }
 
-// TestImportIsAllOrNothing covers Import of documents with one bad entry, which fails
-// without writing the valid entries either.
+// TestImportIsAllOrNothing covers Import of documents with one bad entry, which fails without
+// writing the valid entries either.
 func TestImportIsAllOrNothing(t *testing.T) {
 	t.Parallel()
 
@@ -183,9 +183,9 @@ func TestParseFloat(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue, "a stored value that is not a number")
 }
 
-// TestParseInt covers parsing a whole number setting with bounds: the minutes between checks of a
-// folder gofi cannot watch. It covers the canonical text, the bounds with their ends included, and
-// the text it refuses.
+// TestParseInt covers parsing a whole number setting with bounds, for the minutes between checks of
+// a folder gofi cannot watch. It covers the canonical text, the bounds with their ends included,
+// and the text it refuses.
 func TestParseInt(t *testing.T) {
 	t.Parallel()
 
@@ -226,8 +226,8 @@ func TestParseInt(t *testing.T) {
 	require.EqualError(t, err, "invalid value: local.poll_minutes must be from 1 to 1440")
 }
 
-// TestFormatFloat covers the canonical text of numbers: the shortest decimal, and zero without
-// a sign.
+// TestFormatFloat covers the canonical text of numbers: the shortest decimal, and zero without a
+// sign.
 func TestFormatFloat(t *testing.T) {
 	t.Parallel()
 

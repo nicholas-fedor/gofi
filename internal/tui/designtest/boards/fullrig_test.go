@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Keys of the servers the search boards ask, as the boards name them.
+// Keys of the servers the search boards ask.
 const (
 	// jellyfinKey is the key of the Jellyfin server.
 	jellyfinKey = accountstest.JellyfinKey
@@ -37,9 +37,9 @@ const (
 // two cells in, so only the open menu matches.
 var menuEntry = regexp.MustCompile(`│ \S server 2`)
 
-// TestFullViews covers the keys 1 to 7 opening each view in the full layout: the main panel and
-// the breadcrumb name it, and the sidebar selects it. Key 6 selects the SOURCES header, and key 7
-// the Playlists row after Tracks.
+// TestFullViews covers the keys 1 to 7 opening each view in the full layout, which the main panel
+// and the breadcrumb name and the sidebar selects. Key 6 selects the SOURCES header, and key 7 the
+// Playlists row after Tracks.
 func TestFullViews(t *testing.T) {
 	t.Parallel()
 
@@ -78,11 +78,11 @@ func TestFullViews(t *testing.T) {
 	})
 }
 
-// TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel
-// shows, as the 120x36 board does, rather than by the 13 of the compact layout.
+// TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel shows
+// rather than by the 13 of the compact layout.
 //
-// The footer gives the range of the rows shown, from the second album on. The cursor is on the
-// last of them, album 26.
+// The footer gives the range of the rows shown, from the second album on. The cursor is on the last
+// of them, album 26.
 func TestFullListRows(t *testing.T) {
 	t.Parallel()
 
@@ -142,9 +142,11 @@ func TestFullMenu(t *testing.T) {
 	})
 }
 
-// TestFullSearch covers the Search view in the full layout. The search key opens it in place of
-// the main panel, with the input in the centered search box. While the Search view shows, the
-// sidebar has no view selected, and esc goes back to the Albums view.
+// TestFullSearch covers the Search view in the full layout.
+//
+// The search key opens it in place of the main panel, with the input in the centered search box.
+// While the Search view shows, the sidebar has no view selected, and esc goes back to the Albums
+// view.
 func TestFullSearch(t *testing.T) {
 	t.Parallel()
 
@@ -172,8 +174,10 @@ func TestFullSearch(t *testing.T) {
 }
 
 // fullModel builds the TUI at the 120x36 board's size over the local files and two servers, with
-// the first page of the local files loaded. The local files list 40 albums, server 1 lists 30 and
-// server 2 lists 20. The mouse is off. It is called inside a synctest bubble.
+// the first page of the local files loaded.
+//
+// The local files list 40 albums, server 1 lists 30, and server 2 lists 20. The mouse is off. It is
+// called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -198,9 +202,10 @@ func fullModel(t *testing.T) *rig.Rig {
 }
 
 // searchModel builds the TUI at 80x24 over the sources of the search boards, in display order:
-// Local, Jellyfin and Navidrome in search, and Plex out of it. Each source lists 30 albums in every
-// order a server offers, and finds nothing. The mouse is off. It is called inside a synctest
-// bubble.
+// Local, Jellyfin, and Navidrome in search, and Plex out of it.
+//
+// Each source lists 30 albums in every order a server offers, and finds nothing. The mouse is off.
+// It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -259,7 +264,7 @@ func searched(r *rig.Rig, query string) {
 // firstRow returns the frame row of the Albums view's first album, two rows below its header.
 //
 // Parameters:
-//   - r: the TUI, showing the Albums view.
+//   - r: the TUI, which shows the Albums view.
 //
 // Returns:
 //   - int: the row.
@@ -277,7 +282,7 @@ func firstRow(r *rig.Rig) int {
 //   - r: the TUI, in the full layout.
 //
 // Returns:
-//   - []int: the rows, top down.
+//   - []int: the rows from the top down.
 func cursorRows(t *testing.T, r *rig.Rig) []int {
 	t.Helper()
 

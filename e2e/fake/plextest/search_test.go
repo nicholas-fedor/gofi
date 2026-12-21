@@ -67,7 +67,7 @@ func TestServeSearch(t *testing.T) {
 }
 
 // TestServeSearchRefusals covers the searches the fake refuses: no query, and a limit that is
-// missing, not a number or none.
+// missing, not a number, or none.
 func TestServeSearchRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +86,7 @@ func TestServeSearchRefusals(t *testing.T) {
 	}
 }
 
-// TestServeSearchNoMusic covers a server with no music answering a search with 404, as a real
-// one with no libraries does.
+// TestServeSearchNoMusic covers a server with no music answering a search with 404.
 func TestServeSearchNoMusic(t *testing.T) {
 	t.Parallel()
 

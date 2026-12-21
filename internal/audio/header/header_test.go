@@ -31,8 +31,8 @@ type failingReader struct {
 	err error
 }
 
-// failAfter is an [io.ReaderAt] over bytes that serves a count of reads, after which its reads
-// fail as a disk failure.
+// failAfter is an [io.ReaderAt] over bytes that serves a count of reads, after which its reads fail
+// as a disk failure.
 type failAfter struct {
 	// data is the file.
 	data *bytes.Reader
@@ -55,7 +55,7 @@ func (r failingReader) ReadAt([]byte, int64) (int, error) {
 	return 0, r.err
 }
 
-// ReadAt reads from the bytes until the reads run out, then fails.
+// ReadAt reads from the bytes until the reads run out and then fails.
 func (r *failAfter) ReadAt(p []byte, off int64) (int, error) {
 	if r.reads == 0 {
 		return 0, errDisk
@@ -94,8 +94,8 @@ func probeBytes(t *testing.T, data []byte) (Info, error) {
 
 // TestProbeFixtures covers probing every generated audio fixture, with the samples the FLAC
 // STREAMINFO blocks and the MP3 Info and Xing headers count. The fixtures are:
-//   - FLAC at several rates, depths and channel counts.
-//   - PCM, 24-bit WAVE_FORMAT_EXTENSIBLE and float WAV.
+//   - FLAC at several rates, depths, and channel counts.
+//   - PCM, 24-bit WAVE_FORMAT_EXTENSIBLE, and float WAV.
 //   - MPEG-1 and MPEG-2 MP3 after ID3v2 tags with cover art.
 //   - Vorbis and Opus in Ogg.
 //   - AAC in an M4A whose movie box follows its audio.
@@ -142,8 +142,8 @@ func TestProbeFixtures(t *testing.T) {
 	})
 }
 
-// TestProbeFile covers probing an open file, the way the library scanner does. The probe reads
-// through [os.File.ReadAt] and leaves the file's offset where it was.
+// TestProbeFile covers probing an open file, as the library scanner does. The probe reads through
+// [os.File.ReadAt] and leaves the file's offset where it was.
 func TestProbeFile(t *testing.T) {
 	t.Parallel()
 
@@ -161,9 +161,9 @@ func TestProbeFile(t *testing.T) {
 	assert.Zero(t, offset, "the probe does not move the file's offset")
 }
 
-// TestProbeFailures covers the failures that are not about the header: a context canceled
-// before the probe and a read failure. Neither is [ErrUnrecognized], so a caller can tell a file
-// it should try again from one it has read.
+// TestProbeFailures covers the failures that are not about the header: a context canceled before
+// the probe and a read failure. Neither is [ErrUnrecognized], so a caller can tell a file it should
+// try again from one it has read.
 func TestProbeFailures(t *testing.T) {
 	t.Parallel()
 
@@ -222,8 +222,8 @@ func TestProbeFailsPartway(t *testing.T) {
 	}
 }
 
-// TestProbeEmpty covers an empty file and files shorter than any signature, which are
-// unrecognized rather than an end-of-file error.
+// TestProbeEmpty covers an empty file and files shorter than any signature, which are unrecognized
+// rather than an end-of-file error.
 func TestProbeEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -255,7 +255,7 @@ func TestReadLimits(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnrecognized, "the budget is spent")
 }
 
-// TestPlausible covers rejecting formats no stream has: no codec, and sample rates, input rates
+// TestPlausible covers rejecting formats no stream has: no codec, and sample rates, input rates,
 // and bit depths that are negative or too large.
 func TestPlausible(t *testing.T) {
 	t.Parallel()
@@ -281,8 +281,8 @@ func TestPlausible(t *testing.T) {
 	}
 }
 
-// TestProbeImplausible covers a header whose numbers are out of range, which is unrecognized
-// rather than shown: a WAV file declaring a sample rate of 4 GHz.
+// TestProbeImplausible covers a header whose numbers are out of range, a WAV file declaring a
+// sample rate of 4 GHz, which is unrecognized rather than shown.
 func TestProbeImplausible(t *testing.T) {
 	t.Parallel()
 

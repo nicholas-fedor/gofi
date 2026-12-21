@@ -12,11 +12,14 @@ func (l *List[T]) Holding() bool {
 	return l.held != nil
 }
 
-// Refresh lists the same listing again in place under a generation, as after the source's rows
-// changed behind the view. It empties the rows and keeps the cursor and the window where they
-// are. The cursor goes back to the row it was on once that row loads among the rows around it,
-// since rows added or removed before it move it by a few rows. It drops the rows the user picked,
-// which are kept by their place in the listing.
+// Refresh lists the same listing again in place under a generation, such as after the source's rows
+// changed behind the view.
+//
+// It empties the rows, but keeps the cursor and the window where they are. The cursor goes back to
+// the row it was on once that row loads among the rows around it, since rows added or removed
+// before it move it by a few rows.
+//
+// It drops the rows the user picked, which are kept by their place in the listing.
 //
 // Parameters:
 //   - gen: the current generation of the source set.

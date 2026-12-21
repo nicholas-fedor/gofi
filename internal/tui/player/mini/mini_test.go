@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
-// TestMiniLayouts covers each mini structure at sizes the boards do not show, with the divider
-// row the queue stops above:
+// TestMiniLayouts covers each mini structure at sizes the boards do not show, with the divider row
+// the queue stops above:
 //   - the plain glyph until the window has room for the box and a queue row.
 //   - the info block from 60 columns.
 //   - the short player below 8 rows at any width, with no room for the queue.

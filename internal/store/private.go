@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// fileMode keeps the database, its WAL and shared-memory files and its backups readable by the
-// owner only. SQLite creates the WAL, shared-memory and journal files with the database's own
+// fileMode keeps the database, its WAL and shared-memory files, and its backups readable by the
+// owner only. SQLite creates the WAL, shared-memory, and journal files with the database's own
 // mode, so a database created with it keeps them private too.
 const fileMode = 0o600
 
@@ -37,7 +37,7 @@ func (s *Store) Tightened() []string {
 // it does not exist yet. Then it makes the files beside it private.
 //
 // Parameters:
-//   - path: the database file, absolute.
+//   - path: the database file, which is absolute.
 //
 // Returns:
 //   - []string: the files whose mode changed to readable by the owner only.
@@ -56,9 +56,9 @@ func prepare(path string) ([]string, error) {
 	return privatize(path)
 }
 
-// createPrivate creates path as an empty file readable by the owner only, when it does not
-// exist yet. SQLite takes an empty file for a new database, and creates every file it keeps
-// beside it with the same mode.
+// createPrivate creates path as an empty file readable by the owner only, when it does not exist
+// yet. SQLite takes an empty file for a new database, and creates every file it keeps beside it
+// with the same mode.
 //
 // Parameters:
 //   - path: the file.
@@ -78,8 +78,8 @@ func createPrivate(path string) error {
 	}
 }
 
-// privatize makes a database, the files SQLite keeps beside it and the backups next to it
-// readable by the owner only, where they are not already.
+// privatize makes a database, the files SQLite keeps beside it, and the backups next to it readable
+// by the owner only, where they are not already.
 //
 // Parameters:
 //   - path: the database file.
@@ -116,8 +116,8 @@ func privatize(path string) ([]string, error) {
 	return tightened, nil
 }
 
-// createBackup creates the empty file a backup is written into, readable by the owner only.
-// VACUUM INTO writes into an empty file as it does into a new one.
+// createBackup creates the empty file a backup is written into, readable by the owner only. VACUUM
+// INTO writes into an empty file as it does into a new one.
 //
 // Parameters:
 //   - dest: the backup file, which must not exist.
@@ -139,7 +139,7 @@ func createBackup(dest string) error {
 //   - dest: the backup file.
 //
 // Returns:
-//   - error: the failure to remove it, other than its being gone.
+//   - error: the failure to remove it unless it is already gone.
 func removeFailed(dest string) error {
 	err := os.Remove(dest)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

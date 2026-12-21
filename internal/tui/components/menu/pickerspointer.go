@@ -9,10 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
-// enter does with the cursor on it, one on the menu's box does nothing, and one anywhere else
-// closes the menu. Otherwise a click on a picker opens its menu, as its key does, and a click on
-// the favorites toggle turns Favorites only on or off, as F does.
+// Click acts on a click.
+//
+// While a menu shows, it takes every click: one on an entry chooses it, one on the menu's box does
+// nothing, and one anywhere else closes the menu. Otherwise a click on a picker opens its menu and
+// a click on the favorites toggle turns Favorites only on or off.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -54,8 +55,8 @@ func (p *Pickers) Hover(tag any) {
 	p.bar.point(zone.Index)
 }
 
-// Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's
-// cursor, as the arrow keys do, and elsewhere it does nothing.
+// Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's cursor
+// and elsewhere it does nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil for no zone.

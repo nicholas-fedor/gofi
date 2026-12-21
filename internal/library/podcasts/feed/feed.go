@@ -30,7 +30,7 @@ type Validators struct {
 	LastModified string
 }
 
-// Feed is what a podcast's feed says, cleaned: the podcast and its episodes.
+// Feed is what a podcast's feed says, the cleaned podcast and its episodes.
 type Feed struct {
 	// Title is the podcast's title, or "".
 	Title string
@@ -61,13 +61,15 @@ const (
 	cdataStart = "<![CDATA["
 	// cdataEnd closes a CDATA section.
 	cdataEnd = "]]>"
-	// maxTags is the most tags a feed may have. The parser keeps maps for every element it does
-	// not know, so a feed of tiny empty elements would take far more memory than its bytes. A
-	// feed of thousands of episodes has a few hundred thousand tags.
+	// maxTags is the most tags a feed may have.
+	//
+	// The parser keeps maps for every element it does not know, so a feed of tiny empty elements
+	// would take far more memory than its bytes. A feed of thousands of episodes has a few hundred
+	// thousand tags.
 	maxTags = 512 << 10
-	// maxItems is the most episodes a feed may have. The parser builds a whole item for each,
-	// which costs many times its tags. A feed of tiny empty items would take hundreds of
-	// megabytes even within the tag limit.
+	// maxItems is the most episodes a feed may have. The parser builds a whole item for each, which
+	// costs many times its tags. A feed of tiny empty items would take hundreds of megabytes even
+	// within the tag limit.
 	maxItems = 25_000
 	// acceptFeeds is the Accept header of a feed request.
 	acceptFeeds = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5"
@@ -103,8 +105,8 @@ func CheckURL(rawURL string) error {
 	return nil
 }
 
-// Fetch fetches a feed and parses it. It asks for the feed only when it changed since known. A
-// fetch without validators always gets the whole feed.
+// Fetch fetches a feed and parses it. It asks for the feed only when it changed since known, or
+// always without validators.
 //
 // Parameters:
 //   - ctx: bounds the fetch.
@@ -195,7 +197,7 @@ func feedRequest(
 	return req, nil
 }
 
-// readFeed reads a feed's body. It refuses a feed over 32 MiB, over 524,288 tags or over 25,000
+// readFeed reads a feed's body. It refuses a feed over 32 MiB, over 524,288 tags, or over 25,000
 // episodes.
 //
 // Parameters:
@@ -228,10 +230,11 @@ func readFeed(body io.Reader, redact func(error) error) ([]byte, error) {
 	return data, nil
 }
 
-// countTags counts the tags of an XML document without parsing it: every "<" outside a CDATA
-// section, since text escapes its own. The show notes many feeds hold in CDATA sections cost the
-// parser nothing, so their tags are not counted. It counts the RSS items and Atom entries among
-// them too.
+// countTags counts the tags of an XML document without parsing it.
+//
+// That is every "<" outside a CDATA section, since text escapes its own. The show notes many feeds
+// hold in CDATA sections cost the parser nothing, so their tags are not counted. It counts the RSS
+// items and Atom entries among them too.
 //
 // Parameters:
 //   - body: the document.
@@ -317,7 +320,7 @@ func parse(body io.Reader) (*Feed, error) {
 	return parsed, nil
 }
 
-// feedAuthor returns who makes a podcast: its iTunes author, else the feed's first author.
+// feedAuthor returns who makes a podcast, by its iTunes author or else the feed's first author.
 //
 // Parameters:
 //   - raw: the parsed feed.
@@ -338,8 +341,8 @@ func feedAuthor(raw *gofeed.Feed) string {
 	return ""
 }
 
-// feedImage returns the address of a podcast's cover art: its iTunes image, else the feed's
-// image.
+// feedImage returns the address of a podcast's cover art, which is its iTunes image or else the
+// feed's image.
 //
 // Parameters:
 //   - raw: the parsed feed.

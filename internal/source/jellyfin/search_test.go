@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestServerSearch covers the three searches finding album artists, albums and tracks that
-// have the source key. Albums have their genres and added dates, and tracks have their
-// formats. A blank query sends nothing, and a refused token fails the search.
+// TestServerSearch covers the three searches finding album artists, albums, and tracks that have
+// the source key. Albums have their genres and added dates, and tracks have their formats. A blank
+// query sends nothing, and a refused token fails the search.
 func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +72,8 @@ func TestServerSearch(t *testing.T) {
 func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each kind with the requests it sends, as their paths and the item types they
-	// ask for. It also lists how many artists, albums and tracks the search finds.
+	// tests lists each kind with the requests it sends. It also lists how many artists, albums, and
+	// tracks the search finds.
 	tests := []struct {
 		name  string
 		kind  catalog.Kind

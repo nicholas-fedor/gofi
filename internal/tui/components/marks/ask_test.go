@@ -22,7 +22,7 @@ import (
 )
 
 // fakeLookup answers from its own set of favorites. It finds a favorite of every track and of no
-// stream. It fails every question while err is set.
+// stream, and fails every question while err is set.
 type fakeLookup struct {
 	// err fails every question when set.
 	err error
@@ -61,8 +61,8 @@ func (f *fakeLookup) Is(_ context.Context, keys []favorites.Key) (map[favorites.
 	return found, nil
 }
 
-// CurrentIs reports whether a track is in the fake's set of favorites. A stream is no station's,
-// so it is none.
+// CurrentIs reports whether a track is in the fake's set of favorites. A stream is no station's, so
+// it is none.
 //
 // Parameters:
 //   - ctx: bounds the question.
@@ -82,8 +82,7 @@ func (f *fakeLookup) CurrentIs(ctx context.Context, item *queue.Item) (bool, err
 	return found[key], err
 }
 
-// runNow returns a runner whose commands run work under the test's context, as the update loop's
-// commands would.
+// runNow returns a runner whose commands run work under the test's context.
 //
 // Parameters:
 //   - t: the test.

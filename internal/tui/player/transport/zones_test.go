@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestMarkTransport covers the zones of the controls in the full layout's wide spacing, the
-// compact spacing and the plain button:
+// TestMarkTransport covers the zones of the controls in the full layout's wide spacing, the compact
+// spacing, and the plain button:
 //   - each mode icon's two cells, and none of the star's, which Draw marks where it shows.
 //   - each skip control's glyphs and a cell either side.
 //   - the boxed button across its three rows.

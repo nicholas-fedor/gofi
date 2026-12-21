@@ -18,8 +18,8 @@ import (
 // Every other key is left to the caller, which decides what reaches the model past the open view.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
-//   - text: unused, as the view types nothing.
+//   - key: the key press.
+//   - text: unused.
 //
 // Returns:
 //   - tea.Cmd: the lyrics' fetch, or nil.
@@ -51,8 +51,8 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// scrollLyrics moves lyrics that are not synced a row or a page, or to their top or their end,
-// as far as the page has rows to show.
+// scrollLyrics moves lyrics that are not synced a row or a page, or to their top or their end, as
+// far as the page has rows to show.
 //
 // Parameters:
 //   - key: the key press.

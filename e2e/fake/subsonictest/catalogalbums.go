@@ -37,10 +37,12 @@ const (
 // searchCounts lists the search3 parameters in the order a refusal checks them.
 var searchCounts = []string{countArtists, countAlbums, countSongs}
 
-// CatalogDiscography returns the albums of a fake server, the newest first. Their dates, names,
-// artists, years and play counts each give a different order. Massive Attack (ar1) has three
-// albums, which getArtist returns by ID. Demo has no artist and no year. Navidrome would leave
-// "homogenic" and "Blue Lines" out of the most played list, since they were never played.
+// CatalogDiscography returns the albums of a fake server, the newest first.
+//
+// Their dates, names, artists, years, and play counts each give a different order. Massive Attack
+// (ar1) has three albums, which getArtist returns by ID, and Demo has no artist and no year.
+// Navidrome would leave "homogenic" and "Blue Lines" out of the most played list, since they were
+// never played.
 //
 // Returns:
 //   - []Album: the albums.
@@ -65,8 +67,7 @@ func CatalogDiscography() []Album {
 	}
 }
 
-// CatalogAlbumID returns the ID of a numbered album, which each of its songs gives as its
-// album.
+// CatalogAlbumID returns the ID of a numbered album, which each of its songs gives as its album.
 //
 // Parameters:
 //   - number: the album's number.
@@ -108,8 +109,8 @@ func CatalogSongs(number int) []Song {
 }
 
 // CatalogSongAdded returns when a fake server says it added a song of a numbered album. Each album
-// came a day after the one before it, and each track an hour after the one before it. The last
-// song of the last album is the newest.
+// came a day after the one before it, and each track an hour after the one before it. The last song
+// of the last album is the newest.
 //
 // Parameters:
 //   - number: the album's number.
@@ -121,9 +122,8 @@ func CatalogSongAdded(number, track int) time.Time {
 	return time.Date(2025, time.January, 1+number, track, 0, 0, 0, time.UTC)
 }
 
-// CatalogCover returns the bytes a fake server sends as an album's cover. They are the start of a
-// PNG file followed by the album's ID, which makes each album's cover differ. The servers never
-// decode it.
+// CatalogCover returns the bytes a fake server sends as an album's cover: the start of a PNG file
+// followed by the album's ID, which makes each album's cover differ. The servers never decode it.
 //
 // Parameters:
 //   - id: the album's ID.
@@ -134,8 +134,7 @@ func CatalogCover(id string) []byte {
 	return []byte("\x89PNG\r\n\x1a\n" + id)
 }
 
-// albumList answers getAlbumList2 with one page of a list in the list's order, as Navidrome
-// does. The lists are:
+// albumList answers getAlbumList2 with one page of a list in the list's order. The lists are:
 //   - the newest albums.
 //   - by name or by artist, ignoring case.
 //   - by year within fromYear and toYear.
@@ -187,8 +186,8 @@ func (c Catalog) all() []Album {
 	return albums
 }
 
-// artist answers getArtist with every album of the artist by album ID, an order of the
-// server's own.
+// artist answers getArtist with every album of the artist by album ID, in an order of the server's
+// own.
 //
 // Parameters:
 //   - resp: the response.
@@ -208,9 +207,11 @@ func (c Catalog) artist(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "artist", map[string]any{"id": id, "name": albums[0].Artist, fieldAlbum: albums})
 }
 
-// song answers getSong with a numbered album's song and its play count, which is the album's
-// number. An OpenSubsonic catalog also sends when the song was last played: [CatalogPlayed] for a
-// song played at least once, or "" for one never played. It answers error 70 for any other song.
+// song answers getSong with a numbered album's song and its play count.
+//
+// It is the album's number. An OpenSubsonic catalog also sends when the song was last played:
+// [CatalogPlayed] for a song played at least once, or "" for one never played. It answers error 70
+// for any other song.
 //
 // Parameters:
 //   - resp: the response.
@@ -279,7 +280,7 @@ func (c Catalog) sortedList(query url.Values) ([]Album, bool) {
 // catalogAlbum returns one numbered album.
 //
 // Parameters:
-//   - number: the album's number, 0 for the newest.
+//   - number: the album's number, or 0 for the newest.
 //
 // Returns:
 //   - Album: the album.
@@ -329,7 +330,7 @@ func yearList(albums []Album, query url.Values) ([]Album, bool) {
 	return albums, true
 }
 
-// serverNames compares two names as the fake server sorts them: ignoring case, then exactly.
+// serverNames compares two names as the fake server sorts them: ignoring case and then exactly.
 //
 // Parameters:
 //   - first: a name.

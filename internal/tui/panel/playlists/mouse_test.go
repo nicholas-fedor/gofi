@@ -26,10 +26,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist,
-// the wheel over a row leaves the cursor on it, and the wheel moves the cursor a card at a time
-// sideways over the grid. A double-click opens its detail, and the toggle shows the list
-// or the grid. Other zones are not the view's.
+// TestListZones covers the rows and the cards of the Playlists view.
+//
+// A click selects a playlist, the wheel over a row leaves the cursor on it, and the wheel moves the
+// cursor a card at a time sideways over the grid. A double-click opens its detail, the toggle shows
+// the list or the grid, and other zones are not the view's.
 func TestListZones(t *testing.T) {
 	t.Parallel()
 
@@ -102,9 +103,11 @@ func TestListZones(t *testing.T) {
 	}
 }
 
-// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it scrolls
-// to with the cursor left on its playlist. The window of another bar is not the view's, and while a
-// detail shows, a window of the list's bar goes to the detail, which does not take it.
+// TestScrollTo covers a press or a drag on the list's scrollbar.
+//
+// It shows the window it scrolls to with the cursor left on its playlist. The window of another bar
+// is not the view's, and while a detail shows, a window of the list's bar goes to the detail, which
+// does not take it.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 
@@ -133,7 +136,7 @@ func TestScrollTo(t *testing.T) {
 func TestScrollToGrid(t *testing.T) {
 	t.Parallel()
 
-	// height fits one card row, 13 rows tall, inside the border.
+	// height fits one card row, at 13 rows tall inside the border.
 	const height = 16
 
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
@@ -171,7 +174,7 @@ func TestScrollToGrid(t *testing.T) {
 func TestScrollBackground(t *testing.T) {
 	t.Parallel()
 
-	// height fits one card row, 13 rows tall, inside the border.
+	// height fits one card row, at 13 rows tall inside the border.
 	const height = 16
 
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
@@ -193,9 +196,11 @@ func TestScrollBackground(t *testing.T) {
 }
 
 // TestContext covers a right click on a playlist's row or card selecting it and giving its title
-// with Open, Play, Shuffle and Add to queue. A playlist of a source's own has no Rename… or
-// Delete…. A zone that is not a playlist's has no menu. While the detail shows, a right click of
-// its row gives the detail's menu of the row, titled with the row.
+// with Open, Play, Shuffle, and Add to queue.
+//
+// A playlist of a source's own has no Rename… or Delete…. A zone that is not a playlist's has no
+// menu. While the detail shows, a right click of its row gives the detail's menu of the row, titled
+// with the row.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -259,10 +264,12 @@ func TestContextServer(t *testing.T) {
 	assert.Equal(t, playing, own.Entries, "a read-only playlist keeps its name and stays")
 }
 
-// TestDetailZones covers the zones of the detail. A click selects a video and the wheel leaves
-// the cursor on it. A double-click plays from a video. Play and Shuffle play the playlist from its first
-// video, and Shuffle turns shuffle on. Add to queue adds the playlist, and the back hint asks to
-// go back. The list's zones and the buttons' double-clicks are not the detail's.
+// TestDetailZones covers the zones of the detail.
+//
+// A click selects a video, a double-click plays from it, and the wheel leaves the cursor on it. Play and
+// Shuffle play the playlist from its first video, and Shuffle turns shuffle on. Add to queue adds the
+// playlist, and the back hint asks to go back. The list's zones and the buttons' double-clicks are not
+// the detail's.
 func TestDetailZones(t *testing.T) {
 	t.Parallel()
 
@@ -321,7 +328,7 @@ func second[T any](_ T, handled bool) bool {
 }
 
 // TestBackground covers a right click on the panel's background giving the Playlists view's own
-// menu: Show as grid, Sort…, Source…, Find… and Refresh on a source's playlists, and none while a
+// menu: Show as grid, Sort…, Source…, Find…, and Refresh on a source's playlists, and none while a
 // detail shows.
 func TestBackground(t *testing.T) {
 	t.Parallel()
@@ -347,8 +354,8 @@ func TestBackground(t *testing.T) {
 	assert.False(t, ok, "the detail shows")
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the playlist's row, and the row
-// under the detail's cursor while the detail shows.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the playlist's row, or the
+// row under the detail's cursor while the detail shows.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

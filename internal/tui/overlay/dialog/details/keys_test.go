@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestKey covers enter, esc and q closing the dialog, and other keys and pasted text leaving it
+// TestKey covers enter, esc, and q closing the dialog, and other keys and pasted text leaving it
 // open.
 func TestKey(t *testing.T) {
 	t.Parallel()

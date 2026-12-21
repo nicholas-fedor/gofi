@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Source opens local files. References are absolute paths.
+// Source opens local files, by absolute paths as references.
 type Source struct{}
 
 var (
@@ -26,7 +26,7 @@ var (
 
 var _ source.Source = (*Source)(nil)
 
-// File returns the file a track of the local files plays from, which is the track's Ref.
+// File returns the file a track of the local files plays from, the track's Ref.
 //
 // Parameters:
 //   - ref: the track's Ref.
@@ -40,7 +40,7 @@ func File(ref string) string {
 // FileTrack returns the track that plays the file at path, titled with the file's name.
 //
 // Parameters:
-//   - path: the file's absolute path, which is the track's Ref.
+//   - path: the file's absolute path, the track's Ref.
 //
 // Returns:
 //   - catalog.Track: the track, with no other metadata.

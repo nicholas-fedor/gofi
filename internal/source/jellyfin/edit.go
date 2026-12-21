@@ -67,7 +67,7 @@ func (s *server) RenamePlaylist(ctx context.Context, playlist, name string) erro
 	return nil
 }
 
-// DeletePlaylist deletes a playlist, as only its owner or an administrator may.
+// DeletePlaylist deletes a playlist.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -111,8 +111,7 @@ func (s *server) AddToPlaylist(ctx context.Context, playlist string, tracks []st
 }
 
 // RemoveFromPlaylist removes entries from a playlist, found among its entries as the server lists
-// them now. Every copy of a track shares its entry ID. Removing one copy removes them all, as it
-// does in Jellyfin's own apps.
+// them now. Every copy of a track shares its entry ID, so removing one copy removes them all.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.

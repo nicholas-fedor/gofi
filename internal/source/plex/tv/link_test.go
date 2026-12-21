@@ -56,9 +56,9 @@ func TestServerLink(t *testing.T) {
 	require.ErrorIs(t, err, errNotLinked, "the account token is dropped once forgotten")
 }
 
-// TestOverlongPIN covers a PIN whose lifetime is too long for a Duration. It reads as one
-// plex.tv did not give, so the wait has no deadline, rather than a lifetime that wraps into a
-// deadline already past.
+// TestOverlongPIN covers a PIN whose lifetime is too long for a Duration. It reads as one plex.tv
+// did not give, so the wait has no deadline, rather than a lifetime that wraps into a deadline
+// already past.
 func TestOverlongPIN(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +88,8 @@ func TestServerAuth(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestServerLinkWaitEnds covers a wait nobody approves. In one, its context ends. In the other,
-// its code expires and the wait says so.
+// TestServerLinkWaitEnds covers a wait nobody approves, whose context ends, or whose code expires,
+// which the wait says.
 func TestServerLinkWaitEnds(t *testing.T) {
 	t.Parallel()
 

@@ -22,8 +22,7 @@ import (
 type Play struct {
 	// Started is when the entry was first heard, to the second.
 	Started time.Time
-	// Source is the key of the source it played from, such as local, subsonic:3, podcast or
-	// radio.
+	// Source is the key of the source it played from, such as local, subsonic:3, podcast, or radio.
 	Source string
 	// Ref identifies it within its source: its ref in the queue, a station's ID, or "" for a
 	// station the user did not add and for a ref that was an address.
@@ -40,29 +39,29 @@ type Play struct {
 	AlbumRef string
 	// StreamTitle is what a station's stream said was on air when the play counted, or "".
 	StreamTitle string
-	// ID orders the plays: a later play has a higher ID.
+	// ID orders the plays, with a higher ID for a later play.
 	ID int64
 	// Year is the release year, or 0 when unknown.
 	Year int
-	// Duration is the entry's length, or 0 when unknown, as for a station.
+	// Duration is the entry's length, or 0 when unknown, such as for a station.
 	Duration time.Duration
 	// Heard is how long the entry had been heard when the play counted.
 	Heard time.Duration
 }
 
-// Heard is a play the follower found, as [Log.Record] takes it.
+// Heard is a play the follower found.
 type Heard struct {
 	// Started is when the entry was first heard.
 	Started time.Time
 	// StreamTitle is what a station's stream said was on air when the play counted, or "".
 	StreamTitle string
-	// Item is the queue entry's item, whose ref is a station's stream address for a station.
+	// Item is the queue entry's item, which for a station is its stream address.
 	Item queue.Item
 	// Heard is how long the entry had been heard when the play counted.
 	Heard time.Duration
 }
 
-// Key identifies what a play played, as the rows of a listing name what they show.
+// Key identifies what a play played.
 type Key struct {
 	// Source is the key of the source.
 	Source string
@@ -70,7 +69,7 @@ type Key struct {
 	Ref string
 }
 
-// Log keeps the plays of a database. The running gofi's follower records them. A command clears
+// Log keeps the plays of a database, which the running gofi's follower records. A command clears
 // them through the running gofi while it runs, or under the instance lock without it.
 type Log struct {
 	// db is the database.
@@ -81,7 +80,7 @@ type Log struct {
 	keep int
 }
 
-// keepPlays is the most plays the history keeps. Older plays go as new ones arrive.
+// keepPlays is the most plays the history keeps, the oldest going as new ones arrive.
 const keepPlays = 10_000
 
 // addressMark is what every address a ref could hold contains, as a scheme's end.
@@ -135,9 +134,8 @@ func (l *Log) Clear(ctx context.Context) (int, error) {
 	return int(cleared), nil
 }
 
-// OnChange names what hears of each change the log makes, such as the TUI. The TUI lists the plays
-// again. It is set before the log is used. A log that was never passed one makes its changes
-// without reporting them.
+// OnChange names what hears of each change the log makes, such as the TUI, which lists the plays
+// again, and is called before the log is used.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -145,11 +143,12 @@ func (l *Log) OnChange(changed func()) {
 	l.changed = changed
 }
 
-// Record keeps a play, adds it to its item's play count and deletes the oldest plays past the most
-// kept, in one transaction. A station's play keeps the ID and name of the station the user added
-// with its stream's address. The play of a station the user did not add keeps no ref. Neither keeps
-// the address. Any other ref that is an address is kept as "". A play that keeps no ref adds to no
-// play count.
+// Record keeps a play, adds it to its item's play count, and deletes the oldest plays past the most
+// kept, in one transaction.
+//
+// A station's play keeps the ID and name of the station the user added with its stream's address,
+// or no ref for a station the user did not add, and never the address. Any other ref that is an
+// address is kept as "". A play that keeps no ref adds to no play count.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.

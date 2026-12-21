@@ -24,13 +24,13 @@ var errNeedsYes = errors.New("clearing the history asks first: pass --yes when n
 // them.
 //
 // Parameters:
-//   - ctx: bounds the read, connecting and the write.
+//   - ctx: bounds the read, connecting, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - ask: confirms clearing the plays with the user.
 //
 // Returns:
-//   - error: the refusal of ask with no terminal, or the read, connect or write failure.
+//   - error: the refusal of ask with no terminal, or the read, connect, or write failure.
 func clearHistory(ctx context.Context, out io.Writer, dataDir string, ask confirm.Func) error {
 	total, err := countPlays(ctx, dataDir)
 	if err != nil {

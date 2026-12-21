@@ -45,7 +45,7 @@ func TestDialogArea(t *testing.T) {
 // TestFittedDialogTakesClicks covers the clicks on a dialog fitted to the compact panel.
 //
 // Its controls take clicks where they show inside the panel once rows are left out. Over a kept
-// light appearance, Dark picks the dark appearance. Skip closes the first run.
+// light appearance, Dark picks the dark appearance, and Skip closes the first run.
 func TestFittedDialogTakesClicks(t *testing.T) {
 	t.Parallel()
 
@@ -75,7 +75,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 
 // pickedAppearance returns the appearance the Welcome dialog's appearance row shows picked.
 //
-// The picked one of Auto, Dark and Light is the one whose first cell shows in another style than
+// The picked one of Auto, Dark, and Light is the one whose first cell shows in another style than
 // the others'.
 //
 // Parameters:
@@ -83,7 +83,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 //   - r: the rig.
 //
 // Returns:
-//   - string: the appearance: auto, dark or light.
+//   - string: the appearance: auto, dark, or light.
 func pickedAppearance(t *testing.T, r *rig.Rig) string {
 	t.Helper()
 

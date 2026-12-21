@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// shelfState returns the Albums view of the board's local albums, whose source lists its genres and
-// decades, with the first page loaded.
+// shelfState returns the Albums view of the board's local albums with the first page loaded, and a
+// source that lists its genres and decades.
 func shelfState(t *testing.T) (*State, *library.AlbumsBrowser, *fakeLineup) {
 	t.Helper()
 

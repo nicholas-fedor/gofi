@@ -64,8 +64,8 @@ func TestRegistry(t *testing.T) {
 //   - a source put again in place of the first.
 //   - one that could not be built, which lists but plays nothing.
 //   - a source left out of search.
-//   - a source renamed, which keeps its player.
-//   - a source removed, which lists and plays no more.
+//   - a source renamed keeps its player.
+//   - a source removed lists and plays no more.
 func TestRegistryListed(t *testing.T) {
 	t.Parallel()
 
@@ -211,7 +211,7 @@ type pasted struct {
 //
 // Returns:
 //   - []catalog.Track: the track.
-//   - int: 0, the track to play first.
+//   - int: 0, since the track to play comes first.
 //   - error: the failure of a source that opens nothing, for a link that reads "bad".
 func (p pasted) Link(_ context.Context, raw string) ([]catalog.Track, int, error) {
 	if raw == "bad" {
@@ -266,7 +266,7 @@ func TestRegistryLinks(t *testing.T) {
 // TestCompareNamed covers the order of sources by key and name:
 //   - The local files come first, whatever their name.
 //   - The rest follow by name, ignoring case.
-//   - Names that match ignoring case fall back to the name with its case, then to the key.
+//   - Names that match ignoring case fall back to the name with its case and then to the key.
 func TestCompareNamed(t *testing.T) {
 	t.Parallel()
 
@@ -277,7 +277,8 @@ func TestCompareNamed(t *testing.T) {
 		aKey, aName string
 		// bKey and bName are the key and name of the other source.
 		bKey, bName string
-		// want is the sign of the order: -1 when a comes first, 1 when b does, 0 for one source.
+		// want is the sign of the order: -1 when a comes first, or 1 when b does, or 0 for one
+		// source.
 		want int
 	}{
 		{name: "local before an earlier name", aKey: LocalKey, aName: "Zzz", bKey: "plex:1", bName: "Attic", want: -1},

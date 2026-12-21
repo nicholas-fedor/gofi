@@ -23,8 +23,8 @@ func TestMain(m *testing.M) {
 	os.Exit(suite.Main(m))
 }
 
-// TestCloseReportsExit covers that Close fails when gofi exits with an error, here because the
-// root command takes no arguments.
+// TestCloseReportsExit covers that Close fails when gofi exits with an error, as it does here for
+// an argument the root command does not take.
 func TestCloseReportsExit(t *testing.T) {
 	t.Parallel()
 
@@ -40,8 +40,8 @@ func TestCloseReportsExit(t *testing.T) {
 	require.ErrorContains(t, err, "no-such-command")
 }
 
-// TestCellStyle covers the style queries: the selected album row is drawn in the theme's
-// colors, which differ from the rows around it.
+// TestCellStyle covers the style queries, in which the selected album row has the theme's colors
+// and the rows around it do not.
 func TestCellStyle(t *testing.T) {
 	t.Parallel()
 

@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TabSources is the sources as one tab or view that lists from them reads them, counting what
-// that tab lists. It logs the failures the tab's calls report.
+// TabSources is the sources as one tab or view that lists from them reads them, counting what that
+// tab lists, and logs the failures the tab's calls report.
 type TabSources struct {
 	// sources holds the sources and their generations.
 	sources *Sources
@@ -32,8 +32,8 @@ type TabSources struct {
 // The sources serve the tabs that list the active source.
 var _ view.Catalog = (*TabSources)(nil)
 
-// ForTab returns the sources as a tab or a view reads them, counting kind and logging the
-// failures its calls report under title.
+// ForTab returns the sources as a tab or a view reads them, counting kind and logging the failures
+// its calls report under title.
 //
 // Parameters:
 //   - kind: what the tab or view lists, which its tallies count.
@@ -66,7 +66,7 @@ func (t *TabSources) Active() (source.Connection, bool) {
 // The active source remains active.
 //
 // Parameters:
-//   - src: the server. A key already listed changes nothing.
+//   - src: the server, where a key already listed changes nothing.
 func (t *TabSources) Add(src *source.Connection) {
 	t.sources.add(src)
 }
@@ -83,7 +83,7 @@ func (t *TabSources) Albums(key string) (int, bool) {
 	return t.sources.follower.Total(key)
 }
 
-// Choices returns the sources a source menu offers: every source that lists albums, artists and
+// Choices returns the sources a source menu offers: every source that lists albums, artists, and
 // tracks, each with how many albums it holds as far as gofi has counted. The sources that keep
 // playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
 //
@@ -114,7 +114,7 @@ func (t *TabSources) Connection(key string) (source.Connection, bool) {
 	return t.sources.follower.ByKey(key)
 }
 
-// Drop removes the source with key, as after its removal.
+// Drop removes the source with key, such as after its removal.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -145,8 +145,8 @@ func (t *TabSources) MarkInSearch(key string, on bool) {
 
 // Noted sets the status of the source with key from the outcome of a call made for it.
 //
-// The call runs outside the source's generations, as a test does. The current generation reports
-// its outcome. It logs nothing.
+// The call runs outside the source's generations. The current generation reports its outcome,
+// without logging.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -174,8 +174,7 @@ func (t *TabSources) Participants() []search.Participant {
 	return all
 }
 
-// Playlists returns how many playlists the source with key keeps, as its own listing counts them,
-// once a listing has counted them.
+// Playlists returns how many playlists the source with key keeps once a listing has counted them.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -192,9 +191,8 @@ func (t *TabSources) Playlists(key string) (int, bool) {
 	return t.sources.follower.OwnTotal(&src)
 }
 
-// Replace puts a source signed in to again or edited in its old connection's place, as
-// [sourcelist.Follower.Replace] does. The active source remains active, and an unlisted key
-// changes nothing.
+// Replace puts a source signed in to again or edited in its old connection's place. The active
+// source remains active, and an unlisted key changes nothing.
 //
 // Parameters:
 //   - src: the source.
@@ -206,8 +204,8 @@ func (t *TabSources) Replace(src *source.Connection) bool {
 }
 
 // Report sets the status of the source with key from the outcome of a call made for it in
-// generation gen, and logs a failure of the current generation. A canceled call, and a source
-// that offers no such listing, log nothing.
+// generation gen, and logs a failure of the current generation. A canceled call, and a source that
+// offers no such listing, log nothing.
 //
 // Parameters:
 //   - gen: the generation the call was made in.

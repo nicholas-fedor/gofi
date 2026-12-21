@@ -35,11 +35,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
 
-// playerSources are what the player plays from and what the radio source reports. They are
-// registered before the TUI takes the terminal.
+// playerSources are what the player plays from and what the radio source reports, registered before
+// the TUI takes the terminal.
 type playerSources struct {
-	// secrets holds the secrets store of the running gofi, which the sources, the keepers and
-	// the scrobbler share: the one startup opened, or the one a flow opens later.
+	// secrets holds the secrets store of the running gofi, which the sources, the keepers, and the
+	// scrobbler share: the one startup opened, or the one a flow opens later.
 	secrets *secrets.Holder
 	// terminal opens the secrets store, asking on the terminal gofi started on.
 	terminal secrets.Opener
@@ -65,10 +65,11 @@ type playerSources struct {
 	scrobbling scrobble.Services
 }
 
-// registerSources registers every source the player plays from. First come the local files and
-// internet radio. Then come the music servers, the YouTube and SoundCloud sources and the
-// podcasts of the user's accounts. It runs before the TUI takes the terminal, while the secrets
-// file can still ask for its passphrase there.
+// registerSources registers every source the player plays from.
+//
+// First come the local files and internet radio. Then come the music servers, the YouTube and
+// SoundCloud sources, and the podcasts of the user's accounts. It runs before the TUI takes the
+// terminal, while the secrets file can still ask for its passphrase there.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -116,8 +117,8 @@ func registerSources(
 	}
 }
 
-// scrobbleServices returns the services gofi scrobbles to, ListenBrainz then Last.fm. Each is on
-// its own API root unless the end-to-end tests give the root of a fake.
+// scrobbleServices returns the services gofi scrobbles to, which are ListenBrainz and Last.fm in
+// that order. Each is on its own API root unless the end-to-end tests give the root of a fake.
 //
 // Parameters:
 //   - over: the end-to-end tests' addresses of ListenBrainz and Last.fm, or none.

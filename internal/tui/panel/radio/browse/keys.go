@@ -29,11 +29,11 @@ const debounce = 300 * time.Millisecond
 //   - f opens the tag picker, and ctrl+o the sort picker.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether Browse handled the key. Esc, the favorite key and the playback keys are left
+//   - bool: whether Browse handled the key. Esc, the favorite key, and the playback keys are left
 //     to the caller.
 func (s *Browser) Key(key string) (tea.Cmd, bool) {
 	switch key {
@@ -96,7 +96,7 @@ func (s *Browser) pick(index int) tea.Cmd {
 //   - the movement keys move the cursor.
 //   - left and right open the picker beside it.
 //   - enter takes the choice under the cursor.
-//   - esc closes the menu, as the key that opened it does.
+//   - esc closes the menu.
 //
 // The quit keys still quit, and every other key does nothing until the menu closes.
 //
@@ -132,13 +132,14 @@ func (s *Browser) PickKey(key string) tea.Cmd {
 	return nil
 }
 
-// TypeKey handles a key press while the search field has focus. The field takes every key but
-// ctrl+c, which the caller keeps. The text keys edit the search, which starts once typing pauses
-// for 300 ms. Esc, enter, tab and down give the focus back to the list. Enter also starts the
-// search at once.
+// TypeKey handles a key press while the search field has focus.
+//
+// The field takes every key but ctrl+c, which the caller keeps. The text keys edit the search,
+// which starts once typing pauses for 300 ms. Esc, enter, tab, and down give the focus back to the
+// list, and enter also starts the search at once.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - text: the text the key types, or "".
 //
 // Returns:
@@ -169,8 +170,8 @@ func (s *Browser) TypeKey(key, text string) tea.Cmd {
 // add adds the station under the cursor to the stations, with what the directory lists of it.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers an addedMsg, or nil when no station is under the cursor
-//     or nothing adds stations.
+//   - tea.Cmd: the add, which delivers an addedMsg, or nil when no station is under the cursor or
+//     nothing adds stations.
 func (s *Browser) add() tea.Cmd {
 	found, ok := s.Station()
 	if !ok || s.adder == nil {
@@ -206,16 +207,15 @@ func (s *Browser) pause() tea.Cmd {
 //   - kind: the picker.
 //
 // Returns:
-//   - tea.Cmd: the request for the picker's list, which delivers a [filters.ListMsg], or nil.
+//   - tea.Cmd: the request for the picker's list, which delivers a [filters.ListMsg].
 func (s *Browser) openMenu(kind filters.Picker) tea.Cmd {
 	s.typing = false
 
 	return s.filters.Open(kind)
 }
 
-// play replaces the queue with the station under the cursor and plays it, as the Radio view's
-// enter does. Its radio-browser.info ID is noted first, which lets its start be counted in the
-// directory.
+// play replaces the queue with the station under the cursor and plays it, after noting its
+// radio-browser.info ID. The ID lets its start be counted in the directory.
 //
 // Returns:
 //   - tea.Cmd: the play, which reports its failure, or nil when no station is under the cursor.

@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// Station is a station radio-browser lists. Its text is safe to show and store. Each detail is
-// "", 0 or false when the directory does not say.
+// Station is a station radio-browser lists, with text that is safe to show and store. Each detail
+// is "", 0, or false when the directory does not say.
 type Station struct {
 	// UUID identifies the station across radio-browser's servers, in lower case.
 	UUID string
@@ -31,7 +31,7 @@ type Station struct {
 	CountryCode string
 	// Codec is the stream's codec at the directory's last check, such as MP3 or AAC+.
 	Codec string
-	// Tags lists the station's tags, most telling first, such as jazz and eclectic.
+	// Tags lists the station's tags, the most telling first, such as jazz and eclectic.
 	Tags []string
 	// Languages lists the languages the station speaks, such as french.
 	Languages []string
@@ -47,8 +47,8 @@ type Station struct {
 	LastCheckOK bool
 }
 
-// Query is a station search. Every criterion left "" or 0 matches every station, and each
-// text criterion matches a part of the station's value.
+// Query is a station search. Every criterion left "" or 0 matches every station, and each text
+// criterion matches a part of the station's value.
 type Query struct {
 	// Name matches the station's name.
 	Name string
@@ -74,7 +74,7 @@ type Query struct {
 	Reverse bool
 }
 
-// Order sorts the stations of a search, as radio-browser names the sort.
+// Order sorts the stations of a search.
 type Order string
 
 // Sorts of a search.
@@ -87,8 +87,8 @@ const (
 	OrderClicks Order = "clickcount"
 )
 
-// idShape is the layout of a station's UUID, such as 9617a958-0601-11e8-ae97-52543be04c81, with
-// an x for each hex digit.
+// idShape is the layout of a station's UUID, such as 9617a958-0601-11e8-ae97-52543be04c81, with an
+// x for each hex digit.
 const idShape = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 
 var (
@@ -98,8 +98,8 @@ var (
 	errBadID = errors.New("station ids are UUIDs, such as 9617a958-0601-11e8-ae97-52543be04c81")
 )
 
-// StreamURL returns the address to play: the resolved stream URL, which needs no playlist read,
-// or the URL the station was added with when the directory has not resolved it.
+// StreamURL returns the address to play, the resolved stream URL, which needs no playlist read, or
+// else the URL the station was added with when the directory has not resolved it.
 //
 // Returns:
 //   - string: the stream URL, or "" when the directory gives none.
@@ -115,7 +115,7 @@ func (s *Station) StreamURL() string {
 //
 // Parameters:
 //   - ctx: bounds the requests.
-//   - query: the criteria, sort and page.
+//   - query: the criteria, sort, and page.
 //
 // Returns:
 //   - []Station: the stations, in the query's order.
@@ -203,16 +203,17 @@ func (c *Client) station(ctx context.Context, id string) (Station, error) {
 	return Station{}, fmt.Errorf("%w: %s", errNotFound, uuid)
 }
 
-// Click tells radio-browser that the user started the station with a UUID, as the directory
-// asks of every client, so popular stations rank higher. The directory counts one click per
-// station and address a day.
+// Click tells radio-browser that the user started the station with a UUID, as the directory asks of
+// every client, so popular stations rank higher. The directory counts one click per station and
+// address a day.
 //
 // Parameters:
 //   - ctx: bounds the requests.
 //   - id: the station's UUID, in any case.
 //
 // Returns:
-//   - error: a refusal of an ID that is not a UUID, or the request failure, as [Client] describes it.
+//   - error: a refusal of an ID that is not a UUID, or the request failure, as [Client] describes
+//     it.
 func (c *Client) Click(ctx context.Context, id string) error {
 	uuid, ok := normalID(id)
 	if !ok {

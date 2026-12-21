@@ -53,7 +53,7 @@ var (
 // errFake is the failure the fakes return when a test sets them to fail.
 var errFake = errors.New("fake failure")
 
-// Current returns the favorite of a queue item, a queued stream's being a station's.
+// Current returns the favorite of a queue item, which for a stream is the station's.
 //
 // The marks look up only a track's favorite, so the kind is not read.
 func (*fakeLibrary) Current(ctx context.Context, item *queue.Item, _ favorites.Kind) (favorites.Favorite, error) {
@@ -130,9 +130,11 @@ func asks(cmd tea.Cmd) []tea.Msg {
 	return []tea.Msg{msg}
 }
 
-// TestFavoritesToggle covers the favorite key on a row: the change marks it and its mark follows
-// when the outcome arrives, with a toast that names it and the views asked to list the favorites
-// again. A second press unmarks it. A queued radio stream marks its station's stream too.
+// TestFavoritesToggle covers the favorite key on a row.
+//
+// The change marks it and its mark follows when the outcome arrives, with a toast that names it and
+// the views asked to list the favorites again, and a second press unmarks it. A queued radio stream
+// marks its station's stream too.
 func TestFavoritesToggle(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +166,11 @@ func TestFavoritesToggle(t *testing.T) {
 	assert.True(t, marks.is(favorites.StreamKey("https://fip.example/hifi")))
 }
 
-// TestFavoritesToggleAll covers the favorite key on the tracks the user picked: one change marks
-// them all and their marks follow when the outcome arrives, with one toast that counts them. A
-// second press unmarks them all, a failure points at the log, and no rows change nothing.
+// TestFavoritesToggleAll covers the favorite key on the tracks the user picked.
+//
+// One change marks them all and their marks follow when the outcome arrives, with one toast that
+// counts them. A second press unmarks them all, a failure points at the log, and no rows change
+// nothing.
 func TestFavoritesToggleAll(t *testing.T) {
 	t.Parallel()
 
@@ -242,8 +246,8 @@ func TestFavoritesRemoveSeveral(t *testing.T) {
 	assert.Nil(t, f.Remove(nil))
 }
 
-// TestFavoritesFound covers a station Browse found: it is kept and marked in one step, and one
-// whose name another station has says so in a toast.
+// TestFavoritesFound covers a station Browse found, which is kept and marked in one step, and one
+// whose name another station has, which says so in a toast.
 func TestFavoritesFound(t *testing.T) {
 	t.Parallel()
 
@@ -266,8 +270,8 @@ func TestFavoritesFound(t *testing.T) {
 	assert.Equal(t, favoriteFailedTitle, asks(cmd)[0].(ask.ToastMsg).Title) //nolint:forcetypeassert // The ask is the toast.
 }
 
-// TestFavoritesFails covers a change that fails, which asks for the error toast that points at
-// the log and leaves the marks, and favorites gofi does not keep, which change nothing.
+// TestFavoritesFails covers a change that fails, which requests the error toast that points at the
+// log and leaves the marks, and the marks and favorites gofi does not keep, which change nothing.
 func TestFavoritesFails(t *testing.T) {
 	t.Parallel()
 

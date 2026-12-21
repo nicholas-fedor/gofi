@@ -15,28 +15,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// serverPageRows is how many rows a page of a server's listing holds: the most a Subsonic server
-// lists in one getAlbumList2 call.
+// serverPageRows is how many rows a page of a server's listing holds, which is the most a Subsonic
+// server lists in one getAlbumList2 call.
 const serverPageRows = 500
 
-// Serve builds the source of a music server account and the player that plays it, as [Kind.Connect]
-// returns them.
+// Serve builds the source of a music server account and the player that plays it.
 //
 // It builds the server through build from the stored credentials. A server that was built browses
 // and lists its playlists through a cache, changes its playlists, and names itself as the server
 // whose listings gofi copies. It searches and fetches its covers live, and its status waits for its first call.
 //
 // A server whose credentials cannot be read, or that build refuses, fails every listing and search
-// with the reason. It has no covers and no player, and its status says why. Either way the source
-// is in search as the account says. It offers the album orders every server supports and the
-// playlist orders its kind lists in, and names the host of its address.
+// with the reason. It has no covers and no player, and its status says why.
+//
+// Either way the source is in search as the account says. It offers the album orders every server
+// supports and the playlist orders its kind lists in, and names the host of its address.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - acct: the account.
 //   - label: the label the account's kind declares, such as Jellyfin, which a source named after
 //     its kind shows.
-//   - lists: the playlist orders the server lists in, in menu order, its default first.
+//   - lists: the playlist orders of the server in menu order, its default first.
 //   - creds: the secrets store.
 //   - build: builds the server from the stored credential fields, without contacting it.
 //
@@ -62,10 +62,9 @@ func Serve(
 //
 // Parameters:
 //   - acct: the account.
-//   - label: the label the account's kind declares, or "" for a kind without a declaration, as
-//     [Account.DisplayName] takes it.
-//   - lists: the playlist orders the server lists in, in menu order, its default first, or nil
-//     for a kind without a declaration.
+//   - label: the label the account's kind declares, or "" for a kind without a declaration.
+//   - lists: the playlist orders of the server in menu order, its default first, or nil for a kind
+//     without a declaration.
 //   - server: the server, unused when err is set.
 //   - err: why the server could not be built, or nil.
 //
@@ -125,11 +124,11 @@ func Served(
 }
 
 // serverHost returns the host name of a server's address, such as music.home.lan for
-// https://nick@music.home.lan:4533/rest?u=nick. The scheme, user, port, path and query never
-// show, because a token or a password can hide in them.
+// https://nick@music.home.lan:4533/rest?u=nick. The scheme, user, port, path, and query never show,
+// because a token or a password can hide in them.
 //
 // Parameters:
-//   - address: the server's address, as its account keeps it.
+//   - address: the server's address.
 //
 // Returns:
 //   - string: the host name, or "" when the address does not parse or names no host.

@@ -14,8 +14,8 @@ import (
 // Run returns at once, because desktop notifications are a Linux desktop service.
 //
 // Parameters:
-//   - _: the context, unused.
-//   - _: the snapshots, unused.
+//   - _: the unused context.
+//   - _: the unused snapshots.
 //
 // Returns:
 //   - error: always nil.
@@ -26,7 +26,7 @@ func (n *Notifier) Run(context.Context, <-chan playback.State) error {
 // Probe reports that this system has no desktop notifications.
 //
 // Parameters:
-//   - _: the context, unused.
+//   - _: the unused context.
 //
 // Returns:
 //   - string: always "".

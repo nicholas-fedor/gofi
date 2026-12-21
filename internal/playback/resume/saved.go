@@ -37,8 +37,8 @@ func saveQueue(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	return nil
 }
 
-// savePlayer writes the player state of saved alone: the current entry, the position, the
-// volume and the modes. The queue must be the one saved last.
+// savePlayer writes the player state of saved alone: the current entry, the position, the volume,
+// and the modes. The queue must be the one saved last.
 //
 // Parameters:
 //   - ctx: cancellation for the write.
@@ -56,8 +56,8 @@ func savePlayer(ctx context.Context, db *store.Store, saved *queue.Saved) error 
 	return nil
 }
 
-// writeQueue replaces the saved queue with the items of saved, by added order, each with the
-// place it plays at.
+// writeQueue replaces the saved queue with the items of saved, by added order, each with the place
+// it plays at.
 //
 // Parameters:
 //   - ctx: cancellation for the writes.
@@ -79,7 +79,7 @@ func writeQueue(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
 
 	defer insert.Close()
 
-	// Rows are written by added order. play_pos records where each plays.
+	// Rows are written by added order, and play_pos records where each plays.
 	playPos := make([]int, len(saved.Items)) //nolint:makezero // Filled by index, not append.
 	for pos, i := range saved.Order {
 		playPos[i] = pos
@@ -100,7 +100,7 @@ func writeQueue(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
 	return nil
 }
 
-// writePlayer writes the current entry, the position, the volume and the modes of saved.
+// writePlayer writes the current entry, the position, the volume, and the modes of saved.
 //
 // Parameters:
 //   - ctx: cancellation for the write.
@@ -125,8 +125,8 @@ func writePlayer(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
 	return nil
 }
 
-// LoadFrom returns what reads the state db saved, for what takes the saved queue as a
-// function, such as a library a command adds to from it without a running gofi.
+// LoadFrom returns what reads the state db saved, for what takes the saved queue as a function,
+// such as a library a command adds to from it without a running gofi.
 //
 // Parameters:
 //   - db: the database.

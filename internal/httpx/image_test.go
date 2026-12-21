@@ -37,7 +37,7 @@ func (c *closeTracker) Close() error {
 	return nil
 }
 
-// imageResponse returns a response with the media type, declared length and body.
+// imageResponse returns a response with the media type, declared length, and body.
 //
 // Parameters:
 //   - contentType: the Content-Type header, or "" for none.

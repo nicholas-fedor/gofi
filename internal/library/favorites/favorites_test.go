@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestAddRemove covers marking and unmarking a favorite. Marking reports it fresh once and keeps
-// the first snapshot when marked again. Unmarking reports it once.
+// TestAddRemove covers marking and unmarking a favorite, which each report it once. Marking it
+// again keeps the first snapshot.
 func TestAddRemove(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +97,8 @@ func TestAddRefuses(t *testing.T) {
 	}
 }
 
-// TestAddKeepsNoAlbumAddress covers an album ref that is an address, which a favorite leaves
-// out while it keeps the track.
+// TestAddKeepsNoAlbumAddress covers an album ref that is an address, which a favorite leaves out
+// while it keeps the track.
 func TestAddKeepsNoAlbumAddress(t *testing.T) {
 	t.Parallel()
 
@@ -115,8 +115,8 @@ func TestAddKeepsNoAlbumAddress(t *testing.T) {
 	assert.Empty(t, page.Items[0].AlbumRef)
 }
 
-// TestAddKeepsArtistRef covers a track's artist ref coming back from the listing, and one that
-// is an address being left out.
+// TestAddKeepsArtistRef covers a track's artist ref coming back from the listing, and one that is
+// an address being left out.
 func TestAddKeepsArtistRef(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +164,8 @@ func TestWritesFail(t *testing.T) {
 }
 
 // TestStationNewID covers a station added after a favorite station was removed. It takes an ID of
-// its own, so it is no favorite until marked. The removed station's favorite stays a favorite, as
-// missing, beside its own.
+// its own, so it is no favorite until marked. The removed station's favorite stays beside its own,
+// and shows as missing.
 func TestStationNewID(t *testing.T) {
 	t.Parallel()
 
@@ -248,8 +248,8 @@ func TestOnChange(t *testing.T) {
 	assert.Equal(t, 2, told, "a refused change tells nothing")
 }
 
-// TestKinds covers the kinds' names, which round trip through ParseKind. It also covers the names
-// no kind has. Any is among them, as it stands for every kind and is no kind of its own.
+// TestKinds covers the kinds' names, which round-trip through ParseKind, and the names no kind has,
+// among them Any.
 func TestKinds(t *testing.T) {
 	t.Parallel()
 
@@ -273,8 +273,7 @@ func TestKinds(t *testing.T) {
 	}
 }
 
-// TestKeys covers the key of each kind of row, which matches the key of the favorite it would
-// be.
+// TestKeys covers the key of each kind of row, which matches the key of the favorite it would be.
 func TestKeys(t *testing.T) {
 	t.Parallel()
 
@@ -293,8 +292,8 @@ func TestKeys(t *testing.T) {
 		StreamKey("https://fip.example/s"))
 }
 
-// TestKeyStream covers which keys are a queued radio stream's: a stream's, but not a station's
-// by its ID nor a track's.
+// TestKeyStream covers which keys are a queued radio stream's: a stream's, but not a station's by
+// its ID nor a track's.
 func TestKeyStream(t *testing.T) {
 	t.Parallel()
 

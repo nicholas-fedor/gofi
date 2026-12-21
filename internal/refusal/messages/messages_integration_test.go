@@ -19,9 +19,10 @@ import (
 )
 
 // TestMessagesUnique covers that the refusals gofi declares each have a message of their own.
+//
 // Refusals with one message would be the same error, so a check for one would match the other. It
-// reads the source of every package under internal for calls to the refusal package's New, each
-// of which must pass a string literal so its message can be read.
+// reads the source of every package under internal for calls to the refusal package's New. Each
+// call must pass a string literal so its message can be read.
 func TestMessagesUnique(t *testing.T) {
 	t.Parallel()
 
@@ -46,8 +47,8 @@ func TestMessagesUnique(t *testing.T) {
 	assert.NotEmpty(t, seen, "the walk finds the refusals")
 }
 
-// refusals returns the message of each call to the refusal package's New in a Go file, with where it is. It fails the
-// test for a call whose message is not a string literal.
+// refusals returns the message of each call to the refusal package's New in a Go file, with where it is. It fails
+// the test for a call whose message is not a string literal.
 //
 // Parameters:
 //   - t: the test.
@@ -93,8 +94,8 @@ func refusals(t *testing.T, path string) iter.Seq2[string, string] {
 	}
 }
 
-// importName returns the name a file imports the refusal package by, or "" when it does not
-// import it.
+// importName returns the name a file imports the refusal package by, or "" when it does not import
+// it.
 //
 // Parameters:
 //   - file: the parsed file.

@@ -78,7 +78,7 @@ func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Me
 	return sess, store, opts
 }
 
-// TestOpenSecrets covers opening the file store the settings name, which asks for the
+// TestOpenSecrets covers opening the file store the settings name, which prompts for the
 // passphrase, and failing closed when the file is missing.
 func TestOpenSecrets(t *testing.T) {
 	t.Parallel()

@@ -28,9 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestLibraryStations covers listing the stations by name. The details the user gave and the
-// stream reported are filled in, and the rest are blank. It also covers a closed store failing
-// the listing.
+// TestLibraryStations covers listing the stations by name. The details the user gave and the stream
+// reported are filled in, and the rest are blank. A closed store fails the listing.
 func TestLibraryStations(t *testing.T) {
 	t.Parallel()
 
@@ -103,7 +102,7 @@ func TestLibraryEdits(t *testing.T) {
 }
 
 // TestLibraryImport covers importing a playlist:
-//   - reading one named under ~, as the Import dialog takes it.
+//   - reading one named under ~.
 //   - adding its stations, except those whose name an added station already has.
 //   - a missing file.
 //   - a read after its context ended.
@@ -113,7 +112,7 @@ func TestLibraryImport(t *testing.T) {
 	lib := NewLibrary(openStore(t))
 	ctx := t.Context()
 
-	// The playlist is in the test home, where a ~ path finds it. Each test gets its own.
+	// The playlist is in the test home, where a ~ path finds it, one for each test.
 	name := "stations-" + t.Name() + ".m3u"
 	path := filepath.Join(xdg.Home, name)
 	playlist := "#EXTM3U\n#EXTINF:-1,FIP\nhttps://icecast.radiofrance.fr/fip-hifi.aac\n" +
@@ -147,8 +146,8 @@ func TestLibraryImport(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestLibraryFindAndKeep covers finding a kept station by its ID. It also covers keeping a
-// station found elsewhere, which the library adds once and finds after.
+// TestLibraryFindAndKeep covers finding a kept station by its ID. It also covers keeping a station
+// found elsewhere, which the library adds once and finds after.
 func TestLibraryFindAndKeep(t *testing.T) {
 	t.Parallel()
 
@@ -169,7 +168,7 @@ func TestLibraryFindAndKeep(t *testing.T) {
 	assert.Equal(t, kept, found)
 }
 
-// TestFindID covers finding a station by its ID, as a play names it:
+// TestFindID covers finding a station by its ID:
 //   - a station the user keeps.
 //   - an ID no station has.
 //   - a ref that is no ID.
@@ -248,9 +247,8 @@ func TestLibraryChanges(t *testing.T) {
 	assert.Equal(t, 4, told)
 }
 
-// TestLibraryStation covers a station becoming a radio item played from its stream URL, as the
-// Radio view plays it. The item has the codec and bitrate its stream reported. It also covers a
-// station that does not exist.
+// TestLibraryStation covers a station becoming a radio item played from its stream URL. The item
+// has the codec and bitrate its stream reported. It also covers a station that does not exist.
 func TestLibraryStation(t *testing.T) {
 	t.Parallel()
 
@@ -324,8 +322,8 @@ func TestLibraryKeep(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestPicksNote covers remembering a pick in lower case. It covers leaving out an ID that is not
-// a UUID and an empty stream. It also covers a nil Picks remembering nothing.
+// TestPicksNote covers remembering a pick in lower case. It covers leaving out an ID that is not a
+// UUID and an empty stream, and a nil Picks remembering nothing.
 func TestPicksNote(t *testing.T) {
 	t.Parallel()
 
@@ -358,9 +356,9 @@ func TestPicksBound(t *testing.T) {
 	assert.Len(t, picks.ids, maxPicks)
 }
 
-// TestSendClicksPicks covers a click for the start of a station played from the directory
-// without being added, which picks remembers. A station neither added from the directory nor
-// picked sends nothing.
+// TestSendClicksPicks covers a click for the start of a station played from the directory without
+// being added, which picks remembers. A station neither added from the directory nor picked sends
+// nothing.
 func TestSendClicksPicks(t *testing.T) {
 	t.Parallel()
 

@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// delayOpener opens through fakeOpener after a delay, as a slow source does. It fails with the
-// context's error when the open is abandoned first.
+// delayOpener opens through fakeOpener after a delay. It fails with the context's error when the
+// open is abandoned first.
 type delayOpener struct {
 	*fakeOpener
 
@@ -36,8 +36,8 @@ type runnerFunc func(ctx context.Context) error
 // errStopped is the failure the failing runner returns.
 var errStopped = errors.New("stopped early")
 
-// TestClosedController covers that a stopped controller closes subscriptions and stops the
-// device. It also rejects further calls with ErrClosed.
+// TestClosedController covers that a stopped controller closes subscriptions and stops the device,
+// and rejects further calls with ErrClosed.
 func TestClosedController(t *testing.T) {
 	t.Parallel()
 
@@ -81,10 +81,9 @@ func (d *delayOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decod
 	return d.fakeOpener.Open(ctx, item)
 }
 
-// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine. The
-// opens return at once in one subtest and after 3 ms in the other, where commands run while
-// entries open. Some entries' items resume partway through, as podcast episodes do. Run with
-// -race.
+// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine. The opens
+// return at once in one subtest and after 3 ms in the other, where commands run while entries open.
+// Some entries' items resume partway through. Run with -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -121,7 +120,8 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 					require.ErrorIs(t, err, queue.ErrNothingPlaying)
 				}
 
-				// The device goroutine can play through the whole queue, so there may be nothing left.
+				// The device goroutine can play through the whole queue, so there may be nothing
+				// left.
 				err = h.c.Prev(ctx)
 				if err != nil {
 					require.ErrorIs(t, err, queue.ErrNothingPlaying)
@@ -143,8 +143,8 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 }
 
 // TestQueueEditsAreRaceFree edits the queue from several goroutines while the device plays on
-// another goroutine. The edits are moves, removals, re-adds and jumps to entries. Each goroutine
-// picks entries from the latest snapshot as the TUI does. Run with -race.
+// another, with moves, removals, re-adds, and jumps to entries picked from the latest snapshot as
+// the TUI does. Run with -race.
 func TestQueueEditsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -222,9 +222,9 @@ func TestQueueEditsAreRaceFree(t *testing.T) {
 	}
 }
 
-// TestSnapshotSharesQueue covers snapshots sharing the queue while it is unchanged. It also
-// covers a subscriber reading an earlier snapshot while commands change the queue, which the
-// race detector checks.
+// TestSnapshotSharesQueue covers snapshots sharing the queue while it is unchanged. It also covers
+// a subscriber reading an earlier snapshot while commands change the queue, which the race detector
+// checks.
 func TestSnapshotSharesQueue(t *testing.T) {
 	t.Parallel()
 
@@ -263,8 +263,7 @@ func TestSnapshotSharesQueue(t *testing.T) {
 }
 
 // TestSnapshotOutput covers the snapshot including the device the output plays through. When the
-// output reopens its device at another rate, as it does between tracks at different rates, the
-// next snapshot has the new rate.
+// output reopens its device at another rate, the next snapshot has the new rate.
 func TestSnapshotOutput(t *testing.T) {
 	t.Parallel()
 
@@ -281,7 +280,7 @@ func TestSnapshotOutput(t *testing.T) {
 }
 
 // TestSaved covers the saved queue of the current snapshot: the items in added order, the play
-// order and the current entry. It also covers a stopped controller's ErrClosed.
+// order, and the current entry, and a stopped controller's ErrClosed.
 func TestSaved(t *testing.T) {
 	t.Parallel()
 
@@ -332,8 +331,8 @@ func (f runnerFunc) Run(ctx context.Context) error {
 	return f(ctx)
 }
 
-// TestSupervise covers logging a controller that failed, and logging nothing for one that
-// stopped with its context.
+// TestSupervise covers logging a controller that failed, and logging nothing for one that stopped
+// with its context.
 func TestSupervise(t *testing.T) {
 	t.Parallel()
 

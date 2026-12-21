@@ -14,8 +14,7 @@ import (
 
 // OpenList is a playlist a detail shows with the rows it has loaded, which says what each row
 // queues. It is one of three lists:
-//   - one of gofi's built-in lists, Favorites or Recently played, whose rows are its favorites or
-//     its plays.
+//   - one of gofi's built-in lists, whose rows are its favorites or its plays.
 //   - one of gofi's own playlists, whose rows are its entries.
 //   - a playlist of a source, whose rows are its tracks.
 type OpenList struct {
@@ -34,14 +33,15 @@ type OpenList struct {
 	Entries []playlists.Entry
 	// Favorites are the rows of the Favorites list, one favorite per row, or nil for any other list.
 	Favorites []favorites.Favorite
-	// Played are the plays Recently played lists, one per row, with whether each can still play,
-	// or none for any other list.
+	// Played are the plays Recently played lists, one per row, with whether each can still play, or
+	// none for any other list.
 	Played Plays
 }
 
-// Item returns the queue item of the row at a place, for a row that can play. The item of a row
-// of a built-in list or of a playlist of a source records the list as where it was queued from.
-// An entry of one of gofi's own playlists is its own item, as it is.
+// Item returns the queue item of the row at a place, for a row that can play.
+//
+// The item of a row of a built-in list or of a playlist of a source records the list as where it
+// was queued from. An entry of one of gofi's own playlists is its own item.
 //
 // Parameters:
 //   - at: the row's place.
@@ -65,16 +65,16 @@ func (o *OpenList) Item(at int) (queue.Item, bool) {
 	return item, true
 }
 
-// Queue returns the queue that plays the list's rows from one of them, as [queue.From] makes it.
-// It holds the items of the rows that can play, as [OpenList.Item] gives them.
+// Queue returns the queue that plays the list's rows from one of them. It holds the items of the
+// rows that can play.
 //
 // Parameters:
 //   - from: the row to play from.
 //
 // Returns:
 //   - []queue.Item: the items that can play.
-//   - int: the index of the item to play first, or the number of items when neither the row to
-//     play from nor any row after it can play.
+//   - int: the index of the item to play first, or the number of items when neither the row to play
+//     from nor any row after it can play.
 func (o *OpenList) Queue(from int) ([]queue.Item, int) {
 	rows := len(o.Tracks)
 	if o.Ref == "" && o.Entries != nil {
@@ -147,8 +147,8 @@ func (o *OpenList) plays(at int) bool {
 	return at >= 0 && at < len(o.Tracks) && !IsGone(o.Gone, &o.Tracks[at])
 }
 
-// AvailabilityOf returns how much of a track its source lets gofi play, through gone when there
-// is one.
+// AvailabilityOf returns how much of a track its source lets gofi play, through gone when there is
+// one.
 //
 // Parameters:
 //   - gone: the check, or nil for none.

@@ -44,8 +44,8 @@ func boardSection(t *testing.T) (*State, *settingstest.Host) {
 }
 
 // TestDesktopLines covers the Desktop section's rows and its Status row. The Status row shows
-// nothing before the check runs and checking while it runs. Once the check ran, the row shows
-// its detail, warning or failure.
+// nothing before the check runs and checking while it runs. Once the check ran, the row shows its
+// detail, warning, or failure.
 func TestDesktopLines(t *testing.T) {
 	t.Parallel()
 

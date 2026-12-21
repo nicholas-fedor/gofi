@@ -45,7 +45,7 @@ type rpcRig struct {
 // errRefused is a failure of the instance.
 var errRefused = errors.New("refused")
 
-// newRPCRig serves the podcast methods of a fresh library on a socket until the test ends. It
+// newRPCRig serves the podcast methods of a fresh library on a socket until the test ends, and
 // returns a client of them.
 //
 // Parameters:
@@ -105,8 +105,8 @@ func refusalOf(t *testing.T, err error) *ipc.Error {
 	return refused
 }
 
-// TestServeRemote covers podcast.add, podcast.import, podcast.refresh and podcast.remove
-// crossing the socket:
+// TestServeRemote covers podcast.add, podcast.import, podcast.refresh, and podcast.remove crossing
+// the socket:
 //   - the library receives what the client sends.
 //   - the results come back without any feed's address.
 //   - a feed added already and a name nothing matches are refusals with the library's own
@@ -164,10 +164,11 @@ func TestServeRemote(t *testing.T) {
 	assert.Equal(t, "Other", all[0].Title)
 }
 
-// TestRemoteRefusesPrivate covers the client with a private feed, whose address has credentials
-// in it. An add, a private add and an import of a list with one are refused before anything is
-// sent, and the library keeps none. A name that is such an address is sent without the
-// credentials.
+// TestRemoteRefusesPrivate covers the client with a private feed.
+//
+// Its address has credentials in it. An add, a private add, and an import of a list with one are
+// refused before anything is sent, and the library keeps none. A name that is such an address is
+// sent without the credentials.
 func TestRemoteRefusesPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -199,9 +200,11 @@ func TestRemoteRefusesPrivate(t *testing.T) {
 }
 
 // TestServeRefusesPrivate covers a private feed's address that the socket receives from a client
-// that sends it anyway. An add with credentials in the query string or the user info is refused
-// as the caller's mistake, and so is an import of a list with one. The refusal does not repeat
-// the address, and the library keeps none of them.
+// that sends it anyway.
+//
+// An add with credentials in the query string or the user info is refused as the caller's mistake,
+// and so is an import of a list with one. The refusal does not repeat the address, and the library
+// keeps none of them.
 func TestServeRefusesPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -269,7 +272,7 @@ func TestServePlay(t *testing.T) {
 	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 }
 
-// TestRemoteFails covers a client that cannot connect to the running gofi. Every call fails.
+// TestRemoteFails covers a client that cannot connect to the running gofi, whose every call fails.
 func TestRemoteFails(t *testing.T) {
 	t.Parallel()
 

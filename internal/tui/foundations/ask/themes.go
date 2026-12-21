@@ -9,8 +9,8 @@ import "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 type EditThemeMsg struct {
 	// Theme is the theme the editor starts from.
 	Theme *theme.Theme
-	// InPlace reports whether the editor changes the theme itself, with a save that writes over the
-	// theme's file. Otherwise it changes a copy.
+	// InPlace reports whether the editor changes the theme itself and saves over its file.
+	// Otherwise it changes a copy.
 	InPlace bool
 }
 

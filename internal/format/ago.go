@@ -38,8 +38,7 @@ const (
 	weekdayLayout = "Mon"
 )
 
-// AddedAgo describes how long ago something was added in whole units, as the Albums table's
-// added time column shows it:
+// AddedAgo describes how long ago something was added in whole units:
 //   - "just now" under an hour.
 //   - then hours (2 h ago).
 //   - "yesterday" from a day.
@@ -83,15 +82,14 @@ func AddedAgo(added, now time.Time) string {
 	}
 }
 
-// PlayedAgo says when a play started, as the Recently played detail's Played column shows it.
-// It reads the first of these that fits:
+// PlayedAgo says when a play started as the first of these that fits:
 //   - now under a minute ago.
 //   - the minutes under an hour ago.
 //   - the hours earlier the same day.
 //   - yesterday.
 //   - the weekday within the last week.
 //   - the day and month this year.
-//   - the day, month and year before.
+//   - the day, month, and year before.
 //
 // The days count by the dates in the time zone of the time now. A play in the last hour of
 // yesterday is a day before one in the first hour of today.
@@ -101,7 +99,7 @@ func AddedAgo(added, now time.Time) string {
 //   - now: the time now.
 //
 // Returns:
-//   - string: the text, such as "2 min ago", "Sun", "2 Oct" or "14 Aug 2025".
+//   - string: the text, such as "2 min ago", "Sun", "2 Oct", or "14 Aug 2025".
 func PlayedAgo(started, now time.Time) string {
 	started = started.In(now.Location())
 

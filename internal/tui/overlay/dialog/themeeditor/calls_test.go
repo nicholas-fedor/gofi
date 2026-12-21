@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// TestThemeEditorSaveRefused covers a name left empty and a name another theme has refused in
-// the status line, with nothing saved.
+// TestThemeEditorSaveRefused covers a name left empty and a name another theme has refused in the
+// status line, with nothing saved.
 func TestThemeEditorSaveRefused(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +50,8 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 	assert.Nil(t, editor.save(), "a save in flight starts no other")
 }
 
-// TestThemeEditorSave covers a new theme saved in a new file and a theme the user saved going
-// over its own file. Each delivers the theme saved, its file and the save's number.
+// TestThemeEditorSave covers a new theme saved in a new file and a theme the user saved going over
+// its own file. Each delivers the theme saved, its file, and the save's number.
 func TestThemeEditorSave(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +80,8 @@ func TestThemeEditorSave(t *testing.T) {
 	assert.Len(t, keeper.Created, 1)
 }
 
-// TestSavedStatus covers a file another theme took saying the name is taken, and any other
-// failure leaving the status line to the contrast check.
+// TestSavedStatus covers a file another theme took saying the name is taken, and any other failure
+// leaving the status line to the contrast check.
 func TestSavedStatus(t *testing.T) {
 	t.Parallel()
 

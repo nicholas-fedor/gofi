@@ -58,11 +58,11 @@ func (p *Panel) Browse(key string, st *playback.State) tea.Cmd {
 	}
 }
 
-// Crumbs returns the breadcrumb after the app name: the place of the view the main panel shows, as
-// the view's [view.View.Crumbs] gives it, or the first run's while it shows.
+// Crumbs returns the breadcrumb after the app name: the place of the view the main panel shows or
+// the first run's while it shows.
 //
 // Returns:
-//   - []string: the parts of the breadcrumb, the last one being the current place.
+//   - []string: the parts of the breadcrumb, the last of which is the current place.
 func (p *Panel) Crumbs() []string {
 	part := p.cover.ShownPart()
 	if part == nil {
@@ -72,10 +72,10 @@ func (p *Panel) Crumbs() []string {
 	return part.Crumbs()
 }
 
-// Back goes back one or more places in the view the main panel shows, as a click on a part of the
-// breadcrumb does. It gives the view esc once for each place, and stops where the view does not
-// take it. The click then goes no further than the view, and never closes what covers the tab as
-// esc would.
+// Back goes back one or more places in the view the main panel shows.
+//
+// It gives the view esc once for each place, and stops where the view does not take it. The click
+// then goes no further than the view, and never closes what covers the tab as esc would.
 //
 // Parameters:
 //   - places: how many places to go back.
@@ -130,8 +130,7 @@ func (p *Panel) LandScan(msg *ask.ScannedMsg) tea.Cmd {
 
 // OpenAddMenu opens the add source menu over the Sources view, with the cursor on its first kind.
 //
-// The Sources view opens first when another view shows, as its key opens it. The compact and full
-// layouts alone draw it.
+// The Sources view opens first when another view shows. The compact and full layouts alone draw it.
 //
 // Parameters:
 //   - width: the window width.
@@ -157,9 +156,10 @@ func (p *Panel) OpenAddMenu(width, height int) tea.Cmd {
 // first album, with the artist filter kept.
 //
 // The Playlists view takes the key for its own source while it shows. The refresh starts a new
-// generation, which cancels the requests made before it. Their pages are never taken in. It is how
-// a listing that failed to load is asked for again. An open album detail loads its tracks again too.
-// The Artists or Tracks view, while it shows, lists the source again from the top.
+// generation, which cancels the requests made before it, so their pages are never taken in.
+//
+// It is how a listing that failed to load is asked for again. An open album detail loads its tracks
+// again too. The Artists or Tracks view, while it shows, lists the source again from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
@@ -170,18 +170,19 @@ func (p *Panel) RefreshSource() tea.Cmd {
 	return p.relist(view.Refreshed)
 }
 
-// RelistChanged lists a source again after its listings changed behind it: a scan changed the
-// index of the local files, or gofi made a new copy of a music server's listings.
+// RelistChanged lists a source again after its listings changed behind it, because a scan changed
+// the index of the local files or gofi made a new copy of a music server's listings.
 //
-// Unlike a refresh, the cursor and the scroll position stay in the Albums, Artists and Tracks views.
-// Each cursor goes back to its row once the row loads. An open album detail loads its tracks again.
+// Unlike a refresh, the cursor and the scroll position stay in the Albums, Artists, and Tracks
+// views. Each cursor goes back to its row once the row loads. An open album detail loads its tracks
+// again.
 //
 // Parameters:
 //   - key: the key of the source whose listings changed.
 //
 // Returns:
-//   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil
-//     while another source is the active one.
+//   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil while
+//     another source is the active one.
 func (p *Panel) RelistChanged(key string) tea.Cmd {
 	src, ok := p.sources.Active()
 	if !ok || src.Key != key {
@@ -196,11 +197,11 @@ func (p *Panel) RelistChanged(key string) tea.Cmd {
 // OpenArtist shows an artist's albums.
 //
 // It makes the artist's source active and opens the Albums tab, whose view lists the artist's
-// albums. The Now playing and Settings views close. The Search view closes without stopping, so
+// albums. The Now playing and Settings views close, and the Search view closes without stopping, so
 // esc can go back to its results.
 //
 // Parameters:
-//   - artist: the artist, whose Source names the source to list and whose Ref filters it.
+//   - artist: the artist, whose Source is the source to list and whose Ref filters the listing.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the artist's albums, or nil.
@@ -222,10 +223,11 @@ func (p *Panel) OpenArtist(artist *catalog.Artist) (tea.Cmd, bool) {
 // OpenAlbum opens an album's detail on its source, which becomes the active one.
 //
 // The Albums tab opens under it and lists the source from the top. The Now playing and Settings
-// views close. The tabs' details close, which makes the Playlists key go back to its listing.
+// views close, and the tabs' details too, which makes the Playlists key go back to its listing.
 //
 // Parameters:
-//   - open: the album, whose Source names the source to list, and the track to put the cursor on.
+//   - open: the album and the track to put the cursor on, where the album's Source is the source to
+//     list.
 //
 // Returns:
 //   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil.
@@ -244,8 +246,8 @@ func (p *Panel) OpenAlbum(open *view.OpenAlbumMsg) (tea.Cmd, bool) {
 }
 
 // showPlaying opens the album of the track that plays with the cursor on the track. Where nothing
-// plays, or the track has no album on a source the TUI lists, it opens the Queue view, whose
-// cursor goes to the current entry.
+// plays, or the track has no album on a source the TUI lists, it opens the Queue view, whose cursor
+// goes to the current entry.
 //
 // Parameters:
 //   - st: the playback state.
@@ -286,17 +288,16 @@ func (p *Panel) leaveArtist() tea.Cmd {
 // switchSource makes another source active and lists it from its first album.
 //
 // While the Artists or Tracks view shows, it also lists the source from its first artist or track.
-// The switch starts a new generation, which cancels the requests made for the source before it.
-// The views drop what only means something to the source before it, such as the artist filter and
-// the album detail.
+// The switch starts a new generation, which cancels the requests made for the source before it. The
+// views drop what only means something to the source before it, such as the artist filter and the
+// album detail.
 //
 // Parameters:
-//   - step: the move to the other source, such as the one to the source after the active one. It
+//   - step: the move to the other source, such as the one to the source after the active one, which
 //     reports whether the active source changed.
 //
 // Returns:
-//   - tea.Cmd: the commands for the new source's first pages, or nil when there is no other
-//     source.
+//   - tea.Cmd: the commands for the new source's first pages, or nil when there is no other source.
 func (p *Panel) switchSource(step func() bool) tea.Cmd {
 	if !step() {
 		return nil
@@ -319,7 +320,7 @@ func (p *Panel) relist(why view.Relist) tea.Cmd {
 	return tea.Batch(p.tabs.PartsAll(view.ListingMsg{Why: why}), p.tabs.Reopen())
 }
 
-// activateSource makes another source the active one, as a view asked.
+// activateSource makes another source the active one.
 //
 // That is the source a menu chose, or the one a step through the sources ends on. A source that is
 // active already, or a step of none, changes nothing.
@@ -342,8 +343,7 @@ func (p *Panel) activateSource(msg view.ActivateSourceMsg) tea.Cmd {
 
 // landTracks takes in the outcome of loading an album's tracks for play or add.
 //
-// The load sets the source's status, as a page of albums does. Either failure is logged and shows
-// as a toast.
+// The load sets the source's status. Either failure is logged and shows as a toast.
 //
 // Parameters:
 //   - msg: the outcome.

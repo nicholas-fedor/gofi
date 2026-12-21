@@ -50,9 +50,9 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 	assert.Empty(t, d.profileName())
 }
 
-// TestYouTubeMenuKeys covers the open menu's keys. Up and down move the cursor within the
-// entries. Enter chooses the browser under it and closes the menu, which starts the profile on
-// Last used. Esc closes the menu without choosing. Every other key waits.
+// TestYouTubeMenuKeys covers the open menu's keys. Up and down move the cursor within the entries.
+// Enter chooses the browser under it and closes the menu, which starts the profile on Last used.
+// Esc closes the menu without choosing, and every other key waits.
 func TestYouTubeMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -82,8 +82,8 @@ func TestYouTubeMenuKeys(t *testing.T) {
 	assert.True(t, d.menu.open, "an entry the menu does not list chooses nothing")
 }
 
-// TestYouTubeProfileMenu covers the profile picker's menu. Last used comes first, then the chosen
-// browser's profiles, none dimmed. It also covers a profile chosen from the menu.
+// TestYouTubeProfileMenu covers the profile picker's menu, with Last used first and then the chosen
+// browser's profiles, none dimmed, and a profile chosen from it.
 func TestYouTubeProfileMenu(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +107,8 @@ func TestYouTubeProfileMenu(t *testing.T) {
 	assert.True(t, gray[2], "a browser not found is dimmed")
 }
 
-// TestYouTubeKeepCookies covers an edited source's browser and profile, added to the picker
-// when the computer does not have them.
+// TestYouTubeKeepCookies covers an edited source's browser and profile, added to the picker when
+// the computer does not have them.
 func TestYouTubeKeepCookies(t *testing.T) {
 	t.Parallel()
 
@@ -124,7 +124,7 @@ func TestYouTubeKeepCookies(t *testing.T) {
 }
 
 // TestYouTubeEditStartsOnFound covers the Edit dialog of a source with no account, whose browser
-// picker starts on the first browser found, as the Add dialog's does.
+// picker starts on the first browser found.
 func TestYouTubeEditStartsOnFound(t *testing.T) {
 	t.Parallel()
 
@@ -132,8 +132,8 @@ func TestYouTubeEditStartsOnFound(t *testing.T) {
 	assert.Equal(t, "brave", d.browserName())
 }
 
-// TestYouTubeScroll covers the wheel over the form. Each step moves the cursor of the open picker's
-// menu. With no menu open it changes nothing.
+// TestYouTubeScroll covers the wheel over the form, where each step moves the cursor of the open
+// picker's menu, or changes nothing with no menu open.
 func TestYouTubeScroll(t *testing.T) {
 	t.Parallel()
 

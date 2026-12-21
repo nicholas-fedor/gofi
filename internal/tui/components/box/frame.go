@@ -27,7 +27,7 @@ const (
 	// TextRow is the row of the first line of text, below the top border and a blank row.
 	TextRow = 2
 	// Chrome is how many rows of a dialog have no line of text: the two borders, the blank rows
-	// above and below the text, the buttons and the blank row below them.
+	// above and below the text, the buttons, and the blank row below them.
 	Chrome = 6
 	// ButtonGap is the space between the buttons.
 	ButtonGap = 2
@@ -49,9 +49,9 @@ const (
 	ContinueCopy = "Continue"
 )
 
-// DrawBox draws the box of a dialog in the middle of area, cut to it: the border in the focus
-// color on the surface, with the title in the top border. The box keeps the clicks on it from
-// what is under it.
+// DrawBox draws the box of a dialog in the middle of area, cut to it: the border in the focus color
+// on the surface, with the title in the top border. The box keeps the clicks on it from what is
+// under it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -77,7 +77,7 @@ func DrawBox(cv *canvas.Canvas, area *layout.Rect, title string, width, height i
 	return box
 }
 
-// Drawn returns the box of the dialog drawn on a canvas, as its [Zone] covers it.
+// Drawn returns the box of the dialog drawn on a canvas.
 //
 // Parameters:
 //   - cv: the canvas the dialog was drawn on.
@@ -95,8 +95,8 @@ func Drawn(cv *canvas.Canvas) (layout.Rect, bool) {
 	return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false
 }
 
-// drawFrame draws a dialog's box with the border in the focus color on the surface. The title
-// is in the top border, bold and in the accent color, with a space on either side.
+// drawFrame draws a dialog's box with the border in the focus color on the surface. The title is in
+// the top border in bold and in the accent color, with a space on either side.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

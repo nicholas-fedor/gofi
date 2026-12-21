@@ -26,28 +26,32 @@ type StartOptions struct {
 	// OpenNow opens the secrets store the settings name before the TUI takes the terminal. It
 	// asks for the secrets file's passphrase on the terminal.
 	OpenNow func(ctx context.Context) (secrets.Store, error)
-	// OpenLater opens the secrets store the settings name without asking for anything, once the
-	// TUI has taken the terminal.
+	// OpenLater opens the secrets store the settings name without asking for anything, once the TUI
+	// has taken the terminal.
 	OpenLater func(ctx context.Context) (secrets.Store, error)
 	// HTTP is the HTTP client the podcasts fetch their feeds over.
 	HTTP *http.Client
 }
 
 // AddPrivate subscribes to a private podcast, whose feed's token can be anywhere in its address,
-// such as in its path. It opens the secrets store and fetches the feed. Then it records the
-// podcast with its episodes. It keeps the full address in the store as one item and only what
-// [private.Shown] shows of it in the database. The database keeps no other address from the feed,
-// neither of the episodes' audio nor of the cover art. An episode whose GUID is an address keeps a
-// hash of it instead. AddPrivate fetches nothing when the store does not open.
+// such as in its path.
+//
+// It opens the secrets store, fetches the feed, and records the podcast with its episodes. It keeps
+// the full address in the store as one item and only what [private.Shown] shows of it in the
+// database. The database also keeps no address of the episodes' audio or the cover art.
+//
+// An episode whose GUID is an address keeps a hash of it instead.
+//
+// AddPrivate fetches nothing when the store does not open.
 //
 // Parameters:
-//   - ctx: bounds opening the store, the fetch and the write.
+//   - ctx: bounds opening the store, the fetch, and the write.
 //   - rawURL: the feed's full address.
 //
 // Returns:
 //   - Podcast: the podcast added.
 //   - error: [feed.ErrBadURL], [private.ErrTooLong], [private.ErrNoSecrets], [ErrExists], [feed.ErrFeedRefused],
-//     [feed.ErrNotFeed], or the fetch, store or write failure, none of which shows the token.
+//     [feed.ErrNotFeed], or the fetch, store, or write failure, all without the token.
 func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error) {
 	rawURL = strings.TrimSpace(rawURL)
 
@@ -91,19 +95,19 @@ func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error
 	return Get(ctx, l.db, id)
 }
 
-// Seal moves the feed address of each podcast whose row still has one with credentials, as
-// [private.Is] reports, into the secrets store. [private.Seal] says what each row keeps then.
+// Seal moves the feed address of each podcast whose row still has one with credentials into the
+// secrets store, and leaves in the row what [private.Seal] says.
 //
 // The secrets store opens only when there is something to move. When it does not open, the rows
 // are left as they are and keep working, and the next Seal tries again.
 //
 // Parameters:
-//   - ctx: bounds opening the store, its calls, the write and the rebuild.
+//   - ctx: bounds opening the store, its calls, the write, and the rebuild.
 //
 // Returns:
 //   - private.Sealed: how many addresses moved, and how many are left.
-//   - error: [private.ErrNoSecrets], [private.ErrTooLong], or the store, write or rebuild
-//     failure, none of which shows an address.
+//   - error: [private.ErrNoSecrets], [private.ErrTooLong], or the store, write, or rebuild failure,
+//     all without the address.
 func (l *Library) Seal(ctx context.Context) (private.Sealed, error) {
 	all, err := List(ctx, l.db)
 	if err != nil {
@@ -131,9 +135,11 @@ func (l *Library) Seal(ctx context.Context) (private.Sealed, error) {
 }
 
 // UseSecrets names how the library opens the secrets store, where it keeps the addresses of the
-// private feeds. The library opens it once a private feed needs it, never for a public one. It
-// keeps the store once it opens. A library that is given no way to open it refuses every private
-// feed with [private.ErrNoSecrets].
+// private feeds.
+//
+// The library opens it once a private feed needs it and never for a public one, and keeps the store
+// once it opens. A library that is given no way to open it refuses every private feed with
+// [private.ErrNoSecrets].
 //
 // Parameters:
 //   - open: opens the store the user chose, failing when it is not available.
@@ -172,10 +178,11 @@ func countPrivate(ctx context.Context, db *store.Store) (int, error) {
 	return count, nil
 }
 
-// insertPrivate records a private podcast's row and what save writes. Then it keeps the full
-// address in the secrets store. The store is called after the write commits, since a keyring call
-// can wait on the user to unlock it. Called then, it holds up no other write. A failure to keep
-// the address takes the row out again, even when ctx ends meanwhile.
+// insertPrivate records a private podcast's row and what save writes.
+//
+// Then it keeps the full address in the secrets store. The store is called after the write commits,
+// since a keyring call can wait on the user to unlock it and would hold up every other write. A
+// failure to keep the address takes the row out again, even when ctx ends meanwhile.
 //
 // Parameters:
 //   - ctx: bounds the write and the store's call.
@@ -252,8 +259,7 @@ func (l *Library) secretsStore(ctx context.Context) (secrets.Store, error) {
 	return creds, nil
 }
 
-// hiding returns how a failure to fetch a private feed hides its address. The failure shows
-// shown in its place.
+// hiding returns how a failure to fetch a private feed hides its address, with shown in its place.
 //
 // Parameters:
 //   - shown: what the failure shows.
@@ -265,15 +271,18 @@ func hiding(shown string) func(err error) error {
 }
 
 // Start readies the podcasts in db at startup and returns them. The source that plays their
-// episodes, the refresher and the socket's commands use them. The private feeds' addresses live
-// in the secrets store startup opened. When startup opened none and there are private podcasts,
-// Start opens it before the TUI takes the terminal, which can ask for the secrets file's
-// passphrase. Without private podcasts, or when that open fails, the store opens on first need
-// without asking, and a secrets file then fails closed. The rows that still have a private feed's
-// address move to the store before anything fetches a feed.
+// episodes, the refresher, and the socket's commands use them.
+//
+// The private feeds' addresses live in the secrets store startup opened. When startup opened none
+// and there are private podcasts, Start opens it before the TUI takes the terminal, so it can ask
+// for the secrets file's passphrase. Without private podcasts, or when that open fails, the store
+// opens on first need without asking, and a secrets file then fails closed.
+//
+// The rows that still have a private feed's address move to the store before anything fetches a
+// feed.
 //
 // Parameters:
-//   - ctx: bounds the count, the open and the move.
+//   - ctx: bounds the count, the open, and the move.
 //   - db: the database with the podcasts.
 //   - opts: the secrets store startup opened, how to open it now and later, and the HTTP client.
 //   - log: receives the move and its failure, and the failure to open the store.

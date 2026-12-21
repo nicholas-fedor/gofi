@@ -38,11 +38,11 @@ func (d *editor) moveCursor(at int) {
 	d.syncHex()
 }
 
-// nudge moves a channel of the color of the token under the cursor by step, within 0 to 255. It
+// nudge moves a channel of the color of the token under the cursor by step, within 0 to 255, and
 // shows the new color in the hex field. A color the terminal sets has no channels to move.
 //
 // Parameters:
-//   - channel: 0 for red, 1 for green, 2 for blue.
+//   - channel: 0 for red, 1 for green, or 2 for blue.
 //   - step: how far, -1 or 1.
 func (d *editor) nudge(channel, step int) {
 	rgb, ok := d.rgb()
@@ -59,7 +59,7 @@ func (d *editor) nudge(channel, step int) {
 	}
 }
 
-// redraft builds the draft from the name, the appearance and the colors.
+// redraft builds the draft from the name, the appearance, and the colors.
 //
 // Returns:
 //   - bool: false when a color is not one a theme file takes, which leaves the draft as it was.
@@ -88,11 +88,11 @@ func (d *editor) rgb() (color.RGBA, bool) {
 	return d.draft.RGB(d.token())
 }
 
-// setValue gives the token under the cursor a color when it is one a theme file takes. Then it
-// repaints the screen with it.
+// setValue gives the token under the cursor a color when it is one a theme file takes, and repaints
+// the screen with it.
 //
 // Parameters:
-//   - value: the color, as "#RRGGBB" in either case, an ANSI color name or "default".
+//   - value: the color, as "#RRGGBB" in either case, an ANSI color name, or "default".
 //
 // Returns:
 //   - bool: whether the color was taken.
@@ -158,10 +158,11 @@ func (d *editor) renamed() {
 	d.redraft()
 }
 
-// contrastStatus returns the status line of the contrast check. The line says readable, or hard
-// to read with the number of pairs below the contrast policy. It also returns those pairs,
-// joined by a dot, for the line below it. A refused or failed save shows its own status line,
-// with no pairs, until the next edit.
+// contrastStatus returns the status line of the contrast check.
+//
+// The line says readable, or hard to read with the number of pairs below the contrast policy. It
+// also returns those pairs, joined by a dot, for the line below it. A refused or failed save shows
+// its own status line, with no pairs, until the next edit.
 //
 // Returns:
 //   - form.Status: the status line.

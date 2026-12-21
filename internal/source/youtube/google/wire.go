@@ -9,9 +9,9 @@ type (
 	image struct {
 		// URL is the image.
 		URL string `json:"url"`
-		// Width is its width.
+		// Width is the thumbnail's width in pixels.
 		Width int `json:"width"`
-		// Height is its height.
+		// Height is the thumbnail's height in pixels.
 		Height int `json:"height"`
 	}
 
@@ -50,7 +50,7 @@ type (
 		Items []channelItem `json:"items"`
 	}
 
-	// playlistSnippet holds a playlist's name, owner and images.
+	// playlistSnippet holds a playlist's name, owner, and images.
 	playlistSnippet struct {
 		// Thumbnails are its images.
 		Thumbnails thumbnailSet `json:"thumbnails"`
@@ -68,7 +68,7 @@ type (
 
 	// playlistItem is one playlist.
 	playlistItem struct {
-		// Snippet holds its name, owner and images.
+		// Snippet holds its name, owner, and images.
 		Snippet playlistSnippet `json:"snippet"`
 		// ID is the playlist ID.
 		ID string `json:"id"`
@@ -84,7 +84,7 @@ type (
 		Items []playlistItem `json:"items"`
 	}
 
-	// itemSnippet holds a playlist video's title, channel and images.
+	// itemSnippet holds a playlist video's title, channel, and images.
 	itemSnippet struct {
 		// Thumbnails are its images.
 		Thumbnails thumbnailSet `json:"thumbnails"`
@@ -102,7 +102,7 @@ type (
 
 	// itemEntry is one video of a playlist.
 	itemEntry struct {
-		// Snippet holds its title, channel and images.
+		// Snippet holds its title, channel, and images.
 		Snippet itemSnippet `json:"snippet"`
 		// ContentDetails holds its ID.
 		ContentDetails itemDetails `json:"contentDetails"`
@@ -118,7 +118,7 @@ type (
 
 	// videoDetails holds a video's length.
 	videoDetails struct {
-		// Duration is the length, as ISO 8601 writes it, such as PT4M13S.
+		// Duration is the length, such as PT4M13S.
 		Duration string `json:"duration"`
 	}
 

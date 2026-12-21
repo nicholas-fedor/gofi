@@ -23,12 +23,11 @@ type ActKind int
 // Action names what a section asks of the caller, beyond a change of a setting.
 type Action int
 
-// Line is one line of a section's pane, top down.
+// Line is one line of a section's pane, from the top down.
 //
 // Each line takes one row of the pane.
 type Line struct {
-	// Act is what the keys do while the cursor is on the line, or nil for a line the cursor
-	// skips.
+	// Act is what the keys do while the cursor is on the line, or nil for a line the cursor skips.
 	Act *Act
 	// Label is the row's label at the left, the hint's text, or a list row's first column.
 	Label string
@@ -85,7 +84,7 @@ type Act struct {
 	Press func(button int) tea.Cmd
 	// Menu returns a picker's menu as it opens, or is nil.
 	Menu func() *PickerMenu
-	// Key is the setting a choice, a stepper, a field or a picker changes, or "".
+	// Key is the setting a choice, a stepper, a field, or a picker changes, or "".
 	Key string
 	// Choices are the setting's values, in the order the pills show them.
 	Choices []string
@@ -118,8 +117,8 @@ type Host interface {
 	Write(key string, args ...string) tea.Cmd
 	// MenuOf returns the open menu when it is the one of a setting's picker, or nil.
 	MenuOf(key string) *PickerMenu
-	// FieldValue returns the field of a text setting, with the field being edited when it is
-	// the setting's.
+	// FieldValue returns the field of a text setting, with the field being edited when it is the
+	// setting's.
 	FieldValue(key string) Value
 	// Editing reports whether a text setting is edited in its field.
 	Editing(key string) bool
@@ -159,7 +158,7 @@ const (
 	ValueButtons
 	// ValueStatus shows a status and one button after it.
 	ValueStatus
-	// ValueCursorButton shows one button on the cursor's row alone, as a list row's Remove.
+	// ValueCursorButton shows one button on the cursor's row alone.
 	ValueCursorButton
 	// ValueField shows the field of a text setting.
 	ValueField
@@ -175,7 +174,7 @@ const (
 	ActStepper
 	// ActPress moves between the buttons with the arrows, and enter presses the one in focus.
 	ActPress
-	// ActFlip flips the line with the arrows and enter alike, as a list row's in search does.
+	// ActFlip flips the line with the arrows and enter alike.
 	ActFlip
 	// ActEdit starts editing a text setting in its field with enter.
 	ActEdit
@@ -197,8 +196,7 @@ const (
 	itemInset = 3
 	// pathInset is where a directory's value starts in the pane.
 	pathInset = 12
-	// paneButtonGap is the blank cells between two buttons, and between a status and its
-	// button.
+	// paneButtonGap is the blank cells between two buttons, and between a status and its button.
 	paneButtonGap = 2
 )
 
@@ -247,7 +245,7 @@ func CursorAct(lines []Line, stops []int, stop int) (*Act, bool) {
 	return lines[stops[stop]].Act, true
 }
 
-// Stops returns the lines the cursor stops on, top down.
+// Stops returns the lines the cursor stops on from the top down.
 //
 // Parameters:
 //   - lines: the section's lines.

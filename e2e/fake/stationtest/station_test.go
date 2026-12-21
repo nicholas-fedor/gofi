@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
 
-// cappedWriter takes at most limit bytes, then fails every write.
+// cappedWriter takes at most limit bytes and then fails every write.
 type cappedWriter struct {
 	// buf holds what it took.
 	buf bytes.Buffer
@@ -139,8 +139,8 @@ func TestStationThroughRadioSource(t *testing.T) {
 }
 
 // TestStationDropOnce covers the drop-and-recover mode:
-//   - the first listener hears about the audio asked for, paced after a burst. Then it is cut
-//     off without a clean end.
+//   - the first listener hears about the audio asked for, paced after a burst. Then it is cut off
+//     without a clean end.
 //   - the next is refused.
 //   - the one after plays again.
 func TestStationDropOnce(t *testing.T) {

@@ -22,16 +22,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// playlistCover is the cover art ID the fake Subsonic server's listing gives its first
-// playlist, as Navidrome gives one.
+// playlistCover is the cover art ID the fake Subsonic server's listing gives its first playlist.
 const playlistCover = "pl-pl0_65f0"
 
-// connectedPlaylists starts a fake Subsonic server with two numbered albums and two
-// playlists, or no playlists when none is set. It connects to the server through a client that
-// counts requests. Playlist pl0 is Night by nick. It has album 1's songs, then album 0's, then
-// a song without an ID, which cannot be played. Its cover is pl-pl0_65f0. Playlist pl1 is Empty
-// by ann. It is empty and has no cover. Empty was created after Night, and Night changed
-// last. Every other request goes to the albums.
+// connectedPlaylists starts a fake Subsonic server with two numbered albums and two playlists, or
+// no playlists when none is set.
+//
+// It connects to the server through a client that counts requests. Playlist pl0 is Night by nick,
+// with the cover pl-pl0_65f0. It has album 1's songs, then album 0's, then a song without an ID,
+// which cannot be played.
+//
+// Playlist pl1 is Empty by ann, without songs or a cover. Empty was created after Night, and Night
+// changed last.
+//
+// Every other request goes to the albums.
 //
 // Parameters:
 //   - t: the test.
@@ -81,8 +85,8 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	return server, count
 }
 
-// servePlaylist answers getPlaylist for the test server's playlists pl0 and pl1, and with error
-// 70 for any other.
+// servePlaylist answers getPlaylist for the test server's playlists pl0 and pl1, and with error 70
+// for any other.
 //
 // Parameters:
 //   - w: the response.
@@ -100,9 +104,9 @@ func servePlaylist(w http.ResponseWriter, query url.Values) {
 	}
 }
 
-// TestServerPlaylists covers the playlist pages cut from the one getPlaylists list, with the
-// owner, song count and length the listing gives. It also covers a page past the end, an empty
-// list and a page refused before any request.
+// TestServerPlaylists covers the playlist pages cut from the one getPlaylists list, with the owner,
+// song count, and length the listing gives. It also covers a page past the end, an empty list, and
+// a page refused before any request.
 func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -136,14 +140,14 @@ func TestServerPlaylists(t *testing.T) {
 }
 
 // TestPlaylistReadOnly covers which listed playlists the user may not change:
-//   - one the server marks read-only, as an OpenSubsonic server does for a smart playlist.
+//   - one the server marks read-only.
 //   - one another user owns, since only a playlist's owner may change it on a Subsonic server.
-//   - for a source that signs in with an API key, and so knows no user name, only the server's
-//     mark counts.
+//   - for a source that signs in with an API key, and so knows no user name, only the server's mark
+//     counts.
 func TestPlaylistReadOnly(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each case: the user the source signs in as, the playlist and whether it is
+	// tests lists each case: the user the source signs in as, the playlist, and whether it is
 	// read-only.
 	tests := []struct {
 		// name names the case.
@@ -176,9 +180,9 @@ func TestPlaylistReadOnly(t *testing.T) {
 	}
 }
 
-// TestServerPlaylistOrders covers the orders a Subsonic server's playlists list in, which gofi
-// sorts from the one getPlaylists list: the newest first, by name, the latest change first and the
-// most songs first. The server's own order is refused before any request.
+// TestServerPlaylistOrders covers the orders a Subsonic server's playlists list in: the newest
+// first, by name, the latest change first, and the most songs first, all sorted by gofi from the
+// one getPlaylists list. The server's own order is refused before any request.
 func TestServerPlaylistOrders(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +196,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 	tests := []struct {
 		// want are the refs in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{order: catalog.PlaylistAdded, want: []string{"pl1", "pl0"}},
@@ -218,9 +222,9 @@ func TestServerPlaylistOrders(t *testing.T) {
 	assert.Equal(t, len(tests), count.total())
 }
 
-// TestServerPlaylistTracks covers a playlist's songs in playlist order. They have the same
-// refs, formats and gain data as the albums' tracks, and the song that cannot be played is left
-// out. It also covers an empty playlist and a playlist the server does not have.
+// TestServerPlaylistTracks covers a playlist's songs in playlist order. They have the same refs,
+// formats, and gain data as the albums' tracks, and the song that cannot be played is left out. It
+// also covers an empty playlist and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
@@ -245,9 +249,9 @@ func TestServerPlaylistTracks(t *testing.T) {
 	require.ErrorIs(t, err, api.ErrNotFound)
 }
 
-// TestServerPlaylistArt covers a playlist's cover. Before a listing, it is asked for by the
-// playlist ID, as Navidrome takes it. Afterwards it is asked for by the cover art ID the
-// listing gave. An album's cover and a playlist without one are unchanged.
+// TestServerPlaylistArt covers a playlist's cover, which is asked for by the playlist ID before a
+// listing, and afterwards by the cover art ID the listing gave. An album's cover and a playlist
+// without one are unchanged.
 func TestServerPlaylistArt(t *testing.T) {
 	t.Parallel()
 
@@ -305,8 +309,8 @@ func sentIDs(t *testing.T, queries []string) []string {
 	return ids
 }
 
-// TestServerPlaylistCovers covers which listed cover art IDs are kept: only the ones that
-// differ from the playlist's own ID.
+// TestServerPlaylistCovers covers which listed cover art IDs are kept, those that differ from the
+// playlist's own ID.
 func TestServerPlaylistCovers(t *testing.T) {
 	t.Parallel()
 

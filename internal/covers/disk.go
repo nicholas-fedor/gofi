@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// cachedFile is one file of the cache, as eviction sees it.
+// cachedFile is one file of the cache.
 type cachedFile struct {
 	// modified is when the file was last written or used.
 	modified time.Time
@@ -36,25 +36,26 @@ type cachedFile struct {
 const (
 	// pngExt ends the name of a kept cover.
 	pngExt = ".png"
-	// missExt ends the name of the empty marker of an album without a cover, whose change time
-	// is when the source said so.
+	// missExt ends the name of the empty marker of an album without a cover, whose change time is
+	// when the source said so.
 	missExt = ".none"
 	// tempPrefix starts the name of a file being written, which is renamed into place.
 	tempPrefix = ".tmp-"
-	// staleTemp is how old a file being written must be before eviction removes it, as one
-	// left behind by a write that never finished.
+	// staleTemp is how old a file being written must be before eviction removes it.
 	staleTemp = time.Hour
-	// dirMode makes the cache directory readable by the owner only. Each cover is written
-	// through [os.CreateTemp], which makes it 0600. The covers are not secret, but which ones
-	// are cached shows what the user listens to. The desktop's media controls that open a
-	// cover's file run as the same user.
+	// dirMode makes the cache directory readable by the owner only.
+	//
+	// Each cover is written through [os.CreateTemp], which makes it 0600. The covers are not
+	// secret, but which ones are cached shows what the user listens to. The desktop's media
+	// controls that open a cover's file run as the same user.
 	dirMode = 0o700
 )
 
 // fileName names the cache files of an album's cover for one picture by a hash of the picture's
-// size, the source key and the album's ref. A file name then contains no ref. The size goes
-// first, so a cover kept for one picture is never taken for the cover of another. The key's
-// length goes next, so no two pairs hash alike.
+// size, the source key, and the album's ref.
+//
+// A file name then contains no ref. The size goes first, so a cover kept for one picture is never
+// taken for the cover of another. The key's length goes next, so no two pairs hash alike.
 //
 // Parameters:
 //   - size: the picture the cover is kept for, in pixels, or the zero point for the whole cover.
@@ -64,8 +65,8 @@ const (
 // Returns:
 //   - string: the name, in hexadecimal, without an extension.
 func fileName(size image.Point, key, album string) string {
-	// The whole cover is named by its longer side at most. A picture is named by a zero, which
-	// no side is, and its two sides.
+	// The whole cover is named by its longer side at most. A picture's name is a zero and its two
+	// sides, neither of which is zero.
 	data := binary.AppendUvarint(nil, source.ArtSize)
 
 	if size != (image.Point{}) {
@@ -85,8 +86,10 @@ func fileName(size image.Point, key, album string) string {
 }
 
 // Path returns the file of an album's whole cover once the cache has stored it, for a caller such
-// as a desktop's media controls to show. It reads nothing and changes nothing, so it neither
-// fetches the cover nor marks it as used. Eviction may remove the file after it returns.
+// as a desktop's media controls to show.
+//
+// It reads nothing and changes nothing, so it neither fetches the cover nor marks it as used.
+// Eviction may remove the file after it returns.
 //
 // Parameters:
 //   - key: the source's key, such as "local" or "subsonic:3".
@@ -106,8 +109,8 @@ func (c *Cache) Path(key, album string) (string, bool) {
 	return path, true
 }
 
-// lookup returns the cache's answer for a cover. That is the kept cover, which it marks as used,
-// or the album's marker while it is fresh. A kept cover that does not decode and a stale marker are
+// lookup returns the kept cover, which is the cache's answer for it. It marks it as used, or the
+// album's marker while it is fresh. A kept cover that does not decode and a stale marker are
 // removed, so the cover is fetched again.
 //
 // Parameters:
@@ -115,8 +118,8 @@ func (c *Cache) Path(key, album string) (string, bool) {
 //
 // Returns:
 //   - [image.Image]: the kept cover.
-//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
-//     the cover is not cached.
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when the
+//     cover is not cached.
 func (c *Cache) lookup(name string) (image.Image, error) {
 	data, err := c.read(name)
 	if err != nil {
@@ -133,16 +136,16 @@ func (c *Cache) lookup(name string) (image.Image, error) {
 	return img, nil
 }
 
-// read returns the PNG file the cache keeps of a cover, which it marks as used, or else what
-// the album's marker says.
+// read returns the PNG file the cache keeps of a cover or else what the album's marker says, and
+// marks the file as used.
 //
 // Parameters:
 //   - name: the cache file name.
 //
 // Returns:
 //   - []byte: the kept file.
-//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
-//     the cover is not cached.
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when the
+//     cover is not cached.
 func (c *Cache) read(name string) ([]byte, error) {
 	path := filepath.Join(c.dir, name+pngExt)
 
@@ -163,8 +166,8 @@ func (c *Cache) read(name string) ([]byte, error) {
 //   - name: the cache file name.
 //
 // Returns:
-//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
-//     the cover is not cached.
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when the
+//     cover is not cached.
 func (c *Cache) missing(name string) error {
 	marker := filepath.Join(c.dir, name+missExt)
 
@@ -199,7 +202,7 @@ func (c *Cache) remember(name string) {
 //
 // Returns:
 //   - []cachedFile: the kept covers that may be evicted.
-//   - int64: the size of the kept covers together, the one the caller wrote included.
+//   - int64: the size of the kept covers together, including the one the caller wrote.
 func (c *Cache) sweep(keep string) ([]cachedFile, int64) {
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
@@ -240,9 +243,9 @@ func (c *Cache) sweep(keep string) ([]cachedFile, int64) {
 	return covers, total
 }
 
-// keep encodes a cover as a PNG file, stores it and keeps the cache within its budget, then tells
-// the callers of [Cache.Stored]. A cover that cannot be stored is returned all the same, and
-// fetched again next time.
+// keep encodes a cover as a PNG file, stores it, keeps the cache within its budget, and tells the
+// callers of [Cache.Stored]. A cover that cannot be stored is returned all the same, and fetched
+// again next time.
 //
 // Parameters:
 //   - name: the cache file name.
@@ -271,11 +274,12 @@ func (c *Cache) keep(name string, img image.Image) *kept {
 	return &kept{img: img, file: file.Bytes()}
 }
 
-// trim removes the least recently used covers until the cache fits its budget. It never removes
-// the file the caller wrote. It also removes the stale markers and the files left behind by
-// writes that never finished. Once it has swept the cache, it counts what is written and sweeps
-// again only when the count passes the budget. The count can only be too high, as a cover written
-// again counts twice. A cache past its budget is always swept.
+// trim removes the least recently used covers until the cache fits its budget.
+//
+// It never removes the file the caller wrote, but removes the stale markers and the files left
+// behind by writes that never finished. Once it has swept the cache, it counts what is written and
+// sweeps again only when the count passes the budget. The count can only be too high, so a cache
+// past its budget is always swept.
 //
 // Parameters:
 //   - keep: the name of the file the caller wrote.
@@ -305,16 +309,16 @@ func (c *Cache) trim(keep string, size int64) {
 	c.swept.Store(true)
 }
 
-// write writes a cache file atomically. It writes into a temporary file that is renamed into
-// place. A reader gets the whole file or none of it. The file's change time is set to now, which
-// orders eviction and ages markers.
+// write writes a cache file atomically, into a temporary file that is renamed into place. A reader
+// gets the whole file or none of it. The file's change time is set to now, which orders eviction
+// and ages markers.
 //
 // Parameters:
 //   - name: the file's name in the cache directory.
 //   - fill: writes the file's content.
 //
 // Returns:
-//   - error: the failure to create, fill or rename the file, which leaves no file behind.
+//   - error: the failure to create, fill, or rename the file, which leaves no file behind.
 func (c *Cache) write(name string, fill func(w io.Writer) error) error {
 	err := os.MkdirAll(c.dir, dirMode)
 	if err != nil {

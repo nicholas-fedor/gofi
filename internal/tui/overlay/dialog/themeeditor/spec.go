@@ -11,9 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Spec returns the spec of the theme editor, which opens on a copy of a theme, or on the theme
-// itself for an edit in place, as a view asks. It opens nothing while gofi has nothing to keep
-// themes with. Its outcome lands with the TUI, whose themes it changes.
+// Spec returns the spec of the theme editor.
+//
+// The editor opens on a copy of a theme, or on the theme itself for an edit in place. It opens
+// nothing while gofi has nothing to keep themes with. Its outcome lands with the TUI, whose themes
+// it changes.
 //
 // Parameters:
 //   - keeper: keeps the theme saved, or nil.

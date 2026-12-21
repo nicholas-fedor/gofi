@@ -63,8 +63,8 @@ func New(reader logging.Reader) *State {
 	}
 }
 
-// Read reads the entries again when new ones were logged, and keeps the cursor on the entry it
-// was on.
+// Read reads the entries again when new ones were logged, and keeps the cursor on the entry it was
+// on.
 func (s *State) Read() {
 	if s.reader == nil {
 		return
@@ -109,12 +109,12 @@ func (s *State) SetFilter(filter Filter) {
 	s.apply(0)
 }
 
-// ShowFailure reads the entries and puts the cursor on the newest entry of a failure, as the log
-// key and a click on a failure's toast do. A filter that hides the entry gives way to All. For a
-// failure with no entry, the cursor goes to the newest entry.
+// ShowFailure reads the entries and puts the cursor on the newest entry of a failure. A filter that
+// hides the entry gives way to All. For a failure with no entry, the cursor goes to the newest
+// entry.
 //
 // Parameters:
-//   - failure: the failure's text, as the log has it, or "" for the newest entry.
+//   - failure: the failure's text, or "" for the newest entry.
 func (s *State) ShowFailure(failure string) {
 	s.Read()
 
@@ -143,8 +143,8 @@ func (s *State) Shows() bool {
 	return len(s.shown) > 0
 }
 
-// apply lists the entries that match the filter. Entries logged since the last read go on top,
-// and the cursor moves down with its entry, unless it is on the newest.
+// apply lists the entries that match the filter. Entries logged since the last read go on top, and
+// the cursor moves down with its entry, unless it is on the newest.
 //
 // Parameters:
 //   - added: how many entries were logged since the last read.

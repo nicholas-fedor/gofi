@@ -96,10 +96,11 @@ func TestCountPlays(t *testing.T) {
 	assert.Equal(t, kept, withPlays(kept))
 }
 
-// TestPlayedAlbums covers the most played order over a source of 1,200 albums. It reads every
-// album, asking for 500 and then for the rest at once, and lists the most played first, albums of
-// as many plays by title. Run the other way, the least played come first. Any other order is the
-// source's own.
+// TestPlayedAlbums covers the most played order over a source of 1,200 albums.
+//
+// It reads every album, asking for 500 and then for the rest at once, and lists the most played
+// first, or last when run the other way. Albums of as many plays sort by title. Any other order is
+// the source's own.
 func TestPlayedAlbums(t *testing.T) {
 	t.Parallel()
 

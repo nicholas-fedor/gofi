@@ -13,10 +13,12 @@ import (
 )
 
 // passphrasePrompt asks for the secrets file's passphrase on the terminal the TUI hands over while
-// it runs. It asks with the prompts gofi asks at start and in gofi auth init. Once the file opens,
-// it keeps credentials in the file. The prompt asks again after a passphrase that does not open the
-// file, an empty one or a repeat that differs, up to 3 times in all. The passphrase goes only to
-// the file's store.
+// it runs.
+//
+// It asks with the prompts gofi asks at start and in gofi auth init, and keeps credentials in the
+// file once it opens. The prompt asks again after a passphrase that does not open the file, an
+// empty one, or a repeat that differs, up to 3 times in all. The passphrase goes only to the file's
+// store.
 type passphrasePrompt struct {
 	// ctx bounds the prompts, since the TUI runs the prompt without a context of its own.
 	ctx context.Context //nolint:containedctx // The TUI's commands take no context.
@@ -31,8 +33,8 @@ type passphrasePrompt struct {
 // promptAttempts is how many times the prompt asks before it gives up.
 const promptAttempts = 3
 
-// newPassphrasePrompt returns the prompt, asking on the process's own terminal until the TUI
-// hands it over.
+// newPassphrasePrompt returns the prompt, asking on the process's own terminal until the TUI hands
+// it over.
 //
 // Parameters:
 //   - ctx: bounds the prompts.
@@ -46,14 +48,15 @@ func newPassphrasePrompt(
 	return &passphrasePrompt{ctx: ctx, keep: keep, in: os.Stdin, out: os.Stderr}
 }
 
-// Run asks for the passphrase until the file opens or the attempts run out. A failure other than
-// the passphrase's ends the prompt, and so does the end of the prompt's context. Each failure of
-// the passphrase is named on the terminal before the next attempt.
+// Run asks for the passphrase until the file opens or the attempts run out.
+//
+// A failure other than the passphrase's ends the prompt, and so does the end of the prompt's
+// context. Each failure of the passphrase is named on the terminal before the next attempt.
 //
 // Returns:
 //   - error: the last failure, the context's end, or nil once the file opened.
 func (p *passphrasePrompt) Run() error {
-	// The terminal the TUI hands over is a file or reads one. Any other reader has no terminal.
+	// The terminal the TUI hands over is a file or reads one, and any other reader has no terminal.
 	in, ok := p.in.(secrets.AnswerInput)
 	if !ok {
 		in = os.Stdin
@@ -82,8 +85,7 @@ func (p *passphrasePrompt) Run() error {
 	return err
 }
 
-// SetStderr sends the prompts to w, the terminal's error output, as gofi's prompt at start
-// does.
+// SetStderr sends the prompts to w, the terminal's error output.
 //
 // Parameters:
 //   - w: the writer.

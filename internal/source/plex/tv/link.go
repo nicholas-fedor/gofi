@@ -17,9 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// pinLink is a plex.tv sign-in. It holds the PIN waiting for the user to approve it, then the
-// account token it brings. Only the link has that token until a server is added or the link
-// is dropped.
+// pinLink is a plex.tv sign-in. It holds the PIN waiting for the user to approve it and then the
+// account token it brings, which only the link has until a server is added or the link is dropped.
 // It is safe for concurrent use.
 type pinLink struct {
 	// tv talks to plex.tv as the client the sign-in belongs to.
@@ -34,7 +33,7 @@ type pinLink struct {
 	base string
 	// clientID names gofi among the account's devices.
 	clientID string
-	// pin is the PIN.
+	// pin is what the user approves.
 	pin pinCode
 	// mu guards account.
 	mu sync.Mutex
@@ -59,8 +58,8 @@ const (
 
 // Plex sign-in failures.
 var (
-	// errLinkExpired is returned by a wait when the PIN expired before the user
-	// approved it. It matches [signin.ErrCodeExpired].
+	// errLinkExpired is returned by a wait when the PIN expired before the user approved it, and
+	// matches [signin.ErrCodeExpired].
 	errLinkExpired = signin.Failure("the Plex code expired", signin.ErrCodeExpired)
 	// errNotLinked is returned when a link is asked for what only an approved one has.
 	errNotLinked = errors.New("the Plex sign-in was not approved")
@@ -133,8 +132,8 @@ func (l *pinLink) forget() {
 	l.account = secrets.Secret{}
 }
 
-// reach finds the best address of a server of the approved account. It returns the account to
-// keep for the server, without its name. It also returns the account's credential fields.
+// reach finds the best address of a server of the approved account. It returns the account to keep
+// for the server, without its name, and the account's credential fields.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -222,8 +221,8 @@ func (l *pinLink) token() (secrets.Secret, error) {
 	return l.account, nil
 }
 
-// wait checks every poll whether the user approved the PIN, and keeps the account token once
-// they did.
+// wait checks every poll whether the user approved the PIN, and keeps the account token once they
+// did.
 //
 // Parameters:
 //   - ctx: bounds the wait, which stops when it ends.

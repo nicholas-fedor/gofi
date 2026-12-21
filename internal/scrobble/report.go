@@ -8,13 +8,14 @@ import "slices"
 // PlayState is how the current play stands with one service.
 type PlayState int
 
-// Report is what the scrobbler says of ListenBrainz and Last.fm, for the TUI to show. It says
-// whether each is linked and on and how the current play stands with it. It counts the plays that
-// wait for each. It has no account name or credential.
+// Report is what the scrobbler says of ListenBrainz and Last.fm, for the TUI to show.
+//
+// It says whether each is linked and on, how the current play stands with it, and how many plays
+// wait for each, without any account name or credential.
 type Report struct {
 	// Stream is the stream title the current play is for, or "" for a track.
 	Stream string
-	// Services holds ListenBrainz, then Last.fm.
+	// Services holds ListenBrainz and then Last.fm.
 	Services []ServiceReport
 	// Entry is the ID of the queue entry of the current play, or 0 before any play.
 	Entry uint64
@@ -34,15 +35,16 @@ type ServiceReport struct {
 	On bool
 	// Failing reports whether the service's calls have failed since it last took a submission.
 	Failing bool
-	// Refused reports whether the service refused the sign-in, so it waits for the user to sign
-	// in again.
+	// Refused reports whether the service refused the sign-in, so it waits for the user to sign in
+	// again.
 	Refused bool
 }
 
-// notices tells which changes of the scrobbler's reports the user hears of. A service that fails
-// while plays wait for it is told once in each stretch it fails, and told again the next time it
-// fails with plays waiting after it worked. A service that refused the sign-in is told once,
-// until it is linked again.
+// notices tells which changes of the scrobbler's reports the user hears of.
+//
+// A service that fails while plays wait for it is told once in each stretch it fails, and told
+// again the next time it fails with plays waiting after it worked. A service that refused the
+// sign-in is told once, until it is linked again.
 //
 // It holds no lock, so only one goroutine may use it.
 type notices struct {
@@ -52,8 +54,7 @@ type notices struct {
 	refused map[string]bool
 }
 
-// Notice is a change of a service the user hears of: plays that wait for it, or a refused
-// sign-in.
+// Notice is a change of a service the user hears of: plays that wait for it, or a refused sign-in.
 type Notice struct {
 	// Service names the service, such as [Lastfm].
 	Service string
@@ -64,8 +65,8 @@ type Notice struct {
 }
 
 // Reports is what a frontend keeps of the scrobbler's reports: the latest one, which the Now
-// playing view's Scrobble row and the Settings view's Scrobbling section show, and what the
-// reports told the user of so far.
+// playing view's Scrobble row and the Settings view's Scrobbling section show, and what the reports
+// told the user of so far.
 //
 // It holds no lock, so only one goroutine may use it.
 type Reports struct {
@@ -115,8 +116,8 @@ func (r *Reports) Report() Report {
 	return r.report
 }
 
-// Take keeps a report as the latest one and returns what it tells the user of. That is each
-// service that became refused, or that began failing with plays waiting.
+// Take keeps a report as the latest one and returns what it tells the user of. That is each service
+// that became refused, or that began failing with plays waiting.
 //
 // Parameters:
 //   - report: the scrobbler's report, which Take copies.
@@ -130,7 +131,7 @@ func (r *Reports) Take(report *Report) []Notice {
 	return r.notices.take(&r.report)
 }
 
-// take returns what a report tells the user of, as the stretches since the last report change.
+// take returns what a report tells the user of.
 //
 // Parameters:
 //   - report: the scrobbler's latest report.

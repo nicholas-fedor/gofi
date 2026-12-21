@@ -21,7 +21,7 @@ type volumeParams struct {
 
 // repeatParams sets the repeat mode.
 type repeatParams struct {
-	// Mode is off, all or one.
+	// Mode is off, all, or one.
 	Mode string `json:"mode"`
 }
 
@@ -108,8 +108,8 @@ var (
 var (
 	// methodPlay replaces the queue with files and plays it.
 	methodPlay = ipc.Method[pathsParams, ipc.None]{Name: "play"}
-	// methodPlayLinks replaces the queue with what links name, such as YouTube videos, and
-	// plays it.
+	// methodPlayLinks replaces the queue with what links name, such as YouTube videos, and plays
+	// it.
 	methodPlayLinks = ipc.Method[linksParams, ipc.None]{Name: "play.links"}
 	// methodRadioPlay replaces the queue with a radio station and plays it.
 	methodRadioPlay = ipc.Method[stationParams, ipc.None]{Name: "radio.play"}

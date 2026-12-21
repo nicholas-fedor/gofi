@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// cell is a cell of a rendered row, as a test reads it.
+// cell is a cell of a rendered row.
 type cell struct {
 	// paint is the escape sequence in effect at the cell, or "" before the row's first one.
 	paint string
@@ -24,9 +24,8 @@ type cell struct {
 // escapeStart starts an escape sequence of a rendered canvas.
 const escapeStart = "\x1b["
 
-// CellStyle returns the escape sequence in effect at a cell of a rendered row, as [SGR] gives it
-// for a style. The second cell of a wide character reads as its first. It fails the test for a
-// column past the row's cells.
+// CellStyle returns the escape sequence in effect at a cell of a rendered row. The second cell of a
+// wide character reads as its first. It fails the test for a column past the row's cells.
 //
 // Parameters:
 //   - t: the test.

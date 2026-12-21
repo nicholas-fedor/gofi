@@ -95,8 +95,8 @@ func FromValues(values settings.Values) Setting {
 	return set
 }
 
-// Write stores the equalizer's setting, one value after another, which a follower of the
-// equalizer may hear of between them.
+// Write stores the equalizer's setting, one value after another, which a follower of the equalizer
+// may hear of between them.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -126,7 +126,7 @@ func Write(ctx context.Context, cfg settings.Setter, set Setting) error {
 	return nil
 }
 
-// Active returns the curve that plays: the setting's curve while the equalizer is on.
+// Active returns the curve that plays, which is the setting's while the equalizer is on.
 //
 // Returns:
 //   - *eq.Curve: a copy of the curve, or nil while the equalizer is off.
@@ -140,9 +140,9 @@ func (s *Setting) Active() *eq.Curve {
 	return &curve
 }
 
-// Watch hands the equalizer's curve to player now and after each change of its settings, until
-// ctx ends. A change to other settings does not wake the watch. A failure is logged and the
-// watch goes on, so the next change can still apply.
+// Watch hands the equalizer's curve to player now and after each change of its settings, until ctx
+// ends. A change to other settings does not wake the watch. A failure is logged and the watch goes
+// on, so the next change can still apply.
 //
 // Parameters:
 //   - ctx: the lifetime of the watch.
@@ -167,8 +167,8 @@ func Watch(ctx context.Context, cfg settings.Watcher, player Player, log *zerolo
 	}
 }
 
-// apply reads the curve and hands it to the player when it differs from the one it applied last.
-// It logs a failure.
+// apply reads the curve and hands it to the player when it differs from the one it applied last,
+// and logs a failure.
 //
 // Parameters:
 //   - ctx: bounds the read and the call.
@@ -198,7 +198,7 @@ func (w *watcher) apply(ctx context.Context) {
 	w.applied, w.have = curve, true
 }
 
-// same reports whether two curves shape the sound alike, nil being the equalizer off.
+// same reports whether two curves shape the sound alike, where a nil curve is the equalizer off.
 //
 // Parameters:
 //   - a: a curve, or nil.

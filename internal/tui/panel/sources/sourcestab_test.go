@@ -66,8 +66,8 @@ const (
 // errUnreachable is a server that could not be reached.
 var errUnreachable = errors.New("connection refused")
 
-// TestCardSources covers the sources as the Sources view's cards know them: each source's
-// details and status, and the local files marked as local.
+// TestCardSources covers the sources as the Sources view's cards know them: each source's details
+// and status, and the local files marked as local.
 func TestCardSources(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +100,9 @@ func TestCardSources(t *testing.T) {
 
 // TestSourcesSourceSet covers the lineup the Sources view counts from and changes.
 //
-// The lineup returns the albums a listing counted. It returns the playlists of a source that
-// keeps playlists alone. It puts a source in search and removes it. The outcome of a test sets a
-// source's status.
+// The lineup returns the albums a listing counted. It returns the playlists of a source that keeps
+// playlists alone, puts a source in search, and removes it. The outcome of a test sets a source's
+// status.
 func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
@@ -191,8 +191,8 @@ func TestSourcesTestStatus(t *testing.T) {
 	}
 }
 
-// TestSourcesReadAgain covers the Sources view reading where credentials are kept again, as it
-// shows them, once it is told of a change.
+// TestSourcesReadAgain covers the Sources view reading where credentials are kept again once it is
+// told of a change.
 //
 // A change to where credentials go reaches the view through the TUI's every view, and a change of
 // the settings while the view is the open tab reads its details again too.
@@ -426,8 +426,8 @@ func TestRemoveDialogZones(t *testing.T) {
 
 // TestYouTubeCardButtons covers the buttons of the YouTube card of a Google account on the Sources view.
 //
-// Each button is a zone of its own. A click on Test tests the source. A click on Sign in and enter
-// ask to sign in to it. t tests it.
+// Each button is a zone of its own. A click on Test, as t does, tests the source, and a click on
+// Sign in, as enter does, asks to sign in to it.
 func TestYouTubeCardButtons(t *testing.T) {
 	t.Parallel()
 
@@ -491,7 +491,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 // TestYouTubeCardCountsListedPlaylists covers the YouTube card counting the playlists the
 // Playlists view listed.
 //
-// It counts them as the sidebar does. YouTube lists no albums to count.
+// It counts them as the sidebar does, and YouTube lists no albums to count.
 func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -522,9 +522,9 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 
 // boardLineup returns the sources that the Sources board lists.
 //
-// The local files, Jellyfin and Navidrome are connected and in search. Plex is out of search with
-// its credentials missing. Jellyfin and Navidrome answer their tests through server. The local
-// files list no albums.
+// The local files, Jellyfin, and Navidrome are connected and in search, and Plex is out of search
+// with its credentials missing. Jellyfin and Navidrome answer their tests through server, and the
+// local files list no albums.
 //
 // Parameters:
 //   - server: the searcher the servers test through.
@@ -555,7 +555,7 @@ func boardLineup(server *accountstest.TestedServer) []source.Connection {
 
 // youtubeSource returns the YouTube source of the YouTube card boards.
 //
-// The source is connected. It lists playlists alone.
+// The source is connected, and lists playlists alone.
 //
 // Parameters:
 //   - tested: the searcher the source tests through, which counts the tests.
@@ -584,8 +584,8 @@ func localAlbums() *library.AlbumsBrowser {
 
 // mouseSources returns the sources of the mouse tests, the local files and server 1.
 //
-// The local files list the design albums in their local orders. Server 1 holds thirty albums.
-// Both are connected.
+// The local files list the design albums in their local orders. Server 1 holds thirty albums, and
+// both sources are connected.
 //
 // Parameters:
 //   - tested: the searcher the server tests through, which counts the tests.
@@ -643,7 +643,7 @@ func sourceOf(t *testing.T, srcs []source.Connection, key string) source.Connect
 }
 
 // newSourcesRig builds the TUI at 120x36 over a list of sources. The Sources view changes them
-// through its accounts, and their add, sign-in and Edit dialogs go to the dialogs' accounts.
+// through its accounts, and their add, sign-in, and Edit dialogs go to the dialogs' accounts.
 //
 // It is called inside a synctest bubble.
 //
@@ -674,7 +674,7 @@ func newSourcesRig(
 	return r
 }
 
-// newMouseRig builds the TUI at 120x36 over a list of sources as newSourcesRig does, then plays
+// newMouseRig builds the TUI at 120x36 over a list of sources as newSourcesRig does and then plays
 // the design state.
 //
 // It is called inside a synctest bubble.
@@ -698,8 +698,8 @@ func newMouseRig(
 	return r
 }
 
-// clickCard focuses the card of the source named name with a click on its details, two cells in
-// on the row below its top border.
+// clickCard focuses the card of the source named name with a click on its details, two cells in on
+// the row below its top border.
 //
 // Parameters:
 //   - t: the test.
@@ -809,8 +809,7 @@ func cardBadge(t *testing.T, r *rig.Rig, name string) string {
 	return border[strings.LastIndex(border, "─ ")+len("─ "):]
 }
 
-// serverBadge returns the status a server's card shows for a status, as the Sources board
-// draws it.
+// serverBadge returns the status a server's card shows for a status.
 //
 // A Plex server that needs signing in again needs linking again.
 //
@@ -837,8 +836,8 @@ func serverBadge(kind string, status source.Status) string {
 	}
 }
 
-// assertSignIn checks that a message requests the sign-in to the source with a key again, with
-// the source's account.
+// assertSignIn checks that a message requests the sign-in to the source with a key again, with the
+// source's account.
 //
 // Parameters:
 //   - t: the test.

@@ -8,8 +8,8 @@ import (
 	"os/exec"
 )
 
-// ErrNoFFmpeg is returned where ffmpeg, which decodes YouTube's and SoundCloud's audio, is not
-// installed.
+// ErrNoFFmpeg is returned where ffmpeg is not installed, which decodes YouTube's and SoundCloud's
+// audio.
 var ErrNoFFmpeg = errors.New("ffmpeg is not installed")
 
 // NeedFFmpeg checks that ffmpeg is installed, for a test that plays audio only ffmpeg decodes.

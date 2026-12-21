@@ -41,7 +41,7 @@ const (
 	sharedSecretCopy = "Shared secret"
 	// sharedSecretWhatCopy names the shared secret in the status line of a field left empty.
 	sharedSecretWhatCopy = "shared secret"
-	// authPageCopy is the page where the user allows gofi, as the line shows it.
+	// authPageCopy is the page where the user allows gofi.
 	authPageCopy = "last.fm/api/auth"
 	// allowCopy follows the page where the user allows gofi.
 	allowCopy = " and allow gofi to scrobble."
@@ -53,15 +53,19 @@ const (
 	notAllowedCopy = "Last.fm did not allow gofi in time"
 )
 
-// newDialog returns the Link Last.fm dialog, which the account dialog runs, with empty fields and
-// the focus on the API key.
+// newDialog returns the Link Last.fm dialog, which the account dialog runs, with its fields empty
+// and the focus on the API key.
 //
-// The dialog has fields for the user's own API key and shared secret, masked. Its Continue starts
-// the sign-in, and a refused API account goes back to the form to say why, with its fields empty
-// again. The API account leaves its fields as the sign-in starts. The page where the user allows
-// gofi then shows while the sign-in waits, with Copy link. The account linked shows with Done, and
-// the Settings view reads the links again. The dialog stays inside the sign-in's flow until the
-// sign-in is stored or the dialog closes. The wait stops when the dialog closes.
+// The dialog has fields for the user's own API key and shared secret, which is masked.
+//
+// Its Continue starts the sign-in, and a refused API account goes back to the form to say why, with
+// its fields empty again. The API account leaves its fields as the sign-in starts.
+//
+// The page where the user allows gofi then shows while the sign-in waits, with Copy link. The
+// account linked shows with Done, and the Settings view reads the links again.
+//
+// The dialog stays inside the sign-in's flow until the sign-in is stored or the dialog closes,
+// which stops the wait.
 //
 // Parameters:
 //   - deps: the linker that starts the sign-in and waits for it, the context the wait derives
@@ -79,7 +83,7 @@ func newDialog(deps lastfmDeps) *account.Dialog {
 
 // declared returns the declaration of the Link Last.fm dialog:
 //   - the line with the page that creates an API account.
-//   - the API key and the shared secret, masked.
+//   - the API key and the shared secret, which is masked.
 //   - Continue.
 //
 // The sign-in then waits for the user to allow gofi on Last.fm's page, and the dialog shows the

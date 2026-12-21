@@ -21,7 +21,7 @@ import (
 type statusReader struct {
 	// tb is the test.
 	tb testing.TB
-	// shown is the dialog, which draws the fresh drawings.
+	// shown is the dialog, which draws the frames read afresh.
 	shown box.Drawer
 	// drawn is the dialog's offscreen drawing.
 	drawn *canvas.Canvas
@@ -33,8 +33,10 @@ type statusReader struct {
 //
 // The status line is the lowest row inside the box that [form.DrawStatus] draws exactly as it
 // shows, one text inset in. A row that shows a tone's mark and its text as [form.DrawStatus] draws
-// them, but the mark in another color, fails the test. A failure mark in the warning color is
-// such a row. A dialog with no status row shows a blank status line.
+// them, but the mark in another color, fails the test. A failure mark in the warning color is such
+// a row.
+//
+// A dialog with no status row shows a blank status line.
 //
 // Parameters:
 //   - tb: the test.
@@ -74,7 +76,7 @@ func StatusLine(tb testing.TB, shown box.Drawer) form.Status {
 // drawing of the dialog and comparing the cells.
 //
 // Parameters:
-//   - place: the status line's row, first column and width.
+//   - place: the status line's row, first column, and width.
 //
 // Returns:
 //   - form.Status: the status line the row shows, when it matched.

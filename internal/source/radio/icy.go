@@ -15,11 +15,11 @@ import (
 )
 
 // icyReader strips ICY metadata blocks out of a station's stream. After every metaint bytes of
-// audio, a station sends one length byte, then that many 16-byte units of metadata text.
+// audio, a station sends one length byte and then that many 16-byte units of metadata text.
 type icyReader struct {
 	// src is the station's stream.
 	src io.Reader
-	// onAir receives each change of what is on air. It must not block.
+	// onAir receives each change of what is on air, and must not block.
 	onAir func(now audio.OnAir)
 	// reported is what was last reported on air.
 	reported audio.OnAir
@@ -35,7 +35,7 @@ type icyReader struct {
 const (
 	// metaUnit is the size of one unit of metadata length.
 	metaUnit = 16
-	// maxMetaBytes is the largest metadata block: 255 units.
+	// maxMetaBytes is the largest metadata block, 255 units.
 	maxMetaBytes = 255 * metaUnit
 	// titleKey starts the title field in metadata text.
 	titleKey = "StreamTitle='"
@@ -96,8 +96,8 @@ func (r *icyReader) Read(dst []byte) (int, error) {
 	return n, err //nolint:wrapcheck // io.EOF must stay bare.
 }
 
-// readMeta reads one metadata block and reports what is on air when its title or its art changed.
-// A block without a title reports nothing.
+// readMeta reads one metadata block and reports what is on air when its title or its art changed,
+// but nothing for a block without a title.
 //
 // Returns:
 //   - error: [io.EOF] when the stream ends cleanly before the block, [io.ErrUnexpectedEOF]

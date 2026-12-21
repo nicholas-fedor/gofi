@@ -20,9 +20,8 @@ const testVisible = 30
 // errWindowLoad is the failure of a source that cannot be reached.
 var errWindowLoad = errors.New("connection refused")
 
-// sourcePage returns one page of a listing as a source with pages of DefaultPageSize rows
-// returns it. Each row is its index in the listing, which shows where a looked-up value came
-// from.
+// sourcePage returns one page of a listing as a source with pages of DefaultPageSize rows returns
+// it, with each row its index in the listing. The index shows where a looked-up value came from.
 //
 // Parameters:
 //   - index: the index of the page.
@@ -53,8 +52,8 @@ func deliver[T any](win *Window[T], index int, page Page[T]) {
 	win.Store(index, page)
 }
 
-// loadedWindow returns a window of DefaultPageSize rows per page, with pages of a listing
-// stored in it in order.
+// loadedWindow returns a window of DefaultPageSize rows per page, with pages of a listing stored in
+// it in order.
 //
 // Parameters:
 //   - length: how many rows the listing holds.
@@ -105,11 +104,14 @@ func TestNewWindow(t *testing.T) {
 	}
 }
 
-// TestWindowMissing covers the pages Missing returns at the start, the middle and the end of a
-// listing. It returns the pages of the visible rows plus 50 more on each side of the cursor, up
-// to the last row once the total is known. It leaves out the pages loaded or in flight, and
-// returns the page of the cursor first, then the nearest. It keeps at most 2 pages in flight. The
-// pages it returns go in flight.
+// TestWindowMissing covers the pages Missing returns at the start, the middle, and the end of a
+// listing.
+//
+// It returns the pages of the visible rows plus 50 more on each side of the cursor, up to the last
+// row once the total is known.
+//
+// It leaves out the pages loaded or in flight, and returns the page of the cursor first and then
+// the nearest, keeping at most 2 pages in flight, those it returns included.
 func TestWindowMissing(t *testing.T) {
 	t.Parallel()
 
@@ -203,8 +205,8 @@ func TestWindowStore(t *testing.T) {
 	}
 }
 
-// TestWindowStoreRows covers the rows a window keeps of a page. It copies them, so a source
-// that reuses its slice does not change the rows shown. It never keeps more than a page of them.
+// TestWindowStoreRows covers the rows a window keeps of a page. It copies them, so a source that
+// reuses its slice does not change the rows shown. It never keeps more than a page of them.
 func TestWindowStoreRows(t *testing.T) {
 	t.Parallel()
 
@@ -224,8 +226,8 @@ func TestWindowStoreRows(t *testing.T) {
 	assert.True(t, more)
 }
 
-// TestWindowIgnoresStrays covers Store and Fail ignoring pages that Missing has not asked for,
-// such as the late arrivals of a listing a reset dropped.
+// TestWindowIgnoresStrays covers Store and Fail ignoring pages that Missing has not asked for, such
+// as the late arrivals of a listing a reset dropped.
 func TestWindowIgnoresStrays(t *testing.T) {
 	t.Parallel()
 
@@ -257,10 +259,11 @@ func TestWindowIgnoresStrays(t *testing.T) {
 	}
 }
 
-// TestWindowFailure covers an error then a retry. A failed page records the error and leaves
-// flight. Missing then asks for nothing until a reset, so an offline source is not asked again
-// on every arrival or key press. A page already in flight still lands without clearing the
-// error, and the retry after the reset loads the failed page.
+// TestWindowFailure covers an error then a retry.
+//
+// A failed page records the error and leaves flight. Missing then asks for nothing until a reset,
+// so an offline source is not asked again on every arrival or key press. A page already in flight
+// still lands without clearing the error, and the retry after the reset loads the failed page.
 func TestWindowFailure(t *testing.T) {
 	t.Parallel()
 
@@ -293,8 +296,8 @@ func TestWindowFailure(t *testing.T) {
 	assert.Zero(t, got)
 }
 
-// TestWindowReset covers a reset dropping the loaded pages, the pages in flight, the total and
-// the error. The reset keeps the page size, and the listing starts over.
+// TestWindowReset covers a reset dropping the loaded pages, the pages in flight, the total, and the
+// error. The reset keeps the page size, and the listing starts over.
 func TestWindowReset(t *testing.T) {
 	t.Parallel()
 
@@ -319,8 +322,8 @@ func TestWindowReset(t *testing.T) {
 	assert.Equal(t, []int{0, 1}, win.Missing(0, testVisible), "the total is unknown again, two pages at a time")
 }
 
-// TestWindowTrim covers dropping loaded pages. The pages kept are still loaded, and a dropped
-// page is asked for again. The listing keeps its length, also while its total is unknown.
+// TestWindowTrim covers dropping loaded pages. The pages kept are still loaded, and a dropped page
+// is asked for again. The listing keeps its length, even while its total is unknown.
 func TestWindowTrim(t *testing.T) {
 	t.Parallel()
 
@@ -359,7 +362,7 @@ func TestWindowTrim(t *testing.T) {
 }
 
 // TestWindowRow covers row lookups. Rows on loaded pages are found, including a short last page.
-// The rows before the start, on a page not loaded yet and past the end are not loaded.
+// The rows before the start, on a page not loaded yet, and past the end are not loaded.
 func TestWindowRow(t *testing.T) {
 	t.Parallel()
 
@@ -411,8 +414,8 @@ func TestWindowFind(t *testing.T) {
 	assert.False(t, win.Idle())
 }
 
-// TestWindowBound covers the rows a list scrolls through: no bound while more rows may follow,
-// and the listing's row count once its total is known.
+// TestWindowBound covers the rows a list scrolls through: no bound while more rows may follow, and
+// the listing's row count once its total is known.
 func TestWindowBound(t *testing.T) {
 	t.Parallel()
 

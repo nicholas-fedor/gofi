@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// TestSearcher covers the scripted source. It answers with its reply and records each search's
+// TestSearcher covers the scripted source, which answers with its reply and records each search's
 // query and limit. A reply that waits fails once its context ends.
 func TestSearcher(t *testing.T) {
 	t.Parallel()
@@ -75,7 +75,7 @@ func TestSearchAsker(t *testing.T) {
 	require.ErrorIs(t, answer.Err, context.Canceled)
 }
 
-// TestSearchMembers covers the search boards' sources: Plex out of search, the rest in it.
+// TestSearchMembers covers the search boards' sources, all of them in search but Plex.
 func TestSearchMembers(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +89,8 @@ func TestSearchMembers(t *testing.T) {
 
 // TestTimedOut covers the answer of a source that did not answer in time.
 //
-// The answer has no matches, and its status is a timeout's. It tells nothing of whether its source
-// is up.
+// The answer has no matches, and its status is a timeout's, which tells nothing of whether its
+// source is up.
 func TestTimedOut(t *testing.T) {
 	t.Parallel()
 

@@ -44,21 +44,23 @@ type server struct {
 	stored *pms.MediaServer
 	// server is the server with the token in use, a transient one once traded, or nil before.
 	server *pms.MediaServer
-	// tokens has one slot, taken while a call reads or changes the tokens in use and what the last
-	// renewal left: when it ran, its failure, and whether the server issues transient tokens. A
-	// waiting caller can give up when its context ends.
+	// tokens has one slot.
+	//
+	// A call takes it while it reads or changes the tokens in use and what the last renewal left.
+	// That is when it ran, its failure, and whether the server issues transient tokens. A waiting
+	// caller can give up when its context ends.
 	tokens chan struct{}
 	// ratingKeys maps the part keys saved as the Refs of the tracks reported to their rating keys,
 	// so each track is looked up once.
 	ratingKeys map[string]string
-	// playlistArt maps the rating key of each listed playlist with an image to the image's
-	// server path, so [source.ArtFetcher.Art] fetches a playlist's image by its Ref.
+	// playlistArt maps the rating key of each listed playlist with an image to the image's server
+	// path, so [source.ArtFetcher.Art] fetches a playlist's image by its Ref.
 	playlistArt map[string]string
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret
 	// articles returns the articles names sort without where gofi sorts an artist's albums.
 	articles func() catalog.Articles
-	// key is the source key the server's artists, albums and tracks carry.
+	// key is the source key the server's artists, albums, and tracks carry.
 	key string
 	// acct is the source.
 	acct accounts.Account
@@ -73,8 +75,8 @@ type server struct {
 
 // Server timing.
 const (
-	// refreshCooldown is how soon after a renewal another one reuses it, so parallel calls that
-	// all see an expired token renew it once. plex.tv rate-limits renewals.
+	// refreshCooldown is how soon after a renewal another one reuses it, so parallel calls that all
+	// see an expired token renew it once, since plex.tv rate-limits renewals.
 	refreshCooldown = 30 * time.Second
 	// listTimeout bounds one album listing. A large library's first sorted listing can take tens
 	// of seconds while the server builds it.
@@ -90,12 +92,12 @@ var (
 	_ source.PlaylistBrowser = (*server)(nil)
 )
 
-// newServer builds a Plex server from an account's tokens, key and details.
+// newServer builds a Plex server from an account's tokens, key, and details.
 //
 // Parameters:
 //   - acct: the account.
 //   - fields: the stored credential fields.
-//   - creds: the secrets store, which keeps renewed tokens.
+//   - creds: the secrets store.
 //   - client: the HTTP client.
 //
 // Returns:
@@ -128,17 +130,17 @@ func newServer(
 	}, nil
 }
 
-// Current returns the server with the token in use. It trades the stored token for a transient
-// one first, so the server does not ask plex.tv about every request.
+// Current returns the server with the token in use. It trades the stored token for a transient one
+// first, so the server does not ask plex.tv about every request.
 //
 // Parameters:
 //   - ctx: bounds the trade.
 //
 // Returns:
 //   - *pms.MediaServer: the server.
-//   - error: [tv.ErrSignedOut] once gofi's sign-in was revoked. The context's end while
-//     waiting for another call's renewal. Otherwise the trade failure, other than an expired
-//     stored token, which Refresh handles.
+//   - error: [tv.ErrSignedOut] once gofi's sign-in was revoked. The context's end while waiting for
+//     another call's renewal. Otherwise it is the trade failure, for which Refresh handles an
+//     expired stored token.
 func (s *server) Current(ctx context.Context) (*pms.MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {
@@ -198,14 +200,13 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return accounts.KindPlex, nil
 }
 
-// Forget drops the music sections the server keeps. Its next listing requests them again.
+// Forget drops the music sections the server keeps, and its next listing requests them again.
 func (s *server) Forget() {
 	s.sections.Forget()
 }
 
-// Marker returns what the server's music libraries say of their content: each library's key with
-// the value the server changes when the library's content does and the time of its last scan. It
-// asks the server each time.
+// Marker asks the server what its music libraries say of their content: each library's key with the
+// value the server changes when the library's content does, and the time of its last scan.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -238,10 +239,11 @@ func (s *server) Marker(ctx context.Context) (string, error) {
 	return strings.Join(marks, ","), nil
 }
 
-// Orders returns the orders the server lists in beyond the album orders every server offers:
-// every album order but the random one the other way, artists by name or by when it added them,
-// and every track order, each either way, through the sort media query. Each library runs the
-// order, and the libraries come in the server's order.
+// Orders returns the orders the server lists in beyond the album orders every server offers: every
+// album order but the random one the other way, artists by name or by when it added them, and every
+// track order, each either way, through the sort media query.
+//
+// Each library runs the order, and the libraries come in the server's order.
 //
 // Returns:
 //   - source.Orders: the orders.
@@ -255,17 +257,16 @@ func (s *server) Orders() source.Orders {
 	}
 }
 
-// Refresh gets a working token after the server refused the one in use: a new transient token
-// when the stored one still works, or else the server's current token from plex.tv.
+// Refresh gets a working token after the server refused the one in use: a new transient token when
+// the stored one still works, or else the server's current token from plex.tv.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //
 // Returns:
 //   - *pms.MediaServer: the server with a working token.
-//   - error: [tv.ErrSignedOut] when gofi's sign-in was revoked. The last failure again
-//     during the cooldown. The context's end while waiting for another call's renewal.
-//     Otherwise the failure.
+//   - error: [tv.ErrSignedOut] when gofi's sign-in was revoked, the last failure again during the
+//     cooldown, the context's end while waiting for another call's renewal, or else the failure.
 func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {

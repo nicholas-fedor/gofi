@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// StructuredLyrics is one set of a song's lyrics as an OpenSubsonic server keeps them, such as
-// the lyrics in one language.
+// StructuredLyrics is one set of a song's lyrics as an OpenSubsonic server keeps them, such as the
+// lyrics in one language.
 type StructuredLyrics struct {
 	// Line lists the lines, in time order when the set is synced.
 	Line []LyricLine `json:"line"`
@@ -55,7 +55,7 @@ const millisPerSecond = 1000
 //   - id: the song ID.
 //
 // Returns:
-//   - []StructuredLyrics: the song's sets of lyrics, none for a song without lyrics.
+//   - []StructuredLyrics: the song's sets of lyrics, or none for a song without lyrics.
 //   - error: [ErrNotFound] for a song the server does not have, an error for an answer without
 //     the list, or the call failure.
 func (c *Client) Lyrics(ctx context.Context, id string) ([]StructuredLyrics, error) {

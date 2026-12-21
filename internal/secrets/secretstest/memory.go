@@ -11,15 +11,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Memory is a [secrets.Store] that keeps items in memory. Setting Down makes every call fail
-// with [secrets.ErrUnavailable], like a keyring with no session bus. It counts its writes, as
-// the secrets file seals itself once for each.
+// Memory is a [secrets.Store] that keeps items in memory and counts its writes. Setting Down makes
+// every call fail with [secrets.ErrUnavailable], like a keyring with no session bus.
 type Memory struct {
 	// items holds the stored values.
 	items map[string]secrets.Secret
 	// writes counts the calls to Set and Delete that changed the items.
 	writes int
-	// mu guards items, writes and down.
+	// mu guards items, writes, and down.
 	mu sync.Mutex
 	// down makes every call fail.
 	down bool
@@ -53,7 +52,7 @@ func (m *Memory) Check(_ context.Context) error {
 	return nil
 }
 
-// Delete removes items in one write. Removing no items does nothing.
+// Delete removes items in one write, or does nothing for none.
 //
 // Parameters:
 //   - ctx: unused beyond the up check.
@@ -120,7 +119,7 @@ func (m *Memory) Items() map[string]secrets.Secret {
 	return maps.Clone(m.items)
 }
 
-// Set stores items in one write. Storing no items does nothing.
+// Set stores items in one write, or does nothing for none.
 //
 // Parameters:
 //   - ctx: unused beyond the up check.

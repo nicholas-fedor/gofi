@@ -87,8 +87,8 @@ func TestWelcomeStart(t *testing.T) {
 	assert.Equal(t, []string{"gofi/light"}, r.themes)
 }
 
-// TestWelcomeStartEmpty covers Start with no folder, which keeps none. It also covers Start
-// without settings, which keeps nothing.
+// TestWelcomeStartEmpty covers Start with no folder and Start without settings, neither of which
+// keeps anything.
 func TestWelcomeStartEmpty(t *testing.T) {
 	t.Parallel()
 

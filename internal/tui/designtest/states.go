@@ -44,9 +44,9 @@ const (
 	BoardArtist = "Massive Attack"
 	// BoardAlbum is the album of the boards' tracks.
 	BoardAlbum = "Mezzanine"
-	// BoardAir is Air, an artist of the Queue, Artists and Tracks boards.
+	// BoardAir is Air, an artist of the Queue, Artists, and Tracks boards.
 	BoardAir = "Air"
-	// BoardPortishead is Portishead, an artist of the Queue, Artists and Tracks boards.
+	// BoardPortishead is Portishead, an artist of the Queue, Artists, and Tracks boards.
 	BoardPortishead = "Portishead"
 	// BoardMoonSafari is Air's Moon Safari, an album of the Queue and Tracks boards.
 	BoardMoonSafari = "Moon Safari"
@@ -58,7 +58,7 @@ const (
 
 // The server the boards list, and the Queue board's geometry.
 const (
-	// ServerKey is the key of the Navidrome server the loading, failure and Queue boards list.
+	// ServerKey is the key of the Navidrome server the loading, failure, and Queue boards list.
 	ServerKey = "subsonic:3"
 	// QueueBoard is the file name of the Queue board's frame.
 	QueueBoard = "queue-120x36.txt"
@@ -72,9 +72,9 @@ const (
 	queueFirstID = 101
 )
 
-// The track the Now playing board shows. It is Dissolved Girl, track 6 of the 11 on Mezzanine. It
-// is a 16-bit FLAC at 44.1 kHz and 1,011 kbps. It plays at its album gain of −7.1 dB with a peak
-// of 0.98.
+// The track the Now playing board shows is Dissolved Girl, track 6 of the 11 on Mezzanine. It is a
+// 16-bit FLAC at 44.1 kHz and 1,011 kbps. It plays at its album gain of −7.1 dB with a peak of
+// 0.98.
 const (
 	// nowPlayingCodec is the track's codec.
 	nowPlayingCodec = "FLAC"
@@ -97,12 +97,12 @@ const (
 // QueueFavorites names the entries the Queue board marks as favorites.
 var QueueFavorites = []string{"Black Milk", "Glory Box", "Kelly Watch the Stars"}
 
-// NowPlayingOutput is the audio output of the Now playing board: ALSA's default device at
-// 44.1 kHz, sent float32 samples.
+// NowPlayingOutput is the audio output of the Now playing board: ALSA's default device at 44.1 kHz,
+// sent float32 samples.
 var NowPlayingOutput = output.Device{Backend: "ALSA default", Format: "float32", SampleRate: nowPlayingRate}
 
-// State returns the sample playback state the design boards show: thirteen tracks from the
-// local files. The first, Dissolved Girl, is playing and repeat all is on.
+// State returns the sample playback state the design boards show, thirteen tracks from the local
+// files. The first, Dissolved Girl, is playing, and repeat all is on.
 //
 // Returns:
 //   - playback.State: the state.
@@ -134,9 +134,9 @@ func State() playback.State {
 	return playing(queued, 1)
 }
 
-// HistoryState returns the sample playback state of the full layout boards: the design state
-// with the five Mezzanine tracks played before Dissolved Girl, which the Up next panel lists dim
-// and the sidebar counts in the queue.
+// HistoryState returns the sample playback state of the full layout boards, the design state with
+// the five Mezzanine tracks played before Dissolved Girl. The Up next panel lists those tracks dim,
+// and the sidebar counts them in the queue.
 //
 // Returns:
 //   - playback.State: the state.
@@ -170,8 +170,7 @@ func HistoryState() playback.State {
 	return st
 }
 
-// ServerState returns the history state played from the Navidrome server, as the boards whose
-// Now playing panel names it show.
+// ServerState returns the history state played from the Navidrome server.
 //
 // Returns:
 //   - playback.State: the state.
@@ -185,8 +184,7 @@ func ServerState() playback.State {
 	return st
 }
 
-// localItem returns a board's track as an item of the local files, by Massive Attack on
-// Mezzanine.
+// localItem returns a board's track as an item of the local files, by Massive Attack on Mezzanine.
 //
 // Parameters:
 //   - track: the track.
@@ -203,8 +201,7 @@ func localItem(track *BoardTrack) queue.Item {
 }
 
 // playing returns the state of a queue whose entry with ID current plays, with repeat all on. It
-// plays two minutes and seven seconds into the six-minute Dissolved Girl, as the boards' players
-// show it.
+// plays two minutes and seven seconds into the six-minute Dissolved Girl.
 //
 // Parameters:
 //   - queued: the queue.
@@ -226,8 +223,8 @@ func playing(queued []queue.Entry, current uint64) playback.State {
 }
 
 // QueueState returns the playback state the Queue board shows. It holds eleven Mezzanine tracks,
-// three from Dummy and four from Moon Safari. All come from the Navidrome server the Now playing
-// panel names. Dissolved Girl is playing and repeat all is on.
+// three from Dummy, and four from Moon Safari, all from the Navidrome server the Now playing panel
+// names. Dissolved Girl is playing and repeat all is on.
 //
 // Returns:
 //   - playback.State: the state.
@@ -268,9 +265,11 @@ func QueueState() playback.State {
 	return playing(queued, uint64(queueFirstID+QueuePlaying))
 }
 
-// NowPlayingState returns the playback state of the Now playing board. It is the server state
-// playing Dissolved Girl, track 6 of the 11 on Mezzanine. The track is a 16-bit FLAC at 44.1 kHz
-// and 1,011 kbps. It plays at its album gain of −7.1 dB with a peak of 0.98.
+// NowPlayingState returns the playback state of the Now playing board.
+//
+// It is the server state playing Dissolved Girl, track 6 of the 11 on Mezzanine. The track is a
+// 16-bit FLAC at 44.1 kHz and 1,011 kbps. It plays at its album gain of −7.1 dB with a peak of
+// 0.98.
 //
 // Returns:
 //   - playback.State: the state.
@@ -289,8 +288,8 @@ func NowPlayingState() playback.State {
 	return st
 }
 
-// ScrobbleReport returns a report of the play on now in st, with both services linked and on.
-// ListenBrainz comes first, as the scrobbler lists them.
+// ScrobbleReport returns a report of the play on now in st, with both services linked and on,
+// ListenBrainz first.
 //
 // Parameters:
 //   - st: the playback state, which has the play on now.

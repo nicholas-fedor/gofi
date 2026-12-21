@@ -19,8 +19,8 @@ import (
 
 // TestRadioCells covers the text of the station cells:
 //   - the bitrate column, without a thousands separator.
-//   - the stream format of the NOW STREAMING block from a station's stored details, with the
-//     codec cased as the board shows it.
+//   - the stream format of the NOW STREAMING block from a station's stored details, with the codec
+//     cased as the board shows it.
 //   - the decoder texts.
 func TestRadioCells(t *testing.T) {
 	t.Parallel()
@@ -121,10 +121,11 @@ func TestRadioDecoderToken(t *testing.T) {
 	}
 }
 
-// TestRadioLayoutShares covers the station and genre columns sharing what the columns at the
-// right leave, by the 120x36 board's 29 to 23 split. At 120 columns they take the board's
-// widths. At 80 and 200 the station stays the wider, where a fixed genre would squeeze it or
-// waste the room.
+// TestRadioLayoutShares covers the station and genre columns sharing what the columns at the right
+// leave, by the 120x36 board's 29 to 23 split.
+//
+// At 120 columns they take the board's widths. At 80 and 200 the station stays the wider, where a
+// fixed genre would squeeze it or waste the room.
 func TestRadioLayoutShares(t *testing.T) {
 	t.Parallel()
 

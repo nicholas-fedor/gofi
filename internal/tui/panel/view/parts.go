@@ -60,7 +60,7 @@ type NowPlaying interface {
 type Settings interface {
 	View
 
-	// Appearance returns the Appearance section, which the TUI hands the themes imported, saved
+	// Appearance returns the Appearance section, which the TUI hands the themes imported, saved,
 	// and read elsewhere, and the terminal's appearance as it changes.
 	Appearance() Appearance
 	// OpenSection shows a section with the focus on its controls.
@@ -72,16 +72,16 @@ type Settings interface {
 
 // Appearance is the Settings view's Appearance section as the TUI tells it of the themes.
 type Appearance interface {
-	// Add lists a newly imported theme, previews it and keeps it.
+	// Add lists a newly imported theme, previews it, and keeps it.
 	Add(th *theme.Theme) tea.Cmd
 	// Detect takes the terminal's appearance when it changes.
 	Detect(appearance theme.Appearance)
 	// Offer adds themes to the end of the theme list and leaves the pick and the cursor as they are.
 	Offer(added []*theme.Theme)
-	// Put lists a newly saved theme in place of the one of its name, paints with it and keeps it.
+	// Put lists a newly saved theme in place of the one of its name, paints with it, and keeps it.
 	Put(th *theme.Theme) tea.Cmd
-	// Revert puts back the theme the section previews when the preview was not kept, and
-	// reports whether it put one back.
+	// Revert puts back the theme the section previews when the preview was not kept, and reports
+	// whether it put one back.
 	Revert() bool
 	// Stored takes the pick stored in the settings after a change made elsewhere.
 	Stored(pick theme.Pick)
@@ -95,8 +95,8 @@ type SearchBox struct {
 	Query string
 	// Scope names the sources the search asks, such as "all sources" or "Navidrome".
 	Scope string
-	// Kind names the kind of match a find is for, such as albums, or is "" for a search of
-	// every kind.
+	// Kind names the kind of match a find is for, such as albums, or is "" for a search of every
+	// kind.
 	Kind string
 	// Open reports whether the Search view shows, which turns the box into its input.
 	Open bool

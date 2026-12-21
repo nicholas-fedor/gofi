@@ -38,7 +38,7 @@ func (s *Fake) Scrobbles() []Scrobble {
 //
 // Parameters:
 //   - resp: the response.
-//   - query: the request's query, with the song's id, submission and time in milliseconds.
+//   - query: the request's query, with the song's id, submission, and time in milliseconds.
 func (s *Fake) scrobble(resp http.ResponseWriter, query url.Values) {
 	_, _, found := s.songIndex(query.Get("id"))
 	if !found {

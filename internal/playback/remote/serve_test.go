@@ -40,8 +40,8 @@ func queuedState(n int, version uint64) playback.State {
 	return playback.State{Queue: queued, QueueVersion: version, Current: 1, Status: playback.StatusPlaying}
 }
 
-// TestClientQueue covers reading a queue longer than a page, page by page. A queue that changes
-// between pages is read again from the start. It also covers an empty queue.
+// TestClientQueue covers reading a queue longer than a page, page by page, and again from the start
+// when it changes between pages, and an empty queue.
 func TestClientQueue(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +85,8 @@ func TestClientQueueChanging(t *testing.T) {
 	require.ErrorIs(t, err, errQueueChanging)
 }
 
-// TestQueueListParams covers the pages the server refuses: a negative offset and a limit out of
-// range, and a page past the end, which is empty.
+// TestQueueListParams covers a negative offset and a limit out of range, which the server refuses,
+// and a page past the end, which is empty.
 func TestQueueListParams(t *testing.T) {
 	t.Parallel()
 

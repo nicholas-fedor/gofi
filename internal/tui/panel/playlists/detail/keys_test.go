@@ -58,7 +58,8 @@ func (f *fakeStations) Find(_ context.Context, ref string) (stations.Station, er
 // TestDetailKeys covers the playlist detail's keys.
 //
 // Enter plays the playlist from the cursor's video. a adds the video and A the playlist, each as
-// items queued from it. The list keys move the cursor. Other keys are the caller's, esc among them.
+// items queued from it, and the list keys move the cursor. Other keys are the caller's, esc among
+// them.
 func TestDetailKeys(t *testing.T) {
 	t.Parallel()
 
@@ -236,8 +237,8 @@ func TestRecentKeys(t *testing.T) {
 	assert.False(t, ok, "a play is no favorite to unmark")
 }
 
-// TestDetailKeyRouting covers the detail keys left to the detail's own: another source's
-// playlist edits nothing, and neither does one of gofi's while it keeps no playlists.
+// TestDetailKeyRouting covers the detail keys left to the detail's own: another source's playlist
+// edits nothing, and neither does one of gofi's while it keeps no playlists.
 func TestDetailKeyRouting(t *testing.T) {
 	t.Parallel()
 

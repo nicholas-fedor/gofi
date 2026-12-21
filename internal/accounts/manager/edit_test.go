@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestManagerApply covers an edit that records the kind's part and renames the account. It
-// covers an edit that keeps the name. It also covers the refusals, which change nothing:
+// TestManagerApply covers an edit that records the kind's part and renames the account, and one
+// that keeps the name. It also covers the refusals, which change nothing:
 //   - a name another source has.
 //   - a name gofi keeps.
 //   - a failing update.
@@ -91,8 +91,8 @@ func TestManagerRebuild(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
-// TestManagerRename covers a rename that opens no secrets store and builds no new server, as the
-// SoundCloud rename does. It also covers a name another source has.
+// TestManagerRename covers a rename that opens no secrets store and builds no new server, and
+// refuses a name another source has.
 func TestManagerRename(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,8 @@ func TestManagerRename(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrExists)
 }
 
-// TestManagerSignInAgain covers storing what a sign-in again found for a server, which keeps its
-// ID and builds it again. It also covers the refusals:
+// TestManagerSignInAgain covers storing what a sign-in again found for a server, which keeps its ID
+// and builds it again, and the refusals:
 //   - a failed sign-in.
 //   - a key no server has.
 //   - no secrets store.
@@ -160,8 +160,8 @@ func TestManagerSignInAgain(t *testing.T) {
 }
 
 // TestManagerPlanEdit covers planning an edit through the source's kind: the kind refuses what it
-// cannot take, an edit that keeps the sign-in revises, and one that asks to sign in again names
-// the method. A source no one has is refused.
+// cannot take, an edit that keeps the sign-in revises, and one that asks to sign in again names the
+// method. An unknown source is refused.
 func TestManagerPlanEdit(t *testing.T) {
 	t.Parallel()
 
@@ -193,8 +193,8 @@ func TestManagerPlanEdit(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
-// TestManagerEditForgets covers an edit whose plan forgets credentials: the fields leave the
-// secrets store and the record, and the source keeps the rest of what it stores.
+// TestManagerEditForgets covers an edit whose plan forgets credentials, which leave the secrets
+// store and the record while the source keeps the rest of what it stores.
 func TestManagerEditForgets(t *testing.T) {
 	t.Parallel()
 

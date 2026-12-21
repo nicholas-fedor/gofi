@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 )
 
-// TestStreamInfo covers reading every header a station sends, and a station that sends none of
-// them. A lossless stream's bitrate counts as variable.
+// TestStreamInfo covers reading every header a station sends, a station that sends none of them,
+// and a lossless stream, whose bitrate counts as variable.
 func TestStreamInfo(t *testing.T) {
 	t.Parallel()
 
@@ -41,8 +41,8 @@ func TestStreamInfo(t *testing.T) {
 	}, streamInfo(http.Header{}, audio.CodecFLAC, 0))
 }
 
-// TestStreamInfoCodecs covers the codec label of every media type a station may send, each
-// naming a codec gofi or ffmpeg decodes.
+// TestStreamInfoCodecs covers the codec label of every media type a station may send that gofi or
+// ffmpeg decodes.
 func TestStreamInfoCodecs(t *testing.T) {
 	t.Parallel()
 
@@ -64,7 +64,7 @@ func TestStreamInfoCodecs(t *testing.T) {
 	}
 }
 
-// TestBitrate covers plain, padded and repeated icy-br values, and values that give no bitrate.
+// TestBitrate covers plain, padded, and repeated icy-br values, and values that give no bitrate.
 func TestBitrate(t *testing.T) {
 	t.Parallel()
 

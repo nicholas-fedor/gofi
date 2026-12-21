@@ -70,8 +70,8 @@ func (s *Set) DrawHeader(
 		look.Left, look.Right, pal)
 }
 
-// DrawIntro draws the form of a kind with an intro line: the line that shows the page, then the
-// fields, the status line and the buttons at the right, as the link dialogs' boards draw them.
+// DrawIntro draws the form of a kind with an intro line: the line that shows the page and then the
+// fields, the status line, and the buttons at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,9 +109,9 @@ func headerStatusRow(fields int) int {
 	return headerFieldsRow + fields*form.Stride
 }
 
-// headerButtonsRow returns the row of the buttons of a form under a header: right after the
-// status line's row while the status line is blank, and below it and two blank rows while it
-// says something.
+// headerButtonsRow returns the row of the buttons of a form under a header: right after the status
+// line's row while the status line is blank, and below it and two blank rows while it says
+// something.
 //
 // Parameters:
 //   - fields: how many fields the form shows.

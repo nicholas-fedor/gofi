@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// change records a kind's part of a change to an account, such as a new address or a new
-// sign-in, and returns the account as stored.
+// change records a kind's part of a change to an account, such as a new address or a new sign-in,
+// and returns the account as stored.
 //
 // Parameters:
 //   - creds: the secrets store, or nil for a source that keeps no credentials.
@@ -26,12 +26,15 @@ import (
 type change func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error)
 
 // Edit edits the source with key through [accounts.Revise], after its kind checks what the edit
-// gives. It checks a new name before anything changes and records the edit. It deletes the
-// credentials the kind's plan of the edit forgets. It renames the source when the name changed.
-// Then it builds the source again and registers its player in place of the old one. The secrets
-// store opens for an edit that gives a secret or forgets credentials, and for a source that keeps
-// credentials of a kind that reads the store for more than a sign-in. Any other edit builds the
-// source with the store only when it is open already.
+// gives.
+//
+// It checks a new name before anything changes and records the edit. It deletes the credentials the
+// kind's plan of the edit forgets, and renames the source when the name changed. Then it builds the
+// source again and registers its player in place of the old one.
+//
+// The secrets store opens for an edit that gives a secret or forgets credentials, and for a source
+// that keeps credentials of a kind that reads the store for more than a sign-in. Any other edit
+// builds the source with the store only when it is open already.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -44,7 +47,7 @@ type change func(creds secrets.Store, acct *accounts.Account) (accounts.Account,
 //   - source.Connection: the source's new connection.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], a name [accounts.CheckRename]
 //     refuses, [ErrUnknownKind], the kind's refusal of the edit, or the failure of
-//     [accounts.Revise], of the forget or of the rename.
+//     [accounts.Revise], of the forget, or of the rename.
 func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error) {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
@@ -82,8 +85,8 @@ func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin
 	return m.enlist(ctx, creds, &edited), nil
 }
 
-// Kept reads one credential the source with key keeps, such as the OAuth client ID an Edit
-// dialog shows.
+// Kept reads one credential the source with key keeps, such as the OAuth client ID an Edit dialog
+// shows.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -113,9 +116,9 @@ func (m *Manager) Kept(ctx context.Context, key, field string) (secrets.Secret, 
 	return value, nil
 }
 
-// PlanEdit plans an edit of the source with key, as its kind plans it, once the kind took what
-// the edit gives. The plan says whether the edit signs in again through a flow the caller shows,
-// with [Manager.BeginAgain] and [Manager.EditSignIn], or revises the source with [Manager.Edit].
+// PlanEdit plans an edit of the source with key once the kind took what the edit gives. The plan
+// says whether the edit signs in again through a flow the caller shows, with [Manager.BeginAgain]
+// and [Manager.EditSignIn], or revises the source with [Manager.Edit].
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -180,16 +183,17 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 	return accounts.Check(ctx, creds, kind, &edited, m.http)
 }
 
-// EditSignIn takes the last step of a sign-in [Manager.BeginAgain] started for the source with
-// key. Then it gives the source name once the name is free. It stores what the sign-in found
-// through [accounts.RecordAgain] and builds the source again. A cancel stops the step but not the edit
-// that follows it.
+// EditSignIn takes the last step of a sign-in [Manager.BeginAgain] started for the source with key.
+//
+// Then it gives the source name once the name is free. It stores what the sign-in found through
+// [accounts.RecordAgain] and builds the source again. A cancel stops the step but not the edit that
+// follows it.
 //
 // Parameters:
 //   - ctx: bounds the step.
 //   - key: the source's key.
 //   - name: the new name, or the current one.
-//   - flow: the sign-in, whose prompts the user was shown. EditSignIn closes it.
+//   - flow: the sign-in, whose prompts the user was shown and which EditSignIn closes.
 //
 // Returns:
 //   - source.Connection: the source's new connection.
@@ -208,9 +212,9 @@ func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.
 	})
 }
 
-// Rename gives the source with key a new name once the name is free. The registry lists the new
-// name. The source's credentials and its player stay as they are, so a source that spends its
-// refresh tokens goes on.
+// Rename gives the source with key a new name once the name is free, which the registry lists. The
+// source's credentials and its player stay as they are, so a source that spends its refresh tokens
+// goes on.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -282,9 +286,11 @@ func (m *Manager) apply(
 	return accounts.Rename(ctx, m.db, &edited, name) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
-// rebuild edits a source. It checks a new name before anything changes. It records the kind's
-// part of the edit through update and renames the account when the name changed. Then it builds
-// the source again and lists it in the registry with its player in place of the old one.
+// rebuild edits a source.
+//
+// It checks a new name before anything changes. It records the kind's part of the edit through
+// update and renames the account when the name changed. Then it builds the source again and lists
+// it in the registry with its player in place of the old one.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -353,10 +359,11 @@ func (m *Manager) plan(acct *accounts.Account, in *signin.Inputs) (accounts.Kind
 	return kind, plan, nil
 }
 
-// editStore returns the secrets store an edit works with. It opens the store for an edit that
-// gives a secret or forgets credentials, and for a source that keeps credentials of a kind that
-// reads the store for more than a sign-in. Any other edit gets the store only when it is open
-// already.
+// editStore returns the secrets store an edit works with.
+//
+// It opens the store for an edit that gives a secret or forgets credentials, and for a source that
+// keeps credentials of a kind that reads the store for more than a sign-in. Any other edit gets the
+// store only when it is open already.
 //
 // Parameters:
 //   - ctx: bounds opening the store.

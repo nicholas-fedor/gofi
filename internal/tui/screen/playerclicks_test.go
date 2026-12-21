@@ -38,7 +38,7 @@ const (
 // TestNowViewZone covers the art and the info block.
 //
 // A click opens the Now playing view in place of the search or the Settings view, closing them. A
-// second click closes it. The compact layout's info block opens it too.
+// second click closes it, and the compact layout's info block opens it too.
 func TestNowViewZone(t *testing.T) {
 	t.Parallel()
 
@@ -68,8 +68,8 @@ func TestNowViewZone(t *testing.T) {
 //
 // The artist row opens the artist's albums on the track's source, and the album row the album's
 // detail, each closing the Now playing view. The detail's artist opens the artist's albums too. On
-// a source the TUI does not list, both rows open the
-// Now playing view as the title does, and a double-click on one opens it once.
+// a source the TUI does not list, both rows open the Now playing view as the title does, and a
+// double-click on one opens it once.
 func TestInfoLinks(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +103,8 @@ func TestInfoLinks(t *testing.T) {
 	})
 }
 
-// TestNowViewLinks covers the links of the Now playing view on a track whose refs its source
-// knows. Each closes the view:
+// TestNowViewLinks covers the links of the Now playing view on a track whose refs its source knows,
+// each of which closes the view:
 //   - the up next heading opens the Queue view.
 //   - the Source row opens the Sources view with the source's card in focus, which t then tests.
 //   - the artist opens the artist's albums, and the album line the album's detail.
@@ -122,7 +122,7 @@ func TestNowViewLinks(t *testing.T) {
 
 		// tests lists each link with the breadcrumb of what it opens.
 		tests := []struct {
-			// text is the link's text, the first on the frame.
+			// text is the link's text, of which the first on the frame counts.
 			text string
 			// want is the breadcrumb.
 			want string
@@ -151,8 +151,7 @@ func TestNowViewLinks(t *testing.T) {
 	})
 }
 
-// TestQueueViewZone covers the next track at the right of the players, which opens the Queue
-// view.
+// TestQueueViewZone covers the next track at the right of the players, which opens the Queue view.
 //
 // The Next label and the next track's rows open it, from the Now playing view too.
 func TestQueueViewZone(t *testing.T) {
@@ -175,10 +174,10 @@ func TestQueueViewZone(t *testing.T) {
 
 // TestMiniZones covers the mini players.
 //
-// The controls call the controller, and the progress bar seeks. The up next rows take the cursor
-// and play on a double-click. They scroll with the wheel. The shortest player shows the elapsed
-// time in place of the bar, so it has nothing to seek. At 37 columns the favorite star leaves no
-// room for the length.
+// The controls call the controller, the progress bar seeks, and the up next rows take the cursor,
+// play on a double-click, and scroll with the wheel. The shortest player shows the elapsed time in
+// place of the bar, so it has nothing to seek. At 37 columns the favorite star leaves no room for
+// the length.
 func TestMiniZones(t *testing.T) {
 	t.Parallel()
 
@@ -243,8 +242,8 @@ func TestMiniZones(t *testing.T) {
 //
 // The controls still take clicks, and no volume shows to scroll.
 //
-// The wheel turns over the cell a playing player shows its volume at, and the controller, which
-// expects no change of volume, tells that nothing there takes it.
+// The wheel turns over the cell where a playing player shows its volume at, and the controller,
+// which expects no change of volume, tells that nothing there takes it.
 func TestIdlePlayer(t *testing.T) {
 	t.Parallel()
 
@@ -265,8 +264,8 @@ func TestIdlePlayer(t *testing.T) {
 	})
 }
 
-// TestModeIconClicks covers a click on either cell of the shuffle or repeat icon doing what s
-// and r do, in the full layout and the compact one.
+// TestModeIconClicks covers a click on either cell of the shuffle or repeat icon doing what s and r
+// do, in the full layout and the compact one.
 func TestModeIconClicks(t *testing.T) {
 	t.Parallel()
 
@@ -288,8 +287,8 @@ func TestModeIconClicks(t *testing.T) {
 }
 
 // TestEndTimeClick covers a click on the time at the end of the progress, which turns it from the
-// length to the time left and back. A double-click turns it once. The time shows the same in
-// every player, as the mini player at 60x12 shows it too.
+// length to the time left and back. A double-click turns it once, and the time shows the same in
+// every player.
 func TestEndTimeClick(t *testing.T) {
 	t.Parallel()
 
@@ -311,12 +310,11 @@ func TestEndTimeClick(t *testing.T) {
 }
 
 // TestDoubleClickToggles covers a double-click on a control that turns something on or off acting
-// once, as one click does.
+// once.
 //
-// Play and pause, shuffle, the mute, the info block and Settings each act once. The controller
-// expects one call for each, and a second call fails the test. The skip control and repeat take
-// both clicks. The fake controller keeps its state, which makes each repeat click set the same
-// next mode.
+// Play and pause, shuffle, the mute, the info block, and Settings each act once, since the
+// controller fails the test on a second call. The skip control and repeat take both clicks. The
+// fake controller keeps its state, which makes each repeat click set the same next mode.
 func TestDoubleClickToggles(t *testing.T) {
 	t.Parallel()
 
@@ -367,8 +365,8 @@ func longQueue(n, current int) playback.State {
 
 // TestUpNextPanelMouse covers the Up next panel of a 200-column window.
 //
-// A click on an entry plays nothing. A double-click plays it, as the Queue view's rows do. The
-// wheel scrolls the entries of a queue longer than the panel 3 rows a step.
+// A click on an entry plays nothing, a double-click plays it, and the wheel scrolls the entries of
+// a queue longer than the panel 3 rows a step.
 func TestUpNextPanelMouse(t *testing.T) {
 	t.Parallel()
 
@@ -399,8 +397,8 @@ func TestUpNextPanelMouse(t *testing.T) {
 	})
 }
 
-// TestNowViewUpNextMouse covers a double-click on an entry of the Now playing view's up next
-// list, which plays it as the Queue view's rows do.
+// TestNowViewUpNextMouse covers a double-click on an entry of the Now playing view's up next list,
+// which plays it as the Queue view's rows do.
 func TestNowViewUpNextMouse(t *testing.T) {
 	t.Parallel()
 

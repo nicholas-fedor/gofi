@@ -93,8 +93,8 @@ func TestProbe(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrClosed)
 }
 
-// TestReadFailures covers the reads that fail a file: a file that vanished before it was
-// opened, and one whose header cannot be read, which closes the file.
+// TestReadFailures covers the reads that fail a file: a file that vanished before it was opened,
+// and one whose header cannot be read, which closes the file.
 func TestReadFailures(t *testing.T) {
 	t.Parallel()
 
@@ -163,11 +163,11 @@ func TestHeaderLength(t *testing.T) {
 	}
 }
 
-// gainLibrary copies the fixture tree to a temporary folder with the ReplayGain-tagged FLAC and
-// the plain FLAC added under Gain/, and opens an empty store.
+// gainLibrary copies the fixture tree to a temporary folder with the ReplayGain-tagged FLAC and the
+// plain FLAC added under Gain/, and opens an empty store.
 //
 // Parameters:
-//   - t: the test, which removes the folder and closes the store when it ends.
+//   - t: the test. It removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.
@@ -223,8 +223,8 @@ func unreadTags(t *testing.T, db *store.Store) int {
 	return count
 }
 
-// TestScanReadsGain covers a first scan recording each file's gain data, and the catalog
-// returning it with the track. The queue item made from that track has it too.
+// TestScanReadsGain covers a first scan recording each file's gain data, and the catalog returning
+// it with the track. The queue item made from that track has it too.
 func TestScanReadsGain(t *testing.T) {
 	t.Parallel()
 
@@ -243,6 +243,7 @@ func TestScanReadsGain(t *testing.T) {
 }
 
 // TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded.
+//
 // Each unchanged file has only its loudness tags read, once. The file counts as unchanged and its
 // other tags in the index are untouched, even one edited there since. A file that lacks both its
 // format and its gain data has both read in the same pass.
@@ -280,7 +281,7 @@ func TestRescanBackfillsGain(t *testing.T) {
 // files.
 //
 // Parameters:
-//   - t: the test, which removes the folder and closes the store when it ends.
+//   - t: the test. It removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.
@@ -301,8 +302,8 @@ func sortLibrary(t *testing.T) (*store.Store, string) {
 	return db, root
 }
 
-// sortColumns returns the sort tags and the keys the index keeps for a file of the sort folder.
-// The sort tags of the title, the artist, the album and the album's artist come first, then the
+// sortColumns returns the sort tags and the keys the index keeps for a file of the sort folder. The
+// sort tags of the title, the artist, the album, and the album's artist come first and then the
 // four keys in the same order.
 //
 // Parameters:
@@ -330,9 +331,11 @@ func sortColumns(t *testing.T, db *store.Store, name string) []string {
 	return columns
 }
 
-// wantSorted returns the sort columns each fixture gives. The FLAC has all four sort tags, and
-// its keys are the tags. The MP3 lacks a sort tag for the album's artist. That key skips the
-// article of The Band. The plain FLAC has no sort tags. Each of its keys skips its name's article.
+// wantSorted returns the sort columns each fixture gives.
+//
+// The FLAC has all four sort tags, and its keys are the tags. The MP3 lacks a sort tag for the
+// album's artist, whose key skips the article of The Band. The plain FLAC has no sort tags, so each
+// of its keys skips its name's article.
 //
 // Returns:
 //   - map[string][]string: the sort tags and then the keys of each file, by file name.
@@ -359,9 +362,9 @@ func TestScanReadsSortNames(t *testing.T) {
 	}
 }
 
-// TestScanRefreshesSortNames covers a scan over an index made before sort tags were recorded,
-// whose keys are the names themselves. The scan reads the tags of the unchanged files again and
-// records their sort tags and keys.
+// TestScanRefreshesSortNames covers a scan over an index made before sort tags were recorded, whose
+// keys are the names themselves. The scan reads the tags of the unchanged files again and records
+// their sort tags and keys.
 func TestScanRefreshesSortNames(t *testing.T) {
 	t.Parallel()
 

@@ -23,7 +23,7 @@ import (
 )
 
 // feedServer is a fake podcast host. It serves one feed at /feed.xml with an entity tag and a
-// Last-Modified time. It answers a request that sends them back with 304 Not Modified. It counts
+// Last-Modified time. It answers a request that sends them back with 304 Not Modified, and counts
 // the requests.
 type feedServer struct {
 	// server is the HTTP server.
@@ -76,8 +76,8 @@ const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel>
 </rss>`
 
-// newFeedServer starts a fake podcast host that serves the body it is given, whose %[1]s verbs become its own
-// address. The test closes it.
+// newFeedServer starts a fake podcast host that serves the body it is given until the test ends, in
+// which each %[1]s verb becomes its own address.
 //
 // Parameters:
 //   - t: the test.
@@ -157,13 +157,13 @@ func (f *feedServer) serve(w http.ResponseWriter, r *http.Request) {
 	_, _ = fmt.Fprintf(w, f.body, f.server.URL)
 }
 
-// privateHost is a fake host of a private podcast. Its feed answers only with the token:
+// privateHost is a fake host of a private podcast, whose feed answers only with the token:
 //   - in the query string at /feed.xml.
 //   - in the path at /p/<token>/feed.xml.
 //   - as the password of basic auth at /auth.xml.
 //
-// Its audio and cover art answer only with the token in their query strings. It counts the
-// feed's requests.
+// Its audio and cover art answer only with the token in their query strings, and counts the feed's
+// requests.
 type privateHost struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -173,15 +173,15 @@ type privateHost struct {
 	status int
 	// requests counts the feed's requests.
 	requests int
-	// mu guards body, status and requests.
+	// mu guards body, status, and requests.
 	mu sync.Mutex
 }
 
 // testToken is the private feeds' token. Nothing but the secrets store may hold it.
 const testToken = "tok-7f3a91c2e5"
 
-// privateFeed is a private podcast's feed. It has cover art and two episodes, newest first,
-// whose addresses include the token. The older episode has no GUID of its own.
+// privateFeed is a private podcast's feed, with cover art and two episodes. The newest is first,
+// and its addresses include the token. The older episode has no GUID of its own.
 const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Members Only</title><itunes:author>Gofi Radio</itunes:author>
@@ -249,7 +249,7 @@ func (h *privateHost) fail(status int) {
 	h.status = status
 }
 
-// serve answers a request for the feed, the audio or the cover art.
+// serve answers a request for the feed, the audio, or the cover art.
 func (h *privateHost) serve(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -275,7 +275,7 @@ func (h *privateHost) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// useMemory gives a library an in-memory secrets store, which it opens as a session does: the
+// useMemory gives a library an in-memory secrets store, which it opens as a session does, and whose
 // open fails while the store is down.
 //
 // Parameters:
@@ -291,7 +291,7 @@ func useMemory(lib *Library) *secretstest.Memory {
 }
 
 // shareMemory gives a library an in-memory secrets store another library uses too. The library
-// opens it as a session does: the open fails while the store is down.
+// opens it as a session does, and the open fails while the store is down.
 //
 // Parameters:
 //   - lib: the library.
@@ -368,15 +368,15 @@ func addFeed(t *testing.T, db *store.Store, feeds *feedServer) (*Library, Podcas
 	return lib, podcast
 }
 
-// rssWith returns an RSS feed titled title whose items are given as title=guid pairs, newest
-// first, each with an MP3 enclosure.
+// rssWith returns an RSS feed titled title whose items are given as title=guid pairs, newest first,
+// each with an MP3 enclosure.
 //
 // Parameters:
 //   - title: the podcast's title.
 //   - items: the episodes, as title=guid.
 //
 // Returns:
-//   - string: the feed, whose %[1]s verbs become the host's address.
+//   - string: the feed, in which each %[1]s verb becomes the host's address.
 func rssWith(title string, items ...string) string {
 	var b strings.Builder
 

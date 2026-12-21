@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Listed returns how a source's status shows beside its name in the sidebar, the source menu and
+// Listed returns how a source's status shows beside its name in the sidebar, the source menu, and
 // the full player:
 //   - a dot in the success color when connected.
 //   - a dim dot when not checked yet.
@@ -23,7 +23,7 @@ import (
 //   - status: the status.
 //
 // Returns:
-//   - Badge: the mark, the word and their color.
+//   - Badge: the mark, the word, and their color.
 func Listed(status source.Status) Badge {
 	switch status {
 	case source.StatusConnected:
@@ -38,8 +38,8 @@ func Listed(status source.Status) Badge {
 	}
 }
 
-// Label returns what follows a source's name in the sidebar and the source menu: the status word
-// of a server that needs attention, or else the count once it is known.
+// Label returns what follows a source's name in the sidebar and the source menu: the status word of
+// a server that needs attention, or else the count once it is known.
 //
 // Parameters:
 //   - badge: how the source's status shows.
@@ -60,8 +60,8 @@ func Label(badge *Badge, count int, counted bool) (string, theme.Token) {
 	}
 }
 
-// MenuEntry returns a source as a source menu lists it: its key, its name, its status mark and
-// the count or status word after the name, each with its color.
+// MenuEntry returns a source as a source menu lists it: its key, its name, its status mark, and the
+// count or status word after the name, each with its color.
 //
 // Parameters:
 //   - choice: the source.

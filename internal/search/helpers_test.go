@@ -65,9 +65,9 @@ var _ source.Searcher = (*fakeSource)(nil)
 //
 // Parameters:
 //   - ctx: the search's context, whose deadline is recorded as the budget.
-//   - query: the search text, recorded.
-//   - kind: the kind of match asked for, recorded.
-//   - limit: the most matches of each kind, recorded.
+//   - query: the search text.
+//   - kind: the kind of match asked for.
+//   - limit: the most matches of each kind.
 //
 // Returns:
 //   - catalog.Results: the scripted matches.
@@ -120,8 +120,8 @@ func check(t *testing.T, w *want, src *fakeSource, got Answer) {
 	}
 }
 
-// respond returns a reply that returns the matches after the delay, as a well-behaved source
-// does. It fails with the context's error when the context ends first.
+// respond returns a reply that returns the matches after the delay. It fails with the context's
+// error when the context ends first.
 //
 // Parameters:
 //   - delay: how long the reply takes.

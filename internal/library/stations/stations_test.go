@@ -40,7 +40,7 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// TestStationLifecycle covers adding, finding, listing and removing stations.
+// TestStationLifecycle covers adding, finding, listing, and removing stations.
 func TestStationLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -112,7 +112,7 @@ func TestAddRefusals(t *testing.T) {
 }
 
 // TestStationDetails covers the details the user gives being trimmed and the country code put in
-// upper case. Both read back through Find and List. A station added without details reads with
+// upper case, as they read back through Find and List. A station added without details reads with
 // every detail unknown.
 func TestStationDetails(t *testing.T) {
 	t.Parallel()

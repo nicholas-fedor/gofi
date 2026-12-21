@@ -37,7 +37,7 @@ func (failingWriter) Write([]byte) (int, error) {
 	return 0, errFull
 }
 
-// played keeps n plays in a data directory, as a gofi that quit leaves them.
+// played keeps n plays in a data directory.
 //
 // Parameters:
 //   - t: the test.

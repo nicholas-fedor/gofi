@@ -9,11 +9,14 @@ import (
 	"time"
 )
 
-// FrameTime returns how long a count of frames lasts at a rate, rounded down to a nanosecond. A
-// frame is one tick of a clock that runs at the rate, such as a frame of audio or a unit of a
-// container's timescale. The product is worked out in 128 bits, which fits any count whose time is
-// below the longest [time.Duration], about 292 years. FrameTime allocates nothing, so the audio
-// engine can call it while it streams.
+// FrameTime returns how long a count of frames lasts at a rate.
+//
+// It is rounded down to a nanosecond. A frame is one tick of a clock that runs at the rate, such as
+// a frame of audio or a unit of a container's timescale.
+//
+// The product is worked out in 128 bits. It fits any count whose time is below the longest
+// [time.Duration], about 292 years. FrameTime allocates nothing, so the audio engine can call it
+// while it streams.
 //
 // Parameters:
 //   - frames: how many frames.
@@ -36,10 +39,12 @@ func FrameTime(frames int64, rate int) (time.Duration, bool) {
 	return time.Duration(quo), true
 }
 
-// SecondsTime returns how long a count of seconds lasts, rounded down to a nanosecond. The count
-// may have a fraction, such as a length of 3723.5 that a feed or a server writes. A float that
-// does not fit an int64 converts to a value the Go spec leaves to the platform. SecondsTime
-// bounds the count first, so it gives the same answer everywhere. It allocates nothing.
+// SecondsTime returns how long a count of seconds lasts.
+//
+// It is rounded down to a nanosecond. The count may have a fraction, such as a length of 3723.5
+// that a feed or a server writes. A float that does not fit an int64 converts to a value the Go
+// spec leaves to the platform. SecondsTime bounds the count first, so it gives the same answer
+// everywhere, and allocates nothing.
 //
 // Parameters:
 //   - seconds: the count of seconds.
@@ -56,8 +61,8 @@ func SecondsTime(seconds float64) (time.Duration, bool) {
 		// The comparison is false for NaN too.
 		return 0, false
 	case nanos >= float64(math.MaxInt64):
-		// The largest int64 rounds up to 2^63 as a float, which no int64 holds. Every float
-		// below 2^63 fits.
+		// The largest int64 rounds up to 2^63 as a float, which no int64 holds, while every float
+		// below it fits.
 		return math.MaxInt64, false
 	default:
 		return time.Duration(nanos), true
@@ -65,8 +70,8 @@ func SecondsTime(seconds float64) (time.Duration, bool) {
 }
 
 // FrameCount returns how many whole frames at a rate fit in a span of time, rounded down. The
-// product is worked out in 128 bits, so it cannot wrap. FrameCount allocates nothing, so the
-// audio engine can call it while it streams.
+// product is worked out in 128 bits, so it cannot wrap. FrameCount allocates nothing, so the audio
+// engine can call it while it streams.
 //
 // Parameters:
 //   - span: the time.
@@ -88,7 +93,7 @@ func FrameCount(span time.Duration, rate int) int {
 	return int(quo)
 }
 
-// mulDiv returns a*b/divisor, rounded down, with the product worked out in 128 bits.
+// mulDiv returns a*b/divisor. It is rounded down with the product worked out in 128 bits.
 //
 // Parameters:
 //   - a: the first factor.

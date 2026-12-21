@@ -43,8 +43,8 @@ func pixel(t *testing.T) []byte {
 }
 
 // TestArt covers each video's art: the largest thumbnail of a video a search listed, the square
-// cover of a YouTube Music song, and the standard thumbnail of a video gofi has not listed, such
-// as one in a restored queue.
+// cover of a YouTube Music song, and the standard thumbnail of a video gofi has not listed, such as
+// one in a restored queue.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -107,10 +107,11 @@ func TestArtMissing(t *testing.T) {
 }
 
 // TestArtUnlistedPlaylist covers the art of a playlist the source has not listed since gofi
-// started, as for the videos of a restored queue that came from it. yt-dlp lists the playlist
-// with its first video alone. The playlist's own thumbnail shows, or else the first video's, or
-// else the first video's standard thumbnail. A playlist with none of them, and one that is gone,
-// has no art. Each playlist is looked up once.
+// started, such as for the videos of a restored queue that came from it.
+//
+// yt-dlp lists the playlist with its first video alone. The playlist's own thumbnail shows, or else
+// the first video's, or else the first video's standard thumbnail, or no art when there is none of
+// them or the playlist is gone. Each playlist is looked up once.
 func TestArtUnlistedPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +165,8 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 }
 
 // TestArtUnlistedGoogle covers the art of a playlist a Google account has not listed since gofi
-// started. The Data API gives its image, and gofi does not run yt-dlp. A playlist the API does
-// not have, such as a mix, is looked up through yt-dlp.
+// started. The Data API gives its image, and gofi does not run yt-dlp. A playlist the API does not
+// have, such as a mix, is looked up through yt-dlp.
 func TestArtUnlistedGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -259,9 +260,9 @@ func (t *thumbs) get(ref string) string {
 	return target
 }
 
-// TestArtHosts covers the hosts a thumbnail comes from: YouTube's image hosts over https, such
-// as i.ytimg.com for a video's thumbnail and lh3.googleusercontent.com for a song's cover. A
-// thumbnail anywhere else, or over plain http, is refused before anything is sent.
+// TestArtHosts covers the hosts a thumbnail comes from, YouTube's image hosts over https, such as
+// i.ytimg.com for a video's thumbnail and lh3.googleusercontent.com for a song's cover. A thumbnail
+// anywhere else, or over plain http, is refused before anything is sent.
 func TestArtHosts(t *testing.T) {
 	t.Parallel()
 

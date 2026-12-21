@@ -20,8 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// stalledBody is a response body that blocks until it is closed, as a server that stops
-// sending does.
+// stalledBody is a response body that blocks until it is closed.
 type stalledBody struct {
 	// closed is closed by Close.
 	closed chan struct{}
@@ -100,8 +99,8 @@ func TestGetRange(t *testing.T) {
 	assert.Contains(t, err.Error(), "HTTP 410")
 }
 
-// TestGetRedacts covers a request failure: the address in it loses its query string, where a
-// token may ride.
+// TestGetRedacts covers a request failure, whose address loses its query string, where a token may
+// ride.
 func TestGetRedacts(t *testing.T) {
 	t.Parallel()
 
@@ -154,10 +153,11 @@ func (r rangeHeaders) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-// TestFragments covers fragmented MP4 segments. A stream opened for them sends the
-// initialization section first. Then it sends the segments, from the one that contains its
-// start, as one stream named .m4a. These are refused: a stream not opened for them, a live
-// playlist, a section the server refuses and one too large.
+// TestFragments covers fragmented MP4 segments.
+//
+// A stream opened for them sends the initialization section first. Then it sends the segments, from
+// the one that contains its start. These are refused: a stream not opened for them, a live
+// playlist, a section the server refuses, and one too large.
 func TestFragments(t *testing.T) {
 	t.Parallel()
 
@@ -223,7 +223,7 @@ func TestFragments(t *testing.T) {
 	require.ErrorIs(t, err, errFragmentedMP4, "a stream that does not ask for fragmented MP4 refuses it")
 }
 
-// failing fails every request, as a connection that cannot be made does.
+// failing fails every request.
 type failing struct{}
 
 // RoundTrip fails, and the client wraps the failure in a URL error with the address.

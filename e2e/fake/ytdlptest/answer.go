@@ -26,8 +26,7 @@ const (
 )
 
 // AnswerRun answers one run as the fake yt-dlp when a [Fake]'s runner started the test binary as
-// one, and does nothing otherwise. A package whose tests use a Fake calls it first in its
-// TestMain:
+// one, and does nothing otherwise. A package whose tests use a Fake calls it first in its TestMain:
 //
 //	func TestMain(m *testing.M) {
 //		if code, faking := ytdlptest.AnswerRun(); faking {
@@ -89,8 +88,7 @@ func run(path, as string, args []string) int {
 	return exitNoRule
 }
 
-// record logs a run's arguments and keeps the info a run reads on its input. It also counts the
-// run.
+// record logs a run's arguments, keeps the info a run reads on its input, and counts the run.
 //
 // Parameters:
 //   - fake: the setup.
@@ -146,7 +144,7 @@ func answer(rule *Rule, number int) int {
 	return rule.Exit
 }
 
-// respond writes what a rule says: its output, the file it names, its filler and its errors.
+// respond writes what a rule says: its output, the file it names, its filler, and its errors.
 //
 // Parameters:
 //   - rule: the rule.

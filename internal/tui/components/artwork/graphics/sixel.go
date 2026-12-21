@@ -15,7 +15,7 @@ import (
 
 // Place is a sixel image to draw at a cell of the screen.
 type Place struct {
-	// Image is the image, as [EncodeSixel] encodes it.
+	// Image is the encoded sixel sequence.
 	Image string
 	// Col is the column of the image's top left cell, from 0.
 	Col int
@@ -25,8 +25,8 @@ type Place struct {
 
 // Parts of a sixel image.
 const (
-	// SixelBand is how many rows of pixels a sixel band draws. A picture a whole number of
-	// bands tall ends where its pixels do, so it draws nothing below its cells.
+	// SixelBand is how many rows of pixels a sixel band draws. A picture a whole number of bands
+	// tall ends where its pixels do, so it draws nothing below its cells.
 	SixelBand = 6
 	// sixelAspect is the parameter for the aspect ratio of a pixel. It is 0, for the raster
 	// attributes to set it.
@@ -57,8 +57,8 @@ func EncodeSixel(img image.Image) (string, error) {
 	return ansi.SixelGraphics(sixelAspect, sixelKeep, sixelGrid, data.Bytes()), nil
 }
 
-// Paint returns the sequences that draw sixel images at their cells. They put the cursor back
-// where it was, with its attributes, so whatever draws the screen finds it as it left it.
+// Paint returns the sequences that draw sixel images at their cells. They put the cursor back where
+// it was, with its attributes, so whatever draws the screen finds it as it left it.
 //
 // Parameters:
 //   - places: the images and their cells.

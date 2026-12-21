@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// TestSubsonicArtists covers the fake's getArtists through gofi's own Subsonic client. Each
-// album artist is listed once, by name ignoring case, with how many albums it has. Its ID
-// selects its albums through getArtist.
+// TestSubsonicArtists covers the fake's getArtists through gofi's own Subsonic client. Each album
+// artist is listed once, by name ignoring case, with how many albums it has, and an ID that selects
+// its albums through getArtist.
 func TestSubsonicArtists(t *testing.T) {
 	t.Parallel()
 

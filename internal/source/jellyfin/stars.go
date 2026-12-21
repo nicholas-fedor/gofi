@@ -20,21 +20,21 @@ type markCall func(ctx context.Context, userID, itemID string) error
 // The server keeps its user's favorites.
 var _ source.Starrer = (*server)(nil)
 
-// Star marks tracks, albums and artists as the user's favorites, one request each.
+// Star marks tracks, albums, and artists as the user's favorites, with one request for each.
 //
 // Parameters:
-//   - ctx: bounds the requests, each within the API timeout.
-//   - refs: the item IDs of the tracks, albums and artists.
+//   - ctx: bounds each request within the API timeout.
+//   - refs: the item IDs of the tracks, albums, and artists.
 //
 // Returns:
-//   - error: the first failure. The items before it stay marked.
+//   - error: the first failure. The items before it are marked.
 func (s *server) Star(ctx context.Context, refs source.StarRefs) error {
 	return s.mark(ctx, &refs, s.client.MarkFavorite, "mark favorite")
 }
 
-// Starred lists the tracks, albums and artists the user marked as favorites. Jellyfin keeps no
-// time of a mark, so each has the zero time. A track without an ID, which cannot play, is left
-// out.
+// Starred lists the tracks, albums, and artists the user marked as favorites. Jellyfin keeps no
+// time of a mark, so each has the zero time. A track without an ID is left out because it cannot
+// play.
 //
 // Parameters:
 //   - ctx: bounds the requests, within the API timeout.
@@ -85,23 +85,23 @@ func (s *server) Stars() source.Starrer { //nolint:ireturn // The source.Server 
 	return s
 }
 
-// Unstar unmarks tracks, albums and artists as the user's favorites, one request each.
+// Unstar unmarks tracks, albums, and artists as the user's favorites, with one request for each.
 //
 // Parameters:
-//   - ctx: bounds the requests, each within the API timeout.
-//   - refs: the item IDs of the tracks, albums and artists.
+//   - ctx: bounds each request within the API timeout.
+//   - refs: the item IDs of the tracks, albums, and artists.
 //
 // Returns:
-//   - error: the first failure. The items before it stay unmarked.
+//   - error: the first failure. The items before it are unmarked.
 func (s *server) Unstar(ctx context.Context, refs source.StarRefs) error {
 	return s.mark(ctx, &refs, s.client.UnmarkFavorite, "unmark favorite")
 }
 
 // mark sends one request for each item the refs name, in order, and stops at the first failure.
-// Jellyfin names tracks, albums and artists alike by item ID.
+// Jellyfin names tracks, albums, and artists alike by item ID.
 //
 // Parameters:
-//   - ctx: bounds the requests, each within the API timeout.
+//   - ctx: bounds each request within the API timeout.
 //   - refs: the item IDs.
 //   - call: the client's request for one item.
 //   - name: what the request does, for the error.

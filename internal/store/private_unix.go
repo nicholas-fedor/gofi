@@ -15,8 +15,8 @@ import (
 // othersMode holds the permission bits of the group and of everyone else.
 const othersMode = 0o077
 
-// tighten takes the group's and everyone else's permissions off a file, so only its owner can
-// read it.
+// tighten takes the group's and everyone else's permissions off a file, so only its owner can read
+// it.
 //
 // Parameters:
 //   - path: the file, which may not exist.

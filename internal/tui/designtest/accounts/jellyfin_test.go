@@ -16,7 +16,7 @@ import (
 )
 
 // TestJellyfin covers the fake's Quick Connect showing the board's code. It covers adding, signing
-// in and editing with Quick Connect or a password, and recording each call. It also covers a held
+// in, and editing with Quick Connect or a password, and recording each call. It also covers a held
 // wait ending with its context.
 func TestJellyfin(t *testing.T) {
 	t.Parallel()

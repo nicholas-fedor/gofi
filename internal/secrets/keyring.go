@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/build"
 )
 
-// Keyring keeps credentials in the OS keyring: Secret Service on Linux, the Keychain on macOS
-// and Credential Manager on Windows.
+// Keyring keeps credentials in the OS keyring: Secret Service on Linux, the Keychain on macOS, and
+// Credential Manager on Windows.
 type Keyring struct {
 	// os is the keyring the calls go to.
 	os keyringAPI
@@ -39,7 +39,7 @@ type osKeyring struct{}
 const (
 	// service names gofi's entries in the keyring.
 	service = build.Name
-	// probeItem is read by Check. It is never written, so reading it finds nothing.
+	// probeItem is read by Check, and never written, so reading it finds nothing.
 	probeItem = "probe"
 	// DefaultTimeout bounds each keyring call.
 	DefaultTimeout = 10 * time.Second
@@ -110,7 +110,7 @@ func (k *Keyring) Delete(ctx context.Context, items ...string) error {
 //
 // Returns:
 //   - Secret: the value.
-//   - error: [ErrNotFound], a bad item name, [ErrUnavailable] or the keyring failure.
+//   - error: [ErrNotFound], a bad item name, [ErrUnavailable], or the keyring failure.
 func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 	err := checkItem(item, Secret{})
 	if err != nil {
@@ -133,11 +133,13 @@ func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 	return New(value), nil
 }
 
-// Set stores items in name order, one keyring entry each, since each OS keyring limits the size
-// of an entry and has no write of several. It first reads the value of each item. When a write
-// fails, Set puts back each item it wrote. An item that had a value gets it again, and an item
-// that had none is removed. A canceled context does not stop the put back. A canceled write then
-// leaves no part of itself behind either. Only a keyring that also fails the put back keeps part.
+// Set stores items in name order, one keyring entry each.
+//
+// Each OS keyring limits the size of an entry and has no write of several.
+//
+// It first reads the value of each item. When a write fails, Set puts back each item it wrote, or
+// removes one that had no value. A canceled context does not stop it, so only a keyring that also
+// fails the put back keeps part of the write.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -183,8 +185,8 @@ func (k *Keyring) call(ctx context.Context, fn func() error) error {
 	ctx, cancel := context.WithTimeout(ctx, k.timeout)
 	defer cancel()
 
-	// The OS call cannot be canceled. The one-slot channel lets it finish and exit on its own
-	// after a timeout, with its result dropped.
+	// The OS call cannot be canceled. The one-slot channel lets it finish and exit on its own after
+	// a timeout, with its result dropped.
 	done := make(chan error, 1)
 
 	go func() { done <- fn() }()
@@ -197,8 +199,8 @@ func (k *Keyring) call(ctx context.Context, fn func() error) error {
 	}
 }
 
-// restore puts items back as they were before a write: an item with an earlier value gets it
-// again, and an item without one is removed.
+// restore puts items back as they were before a write. An item gets its earlier value again, or is
+// removed when it had none.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -206,7 +208,7 @@ func (k *Keyring) call(ctx context.Context, fn func() error) error {
 //   - earlier: the values the items had before, by item name.
 //
 // Returns:
-//   - error: each failure to put an item back, naming the item, joined.
+//   - error: each failure to put an item back, with its item, joined.
 func (k *Keyring) restore(ctx context.Context, items []string, earlier map[string]Secret) error {
 	var errs []error
 

@@ -39,8 +39,8 @@ const (
 	apiKey = "key-123"
 )
 
-// testKinds returns every driver's kind, as the tests sign in with them. Each test points its
-// account at its own fake server. The kinds differ from gofi's own in three ways:
+// testKinds returns every driver's kind. Each test points its account at its own fake server, and
+// the kinds differ from gofi's own in three ways:
 //   - a sign-in that waits for approval checks every millisecond.
 //   - SoundCloud's sign-in listens on a free port.
 //   - YouTube finds yt-dlp without running it.
@@ -69,8 +69,8 @@ func withKind(opts *options, kind string, signer accounts.Kind) {
 	opts.Kinds = kinds
 }
 
-// readyYouTube is the YouTube kind with the readiness the test gives, in place of a check that
-// runs yt-dlp.
+// readyYouTube is the YouTube kind with the readiness the test gives, in place of a check that runs
+// yt-dlp.
 type readyYouTube struct {
 	youtube.Kind
 
@@ -233,9 +233,8 @@ func navidrome(t *testing.T) *httptest.Server {
 	return server
 }
 
-// TestAddReservedName covers each add command refusing the name of the local music folders, in
-// any case. Each refuses before it asks for anything or opens the secrets store, which is down
-// here, and adds nothing.
+// TestAddReservedName covers each add command refusing the name of the local music folders, in any
+// case. Each refuses before it asks for anything or opens the secrets store, and adds nothing.
 func TestAddReservedName(t *testing.T) {
 	t.Parallel()
 
@@ -306,7 +305,7 @@ func TestAddSubsonicAPIKey(t *testing.T) {
 }
 
 // TestAddSubsonicRefusals covers the ways an add fails before anything is stored: no user, an
-// unavailable store, no answer, a bad URL and a refused login.
+// unavailable store, no answer, a bad URL, and a refused login.
 func TestAddSubsonicRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -334,7 +333,7 @@ func TestAddSubsonicRefusals(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount, "nothing was added")
 }
 
-// TestAddTakenName covers a name the user typed that another source has, in any case: it is
+// TestAddTakenName covers a name the user typed that another source has, in any case, which is
 // refused before anything is asked or signed in to.
 func TestAddTakenName(t *testing.T) {
 	t.Parallel()
@@ -356,8 +355,8 @@ func TestAddTakenName(t *testing.T) {
 	assert.Empty(t, out.String())
 }
 
-// reroute is a transport that sends every request to one test server, whatever its address.
-// With it, the requests of an add to a public host's address never leave the machine.
+// reroute is a transport that sends every request to one test server, whatever its address. With
+// it, the requests of an add to a public host's address never leave the machine.
 type reroute struct {
 	// to is the test server's address.
 	to *url.URL
@@ -412,8 +411,8 @@ func rerouted(t *testing.T, server string) *http.Client {
 	return &http.Client{Transport: reroute{to: to, next: http.DefaultTransport}, CheckRedirect: nil, Jar: nil, Timeout: 0}
 }
 
-// TestWarnPlain covers the warning showing for plain http to a public address or name. It does
-// not show for https, a private address or a local name. A write failure is reported.
+// TestWarnPlain covers the warning showing for plain http to a public address or name, and not for
+// https, a private address, or a local name. A write failure is reported.
 func TestWarnPlain(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	// clipboardSet finds the OSC 52 sequences that set a clipboard, with the text in base64.
-	// bubbletea's SetClipboard writes them this way.
+	// clipboardSet finds the OSC 52 sequences that set a clipboard, with the text in base64, as
+	// bubbletea's SetClipboard writes them.
 	clipboardSet = regexp.MustCompile("\x1b\\]52;[a-z]*;([A-Za-z0-9+/=]*)(?:\x07|\x1b\\\\)")
 	// errNoClipboard is returned when gofi has set no clipboard.
 	errNoClipboard = errors.New("gofi set no clipboard")
@@ -24,8 +24,8 @@ var (
 
 // WaitClipboard waits until gofi puts text on the clipboard.
 //
-// It reads the OSC 52 sequences gofi wrote to the terminal, which a terminal emulator would hand
-// to the system clipboard. It returns the text of the last one.
+// It reads the OSC 52 sequences gofi wrote to the terminal, which a terminal emulator would hand to
+// the system clipboard. It returns the text of the last one.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -59,12 +59,11 @@ func (t *Term) WaitClipboard(ctx context.Context) (string, error) {
 // lastClipboard returns the text of the last OSC 52 sequence in a terminal's raw output.
 //
 // Parameters:
-//   - raw: the output, escape sequences and all.
+//   - raw: the output with its escape sequences.
 //
 // Returns:
 //   - string: the text.
-//   - error: a failure when the output has no OSC 52 sequence, or the failure to decode the
-//     text.
+//   - error: a failure when the output has no OSC 52 sequence, or the failure to decode the text.
 func lastClipboard(raw string) (string, error) {
 	found := clipboardSet.FindAllStringSubmatch(raw, -1)
 	if len(found) == 0 {

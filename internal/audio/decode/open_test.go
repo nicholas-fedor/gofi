@@ -19,8 +19,8 @@ import (
 // wavRate is the rate of the WAV stream the tests build.
 const wavRate = 44100
 
-// TestWholeReader covers the whole reader as a correct reader over a stream that returns one
-// byte at a time, ending with a bare io.EOF.
+// TestWholeReader covers the whole reader as a correct reader over a stream that returns one byte
+// at a time, ending with a bare io.EOF.
 func TestWholeReader(t *testing.T) {
 	t.Parallel()
 
@@ -30,9 +30,8 @@ func TestWholeReader(t *testing.T) {
 	require.NoError(t, iotest.TestReader(reader, data))
 }
 
-// TestOpenWAVShortReads covers a 16-bit stereo WAV stream whose reads come back short, as they
-// do from a read-ahead that has buffered less than the size of the read. Every frame decodes in
-// place, and none is cut in two.
+// TestOpenWAVShortReads covers a 16-bit stereo WAV stream whose reads come back short. Every frame
+// decodes in place, and none is cut in two.
 func TestOpenWAVShortReads(t *testing.T) {
 	t.Parallel()
 

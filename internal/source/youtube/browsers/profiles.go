@@ -25,7 +25,7 @@ type firefoxProfile struct {
 
 // localState is the part of a Chromium browser's Local State file that lists its profiles.
 type localState struct {
-	// Profile holds the profiles.
+	// Profile is the file's section on the profiles.
 	Profile localProfiles `json:"profile"`
 }
 
@@ -60,14 +60,13 @@ const (
 	maxProfilesFile = 8 << 20
 )
 
-// safariCookies are the files Safari keeps its cookies in, under the home folder, as yt-dlp
-// looks for them (yt_dlp/cookies.py, "_extract_safari_cookies").
+// safariCookies are the files Safari keeps its cookies in, under the home folder.
 var safariCookies = []string{
 	"Library/Cookies/Cookies.binarycookies",
 	"Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
 }
 
-// profiles returns a browser's profile names on this computer, as [NewCookies] takes them.
+// profiles returns a browser's profile names on this computer.
 //
 // Parameters:
 //   - browser: the browser.
@@ -104,7 +103,7 @@ func (p *Places) profiles(browser string) ([]string, bool) {
 //   - browser: the browser.
 //
 // Returns:
-//   - []string: the profile folders' names, Default first in each folder.
+//   - []string: the profile folders' names, with default first in each folder.
 //   - bool: whether the browser keeps a profile on this computer.
 func (p *Places) chromiumNames(browser string) ([]string, bool) {
 	var names []string
@@ -122,9 +121,9 @@ func (p *Places) chromiumNames(browser string) ([]string, bool) {
 	return names, len(names) > 0
 }
 
-// readProfiles reads the profiles a profiles.ini lists, whose folders exist. The profile the
-// install opens by default comes first: the one an [Install...] section names, else the one
-// marked Default=1, else the first. A missing or unreadable file lists none.
+// readProfiles reads the profiles a profiles.ini lists, whose folders exist, or none for a missing
+// or unreadable file. The profile the install opens by default comes first: the one an [Install...]
+// section names, else the one marked Default=1, else the first.
 //
 // Parameters:
 //   - rootDir: the folder holding profiles.ini.
@@ -202,8 +201,8 @@ func defaultFirst(found []firefoxProfile, defaults []string) []firefoxProfile {
 	return found
 }
 
-// chromiumProfiles lists the profile folders of a Chromium browser's user data folder: the ones
-// its Local State lists, else the folders with a Preferences file in them, with Default first.
+// chromiumProfiles lists the profile folders of a Chromium browser's user data folder: the ones its
+// Local State lists, else the folders with a Preferences file in them, with Default first.
 //
 // Parameters:
 //   - dir: the user data folder.
@@ -269,8 +268,8 @@ func localStateFolders(dir string) []string {
 	return slices.Collect(maps.Keys(state.Profile.InfoCache))
 }
 
-// readINI reads an INI file's sections, in the order it gives them. A missing or unreadable
-// file has none.
+// readINI reads an INI file's sections, in the order it gives them, or none for a missing or
+// unreadable file.
 //
 // Parameters:
 //   - path: the file.

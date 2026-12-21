@@ -15,16 +15,17 @@ import (
 // sideways is a view whose rows also lie side by side, such as the Artists view's columns or a grid
 // of cards. A sideways step of the wheel moves through them.
 type sideways interface {
-	// ScrollSideways acts on a sideways step of the wheel over the zone with tag, where key is
-	// left or right. It reports false for a zone that does not move sideways.
+	// ScrollSideways acts on a sideways step of the wheel over the zone with tag, where key is left
+	// or right. It reports false for a zone that does not move sideways.
 	ScrollSideways(tag any, key string) (tea.Cmd, bool)
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer, or over the main panel's
-// background where no zone lies. An open menu takes the wheel over it and drops it elsewhere.
-// While a dialog holds the pointer, the wheel moves through its list when it has one, and does
-// nothing else. A sideways step moves only through what lies side by side in a view, such as the
-// Artists view's columns.
+// background where no zone lies.
+//
+// An open menu takes the wheel over it and drops it elsewhere. While a dialog holds the pointer,
+// the wheel moves through its list when it has one, and does nothing else. A sideways step moves
+// only through what lies side by side in a view, such as the Artists view's columns.
 //
 // Parameters:
 //   - at: where the wheel turned and which way.
@@ -104,8 +105,8 @@ func (m *Mouse) sidewaysScroll(at tea.Mouse, key string) tea.Cmd {
 	return nil
 }
 
-// viewScroll passes a step of the wheel to the view whose zone it turned over, among the views
-// that handle their own zones.
+// viewScroll passes a step of the wheel to the view whose zone it turned over, among the views that
+// handle their own zones.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -128,9 +129,9 @@ func (m *Mouse) viewScroll(tag any, key string) (tea.Cmd, bool) {
 // menu does:
 //   - the volume turns up 1% for a step up and down 1% for a step down.
 //   - the progress bar seeks 5 seconds on for a step up and back for a step down.
-//   - the mini player's up next list moves its cursor, as the arrow keys do.
+//   - the mini player's up next list moves its cursor.
 //   - the Up next panel moves its entries one row.
-//   - the menu moves its cursor, as the arrow keys do.
+//   - the menu moves its cursor.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil.

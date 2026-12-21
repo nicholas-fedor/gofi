@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPlayFlagsBind covers the default rate, an explicit rate and a rate that is not a number.
+// TestPlayFlagsBind covers the default rate, an explicit rate, and a rate that is not a number.
 func TestPlayFlagsBind(t *testing.T) {
 	t.Parallel()
 

@@ -32,7 +32,7 @@ type hub struct {
 	Title string `json:"title"`
 	// Type is the type of every result.
 	Type string `json:"type"`
-	// Directory lists artists and albums, which the fake sends as directories as servers may.
+	// Directory lists artists and albums, which the fake sends as directories.
 	Directory []item `json:"Directory,omitempty"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Metadata lists the other results.
 	Metadata []item `json:"Metadata,omitempty"` //nolint:tagliatelle // The Plex wire format capitalizes it.
@@ -43,11 +43,12 @@ type hub struct {
 // playlistKey is the rating key of the playlist every search finds.
 const playlistKey = "900"
 
-// serveSearch answers a search: up to limit artists, albums and tracks whose titles contain the
-// query in any case, then a group of playlists that gofi does not show. A sectionId scopes the
-// search to that music library, and a search without one looks through every library. Tracks
-// come without their files, so callers fetch those by rating key. With no music to search it
-// answers 404, as a server with no libraries does.
+// serveSearch answers a search: up to limit artists, albums, and tracks whose titles contain the
+// query in any case and then a group of playlists that gofi does not show.
+//
+// A sectionId scopes the search to that music library, and a search without one looks through every
+// library. Tracks come without their files, so callers fetch those by rating key. With no music to
+// search it answers 404.
 //
 // Parameters:
 //   - resp: the response.
@@ -113,13 +114,13 @@ func group(kind, title string, directory, metadata []item) hub {
 }
 
 // section returns the items of one music library, each artist before its albums and each album
-// before its tracks, as the library lists them all.
+// before its tracks.
 //
 // Parameters:
 //   - key: the library's key.
 //
 // Returns:
-//   - []*entry: the items, none for a key no library has.
+//   - []*entry: the items, or none for a key no library has.
 func (l *library) section(key string) []*entry {
 	in := map[*entry]bool{}
 

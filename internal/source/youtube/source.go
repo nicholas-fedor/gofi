@@ -30,11 +30,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// service plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
-// has its key, and its refs are video and playlist IDs. How it uses the user's account follows
-// the account's [youtubelogin.Login]. It is an anonymous viewer, or it uses the user's browser
-// cookies, which yt-dlp reads for every run. It can also use the YouTube Data API for the
-// playlists, or both, with each used where it serves.
+// service plays, searches, and lists YouTube and YouTube Music through yt-dlp.
+//
+// Every item it lists has its key, and its refs are video and playlist IDs. How it uses the user's
+// account follows the account's [youtubelogin.Login].
+//
+// It is an anonymous viewer, or it uses the user's browser cookies, which yt-dlp reads for every
+// run, the YouTube Data API for the playlists, or both, each where it serves.
 type service struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
@@ -46,8 +48,8 @@ type service struct {
 	session *google.Session
 	// library remembers the account's last listing of playlists.
 	library *library
-	// resolver resolves the videos to the formats the source plays, and keeps them while their
-	// URLs are fresh.
+	// resolver resolves the videos to the formats the source plays, and keeps them while their URLs
+	// are fresh.
 	resolver *resolve.Resolver
 	// media fetches the audio in ranges, from the hosts the endpoints trust alone.
 	media *ranged.Client
@@ -57,8 +59,8 @@ type service struct {
 	key string
 	// login is how the source signs in.
 	login youtubelogin.Login
-	// idle is how long the audio yt-dlp downloads may send nothing before its read gives up on
-	// it: [readahead.StreamIdle]. The media client has the same limit for its ranges.
+	// idle is how long the audio yt-dlp downloads may send nothing before its read gives up on it,
+	// [readahead.StreamIdle]. The media client has the same limit for its ranges.
 	idle time.Duration
 }
 
@@ -72,13 +74,13 @@ var (
 )
 
 // newService returns a source that uses YouTube as a login says, through a yt-dlp runner and an
-// HTTP client. It sends no request.
+// HTTP client, and sends no request.
 //
 // Parameters:
 //   - runner: runs yt-dlp, from [ytdlp.FindRunner].
 //   - client: the HTTP client, such as the one [httpx.NewClient] returns.
-//   - key: the key the source is registered under, which its items have.
-//   - login: how the source signs in, the zero Login for an anonymous viewer.
+//   - key: the key the source is registered under, which its items have too.
+//   - login: how the source signs in, which for the zero Login is as an anonymous viewer.
 //   - ends: where the source fetches the media from, the zero Endpoints for YouTube's own hosts.
 //
 // Returns:
@@ -105,12 +107,14 @@ func newService(
 	return src
 }
 
-// connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which
-// reaches the account as its [youtubelogin.Login] says. It sends no request. Only a Google account
-// reads the secrets store: its client ID, client secret and refresh token. A source with no
-// account or with cookies alone never opens the store, which may then be nil. A source with
-// cookies resolves the browser and profile for each run, so the profile's folder is read as the
-// computer has it now.
+// connect returns the source of a YouTube account, keyed by its [accounts.Account.Key].
+//
+// It reaches the account as its [youtubelogin.Login] says, without sending a request.
+//
+// Only a Google account reads the secrets store: its client ID, client secret, and refresh token. A
+// source with no account or with cookies alone never opens the store, which may then be nil. A
+// source with cookies resolves the browser and profile for each run, so the profile's folder is
+// read as the computer has it now.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -118,13 +122,14 @@ func newService(
 //   - acct: the YouTube account.
 //   - runner: runs yt-dlp, from [ytdlp.FindRunner].
 //   - client: the HTTP client, such as the one [httpx.NewClient] returns.
-//   - ends: the servers the source uses for Google and the media, the zero Endpoints for their own.
+//   - ends: the servers the source uses for Google and the media, and the zero Endpoints gives
+//     their own.
 //
 // Returns:
 //   - *service: the source.
-//   - error: an error for a sign-in gofi does not know, [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an
-//     account gofi cannot read, or the credential read's failure, which matches [source.ErrSignIn]
-//     when signing in again fixes it, such as a missing credential or an unavailable store.
+//   - error: an error for a sign-in gofi does not know, [browsers.ErrUnknown], or [browsers.ErrBadProfile] for
+//     an account gofi cannot read, or the credential read's failure, which matches [source.ErrSignIn] when
+//     signing in again fixes it, such as a missing credential or an unavailable store.
 func connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
 	ends Endpoints,
@@ -174,9 +179,9 @@ func (s *service) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.P
 	return source.NoAlbums(query)
 }
 
-// args returns the argument lists of one run of the source. A source that reads the user's
-// browser cookies resolves its browser and profile for each run, so the profile's folder is
-// read as the computer has it now.
+// args returns the argument lists of one run of the source. A source that reads the user's browser
+// cookies resolves its browser and profile for each run, so the profile's folder is read as the
+// computer has it now.
 //
 // Returns:
 //   - ytdlp.Args: the arguments.
@@ -194,8 +199,8 @@ func (s *service) args() (ytdlp.Args, error) {
 	return ytdlp.Cookies(spec), nil
 }
 
-// currentLogin returns how the source signs in, with the channel name the last listing of a
-// Google account read.
+// currentLogin returns how the source signs in, with the channel name the last listing of a Google
+// account read.
 //
 // Returns:
 //   - youtubelogin.Login: the sign-in.
@@ -214,10 +219,9 @@ func (s *service) currentLogin() youtubelogin.Login {
 //   - ctx: bounds the run and the listing.
 //
 // Returns:
-//   - string: such as yt-dlp 2026.08.19, or yt-dlp 2026.08.19, cookies from Firefox, 14
-//     playlists.
-//   - error: the run's failure, or the listing's, which matches [source.ErrSignIn] when signing
-//     in again fixes it.
+//   - string: such as yt-dlp 2026.08.19, or yt-dlp 2026.08.19, cookies from Firefox, 14 playlists.
+//   - error: the run's failure, or the listing's, which matches [source.ErrSignIn] when signing in
+//     again fixes it.
 func (s *service) describe(ctx context.Context) (string, error) {
 	version, err := s.runner.Version(ctx)
 	if err != nil {
@@ -270,10 +274,11 @@ func (s *service) list(ctx context.Context, args []string) (entry, error) {
 	return listing, nil
 }
 
-// locked returns the availabilities of the videos the source's viewer cannot play. For an
-// anonymous viewer, or one whose library alone comes from a Google account, those are the videos
-// that need an account, a membership or Premium. For one that reads browser cookies there are
-// none, since YouTube judges the account when the video opens.
+// locked returns the availabilities of the videos the source's viewer cannot play.
+//
+// For an anonymous viewer, or one whose library alone comes from a Google account, those are the
+// videos that need an account, a membership, or Premium. For one that reads browser cookies there
+// are none, since YouTube judges the account when the video opens.
 //
 // Returns:
 //   - []string: the availabilities.
@@ -295,7 +300,7 @@ func (s *service) locked() []string {
 //   - base: the base URL of a server with Google's paths, or "" for Google.
 //
 // Returns:
-//   - *google.Session: the session, which renews its access token on its first call and keeps a
+//   - *google.Session: the session. It renews its access token on its first call and keeps a
 //     refresh token Google replaces in the store.
 //   - error: the read's failure, matching [source.ErrSignIn], or [secrets.ErrUnavailable] for a
 //     nil store.

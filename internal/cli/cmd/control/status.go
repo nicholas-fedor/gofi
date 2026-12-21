@@ -66,9 +66,9 @@ func showStatusJSON(ctx context.Context, player Player, out io.Writer) error {
 	return writeStatusJSON(out, &st)
 }
 
-// followJSON writes the playback state as one JSON line now and after every change, and an
-// object with status offline while gofi is not running. It keeps going across restarts until
-// ctx is canceled, which suits status bars.
+// followJSON writes the playback state as one JSON line now and after every change, and an object
+// with status offline while gofi is not running. It keeps going across restarts until ctx is
+// canceled, which suits status bars.
 //
 // Parameters:
 //   - ctx: cancellation for the follow.
@@ -107,8 +107,8 @@ func followText(ctx context.Context, dataDir string, retry time.Duration, out io
 		func() error { return output.Line(out, "%v\n", ipc.ErrNotRunning) })
 }
 
-// writeStatus writes the playback state as two lines: what is playing, then the position,
-// volume, repeat and shuffle, and the sleep timer while it is set. While the current entry opens,
+// writeStatus writes the playback state as two lines: what is playing and then the position,
+// volume, repeat, and shuffle, and the sleep timer while it is set. While the current entry opens,
 // the status reads loading.
 //
 // Parameters:
@@ -197,7 +197,7 @@ func current(st *remote.Status) (remote.Entry, bool) {
 	return *st.Entry, true
 }
 
-// describe names an entry by its title, artist and album, leaving out what is unknown.
+// describe names an entry by its title, artist, and album, leaving out what is unknown.
 //
 // Parameters:
 //   - entry: the entry.

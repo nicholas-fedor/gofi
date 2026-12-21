@@ -48,8 +48,8 @@ func TestMethodNamed(t *testing.T) {
 }
 
 // TestCredentialFieldNames pins the names of the credential fields the kinds share. Each name is
-// also part of its item's name in the secrets store, so a change would orphan the credentials
-// gofi stored.
+// also part of its item's name in the secrets store, so a change would orphan the credentials gofi
+// stored.
 func TestCredentialFieldNames(t *testing.T) {
 	t.Parallel()
 

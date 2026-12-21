@@ -5,7 +5,7 @@ package details
 
 import tea "charm.land/bubbletea/v2"
 
-// Click presses the control at a place in the focus order: Close closes the dialog.
+// Click presses the control at a place in the focus order, which is Close, which closes the dialog.
 //
 // Parameters:
 //   - at: the control's place.

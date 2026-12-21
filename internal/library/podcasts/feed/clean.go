@@ -14,7 +14,7 @@ import (
 // Limits on what a feed says, in bytes. A feed's text is shown on the screen and stored in the
 // database, and is bounded before either.
 const (
-	// maxTitle is the longest title, author or GUID kept.
+	// maxTitle is the longest title, author, or GUID kept.
 	maxTitle = 300
 	// maxDescription is the longest description kept.
 	maxDescription = 4000
@@ -22,8 +22,7 @@ const (
 	maxURL = 4096
 )
 
-// blockTags are the HTML elements whose end separates words, so their text does not run
-// together.
+// blockTags are the HTML elements whose end separates words, so their text does not run together.
 var blockTags = map[string]bool{"p": true, "br": true, "div": true, "li": true, "h1": true, "h2": true, "h3": true}
 
 // cleanText makes text from a feed safe to show and store. The text it returns:
@@ -33,7 +32,7 @@ var blockTags = map[string]bool{"p": true, "br": true, "div": true, "li": true, 
 //   - is at most limit bytes, cut between runes.
 //
 // Parameters:
-//   - value: the text, as the feed gave it.
+//   - value: the text.
 //   - limit: the most bytes kept.
 //
 // Returns:
@@ -65,7 +64,7 @@ func cleanText(value string, limit int) string {
 // without control characters, blanks joined, and at most limit bytes.
 //
 // Parameters:
-//   - markup: the description, HTML or plain text.
+//   - markup: the description, as HTML or plain text.
 //   - limit: the most bytes kept.
 //
 // Returns:

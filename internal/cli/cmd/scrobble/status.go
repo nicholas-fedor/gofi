@@ -16,8 +16,8 @@ import (
 )
 
 // showStatus writes one line per service: its name, the account it is linked to, whether its
-// setting is on, and how many plays wait for it. It reads only the database, so it never asks
-// for the secrets file's passphrase. It shows no credential.
+// setting is on, and how many plays wait for it. It reads only the database, so it never asks for
+// the secrets file's passphrase, and shows no credential.
 //
 // Parameters:
 //   - ctx: bounds the reads.

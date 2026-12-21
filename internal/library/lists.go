@@ -21,10 +21,10 @@ import (
 // Lists presents gofi's own lists as a source's playlists: Favorites and Recently played first,
 // while gofi keeps them, and then the user's playlists.
 type Lists struct {
-	// own keeps the user's playlists. It tells which plays can still play as it tells it of
-	// their entries.
+	// own keeps the user's playlists. It tells which plays can still play, as it does for the
+	// playlists' entries.
 	own *playlists.Library
-	// lists are the user's playlists, as the source lists them from own.
+	// lists are the user's playlists.
 	lists *ownPlaylists
 	// favs are the favorites, or nil to list no Favorites.
 	favs *favorites.Library
@@ -32,10 +32,10 @@ type Lists struct {
 	plays *history.Log
 }
 
-// Refs and names of gofi's built-in lists, which no playlist of the user's takes, since those
-// refs are numbers.
+// Refs and names of gofi's built-in lists, which no playlist of the user's takes, since those refs
+// are numbers.
 const (
-	// FavoritesRef is the Ref of Favorites.
+	// FavoritesRef identifies Favorites among gofi's own lists.
 	FavoritesRef = "favorites"
 	// RecentRef is the Ref of Recently played.
 	RecentRef = "recent"
@@ -61,8 +61,7 @@ func NewLists(own *playlists.Library, favs *favorites.Library, plays *history.Lo
 	return &Lists{own: own, lists: newOwnPlaylists(own), favs: favs, plays: plays}
 }
 
-// Favorites returns every favorite, newest first, as the Favorites detail lists them. Each
-// favorite says whether it can still play.
+// Favorites returns every favorite, newest first, each with whether it can still play.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -86,7 +85,7 @@ func (l *Lists) Favorites(ctx context.Context) ([]favorites.Favorite, error) {
 // PlaylistTracks returns the tracks that play one of gofi's own lists:
 //   - Favorites: the favorite tracks that can still play, newest first.
 //   - Recently played: the tracks of the plays that can still play, newest first.
-//   - one of the user's playlists: its entries that can still play.
+//   - one of the user's playlists, with its entries that can still play.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -129,13 +128,13 @@ func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - query: the page to return and the order of the user's playlists, one of [playlists.Sorts].
-//     A limit of 0 or less returns every list from the offset.
+//   - query: the page to return and the order of the user's playlists, one of [playlists.Sorts]. A
+//     limit of 0 or less returns every list from the offset.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the lists, with how many there are as the total.
-//   - error: [catalog.ErrUnsupportedSort] for an order gofi does not offer, or the failure to
-//     count or list them.
+//   - error: [catalog.ErrUnsupportedSort] for an order gofi does not offer, or the failure to count
+//     or list them.
 func (l *Lists) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	built, err := l.builtIns(ctx)
 	if err != nil {

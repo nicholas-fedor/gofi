@@ -20,23 +20,23 @@ type Start struct {
 	UI *settings.Interface
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
-	// Listed are the sources the TUI lists, in display order: the local files first, then the
+	// Listed are the sources the TUI lists, in display order, the local files first and then the
 	// servers by name.
 	Listed []source.Connection
 	// Welcome shows the first run's Welcome dialog.
 	Welcome bool
-	// Quits is the ui.q setting: whether q quits gofi serve rather than closing the TUI.
+	// Quits is the ui.q setting, whether q quits gofi serve rather than closing the TUI.
 	Quits bool
 }
 
 // ReadStart reads what the TUI starts with: the "ui" settings, the themes the user imported, what q
 // does, the sources with the music folders' place in search, and whether the first run shows.
 //
-// An imported theme that does not load, a ui.q and a search.local that cannot be read are logged.
+// An imported theme that does not load, a ui.q, and a search.local that cannot be read are logged.
 //
 // Parameters:
 //   - ctx: bounds the reads.
-//   - opts: the options, with the settings, the themes directory, the sources and the log.
+//   - opts: the options, with the settings, the themes directory, the sources, and the log.
 //
 // Returns:
 //   - *Start: what the TUI starts with.
@@ -72,7 +72,7 @@ func ReadStart(ctx context.Context, opts *Options) (*Start, error) {
 		sourcelist.ApplyLocalSearch(listed, localSearch)
 	}
 
-	// The first run shows only while gofi has no servers, the local files alone listed.
+	// The first run shows only while gofi has no servers, so only the local files are listed then.
 	welcome := false
 	if len(listed) <= 1 {
 		welcome, err = opts.Settings.FirstRunDue(ctx)

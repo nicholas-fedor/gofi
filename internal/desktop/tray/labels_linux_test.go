@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// playingState returns a snapshot of Dissolved Girl by Massive Attack from Mezzanine, in the
-// status passed in.
+// playingState returns a snapshot of Dissolved Girl by Massive Attack from Mezzanine, in the status
+// passed in.
 func playingState(status playback.Status) playback.State {
 	item := queue.Item{Title: "Dissolved Girl", Artist: "Massive Attack", Album: "Mezzanine"}
 
@@ -25,8 +25,8 @@ func playingState(status playback.Status) playback.State {
 	}
 }
 
-// labels returns the labels of items, top down. A separator shows as -. A submenu's labels
-// follow its item in brackets.
+// labels returns the labels of items from the top down, with a separator as - and a submenu's
+// labels in brackets after its item.
 func labels(items []menuItem) []string {
 	out := make([]string, 0, len(items))
 
@@ -92,7 +92,7 @@ func TestMenuOf(t *testing.T) {
 // TestMenuOfStates covers the menu as playback changes:
 //   - Play while paused.
 //   - a station's song with the station in the artist's place.
-//   - nothing queued, which says so with the playback controls off.
+//   - nothing queued says so with the playback controls off.
 func TestMenuOfStates(t *testing.T) {
 	t.Parallel()
 

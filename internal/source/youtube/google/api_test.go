@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// TestChannel covers the account's channel: its name and its liked videos, and an account with
-// no channel, which has neither. Every call is sent to the Data API's host.
+// TestChannel covers the account's channel: its name and its liked videos, and an account with no
+// channel, which has neither. Every call is sent to the Data API's host.
 func TestChannel(t *testing.T) {
 	t.Parallel()
 
@@ -32,8 +32,8 @@ func TestChannel(t *testing.T) {
 	assert.Equal(t, Channel{Title: "", Likes: ""}, channel)
 }
 
-// TestPlaylistsWithoutChannel covers an account without a YouTube channel, whose own playlists
-// the API refuses to list. It has none, so the page is empty.
+// TestPlaylistsWithoutChannel covers an account without a YouTube channel. The API refuses its own
+// playlists to list, and it has none, so the page is empty.
 func TestPlaylistsWithoutChannel(t *testing.T) {
 	t.Parallel()
 
@@ -44,8 +44,8 @@ func TestPlaylistsWithoutChannel(t *testing.T) {
 	assert.Equal(t, PlaylistPage{Next: "", Items: nil}, page)
 }
 
-// TestPlaylistsPaging covers the account's playlists, 50 to a page, and the liked playlists
-// read by ID, without LM when the API does not have it.
+// TestPlaylistsPaging covers the account's playlists, 50 to a page, and the liked playlists read by
+// ID, without LM when the API does not have it.
 func TestPlaylistsPaging(t *testing.T) {
 	t.Parallel()
 

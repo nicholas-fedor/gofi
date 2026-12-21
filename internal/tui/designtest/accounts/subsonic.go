@@ -12,19 +12,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Subsonic is a manager of Subsonic servers that records what it is asked and answers from
-// memory, as the Add Navidrome / Subsonic board's server answers. It keeps the passwords it is
-// given so the tests can check where they went.
+// Subsonic is a manager of Subsonic servers that records what it is asked and answers from memory.
+// It keeps the passwords it is given so the tests can check where they went.
 type Subsonic struct {
 	// TestErr fails Test and TestEdit when set.
 	TestErr error
-	// AddErr fails Add, SignInAgain and Edit when set.
+	// AddErr fails Add, SignInAgain, and Edit when set.
 	AddErr error
 	// Forms records each form asked about, in order.
 	Forms []SubsonicForm
-	// Found is what Test, TestEdit and Add return.
+	// Found is what Test, TestEdit, and Add return.
 	Found signin.Result
-	// Conn is what Add, SignInAgain and Edit return.
+	// Conn is what Add, SignInAgain, and Edit return.
 	Conn source.Connection
 	// mu guards Forms.
 	mu sync.Mutex
@@ -32,7 +31,7 @@ type Subsonic struct {
 
 // SubsonicForm is a form a [Subsonic] adder was asked about.
 type SubsonicForm struct {
-	// Password is the password.
+	// Password is what the user typed.
 	Password secrets.Secret
 	// URL is the server address.
 	URL string
@@ -46,12 +45,11 @@ const (
 	boardAlbums = 2104
 )
 
-// ErrRefused is a Subsonic server's refusal of the user name or password, as its driver reports
-// it. It matches [source.ErrSignIn] and [signin.ErrRefused].
+// ErrRefused is a Subsonic server's refusal of the user name or password, and matches
+// [source.ErrSignIn] and [signin.ErrRefused].
 var ErrRefused = signin.Failure("the server refused the user name or password", source.ErrSignIn, signin.ErrRefused)
 
-// NewSubsonic returns an adder whose logins report Navidrome 0.58 with 2,104 albums, as the Add
-// Navidrome / Subsonic board shows.
+// NewSubsonic returns an adder whose logins report Navidrome 0.58 with 2,104 albums.
 //
 // Returns:
 //   - *Subsonic: the adder.
@@ -130,7 +128,7 @@ func (f *Subsonic) beginAgain(_ context.Context, key, _ string, in *signin.Input
 //
 // Parameters:
 //   - key: the server's key.
-//   - in: the address, the user and the password after the edit.
+//   - in: the address, the user, and the password after the edit.
 //
 // Returns:
 //   - source.Connection: Conn.
@@ -204,7 +202,7 @@ func (f *Subsonic) test(_ context.Context, _, _ string, in *signin.Inputs) (sign
 //
 // Parameters:
 //   - key: the server's key.
-//   - in: the address, the user and the password after the edit.
+//   - in: the address, the user, and the password after the edit.
 //
 // Returns:
 //   - signin.Result: Found.

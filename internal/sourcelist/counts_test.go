@@ -32,7 +32,7 @@ func TestSidebarCounts(t *testing.T) {
 	set.Tallied("s2", CountAlbums, 0)
 	set.Tallied("s2", CountPlaylists, 14)
 
-	// shown describes the counts the sidebar shows, -1 where it shows none.
+	// shown describes the counts the sidebar shows, with -1 for a place without one.
 	shown := func(kind CountKind) []int {
 		entries := set.SidebarChoices(kind)
 		counts := make([]int, 0, len(entries))
@@ -58,8 +58,8 @@ func TestSidebarCounts(t *testing.T) {
 	assert.Equal(t, 14, count, "the YouTube card still counts its playlists")
 }
 
-// TestForgetEveryCount covers a removed source and one connected again losing the counts of
-// every kind, not only its albums.
+// TestForgetEveryCount covers a removed source and one connected again losing the counts of every
+// kind, not only its albums.
 func TestForgetEveryCount(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +84,8 @@ func TestForgetEveryCount(t *testing.T) {
 	}
 }
 
-// TestCountsOf covers the counts a source's listings reported, by what they count, with a
-// listing that reported no size left out.
+// TestCountsOf covers the counts a source's listings reported, by what they count, with a listing
+// that reported no size left out.
 func TestCountsOf(t *testing.T) {
 	t.Parallel()
 

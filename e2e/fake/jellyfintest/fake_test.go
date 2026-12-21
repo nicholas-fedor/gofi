@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// jellyfinClient starts a fake Jellyfin server with [fixture.RemoteLibrary], closed when the test ends.
-// It returns the fake with gofi's own Jellyfin client for it, signed out.
+// jellyfinClient starts a fake Jellyfin server with [fixture.RemoteLibrary], closed when the test
+// ends. It returns the fake with gofi's own Jellyfin client for it, signed out.
 //
 // Parameters:
 //   - t: the test.
@@ -69,7 +69,7 @@ func passwordClient(t *testing.T, server *Fake) *api.Client {
 	return client
 }
 
-// quickConnectCall makes one Quick Connect request to the fake, as Jellyfin's API takes it.
+// quickConnectCall makes one Quick Connect request to the fake.
 //
 // Parameters:
 //   - t: the test.
@@ -102,8 +102,8 @@ func quickConnectCall(t *testing.T, method, target, body string) (int, string) {
 //   - a wrong password is refused.
 //   - a right one hands out the token the server then accepts.
 //   - a revoked token is refused.
-//   - a Quick Connect sign-in stays pending until approved, for its own secret only, and cannot
-//     finish before. Then it hands out a new token.
+//   - a Quick Connect sign-in stays pending until approved, for its own secret only, and then hands
+//     out a new token.
 func TestJellyfinSignIns(t *testing.T) {
 	t.Parallel()
 

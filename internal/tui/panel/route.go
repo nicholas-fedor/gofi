@@ -11,8 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Art returns the art tiles the main panel shows in its area: those of the view it shows, as the
-// view's [view.View.Art] gives them.
+// Art returns the art tiles of the view the main panel shows in its area.
 //
 // Parameters:
 //   - area: the main panel.
@@ -42,8 +41,8 @@ func (p *Panel) CloseMenus() {
 //   - height: the window height.
 //
 // Returns:
-//   - bool: whether the layout browses and neither a menu, the remove dialog, the search input
-//     nor a settings field takes the key.
+//   - bool: whether the layout browses and no menu, remove dialog, search input, or settings field
+//     takes the key.
 func (p *Panel) HelpAllowed(width, height int) bool {
 	return layout.Browses(layout.For(width, height)) && !p.cover.MenuOpen() &&
 		!p.cover.Search().Typing() && p.typingPart(layout.For(width, height)) == nil
@@ -80,10 +79,11 @@ func (p *Panel) MenuClick(tag any) (tea.Cmd, bool) {
 	return nil, p.context.Holds(tag)
 }
 
-// MenuHover hands the zone under the pointer to the open menu, which puts its cursor on the entry
-// there, so the entry a click would choose shows highlighted. That is the menu of the open tab's
-// view, the Add to playlist menu or the context menu. A zone that is no entry of it changes
-// nothing.
+// MenuHover hands the zone under the pointer to the open menu.
+//
+// The menu puts its cursor on the entry there, so the entry a click would choose shows highlighted.
+// That is the menu of the open tab's view, the Add to playlist menu, or the context menu. A zone
+// that is no entry of it changes nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil for none.
@@ -100,7 +100,7 @@ func (p *Panel) MenuHover(tag any) {
 	p.context.Hover(tag)
 }
 
-// MenuKey hands a key press to the open menu: one of the open tab's view, the Add to playlist menu
+// MenuKey hands a key press to the open menu: one of the open tab's view, the Add to playlist menu,
 // or the context menu, which takes every key. A view's menu leaves the quit keys to the global
 // keys.
 //
@@ -158,8 +158,7 @@ func (p *Panel) MenuScroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, p.outsideMenu(tag)
 }
 
-// AddToScroll moves the Add to playlist menu's cursor for a step of the wheel over the menu, as the
-// arrow keys do.
+// AddToScroll moves the Add to playlist menu's cursor for a step of the wheel over the menu.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil for no zone.
@@ -178,13 +177,15 @@ func (p *Panel) AddToScroll(tag any, key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// Pointers returns the views the pointer acts on, in the order a click, a double-click or a step
+// Pointers returns the views the pointer acts on, in the order a click, a double-click, or a step
 // of the wheel is offered to them.
 //
-// The open tab's view comes first, alone of the views, since the views share types of zones such as
-// the source picker's. The order matters where two views draw zones of one type, such as the cards
-// of the Albums and Playlists views. A view that takes such a zone only while it shows comes after
-// the one that always takes it.
+// The open tab's view comes first. It is the only view that does, because the views share types of
+// zones, such as the source picker's.
+//
+// The order matters where two views draw zones of one type, such as the cards of the Albums and
+// Playlists views. A view that takes such a zone only while it shows comes after the one that
+// always takes it.
 //
 // Returns:
 //   - []view.Pointer: the views.
@@ -208,8 +209,8 @@ func (p *Panel) Pointers() []view.Pointer {
 	return part
 }
 
-// TakesKeys reports whether the main panel takes the keys over the other panels of the full
-// layout: while the Search view shows, a menu is open or a field of a view has the focus.
+// TakesKeys reports whether the main panel takes the keys over the other panels of the full layout:
+// while the Search view shows, a menu is open, or a field of a view has the focus.
 //
 // Parameters:
 //   - width: the window width.
@@ -221,8 +222,7 @@ func (p *Panel) TakesKeys(width, height int) bool {
 	return p.cover.Search().Showing() || p.cover.MenuOpen() || p.typingPart(layout.For(width, height)) != nil
 }
 
-// Typed hands a key press or pasted text to the view that types, as [view.View.Typing]
-// describes.
+// Typed hands a key press or pasted text to the view that types.
 //
 // Parameters:
 //   - msg: the message.
@@ -261,8 +261,8 @@ func (p *Panel) outsideMenu(tag any) bool {
 }
 
 // typingPart returns the view a field of which has the focus, in a layout that draws the main
-// panel: the Settings view while it is open, or else the open tab's view while no view shows in
-// the tab's place.
+// panel: the Settings view while it is open, or else the open tab's view while no view shows in the
+// tab's place.
 //
 // Parameters:
 //   - mode: the layout the terminal shows.

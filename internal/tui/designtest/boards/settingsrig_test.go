@@ -95,8 +95,8 @@ func themeContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
 }
 
 // settingsBoards returns how the rig builds the settings section boards, the Scrobbling link
-// boards, the Appearance board and the theme editor boards:
-//   - the Appearance board lists the first nine themes with the cursor on Catppuccin Mocha. Its
+// boards, the Appearance board, and the theme editor boards:
+//   - the Appearance board lists the first nine themes with the cursor on Catppuccin Mocha, and its
 //     context menu board right clicks gofi Dark, the theme in use.
 //   - each section board opens its section with the cursor on the board's row. The Terminal and
 //     Sample rate boards open their picker.
@@ -169,11 +169,12 @@ func settingsBoards(board string) (boardBuild, bool) {
 // openSettings builds the TUI of a settings board and opens the Settings view over the Navidrome
 // player, on the Appearance section.
 //
-// The TUI lists the built-in themes, and its theme editor saves to the themes directory. The
-// failed save board's saves fail as they do on a full disk. It reads the board's settings, links,
-// desktop check, terminals, directories, log level and audio output. The sources are the Sources
-// board's, with Jellyfin not checked yet. Only Navidrome was listed, and the sidebar counts its
-// albums. The music folders are kept current as the Library board says.
+// The TUI lists the built-in themes, and its theme editor saves to the themes directory. The failed
+// save board's saves fail as they do on a full disk. It reads the board's settings, links, desktop
+// check, terminals, directories, log level, and audio output.
+//
+// The sources are the Sources board's, with Jellyfin not checked yet. Only Navidrome was listed,
+// and the sidebar counts its albums. The music folders are kept current as the Library board says.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -258,14 +259,14 @@ func openSection(r *rig.Rig, at settingsSection) {
 }
 
 // settingsBoardKeys gives a settings board's section the keys its board shows the outcome of:
-//   - the Terminal boards open the Terminal picker, the menu board moving its cursor to kitty and
-//     the custom board typing a command into the custom field.
+//   - the Terminal boards open the Terminal picker, on which the menu board moves its cursor to
+//     kitty. The custom board types a command into the custom field.
 //   - the Sample rate board opens its picker and moves the cursor to 96 kHz.
-//   - the Sort without boards open its picker, the custom board choosing Custom words, which edits
-//     the words held in the row's field.
+//   - the Sort without boards open its picker, where the custom board chooses Custom words and
+//     edits the chosen words in the row's field.
 //   - the link boards open their Link dialog and type the account. The Last.fm boards start the
 //     sign-in, and the board of the wait for approval starts that wait without running it.
-//   - the Equalizer board opens the dialog from the Equalizer row, picks Bass boost and puts the
+//   - the Equalizer board opens the dialog from the Equalizer row, picks Bass boost, and puts the
 //     focus on the 63 Hz slider. The Settings view then hears of the change of the settings.
 //   - the sign-in again board hears the scrobbler's report of ListenBrainz refusing the sign-in
 //     with three plays queued, whose toast stays up.
@@ -361,7 +362,7 @@ func themeEditorBoard(accent string, keys ...string) boardBuild {
 
 // boardPlatform returns what the system of a settings board supports.
 //
-// macOS opens the TUI of gofi serve but has no desktop integrations. Windows has neither. Every
+// macOS opens the TUI of gofi serve but has no desktop integrations, and Windows has neither. Every
 // other board is Linux's, with both.
 //
 // Parameters:
@@ -404,8 +405,8 @@ func appearanceBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // theme editor's copy of gofi Dark with its accent typed over.
 //
 // The rig leaves the toasts' timeouts waiting. The saved theme board shows the toast that says
-// which file was saved. The failed save board shows its error toast over the editor, which is
-// still open.
+// which file was saved. The failed save board shows its error toast over the editor, which is still
+// open.
 //
 // Parameters:
 //   - t: the test of the bubble.

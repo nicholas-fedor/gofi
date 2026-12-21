@@ -17,8 +17,8 @@ import (
 // The Jellyfin server lists its playlists.
 var _ source.PlaylistBrowser = (*server)(nil)
 
-// Shelves returns the server's genre and decade listings: the genres of its albums, and the
-// decades of the years they come from.
+// Shelves returns the server's genre and decade listings: the genres of its albums, and the decades
+// of the years they come from.
 //
 // Returns:
 //   - source.Shelves: the listings.
@@ -26,9 +26,9 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: s.decades}
 }
 
-// Orders returns the orders the server lists in beyond the album orders every server offers:
-// every album order but the random one the other way, artists by name or by when it added them,
-// and every track order, each either way, through SortBy and SortOrder.
+// Orders returns the orders the server lists in beyond the album orders every server offers: every
+// album order but the random one the other way, artists by name or by when it added them, and every
+// track order, each either way, through SortBy and SortOrder.
 //
 // Returns:
 //   - source.Orders: the orders.
@@ -43,7 +43,7 @@ func (s *server) Orders() source.Orders {
 }
 
 // Artists returns one page of the user's album artists by name or by when the server added each,
-// either way. Each artist's Ref is its item ID, which selects its albums through
+// either way, each with its item ID as its Ref. The Ref selects the artist's albums through
 // [catalog.AlbumQuery.Artist].
 //
 // Parameters:
@@ -72,7 +72,7 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 }
 
 // Tracks returns one page of the user's tracks in the query's order, either way. By artist they
-// come by album artist, album, disc and track. Each track's Ref is its item ID.
+// come by album artist, album, disc, and track, each with its item ID as its Ref.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -99,7 +99,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 }
 
 // DatedTracks returns one page of the user's tracks by album artist, each with when the server
-// added it. Each track's Ref is its item ID.
+// added it and its item ID as its Ref.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -136,19 +136,22 @@ func (s *server) DatedTracks(
 // Playlists returns one page of the playlists the user may play, in the query's order.
 //
 // The server sorts and pages them the newest first or by name. It sorts by no entry count, so for
-// the most entries first gofi reads every playlist in pages, sorts them and cuts the page. Each
-// playlist's Ref is its item ID, which opens the playlist's tracks and fetches its primary image
-// as cover art. Jellyfin names no owner, so every Owner is "".
+// the most entries first gofi reads every playlist in pages, sorts them, and cuts the page.
+//
+// Each playlist's Ref is its item ID. The Ref opens the playlist's tracks and fetches its primary
+// image as cover art.
+//
+// Jellyfin names no owner, so every Owner is "".
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the page and its order, one of the three the server's playlists list in.
 //
 // Returns:
-//   - catalog.Page[catalog.Playlist]: the playlists, each with its entry count and length, and
-//     how many the listing holds. An entry count includes the videos.
-//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the
-//     call failure.
+//   - catalog.Page[catalog.Playlist]: the playlists, each with its length and its entry count,
+//     videos included, and how many the listing holds.
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
+//     failure.
 func (s *server) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
@@ -172,9 +175,8 @@ func (s *server) Playlists(
 	return catalog.Page[catalog.Playlist]{Items: catalog.Convert(items, s.playlist), Total: total}, nil
 }
 
-// PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an
-// album's tracks have. Videos in the playlist are left out. Each track's Ref is its item ID,
-// as an album's tracks' are.
+// PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an album's
+// tracks have. Videos in the playlist are left out, and each track's Ref is its item ID.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -182,8 +184,8 @@ func (s *server) Playlists(
 //
 // Returns:
 //   - []catalog.Track: the playable tracks.
-//   - error: [api.ErrNotFound] for a playlist the server does not have, or for an empty ID
-//     without a request. Otherwise the call failure.
+//   - error: [api.ErrNotFound] for a playlist the server does not have, or for an empty ID without
+//     a request, or the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	return s.tracksOf(ctx, playlist, s.client.PlaylistTracks)
 }
@@ -238,9 +240,9 @@ func (s *server) playlist(item *api.Item) catalog.Playlist {
 
 // playlistSorts returns the orders a Jellyfin server's playlists list in, the default first.
 //
-// They are the newest first, which is the default, then by name and the most entries first.
-// Recently changed is left out until a real server shows what DateLastContentAdded, an ItemSortBy
-// value, means for a playlist.
+// They are the newest first, which is the default, then by name, and the most entries first.
+// Recently changed is left out until a real server shows what the ItemSortBy value
+// DateLastContentAdded means for a playlist.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.
@@ -279,8 +281,8 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 	return slices.Compact(decades), nil
 }
 
-// genres lists the genres of the user's albums, in the order every genre menu lists them: by
-// name ignoring case, and then exactly, each name once.
+// genres lists the genres of the user's albums without repeats, in the order every genre menu lists
+// them: by name ignoring case, and then exactly.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

@@ -26,8 +26,8 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// testCall returns the call the views report their failures through, which runs the call under
-// the test's context when its command runs.
+// testCall returns the call the views report their failures through, which runs the call under the
+// test's context when its command runs.
 //
 // Parameters:
 //   - t: the test.
@@ -49,8 +49,8 @@ func testCall(t *testing.T) ask.Call {
 	}
 }
 
-// noLoad returns the load of what a key acts on for a view that loads nothing, which fails the
-// test when it is called.
+// noLoad returns the load of what a key acts on for a view that loads nothing, which fails the test
+// when it is called.
 //
 // Parameters:
 //   - t: the test.
@@ -74,8 +74,8 @@ func noLoad(t *testing.T) func(
 
 // newArtists returns the Artists view over the local files' browser as the TUI makes it.
 //
-// The view has not opened yet. It lists under a lineup of its own. Its work runs at once under the test's
-// context, and a mock controller with no expectations drives it.
+// The view has not opened yet, and lists under a lineup of its own. Its work runs at once under the
+// test's context, and a mock controller with no expectations drives it.
 //
 // Parameters:
 //   - t: the test.
@@ -106,9 +106,10 @@ func newArtists(t *testing.T, height int, browser source.Browser) (*artistsview.
 	return s, follower
 }
 
-// settleArtists runs a command and every command the messages it delivers start, until no command is left.
+// settleArtists runs a command and every command the messages it delivers start, until no command is
+// left.
 //
-// It hands the Artists view its own messages and drops the others. It unpacks batches, as the program would.
+// It hands the Artists view its own messages, unpacking batches, and drops the others.
 //
 // Parameters:
 //   - t: the test.
@@ -142,7 +143,8 @@ func settleArtists(t *testing.T, s *artistsview.State, cmd tea.Cmd) {
 // newTracks returns a Tracks view as the TUI makes it, in a panel height cells tall.
 //
 // It lists under a lineup of its own made of the sources passed in, with the first active. The favorites toggle
-// lists liked, sorting names by the default articles. A controller mock with no expectations drives it. The view has not been opened, so it lists nothing yet.
+// lists the liked items, with names sorted by the default articles. A controller mock with no expectations drives
+// it, and it lists nothing yet.
 //
 // Parameters:
 //   - t: the test.
@@ -179,9 +181,10 @@ func newTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs ...s
 	return state, follower
 }
 
-// landTracks runs a command and every command the pages it delivers start, and gives each page to the view.
+// landTracks runs a command and every command the pages it delivers start, and gives each page to the
+// view.
 //
-// It runs until no command is left. It unpacks batches, as the program would.
+// It runs until no command is left, unpacking batches.
 //
 // Parameters:
 //   - t: the test.

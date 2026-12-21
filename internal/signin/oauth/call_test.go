@@ -19,7 +19,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// roundTrip sends a request, as an [http.RoundTripper] does.
+// roundTrip sends a request.
 type roundTrip func(req *http.Request) (*http.Response, error)
 
 // RoundTrip sends the request.
@@ -137,11 +137,10 @@ func TestCall(t *testing.T) {
 
 // TestCallEndsRequests covers the bound of each request:
 //   - 30 seconds for one the server never answers.
-//   - the call's end for one x/oauth2 sends without the call's context, as it sends a device
-//     sign-in's start.
+//   - the call's end for one x/oauth2 sends without the call's context.
 //
-// A request whose own context ended while the call's lives still runs, as a device sign-in's
-// check under way at the code's expiry does. The clock is the fake one of a synctest bubble.
+// A request whose own context ended while the call's lives still runs. The clock is the fake one of
+// a synctest bubble.
 func TestCallEndsRequests(t *testing.T) {
 	t.Parallel()
 

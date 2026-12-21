@@ -23,8 +23,8 @@ const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t
 	COALESCE(t.stream_codec, ''), COALESCE(t.bit_depth, 0), COALESCE(t.sample_rate, 0),
 	t.track_gain, t.track_peak, t.album_gain, t.album_peak`
 
-// Search returns up to limit tracks matching every word of query, best matches first. Each
-// word matches as a prefix, so partial words find results while typing.
+// Search returns up to limit tracks matching every word of query, best matches first. Each word
+// matches as a prefix, so partial words find results while typing.
 func Search(ctx context.Context, db *store.Store, query string, limit int) ([]local.Track, error) {
 	words := strings.Fields(query)
 	if len(words) == 0 || limit <= 0 {
@@ -48,8 +48,8 @@ func Search(ctx context.Context, db *store.Store, query string, limit int) ([]lo
 	return collectTracks(rows)
 }
 
-// ftsQuery turns words into an FTS5 query that requires every word as a prefix. Each word is
-// quoted, which makes FTS5 match any of its own syntax in the user's input as plain text.
+// ftsQuery turns words into an FTS5 query that requires every word as a prefix, with each word
+// quoted. That makes FTS5 match any of its own syntax in the user's input as plain text.
 func ftsQuery(words []string) string {
 	terms := make([]string, 0, len(words))
 	for _, w := range words {
@@ -59,7 +59,7 @@ func ftsQuery(words []string) string {
 	return strings.Join(terms, " ")
 }
 
-// likeSearch matches every word as a substring of the title, artist or album.
+// likeSearch matches every word as a substring of the title, artist, or album.
 func likeSearch(ctx context.Context, db *store.Store, words []string, limit int) ([]local.Track, error) {
 	match, args := likeMatch(words, "t.title", "t.artist", "t.album")
 
@@ -111,7 +111,7 @@ func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
-// hasCJK reports whether s contains Chinese, Japanese or Korean characters.
+// hasCJK reports whether s contains Chinese, Japanese, or Korean characters.
 func hasCJK(s string) bool {
 	for _, r := range s {
 		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
@@ -122,8 +122,8 @@ func hasCJK(s string) bool {
 	return false
 }
 
-// collectTracks reads every row and closes the result set. Each row has the columns of a track
-// row, from the track's ID to its album peak.
+// collectTracks reads every row and closes the result set. Each row has the columns of a track row,
+// from the track's ID to its album peak.
 func collectTracks(rows *sql.Rows) ([]local.Track, error) {
 	defer rows.Close()
 

@@ -20,17 +20,19 @@ type pageMsg struct {
 }
 
 // playMsg asks the Albums view to play the album under the cursor from its first track, in place of
-// the queue, as the album's context menu does. The view loads the album's tracks outside the update
-// loop and plays them as the album detail's Play and Shuffle buttons do.
+// the queue. The view loads the album's tracks outside the update loop and plays them as the album
+// detail's Play and Shuffle buttons do.
 type playMsg struct {
 	// shuffle reports whether shuffle turns on before the album plays.
 	shuffle bool
 }
 
 // Update handles the messages of the Albums view: the pages of albums and the album detail's
-// tracks, which arrive whether the view shows or not. It also takes what the TUI hands the views: a
-// new listing of the active source, a tab's key, and an artist or an album to open. Play next has
-// the album detail's track under the cursor play right after what plays.
+// tracks.
+//
+// These arrive whether the view shows or not. It also takes what the TUI hands the views: a new
+// listing of the active source, a tab's key, and an artist or an album to open. Play next has the
+// album detail's track under the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -55,15 +57,17 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// load asks the active source for the pages of albums missing around the cursor. The requests
-// run under the current generation, and a source switch cancels them. While the artist filter is
-// set, the pages have only that artist's albums. While the grid shows, the pages cover its cards
-// rather than the list's rows. The pages come in the order the sort menu puts in use. An open
-// album detail asks for its tracks again in a new generation, such as after a refresh.
+// load asks the active source for the pages of albums missing around the cursor.
+//
+// The requests run under the current generation, and a source switch cancels them. While the artist
+// filter is set, the pages have only that artist's albums, and while the grid shows, they cover its
+// cards rather than the list's rows. They come in the order the sort menu puts in use.
+//
+// An open album detail asks for its tracks again in a new generation, such as after a refresh.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page and the album detail's tracks, or nil when there is
-//     no source or nothing is missing.
+//   - tea.Cmd: one command per missing page and the album detail's tracks, or nil when there is no
+//     source or nothing is missing.
 func (s *State) load() tea.Cmd {
 	src, ok := s.rt.Lineup.Active()
 	if !ok {
@@ -86,8 +90,9 @@ func (s *State) load() tea.Cmd {
 //     detail, a refresh lists from the top, a scan keeps the cursor on its album, and a dropped
 //     filter lists every album again.
 //   - a tab's key, which closes the album detail.
-//   - an artist to open, once its source is the active one: the view lists the artist's albums.
-//   - an album to open, once its source is the active one: the view lists every album of the
+//   - an artist to open, once its source is the active one, for the view to list the artist's
+//     albums.
+//   - an album to open, once its source is the active one, for the view to list every album of the
 //     source with the album's detail open over them.
 //
 // Parameters:
@@ -126,11 +131,14 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in a page of albums and asks for the pages still missing. A page asked for in an
-// older generation or of another source is stale and dropped. The outcome of a page that counts
-// sets the source's status. Once the total of the full listing is known, it sets the source's
-// count too. The total of one artist's albums does not count the source. Nor does
-// the total of a random listing, which counts one sample, or the total of the favorites alone.
+// land takes in a page of albums and asks for the pages still missing.
+//
+// A page asked for in an older generation or of another source is stale and dropped. The outcome of
+// a page that counts sets the source's status. Once the total of the full listing is known, it sets
+// the source's count too.
+//
+// Only the total of a whole listing counts the source. One artist's albums, a random listing, which
+// counts one sample, and the favorites alone do not.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -158,9 +166,10 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 }
 
 // pager returns what asks a source for a page of albums, in the order in use for the listing.
+//
 // While the artist filter is set, the pages are filtered to the artist, and while a genre or a
-// decade is, to the genre's or the decade's albums. While Favorites only lists them, the pages
-// have the source's favorite albums alone.
+// decade is, to the genre's or the decade's albums. While Favorites only lists them, the pages have
+// the source's favorite albums alone.
 //
 // Parameters:
 //   - src: the active source.
@@ -200,7 +209,7 @@ func (s *State) paging(src *source.Connection) catalog.Paging {
 	return src.Paging
 }
 
-// startOver readies the listing to start over, as the reason it does asks.
+// startOver readies the listing to start over.
 //
 // Parameters:
 //   - why: why the listing starts over.

@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// starServer is a fake Subsonic server that takes star and unstar calls, as a form where it has
-// the formPost extension, and lists two starred songs, one without an ID, an album and an artist.
+// starServer is a fake Subsonic server that takes star and unstar calls, as a form where it has the
+// formPost extension, and lists two starred songs, one without an ID, an album, and an artist.
 type starServer struct {
 	// calls records each star and unstar call's method and parameters, in order.
 	calls []url.Values
@@ -59,7 +59,7 @@ func newStarServer(t *testing.T, form bool) (*server, *starServer) {
 	return server, fake
 }
 
-// ServeHTTP answers getOpenSubsonicExtensions, star, unstar and getStarred2.
+// ServeHTTP answers getOpenSubsonicExtensions, star, unstar, and getStarred2.
 //
 // Parameters:
 //   - w: the response.
@@ -118,9 +118,11 @@ func (s *starServer) sent() []url.Values {
 	return append([]url.Values(nil), s.calls...)
 }
 
-// TestServerStars covers the server's stars: star and unstar as one call each, as a form where the
-// server takes one, and the starred songs, albums and artists as the source's items with when each
-// was marked. A song without an ID is left out.
+// TestServerStars covers starring and unstarring in one call each.
+//
+// That call is a form where the server takes one. It also covers the starred songs, albums, and
+// artists listed as the source's items with the time each was starred. A song without an ID is left
+// out.
 func TestServerStars(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestResultsListed covers the albums and tracks the results hold, group by group, as the keys
-// the view marks: every album first, then every track.
+// TestResultsListed covers the albums and tracks the results hold, group by group: every album
+// first, then every track.
 func TestResultsListed(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +61,8 @@ func TestPlace(t *testing.T) {
 }
 
 // TestBox covers the search box showing the search while the view shows, with the input's focus
-// showing the caret and the scope taking clicks as ScopeZone. Otherwise the box is closed, also
-// for a nil view.
+// showing the caret and the scope taking clicks as ScopeZone. Otherwise the box is closed, even for
+// a nil view.
 func TestBox(t *testing.T) {
 	t.Parallel()
 
@@ -83,7 +83,7 @@ func TestBox(t *testing.T) {
 	assert.False(t, s.Box().Typing)
 }
 
-// TestFocused covers the match under the cursor, by kind: the artist the cursor starts on, then
+// TestFocused covers the match under the cursor, by kind: the artist the cursor starts on and then
 // an album and a track, and none of another kind.
 func TestFocused(t *testing.T) {
 	t.Parallel()
@@ -120,8 +120,8 @@ func TestFocused(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestFocusedRow covers the row the shared keys act on: the artist, the album or the track under
-// the cursor, of its own kind, and none on a playlist or with no results. The view shows no menu.
+// TestFocusedRow covers the row the shared keys act on: the artist, the album, or the track under
+// the cursor, of its own kind, and none on a playlist or with no results.
 func TestFocusedRow(t *testing.T) {
 	t.Parallel()
 

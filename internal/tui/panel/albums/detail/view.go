@@ -26,14 +26,14 @@ import (
 //   - the buttons.
 //   - its tracks with their numbers and lengths, each marked when it is a favorite.
 //
-// The track count and the album length are in the bottom border. It changes nothing in state:
+// The track count and the album length are in the bottom border. It changes nothing in state, and
 // drawing only makes sure the cursor row shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - frame: the playback state, whose current item marks the track that plays when it comes
-//     from the album's source, which rows are favorites, and the covers.
+//   - frame: the playback state, whose current item marks the track that plays when it comes from
+//     the album's source, which rows are favorites, and the covers.
 //   - pal: the styles to draw with.
 func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	album, list := &d.album, &d.list
@@ -96,8 +96,8 @@ func detailFooter(album *catalog.Album, list *detail.List) string {
 	return format.Join(trackCount(count), total)
 }
 
-// detailMeta returns the meta row of the album detail: the year, the genre, the track count and the
-// length in minutes, each left out when unknown.
+// detailMeta returns the meta row of the album detail: the year, the genre, the track count, and
+// the length in minutes, each left out when unknown.
 //
 // Parameters:
 //   - album: the album.

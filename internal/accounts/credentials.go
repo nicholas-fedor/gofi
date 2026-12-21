@@ -92,7 +92,7 @@ func storeCredentials(ctx context.Context, creds secrets.Store, id int64, fields
 //   - fields: the values by field name.
 //
 // Returns:
-//   - map[string]secrets.Secret: the values by item name, empty when fields is.
+//   - map[string]secrets.Secret: the values by item name, which is empty when fields is.
 func credentialItems(id int64, fields map[string]secrets.Secret) map[string]secrets.Secret {
 	items := make(map[string]secrets.Secret, len(fields))
 	for field, value := range fields {
@@ -102,9 +102,8 @@ func credentialItems(id int64, fields map[string]secrets.Secret) map[string]secr
 	return items
 }
 
-// deleteCredentials deletes a source's credential fields in one write, which makes the secrets
-// file seal itself once for them. It makes no call to the store for a source that keeps no
-// credentials.
+// deleteCredentials deletes a source's credential fields in one write, which makes the secrets file
+// seal itself once for them. It makes no call to the store for a source that keeps no credentials.
 //
 // Parameters:
 //   - ctx: bounds the write.

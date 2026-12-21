@@ -60,9 +60,11 @@ func TestDrawRow(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(10, 0), "from others on")
 }
 
-// TestDrawRowTag covers a tag two cells after the first value, in text-dim away from the cursor
-// and in the cursor's style on it. A value too long for both is cut short and the tag shows in
-// full. A column too narrow for the tag shows the value alone.
+// TestDrawRowTag covers a tag two cells after the first value, in text-dim away from the cursor and
+// in the cursor's style on it.
+//
+// A value too long for both is cut short and the tag shows in full. A column too narrow for the tag
+// shows the value alone.
 func TestDrawRowTag(t *testing.T) {
 	t.Parallel()
 
@@ -178,7 +180,7 @@ func (shifter) Phase(time.Duration) (float64, bool) {
 
 // TestCursorRowScrolls covers the title of the cursor row scrolling where it is cut, through the
 // canvas's scroller, while its panel has the focus. The other columns, the rows away from the
-// cursor and the cursor row of a panel without focus stay cut short.
+// cursor, and the cursor row of a panel without focus stay cut short.
 func TestCursorRowScrolls(t *testing.T) {
 	t.Parallel()
 
@@ -205,9 +207,11 @@ func TestCursorRowScrolls(t *testing.T) {
 	assert.Equal(t, "Everyth… Radiohe…", draw(CursorStyles(&blurred)), "nor does a cursor row without focus")
 }
 
-// TestBars covers a row that loads: bars on surface-alt where its values will show, the first two
-// shorter than their columns and the later ones filling theirs, and, while motion is on, a band of
-// the border color across them. With nothing moving, the bars do not move.
+// TestBars covers a row that loads.
+//
+// It has bars on surface-alt where its values will show, the first two shorter than their columns
+// and the later ones filling theirs. While motion is on, a band of the border color moves across
+// them.
 func TestBars(t *testing.T) {
 	t.Parallel()
 

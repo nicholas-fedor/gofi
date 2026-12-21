@@ -185,7 +185,7 @@ func TestDetailKeyMovesCursor(t *testing.T) {
 }
 
 // TestDetailKeyPassesOtherKeys covers the keys the detail leaves to the caller: the playback, tab,
-// search and quit keys.
+// search, and quit keys.
 func TestDetailKeyPassesOtherKeys(t *testing.T) {
 	t.Parallel()
 

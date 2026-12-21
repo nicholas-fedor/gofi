@@ -23,12 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// tracksLoader lists the tracks of a playlist in playlist order, as
-// [source.PlaylistBrowser.PlaylistTracks] does.
+// tracksLoader lists the tracks of a playlist in playlist order.
 type tracksLoader func(ctx context.Context, playlist string) ([]catalog.Track, error)
 
-// Library is gofi's own playlists, as the playlist detail and the Playlists view read and change
-// them.
+// Library is gofi's own playlists.
 type Library interface {
 	// Entries returns one page of a playlist's entries, each with whether it can still play.
 	Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[playlists.Entry], error)
@@ -57,9 +55,9 @@ type StationFinder interface {
 	Find(ctx context.Context, ref string) (stations.Station, error)
 }
 
-// Deps is what the playlist detail edits, plays and names beside the runtime.
+// Deps is what the playlist detail edits, plays, and names beside the runtime.
 type Deps struct {
-	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
+	// Library is gofi's own playlists, which its keys edit, or nil while gofi keeps none.
 	Library Library
 	// Editor changes the playlists of the source the detail's playlist comes from, or is nil for a
 	// source whose playlists gofi cannot change.
@@ -69,8 +67,8 @@ type Deps struct {
 	Stations StationFinder
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
-	// Kinds declares which kinds of source play videos, whose playlists show as videos. It is nil
-	// to declare none.
+	// Kinds declares which kinds of source play videos, so that a playlist of one shows as videos.
+	// A nil value declares none.
 	Kinds accounts.Declarer
 	// AskDelete asks before one of gofi's own playlists is deleted.
 	AskDelete func(playlist catalog.Playlist) tea.Cmd
@@ -79,14 +77,13 @@ type Deps struct {
 	Edit func(change func(ctx context.Context) error) tea.Cmd
 }
 
-// Rows is where the rows of a playlist detail load from, as the source the detail opened on
-// keeps them.
+// Rows is where the rows of a playlist detail load from.
 type Rows struct {
 	// Builtins lists Favorites and Recently played, or is nil unless the source is gofi's own
 	// lists.
 	Builtins Builtins
-	// Own is gofi's own playlists, whose entries a detail of one of them lists, or nil unless the
-	// source is gofi's own lists.
+	// Own is gofi's own playlists, whose entries a detail of one of them lists. It is nil unless
+	// the source is gofi's own lists.
 	Own Library
 	// Lists returns the tracks of any other playlist of the source.
 	Lists source.PlaylistBrowser
@@ -94,17 +91,18 @@ type Rows struct {
 
 // Detail is the playlist detail, which the Playlists view shows in place of its listing.
 //
-// It has one playlist, which shows as an album does, with its tracks or videos once they load
-// and the cursor on them. Or it has one of gofi's own lists and its entries. The tracks load
-// under the Playlists view's generation. That generation lets the detail drop an answer for a
-// playlist that has closed, or one asked for before a refresh.
+// It has one playlist. The playlist shows as an album does, with its tracks or videos once they
+// load and the cursor on them. Or it has one of gofi's own lists and its entries.
+//
+// The tracks load under the Playlists view's generation. That generation lets the detail drop an
+// answer for a playlist that has closed, or one asked for before a refresh.
 //
 // It holds no lock, so only the update loop may use it.
 type Detail struct {
-	// lib is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
+	// lib is gofi's own playlists, which the detail's keys edit, or nil while gofi keeps none.
 	lib Library
-	// editor changes the playlist on its source, or is nil for a source whose playlists gofi
-	// cannot change.
+	// editor changes the playlist on its source, or is nil for a source whose playlists gofi cannot
+	// change.
 	editor source.PlaylistEditor
 	// stations finds the stations that enter plays, or is nil.
 	stations StationFinder
@@ -112,13 +110,13 @@ type Detail struct {
 	ctrl view.Player
 	// call runs the controller calls outside the update loop.
 	call func(fn func(ctx context.Context) error) tea.Cmd
-	// now reads the clock, which the Recently played detail's Played column counts from.
+	// now reads the clock, which the Played column of Recently played counts from.
 	now func() time.Time
 	// gone reports which of a playlist's tracks their source found cannot play, or is nil.
 	gone func(key, ref string) catalog.Availability
 	// sourceName names a source as the sidebar lists it.
 	sourceName func(key string) string
-	// kinds declares which kinds of source play videos. It is nil to declare none.
+	// kinds declares which kinds of source play videos, or is nil to declare none.
 	kinds accounts.Declarer
 	// askDelete asks before the playlist is deleted.
 	askDelete func(playlist catalog.Playlist) tea.Cmd
@@ -131,16 +129,15 @@ type Detail struct {
 	// can still play, or nil for any other playlist.
 	entries []playlists.Entry
 	// origins are the source names of the entries of one of gofi's own playlists, or of the rows of
-	// Favorites or Recently played. For a row that cannot play, its origin says why instead. origins
-	// are nil for any other playlist.
+	// Favorites or Recently played, or why a row cannot play. They are nil for any other playlist.
 	origins []string
 	// favorites are the favorites of the Favorites detail, one per track, or nil for any other
 	// detail.
 	favorites []favorites.Favorite
-	// playlist is the playlist the detail shows, as the listing gives its row.
+	// playlist is the playlist the detail shows.
 	playlist catalog.Playlist
-	// list holds the playlist's tracks in playlist order, once they have loaded, and the cursor
-	// on them.
+	// list holds the playlist's tracks in playlist order, once they have loaded, and the cursor on
+	// them.
 	list detail.List
 }
 
@@ -148,8 +145,8 @@ type Detail struct {
 //
 // Parameters:
 //   - playlist: the playlist's row.
-//   - rt: the player that plays the playlist, how its calls run, the clock and which tracks
-//     cannot play.
+//   - rt: the player that plays the playlist, how its calls run, the clock, and which tracks cannot
+//     play.
 //   - deps: gofi's own playlists and stations, the sources' names, and how an edit asks and runs.
 //
 // Returns:
@@ -195,7 +192,7 @@ func (d *Detail) Loaded() bool {
 	return d.list.Loaded
 }
 
-// Playlist returns the playlist the detail shows, as the listing gives its row.
+// Playlist returns the playlist the detail shows.
 //
 // Returns:
 //   - catalog.Playlist: the playlist.
@@ -231,11 +228,11 @@ func (d *Detail) Tracks() []catalog.Track {
 
 // start readies the detail for tracks asked for in a generation.
 //
-// It drops the tracks, entries, favorites and plays loaded so far. The detail shows its loading
-// row until the answer arrives. It puts the cursor on the first track.
+// It drops the tracks, entries, favorites, and plays loaded so far. The detail shows its loading
+// row until the answer arrives, with the cursor on the first track.
 //
 // Parameters:
-//   - gen: the generation, which an answer must match to be kept.
+//   - gen: the generation. An answer must match it to be kept.
 func (d *Detail) start(gen uint64) {
 	d.list.Start(gen)
 

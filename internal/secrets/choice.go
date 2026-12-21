@@ -11,7 +11,7 @@ import (
 	"os"
 )
 
-// Choice is where the user chose to keep credentials, as gofi's settings record it.
+// Choice is where the user chose to keep credentials.
 type Choice interface {
 	// Backend returns the chosen backend, [BackendKeyring] or [BackendFile].
 	Backend(ctx context.Context) (string, error)
@@ -62,9 +62,9 @@ func OpenChosen(ctx context.Context, choice Choice, path string, ask Asker) (Sto
 	return creds, nil
 }
 
-// Terminal returns an opener of the store choice names that asks for the secrets file's
-// passphrase on the terminal, for gofi before the TUI takes the terminal. It reads the choice
-// each time it opens.
+// Terminal returns an opener of the store choice names that asks for the secrets file's passphrase
+// on the terminal, for gofi before the TUI takes the terminal. It reads the choice each time it
+// opens.
 //
 // Parameters:
 //   - choice: where the user keeps credentials.
@@ -80,10 +80,11 @@ func Terminal(choice Choice, path string, in *os.File, out io.Writer) Opener {
 	}
 }
 
-// Locked returns an opener of the chosen store that never prompts the user. It is for the
-// sources and flows that open the store while the TUI is using the terminal. The secrets file,
-// which needs its passphrase, fails closed with [ErrLocked] then. It reads the choice each time
-// it opens.
+// Locked returns an opener of the chosen store that never prompts the user.
+//
+// It is for the sources and flows that open the store while the TUI is using the terminal. The
+// secrets file needs its passphrase and fails closed with [ErrLocked] then, and reads the choice
+// each time it opens.
 //
 // Parameters:
 //   - choice: where the user keeps credentials.
@@ -101,7 +102,7 @@ func Locked(choice Choice, path string) Opener {
 	}
 }
 
-// openBackend returns the store the user chose. It never picks another backend on its own.
+// openBackend returns the store the user chose, never picking another on its own.
 //
 // Parameters:
 //   - backend: [BackendKeyring] or [BackendFile].

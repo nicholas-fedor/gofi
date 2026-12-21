@@ -37,8 +37,8 @@ func (*detailBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[
 	return catalog.Page[catalog.Album]{}, nil
 }
 
-// AlbumTracks records the album and returns the tracks, or the failure, or the context's error
-// once the context ends.
+// AlbumTracks records the album and returns the tracks, or the failure, or the context's error once
+// the context ends.
 func (b *detailBrowser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	b.asked = append(b.asked, album)
 
@@ -49,7 +49,8 @@ func (b *detailBrowser) AlbumTracks(ctx context.Context, album string) ([]catalo
 	return slices.Clone(b.tracks), b.err
 }
 
-// TestDetailNew covers a new detail showing its album with no tracks, the cursor on the first track.
+// TestDetailNew covers a new detail showing its album with no tracks, and the cursor on the first
+// track.
 func TestDetailNew(t *testing.T) {
 	t.Parallel()
 

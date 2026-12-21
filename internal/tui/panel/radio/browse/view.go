@@ -29,7 +29,7 @@ type place struct {
 	col int
 	// value is the first cell of its value, which its menu's names line up under.
 	value int
-	// width is the cells the label, the value and the menu arrow take.
+	// width is the cells the label, the value, and the menu arrow take.
 	width int
 }
 
@@ -40,7 +40,7 @@ const (
 	// tableRow is the row of the list header, below the filters and a blank row.
 	tableRow = 3
 	// head is how many rows inside the panel are above the stations: the search field, the filters,
-	// the blank row, the header and the rule.
+	// the blank row, the header, and the rule.
 	head = tableRow + table.HeaderRows
 	// searchWidth is the width of the search field's fill.
 	searchWidth = 32
@@ -58,13 +58,11 @@ const (
 	searchCopy = "Search stations…"
 	// loadingCopy follows style.GlyphLoading while the first stations load.
 	loadingCopy = " loading stations from radio-browser.info…"
-	// noStationsCopy is the one row of a query that found no station. No board shows it.
+	// noStationsCopy is the one row of a query that found no station, which no board shows.
 	noStationsCopy = "No stations found"
-	// backHint names the key that goes back to the Radio list, as the album detail's back hint
-	// does.
+	// backHint names the key that goes back to the Radio list.
 	backHint = "esc back"
-	// sortLabel is the label of the sort picker in the top border, as the Albums panel labels
-	// its own.
+	// sortLabel is the label of the sort picker in the top border.
 	sortLabel = "sort "
 )
 
@@ -149,8 +147,8 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	}
 }
 
-// stationCount returns the panel title's count, such as 250 stations, or 100+ stations while
-// more may follow.
+// stationCount returns the panel title's count, such as 250 stations, or 100+ stations while more
+// may follow.
 //
 // Parameters:
 //   - state: Browse's state.
@@ -187,10 +185,12 @@ func sortMenus(state *Browser, pal *style.Palette) []style.Segment {
 	}
 }
 
-// drawSearch draws the search row. The field shows its slash and the search text. It shows the
-// hint while it is empty, or the caret while it has focus. The view keys show at the right, left
-// out where they would reach the field. A click on the field puts the focus in it. A click on
-// the back hint goes back to the Radio list.
+// drawSearch draws the search row.
+//
+// The field shows its slash and the search text, or the hint while it is empty, and the caret while
+// it has focus. The view keys show at the right, unless they would reach the field.
+//
+// A click on the field puts the focus in it. A click on the back hint goes back to the Radio list.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -235,10 +235,11 @@ func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *sty
 	}
 }
 
-// drawFilters draws the filter pickers on the row below the search field, with a dot between
-// them. Each one's label is in text-dim. Its value and the menu arrow follow in the pickers'
-// muted color, or in the accent while its menu is open. A picker that does not fit is left out.
-// A click on a picker opens its menu.
+// drawFilters draws the filter pickers on the row below the search field, with a dot between them.
+//
+// Each one's label is in text-dim, and its value and the menu arrow in the pickers' muted color, or
+// in the accent while its menu is open. A picker that does not fit is left out. A click on a picker
+// opens its menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -289,9 +290,8 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *st
 	return places
 }
 
-// drawMenu draws the open picker's menu under its picker, as the sort menu hangs under the Albums
-// panel's sort picker. The menu lists "any" and the choices. Each tag, country and language shows
-// its count of stations.
+// drawMenu draws the open picker's menu under its picker, with "any" and the choices. Each tag,
+// country, and language shows its count of stations.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

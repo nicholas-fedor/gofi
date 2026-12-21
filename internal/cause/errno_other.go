@@ -10,8 +10,8 @@ import (
 	"syscall"
 )
 
-// refused reports whether a failure is a connection the server refused, which the system reports
-// as ECONNREFUSED.
+// refused reports whether a failure is a connection the server refused, which the system reports as
+// ECONNREFUSED.
 //
 // Parameters:
 //   - err: the failure.

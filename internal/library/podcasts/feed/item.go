@@ -22,8 +22,8 @@ import (
 type Item struct {
 	// Published is when the episode came out, or the zero time when the feed does not say.
 	Published time.Time
-	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address
-	// when the feed gives none.
+	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address when
+	// the feed gives none.
 	GUID string
 	// Title is the episode's title.
 	Title string
@@ -51,14 +51,14 @@ const (
 	audioPrefix = "audio/"
 )
 
-// audioExtensions are the file extensions of audio, for an enclosure whose media type says
-// nothing about it.
+// audioExtensions are the file extensions of audio, for an enclosure whose media type says nothing
+// about it.
 var audioExtensions = []string{".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wav"}
 
 // itemOf turns a feed item into an episode, from its first audio enclosure.
 //
 // Parameters:
-//   - raw: the item, as the parser read it.
+//   - raw: the item.
 //
 // Returns:
 //   - Item: the episode, cleaned.
@@ -91,8 +91,8 @@ func itemOf(raw *gofeed.Item) (Item, bool) {
 	return item, true
 }
 
-// audioEnclosure returns an item's first enclosure of audio gofi fetches: one whose media type
-// is audio, or whose type says nothing and whose file is audio by its extension.
+// audioEnclosure returns an item's first enclosure of audio gofi fetches: one whose media type is
+// audio, or whose type says nothing and whose file is audio by its extension.
 //
 // Parameters:
 //   - enclosures: the item's enclosures.
@@ -114,8 +114,8 @@ func audioEnclosure(enclosures []*gofeed.Enclosure) (*gofeed.Enclosure, bool) {
 	return nil, false
 }
 
-// audioKind reports whether an enclosure is audio: its media type says so, or says nothing and
-// its file is audio by its extension.
+// audioKind reports whether an enclosure is audio, as its media type says or, when it says nothing,
+// its file extension.
 //
 // Parameters:
 //   - kind: the enclosure's media type, without parameters and in lower case.
@@ -184,14 +184,13 @@ func fileTitle(raw string) string {
 	return strings.TrimSuffix(name, path.Ext(name))
 }
 
-// itemDescription returns an item's description: its iTunes summary, else its description,
-// else its content.
+// itemDescription returns an item's iTunes summary, else its description, else its content.
 //
 // Parameters:
 //   - item: the item.
 //
 // Returns:
-//   - string: the description, HTML or plain text.
+//   - string: the description, as HTML or plain text.
 func itemDescription(item *gofeed.Item) string {
 	if item.ITunesExt != nil && item.ITunesExt.Summary != "" {
 		return item.ITunesExt.Summary
@@ -204,7 +203,7 @@ func itemDescription(item *gofeed.Item) string {
 	return item.Content
 }
 
-// itemTime returns when an item came out: its publication date, else its update date.
+// itemTime returns when an item came out, which is its publication date or else its update date.
 //
 // Parameters:
 //   - item: the item.

@@ -23,8 +23,7 @@ type rotatingFile struct {
 	mu sync.Mutex
 }
 
-// openRotating opens the log file at path for appending, rotating it first when it is over
-// 5 MiB.
+// openRotating opens the log file at path for appending, rotating it first when it is over 5 MiB.
 //
 // Parameters:
 //   - path: the log file.
@@ -62,7 +61,7 @@ func (r *rotatingFile) Close() error {
 	return nil
 }
 
-// Write writes one log line, then rotates the file when it has grown past 5 MiB. A failed
+// Write writes one log line and then rotates the file when it has grown past 5 MiB. A failed
 // rotation leaves the file as it is, to be tried again on the next line.
 //
 // Parameters:

@@ -119,7 +119,7 @@ func TestPlaylist(t *testing.T) {
 }
 
 // TestPlaylistLength covers a playlist's length in seconds, and the lengths that read as unknown:
-// none, a negative one, and one too long for a duration, which would otherwise wrap.
+// none, a negative one, and one too long for a duration.
 func TestPlaylistLength(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +129,8 @@ func TestPlaylistLength(t *testing.T) {
 	assert.Zero(t, (&Playlist{Duration: math.MaxInt}).Length())
 }
 
-// TestPlaylistDates covers when a playlist was created and last changed, as OpenSubsonic sends them
-// in ISO 8601, and the dates that read as unknown: none, and one that is not RFC 3339.
+// TestPlaylistDates covers when a playlist was created and last changed and the dates that read as
+// unknown: none, and one that is not RFC 3339.
 func TestPlaylistDates(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestPlaylistDates(t *testing.T) {
 	assert.Zero(t, (&Playlist{Changed: "16 March 2023"}).Updated())
 }
 
-// TestPlaylistChanges covers the parameters createPlaylist, updatePlaylist and deletePlaylist send.
-// It also covers a createPlaylist answer without the playlist and a refused change.
+// TestPlaylistChanges covers the parameters createPlaylist, updatePlaylist, and deletePlaylist
+// send. It also covers a createPlaylist answer without the playlist and a refused change.
 func TestPlaylistChanges(t *testing.T) {
 	t.Parallel()
 

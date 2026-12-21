@@ -37,7 +37,8 @@ const (
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - [layout.BlockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
+//   - [layout.BlockRows]style.Segment: the bold title, the muted artist, and the dim album and
+//     year.
 func TrackLines(item *queue.Item, pal *style.Palette) [layout.BlockRows]style.Segment {
 	var parts []string
 
@@ -56,8 +57,8 @@ func TrackLines(item *queue.Item, pal *style.Palette) [layout.BlockRows]style.Se
 	}
 }
 
-// EntryLength formats an entry's length for the up next lists. A live entry shows live. Any
-// other entry shows its length, or 0:00 when it is unknown.
+// EntryLength formats an entry's length for the up next lists: live for a live entry, or else its
+// length, or 0:00 when it is unknown.
 //
 // Parameters:
 //   - item: the entry's item.

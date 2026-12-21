@@ -26,8 +26,8 @@ import (
 )
 
 // TestServerAlbumTracks covers an album's songs becoming tracks keyed by song ID. The tracks have
-// the source key, their album's ID and their disc and track numbers. They also have their genre,
-// format and replay gain. It also covers an album the server does not have.
+// the source key, their album's ID, their disc and track numbers, and their genre, format, and
+// replay gain. It also covers an album the server does not have.
 func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -51,7 +51,7 @@ func TestServerAlbumTracks(t *testing.T) {
 	require.ErrorIs(t, err, api.ErrNotFound)
 }
 
-// TestServerSearch covers one search3 call requesting the limit of each kind. The matches have
+// TestServerSearch covers one search3 call requesting the limit of each kind, whose matches have
 // the source key. Blank queries and empty limits send nothing.
 func TestServerSearch(t *testing.T) {
 	t.Parallel()
@@ -128,13 +128,13 @@ func TestServerSearch(t *testing.T) {
 	}
 }
 
-// TestServerSearchKind covers a search of one kind, which requests up to the limit of that kind
-// and none of the others in one search3 call. A search of every kind requests the limit of each.
+// TestServerSearchKind covers a search of one kind, which requests up to the limit of that kind and
+// none of the others in one search3 call. A search of every kind requests the limit of each.
 func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each kind with the counts search3 is sent, as artistCount, albumCount and
-	// songCount. It also lists how many artists, albums and tracks the search finds.
+	// tests lists each kind with the artistCount, albumCount, and songCount that search3 is sent.
+	// It also lists how many artists, albums, and tracks the search finds.
 	tests := []struct {
 		name   string
 		kind   catalog.Kind
@@ -203,9 +203,10 @@ func TestServerAlbumSortTitle(t *testing.T) {
 }
 
 // TestServerServerTrack covers a song keeping its album's ID as its album ref and its album
-// artist's ID as its artist ref. Its replay gain
-// becomes gain data, where the values the server leaves out and a peak of 0 count as missing.
-// A song without an ID is left out, since it cannot be opened.
+// artist's ID as its artist ref.
+//
+// Its replay gain becomes gain data, where the values the server leaves out and a peak of 0 count
+// as missing. A song without an ID is left out, since it cannot be opened.
 func TestServerServerTrack(t *testing.T) {
 	t.Parallel()
 

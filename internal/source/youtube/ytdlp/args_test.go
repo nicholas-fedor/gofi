@@ -76,9 +76,9 @@ func TestArgs(t *testing.T) {
 	}
 }
 
-// TestCookieArgs covers a source that reads the user's browser cookies. Each argument list of a
-// run that contacts YouTube has --cookies-from-browser once, before "--". The browser and
-// profile pass as one argument, and the lists leave out the option for a cookie file.
+// TestCookieArgs covers a source that reads the user's browser cookies. Each argument list of a run
+// that contacts YouTube has --cookies-from-browser once, before "--". The browser and profile pass
+// as one argument, and the lists leave out the option for a cookie file.
 func TestCookieArgs(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,8 @@ func TestCookieArgs(t *testing.T) {
 	}
 }
 
-// TestResolveArgs covers the resolve and the pipe, and the format they keep to. The resolve
-// prints the media template and downloads nothing, while the pipe writes to stdout.
+// TestResolveArgs covers the resolve and the pipe, and the format they keep to. The resolve prints
+// the media template and downloads nothing, while the pipe writes to stdout.
 func TestResolveArgs(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,8 @@ func TestResolveArgs(t *testing.T) {
 	assert.Contains(t, info, "--abort-on-error", "a refused download extracts the video again")
 }
 
-// assertCookies checks that a run's arguments have the cookie option once, before "--", with
-// the browser and profile as its one value. They leave out the option for a cookie file.
+// assertCookies checks that a run's arguments have the cookie option once, before "--", with the
+// browser and profile as its one value. They leave out the option for a cookie file.
 //
 // Parameters:
 //   - t: the test.

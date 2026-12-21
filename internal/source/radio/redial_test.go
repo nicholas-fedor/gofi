@@ -35,8 +35,8 @@ const testStation = "http://station.example/live"
 // errRefused is what a scripted station that is down fails with.
 var errRefused = errors.New("connection refused")
 
-// scriptedTransport answers each request with what answer gives for its number, without a
-// network. It records when each request came, so redials can run in a synctest bubble.
+// scriptedTransport answers each request with what answer gives for its number, without a network.
+// It records when each request came, so redials can run in a synctest bubble.
 type scriptedTransport struct {
 	// start is when the drop happened.
 	start time.Time
@@ -48,7 +48,7 @@ type scriptedTransport struct {
 	mu sync.Mutex
 }
 
-// flakyStation is a station whose first listener hears a while and is cut off mid-frame. Its
+// flakyStation is a station whose first listener hears a while and is cut off mid-frame, and whose
 // second listener is refused. Its later listeners hear it with another metadata interval and
 // another title.
 type flakyStation struct {
@@ -89,14 +89,14 @@ func (f *flakyStation) serve(w http.ResponseWriter, r *http.Request) {
 	case 1:
 		w.Header().Set("Icy-Metaint", "1000")
 
-		// 100 frames are about 2.6 seconds of audio, which the listener plays before it meets the
-		// drop after them. The last frame is cut short.
+		// 100 frames, the last cut short, are about 2.6 seconds of audio, which the listener plays
+		// before it meets the drop after them.
 		mp3 := append(silentFrames(100), silentFrames(1)[:200]...)
 		_, _ = w.Write(icyStream(mp3, 1000, []string{"StreamTitle='First';"}))
 
 		_ = http.NewResponseController(w).Flush()
 
-		// Ends the connection mid-frame, as a dropped stream does.
+		// Ends the connection mid-frame.
 		panic(http.ErrAbortHandler)
 	case 2:
 		w.WriteHeader(http.StatusServiceUnavailable)
@@ -137,8 +137,8 @@ func scripted(transport *scriptedTransport) *Source {
 	return NewSource(&http.Client{Transport: transport})
 }
 
-// TestRedialBackoff covers the waits between redials of a station that stays down. They are 1,
-// 2, 4, 8 and 16 seconds, then 30 seconds at most. Once two minutes have passed since the drop,
+// TestRedialBackoff covers the waits between redials of a station that stays down. They are 1, 2,
+// 4, 8, and 16 seconds and then 30 seconds at most. Once two minutes have passed since the drop,
 // the redials give up with the last failure.
 func TestRedialBackoff(t *testing.T) {
 	t.Parallel()
@@ -191,8 +191,8 @@ func TestRedialRecovers(t *testing.T) {
 	})
 }
 
-// TestRedialLogsOnce covers each failed attempt to reconnect to a dropped station being logged
-// once, then the attempt that answers.
+// TestRedialLogsOnce covers each failed attempt to reconnect to a dropped station being logged once
+// and then the attempt that answers.
 func TestRedialLogsOnce(t *testing.T) {
 	t.Parallel()
 
@@ -229,8 +229,8 @@ func TestRedialLogsOnce(t *testing.T) {
 	})
 }
 
-// TestRedialNeedsAudio covers a station that answers but sends no audio, at once or ever. Such
-// a connection does not count, and the redials go on until they give up.
+// TestRedialNeedsAudio covers a station that answers but sends no audio, at once or ever. Such a
+// connection does not count, and the redials go on until they give up.
 func TestRedialNeedsAudio(t *testing.T) {
 	t.Parallel()
 
@@ -285,10 +285,9 @@ func TestRedialCanceled(t *testing.T) {
 	})
 }
 
-// TestStationDropsAndRecovers covers a station whose connection drops mid-frame. The station
-// then refuses before it answers again. The stream plays on without ending, with silence while
-// it reconnects. It reports reconnecting until it does. The new connection's metadata, at
-// another interval, gives its title.
+// TestStationDropsAndRecovers covers a station whose connection drops mid-frame and that refuses
+// before it answers again. The stream plays on without ending, with silence and a report of
+// reconnecting until it does. The new connection's metadata, at another interval, gives its title.
 func TestStationDropsAndRecovers(t *testing.T) {
 	t.Parallel()
 

@@ -19,7 +19,7 @@ import (
 
 // rig is a watcher over fakes, with what it reported and logged.
 type rig struct {
-	// watcher is the watcher.
+	// watcher is the watcher under test.
 	watcher *Watcher
 	// index records the rescans.
 	index *fakeIndexer
@@ -29,7 +29,7 @@ type rig struct {
 	fs *fakeNotifier
 	// statuses records the statuses.
 	statuses *recorder
-	// log holds the log.
+	// log holds what the watcher logged.
 	log *syncBuffer
 	// network holds the folders on a network file system.
 	network map[string]bool
@@ -37,8 +37,8 @@ type rig struct {
 	kinds sync.Mutex
 }
 
-// newRig returns a watcher over fakes of the music folders roots, watched, with checks every
-// 15 minutes. The folders in network lie on a network file system.
+// newRig returns a watcher over fakes of the music folders roots, watched, with checks every 15
+// minutes. The folders in network lie on a network file system.
 func newRig(roots []string, network ...string) *rig {
 	log := &syncBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 	logger := zerolog.New(log)
@@ -92,7 +92,7 @@ func (r *rig) start(t *testing.T) func() {
 	}
 }
 
-// change changes the settings and signals it, as [settings.Settings.Changes] does.
+// change changes the settings and signals it.
 func (r *rig) change(change func(s *fakeSettings)) {
 	r.cfg.set(change)
 	r.cfg.changes <- struct{}{}

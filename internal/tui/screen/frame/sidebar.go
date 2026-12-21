@@ -15,14 +15,20 @@ import (
 )
 
 // SidebarValues returns what the sidebar lists: the Library views with their icons, the length of
-// the queue for the Queue view, gofi's built-in lists and the Sources view as the SOURCES header,
-// then the sources with their status and their count of what the open view counts.
+// the queue for the Queue view, gofi's built-in lists, and the Sources view as the SOURCES header
+// and then the sources with their status and their count of what the open view counts.
 //
-// The open view and the source it lists are selected. While the Playlists view shows the detail of
-// a built-in list, that list's row is selected in the view's place. While the Playlists view is open, that source
-// is the view's own, which is none for gofi's own playlists. Otherwise it is the active source. No
-// view is selected while the Search or the Now playing view shows in the open view's place.
-// Settings is selected while the Settings view shows. The cursor shows while the sidebar has focus.
+// The open view and the source it lists are selected. While the Playlists view shows the detail of a built-in
+// list, that list's row is selected in the view's place.
+//
+// While the Playlists view is open, that source is the view's own, or none for gofi's own playlists, and
+// otherwise the active source.
+//
+// No view is selected while the Search or the Now playing view shows in the open view's place. Settings is
+// selected while the Settings view shows.
+//
+// The cursor shows while the sidebar has focus.
+//
 // While the first run shows and the user has added no server, the sidebar lists no source.
 //
 // Parameters:
@@ -76,7 +82,7 @@ func (r *Regions) SidebarValues(st *playback.State) sidebar.Values {
 	return side
 }
 
-// builtinLists returns gofi's built-in lists as the sidebar lists them, Favorites then Recently
+// builtinLists returns gofi's built-in lists as the sidebar lists them, Favorites and Recently
 // played, while the Playlists view lists gofi's own playlists.
 //
 // Parameters:

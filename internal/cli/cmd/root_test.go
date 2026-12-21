@@ -43,8 +43,8 @@ func refusePlayer(t *testing.T) Player {
 	}
 }
 
-// TestNewRootCmd covers the persistent flags and their defaults. Every case in it stops before
-// the root command runs, because running it starts the player.
+// TestNewRootCmd covers the persistent flags and their defaults. Every case in it stops before the
+// root command runs, because running it starts the player.
 func TestNewRootCmd(t *testing.T) {
 	t.Parallel()
 

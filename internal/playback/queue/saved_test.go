@@ -11,7 +11,7 @@ import (
 )
 
 // TestTake covers which queue items a pick takes: the current item, or every item in play order
-// rather than added order. It also covers the refusals of no current item, an empty queue and an
+// rather than added order. It also covers the refusals of no current item, an empty queue, and an
 // unknown pick.
 func TestTake(t *testing.T) {
 	t.Parallel()

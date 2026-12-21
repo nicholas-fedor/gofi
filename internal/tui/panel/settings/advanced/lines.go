@@ -71,8 +71,8 @@ func New(host pane.Host, directories dirs.Dirs, logLevel string) *State {
 
 // Lines returns the lines of the Advanced section.
 //
-// They show the mouse, how covers draw, whether the TUI animates and where credentials are kept.
-// The button that shows the first run again follows, then gofi's directories and the log level.
+// They show the mouse, how covers draw, whether the TUI animates, and where credentials are kept.
+// The button that shows the first run again follows and then gofi's directories and the log level.
 //
 // Parameters:
 //   - title: the section's title.

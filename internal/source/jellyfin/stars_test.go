@@ -20,7 +20,7 @@ import (
 )
 
 // favoriteServer is a fake Jellyfin server that marks and unmarks favorites, refusing the item
-// gone, and lists a favorite track, one without an ID, an album and an artist.
+// gone, and lists a favorite track, one without an ID, an album, and an artist.
 type favoriteServer struct {
 	// requests records each mark's method and path, in order.
 	requests []string

@@ -143,8 +143,8 @@ func swatchesWidth() int {
 	return swatchCount*style.SwatchCells + (swatchCount-1)*swatchGap
 }
 
-// drawSwatches draws a theme's swatches as blank cells on the colors the theme picker shows it
-// by, as the board draws them in its plain-text frame. The gaps keep the row's background.
+// drawSwatches draws a theme's swatches as blank cells on the colors the theme picker shows it by,
+// with the row's background in the gaps.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

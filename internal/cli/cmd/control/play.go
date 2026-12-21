@@ -17,8 +17,8 @@ import (
 // errMixedArgs is returned when files and links are passed to gofi play together.
 var errMixedArgs = errors.New("play takes files or links, not both")
 
-// play replaces the queue with files and plays them, or with what links name. The running gofi
-// reads the links, such as YouTube videos and playlists. With no arguments it resumes.
+// play replaces the queue with files, or with what links name, such as YouTube videos and
+// playlists, which the running gofi reads, and plays them. With no arguments it resumes.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -57,8 +57,8 @@ func play(ctx context.Context, player Player, args []string) error {
 	return wrap("play", player.Play(ctx, paths))
 }
 
-// absolutePaths turns command arguments into absolute paths. A leading ~ is the home directory.
-// The running gofi finds each path, and turns a folder into the audio files under it.
+// absolutePaths turns command arguments into absolute paths, with the home directory for a leading
+// ~. The running gofi finds each path, and turns a folder into the audio files under it.
 //
 // Parameters:
 //   - args: files and folders.

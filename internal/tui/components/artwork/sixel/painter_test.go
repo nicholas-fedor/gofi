@@ -55,8 +55,8 @@ func TestSixelPaint(t *testing.T) {
 	assert.Empty(t, p.shown)
 }
 
-// TestSixelSignature covers what a paint is planned for: nothing for no image, and otherwise
-// the screen and each image's place and tile.
+// TestSixelSignature covers what a paint is planned for: nothing for no image, and otherwise the
+// screen and each image's place and tile.
 func TestSixelSignature(t *testing.T) {
 	t.Parallel()
 

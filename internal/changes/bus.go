@@ -12,36 +12,37 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Bus hands the changes made outside the TUI to each TUI that subscribes. Publishing never
-// waits. A subscription that is read slower than changes are published has only the latest
-// change of each kind pending. For a search change and for a new copy of a server's listings,
-// that is the latest of each source. That bounds what a subscription has pending, for as long as
-// nothing reads it. Each new subscription starts with how far a running scan has come and how the
-// music folders are watched, which say what is so now rather than what changed. It is safe for
-// concurrent use.
+// Bus hands the changes made outside the TUI to each TUI that subscribes. Publishing never waits,
+// and a Bus is safe for concurrent use.
+//
+// A subscription that is read slower than changes are published has only the latest change of each
+// kind pending. For a search change and for a new copy of a server's listings, that is the latest
+// of each source. That bounds what a subscription has pending, for as long as nothing reads it.
+//
+// Each new subscription starts with how far a running scan has come and how the music folders are
+// watched.
 type Bus struct {
 	// subs are the subscriptions, each with the changes it has not taken yet.
 	subs map[*subscription]struct{}
-	// held is the latest scan progress and watch status, which each new subscription starts
-	// with.
+	// held is the latest scan progress and watch status, which each new subscription starts with.
 	held []Change
-	// mu guards subs, held and each subscription's pending changes.
+	// mu guards subs, held, and each subscription's pending changes.
 	mu sync.Mutex
 }
 
 // subscription is one subscriber's place on the bus.
 type subscription struct {
-	// wake tells the subscription's goroutine that a change is pending. It buffers one signal,
-	// which a publish sends without waiting.
+	// wake tells the subscription's goroutine that a change is pending, buffering one signal so
+	// that a publish never waits.
 	wake chan struct{}
-	// pending are the changes the subscriber has not taken yet, the latest of each kind.
+	// pending are the changes the subscriber has not taken yet, which is the latest of each kind.
 	pending []Change
 }
 
 // Kind is what changed.
 type Kind int
 
-// Change is one change made outside the TUI. Its Kind says which of its fields are set.
+// Change is one change made outside the TUI, whose Kind says which of its fields are set.
 type Change struct {
 	// Key is the source a command put in search or took out, for [KindSearch], or the source whose
 	// listings changed, for [KindMirrored].
@@ -55,10 +56,10 @@ type Change struct {
 	// Percent is how far a whole scan of the music folders has come, from 0 to 100, for
 	// [KindProgress].
 	Percent int
-	// Running reports whether the scan runs, for [KindProgress]. The last change of a scan says
-	// it ended.
+	// Running reports whether the scan runs, for [KindProgress]. The last change of a scan says it
+	// ended.
 	Running bool
-	// Changed reports whether the scan added, changed or removed a track, for [KindScanned].
+	// Changed reports whether the scan added, changed, or removed a track, for [KindScanned].
 	Changed bool
 	// On reports whether a search of every source includes the source, for [KindSearch].
 	On bool
@@ -82,7 +83,7 @@ const (
 	KindSearch
 	// KindWatch is how the running gofi follows changes in the music folders.
 	KindWatch
-	// KindScrobble is how scrobbling stands, as the scrobbler reports it.
+	// KindScrobble is how scrobbling stands.
 	KindScrobble
 	// KindMirrored is gofi's copy of a music server's listings holding other rows than before.
 	KindMirrored
@@ -139,7 +140,7 @@ func (b *Bus) ScanProgress(percent int, running bool) {
 // Scanned tells that a scan of the music folders ended.
 //
 // Parameters:
-//   - changed: whether the scan added, changed or removed a track.
+//   - changed: whether the scan added, changed, or removed a track.
 func (b *Bus) Scanned(changed bool) {
 	scanned := change(KindScanned)
 
@@ -178,11 +179,12 @@ func (b *Bus) StationsChanged() {
 	b.publish(change(KindStations))
 }
 
-// Subscribe follows the bus until the context ends, then closes the channel. The channel first
-// delivers how far a running scan has come, how the music folders are watched and how scrobbling
-// stands, when the bus was told. Then it delivers each change published after the call, in order.
-// While the subscriber takes changes slower than they are published, it delivers only the latest
-// change of each kind.
+// Subscribe follows the bus until the context ends and then closes the channel.
+//
+// The channel first delivers how far a running scan has come, how the music folders are watched,
+// and how scrobbling stands, when the bus was told. Then it delivers each change published after
+// the call, in order. While the subscriber takes changes slower than they are published, it
+// delivers only the latest change of each kind.
 //
 // Parameters:
 //   - ctx: the lifetime of the subscription.
@@ -254,7 +256,7 @@ func (b *Bus) leave(sub *subscription) {
 // publish hands a change to each subscription without waiting for any.
 //
 // A subscription that has not taken the last change of the same kind gets this one in its place.
-// For a search change, that is the last change of the same source. Scan progress, watch status and
+// For a search change, that is the last change of the same source. Scan progress, watch status, and
 // how scrobbling stands are also held for the next subscriptions.
 //
 // Parameters:
@@ -300,9 +302,10 @@ func (b *Bus) take(sub *subscription) (Change, bool) {
 	return next, true
 }
 
-// merge adds a change to the changes not taken yet, in place of one it makes stale. That is one
-// of the same kind, or of the same source for a search change. A scan change still reports a
-// changed index when it replaces one that did, even if the later scan changed nothing.
+// merge adds a change to the changes not taken yet, in place of one it makes stale.
+//
+// That is one of the same kind, or of the same source for a search change. A scan change still
+// reports a changed index when it replaces one that did, even if the later scan changed nothing.
 //
 // Parameters:
 //   - pending: the changes not taken yet.

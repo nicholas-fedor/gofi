@@ -54,8 +54,8 @@ type flight struct {
 // Parameters:
 //   - key: the source's key.
 //   - album: the album's Ref.
-//   - size: the picture the caller draws the cover in, in pixels. The zero point is the whole
-//     cover, and so is a picture with a side over [source.ArtSize].
+//   - size: the size in pixels the caller draws the cover at. The zero point is the whole cover,
+//     and so is a picture with a side over [source.ArtSize].
 //
 // Returns:
 //   - wanted: the cover.
@@ -69,8 +69,8 @@ func newWanted(key, album string, size image.Point) wanted {
 	}
 }
 
-// take waits for a free slot to fetch a cover from its source, so only a few covers are fetched
-// at once.
+// take waits for a free slot to fetch a cover from its source, so only a few covers are fetched at
+// once.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -87,8 +87,9 @@ func (c *Cache) take(ctx context.Context) (func(), error) {
 	}
 }
 
-// room waits until the covers being decoded or scaled leave room for an image of a size. The
-// pixels in memory at once are then at most 16 million. An image of more pixels than that waits
+// room waits until the covers being decoded or scaled leave room for an image of a size.
+//
+// The pixels in memory at once are then at most 16 million. An image of more pixels than that waits
 // until no other cover is being decoded or scaled.
 //
 // Parameters:
@@ -167,7 +168,7 @@ func (c *Cache) derive(ctx context.Context, want *wanted) (*kept, error) {
 }
 
 // fetch makes a cover and keeps it. A cover for a smaller picture is scaled down from the album's
-// whole cover while the cache holds that. Otherwise the cover comes from its source.
+// whole cover while the cache holds that, and any other comes from its source.
 //
 // Parameters:
 //   - ctx: ends the fetch.
@@ -187,16 +188,17 @@ func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) 
 		case !errors.Is(err, errNotCached):
 			return nil, err
 		default:
-			// The whole cover is not cached. The cover is fetched from the source.
+			// The whole cover is not cached, so the cover is fetched from the source.
 		}
 	}
 
 	return c.fromSource(ctx, src, want)
 }
 
-// fromSource fetches a cover from its source, scales it down and keeps it, once a slot is free.
-// Covers are fetched eight at a time, and a cover waiting for a slot takes no memory. The timeout
-// counts from the slot. An album without a cover, or with one that does not decode, is remembered
+// fromSource fetches a cover from its source, scales it down, and keeps it, once a slot is free.
+//
+// Covers are fetched eight at a time, and the timeout counts from the slot. A cover waiting for a
+// slot takes no memory. An album without a cover, or with one that does not decode, is remembered
 // as having no cover. Any other failure is not remembered, and the next call fetches again.
 //
 // Parameters:
@@ -248,9 +250,9 @@ func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wan
 	return c.keep(want.name, small), nil
 }
 
-// join adds the caller to the fetch of a cover, starting the fetch when none is in progress.
-// The fetch takes none of the caller's cancellation. It continues when a caller leaves while
-// others still wait.
+// join adds the caller to the fetch of a cover, starting the fetch when none is in progress. The
+// fetch takes none of the caller's cancellation. It continues when a caller leaves while others
+// still wait.
 //
 // Parameters:
 //   - ctx: the caller's context, whose values the fetch keeps.
@@ -279,8 +281,8 @@ func (c *Cache) join(ctx context.Context, src source.ArtFetcher, want *wanted) *
 	return fetch
 }
 
-// leave takes a caller off a fetch it stops waiting on, and ends the fetch when no caller is
-// left. A fetch ended this way is dropped at once, and the next caller starts a new one.
+// leave takes a caller off a fetch it stops waiting on, and ends the fetch when no caller is left.
+// A fetch ended this way is dropped at once, and the next caller starts a new one.
 //
 // Parameters:
 //   - name: the cache file name.

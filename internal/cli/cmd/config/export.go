@@ -19,8 +19,8 @@ const exportMode = 0o600
 // stdoutPath names standard output as the file to export to.
 const stdoutPath = "-"
 
-// exportSettings writes the settings as TOML to path, or to out when path is empty or -. A file
-// is written with 0600 permissions, since the settings include library paths.
+// exportSettings writes the settings as TOML to path, or to out when path is empty or -. A file is
+// written with 0600 permissions, since the settings include library paths.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -29,7 +29,7 @@ const stdoutPath = "-"
 //   - path: the file to write, or "" or - for out.
 //
 // Returns:
-//   - error: the read, write or file failure.
+//   - error: the read, write, or file failure.
 func exportSettings(ctx context.Context, out io.Writer, cfg settings.Lister, path string) error {
 	values, err := cfg.List(ctx)
 	if err != nil {

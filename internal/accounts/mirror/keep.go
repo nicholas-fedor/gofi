@@ -19,23 +19,23 @@ import (
 // Keeper keeps the copies of the music servers' listings current while gofi runs. It follows the
 // sources gofi lists and brings one server's copies up to date at a time:
 //   - each server's as gofi starts, and those of each server added later.
-//   - every server's every 15 minutes, which costs one request while the server says its library
-//     is as it was.
-//   - a refreshed source's, which it copies again whatever the server says.
-//   - an edited source's, which it deletes first, since the source may name another server now.
+//   - every server's every 15 minutes, which costs one request while the server says its library is
+//     as it was.
+//   - a refreshed source's. It copies them again whatever the server says.
+//   - an edited source's. It deletes them first since the source may name another server now.
 //
-// A server that scans its library is asked again a minute later. The keeper deletes the copies of
-// a source that is no longer listed. After each server's copies, it brings the favorites of the
+// A server that scans its library is asked again a minute later. The keeper deletes the copies of a
+// source that is no longer listed. After each server's copies, it brings the favorites of the
 // server's items in line with the server's own, for a server that keeps favorites.
 //
-// It also tells the registry which orders each server's source lists in, as [Store.Sorting] gives
-// them: the server's own until a first copy is whole, and every order a copy lists in from then on.
+// It also tells the registry which orders each server's source lists in: the server's own until a
+// first copy is whole, and every order a copy lists in from then on.
 type Keeper struct {
 	// store holds the copies.
 	store *Store
 	// log receives the copies that fail.
 	log *zerolog.Logger
-	// wake tells the keeper's run that a source was asked for. It buffers one signal, so asking
+	// wake tells the keeper's run that a source was asked for, buffering one signal so that asking
 	// never waits.
 	wake chan struct{}
 	// asked holds the keys of the sources to copy again whatever their servers say.
@@ -67,7 +67,7 @@ const (
 	busyRetry = time.Minute
 )
 
-// NewKeeper returns a keeper of the copies in store. It copies nothing until [Keeper.Run].
+// NewKeeper returns a keeper of the copies in store, which copies nothing until [Keeper.Run].
 //
 // Parameters:
 //   - store: holds the copies.
@@ -82,8 +82,8 @@ func NewKeeper(store *Store, log *zerolog.Logger) *Keeper {
 	}
 }
 
-// Resync asks for the copies of a source to be made again, whatever its server says of its
-// library. It returns at once, and [Keeper.Run] makes the copies.
+// Resync asks for the copies of a source to be made again, whatever its server says of its library.
+// It returns at once, and [Keeper.Run] makes the copies.
 //
 // Parameters:
 //   - key: the source's key.
@@ -154,7 +154,8 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 	}
 }
 
-// UseFavorites names what follows the favorites the servers keep. It is set before [Keeper.Run].
+// UseFavorites names what follows the favorites the servers keep, and is called before
+// [Keeper.Run].
 //
 // Parameters:
 //   - favorites: follows the favorites.
@@ -219,10 +220,11 @@ func (k *Keeper) copyDue(ctx context.Context, known *following, changed func(key
 	return busy
 }
 
-// follow takes in what gofi lists now, as the keeper's run knows it afterwards. It deletes the
-// copies of each source that was built again or is no longer listed, and at the first listing
-// those of every source gofi does not list. A failed delete is logged, and the next check copies
-// over what it left.
+// follow takes in what gofi lists now.
+//
+// It deletes the copies of each source that was built again or is no longer listed, and at the
+// first listing those of every source gofi does not list. A failed delete is logged, and the next
+// check copies over what it left.
 //
 // Parameters:
 //   - ctx: bounds the deletes.
@@ -247,9 +249,9 @@ func (k *Keeper) follow(ctx context.Context, known *following, listing *source.L
 	}
 }
 
-// offer tells the registry which orders a server's source lists in, with the copies the mirror
-// has of its listings now. A failure to read the copies is logged, and the source keeps the
-// orders it had.
+// offer tells the registry which orders a server's source lists in, with the copies the mirror has
+// of its listings now. A failure to read the copies is logged, and the source keeps the orders it
+// had.
 //
 // Parameters:
 //   - ctx: bounds the queries.

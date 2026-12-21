@@ -45,8 +45,8 @@ func SortName(order catalog.AlbumSort) string {
 //
 // Parameters:
 //   - order: the order.
-//   - count: the title of the listing's count column, such as Tracks or Videos, which is the
-//     name of the order by count.
+//   - count: the title of the listing's count column, such as Tracks or Videos, which is the name
+//     of the order by count.
 //
 // Returns:
 //   - string: the name, such as Source order or Recently changed.

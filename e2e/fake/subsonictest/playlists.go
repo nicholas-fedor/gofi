@@ -23,7 +23,7 @@ type subsonicPlaylist struct {
 	Duration int `json:"duration"`
 }
 
-// subsonicPlaylistSongs is a playlist with its songs, as getPlaylist describes it.
+// subsonicPlaylistSongs is a playlist with its songs.
 type subsonicPlaylistSongs struct { // betteralign:ignore // The embedded playlist comes first, for lint.
 	subsonicPlaylist
 
@@ -40,7 +40,7 @@ const (
 	subsonicPlaylistID = "pl-1"
 )
 
-// servePlaylists answers the playlist calls getPlaylists and getPlaylist. It answers any other
+// servePlaylists answers the playlist calls getPlaylists and getPlaylist, and answers any other
 // method with an error.
 //
 // Parameters:
@@ -68,8 +68,8 @@ func (s *Fake) playlists(resp http.ResponseWriter) {
 	}))
 }
 
-// playlist answers getPlaylist with the fake's playlist and its songs, or an error for any
-// other playlist.
+// playlist answers getPlaylist with the fake's playlist and its songs, or an error for any other
+// playlist.
 //
 // Parameters:
 //   - resp: the response.
@@ -104,8 +104,8 @@ func (s *Fake) listedPlaylist() subsonicPlaylist {
 	}
 }
 
-// playlistSongs returns the songs of the fake's playlist: every song of the server's albums,
-// the oldest album's first, each album's in order.
+// playlistSongs returns the songs of the fake's playlist, which are all the songs of the server's
+// albums, with the oldest album first and each album's songs in order.
 //
 // Returns:
 //   - []subsonicSong: the songs.

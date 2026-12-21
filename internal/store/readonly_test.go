@@ -62,7 +62,7 @@ func TestOpenReadOnly(t *testing.T) {
 }
 
 // TestOpenReadOnlyRefuses covers the databases a read-only open refuses:
-//   - none there yet, which it leaves uncreated.
+//   - none there yet, which the read leaves uncreated.
 //   - an empty file without a schema.
 //   - one an older gofi wrote, which needs the migration only Open runs.
 //   - one a newer gofi wrote.
@@ -122,8 +122,7 @@ func TestOpenReadOnlyRefuses(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// allButLast returns gofi's own migrations without the last one, as the gofi before it had
-// them.
+// allButLast returns gofi's own migrations without the last one.
 //
 // Parameters:
 //   - t: the test.

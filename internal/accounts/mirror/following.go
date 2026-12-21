@@ -18,17 +18,16 @@ type following struct {
 	servers map[string]source.Mirrored
 	// stars are the listed servers that keep favorites, by source key.
 	stars map[string]source.Starrer
-	// builds counts the times each listed source was built, by source key. It is nil until the
-	// first listing.
+	// builds counts the times each listed source was built, by source key, or nil until the first
+	// listing.
 	builds map[string]uint64
-	// own holds the orders each listed server itself lists in, as its source named them when it
-	// was built, by source key.
+	// own holds the orders each listed server itself lists in by source key.
 	own map[string]source.Sorting
 	// due holds how to bring each server that waits for it up to date, by source key.
 	due map[string]plan
 }
 
-// The plans for bringing a server's copies up to date, the more thorough the higher.
+// The plans for bringing a server's copies up to date, from the least thorough to the most.
 const (
 	// check copies what the server says has changed.
 	check plan = iota + 1
@@ -36,15 +35,15 @@ const (
 	again
 )
 
-// take takes in what gofi lists now. Each listed server waits for a check when it is listed for
-// the first time or was built again, as an edit builds it.
+// take takes in what gofi lists now. Each listed server waits for a check when it is listed for the
+// first time or was built again.
 //
 // Parameters:
 //   - listing: the listed sources.
 //
 // Returns:
-//   - []string: the keys of the sources whose copies no longer hold: each one built again, since
-//     it may name another server now, and each one no longer listed.
+//   - []string: the keys of the sources whose copies no longer hold: each one built again, since it
+//     may name another server now, and each one no longer listed.
 func (f *following) take(listing *source.Listing) []string {
 	servers := make(map[string]source.Mirrored, len(f.servers))
 	stars := make(map[string]source.Starrer, len(f.stars))

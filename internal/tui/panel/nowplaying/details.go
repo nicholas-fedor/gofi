@@ -31,8 +31,8 @@ type detail struct {
 	note string
 }
 
-// scrobbleMark is one service on the Scrobble row: its name, and how the current play stands
-// with it.
+// scrobbleMark is one service on the Scrobble row: its name, and how the current play stands with
+// it.
 type scrobbleMark struct {
 	// name names the service, such as Last.fm.
 	name string
@@ -69,7 +69,7 @@ const (
 // Parameters:
 //   - item: the current track.
 //   - gain: the ReplayGain applied to the track.
-//   - source: the track's source, as the sidebar names it.
+//   - source: the track's source.
 //   - device: what the audio output plays through, or the zero device when it is not known.
 //
 // Returns:
@@ -99,8 +99,8 @@ func detailsOf(item *queue.Item, gain replaygain.Applied, source string, device 
 }
 
 // drawDetails draws the details from the first detail row down. Each label is dim with its value
-// muted after it. Each note follows its value, dim. A detail's zone covers its row as far as the
-// row's text.
+// muted after it, and each note follows its value, dim. A detail's zone covers its row as far as
+// the row's text.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -127,11 +127,12 @@ func drawDetails(cv *canvas.Canvas, inside *layout.Rect, details []detail, pal *
 	}
 }
 
-// scrobbleMarks returns the services the Scrobble row shows in the board's order: Last.fm, then
-// ListenBrainz. Each shows while the scrobbler reports it linked and on. Each shows how the
-// current play stands with it when the report is of the play on now. That is the same queue
-// entry, and on a live stream the same title too. Otherwise the scrobbler has said nothing of
-// the play yet.
+// scrobbleMarks returns the services the Scrobble row shows in the board's order: Last.fm and then
+// ListenBrainz.
+//
+// Each shows while the scrobbler reports it linked and on. It shows how the current play stands
+// with it when the report is of the play on now, the same queue entry and, on a live stream, the
+// same title too. Otherwise the scrobbler has said nothing of the play yet.
 //
 // Parameters:
 //   - report: the scrobbler's latest report.
@@ -165,10 +166,10 @@ func scrobbleMarks(report *scrobble.Report, st *playback.State, name func(servic
 
 // scrobbleLook returns how the Scrobble row marks how a play stands with a service. It uses the
 // marks the Sources view and the flow dialogs give the same states:
-//   - the dim dot of a server not checked yet for a play that has not counted, or that the
-//     service does not take.
+//   - the dim dot of a server not checked yet for a play that has not counted, or that the service
+//     does not take.
 //   - the half circle in the accent of a call in flight for a play that goes out now.
-//   - the check in the success color for a play the service recorded, as the board shows it.
+//   - the check in the success color for a play the service recorded.
 //   - the triangle in the warning color for a play that waits after a failed submission.
 //   - the cross in the error color for a play the service refused permanently.
 //
@@ -193,9 +194,10 @@ func scrobbleLook(play scrobble.PlayState) markLook {
 	}
 }
 
-// drawScrobble draws the Scrobble row on a row of the panel, cut where the panel ends. Its
-// label is dim. Each service's mark follows in its color, with the service's name muted after
-// it. The row opens the Settings view at Scrobbling. A row with no service draws nothing.
+// drawScrobble draws the Scrobble row on a row of the panel, cut where the panel ends.
+//
+// Its label is dim, and each service's mark follows in its color, with the service's name muted
+// after it. The row opens the Settings view at Scrobbling. A row with no service draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -65,8 +65,8 @@ func TestSettingsReaders(t *testing.T) {
 	assert.Equal(t, links.Statuses, statuses)
 }
 
-// TestSettingsBoardData covers the settings the boards change from their defaults, the links,
-// the directories, the output and the desktop the boards show.
+// TestSettingsBoardData covers the settings the boards change from their defaults, the links, the
+// directories, the output, and the desktop the boards show.
 func TestSettingsBoardData(t *testing.T) {
 	t.Parallel()
 

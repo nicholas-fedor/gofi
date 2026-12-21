@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestState covers the design state: thirteen local tracks with the first playing.
+// TestState covers the design state, thirteen local tracks with the first playing.
 func TestState(t *testing.T) {
 	t.Parallel()
 
@@ -27,7 +27,7 @@ func TestState(t *testing.T) {
 	assert.Equal(t, MinSec(6, 5), st.Duration)
 }
 
-// TestHistoryState covers the history state: five tracks played before Dissolved Girl, with IDs
+// TestHistoryState covers the history state, with five tracks played before Dissolved Girl and IDs
 // counted again from one.
 func TestHistoryState(t *testing.T) {
 	t.Parallel()
@@ -44,8 +44,8 @@ func TestHistoryState(t *testing.T) {
 	}
 }
 
-// TestServerState covers the server state: the history state with every track from the
-// Navidrome server.
+// TestServerState covers the server state, the history state with every track from the Navidrome
+// server.
 func TestServerState(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +80,8 @@ func TestQueueState(t *testing.T) {
 	assert.Subset(t, titles, QueueFavorites)
 }
 
-// TestNowPlayingState covers the Now playing board's track: its format, its place on the album
-// and the album gain it plays at.
+// TestNowPlayingState covers the Now playing board's track: its format, its place on the album, and
+// the album gain it plays at.
 func TestNowPlayingState(t *testing.T) {
 	t.Parallel()
 
@@ -98,8 +98,8 @@ func TestNowPlayingState(t *testing.T) {
 	assert.Equal(t, 44100, NowPlayingOutput.SampleRate)
 }
 
-// TestScrobbleReport covers a report of the play on now, with ListenBrainz before Last.fm and
-// both linked and on. It also covers the board's report sending the play to both.
+// TestScrobbleReport covers a report of the play on now, with ListenBrainz before Last.fm and both
+// linked and on. It also covers the board's report sending the play to both.
 func TestScrobbleReport(t *testing.T) {
 	t.Parallel()
 

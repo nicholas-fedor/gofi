@@ -23,7 +23,7 @@ type Outline struct {
 	URL string
 }
 
-// opmlDocument is an OPML document, as gofi reads and writes it.
+// opmlDocument is the OPML file as gofi reads and writes it.
 //
 //nolint:tagliatelle // The element and attribute names are OPML's.
 type opmlDocument struct {
@@ -88,13 +88,13 @@ const (
 	fileMode = 0o600
 )
 
-// ErrNoFeeds is returned for a subscription list without a feed that gofi fetches, the caller's
-// mistake.
+// ErrNoFeeds is returned for a subscription list without a feed that gofi fetches, which is the
+// caller's mistake.
 var ErrNoFeeds = refusal.New("the list names no podcast feeds")
 
 // readOPML reads the feeds of an OPML subscription list from every folder of it. Another podcast
-// app can export such a list. Each feed is named once. An address that is not http or https is
-// left out.
+// app can export such a list, naming each feed once. An address that is not http or https is left
+// out.
 //
 // Parameters:
 //   - r: the list.
@@ -143,15 +143,15 @@ func readOPML(r io.Reader) ([]Outline, error) {
 
 // ReadOPMLFile reads the feeds of an OPML subscription list file from every folder of it.
 //
-// Another podcast app can export such a list. Each feed is named once. An address that is not
-// http or https is left out.
+// Another podcast app can export such a list, naming each feed once. An address that is not http or
+// https is left out.
 //
 // Parameters:
 //   - path: the file.
 //
 // Returns:
 //   - []Outline: the feeds, in list order.
-//   - error: [ErrNoFeeds], or the open, read or parse failure.
+//   - error: [ErrNoFeeds], or the open, read, or parse failure.
 func ReadOPMLFile(path string) ([]Outline, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -163,7 +163,8 @@ func ReadOPMLFile(path string) ([]Outline, error) {
 	return readOPML(file)
 }
 
-// WriteOPMLFile writes the feeds as an OPML subscription list file, as [WriteOPML] writes them.
+// WriteOPMLFile writes the feeds as an OPML subscription list file.
+//
 // It replaces the file when it exists. The file is left readable by the owner only, since a list
 // with credentials holds them. A file that is not a regular file, such as /dev/stdout, keeps its
 // mode.
@@ -174,7 +175,7 @@ func ReadOPMLFile(path string) ([]Outline, error) {
 //   - now: when the list is written.
 //
 // Returns:
-//   - error: the create, mode, write or close failure.
+//   - error: the create, mode, write, or close failure.
 func WriteOPMLFile(path string, feeds []Outline, now time.Time) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fileMode)
 	if err != nil {
@@ -195,7 +196,7 @@ func WriteOPMLFile(path string, feeds []Outline, now time.Time) error {
 }
 
 // ownerOnly makes a regular file readable and writable by its owner only, and leaves any other
-// file, such as a device, as it is.
+// file, such as a device.
 //
 // Parameters:
 //   - file: the open file.
@@ -220,8 +221,8 @@ func ownerOnly(file *os.File) error {
 	return nil
 }
 
-// WriteOPML writes the feeds as an OPML subscription list, which other podcast apps import. Each
-// feed's address is as its URL gives it.
+// WriteOPML writes the feeds as an OPML subscription list, which other podcast apps import, with
+// each feed's address as its URL gives it.
 //
 // Parameters:
 //   - out: where the list goes.
@@ -264,12 +265,12 @@ func WriteOPML(out io.Writer, feeds []Outline, now time.Time) error {
 	return nil
 }
 
-// collect hands each outline with a feed address to found, folders first to last. It reads
-// folders down to 8 levels deep.
+// collect hands each outline with a feed address to found. Folders come first to last, down to 8
+// levels deep.
 //
 // Parameters:
 //   - outlines: the outlines of one level.
-//   - depth: the level, 0 at the top.
+//   - depth: the level, where the top is 0.
 //   - found: receives each outline that has a feed address.
 func collect(outlines []opmlOutline, depth int, found func(outline *opmlOutline)) {
 	if depth >= maxDepth {

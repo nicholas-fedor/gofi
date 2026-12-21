@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// act hands the items that play a playlist to the controller, such as playing them or adding
-// them to the queue.
+// act hands the items that play a playlist to the controller, such as playing them or adding them
+// to the queue.
 type act func(ctx context.Context, items []queue.Item) error
 
 // Key acts on a key press.
@@ -94,8 +94,7 @@ func (s *State) loadFrom(src *listedSource, playlist *catalog.Playlist, act act)
 	}, act)
 }
 
-// builtins returns gofi's built-in lists when the source is gofi's own playlists, which list
-// them.
+// builtins returns gofi's built-in lists when the source is gofi's own playlists, which list them.
 //
 // Parameters:
 //   - src: the source.
@@ -135,9 +134,9 @@ func (s *State) gridKey(key string) (tea.Cmd, bool) {
 	return s.load(), true
 }
 
-// listingKey acts on the keys of the listing: enter opens the playlist under the cursor, or asks
-// to create one on the create row, a and A add the playlist to the queue, and the list keys move
-// the cursor.
+// listingKey acts on the keys of the listing: enter opens the playlist under the cursor, or asks to
+// create one on the create row, a and A add the playlist to the queue, and the list keys move the
+// cursor.
 //
 // Parameters:
 //   - key: the key press.
@@ -227,8 +226,8 @@ func (s *State) viewKey(key string) (tea.Cmd, bool) {
 	return s.gridKey(key)
 }
 
-// withPlaylist loads the tracks of the playlist under the cursor and hands them to act, outside
-// the update loop.
+// withPlaylist loads the tracks of the playlist under the cursor and hands them to act, outside the
+// update loop.
 //
 // Parameters:
 //   - act: what to do with the playlist's tracks.

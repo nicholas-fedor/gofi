@@ -54,7 +54,7 @@ func (h *Host) Takes(tag any) bool {
 // Key hands a key press to the dialog open over the screen, or to the dialog beneath it when no
 // dialog shows over it.
 //
-// The dialog beneath it is the first run's Welcome dialog. Neither takes ctrl+c.
+// The dialog beneath it is the first run's Welcome dialog, and neither takes ctrl+c.
 //
 // Parameters:
 //   - key: the key press.
@@ -110,8 +110,8 @@ func (h *Host) Paste(text string, width, height int) (tea.Cmd, bool) {
 	}
 }
 
-// Scroll hands a step of the wheel to the dialog open over the screen, when it has a list the
-// wheel moves through.
+// Scroll hands a step of the wheel to the dialog open over the screen, when it has a list the wheel
+// moves through.
 //
 // Parameters:
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
@@ -164,8 +164,8 @@ func (h *Host) MenuOpen(width, height int) bool {
 	return ok && h.shows(width, height) && follows.MenuOpen()
 }
 
-// Land hands an outcome to the dialog open over the screen, then to the dialog beneath it, whether
-// either shows or not.
+// Land hands an outcome to the dialog open over the screen and then to the dialog beneath it,
+// whether either shows or not.
 //
 // The dialog that takes it closes when the outcome closes it.
 //
@@ -235,12 +235,13 @@ func (h *Host) Click(tag any) (tea.Cmd, bool) {
 	return h.beneathClick(tag)
 }
 
-// Draw draws the dialog beneath the others and the dialog open over the screen over it, in the
-// area the dialogs show over. The screen behind them dims, as it does behind help, while the open
-// dialog is not the theme editor, which previews its draft theme on the screen. The caret is the
-// open dialog's, as the keys go to it.
+// Draw draws the dialog beneath the others and the dialog open over the screen over it, in the area
+// the dialogs show over.
 //
-// In the full layout that is every row above the player. In the compact layout it is the inside of
+// The screen behind them dims while the open dialog is not the theme editor, which previews its
+// draft theme on the screen. The caret is the open dialog's.
+//
+// In the full layout that is every row above the player, and in the compact layout the inside of
 // the main panel. Each is fitted to the area as [box.DrawFitted] fits it. An [OverPanel] dialog
 // shows over the main panel of the full layout instead.
 //
@@ -290,7 +291,7 @@ func (h *Host) shows(width, height int) bool {
 // dialogClick hands a click to the dialog open over the screen when it hit one of the dialog's
 // controls, which focuses the control.
 //
-// The click presses the control when it is a button, as enter does.
+// The click presses the control when it is a button.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -310,7 +311,7 @@ func (h *Host) dialogClick(tag any) (tea.Cmd, bool) {
 // beneathClick hands a click to the dialog beneath the others when it hit one of that dialog's
 // controls, which focuses the control.
 //
-// The click presses the control when it is not a field, as enter does.
+// The click presses the control when it is not a field.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

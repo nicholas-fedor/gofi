@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, and
-// runs the tests otherwise.
+// TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, and runs
+// the tests otherwise.
 func TestMain(m *testing.M) {
 	if code, faking := ytdlptest.AnswerRun(); faking {
 		os.Exit(code)
@@ -35,9 +35,9 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// TestRunnerOutput covers a run's output. What yt-dlp prints comes back whole, and yt-dlp
-// receives the arguments as given. A failed run gives an error with yt-dlp's last error line and
-// the kind of failure it names. The line's links are cut to their hosts.
+// TestRunnerOutput covers a run's output. What yt-dlp prints comes back whole, and yt-dlp receives
+// the arguments as given. A failed run gives an error with the kind of failure it is and yt-dlp's
+// last error line, whose links are cut to their hosts.
 func TestRunnerOutput(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +101,8 @@ func TestRunnerOutput(t *testing.T) {
 	}
 }
 
-// TestRunnerLimits covers a run that prints more than gofi reads, which is killed, and one
-// still running when its context ends, which is killed and reports the context's end.
+// TestRunnerLimits covers a run that prints more than gofi reads and one still running when its
+// context ends, which is killed and reports the context's end.
 func TestRunnerLimits(t *testing.T) {
 	t.Parallel()
 
@@ -168,9 +168,8 @@ func download(t *testing.T) ([]byte, string) {
 	return data, path
 }
 
-// TestPipe covers the download yt-dlp writes to its output. It reads whole and ends with a bare
-// io.EOF. A failed download ends with yt-dlp's error. Closing a download that still runs kills
-// it.
+// TestPipe covers the download yt-dlp writes to its output, which reads whole and ends with a bare
+// io.EOF. A failed download ends with yt-dlp's error, and closing one that still runs kills it.
 func TestPipe(t *testing.T) {
 	t.Parallel()
 
@@ -260,9 +259,9 @@ func lookIn(names ...string) ytdlp.LookFunc {
 	}
 }
 
-// TestProbe covers what gofi doctor finds. It finds yt-dlp's version and the yt-dlp-ejs it
-// loads. It finds each runtime on the PATH in yt-dlp's order with its version. QuickJS is found
-// but not run. Node 20 is too old and Bun 1.4.2 too new.
+// TestProbe covers gofi doctor finding yt-dlp's version and the yt-dlp-ejs it loads. It finds each
+// runtime on the PATH in yt-dlp's order with its version, except QuickJS, which is found but not
+// run. Node 20 is too old and Bun 1.4.2 too new.
 func TestProbe(t *testing.T) {
 	t.Parallel()
 

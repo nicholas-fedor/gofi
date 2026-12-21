@@ -17,7 +17,7 @@ import (
 type Target struct {
 	// Video is the video ID, or "".
 	Video string
-	// Playlist is the playlist, mix or album ID, or "".
+	// Playlist is the playlist, mix, or album ID, or "".
 	Playlist string
 	// music reports whether the link is a YouTube Music one, whose pages give music metadata.
 	music bool
@@ -43,19 +43,19 @@ const (
 	queryLimit = 200
 )
 
-// The playlists YouTube keeps for every signed-in account, which a listing of its playlists
-// starts with.
+// The playlists YouTube keeps for every signed-in account, which a listing of its playlists starts
+// with.
 const (
 	// LikedMusic is the ID of the songs the user liked in YouTube Music.
 	LikedMusic = "LM"
 	// LikedVideos is the ID of the videos the user liked on YouTube.
 	LikedVideos = "LL"
-	// WatchLater is the ID of the videos the user saved to watch later, which only browser
-	// cookies reach, since the Data API leaves it empty.
+	// WatchLater is the ID of the videos the user saved to watch later, which only browser cookies
+	// reach, since the Data API leaves it empty.
 	WatchLater = "WL"
-	// History is the ref of the videos the user watched. It is YouTube's browse ID for the
-	// history page, which has no playlist ID. It is read only with browser cookies, since the Data
-	// API has no history.
+	// History is the ref of the videos the user watched. It is YouTube's browse ID for the history
+	// page, which has no playlist ID. It is read only with browser cookies, since the Data API has
+	// no history.
 	History = "FEhistory"
 )
 
@@ -67,12 +67,12 @@ var (
 	errBadRef = errors.New("not a YouTube video or playlist ID")
 	// VideoID is the form of a video ID.
 	VideoID = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
-	// PlaylistID is the form of a playlist, mix or album ID.
+	// PlaylistID is the form of a playlist, mix, or album ID.
 	PlaylistID = regexp.MustCompile(`^[A-Za-z0-9_-]{2,64}$`)
 )
 
-// IsLink reports whether a text is an http or https link, so a command can tell a link it
-// passes on from a file path.
+// IsLink reports whether a text is an http or https link, so a command can tell a link it passes on
+// from a file path.
 //
 // Parameters:
 //   - text: the text, such as a command argument.
@@ -86,8 +86,8 @@ func IsLink(text string) bool {
 }
 
 // Parse reads what a YouTube link names. Only links on "youtube.com", "www.youtube.com",
-// "m.youtube.com", "music.youtube.com" and "youtu.be" are taken, so yt-dlp is never asked to
-// fetch any other site.
+// "m.youtube.com", "music.youtube.com", and "youtu.be" are taken, so yt-dlp is never asked to fetch
+// any other site.
 //
 // Parameters:
 //   - raw: the link, such as https://youtu.be/dQw4w9WgXcQ.
@@ -138,11 +138,11 @@ func VideoPage(ref string) (string, error) {
 	return Target{Video: ref, Playlist: "", music: false}.Page(), nil
 }
 
-// PlaylistPage returns the page of a playlist ref: the history page for [History], YouTube
-// Music's for [LikedMusic], whose songs YouTube Music keeps, and www.youtube.com's for the rest.
+// PlaylistPage returns the page of a playlist ref: the history page for [History], YouTube Music's
+// for [LikedMusic], whose songs it keeps, and www.youtube.com's for the rest.
 //
 // Parameters:
-//   - ref: the playlist, mix or album ID, or [History].
+//   - ref: the playlist, mix, or album ID, or [History].
 //
 // Returns:
 //   - string: the page URL.
@@ -171,8 +171,8 @@ func PlaylistSearchPage(query string) string {
 	return searchPage + url.QueryEscape(query) + "&sp=" + url.QueryEscape(playlistFilter)
 }
 
-// CleanQuery readies a search query for yt-dlp. It turns control characters into spaces and
-// trims space. It caps the length at 200 runes.
+// CleanQuery readies a search query for yt-dlp by turning control characters into spaces, trimming
+// space, and capping the length at 200 runes.
 //
 // Parameters:
 //   - query: the words as the user typed them.
@@ -188,8 +188,8 @@ func CleanQuery(query string) string {
 	return query
 }
 
-// Page returns the page yt-dlp reads a target from: the music host for a YouTube Music link,
-// whose pages give music metadata, and www.youtube.com otherwise.
+// Page returns the page yt-dlp reads a target from: that of the music host, which gives music
+// metadata, for a YouTube Music link and www.youtube.com's otherwise.
 //
 // Returns:
 //   - string: the page URL, built from the IDs alone.
@@ -263,8 +263,7 @@ func pageTarget(path, v string, found Target) Target {
 	return found
 }
 
-// scrubControls turns the control characters of a text, such as a newline in a query, into
-// spaces.
+// scrubControls turns the control characters of a text, such as a newline in a query, into spaces.
 //
 // Parameters:
 //   - text: the text.

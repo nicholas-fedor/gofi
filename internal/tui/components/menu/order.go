@@ -9,13 +9,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Order is the order a listing runs in, as a sort menu chooses it, with the orders its source
-// offers. The order chosen stays while the source changes. A source without it lists in its first
-// order, its default, and the chosen order comes back on a source that offers it.
+// Order is the order a listing runs in with the orders its source offers. The order chosen stays
+// while the source changes. A source without it lists in its first order, its default, and the
+// chosen order comes back on a source that offers it.
 //
 // It holds no lock, so only the update loop may use it.
 type Order[S catalog.AlbumSort | catalog.ArtistSort | catalog.PlaylistSort | catalog.TrackSort] struct {
-	// offered are the orders the source lists in, in menu order.
+	// offered are the orders of the source in menu order.
 	offered []S
 	// reversible are the offered orders the source also lists the other way.
 	reversible []S
@@ -100,8 +100,8 @@ func (o *Order[S]) Offers(sort S) bool {
 	return slices.Contains(o.offered, sort)
 }
 
-// Reoffer takes other orders for a source whose listing shows, as [Order.Offer] does, and reports
-// whether the order in use or its direction changed.
+// Reoffer takes other orders for a source whose listing shows and reports whether the order in use
+// or its direction changed.
 //
 // Parameters:
 //   - offered: the orders, in menu order, which are copied.
@@ -118,8 +118,8 @@ func (o *Order[S]) Reoffer(offered, reversible []S) bool {
 	return o.InUse() != inUse || o.Reversed() != reversed
 }
 
-// Reversed reports whether the listing runs its order the other way: the order chosen was turned
-// around, and the source lists the order in use the other way.
+// Reversed reports whether the listing runs its order the other way, because the order chosen was
+// turned around and the source lists the order in use the other way.
 //
 // Returns:
 //   - bool: whether the listing runs the other way.
@@ -127,8 +127,8 @@ func (o *Order[S]) Reversed() bool {
 	return o.reversed && slices.Contains(o.reversible, o.InUse())
 }
 
-// Set chooses an order run its own way, as a listing that leaves its favorites does, where
-// choosing the order in use turns nothing around.
+// Set chooses an order run its own way, as a listing that leaves its favorites does, where choosing
+// the order in use turns nothing around.
 //
 // Parameters:
 //   - chosen: the order chosen.

@@ -11,7 +11,7 @@ import (
 	"github.com/adrg/xdg"
 )
 
-// Runner runs a package's tests and returns their exit code, as [testing.M] does.
+// Runner runs a package's tests and returns their exit code.
 type Runner interface {
 	// Run runs the tests.
 	//
@@ -26,11 +26,11 @@ const homePattern = "gofi-test-"
 // busAddress is the variable with the address of the desktop's session bus.
 const busAddress = "DBUS_SESSION_BUS_ADDRESS"
 
-// RunIsolated runs the tests with HOME, the XDG base directories, the music folder and the
-// Windows application data folders pointed at a fresh temporary directory. It also clears the
-// session bus address. The tests then run away from the real home directory and the desktop's
-// bus. The directories the variables point at do not exist until a test makes them. The temporary
-// directory is removed once the tests finish.
+// RunIsolated runs the tests with HOME, the XDG base directories, the music folder, and the Windows
+// application data folders pointed at a fresh temporary directory.
+//
+// It also clears the session bus address, to run the tests away from the real home directory and
+// the desktop's bus. The directories the variables point at do not exist until a test makes them.
 //
 // Parameters:
 //   - tests: the package's tests, the [testing.M] of its TestMain.

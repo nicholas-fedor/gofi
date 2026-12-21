@@ -36,9 +36,9 @@ func (s sourcesOf) ByKey(key string) (source.Connection, bool) {
 	return conn, ok
 }
 
-// lyricsPart returns the Now playing view over st, shown on its lyrics page, whose fetches run at
-// once under the test's context. The current track's source gives its lyrics through give, and
-// asked counts the fetches.
+// lyricsPart returns the Now playing view over st, on its lyrics page, and its fetches run at once
+// under the test's context. The current track's source gives its lyrics through give, and asked
+// counts the fetches.
 func lyricsPart(
 	t *testing.T, st *playback.State, give func(context.Context, *catalog.Track) (catalog.Lyrics, error),
 	asked *int,

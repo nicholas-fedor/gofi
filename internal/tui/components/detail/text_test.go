@@ -13,9 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 )
 
-// TestSharedFormat covers the format of an album. It holds what every track shares, with each
-// field the tracks differ in left unknown. The bitrate is always left out, even one every track
-// shares.
+// TestSharedFormat covers the format of an album. It holds what every track shares, with each field
+// the tracks differ in left unknown. The bitrate is always left out, even one every track shares.
 func TestSharedFormat(t *testing.T) {
 	t.Parallel()
 

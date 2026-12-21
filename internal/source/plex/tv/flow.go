@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// Flow is a plex.tv sign-in under way. Its first step starts it and hands out the code. Its
-// second waits for the approval and offers the servers to choose from. Its third finds the best
+// Flow is a plex.tv sign-in under way. Its first step starts it and hands out the code, its second
+// waits for the approval and offers the servers to choose from, and its third finds the best
 // address of the chosen server.
 type Flow struct {
 	// client sends the calls.
@@ -87,8 +87,8 @@ var errServerGone = errors.New("the Plex server is not on this account")
 // A plex.tv sign-in is a flow of three steps.
 var _ signin.Flow = (*Flow)(nil)
 
-// NewFlow returns a plex.tv sign-in as a new client. A code method has the user enter a short
-// code at [LinkPage], and a link method has the user open a link. Its first step starts it.
+// NewFlow returns a plex.tv sign-in as a new client, which its first step starts. A code method has
+// the user enter a short code at [LinkPage], and a link method has the user open a link.
 //
 // Parameters:
 //   - opts: what the sign-in needs.
@@ -134,9 +134,9 @@ func (f *Flow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step. The first starts it and hands out the code. The second
-// waits for the approval and checks once every poll. Then it offers the servers to choose
-// from. The third finds the best address of the server chosen.
+// Next takes the sign-in's next step, the first of which starts it and hands out the code. The
+// second waits for the approval, checking once every poll, and offers the servers to choose from.
+// The third finds the best address of the server chosen.
 //
 // Parameters:
 //   - ctx: bounds the step or the wait. The wait also ends when the code expires.
@@ -196,8 +196,8 @@ func (f *Flow) begin(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - []Resource: the servers to offer, at least one.
-//   - error: an error for an account without the source's server, or [ErrNoServer] for an
-//     account with none or none of the name.
+//   - error: an error for an account without the source's server, or [ErrNoServer] for an account
+//     with none or none of the name.
 func (f *Flow) offer(servers []Resource) ([]Resource, error) {
 	switch {
 	case f.machine != "":
@@ -241,14 +241,13 @@ func (f *Flow) pick(index int) error {
 	return nil
 }
 
-// reach reaches the chosen server and hands out what the sign-in found. Then it drops the
-// account token.
+// reach reaches the chosen server, hands out what the sign-in found, and drops the account token.
 //
 // Parameters:
 //   - ctx: bounds the checks.
 //
 // Returns:
-//   - signin.Step: [signin.Done] with the server's address, its token and the account's.
+//   - signin.Step: [signin.Done] with the server's address, its token, and the account's.
 //   - error: [signin.ErrNeedsUser] before a server was chosen, an error when the sign-in was not
 //     approved, or [ErrUnreachable].
 //
@@ -272,9 +271,9 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 	}}, nil
 }
 
-// wait waits for the approval and offers the servers to choose from. It offers the one the
-// source was added with or the one the sign-in names. Otherwise it offers the account's own, or
-// every one when none is the account's own.
+// wait waits for the approval and offers the servers to choose from. It offers the one the source
+// was added with or the one the sign-in names. Otherwise it offers the account's own, or every one
+// when none is the account's own.
 //
 // Parameters:
 //   - ctx: bounds the wait and the call.

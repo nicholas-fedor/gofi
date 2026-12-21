@@ -17,8 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// answers returns an asker that gives the answers in order, one per question. It records the
-// label of each question.
+// answers returns an asker that gives the answers in order, one per question, recording the label
+// of each question.
 //
 // Parameters:
 //   - t: the test.
@@ -100,9 +100,11 @@ func TestCreateFileAsking(t *testing.T) {
 	require.ErrorIs(t, err, errClosed, "the first prompt fails")
 }
 
-// TestSwitchToFile covers choosing the secrets file. With none there, it is created with a new
-// passphrase. With one there, its passphrase unlocks it. Either way the file becomes the chosen
-// backend. A wrong passphrase, or a choice that cannot be recorded, leaves the choice as it was.
+// TestSwitchToFile covers choosing the secrets file.
+//
+// With none there, it is created with a new passphrase, and with one there, its passphrase unlocks
+// it. Either way the file becomes the chosen backend. A wrong passphrase, or a choice that cannot
+// be recorded, leaves the choice as it was.
 func TestSwitchToFile(t *testing.T) {
 	t.Parallel()
 
@@ -159,8 +161,8 @@ func TestKeepInFile(t *testing.T) {
 	assert.Equal(t, BackendFile, choice.backend)
 }
 
-// TestPassphraseFailure covers each reason a passphrase is refused found through its wrapping,
-// and nil for no failure and for any other failure.
+// TestPassphraseFailure covers each reason a passphrase is refused found through its wrapping, and
+// nil for no failure and for any other failure.
 func TestPassphraseFailure(t *testing.T) {
 	t.Parallel()
 

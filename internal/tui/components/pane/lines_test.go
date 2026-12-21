@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// kinds returns the kind of each line, top down.
+// kinds returns the kind of each line from the top down.
 func kinds(lines []Line) []lineKind {
 	out := make([]lineKind, 0, len(lines))
 	for _, line := range lines {
@@ -26,9 +26,10 @@ func kinds(lines []Line) []lineKind {
 	return out
 }
 
-// TestPaneRowsGrammar covers the grammar of the section boards. The title comes with a blank
-// row, and each row with its hint and a blank row. A row without a hint is followed by a blank
-// row alone. A group ends in a rule and a blank row.
+// TestPaneRowsGrammar covers the grammar of the section boards.
+//
+// The title comes with a blank row, and each row with its hint and a blank row. A row without a
+// hint is followed by a blank row alone. A group ends in a rule and a blank row.
 func TestPaneRowsGrammar(t *testing.T) {
 	t.Parallel()
 

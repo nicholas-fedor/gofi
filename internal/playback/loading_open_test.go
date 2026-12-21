@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// atOnce bounds a call that must answer while an open is under way, far below how long the
-// held opens of these tests take.
+// atOnce bounds a call that must answer while an open is under way, far below how long the held
+// opens of these tests take.
 const atOnce = time.Second
 
 // TestCommandsAbandonOpen covers each command that changes what plays while the entry to play
@@ -22,8 +22,8 @@ const atOnce = time.Second
 func TestCommandsAbandonOpen(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each command with the ref current once it is done, or "" for none, and
-	// whether it abandons the open of a.
+	// tests lists each command with the ref current once it is done, or "" for none, and whether it
+	// abandons the open of a.
 	tests := []struct {
 		act       func(ctx context.Context, h *harness, st *State) error
 		name      string
@@ -110,8 +110,8 @@ func TestCommandsAbandonOpen(t *testing.T) {
 	}
 }
 
-// TestShutdownDuringOpen covers the controller stopping while an entry opens: Run waits for the
-// open's goroutine, and closes the decoder it brings.
+// TestShutdownDuringOpen covers the controller stopping while an entry opens, where Run waits for
+// the open's goroutine and closes the decoder it brings.
 func TestShutdownDuringOpen(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestShutdownDuringOpen(t *testing.T) {
 	assert.Equal(t, 1, h.opener.lateOpens())
 }
 
-// holdOpens makes the opens of refs wait until release lets them go, and reports each open as
-// it starts on the returned channel.
+// holdOpens makes the opens of refs wait until release lets them go, and reports each open as it
+// starts on the returned channel.
 //
 // Parameters:
 //   - fake: the opener.
@@ -189,9 +189,9 @@ func (f *fakeOpener) lateOpens() int {
 	return f.late
 }
 
-// await refreshes the controller, as its ticker does, until its state passes check. It fails the
-// test when the state does not pass within 5 seconds. Unlike a wait that settles the controller,
-// it waits for no open to end, so it works while an open is held.
+// await refreshes the controller until its state passes check. It fails the test when the state
+// does not pass within 5 seconds. Unlike a wait that settles the controller, it waits for no open
+// to end, so it works while an open is held.
 //
 // Parameters:
 //   - t: the test.

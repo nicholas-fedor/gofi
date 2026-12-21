@@ -27,8 +27,8 @@ type fakeCatalog struct {
 	list []source.Connection
 }
 
-// recordingPlayer records the items handed to its Add and PlayNext, and refuses with err. Its
-// other methods are the nil player's, which the tests never call.
+// recordingPlayer records the items handed to its Add and PlayNext, and refuses with err. Its other
+// methods are the nil player's, which the tests never call.
 type recordingPlayer struct {
 	Player
 
@@ -125,9 +125,9 @@ func TestKeys(t *testing.T) {
 	}, keys)
 }
 
-// TestActiveSources covers the source side of a tab that lists the active source. Its choices are
-// the lineup's, as the source menu draws them. The listed source is the active one, and a pick or
-// a step requests another active source from the TUI.
+// TestActiveSources covers the source side of a tab that lists the active source, whose choices are
+// the lineup's. The listed source is the active one, and a pick or a step requests another active
+// source from the TUI.
 func TestActiveSources(t *testing.T) {
 	t.Parallel()
 
@@ -142,8 +142,8 @@ func TestActiveSources(t *testing.T) {
 	assert.Empty(t, ActiveSources{Lineup: fakeCatalog{list: nil}}.Listed(), "no source")
 }
 
-// TestEnqueue covers the two ways items join the queue: AddToQueue appends them through the
-// player's Add, and PlayNext has them play next through its PlayNext. Each wraps the player's
+// TestEnqueue covers the two ways items join the queue. AddToQueue appends them through the
+// player's Add, and PlayNext has them play next through its PlayNext, each wrapping the player's
 // refusal.
 func TestEnqueue(t *testing.T) {
 	t.Parallel()

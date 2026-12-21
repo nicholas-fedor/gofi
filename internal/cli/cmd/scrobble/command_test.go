@@ -53,7 +53,7 @@ var fmAccount = lastfmtest.Account{
 // errTerminalClosed is what the terminal answers once it runs out of answers.
 var errTerminalClosed = errors.New("no answer")
 
-// servicesAt returns ListenBrainz and Last.fm on the API roots given, as gofi builds them.
+// servicesAt returns ListenBrainz and Last.fm on the API roots given.
 //
 // Parameters:
 //   - listenBrainzRoot: the ListenBrainz API root.
@@ -97,7 +97,7 @@ type world struct {
 	sess *session.Session
 	// creds is the secrets store.
 	creds *secretstest.Memory
-	// opts reaches the store, the terminal and the fakes.
+	// opts reaches the store, the terminal, and the fakes.
 	opts *options
 	// fm is the fake Last.fm.
 	fm *lastfmtest.Fake

@@ -69,7 +69,8 @@ func TestMarqueeRests(t *testing.T) {
 		rest := "Everything in Its Right Plac…"
 		assert.Contains(t, r.Screen().Frame().Plain(), rest, "the title rests cut short")
 
-		// The round: 0.9 s at rest, then the title and its gap, 48 cells, at 125 ms a cell.
+		// The round is 0.9 s at rest, and then the title and its gap, which are 48 cells at 125 ms
+		// a cell.
 		time.Sleep(900*time.Millisecond + 48*125*time.Millisecond)
 		r.Send(motion.FrameMsg{})
 		assert.Contains(t, r.Screen().Frame().Plain(), rest, "it rests again once around")

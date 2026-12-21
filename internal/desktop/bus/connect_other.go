@@ -14,7 +14,7 @@ import (
 // Supported reports that only Linux runs the session bus integrations.
 const Supported = false
 
-// Connect reaches no bus: the desktop integrations that use the session bus are Linux only.
+// Connect reaches no bus, since the desktop integrations that use the session bus are Linux only.
 //
 // Parameters:
 //   - ctx: unused.

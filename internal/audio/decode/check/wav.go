@@ -33,19 +33,19 @@ type wavWalk struct {
 type peekedStream struct {
 	io.Closer
 
-	// reader reads the bytes read ahead, then the rest of the stream.
+	// reader reads the bytes read ahead and then the rest of the stream.
 	reader io.Reader
 }
 
 // Limits of a WAV header that the WAV decoder sizes its reads by.
 const (
-	// wavChunkMax is the most a chunk before the samples may declare, which the decoder reads
-	// whole to skip it. Such chunks hold tags and cover art, which take far less.
+	// wavChunkMax is the most a chunk before the samples may declare, which the decoder reads whole
+	// to skip it. Such chunks hold tags and cover art, which take far less.
 	wavChunkMax = 64 << 20
 	// wavStreamPeekMax is the most of a stream that cannot seek read ahead to find where its
 	// samples start, which a WAV file puts within a few kilobytes.
 	wavStreamPeekMax = 1 << 20
-	// wavFmtMax is the most a fmt chunk may declare. It is 16, 18 or 40 bytes.
+	// wavFmtMax is the most a fmt chunk may declare, which is 16, 18, or 40 bytes.
 	wavFmtMax = 1024
 	// wavMaxChunks is the most chunks read before the samples.
 	wavMaxChunks = 64
@@ -59,12 +59,12 @@ const (
 	wavChunkAlign = 2
 )
 
-// Channels is how many channels every decoded stream gives: stereo, with a mono source on both.
+// Channels is how many channels every decoded stream gives, which is two, with a mono source on
+// both.
 const Channels = 2
 
-// maxSampleRate is the highest sample rate a stream may declare. It is more than twice the
-// 352.8 kHz of DXD, past any audio. With this limit, a malformed header's rate never sizes a
-// resampler.
+// maxSampleRate is the highest sample rate a stream may declare. It is more than twice the 352.8
+// kHz of DXD, past any audio. With this limit, a malformed header's rate never sizes a resampler.
 const maxSampleRate = 768_000
 
 // errBadWAV is wrapped by the failure of a WAV file whose header the decoder would read unsafely.
@@ -73,10 +73,13 @@ var errBadWAV = errors.New("malformed WAV header")
 // wavSampleBits are the sample sizes the WAV decoder plays.
 var wavSampleBits = []uint16{8, 16, 24}
 
-// WAV checks a WAV file's header before the decoder reads it. The chunks before the samples
-// must fit in the file and be small. The fmt chunk must describe samples the decoder plays. The
-// decoder would read a chunk of any declared size whole, and divide by a block size of 0. A file
-// is checked where it lies and read again from its start. A stream that cannot seek is read
+// WAV checks a WAV file's header before the decoder reads it.
+//
+// The chunks before the samples must fit in the file and be small. The fmt chunk must describe
+// samples the decoder plays. The decoder would read a chunk of any declared size whole, and divide
+// by a block size of 0.
+//
+// A file is checked where it lies and read again from its start. A stream that cannot seek is read
 // ahead up to its samples, and what was read is replayed.
 //
 // Parameters:
@@ -84,8 +87,8 @@ var wavSampleBits = []uint16{8, 16, 24}
 //
 // Returns:
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes the source.
-//   - error: the malformed header failure of a header the decoder would read unsafely, or the
-//     read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the read
+//     failure.
 func WAV(src io.ReadCloser) (io.ReadCloser, error) {
 	if seeker, ok := src.(io.ReadSeeker); ok {
 		size, err := seeker.Seek(0, io.SeekEnd)
@@ -188,8 +191,8 @@ func seekPeek(seeker io.ReadSeeker) wavPeek {
 //   - size: the file's size, or -1 for a stream of unknown size.
 //
 // Returns:
-//   - error: the malformed header failure of a header the decoder would read unsafely, or the
-//     read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the read
+//     failure.
 func walkWAV(peek wavPeek, size int64) error {
 	riff, err := peek(0, wavRIFFSize)
 	if err != nil {
@@ -212,16 +215,16 @@ func walkWAV(peek wavPeek, size int64) error {
 	return fmt.Errorf("%w: no samples in the first %d chunks", errBadWAV, wavMaxChunks)
 }
 
-// check checks a chunk before the samples. The chunk must fit in the file. A fmt chunk's size and
-// body are checked, and any other chunk may declare at most 64 MiB.
+// check checks a chunk before the samples, which must fit in the file. A fmt chunk's size and body
+// are checked, and any other chunk may declare at most 64 MiB.
 //
 // Parameters:
 //   - id: the chunk's ID.
 //   - length: the size it declares.
 //
 // Returns:
-//   - error: the malformed header failure of a header the decoder would read unsafely, or the
-//     read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the read
+//     failure.
 func (w *wavWalk) check(id string, length int64) error {
 	switch {
 	case w.size >= 0 && w.off+wavChunkHead+length > w.size:
@@ -247,8 +250,8 @@ func (w *wavWalk) check(id string, length int64) error {
 //
 // Returns:
 //   - bool: whether the chunk starts the samples.
-//   - error: the malformed header failure of a header the decoder would read unsafely, or the
-//     read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the read
+//     failure.
 func (w *wavWalk) next() (bool, error) {
 	head, err := w.peek(w.off, wavChunkHead)
 	if err != nil {
@@ -272,7 +275,7 @@ func (w *wavWalk) next() (bool, error) {
 	return false, err
 }
 
-// checkWAVFormat checks a fmt chunk's body. It must name channels, a sample rate and a sample size
+// checkWAVFormat checks a fmt chunk's body. It must name channels, a sample rate, and a sample size
 // the decoder plays. Its block must be large enough for the samples the decoder reads of a frame,
 // one channel's or the first two's.
 //
@@ -281,8 +284,8 @@ func (w *wavWalk) next() (bool, error) {
 //   - off: where the chunk's body starts.
 //
 // Returns:
-//   - error: the malformed header failure of a header the decoder would read unsafely, or the
-//     read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the read
+//     failure.
 func checkWAVFormat(peek wavPeek, off int64) error {
 	body, err := peek(off, wavFmtBody)
 	if err != nil {

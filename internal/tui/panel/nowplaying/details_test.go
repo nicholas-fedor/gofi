@@ -83,8 +83,8 @@ func TestNowPlayingViewGain(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewGainColors covers the styles of the ReplayGain row. The label is dim and the
-// value muted, as the board draws them. The limited note is dim after the value.
+// TestNowPlayingViewGainColors covers the styles of the ReplayGain row: the label dim, the value
+// muted, and the limited note dim after it.
 func TestNowPlayingViewGainColors(t *testing.T) {
 	t.Parallel()
 
@@ -189,7 +189,7 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 	bare := designtest.NowPlayingState()
 	bare.Queue[5].Item.Format = audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
 
-	// tests lists a panel width, a state and a report, with the words the view should draw from
+	// tests lists a panel width, a state, and a report, with the words the view should draw from
 	// the info column, keyed by row.
 	tests := []struct {
 		st     *playback.State
@@ -283,7 +283,7 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 // TestScrobbleLegend covers the Scrobble row in each state drawn on the board of the scrobble
 // legend, with both services in the one state:
 //   - the mark in its color.
-//   - the dim label, which starts twelve cells before the first mark.
+//   - the dim label starts twelve cells before the first mark.
 //   - each name muted one cell after its mark.
 //   - two cells between a name and the next mark.
 func TestScrobbleLegend(t *testing.T) {
@@ -292,7 +292,7 @@ func TestScrobbleLegend(t *testing.T) {
 	pal := designtest.Palette(t)
 	st := designtest.NowPlayingState()
 
-	// tests lists each of the legend's rows with the play's state, the mark and its color.
+	// tests lists each of the legend's rows with the play's state, the mark, and its color.
 	tests := []struct {
 		name string
 		mark string

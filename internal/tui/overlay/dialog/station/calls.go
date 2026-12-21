@@ -36,8 +36,8 @@ type savedMsg struct {
 	Gen uint64
 }
 
-// removeAskMsg asks for the dialog that confirms the removal of a station, which the Edit
-// station dialog's Remove button opens in its place.
+// removeAskMsg asks for the dialog that confirms the removal of a station, which the Edit station
+// dialog's Remove button opens in its place.
 type removeAskMsg struct {
 	// station is the station to remove.
 	station listedStation
@@ -59,13 +59,13 @@ var (
 )
 
 // added returns what the Add station dialog's calls reach. The adder adds the station entered in
-// the fields, with its genre, its country and its logo as the details known of it.
+// the fields, with its genre, its country, and its logo as the details known of it.
 //
 // Parameters:
 //   - adder: adds the station.
 //
 // Returns:
-//   - *kind.Target: the target, whose add delivers the outcome of the add.
+//   - *kind.Target: the target. The target's add delivers the outcome of the add.
 func added(adder adder) *kind.Target {
 	return &kind.Target{
 		Done: nil,
@@ -89,7 +89,7 @@ func added(adder adder) *kind.Target {
 //
 // Parameters:
 //   - editor: saves the station.
-//   - station: the station, as the dialog opens on it.
+//   - station: the station.
 //
 // Returns:
 //   - *kind.Target: the target, whose save delivers the saved station.
@@ -113,9 +113,8 @@ func edited(editor editor, station *listedStation) *kind.Target {
 	}
 }
 
-// rules returns the rules of a station's one way to be added or saved. A station needs its name
-// and its stream URL, and goes without its genre, its country and its logo. None of its fields is
-// secret.
+// rules returns the rules of a station's one way to be added or saved, which needs its name and its
+// stream URL, goes without its genre, its country, and its logo, and has no secret field.
 //
 // Returns:
 //   - []signin.Method: the rules.

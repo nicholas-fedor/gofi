@@ -72,10 +72,13 @@ func TestLength(t *testing.T) {
 	assert.Equal(t, 11*time.Minute, length)
 }
 
-// TestPlayCount covers reading one item's play count. It counts the item's plays and keeps the
-// start of the newest as its last. The same ref in another source is another item. A station the
-// user added counts by its ID. A station the user did not add and a track whose ref is an address
-// keep no ref, so they count for no item. An item never played has the zero count.
+// TestPlayCount covers reading one item's play count.
+//
+// It counts the item's plays and keeps the start of the newest as its last. The same ref in another
+// source is another item. A station the user added counts by its ID.
+//
+// A station the user did not add and a track whose ref is an address keep no ref, so they count for
+// no item. An item never played has the zero count.
 func TestPlayCount(t *testing.T) {
 	t.Parallel()
 
@@ -133,8 +136,9 @@ func TestPlayCount(t *testing.T) {
 	}
 }
 
-// TestPlayCountOutlivesPlays covers a play count past the plays the history keeps: the oldest plays
-// go, and the count keeps every play since the history was last cleared. A clear empties it.
+// TestPlayCountOutlivesPlays covers a play count past the plays the history keeps, which counts
+// every play since the history was last cleared though the oldest plays go, and which a clear
+// empties.
 func TestPlayCountOutlivesPlays(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +168,9 @@ func TestPlayCountOutlivesPlays(t *testing.T) {
 	assert.Equal(t, catalog.PlayCount{}, got, "a clear forgets the counts too")
 }
 
-// TestAlbumPlays covers a source's album totals: the counts of each album's tracks added together.
-// A track's later play without an album keeps the track under the album it had. A track of no
-// album and the albums of another source are left out.
+// TestAlbumPlays covers a source's album totals, which add up the counts of each album's tracks. A
+// track's later play without an album keeps the track under the album it had. A track of no album
+// and the albums of another source are left out.
 func TestAlbumPlays(t *testing.T) {
 	t.Parallel()
 

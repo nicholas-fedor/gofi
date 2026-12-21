@@ -98,8 +98,8 @@ func drainPeak(dec *decode.Decoded) (int, float64) {
 	}
 }
 
-// TestFFmpegRootFile covers a file opened inside a root decoding from its path, which ffmpeg
-// reads in its place. Its length is known.
+// TestFFmpegRootFile covers a file opened inside a root decoding from its path. ffmpeg reads it in
+// its place, and its length is known.
 func TestFFmpegRootFile(t *testing.T) {
 	t.Parallel()
 
@@ -162,7 +162,7 @@ func TestFFmpegFile(t *testing.T) {
 	require.ErrorIs(t, dec.Stream.Err(), errFFmpegClosed)
 }
 
-// TestFFmpegPipe covers a stream fed through stdin, such as AAC radio: it plays with no length
+// TestFFmpegPipe covers a stream fed through stdin, such as AAC radio, which plays with no length
 // and cannot seek.
 func TestFFmpegPipe(t *testing.T) {
 	t.Parallel()
@@ -228,8 +228,8 @@ func TestFFmpegOpensNothingElse(t *testing.T) {
 	assert.Zero(t, fetched.Load(), "ffmpeg fetched an address the playlist named")
 }
 
-// TestFFmpegFailures covers a file that is not audio, whose decode ends with ffmpeg's error. It
-// also covers a length that cannot be read.
+// TestFFmpegFailures covers a file that is not audio, whose decode ends with ffmpeg's error, and a
+// length that cannot be read.
 func TestFFmpegFailures(t *testing.T) {
 	t.Parallel()
 
@@ -253,8 +253,7 @@ func TestFFmpegFailures(t *testing.T) {
 	require.NoError(t, dec.Stream.Close())
 }
 
-// failingInput is an input that fails at once, as yt-dlp's output does when yt-dlp cannot fetch
-// the stream.
+// failingInput is an input that fails at once.
 type failingInput struct {
 	// err is the failure every read returns.
 	err error
@@ -266,8 +265,8 @@ func (f failingInput) Read([]byte) (int, error) { return 0, f.err }
 // Close does nothing.
 func (failingInput) Close() error { return nil }
 
-// TestFFmpegInputFailure covers a stream whose input fails before ffmpeg read any audio. The
-// decode ends with the input's failure, not with ffmpeg's complaint about the missing input.
+// TestFFmpegInputFailure covers a stream whose input fails before ffmpeg read any audio. The decode
+// ends with the input's failure, not with ffmpeg's complaint about the missing input.
 func TestFFmpegInputFailure(t *testing.T) {
 	t.Parallel()
 
@@ -295,9 +294,9 @@ func TestFindFFmpegMissing(t *testing.T) {
 	require.ErrorIs(t, err, errNotInstalled)
 }
 
-// TestFindFFmpegSoxr covers telling whether ffmpeg has the SoX resampler from whether a
-// conversion through it runs, with stand-ins for ffmpeg that succeed and fail. It sets the
-// environment, so it does not run in parallel.
+// TestFindFFmpegSoxr covers telling whether ffmpeg has the SoX resampler from whether a conversion
+// through it runs, with stand-ins for ffmpeg that succeed and fail. It sets the environment, so it
+// does not run in parallel.
 func TestFindFFmpegSoxr(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the stand-ins are shell scripts")
@@ -323,8 +322,8 @@ func TestFindFFmpegSoxr(t *testing.T) {
 	}
 }
 
-// TestFFmpegResamples covers a 44.1 kHz file decoding at 96 kHz, through the SoX resampler
-// where ffmpeg has it and through ffmpeg's own resampler otherwise.
+// TestFFmpegResamples covers a 44.1 kHz file decoding at 96 kHz, through the SoX resampler where
+// ffmpeg has it and through ffmpeg's own resampler otherwise.
 func TestFFmpegResamples(t *testing.T) {
 	t.Parallel()
 
@@ -351,9 +350,9 @@ func TestFFmpegResamples(t *testing.T) {
 	}
 }
 
-// TestFFmpegOwnRate covers decoding at each file's own rate, as an output that follows the
-// tracks' rates needs. An ALAC file at 96 kHz decodes at 96 kHz with its length known. A stream
-// on stdin decodes at the default rate, because ffmpeg cannot read its rate ahead.
+// TestFFmpegOwnRate covers decoding at each file's own rate. An ALAC file at 96 kHz decodes at 96
+// kHz with its length known. A stream on stdin decodes at the default rate, because ffmpeg cannot
+// read its rate ahead.
 func TestFFmpegOwnRate(t *testing.T) {
 	t.Parallel()
 
@@ -392,9 +391,11 @@ func TestFFmpegOwnRate(t *testing.T) {
 	require.NoError(t, piped.Stream.Close())
 }
 
-// TestFFmpegStreamAtItsRate covers a stream on stdin that only ffmpeg decodes, such as an AIFF
-// file a server sends, for a decoder of each file's own rate. It decodes at the rate the caller
-// knows, such as its item's. Without one, it decodes at the default rate.
+// TestFFmpegStreamAtItsRate covers a stream on stdin that only ffmpeg decodes, such as an AIFF file
+// a server sends, for a decoder of each file's own rate.
+//
+// It decodes at the rate the caller knows, such as its item's. Without one, it decodes at the
+// default rate.
 func TestFFmpegStreamAtItsRate(t *testing.T) {
 	t.Parallel()
 
@@ -421,9 +422,9 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	}
 }
 
-// TestFFmpegEnv covers the environment ffmpeg runs with. It keeps where ffmpeg finds its
-// libraries and the folders Windows programs read, in any case. Variables such as FFREPORT, which
-// would make it write a report, are left out with the rest of the user's environment.
+// TestFFmpegEnv covers the environment ffmpeg runs with. It keeps where ffmpeg finds its libraries
+// and the folders Windows programs read, in any case. Variables such as FFREPORT are left out with
+// the rest of the user's environment, since it would make ffmpeg write a report.
 func TestFFmpegEnv(t *testing.T) {
 	t.Parallel()
 
@@ -435,9 +436,9 @@ func TestFFmpegEnv(t *testing.T) {
 	assert.Equal(t, []string{"PATH=/usr/bin", "LD_LIBRARY_PATH=/opt/lib", "SystemRoot=C:\\Windows"}, ffmpegEnv(env))
 }
 
-// TestClockLength covers a duration line's parts, and parts that do not parse. A file's header
-// can claim any length, and one past the longest Duration, about 292 years, is that Duration
-// rather than a wrapped number, as a native decoder reads it.
+// TestClockLength covers a duration line's parts, and parts that do not parse. A file's header can
+// claim any length, and one past the longest Duration, about 292 years, is that Duration rather
+// than a wrapped number.
 func TestClockLength(t *testing.T) {
 	t.Parallel()
 
@@ -465,9 +466,10 @@ func TestFFmpegCodecs(t *testing.T) {
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 }
 
-// TestDemuxers covers the demuxers of the codecs gofi may hand ffmpeg. Each codec with a label
-// must have one that reads it, so a new codec without one fails here rather than in playback. It
-// also covers the whitelist, which lists each demuxer once, in order.
+// TestDemuxers covers the demuxers of the codecs gofi may hand ffmpeg.
+//
+// Each codec with a label must have one that reads it, so a new codec without one fails here rather
+// than in playback. It also covers the whitelist, which lists each demuxer once, in order.
 func TestDemuxers(t *testing.T) {
 	t.Parallel()
 

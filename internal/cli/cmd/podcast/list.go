@@ -15,8 +15,8 @@ import (
 )
 
 // listPodcasts writes one line per podcast. A line holds the podcast's title and author, how many
-// episodes gofi keeps of it, and its feed's address as [private.Shown] shows it. The address
-// leaves out user info, query string and fragment, so no private feed's token shows.
+// episodes gofi keeps of it, and its feed's address as [private.Shown] shows it. The address leaves
+// out user info, query string, and fragment, so no private feed's token shows.
 //
 // Parameters:
 //   - ctx: bounds the query.

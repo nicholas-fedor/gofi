@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// playState is the body of a progress or stop report. PositionTicks is always sent, because a
-// stop report without it makes Jellyfin count a play.
+// playState is the body of a progress or stop report. PositionTicks is always sent, because a stop
+// report without it makes Jellyfin count a play.
 type playState struct {
 	//nolint:tagliatelle // The Jellyfin wire format names it so.
 	ItemID string `json:"ItemId"`
@@ -29,8 +29,8 @@ type playState struct {
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type UserData struct {
-	// LastPlayedDate is when the user last played the item in ISO 8601, or "" when the server
-	// keeps none.
+	// LastPlayedDate is when the user last played the item in ISO 8601, or "" when the server keeps
+	// none.
 	LastPlayedDate string `json:"LastPlayedDate"`
 	// PlayCount is how many times the user played the item.
 	PlayCount int `json:"PlayCount"`
@@ -44,9 +44,9 @@ const (
 	tick = 100 * time.Nanosecond
 )
 
-// ReportProgress tells the server where the item with itemID is playing, which shows it as
-// playing now on the server's dashboard. It leaves the item's play count alone. A start report
-// would count as a play in Jellyfin at once.
+// ReportProgress tells the server where the item with itemID is playing. The server then shows it
+// as playing now on its dashboard, and leaves the item's play count alone. A start report would
+// count as a play in Jellyfin at once.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -61,8 +61,8 @@ func (c *Client) ReportProgress(ctx context.Context, itemID string, position tim
 }
 
 // ReportStopped tells the server that the item with itemID stopped playing at position, which
-// clears it from the server's dashboard. The position is always sent, so Jellyfin counts no
-// play for the stop.
+// clears it from the server's dashboard. The position is always sent, so Jellyfin counts no play
+// for the stop.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -76,8 +76,8 @@ func (c *Client) ReportStopped(ctx context.Context, itemID string, position time
 	return c.report(ctx, "/Sessions/Playing/Stopped", itemID, position)
 }
 
-// MarkPlayed counts one play of an item for the user, with the time the play started. Jellyfin
-// adds one to the item's play count only when the request includes the time.
+// MarkPlayed counts one play of an item for the user, with the time the play started. Jellyfin adds
+// one to the item's play count only when the request includes the time.
 //
 // Parameters:
 //   - ctx: bounds the request.

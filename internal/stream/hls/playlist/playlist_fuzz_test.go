@@ -8,8 +8,7 @@ import (
 	"testing"
 )
 
-// FuzzParsePlaylist feeds arbitrary text to the playlist parser, as a radio station's server
-// can send. It checks what the parser lets through:
+// FuzzParsePlaylist feeds arbitrary text to the playlist parser and checks what it lets through:
 //   - every address in a parsed playlist is http or https with a host, whatever scheme the text
 //     names.
 //   - a media playlist has a positive target duration.
@@ -17,8 +16,8 @@ import (
 //
 // The seed corpus holds:
 //   - a master playlist with an audio rendition.
-//   - a media playlist with an initialization section, byte ranges and a gap.
-//   - playlists that name file, data and relative addresses.
+//   - a media playlist with an initialization section, byte ranges, and a gap.
+//   - playlists that name file, data, and relative addresses.
 func FuzzParsePlaylist(f *testing.F) {
 	for _, seed := range []string{
 		"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=64000,CODECS=\"mp4a.40.2\",AUDIO=\"a\"\nlow.m3u8\n" +

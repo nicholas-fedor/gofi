@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Registry holds the sources gofi lists by key, each with the player that plays it. It also
-// holds the players of the sources that are not listed, such as the stations, by key. It is safe
-// for concurrent use, so a source the user adds while gofi runs joins it beside the controller's
-// opens. What follows the registry, such as the TUI, hears of each change.
+// Registry holds the sources gofi lists by key.
+//
+// Each has the player that plays it. It also holds the players of the sources that are not listed,
+// such as the stations, by key. It is safe for concurrent use, so a source the user adds while gofi
+// runs joins it beside the controller's opens. What follows the registry, such as the TUI, hears of
+// each change.
 type Registry struct {
 	// players holds the players by key.
 	players map[string]Player
@@ -32,8 +34,7 @@ type Registry struct {
 	mu sync.RWMutex
 }
 
-// Sorting is the orders a listed source lists in, as its [Connection.Sorts],
-// [Connection.Reversible], [Connection.ArtistSorts] and [Connection.TrackSorts] hold them.
+// Sorting is the orders a listed source lists in.
 type Sorting struct {
 	// Albums are the album orders, in the sort menu's order.
 	Albums []catalog.AlbumSort
@@ -53,7 +54,7 @@ func NewRegistry() *Registry {
 	}
 }
 
-// All returns the listed sources in the order the sidebar shows them, as [Compare] orders them.
+// All returns the listed sources in the order the sidebar shows them.
 //
 // Returns:
 //   - []Connection: the sources, in a new slice.
@@ -64,9 +65,9 @@ func (r *Registry) All() []Connection {
 	return slices.SortedFunc(maps.Values(r.listed), Compare)
 }
 
-// Links reads what links name through the first listed source that reads links and could be
-// built, in the order of [Registry.All]. A source signed in again or removed hands the links to
-// the one in its place.
+// Links reads what links name through the first listed source that reads links and could be built,
+// in the order of [Registry.All]. A source signed in again or removed hands the links to the one in
+// its place.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -74,9 +75,9 @@ func (r *Registry) All() []Connection {
 //
 // Returns:
 //   - []catalog.Track: the tracks the links name, in order.
-//   - int: the index of the one to play first, as the first link names it.
-//   - error: an error while no source reads links, or the failure of the first link that cannot
-//     be read. That failure includes the link's place, counted from 1.
+//   - int: the index of the one to play first.
+//   - error: an error while no source reads links, or the failure of the first link that cannot be
+//     read. That failure includes the link's place, counted from 1.
 func (r *Registry) Links(ctx context.Context, links []string) ([]catalog.Track, int, error) {
 	reader := r.linker()
 	if reader == nil {
@@ -124,7 +125,7 @@ func (r *Registry) Lookup(key string) (Player, error) {
 	return player, nil
 }
 
-// Named returns the name of the listed source with key, as the sidebar shows it.
+// Named returns the name of the listed source with key.
 //
 // Parameters:
 //   - key: the source's key, such as subsonic:3.
@@ -142,8 +143,10 @@ func (r *Registry) Named(key string) (string, bool) {
 }
 
 // Offer gives the listed source with key the orders it lists in, and leaves the rest of it as it
-// is. The source does not count as built again. A key the registry does not list changes nothing,
-// and neither do the orders the source lists in already.
+// is.
+//
+// The source does not count as built again. A key the registry does not list changes nothing, and
+// neither do the orders the source lists in already.
 //
 // Parameters:
 //   - key: the source's key.
@@ -168,8 +171,8 @@ func (r *Registry) Offer(key string, orders *Sorting) {
 	r.publish()
 }
 
-// Put lists a source in place of any with its key. Its player plays the source's items. A
-// source that could not be built, whose Err is set, plays nothing.
+// Put lists a source in place of any with its key, and its player plays the source's items. A
+// source that could not be built has its Err set and plays nothing.
 //
 // Parameters:
 //   - conn: the source.
@@ -191,8 +194,8 @@ func (r *Registry) Put(conn *Connection) {
 	r.players[conn.Key] = conn.Player
 }
 
-// Register adds the player of a source that is not listed, such as the stations, in place of
-// any with its key.
+// Register adds the player of a source that is not listed, such as the stations, in place of any
+// with its key.
 //
 // Parameters:
 //   - key: the source's key.
@@ -204,8 +207,8 @@ func (r *Registry) Register(key string, player Player) {
 	r.players[key] = player
 }
 
-// Remove drops the source with key, which lists and plays no more. A key the registry does not
-// hold changes nothing.
+// Remove drops the source with key, which lists and plays no more. A key the registry does not hold
+// changes nothing.
 //
 // Parameters:
 //   - key: the source's key.
@@ -224,8 +227,8 @@ func (r *Registry) Remove(key string) {
 	}
 }
 
-// Rename gives the listed source with key the name the sidebar shows, and leaves its player as
-// it is. A key the registry does not list changes nothing.
+// Rename gives the listed source with key the name the sidebar shows, and leaves its player as it
+// is. A key the registry does not list changes nothing.
 //
 // Parameters:
 //   - key: the source's key.
@@ -267,8 +270,7 @@ func (r *Registry) SetInSearch(key string, on bool) {
 	}
 }
 
-// Stars returns the server that keeps the favorites of the listed source with key, as
-// [Connection.Stars] holds it.
+// Stars returns the server that keeps the favorites of the listed source with key.
 //
 // Parameters:
 //   - key: the source's key, such as subsonic:3.
@@ -303,8 +305,8 @@ func (r *Registry) linker() Linker {
 	return nil
 }
 
-// Compare orders sources as the sidebar lists them. The local files come first. The others follow
-// by name ignoring case, then by name, then by key. [CompareNamed] holds the rule.
+// Compare orders sources as the sidebar lists them. The local files come first, and the others
+// follow by name ignoring case, then by name, then by key, which is the rule [CompareNamed] holds.
 //
 // Parameters:
 //   - a: one source.
@@ -319,7 +321,7 @@ func Compare(a, b Connection) int {
 }
 
 // CompareNamed orders two sources by their keys and names alone, for lists that hold sources as
-// values of their own. The local files come first. The others follow by name ignoring case,
+// values of their own. The local files come first, and the others follow by name ignoring case,
 // then by name, then by key.
 //
 // Parameters:

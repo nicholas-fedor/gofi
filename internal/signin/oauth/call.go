@@ -21,10 +21,12 @@ import (
 type answerReads struct {
 	// base sends the requests.
 	base http.RoundTripper
-	// call is the call's context, which each request's context comes from. x/oauth2 sends some
-	// requests without it, such as a device sign-in's start. It sends the checks of a device
-	// sign-in with a context that ends when the code expires, and a check under way finishes
-	// instead, so Google tells of the code's end itself.
+	// call is the call's context.
+	//
+	// Each request's context comes from it. x/oauth2 sends some requests without it, such as a
+	// device sign-in's start. It sends the checks of a device sign-in with a context that ends when
+	// the code expires, and a check under way finishes instead, so Google tells of the code's end
+	// itself.
 	call context.Context //nolint:containedctx // Each request of the call ends with the call.
 	// failure is the first failure to read an answer, or nil.
 	failure error
@@ -42,14 +44,14 @@ type answerBody struct {
 }
 
 // Call makes one call of golang.org/x/oauth2 to a service's OAuth endpoints, such as a renewal or
-// the wait of a device sign-in. Its requests go through client. Each one ends within 30 seconds,
-// or when ctx ends.
+// the wait of a device sign-in, with its requests going through client. Each one ends within 30
+// seconds, or when ctx ends.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - client: sends the requests, such as a client from [httpx.Guard].
 //   - service: the service's name in errors, such as Google.
-//   - call: the call, which sends its requests through the client its context carries.
+//   - call: the call. It sends its requests through the client its context carries.
 //   - answer: turns the call's other failures into the service's errors. Those are the service's
 //     error answers, each a [*oauth2.RetrieveError], and x/oauth2's own words for an answer it
 //     cannot read, which may quote the answer.
@@ -127,15 +129,15 @@ func (b *answerBody) Close() error {
 	return b.ReadCloser.Close() //nolint:wrapcheck // A body hands back its failure to close as it is.
 }
 
-// Read reads the body, and keeps the first failure that is not the body's end. The request ends
-// at the body's end or at the failure.
+// Read reads the body, and keeps the first failure that is not the body's end. The request ends at
+// the body's end or at the failure.
 //
 // Parameters:
 //   - buf: the buffer to fill.
 //
 // Returns:
 //   - int: the count of bytes read.
-//   - error: [io.EOF] at the body's end, or the read's failure, both as they are.
+//   - error: [io.EOF] at the body's end, or the read's failure, both unwrapped.
 func (b *answerBody) Read(buf []byte) (int, error) {
 	count, err := b.ReadCloser.Read(buf)
 	if err != nil {

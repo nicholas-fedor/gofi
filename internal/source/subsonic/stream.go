@@ -33,9 +33,9 @@ var (
 	_ seek.Fetcher  = songFile{client: nil, id: ""}
 )
 
-// OpenAt opens a song partway through. MP3, FLAC and WAV files are read from the byte where the
-// offset lies, as they are. Other formats are transcoded to MP3 from the offset by a server that
-// starts transcodes partway through, which Navidrome does.
+// OpenAt opens a song partway through. MP3, FLAC, and WAV files are read from the byte where the
+// offset lies, and other formats are transcoded to MP3 from the offset by a server that starts
+// transcodes partway through, which Navidrome does.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -44,8 +44,8 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a song the server cannot start
-//     partway through, or the request failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a song the server cannot start partway
+//     through, or the request failure.
 func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	transcode := func(ctx context.Context, offset time.Duration) (*audio.Stream, error) {
 		return s.transcodeAt(ctx, ref, offset)
@@ -68,10 +68,12 @@ func (f songFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.client.FileRange(ctx, f.id, first, last)
 }
 
-// transcodeAt opens a song that is not an MP3 transcoded from the whole second at or before
-// the offset. The caller drops what lies before the offset. When the connection drops or sends
-// nothing for 20 seconds, the stream requests the rest of the transcode from the byte where it
-// stopped. A server that cannot send it fails the read.
+// transcodeAt opens a song that is not an MP3 transcoded from the whole second at or before the
+// offset.
+//
+// The caller drops what lies before the offset. When the connection drops or sends nothing for 20
+// seconds, the stream requests the rest of the transcode from the byte where it stopped. A server
+// that cannot send it fails the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

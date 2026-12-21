@@ -10,16 +10,19 @@
 //
 // The segments it joins are packed audio or MPEG-TS carrying AAC. Packed audio is AAC in ADTS or
 // MP3, and the ID3 tag at the start of each of its segments is stripped. The ID3 tags and the
-// titles of the EXTINF tags give the titles of what plays. A stream that encrypts its segments is
-// refused with [playlist.ErrEncrypted], since gofi does not decrypt. One whose key is for a DRM
-// system also matches [playlist.ErrDRM].
+// titles of the EXTINF tags give the titles of what plays.
+//
+// A stream that encrypts its segments is refused with [playlist.ErrEncrypted], since gofi does not
+// decrypt. One whose key is for a DRM system also matches [playlist.ErrDRM].
 //
 // A caller that asks for it with [Options.Fragmented] also reads a playlist that ends whose
 // segments are fragmented MP4, such as an on-demand track's. The initialization section its
-// EXT-X-MAP tag names comes first, then the segments. ffmpeg reads them from a pipe as one
-// fragmented MP4 file. Other streams of fragmented MP4 are refused.
-// [Options.Start] starts a playlist that ends at the segment that contains a time, for a seek.
+// EXT-X-MAP tag names comes first and then the segments. ffmpeg reads them from a pipe as one
+// fragmented MP4 file.
 //
-// Every request runs on the goroutine that calls [Stream.Read], such as a read-ahead's. The
-// package starts no goroutine of its own, and the audio thread does not wait on it.
+// Other streams of fragmented MP4 are refused. [Options.Start] starts a playlist that ends at the
+// segment that contains a time, for a seek.
+//
+// Every request runs on the goroutine that calls [Stream.Read], such as a read-ahead's. The package
+// starts no goroutine of its own, and the audio thread does not wait on it.
 package hls

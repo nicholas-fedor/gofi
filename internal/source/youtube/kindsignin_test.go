@@ -34,8 +34,9 @@ import (
 
 // TestKindDeclaration covers what a YouTube source tells the frontends: its own name, its home,
 // videos its users post, a store reached only for a Google sign-in, the page Google's code is
-// entered at, the fields an edit changes, and the credential items a Google sign-in keeps. The
-// items' names must never change, or gofi could not read the credentials already stored.
+// entered at, the fields an edit changes, and the credential items a Google sign-in keeps.
+//
+// The items' names must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -78,9 +79,10 @@ func TestKindReady(t *testing.T) {
 }
 
 // TestKindPlanEdit covers the Google rule of an edit: turning on a Google account the source keeps
-// a sign-in for reuses it, and one it keeps none for, or a new client, signs in. An edit that asks
-// to sign in again always signs in. Forgetting the account deletes its fields, and any other
-// edit revises the source.
+// a sign-in for reuses it, and one it keeps none for, or a new client, signs in.
+//
+// An edit that asks to sign in again always signs in. Forgetting the account deletes its fields,
+// and any other edit revises the source.
 func TestKindPlanEdit(t *testing.T) {
 	t.Parallel()
 
@@ -201,8 +203,8 @@ func prompted(t *testing.T, flow signin.Flow) signin.Prompt {
 	return prompt
 }
 
-// signInAgain signs the source with key in to the fake's Google account again through the
-// fixture's manager, with in.
+// signInAgain signs the source with key in to the fake's Google account again through the fixture's
+// manager, with in.
 //
 // Parameters:
 //   - t: the test.
@@ -227,11 +229,14 @@ func signInAgain(t *testing.T, f *managerFixture, key string, in *signin.Inputs)
 	return conn
 }
 
-// TestGoogleAdd covers adding a Google account. The code shows as Google gives it, with Google's
-// page without its scheme. Once the sign-in is approved, the client ID, the client secret and
-// the refresh token go into the secrets store, one item each. The database keeps the mode and the
-// channel's name. The source lists its library through the API, and a second source with a
-// browser's cookies beside the Google account takes the next free name.
+// TestGoogleAdd covers adding a Google account.
+//
+// The code shows as Google gives it, with Google's page without its scheme. Once the sign-in is
+// approved, the client ID, the client secret, and the refresh token go into the secrets store, one
+// item each.
+//
+// The database keeps the mode and the channel's name. The source lists its library through the API,
+// and a second source with a browser's cookies beside the Google account takes the next free name.
 func TestGoogleAdd(t *testing.T) {
 	t.Parallel()
 
@@ -292,11 +297,12 @@ func TestGoogleAdd(t *testing.T) {
 	})
 }
 
-// TestGoogleSignInAgain covers signing in again. With no client given, the sign-in uses the
-// client the source keeps. The source keeps its ID, key and cookies. Its refresh token and
-// channel name change, and its source is built anew. A sign-in again that names cookies records
-// those, and one that drops them records none. An account without a client cannot sign in again
-// with none given.
+// TestGoogleSignInAgain covers signing in again.
+//
+// With no client given, the sign-in uses the client the source keeps. The source keeps its ID, key,
+// and cookies, but its refresh token and channel name change, and its source is built anew. A
+// sign-in again that names cookies records those, and one that drops them records none. An account
+// without a client cannot sign in again with none given.
 func TestGoogleSignInAgain(t *testing.T) {
 	t.Parallel()
 
@@ -341,9 +347,10 @@ func TestGoogleSignInAgain(t *testing.T) {
 	})
 }
 
-// TestGoogleEditBoth covers a source with cookies and a Google account beside them. It is edited
-// with a new sign-in and a new name. Then its Google account is unchecked, which keeps its
-// credentials, and checked again, which needs no sign-in. Removing the source deletes every
+// TestGoogleEditBoth covers a source with cookies and a Google account beside them.
+//
+// It is edited with a new sign-in and a new name. Then its Google account is unchecked, which keeps
+// its credentials, and checked again, which needs no sign-in. Removing the source deletes every
 // credential.
 func TestGoogleEditBoth(t *testing.T) {
 	t.Parallel()
@@ -452,8 +459,9 @@ func sourcesQuery() catalog.PlaylistQuery {
 }
 
 // TestNoSecretLeaks covers the failures of a Google account, from the sign-in to the library.
-// No error, nor the log line gofi's logger writes for it, holds the client secret, a token, the
-// device code or a query string. No run of yt-dlp is given one either.
+//
+// Errors never contain the client secret, a token, the device code, or a query string. The log line
+// gofi's logger writes for one does not either. No run of yt-dlp is given one either.
 func TestNoSecretLeaks(t *testing.T) {
 	t.Parallel()
 

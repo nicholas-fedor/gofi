@@ -28,7 +28,7 @@ const (
 
 // firstRunState returns the playback state the first run board shows.
 //
-// It is the history state with nothing queued and nothing playing, as on a first start.
+// It is the history state with nothing queued and nothing playing, such as on a first start.
 func firstRunState() playback.State {
 	st := designtest.HistoryState()
 
@@ -46,7 +46,7 @@ func holdJellyfin(cfg *rig.Config) {
 	cfg.SignIn.Jellyfin.Hold = true
 }
 
-// holdPlex makes Plex's sign-in hold its calls. Its link code then waits for approval.
+// holdPlex makes Plex's sign-in hold its calls, which leaves its link code waiting for approval.
 //
 // Parameters:
 //   - cfg: the config.
@@ -62,8 +62,8 @@ func noKeyring(cfg *rig.Config) {
 	cfg.Secrets = &accountstest.SecretsKeeper{Err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)}
 }
 
-// plexServers returns a change of the config that gives Plex's account the servers named, which
-// the Link Plex dialog offers once its code is approved.
+// plexServers returns a change of the config that gives Plex's account the servers named, which the
+// Link Plex dialog offers once its code is approved.
 //
 // Parameters:
 //   - names: the servers' names.

@@ -26,10 +26,11 @@ func click(d *equalizerDialog, at int) bool {
 	return closed
 }
 
-// TestClick covers the clicks: a control takes the focus, the stepper's arrows pick the preset
-// before and after, the pills turn the equalizer on and off, a slider's cell sets it to the gain
-// of its row, a slider's name puts the focus on it, and the buttons close the dialog, Cancel
-// storing the setting it opened on. A zone past them does nothing.
+// TestClick covers the clicks.
+//
+// A control takes the focus. The stepper's arrows pick the preset before and after, and the pills
+// turn the equalizer on and off. A slider's cell sets it to the gain of its row, and its name puts
+// the focus on it. The buttons close the dialog, and Cancel stores the setting it opened on.
 func TestClick(t *testing.T) {
 	t.Parallel()
 

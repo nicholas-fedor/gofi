@@ -31,10 +31,10 @@ import (
 )
 
 // TestServerCard covers what a server's card shows in each status:
-//   - the address, user, albums and search on the first row.
+//   - the address, user, albums, and search on the first row.
 //   - the status word and its color.
 //   - where its credentials are kept.
-//   - its buttons: Test or Sign in, then Edit and Remove.
+//   - its buttons: Test or Sign in and then Edit and Remove.
 //
 // A Plex server that needs linking says so in place of its address. A server whose credentials
 // are missing keeps none, and a server being tested shows checking.
@@ -109,7 +109,7 @@ func TestServerCard(t *testing.T) {
 		},
 	}
 
-	// The labels the drivers declare, as each source's connection has its own.
+	// The labels the drivers declare.
 	kindLabels := map[string]string{
 		accounts.KindSubsonic: "Subsonic", accounts.KindJellyfin: "Jellyfin", accounts.KindPlex: "Plex",
 	}
@@ -136,9 +136,9 @@ func TestServerCard(t *testing.T) {
 	}
 }
 
-// TestServerCardLinks covers the card of a server that needs signing in again, as its kind's
-// declaration says it signs in. A kind that declares the link method reads not linked, whatever
-// its name. A kind named plex that declares no link method reads sign in.
+// TestServerCardLinks covers the card of a server that needs signing in again. A kind that declares
+// the link method reads not linked, whatever its name. A kind named plex that declares no link
+// method reads sign in.
 func TestServerCardLinks(t *testing.T) {
 	t.Parallel()
 
@@ -179,9 +179,9 @@ func TestServerCardBeforeDetails(t *testing.T) {
 	assert.Equal(t, "Credentials", card.CredentialsLine(&cards[1]))
 }
 
-// TestLocalCard covers the local files' card. The folders, albums, watch and search are on the
-// first row. The scan is its status, or ready when no scan runs. It keeps no credentials and
-// has no button.
+// TestLocalCard covers the local files' card. The folders, albums, watch, and search are on the
+// first row. The scan is its status, or ready when no scan runs, and it has neither credentials nor
+// a button.
 func TestLocalCard(t *testing.T) {
 	t.Parallel()
 
@@ -211,8 +211,7 @@ func TestLocalCard(t *testing.T) {
 //   - checking one on a timer.
 //   - a folder missing.
 //   - watching off.
-//   - a scan running, whose percentage replaces the status in the accent, as the Sources board
-//     draws it.
+//   - a scan running, whose percentage replaces the status in the accent.
 func TestLocalCardStates(t *testing.T) {
 	t.Parallel()
 
@@ -270,8 +269,8 @@ func TestLocalCardStates(t *testing.T) {
 	}
 }
 
-// TestCardCopy covers the names the cards give each kind of source and each place credentials
-// are kept, with unknown ones shown as they are.
+// TestCardCopy covers the names the cards give each kind of source and each place credentials are
+// kept, with unknown ones shown as they are.
 func TestCardCopy(t *testing.T) {
 	t.Parallel()
 
@@ -297,10 +296,10 @@ func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sou
 
 // TestSoundCloudCards covers the card of a SoundCloud source:
 //   - the title names SoundCloud as its kind.
-//   - the details read the host, the user and the playlists its last test counted.
+//   - the details read the host, the user, and the playlists its last test counted.
 //   - before a test, the details fall back on the account's user and the listing's count.
 //   - the credentials live where the settings say, unless the store lost them.
-//   - Test, Sign in, Edit and Remove follow.
+//   - Test, Sign in, Edit, and Remove follow.
 func TestSoundCloudCards(t *testing.T) {
 	t.Parallel()
 
@@ -367,14 +366,14 @@ func TestSoundCloudTest(t *testing.T) {
 // TestYouTubeCards covers the cards of YouTube sources for each kind of sign-in to the account. A
 // card shows:
 //   - the host.
-//   - the way, as youtubelogin.Of reads it.
+//   - the way.
 //   - a Google account turned off whose client and token the source keeps.
 //   - the playlists once counted, for a source with an account.
 //   - whether the source is in search.
 //
-// The credentials show where the settings keep them whenever the source keeps a Google account,
-// on or off. They do not show there once the store has lost them. Sign in follows Test only
-// while the Google account is on, beside browser cookies too. Edit and Remove end every card.
+// The credentials show where the settings keep them whenever the source keeps a Google account, on
+// or off, unless the store has lost them. Sign in follows Test only while the Google account is on,
+// beside browser cookies too, and Edit and Remove end every card.
 func TestYouTubeCards(t *testing.T) {
 	t.Parallel()
 

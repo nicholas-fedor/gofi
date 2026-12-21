@@ -27,15 +27,15 @@ type columns struct {
 	indexEnd int
 	// title is the first column of the titles.
 	title int
-	// titleWidth is the width of the titles.
+	// titleWidth is how many cells a title takes.
 	titleWidth int
 	// artist is the first column of the artists.
 	artist int
-	// artistWidth is the width of the artists.
+	// artistWidth is how many cells an artist takes.
 	artistWidth int
 	// album is the first column of the albums.
 	album int
-	// albumWidth is the width of the albums.
+	// albumWidth is how many cells an album title takes.
 	albumWidth int
 	// lengthEnd is the first column right of the lengths.
 	lengthEnd int
@@ -84,8 +84,8 @@ const (
 	roleUpNext
 )
 
-// Queue text no board shows, for the counts of tracks and of live streams such as radio
-// stations, which have no length.
+// Queue text no board shows, for the counts of tracks and of live streams such as radio stations,
+// which have no length.
 const (
 	// trackNoun follows the count of one track in the Queue panel's title.
 	trackNoun = "track"
@@ -97,7 +97,7 @@ const (
 	stationsNoun = "stations"
 )
 
-// drawEntry draws the number, title, artist, album and length of one entry in the columns. A
+// drawEntry draws the number, title, artist, album, and length of one entry in the columns. A
 // length wider than the column, such as unavailable, cuts the album short of it.
 //
 // Parameters:
@@ -118,12 +118,14 @@ func (c *columns) drawEntry(cv *canvas.Canvas, row, at int, item *queue.Item, le
 	cv.Text(c.lengthEnd-canvas.Width(length), row, length, styles.length, -1)
 }
 
-// columnsOf returns the columns of the Queue list inside a panel. The playing marker takes the
-// first cell, and the entry numbers end three cells later, or further for a queue of a thousand
-// entries or more. The title follows after a gap, and the length ends one cell before the
-// border, as the rule below the header does. The title takes two fifths of the room between
-// them. The artist and the album split the rest. That puts every column where the 120-column
-// board has it.
+// columnsOf returns the columns of the Queue list inside a panel.
+//
+// The playing marker takes the first cell, and the entry numbers end three cells later, or further
+// for a queue of a thousand entries or more. The title follows after a gap, and the length ends one
+// cell before the border. The title takes two fifths of the room between them.
+//
+// The artist and the album split the rest. That puts every column where the 120-column board has
+// it.
 //
 // Parameters:
 //   - inside: the inside of the panel.
@@ -174,9 +176,9 @@ func roleOf(at, playing int) role {
 	}
 }
 
-// rowStyles returns the styles of a row away from the cursor. Played entries are dim
-// throughout. The playing entry's title is bold in the playing color. Numbers stay dim and
-// lengths muted.
+// rowStyles returns the styles of a row away from the cursor. Played entries are dim throughout,
+// the playing entry's title is bold in the playing color, and otherwise numbers are dim and lengths
+// muted.
 //
 // Parameters:
 //   - where: where the entry stands against the playing entry.
@@ -206,9 +208,8 @@ func rowStyles(where role, pal *style.Palette) cellStyles {
 	return styles
 }
 
-// goneStyles returns the styles of a row away from the cursor whose entry its source found
-// cannot play. The row is dim throughout, as a YouTube playlist's detail draws such a video.
-// The playing marker and the favorite's mark are drawn in their usual colors.
+// goneStyles returns the styles of a row away from the cursor whose entry its source found cannot
+// play: dim throughout but for the playing marker and the favorite's mark, in their usual colors.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -226,8 +227,8 @@ func goneStyles(pal *style.Palette) cellStyles {
 	}
 }
 
-// pickedStyles returns the styles of a row away from the cursor whose entry the user picked: every
-// column and the selection mark in the accent, the title bold while it plays.
+// pickedStyles returns the styles of a row away from the cursor whose entry the user picked, with
+// every column and the selection mark in the accent, and the title in bold while it plays.
 //
 // Parameters:
 //   - playing: whether the entry plays.
@@ -264,9 +265,9 @@ func cursorStyles(pal *style.Palette) cellStyles {
 	}
 }
 
-// countText describes the queue for the panel title, such as "18 tracks · 1 h 38 min". Live
-// entries have no length. They are counted apart as stations and left out of the total, as in
-// "3 tracks · 17 min · 1 station" or "1 station".
+// countText describes the queue for the panel title, such as "18 tracks · 1 h 38 min". Live entries
+// have no length, so they are counted apart as stations and left out of the total, such as in a
+// queue of 3 tracks and 1 station.
 //
 // Parameters:
 //   - entries: the queue.
@@ -332,8 +333,8 @@ func footerText(count, playing int) string {
 	return "played " + format.Thousands(played) + style.Separator + "up next " + format.Thousands(upNext)
 }
 
-// lengthText formats an entry's length for the Queue view. A live entry shows live. Any other
-// entry shows its length, or nothing when the length is unknown.
+// lengthText formats an entry's length for the Queue view: live for a live entry, or else its
+// length, or nothing when the length is unknown.
 //
 // Parameters:
 //   - item: the entry's item.

@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestLogIn covers a password login, which reports the server and its version. It also covers
-// the ways it fails: a refused password and an address that is not http or https.
+// TestLogIn covers a password login, which reports the server and its version. It also covers the
+// ways it fails: a refused password and an address that is not http or https.
 func TestLogIn(t *testing.T) {
 	t.Parallel()
 
@@ -47,9 +47,9 @@ func TestLogIn(t *testing.T) {
 	require.ErrorIs(t, err, errBadURL)
 }
 
-// TestServerQuickConnect covers a Quick Connect sign-in. It covers its code and a wait that
-// checks until the user approves it. The login it brings is tied to the device that started it.
-// A wait whose context ends stops.
+// TestServerQuickConnect covers a Quick Connect sign-in: its code, a wait that checks until the
+// user approves it, and a login tied to the device that started it. A wait whose context ends
+// stops.
 func TestServerQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -75,8 +75,8 @@ func TestServerQuickConnect(t *testing.T) {
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
 
-// quickConnectFake is a Jellyfin server whose Quick Connect approves its code after a set number
-// of checks, and only for the device that started it.
+// quickConnectFake is a Jellyfin server whose Quick Connect approves its code after a set number of
+// checks, and only for the device that started it.
 type quickConnectFake struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -198,8 +198,8 @@ func TestQuickConnect(t *testing.T) {
 	assert.Contains(t, client.authorization(), `Token="`+jellyfintest.ServerToken+`"`)
 }
 
-// TestQuickConnectOff covers a server with Quick Connect turned off, whose start and checks
-// fail with an error matching [signin.ErrMethodOff].
+// TestQuickConnectOff covers a server with Quick Connect turned off, whose start and checks fail
+// with an error matching [signin.ErrMethodOff].
 func TestQuickConnectOff(t *testing.T) {
 	t.Parallel()
 
@@ -217,7 +217,7 @@ func TestQuickConnectOff(t *testing.T) {
 // TestQuickConnectBadReplies covers a server whose start names no code and whose trade names no
 // token.
 //
-// Each fails as a response that is not Jellyfin's. It also covers a server that refuses to start.
+// Each fails as a response that is not Jellyfin's, as does a server that refuses to start.
 func TestQuickConnectBadReplies(t *testing.T) {
 	t.Parallel()
 
@@ -286,8 +286,8 @@ func TestQuickConnectOffCategory(t *testing.T) {
 //   - a wrong password is refused.
 //   - a right one hands out the token the server then accepts.
 //   - a revoked token is refused.
-//   - a Quick Connect sign-in stays pending until approved, for its own secret only. Then it
-//     hands out a new token.
+//   - a Quick Connect sign-in stays pending until approved, for its own secret only, and then hands
+//     out a new token.
 func TestJellyfinSignIns(t *testing.T) {
 	t.Parallel()
 

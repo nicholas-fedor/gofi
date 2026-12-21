@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// artistDiscography returns an artist's albums as a server might send them whole, in an order
-// of its own: by ID. Their dates, years, names and play counts each give a different order, and
-// two albums tie on everything but their ID.
+// artistDiscography returns an artist's albums as a server might send them whole, in an order of
+// its own: by ID. Their dates, years, names, and play counts each give a different order, and two
+// albums tie on everything but their ID.
 //
 // Returns:
 //   - []PlayedAlbum: the albums.
@@ -30,8 +30,8 @@ func artistDiscography() []PlayedAlbum {
 	}
 }
 
-// TestAlbumSorts covers the orders every server kind offers, in menu order, and each call
-// returning its own slice.
+// TestAlbumSorts covers the orders every server kind offers, in menu order, and each call returning
+// its own slice.
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +53,8 @@ func TestAlbumSorts(t *testing.T) {
 //   - by play count most first.
 //   - each of those the other way, with albums without a year still last.
 //
-// Albums that tie on everything else keep the order of their refs, so pages cut from the
-// listing are the same from one call to the next. Each page counts the whole listing.
+// Albums that tie on everything else keep the order of their refs, so pages cut from the listing,
+// each of which counts the whole, are the same from one call to the next.
 func TestSortedPage(t *testing.T) {
 	t.Parallel()
 
@@ -199,10 +199,11 @@ func TestSortedPageByDetail(t *testing.T) {
 	}
 }
 
-// TestSortedPageByKey covers the name orders gofi applies itself, which compare the key each
-// name sorts under. A name sorts under the sort title its server sends, and a name without one sorts without a
-// leading article. The Beatles then sorts under B, and an album titled The Wall with the sort
-// title Wall comes after Abbey Road.
+// TestSortedPageByKey covers the name orders gofi applies itself.
+//
+// They compare the key each name sorts under. A name sorts under the sort title its server sends, and a name
+// without one sorts without a leading article. The Beatles then sorts under B, and an album titled The Wall
+// with the sort title Wall comes after Abbey Road.
 func TestSortedPageByKey(t *testing.T) {
 	t.Parallel()
 
@@ -297,7 +298,7 @@ func TestCompareNames(t *testing.T) {
 //   - albums: the albums.
 //
 // Returns:
-//   - []string: the refs, empty when there are no albums.
+//   - []string: the refs, which are empty when there are no albums.
 func refs(albums []Album) []string {
 	out := make([]string, 0, len(albums))
 
@@ -308,9 +309,9 @@ func refs(albums []Album) []string {
 	return out
 }
 
-// sourcePlaylists returns a source's playlists as it might send them whole, in an order of its
-// own. Their dates, names and counts each give a different order, and two playlists tie on
-// everything but their ref.
+// sourcePlaylists returns a source's playlists as it might send them whole, in an order of its own.
+// Their dates, names, and counts each give a different order, and two playlists tie on everything
+// but their ref.
 //
 // Returns:
 //   - []DatedPlaylist: the playlists.
@@ -333,8 +334,8 @@ func sourcePlaylists() []DatedPlaylist {
 //   - latest change first.
 //   - most tracks first.
 //
-// Playlists that tie fall to their names and then their refs, so pages cut from the listing are
-// the same from one call to the next.
+// Playlists that tie fall to their names and then their refs, so pages cut from the listing are the
+// same from one call to the next.
 func TestSortPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -372,7 +373,7 @@ func TestSortPlaylists(t *testing.T) {
 }
 
 // TestSortPlaylistsReversed covers each order gofi applies run the other way: the oldest first,
-// names Z to A, the least recently changed first and the fewest tracks first. Ties still fall to
+// names Z to A, the least recently changed first, and the fewest tracks first. Ties still fall to
 // the names and refs as before, and an undated playlist comes last either way.
 func TestSortPlaylistsReversed(t *testing.T) {
 	t.Parallel()
@@ -410,7 +411,7 @@ func TestSortPlaylistsUnknownSort(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsupportedSort)
 }
 
-// TestSortGenres covers a genre menu's order: names ignoring case and then exactly, each once.
+// TestSortGenres covers a genre menu's order: names ignoring case and then exactly once.
 func TestSortGenres(t *testing.T) {
 	t.Parallel()
 

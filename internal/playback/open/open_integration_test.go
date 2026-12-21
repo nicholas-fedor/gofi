@@ -41,7 +41,7 @@ var (
 // failingSource is a source whose every Open fails, like a remote server that is down.
 type failingSource struct{}
 
-// stallingBody sends the first bytes of a file, then waits as a server that stops sending does,
+// stallingBody sends the first bytes of a file and then waits as a server that stops sending does,
 // until it is closed.
 type stallingBody struct {
 	// data is what the server sends before it stalls.
@@ -52,7 +52,7 @@ type stallingBody struct {
 	once sync.Once
 }
 
-// stallingSource streams its one body from a server, as a media server streams a song.
+// stallingSource streams its one body from a server.
 type stallingSource struct {
 	// body is the body every open streams.
 	body *stallingBody
@@ -63,7 +63,7 @@ func (failingSource) Open(context.Context, string) (*audio.Stream, error) {
 	return nil, errOffline
 }
 
-// Read sends what is left of the data, then waits until the body is closed.
+// Read sends what is left of the data and then waits until the body is closed.
 func (b *stallingBody) Read(dst []byte) (int, error) {
 	if b.data.Len() > 0 {
 		return b.data.Read(dst)
@@ -81,7 +81,7 @@ func (b *stallingBody) Close() error {
 	return nil
 }
 
-// Open streams the body through a read-ahead, as the media servers' sources do.
+// Open streams the body through a read-ahead.
 func (s stallingSource) Open(context.Context, string) (*audio.Stream, error) {
 	return &audio.Stream{
 		Body: readahead.New(s.body, 0), Redial: nil, Live: nil, Path: "", Codec: audio.CodecWAV, Start: 0, Length: 0,
@@ -98,9 +98,9 @@ func fixture(t *testing.T, name string) string {
 	return path
 }
 
-// TestOpenerOpen covers resolving an item to its registered source and decoding it. It also
-// covers the errors for an unknown source, a failing source, data that does not decode and an
-// unsupported codec.
+// TestOpenerOpen covers resolving an item to its registered source and decoding it. It also covers
+// the errors for an unknown source, a failing source, data that does not decode, and an unsupported
+// codec.
 func TestOpenerOpen(t *testing.T) {
 	t.Parallel()
 
@@ -149,9 +149,8 @@ func TestOpenerOpen(t *testing.T) {
 	})
 }
 
-// TestOpenerRegisterWhileOpening covers a source registering while items open, as a server the
-// user adds while gofi plays does. The race detector checks it. The new source opens once it is
-// registered.
+// TestOpenerRegisterWhileOpening covers a source registering while items open, under the race
+// detector. The new source opens once it is registered.
 func TestOpenerRegisterWhileOpening(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +175,8 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 	require.ErrorIs(t, err, errOffline)
 }
 
-// TestOpenerOpenFFmpeg covers a format only ffmpeg decodes opening through ffmpeg once the
-// registry has it, and failing with a clear error before.
+// TestOpenerOpenFFmpeg covers a format only ffmpeg decodes opening through ffmpeg once the registry
+// has it, and failing with a clear error before.
 func TestOpenerOpenFFmpeg(t *testing.T) {
 	t.Parallel()
 
@@ -201,9 +200,10 @@ func TestOpenerOpenFFmpeg(t *testing.T) {
 }
 
 // TestOpenerRemoteStallPlaysSilence covers a remote track whose server stops sending partway
-// through, with the device pulling frames on a goroutine of its own. The device plays the audio
-// that arrived, then silence, and never waits on the network. A stop flushes the sink within a
-// device period instead of waiting for the server.
+// through, with the device pulling frames on a goroutine of its own.
+//
+// The device plays the audio that arrived, then silence, and never waits on the network. A stop
+// flushes the sink within a device period instead of waiting for the server.
 func TestOpenerRemoteStallPlaysSilence(t *testing.T) {
 	t.Parallel()
 

@@ -24,9 +24,9 @@ func titles(tracks []catalog.Track) []string {
 	return names
 }
 
-// TestPlaylists covers the Playlists view's listing of Likes, Reposts, then the account's
-// playlists. It is read across pages two at a time, with Likes' count and each playlist's. The
-// page after the first is taken from the same listing without asking again.
+// TestPlaylists covers the Playlists view's listing of Likes, Reposts, and then the account's
+// playlists. It is read across pages two at a time, with Likes' count and each playlist's. The page
+// after the first is taken from the same listing without asking again.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -64,9 +64,9 @@ func TestPlaylists(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 }
 
-// TestPlaylistOrders covers the orders a SoundCloud account's playlists list in, which gofi sorts
-// from the whole listing: the newest first, by title, the latest change first and the most
-// tracks first. Likes and Reposts stay first. Any other order is refused before any call.
+// TestPlaylistOrders covers the orders a SoundCloud account's playlists list in: the newest first,
+// by title, the latest change first, and the most tracks first, all sorted by gofi from the whole
+// listing. Likes and Reposts stay first, and any other order is refused before any call.
 func TestPlaylistOrders(t *testing.T) {
 	t.Parallel()
 
@@ -81,7 +81,7 @@ func TestPlaylistOrders(t *testing.T) {
 	tests := []struct {
 		// want are the titles in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{order: catalog.PlaylistAdded, want: []string{"Likes", "Reposts", "Late Night", "Empty", "Road Trip"}},
@@ -109,7 +109,7 @@ func TestPlaylistOrders(t *testing.T) {
 	assert.Len(t, fake.Calls(), asked, "the refusal sends no call")
 }
 
-// TestPlaylistTracks covers the tracks of Likes, of Reposts and of a playlist:
+// TestPlaylistTracks covers the tracks of Likes, of Reposts, and of a playlist:
 //   - they are read across pages with every access level.
 //   - the uploader is each track's artist.
 //   - each track's availability is remembered.

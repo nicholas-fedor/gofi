@@ -22,7 +22,7 @@ type loader func(ctx context.Context, browser source.Browser) ([]queue.Item, err
 // actFunc passes the items a key loaded to the controller, which plays or queues them.
 type actFunc func(ctx context.Context, items []queue.Item) error
 
-// act handles enter, a and A in the column in focus:
+// act handles enter, a, and A in the column in focus:
 //   - enter on an artist moves into its albums.
 //   - enter on an album plays it.
 //   - enter on a track plays its album from that track.
@@ -30,7 +30,7 @@ type actFunc func(ctx context.Context, items []queue.Item) error
 //   - a adds the same, except that on a track it adds the track alone.
 //
 // Parameters:
-//   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
+//   - key: keymap.Enter, keymap.Add, keymap.AddAlbum, or keymap.AddAlbumShift.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on nothing loaded.
@@ -84,17 +84,17 @@ func (s *State) forward() {
 //   - enter opens an artist or plays an album or a track.
 //   - a and A add to the queue.
 //
-// The arrows always switch columns here, so they never seek. [ and ] ask the TUI to make the
-// source before or after the active one active, and ctrl+s opens the source menu.
+// The arrows always switch columns here, so they never seek. [ and ] ask the TUI to make the source
+// before or after the active one active, and ctrl+s opens the source menu.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key is the view's. Other keys are left to the TUI, such as the tab keys
-//     or the playback keys. In the Artists column, esc is left to the TUI too. While the source
-//     menu shows, it takes every key but the quit keys.
+//   - bool: whether the key is the view's. Other keys are left to the TUI, such as the tab keys,
+//     the playback keys, and esc in the Artists column. While the source menu shows, it takes every
+//     key but the quit keys.
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if s.pickers.Menu() {
 		return s.pickers.Key(key)
@@ -132,9 +132,8 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// load runs a loader outside the update loop through the caller's load, as the Albums tab does.
-// The load reports how loading and the controller call went, and that outcome sets the source's
-// status.
+// load runs a loader outside the update loop through the caller's load. The load reports how
+// loading and the controller call went, and that outcome sets the source's status.
 //
 // Parameters:
 //   - fn: loads the items.
@@ -150,7 +149,7 @@ func (s *State) load(fn loader, act actFunc) tea.Cmd {
 	}, act)
 }
 
-// move moves the cursor of the column in focus for a movement key, then asks for the pages the
+// move moves the cursor of the column in focus for a movement key and then asks for the pages the
 // column may now show and picks the row under the cursor.
 //
 // Parameters:
@@ -178,13 +177,13 @@ func (s *State) move(key string) tea.Cmd {
 	}
 }
 
-// trackAction handles enter, a and A in the Tracks column:
+// trackAction handles enter, a, and A in the Tracks column:
 //   - enter replaces the queue with the album and plays it from the track under the cursor.
 //   - a adds the track.
 //   - A adds the album.
 //
 // Parameters:
-//   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
+//   - key: keymap.Enter, keymap.Add, keymap.AddAlbum, or keymap.AddAlbumShift.
 //
 // Returns:
 //   - tea.Cmd: the controller command, or nil when no track has loaded.
@@ -212,9 +211,8 @@ func (s *State) trackAction(key string) tea.Cmd {
 	}
 }
 
-// playNext has what the cursor of the column in focus is on play right after what plays, as the
-// Play next entry of a context menu does: the album under the album cursor, or the track under
-// the track cursor.
+// playNext has what the cursor of the column in focus is on play right after what plays: the album
+// under the album cursor, or the track under the track cursor.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on nothing loaded or on an artist.
@@ -229,7 +227,7 @@ func (s *State) playNext() tea.Cmd {
 	}
 }
 
-// enqueueTrack hands the track under the track cursor to the queue, as a and Play next do.
+// enqueueTrack hands the track under the track cursor to the queue.
 //
 // Parameters:
 //   - act: how the track joins the queue.

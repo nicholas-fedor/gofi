@@ -42,13 +42,13 @@ type SettingsDeps struct {
 	Hooks settingsview.Hooks
 }
 
-// newSettings returns the Settings view on the theme settings in use, as they are when it opens.
+// newSettings returns the Settings view on the theme settings in use.
 //
 // Parameters:
 //   - deps: what the views are built over.
 //   - rts: the runtimes the views run over.
 //   - now: the Now playing view, which gives the audio output the Playback section shows.
-//   - sources: the Sources view, whose sources, music folders and activity the sections read.
+//   - sources: the Sources view, whose sources, music folders, and activity the sections read.
 //
 // Returns:
 //   - view.Settings: the view, which reads nothing until it opens.

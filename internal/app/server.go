@@ -27,15 +27,13 @@ import (
 
 // newServer returns the IPC server of the running gofi. It serves the playback methods of
 // playback/remote and the settings. It also serves the methods of the libraries, the sources in
-// search and the index, through the keepers the TUI lists them from.
+// search, and the index, through the keepers the TUI lists them from.
 //
 // Parameters:
-//   - started: the started player. The commands call its controller. The server uses its
-//     session with the settings and the store, its sources and its keepers. It also uses the
-//     events that tell the TUI of a source a command puts in search, and the logger for the
-//     server's failures.
-//   - takeover: hosts the terminals that attach to gofi serve, or nil when gofi runs its own TUI
-//     or the system cannot pass a terminal over the socket.
+//   - started: the started player, whose controller the commands call and whose session, sources,
+//     and keepers the server uses.
+//   - takeover: hosts the terminals that attach to gofi serve, or nil when gofi runs its own TUI or
+//     the system cannot pass a terminal over the socket.
 //   - quit: stops gofi serve when a client asks, or nil when gofi runs its own TUI.
 //
 // Returns:
@@ -67,7 +65,7 @@ func newServer(started *player, takeover ipc.Takeover, quit func()) *ipc.Server 
 // kinds returns the kind of each source gofi signs in to and plays from.
 //
 // Parameters:
-//   - over: the end-to-end tests' addresses of plex.tv, SoundCloud and Google, or none.
+//   - over: the end-to-end tests' addresses of plex.tv, SoundCloud, and Google, or none.
 //   - ff: ffmpeg, or nil when it is not installed.
 //   - articles: returns the articles names sort without.
 //

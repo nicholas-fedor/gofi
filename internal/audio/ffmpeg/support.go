@@ -29,7 +29,7 @@ const (
 // String names the decoder for display.
 //
 // Returns:
-//   - string: native, ffmpeg, needs ffmpeg or unknown.
+//   - string: native, ffmpeg, needs ffmpeg, or unknown.
 func (d Support) String() string {
 	switch d {
 	case SupportNative:
@@ -49,7 +49,7 @@ func (d Support) String() string {
 // track's format.
 //
 // Parameters:
-//   - label: the label, as [audio.CodecForLabel] reads it.
+//   - label: the label.
 //   - ff: ffmpeg, or nil when it is not used.
 //
 // Returns:

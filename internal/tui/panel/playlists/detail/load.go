@@ -85,7 +85,7 @@ func (d *Detail) Land(msg *TracksMsg) bool {
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which an answer must match to be kept.
+//   - gen: the generation. An answer must match it to be kept.
 //   - rows: where the source the detail opened on keeps its rows.
 //
 // Returns:
@@ -112,11 +112,11 @@ func (d *Detail) Refresh(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 // Reload asks for the detail's rows in a generation, and shows its loading row until they arrive.
 //
 // These are the rows of Favorites or Recently played, or the entries of one of gofi's own
-// playlists, each with whether it can still play. For another source, they are its tracks.
+// playlists, each with whether it can still play, or another source's tracks.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which an answer must match to be kept.
+//   - gen: the generation. An answer must match it to be kept.
 //   - rows: where the source the detail opened on keeps its rows.
 //
 // Returns:
@@ -143,7 +143,7 @@ func (d *Detail) Reload(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which an answer must match to be kept.
+//   - gen: the generation. An answer must match it to be kept.
 //   - loader: lists the tracks of a playlist of the playlist's source.
 //
 // Returns:
@@ -197,7 +197,7 @@ func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *
 }
 
 // loadEntries returns the command that loads every entry of one of gofi's own playlists for its
-// detail, each with whether it can still play, as [playlists.Library.Entries] reads them.
+// detail, each with whether it can still play.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
@@ -248,7 +248,7 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *catalog
 //   - playlist: the list's row.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers a TracksMsg with the favorites or the plays.
+//   - tea.Cmd: the command. It delivers a TracksMsg with the favorites or the plays.
 func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *catalog.Playlist) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 

@@ -35,16 +35,26 @@ const (
 	doneCopy = "Done"
 )
 
-// Draw draws the dialog in the middle of area. It draws an edit's Name and the shown method's
-// fields with its secrets masked, leaving blank the room of fields the kind's other methods have.
-// Below them come the status line, Test, the switch to the next method or both at the left, and
-// Cancel and the action at the right. A method that waits on a code shows its code in a box under
-// its fields once the service gave one, and the action only in an edit, as Save. In an edit on the
-// method the source signs in with, a kept field reads unchanged in text-dim while it is empty and
-// away from the focus. A plain http address outside a private network gets a dim warning under its field once
-// the field loses focus. A click on a field or its label focuses it, and a click on a button
-// presses it. A kind with a form of its own shows that form until the code it asked for shows
-// alone.
+// Draw draws the dialog in the middle of area.
+//
+// It draws an edit's Name and the shown method's fields with its secrets masked. It leaves blank the room of
+// fields the kind's other methods have.
+//
+// Below them come the status line, Test, the switch to the next method or both at the left, and Cancel and
+// the action at the right.
+//
+// A method that waits on a code shows its code in a box under its fields once the service gave one, and the
+// action only in an edit, as Save.
+//
+// In an edit on the method the source signs in with, a kept field reads unchanged in text-dim while it is
+// empty and away from the focus.
+//
+// A plain http address outside a private network gets a dim warning under its field once the field loses
+// focus.
+//
+// A click on a field or its label focuses it, and a click on a button presses it.
+//
+// A kind with a form of its own shows that form until the code it asked for shows alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -89,8 +99,8 @@ func (d *Dialog) DrawOver(cv *canvas.Canvas, area, shown *layout.Rect, pal *styl
 // Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [form.Gaps] gives them, or as the account a link linked, the kind's own
-//     form, a code that shows alone, a wait or a form under a header or an intro line leaves them.
+//   - []int: the rows left by the account a link linked, the kind's own form, a code that shows
+//     alone, a wait, or a form under a header or an intro line.
 func (d *Dialog) Gaps() []int {
 	switch {
 	case d.linked:
@@ -116,7 +126,7 @@ func (d *Dialog) Gaps() []int {
 // offers in its place, in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [code.Gaps] gives them.
+//   - []int: the rows.
 func (d *Dialog) aloneGaps() []int {
 	shown := d.shown().Code
 	if d.options.Showing() {
@@ -191,7 +201,7 @@ func (d *Dialog) button(name, label string, drawn form.ButtonKind) form.Button {
 	return form.Button{Tag: dialog.ControlZone{Index: at}, Label: label, Kind: drawn, Focused: d.focus.At == at}
 }
 
-// leftButtons returns the buttons at the left, as their names read, or none.
+// leftButtons returns the buttons at the left, or none.
 //
 // Returns:
 //   - []form.Button: the buttons, or nil.
@@ -250,8 +260,8 @@ func (d *Dialog) rows() int {
 	return d.offset() + max(d.kind.Rows, fields.Rows(d.formFields()))
 }
 
-// headerShows reports whether the dialog draws its form under the kind's header, which only an
-// add or a sign-in of a kind with one does.
+// headerShows reports whether the dialog draws its form under the kind's header, which only an add
+// or a sign-in of a kind with one does.
 //
 // Returns:
 //   - bool: whether it does.
@@ -268,7 +278,7 @@ func (d *Dialog) introShows() bool {
 	return d.kind.Intro != nil && d.mode != modeEdit
 }
 
-// look returns how the dialog shows, as its steps draw it.
+// look returns how the dialog shows.
 //
 // Returns:
 //   - kind.Look: the look.
@@ -290,8 +300,8 @@ func (d *Dialog) look() kind.Look {
 }
 
 // keeping returns the sign-in names of the shown fields that keep the stored secret while they are
-// empty: the kept fields of an edit on the method the source signs in with, or of an edit that
-// does not know that method.
+// empty: the kept fields of an edit on the method the source signs in with, or of an edit that does
+// not know that method.
 //
 // Returns:
 //   - []string: the names, or nil.

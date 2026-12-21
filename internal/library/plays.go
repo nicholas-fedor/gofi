@@ -17,10 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Plays are the plays of the history, newest first, as Recently played lists them. Each play
-// says whether it can still play.
+// Plays are the plays of the history, newest first, each with whether it can still play.
 type Plays struct {
-	// Plays are the plays.
+	// Plays are the page's plays.
 	Plays []history.Play
 	// Found tells whether each play can still play, one per play.
 	Found []availability.Availability
@@ -68,9 +67,9 @@ func PlayItem(play *history.Play) queue.Item {
 	}
 }
 
-// PlayTrack returns the track a play shows as. A track's play shows its title and artist. A
-// station's play shows its stream title as the title and the station's name as the artist. When
-// the stream gave no title, the station's name is the title.
+// PlayTrack returns the track a play shows as: a track's title and artist, or a station's stream
+// title with the station's name as the artist. When the stream gave no title, the station's name is
+// the title.
 //
 // Parameters:
 //   - play: the play.
@@ -90,9 +89,8 @@ func PlayTrack(play *history.Play) catalog.Track {
 	}
 }
 
-// playsAvailable tells whether each play can still play, as gofi's own playlists tell it of their
-// entries. That check also tells whether the user keeps a played station. A track or station
-// that played several times is checked once.
+// playsAvailable tells whether each play can still play. That check also tells whether the user
+// keeps a played station. A track or station that played several times is checked once.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -156,8 +154,7 @@ func playedTracks(plays []history.Play) ([]queue.Item, map[history.Key]int) {
 //   - items: the tracks.
 //
 // Returns:
-//   - []availability.Availability: one per track, any the checker did not answer for taken as
-//     playable.
+//   - []availability.Availability: one per track, playable where the checker did not answer.
 //   - error: the check failure.
 func checkTracks(
 	ctx context.Context, checker playlists.Checker, items []queue.Item,
@@ -186,8 +183,7 @@ func checkTracks(
 	return checked, nil
 }
 
-// playTracks returns the tracks of the plays of tracks that can still play, in order, as the
-// Recently played detail's Play button queues them.
+// playTracks returns the tracks of the plays of tracks that can still play, in order.
 //
 // Parameters:
 //   - plays: the plays.

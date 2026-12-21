@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// snapshot is a playback controller that delivers one snapshot, then closes.
+// snapshot is a playback controller that delivers one snapshot and then closes.
 type snapshot struct {
 	// state is the snapshot.
 	state playback.State
@@ -24,11 +24,10 @@ type snapshot struct {
 
 var _ playback.Subscriber = (*snapshot)(nil)
 
-// Save stores a queue in the database as the saved queue, as [resume.Follow] saves the queue of
-// a controller that shows it.
+// Save stores a queue in the database as the saved queue.
 //
 // The controller shows each of the queue's items once, in the queue's play order. Its current
-// entry, position, volume, repeat and shuffle are the queue's. Save fails the test when the save
+// entry, position, volume, repeat, and shuffle are the queue's. Save fails the test when the save
 // fails.
 //
 // Parameters:
@@ -38,8 +37,8 @@ var _ playback.Subscriber = (*snapshot)(nil)
 func Save(t *testing.T, db *store.Store, saved *queue.Saved) {
 	t.Helper()
 
-	// Each item's entry ID is its place among the queue's items, from 1. The saved items are
-	// then in the same order.
+	// Each item's entry ID is its place among the queue's items, from 1. The saved items are then
+	// in the same order.
 	ids := make([]uint64, 0, len(saved.Items))
 
 	var next uint64
@@ -74,7 +73,7 @@ func Save(t *testing.T, db *store.Store, saved *queue.Saved) {
 	}
 }
 
-// Subscribe delivers the snapshot, then closes the channel.
+// Subscribe delivers the snapshot and then closes the channel.
 //
 // Returns:
 //   - <-chan playback.State: the snapshot.

@@ -53,8 +53,8 @@ func TestUpdate(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestUpdatePlayNext covers Play next, which has the track under the cursor play right after
-// what plays. On an artist it does nothing.
+// TestUpdatePlayNext covers Play next, which has the track under the cursor play right after what
+// plays, and does nothing on an artist.
 func TestUpdatePlayNext(t *testing.T) {
 	t.Parallel()
 
@@ -74,10 +74,11 @@ func TestUpdatePlayNext(t *testing.T) {
 	assert.Nil(t, run(t, cmd))
 }
 
-// TestSearchStatusReports covers an answer to the current query reporting to the lineup, so it
-// sets its source's status as a page of albums does. Matches, refused credentials and a failure
-// report. A search that timed out, a canceled search and an answer to an older query report
-// nothing. The older answer does not land.
+// TestSearchStatusReports covers an answer to the current query reporting to the lineup, so it sets
+// its source's status as a page of albums does.
+//
+// Matches, refused credentials, and a failure report, while a search that timed out, a canceled
+// search, and an answer to an older query, which does not land, report nothing.
 func TestSearchStatusReports(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +153,9 @@ func TestUpdatePaste(t *testing.T) {
 	assert.Equal(t, "boards", s.query)
 }
 
-// TestRestartOrder covers the groups following the design's order, Local first and then the
-// servers by name, whatever order the sources come in. Every source gets its slot at once:
-// searching when in search and not in search otherwise.
+// TestRestartOrder covers the groups following the design's order, Local first and the servers by
+// name, whatever order the sources come in. Every source gets its slot at once: searching when in
+// search and not in search otherwise.
 func TestRestartOrder(t *testing.T) {
 	t.Parallel()
 
@@ -172,9 +173,10 @@ func TestRestartOrder(t *testing.T) {
 	}, statuses(t, s))
 }
 
-// TestSearchDebounce covers typing. Each change of the query starts a 200 ms debounce whose tick
-// has its generation. A tick of an older generation starts no request. The current tick sends the
-// latest query to each source once. The sources receive no query before the debounce ends.
+// TestSearchDebounce covers typing.
+//
+// Each change of the query starts a 200 ms debounce whose tick has its generation. Only the current
+// tick sends the latest query, to each source once.
 func TestSearchDebounce(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +219,8 @@ func TestSearchDebounce(t *testing.T) {
 }
 
 // TestSearchAnswers covers each kind of answer. Matches mark the group done with how long the
-// source took. A source's error marks it failed. A source that never answers times out after the
-// default timeout. Once every source has answered, the generation's context ends.
+// source took, and a source's error marks it failed. A source that never answers times out after
+// the default timeout. Once every source has answered, the generation's context ends.
 func TestSearchAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -367,8 +369,8 @@ func TestSearchNotInSearch(t *testing.T) {
 	assert.Equal(t, "0 results · 3 of 3 sources", s.list.Counts())
 }
 
-// TestAskWithoutAsker covers a view with no asker, which asks each source's searcher itself
-// within the default timeout.
+// TestAskWithoutAsker covers a view with no asker, which asks each source's searcher itself within
+// the default timeout.
 func TestAskWithoutAsker(t *testing.T) {
 	t.Parallel()
 
@@ -386,9 +388,8 @@ func TestAskWithoutAsker(t *testing.T) {
 	assert.Equal(t, []int{search.Limit("")}, limits)
 }
 
-// TestFindOverFind covers a find started while another holds its results, as one an artist was
-// opened from does. The new find keeps the scope from before the first. Ending a search that is
-// no find keeps its scope.
+// TestFindOverFind covers a find started while another holds its results. The new find keeps the
+// scope from before the first. Ending a search that is no find keeps its scope.
 func TestFindOverFind(t *testing.T) {
 	t.Parallel()
 

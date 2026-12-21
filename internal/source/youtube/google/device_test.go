@@ -30,12 +30,15 @@ func newTestClient(fake *googletest.Fake) *Client {
 	return NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 }
 
-// TestDeviceFlow covers the device sign-in. The code shows as Google gives it. A pending check
-// keeps waiting and checks again a second later, as the fake asks. A slow down keeps waiting
-// too. It adds 5 seconds to every later wait, as RFC 8628 section 3.5 asks. A refusal, an
-// expired code, a refused client and a client of the Desktop type each end the wait with their
-// own error. Every request names Google's OAuth host. The clock is the fake one of a synctest
-// bubble, where the waits take no time.
+// TestDeviceFlow covers the device sign-in.
+//
+// The code shows as Google gives it. A pending check keeps waiting and checks again a second later.
+// A slow down keeps waiting too, and adds 5 seconds to every later wait.
+//
+// A refusal, an expired code, a refused client, and a client of the Desktop type each end the wait
+// with their own error. Every request names Google's OAuth host.
+//
+// The clock is the fake one of a synctest bubble, where the waits take no time.
 func TestDeviceFlow(t *testing.T) {
 	t.Parallel()
 
@@ -110,9 +113,8 @@ func TestDeviceFlow(t *testing.T) {
 }
 
 // TestOverlongLifetimes covers answers whose seconds are too long for a Duration. They get the
-// defaults, as an answer that gives none does: 5 seconds between checks and 30 minutes for the
-// codes, as RFC 8628 has it, and an hour for an access token. None wraps into a negative wait or
-// a time in the past.
+// defaults: 5 seconds between checks, 30 minutes for the codes, and an hour for an access token.
+// None wraps into a negative wait or a time in the past.
 func TestOverlongLifetimes(t *testing.T) {
 	t.Parallel()
 
@@ -144,8 +146,8 @@ func TestOverlongLifetimes(t *testing.T) {
 	assert.WithinDuration(t, time.Now().Add(time.Hour), token.Expires, time.Minute)
 }
 
-// TestDeviceUnknownClient covers a client ID Google does not know, which also reads as a
-// refused client.
+// TestDeviceUnknownClient covers a client ID Google does not know, which also reads as a refused
+// client.
 func TestDeviceUnknownClient(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +158,8 @@ func TestDeviceUnknownClient(t *testing.T) {
 	require.ErrorIs(t, err, errInvalidClient)
 }
 
-// TestWaitEnds covers a wait that ends before the user approves: a code past its expiry, which
-// sends no check, and a context that ends. The clock is the fake one of a synctest bubble.
+// TestWaitEnds covers a wait that ends before the user approves, for a code past its expiry, which
+// sends no check, and for a context that ends. The clock is the fake one of a synctest bubble.
 func TestWaitEnds(t *testing.T) {
 	t.Parallel()
 

@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Kept is one lookup a server driver keeps between requests, such as a server's music sections,
-// for as long as the cache keeps its answers. Its zero value keeps nothing, and it is safe for
+// Kept is one lookup a server driver keeps between requests, such as a server's music sections, for
+// as long as the cache keeps its answers. Its zero value keeps nothing, and it is safe for
 // concurrent use.
 type Kept[T any] struct {
 	// expires is when the value stops being fresh.
@@ -23,7 +23,7 @@ type Kept[T any] struct {
 	held bool
 }
 
-// Forget drops the kept value. The next Load fetches it again.
+// Forget drops the kept value for the next Load to fetch again.
 func (k *Kept[T]) Forget() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -33,8 +33,8 @@ func (k *Kept[T]) Forget() {
 	k.value, k.held, k.expires = zero, false, time.Time{}
 }
 
-// Load returns the kept value while it is fresh, or fetches it and keeps it for 10 minutes. A
-// failed fetch keeps nothing. Callers share the kept value, so they must not change it.
+// Load returns the kept value while it is fresh, or fetches it and keeps it for 10 minutes unless
+// the fetch fails. Callers share the kept value, so they must not change it.
 //
 // Parameters:
 //   - ctx: bounds the fetch.

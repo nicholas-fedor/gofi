@@ -51,8 +51,8 @@ func benchState(n int) playback.State {
 }
 
 // BenchmarkPlayingTick measures what the TUI does with each state the controller publishes while a
-// track plays, four times a second. That is the update, then the frame it draws. The frame is 120
-// by 36 cells with the mouse on, as ui.mouse defaults to.
+// track plays, which is four times a second. That is the update and then the frame it draws. The
+// frame is 120 by 36 cells with the mouse on.
 func BenchmarkPlayingTick(b *testing.B) {
 	for _, n := range []int{10, 5_000} {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
@@ -76,10 +76,11 @@ func BenchmarkPlayingTick(b *testing.B) {
 	}
 }
 
-// BenchmarkScrollbarJump measures one jump of the Albums list's scrollbar over 50,000 albums: a
-// press on the track, which shows the window there, the pages that window misses, and the frame it
-// draws. The frame is 120 by 36 cells. The presses run down and back up the 25-cell track, and
-// each one shows another window.
+// BenchmarkScrollbarJump measures one jump of the Albums list's scrollbar over 50,000 albums.
+//
+// The jump is a press on the track, with the window that press shows, the pages that window misses,
+// and the frame of 120 by 36 cells it draws. The presses run down and back up the 25-cell track,
+// and each one shows another window.
 func BenchmarkScrollbarJump(b *testing.B) {
 	const (
 		col    = 118
@@ -107,8 +108,10 @@ func BenchmarkScrollbarJump(b *testing.B) {
 }
 
 // BenchmarkPlayingTickLoaded measures the same tick with the favorites kept, after the Albums list
-// has loaded 100 rows and after it has loaded 50,000 of its 100,000. A tick checks the favorites
-// only for the rows near the ones in view, so it costs the same at any number of loaded rows.
+// has loaded 100 rows and after it has loaded 50,000 of its 100,000.
+//
+// A tick checks the favorites only for the rows near the ones in view, so it costs the same at any
+// number of loaded rows.
 func BenchmarkPlayingTickLoaded(b *testing.B) {
 	for _, loaded := range []int{100, 50_000} {
 		b.Run(fmt.Sprintf("loaded=%d", loaded), func(b *testing.B) {

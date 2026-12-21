@@ -7,12 +7,11 @@ import (
 	"testing"
 )
 
-// FuzzID3Title feeds arbitrary bytes to the ID3 reader, as the segments of a station's stream
-// can start with. It checks that the reader reads a title without panicking, even when the
-// frames and their encodings lie.
+// FuzzID3Title feeds arbitrary bytes to the ID3 reader. It checks that the reader reads a title
+// without panicking, even when the frames and their encodings lie.
 //
-// The seed corpus holds ID3v2.3 and ID3v2.4 tags with Latin-1, UTF-16 and UTF-8 title frames,
-// an extended header and a footer.
+// The seed corpus holds ID3v2.3 and ID3v2.4 tags with Latin-1, UTF-16, and UTF-8 title frames, an
+// extended header, and a footer.
 func FuzzID3Title(f *testing.F) {
 	frame := func(id string, body []byte) []byte {
 		return append(append([]byte(id), 0, 0, 0, byte(len(body)), 0, 0), body...)

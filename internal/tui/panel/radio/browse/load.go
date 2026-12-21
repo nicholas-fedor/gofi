@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// addedMsg delivers the outcome of adding a station Browse found to the stations, which the
-// caller lists again and reports.
+// addedMsg delivers the outcome of adding a station Browse found to the stations, which the caller
+// lists again and reports.
 type addedMsg struct {
 	// Err is the failure, or nil.
 	Err error
@@ -37,7 +37,7 @@ type tickMsg struct {
 	typed uint64
 }
 
-// Toast copy of Browse's adds. No board shows it.
+// Toast copy of Browse's adds, which no board shows.
 const (
 	// addedTitle reports a station Browse added to the stations.
 	addedTitle = "Added to stations"
@@ -45,8 +45,8 @@ const (
 	addFailedTitle = "Could not add station"
 )
 
-// Update takes in the messages of Browse, which arrive whether it shows or not: the pages of its
-// queries, the pauses in typing and the lists its pickers offer.
+// Update takes in the messages of Browse: the pages of its queries, the pauses in typing, and the
+// lists its pickers offer, whether Browse shows or not.
 //
 // Parameters:
 //   - msg: the message.
@@ -91,8 +91,10 @@ func (s *Browser) land(msg *pageMsg) tea.Cmd {
 }
 
 // landAdded takes in the outcome of adding a station Browse found, whether Browse still shows or
-// not: the views that list the stations list them again, and a toast names it. A station the user
-// keeps already gets a toast that says so. Another failure asks for the failure's toast.
+// not.
+//
+// The views that list the stations list them again, and a toast names it, or says that the user
+// keeps the station already. Another failure asks for the failure's toast.
 //
 // Parameters:
 //   - msg: the outcome.

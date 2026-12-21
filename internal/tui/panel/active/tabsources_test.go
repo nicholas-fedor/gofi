@@ -74,9 +74,9 @@ func TestTabReport(t *testing.T) {
 	}
 }
 
-// TestTabSources covers the active source and the source menu's choices a tab reads. The
-// choices leave out the sources that keep playlists alone, and count each source's albums once
-// gofi knows them.
+// TestTabSources covers the active source and the source menu's choices a tab reads. The choices
+// leave out the sources that keep playlists alone, and count each source's albums once gofi knows
+// them.
 func TestTabSources(t *testing.T) {
 	t.Parallel()
 
@@ -102,8 +102,8 @@ func TestTabSources(t *testing.T) {
 	assert.False(t, ok, "no source")
 }
 
-// TestLineupParticipants covers the participants of a search. Each source is one, in display
-// order, with its searcher, key, name and in-search setting, a server that could not be connected
+// TestLineupParticipants covers the participants of a search. Each source is one, in display order,
+// with its searcher, key, name, and in-search setting, a server that could not be connected
 // included.
 func TestLineupParticipants(t *testing.T) {
 	t.Parallel()
@@ -135,7 +135,7 @@ func TestLineupParticipants(t *testing.T) {
 }
 
 // TestTabPlaylists covers the tab's sources as the Playlists view reports to them: their
-// generation, the status a call reports and the count of playlists they tally.
+// generation, the status a call reports, and the count of playlists they tally.
 func TestTabPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -196,7 +196,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 // TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
 // generation, and a report that sets a source's status.
 //
-// The sources are those of the search boards, in display order: Local, Jellyfin and Navidrome in
+// The sources are those of the search boards, in display order: Local, Jellyfin, and Navidrome in
 // search, and Plex out of it. Each lists 30 albums in every order a server offers, and finds
 // nothing.
 func TestSearchSourceSet(t *testing.T) {

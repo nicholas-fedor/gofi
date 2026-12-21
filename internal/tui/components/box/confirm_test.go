@@ -82,7 +82,7 @@ func TestDrawConfirm(t *testing.T) {
 	assert.Equal(t, Zone{}, inside.Tag)
 }
 
-// TestDrawConfirmNarrow covers a dialog in an area narrower than its lines: it keeps a margin
+// TestDrawConfirmNarrow covers a dialog in an area narrower than its lines, which keeps a margin
 // from the area's sides and cuts its title and text short.
 func TestDrawConfirmNarrow(t *testing.T) {
 	t.Parallel()

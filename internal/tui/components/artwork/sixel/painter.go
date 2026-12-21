@@ -14,10 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// Painter draws the sixel images the frame places once the frame is on the screen. The
-// screen's renderer does not handle the images. The painter has to draw them again whenever the
-// frame places others or places them elsewhere. It also draws them again after the screen is
-// redrawn whole. Only the update loop may use it.
+// Painter draws the sixel images the frame places once the frame is on the screen.
+//
+// The screen's renderer does not handle the images. The painter draws them again whenever the frame
+// places others or places them elsewhere, and after the screen is redrawn whole. Only the update
+// loop may use it.
 type Painter struct {
 	// planned names the pictures the last scheduled paint draws, and the screen they draw on.
 	planned string
@@ -44,9 +45,9 @@ type PaintMsg struct {
 	gen uint64
 }
 
-// paintDelay is how long a paint waits for its frame to be on the screen, a few frames. The
-// cells it draws over are then those the frame left. A burst of changes such as a scroll through
-// the grid paints once.
+// paintDelay is how long a paint waits for its frame to be on the screen, a few frames. The cells
+// it draws over are then those the frame left. A burst of changes such as a scroll through the grid
+// paints once.
 const paintDelay = 50 * time.Millisecond
 
 // New returns a painter that has painted nothing.
@@ -88,7 +89,7 @@ func (p *Painter) Paint(msg PaintMsg) tea.Cmd {
 // Plan schedules a paint when one of these holds:
 //   - the frame places other sixel images than the last paint drew.
 //   - the frame places them elsewhere.
-//   - the screen was redrawn whole since the last paint, as a resize does.
+//   - the screen was redrawn whole since the last paint.
 //
 // A frame that places none needs no paint, since redrawing its cells cleared the images.
 //
@@ -112,8 +113,8 @@ func (p *Painter) Plan() tea.Cmd {
 	return tea.Tick(paintDelay, func(time.Time) tea.Msg { return due })
 }
 
-// Redrawn notes that the screen was redrawn whole, as a resize does. A whole redraw clears every
-// image, and the next plan paints them again.
+// Redrawn notes that the screen was redrawn whole. A whole redraw clears every image, and the next
+// plan paints them again.
 func (p *Painter) Redrawn() {
 	p.epoch++
 }
@@ -121,7 +122,7 @@ func (p *Painter) Redrawn() {
 // Show takes the sixel images the frame on screen places, for the next plan and paint.
 //
 // Parameters:
-//   - pictures: the pictures, as [canvas.Canvas.Pictures] gives them, or nil for none.
+//   - pictures: the pictures or nil for none.
 func (p *Painter) Show(pictures []canvas.Picture) {
 	p.shown = pictures
 }
@@ -135,8 +136,8 @@ func (p *Painter) due() PaintMsg {
 	return PaintMsg{gen: p.gen}
 }
 
-// signature identifies the pictures the frame places, where it places them and the screen they
-// are on. A change to any of them changes it.
+// signature identifies the pictures the frame places, where it places them, and the screen they are
+// on. A change to any of them changes it.
 //
 // Returns:
 //   - string: the name, or "" for a frame that places none.

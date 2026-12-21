@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// The lists radio-browser.info keeps, as gofi radio browse names them.
+// The lists radio-browser.info keeps.
 const (
 	// listTags lists the tags.
 	listTags = "tags"
@@ -34,7 +34,7 @@ var errBadList = errors.New("lists are tags, countries, or languages")
 //   - ctx: bounds the requests.
 //   - out: where the list goes.
 //   - client: radio-browser.info.
-//   - list: tags, countries or languages.
+//   - list: tags, countries, or languages.
 //   - limit: the most entries shown, or 0 for every one.
 //
 // Returns:

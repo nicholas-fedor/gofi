@@ -22,10 +22,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// threeGroups is a getArtists answer with three index groups in the server's order. The Beatles
-// sorts under B because the server ignores the leading article, so it comes before Björk and
-// the raw names are out of order. The # group comes last, although +44 sorts first by raw name.
-// The answer holds fields gofi does not read, and one artist without an album count.
+// threeGroups is a getArtists answer with three index groups in the server's order.
+//
+// The Beatles sorts under B because the server ignores the leading article, so it comes before
+// Björk and the raw names are out of order. The # group comes last, although +44 sorts first by raw
+// name. The answer holds fields gofi does not read, and one artist without an album count.
 const threeGroups = `{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome",
 	"openSubsonic":true,"artists":{"ignoredArticles":"The El La Los Las Le Les","index":[
 		{"name":"A","artist":[
@@ -40,8 +41,8 @@ const threeGroups = `{"subsonic-response":{"status":"ok","version":"1.16.1","typ
 		]}
 	]}}}`
 
-// TestArtists covers getArtists being asked without a music folder. The index groups are joined
-// in the server's order rather than sorted again. It also covers indexes without artists.
+// TestArtists covers getArtists being asked without a music folder, whose index groups are joined
+// in the server's order rather than sorted again, and indexes without artists.
 func TestArtists(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +157,8 @@ func TestScanStatus(t *testing.T) {
 	}
 }
 
-// TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through
-// one request, every artist kept in the server's order.
+// TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through one
+// request, all of them kept in the server's order.
 func TestArtistsLargeIndex(t *testing.T) {
 	t.Parallel()
 
@@ -216,9 +217,9 @@ func TestArtistsLargeIndex(t *testing.T) {
 	assert.Equal(t, int32(1), requests.Load(), "the whole index takes one request")
 }
 
-// TestArtistsErrors covers Artists passing on the Subsonic error envelope, a refused login, an
-// HTTP failure and a body that is not Subsonic JSON. It also covers Artists refusing an answer
-// without the artist index. No artists come back beside the error.
+// TestArtistsErrors covers Artists passing on the Subsonic error envelope, a refused login, an HTTP
+// failure, and a body that is not Subsonic JSON, and refusing an answer without the artist index,
+// all with no artists beside the error.
 func TestArtistsErrors(t *testing.T) {
 	t.Parallel()
 
@@ -273,8 +274,8 @@ func TestArtistsErrors(t *testing.T) {
 	}
 }
 
-// TestArtistsServerMessage covers a generic server error reaching the caller with the method,
-// the server's code and its message.
+// TestArtistsServerMessage covers a generic server error reaching the caller with the method, the
+// server's code, and its message.
 func TestArtistsServerMessage(t *testing.T) {
 	t.Parallel()
 
@@ -290,7 +291,7 @@ func TestArtistsServerMessage(t *testing.T) {
 }
 
 // TestAlbumListSorts covers the getAlbumList2 list requested for each album order and its type. The
-// byYear list spans every year from 0 so that albums without a year are listed too. The other
+// byYear list spans every year from 0 so that albums without a year are listed too, and the other
 // lists send no years. The paging stays the caller's.
 func TestAlbumListSorts(t *testing.T) {
 	t.Parallel()
@@ -401,8 +402,8 @@ func TestGenres(t *testing.T) {
 	assert.Nil(t, genres)
 }
 
-// TestAlbumListUnknownSort covers refusing a value that is no album order before any request,
-// with an error that matches the contract's refusal and errors.ErrUnsupported.
+// TestAlbumListUnknownSort covers refusing a value that is no album order before any request, with
+// an error that matches the contract's refusal and errors.ErrUnsupported.
 func TestAlbumListUnknownSort(t *testing.T) {
 	t.Parallel()
 
@@ -422,8 +423,8 @@ func TestAlbumListUnknownSort(t *testing.T) {
 	assert.Zero(t, calls.Load())
 }
 
-// TestAlbumListReversed covers the year list run the other way, which asks for the years from
-// 9999 down to 0 so the newest come first, and refusing any other order run the other way before
+// TestAlbumListReversed covers the year list run the other way, which requests the years from 9999
+// down to 0 so the newest come first, and the refusal of any other order run the other way before
 // any request.
 func TestAlbumListReversed(t *testing.T) {
 	t.Parallel()
@@ -476,9 +477,8 @@ var fiveSongs = []Song{
 	{ID: "s5", Title: "Unfinished Sympathy", Album: "Blue Lines", Artist: "Massive Attack", Track: 5},
 }
 
-// libraryServer answers search3 with the page of the five test songs that songOffset and
-// songCount select, as a server that honors paging does. It first checks the parameters every
-// Songs call sends.
+// libraryServer answers search3 with the page of the five test songs that songOffset and songCount
+// select, after it checks the parameters every Songs call sends.
 //
 // Parameters:
 //   - t: the test.
@@ -529,12 +529,12 @@ func assertListsSongs(t *testing.T, r *http.Request) {
 }
 
 // TestSongsPaging covers the songOffset and songCount sent for each page and their clamping. It
-// also covers full pages, a short final page and a page past the end of the library.
+// also covers full pages, a short final page, and a page past the end of the library.
 func TestSongsPaging(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the page the caller asks for and what the server sees. It also lists the songs
-	// the caller gets.
+	// tests lists the page the caller asks for, what the server sees, and the songs the caller
+	// gets.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -591,8 +591,8 @@ func TestSongsPaging(t *testing.T) {
 	}
 }
 
-// TestSongsWalk covers paging through the whole library with songOffset until a short page ends
-// it, every song arriving once and in the server's order.
+// TestSongsWalk covers paging through the whole library with songOffset until a short page ends it,
+// with every song arriving once and in the server's order.
 func TestSongsWalk(t *testing.T) {
 	t.Parallel()
 
@@ -621,8 +621,8 @@ func TestSongsWalk(t *testing.T) {
 }
 
 // TestSongs covers decoding a song's fields, its bitrate among them. Songs ignores artists and
-// albums a server sends despite counts of 0 and cuts a page the server overfills. It also
-// covers answers without songs.
+// albums a server sends despite counts of 0 and cuts a page the server overfills. It also covers
+// answers without songs.
 func TestSongs(t *testing.T) {
 	t.Parallel()
 
@@ -637,8 +637,8 @@ func TestSongs(t *testing.T) {
 		Suffix: "mp3", ContentType: "audio/mpeg", Duration: 379, Track: 1, DiscNumber: 1, Year: 1998,
 	}
 
-	// twoSongs is a search3 answer of two songs, with an artist and an album the server should
-	// not have sent and song fields gofi does not read.
+	// twoSongs is a search3 answer of two songs, with an artist and an album the server should not
+	// have sent and song fields gofi does not read.
 	const twoSongs = `{"subsonic-response":{"status":"ok","searchResult3":{
 		"artist":[{"id":"ar1","name":"Massive Attack"}],
 		"album":[{"id":"al1","name":"Mezzanine"}],
@@ -652,8 +652,7 @@ func TestSongs(t *testing.T) {
 			 "discNumber":1,"year":1998,"duration":379,"suffix":"mp3","contentType":"audio/mpeg"}
 		]}}}`
 
-	// tests lists what the caller asks for and what the server answers. It also lists what Songs
-	// makes of it.
+	// tests lists what the caller asks for, what the server answers, and what Songs makes of it.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -701,7 +700,7 @@ func TestSongs(t *testing.T) {
 }
 
 // TestSongsErrors covers Songs passing on the Subsonic error envelope, a refused login, an HTTP
-// failure and a body that is not Subsonic JSON. Songs returns no songs beside the error.
+// failure, and a body that is not Subsonic JSON, all with no songs beside the error.
 func TestSongsErrors(t *testing.T) {
 	t.Parallel()
 

@@ -13,7 +13,7 @@ import (
 // and small enough for each run to be fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecode feeds arbitrary bytes to the response decoder as a listing, as any server can send.
+// FuzzDecode feeds arbitrary bytes to the response decoder as a listing.
 //
 // It checks that a failure says the answer is not Jellyfin's, and that the items of a listing it
 // decodes give their details without a panic.

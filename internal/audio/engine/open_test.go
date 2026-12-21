@@ -18,13 +18,13 @@ import (
 var errNoServer = errors.New("no sound server")
 
 // TestOpenNull covers the null output the end-to-end tests play into. In auto it follows the
-// tracks' rates, as a sound server's output does, and ffmpeg decodes at each file's own rate.
-// With a fixed rate it plays at that rate, and ffmpeg decodes at that rate too.
+// tracks' rates and ffmpeg decodes at each file's own rate. With a fixed rate it plays at that
+// rate, and ffmpeg decodes at that rate too.
 func TestOpenNull(t *testing.T) {
 	t.Parallel()
 
 	// tests lists output rates with whether the engine follows the tracks' rates, the rate the
-	// output opens at and the rate ffmpeg decodes at.
+	// output opens at, and the rate ffmpeg decodes at.
 	tests := []struct {
 		// name names the case.
 		name string

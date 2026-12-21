@@ -16,10 +16,10 @@ import (
 // Entry is the form of a dialog that takes one entry, such as Add folder's path.
 //
 // It holds the field, the status line under it, and Cancel and the action at the right, in that
-// focus order. Each control's zone has the tag the dialog gives it. An Entry holds no lock, so
-// only the update loop may use it.
+// focus order. Each control's zone has the tag the dialog gives it. An Entry holds no lock, so only
+// the update loop may use it.
 type Entry struct {
-	// act runs the dialog's action, as the action button and enter do, and returns its command.
+	// act runs the dialog's action and returns its command.
 	act func() tea.Cmd
 	// Tag returns the tag of a control's zone, by the control's place in the focus order.
 	Tag func(control int) any
@@ -39,11 +39,11 @@ type Entry struct {
 
 // Places of an entry's controls in focus order.
 const (
-	// entryField is the field.
+	// entryField is the text field.
 	entryField = iota
 	// entryCancel is the Cancel button.
 	entryCancel
-	// entryAction is the action.
+	// entryAction is the button that runs the dialog's action.
 	entryAction
 	// entryControls is how many controls take focus.
 	entryControls
@@ -115,13 +115,13 @@ func (e *Entry) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 // Gaps returns the entry's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [Gaps] gives them.
+//   - []int: the rows.
 func (e *Entry) Gaps() []int {
 	return Gaps(1)
 }
 
 // Key handles a key press:
-//   - tab, shift+tab and the arrows move the focus.
+//   - tab, shift+tab, and the arrows move the focus.
 //   - enter in the field or on the action runs the action.
 //   - enter on Cancel, or esc, closes the dialog.
 //   - every other key edits the field while it has focus, and an edit clears the status line.
@@ -171,7 +171,7 @@ func (e *Entry) Paste(text string) tea.Cmd {
 
 // press presses the control in focus.
 //
-// The field and the action run the dialog's action. Cancel closes the dialog.
+// The field and the action run the dialog's action, and Cancel closes the dialog.
 //
 // Returns:
 //   - tea.Cmd: the action's command, or nil.

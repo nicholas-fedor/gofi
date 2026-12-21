@@ -40,7 +40,7 @@ func TestLibraryWatch(t *testing.T) {
 		{Title: "Sour Times", Length: 4*time.Minute + 11*time.Second},
 	}}
 
-	// The album is written outside the music folder and copied in, as a user copies an album.
+	// The album is written outside the music folder and copied in.
 	staging := t.TempDir()
 	require.NoError(t, fixture.WriteLibrary(staging, []fixture.Album{album}))
 	require.NoError(t, os.CopyFS(filepath.Join(sb.Music, album.Artist), os.DirFS(filepath.Join(staging, album.Artist))))
@@ -58,14 +58,14 @@ func TestLibraryWatch(t *testing.T) {
 		suite.ScreenTimeout)
 }
 
-// TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index
-// has its tracks, as the mount point of a share that is not mounted is. The albums stay, and
-// the Local card says the folder is missing and its tracks are kept.
+// TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index has
+// its tracks. The albums stay, and the Local card says the folder is missing and its tracks are
+// kept.
 func TestLibraryMissingFolder(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", func(_ context.Context, sb *harness.Sandbox) error {
-		// The share's files go elsewhere and its empty mount point stays, as when it is
+		// The share's files go elsewhere and its empty mount point stays, such as when it is
 		// unmounted.
 		err := os.Rename(sb.Music, sb.Music+"-share")
 		if err != nil {

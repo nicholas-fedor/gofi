@@ -36,8 +36,8 @@ const (
 	clicksCopy = "radio-browser.info"
 	// clicksHintCopy follows whether radio-browser.info hears of the plays of its stations.
 	clicksHintCopy = "Counts plays of its stations, as the directory asks."
-	// linkedAsCopy comes before the account of a linked service, here and in the dialog that
-	// asks before it is unlinked.
+	// linkedAsCopy comes before the account of a linked service, here and in the dialog that asks
+	// before it is unlinked.
 	linkedAsCopy = linkedCopy + asCopy
 	// linkedCopy says a service is linked to an account the view does not know yet.
 	linkedCopy = "linked"
@@ -66,8 +66,8 @@ const (
 // LoadLinks reads how the scrobbling services are linked, outside the update loop.
 //
 // Returns:
-//   - tea.Cmd: the read, which delivers a [LinksMsg], or nil when the view has nothing to
-//     read them with.
+//   - tea.Cmd: the read, which delivers a [LinksMsg], or nil when the view has nothing to read them
+//     with.
 func (s *State) LoadLinks() tea.Cmd {
 	reader := s.deps.Links
 	if reader == nil {
@@ -128,8 +128,7 @@ func (s *State) Lines(title string) []pane.Line {
 	return rows.Lines()
 }
 
-// link returns how a service is linked, as [scrobble.StatusOf] reads it from the links the view
-// read and the scrobbler's latest report.
+// link returns how a service is linked.
 //
 // Parameters:
 //   - service: the service.
@@ -148,8 +147,8 @@ func (s *State) link(service string) scrobble.Status {
 }
 
 // unlinkQuestion returns the ask for the question before a scrobbling service is unlinked. The
-// question shows the account and warns of the queued plays the unlink drops. Its yes unlinks the
-// service outside the update loop.
+// question shows the account and warns of the queued plays the unlink drops, and its yes unlinks
+// the service outside the update loop.
 //
 // Parameters:
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
@@ -202,10 +201,12 @@ func (s *State) unlink(service string) tea.Cmd {
 
 // linkValue returns how a service's row shows its link.
 //
-// A linked service shows its account and the plays that wait for it, then Unlink. One that refused
-// the sign-in asks to sign in again as its account, with the plays that wait, then Link…. A service
-// that is not linked says so, then Link…. The plays come from the scrobbler's latest report while
-// it has one. The account comes from the links the view read.
+// A linked service shows its account and the plays that wait for it and then Unlink. One that
+// refused the sign-in asks to sign in again as its account, with the plays that wait and then
+// Link…. A service that is not linked says so and then Link….
+//
+// The plays come from the scrobbler's latest report while it has one. The account comes from the
+// links the view read.
 //
 // Parameters:
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].

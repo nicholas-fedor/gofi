@@ -54,7 +54,7 @@ func TrackArgs(track *catalog.Track) []any {
 }
 
 // ScanTrack returns a scan of the [TrackColumns] into track. Put [TrackScan.Dest] among the
-// destinations of the row's Scan, then call [TrackScan.Finish].
+// destinations of the row's Scan and then call [TrackScan.Finish].
 //
 // Parameters:
 //   - track: where the columns go.
@@ -65,11 +65,10 @@ func ScanTrack(track *catalog.Track) *TrackScan {
 	return &TrackScan{track: track, ref: nil, gain: [4]sql.NullFloat64{}, durationMS: 0}
 }
 
-// GainOf returns the ReplayGain data of the four nullable gain columns a track row keeps, as
-// [audio.NewGain] checks them.
+// GainOf returns the ReplayGain data of the four nullable gain columns a track row keeps.
 //
 // Parameters:
-//   - columns: the track gain, track peak, album gain and album peak columns.
+//   - columns: the track gain, track peak, album gain, and album peak columns.
 //
 // Returns:
 //   - audio.Gain: the gain data, with a NULL column not given.
@@ -100,8 +99,8 @@ func (s *TrackScan) Dest() []any {
 	}
 }
 
-// Finish fills in the columns that need converting once the row is scanned: the ref, the
-// duration and the ReplayGain data.
+// Finish fills in the columns that need converting once the row is scanned: the ref, the duration,
+// and the ReplayGain data.
 func (s *TrackScan) Finish() {
 	s.track.Ref = string(s.ref)
 	s.track.Duration = time.Duration(s.durationMS) * time.Millisecond

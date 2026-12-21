@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// subsonic returns the fields of Navidrome / Subsonic, the address, user, password and API key,
+// subsonic returns the fields of Navidrome / Subsonic, the address, user, password, and API key,
 // with the address and user filled in from the boards' server.
 func subsonic(t *testing.T) (Set, kind.Kind) {
 	t.Helper()
@@ -56,8 +56,7 @@ func TestNewValues(t *testing.T) {
 	assert.True(t, set.Input("token").Empty(), "a secret opens empty")
 }
 
-// TestFill covers a source's address and user going into their fields, and the secrets left
-// empty.
+// TestFill covers a source's address and user going into their fields, and the secrets left empty.
 func TestFill(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +94,8 @@ func TestFilled(t *testing.T) {
 	assert.Equal(t, "secret", in.Secrets[signin.FieldPassword].Reveal())
 }
 
-// TestGiven covers what a method that waits on a code gives: its fields as text, or the first
-// one left empty.
+// TestGiven covers what a method that waits on a code gives: its fields as text, or the first one
+// left empty.
 func TestGiven(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +116,8 @@ func TestGiven(t *testing.T) {
 	assert.Nil(t, in.Secrets)
 }
 
-// TestWipe covers wiping the secrets: every one as a call takes them, or those a switch to
-// another method leaves out, while the plain fields stay.
+// TestWipe covers wiping the secrets: every one as a call takes them, or those a switch to another
+// method leaves out, while the plain fields stay.
 func TestWipe(t *testing.T) {
 	t.Parallel()
 

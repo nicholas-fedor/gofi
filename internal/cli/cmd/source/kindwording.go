@@ -19,9 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// addRefused names the manager's refusal of an add before anything is asked. A name no source may
-// take, or one another source has, fails as it is. A kind that is not ready fails as its sign-in's
-// failures do, as when a missing yt-dlp says to install it.
+// addRefused names the manager's refusal of an add before anything is asked.
+//
+// A name no source may take, or one another source has, fails as it is. A kind that is not ready
+// fails as its sign-in's failures do, such as when a missing yt-dlp says to install it.
 //
 // Parameters:
 //   - add: the kind's addition, whose failure starts the refusal's text.
@@ -43,10 +44,10 @@ func addRefused(add *addition, name string, err error) error {
 // signInFailed names the failure of a new source's sign-in, starting as the kind's addition words
 // it, such as add and the source's name.
 //
-// A missing yt-dlp says to install it. An account of several choices, such as a Plex account
-// with several servers, says to name one with --server. A Google sign-in's failure reads as a
-// sign-in to Google, apart from a sign-in the user did not approve in time, or one the terminal
-// cannot take, which fails as it is.
+// A missing yt-dlp says to install it. An account of several choices, such as a Plex account with
+// several servers, says to name one with --server. A Google sign-in's failure reads as a sign-in to
+// Google. A sign-in the user did not approve in time and one the terminal cannot take fail as they
+// are.
 //
 // Parameters:
 //   - add: the kind's addition.
@@ -73,8 +74,7 @@ func signInFailed(add *addition, name, method string, err error) error {
 	}
 }
 
-// againFailed names the failure of a sign-in again, which source edit makes, as the kind's
-// addition words it.
+// againFailed names the failure of a sign-in again, which source edit makes.
 //
 // Parameters:
 //   - add: the kind's addition.
@@ -114,8 +114,8 @@ func addedPlex(out io.Writer, added *addedSource) error {
 	return output.Line(out, "Added %s (%s at %s).\n", added.name, added.found.Summary, added.account.URL)
 }
 
-// addedSoundCloud reports a SoundCloud account added, with its user. The account shows in gofi
-// from its next start.
+// addedSoundCloud reports a SoundCloud account added, with its user. The account shows in gofi from
+// its next start.
 //
 // Parameters:
 //   - out: where the report goes.
@@ -159,7 +159,7 @@ func addedYouTube(out io.Writer, added *addedSource) error {
 // youTubeHelp returns the full help of "source add youtube".
 //
 // Parameters:
-//   - decl: YouTube's declaration, whose name a source gets unless the user names it.
+//   - decl: YouTube's declaration. A source gets its name unless the user names it.
 //
 // Returns:
 //   - string: the help.
@@ -174,8 +174,8 @@ func youTubeHelp(decl *accounts.Declaration) string {
 // soundCloudHelp returns the full help of "source add soundcloud".
 //
 // Parameters:
-//   - decl: SoundCloud's declaration, whose app method names the redirect address to register and
-//     whose name a source gets unless the user names it.
+//   - decl: SoundCloud's declaration, whose app method gives the redirect address to register. A
+//     source gets its name unless the user names it.
 //
 // Returns:
 //   - string: the help.

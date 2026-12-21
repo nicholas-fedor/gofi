@@ -18,8 +18,8 @@ import (
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and
-// Grid buttons and the source picker. Its grid has a zone per card. The playlist detail shows with
-// its back hint while it is open.
+// Grid buttons and the source picker, and its grid has a zone per card. The playlist detail shows
+// with its back hint while it is open.
 func TestDrawPlaylistsTab(t *testing.T) {
 	t.Parallel()
 

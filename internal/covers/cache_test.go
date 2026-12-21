@@ -69,8 +69,8 @@ func TestDecodeWaitsForRoom(t *testing.T) {
 	assert.True(t, cache.decodes.TryAcquire(decodePixels), "the decode gives its room back")
 }
 
-// TestRoom covers the room an image takes while it decodes: its pixels, at least one for bytes
-// that are no image, and the whole room for an image of more pixels than fit in the room.
+// TestRoom covers the room an image takes while it decodes: its pixels, at least one for bytes that
+// are no image, and the whole room for an image of more pixels than fit in the room.
 func TestRoom(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +103,8 @@ func TestRoom(t *testing.T) {
 }
 
 // TestLoadKeepsCover covers fetching covers once and answering from the disk afterwards. A PNG
-// wider than the cache keeps is scaled down to 600 pixels wide. A JPEG and a WebP smaller than
-// that keep their size, whatever media type the source gave.
+// wider than the cache keeps is scaled down to 600 pixels wide. A JPEG and a WebP smaller than that
+// keep their size, whatever media type the source gave.
 func TestLoadKeepsCover(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +167,8 @@ func TestLoadRemembersNoArt(t *testing.T) {
 	})
 }
 
-// TestLoadBadImage covers a cover that does not decode. It is remembered as no cover art,
-// because fetching it again gives the same bytes.
+// TestLoadBadImage covers a cover that does not decode. It is remembered as no cover art, because
+// fetching it again gives the same bytes.
 func TestLoadBadImage(t *testing.T) {
 	t.Parallel()
 
@@ -184,8 +184,8 @@ func TestLoadBadImage(t *testing.T) {
 	assert.Equal(t, int32(1), src.calls.Load())
 }
 
-// TestLoadFailureNotRemembered covers a source that fails for another reason, which is asked
-// again on the next load.
+// TestLoadFailureNotRemembered covers a source that fails for another reason, which is asked again
+// on the next load.
 func TestLoadFailureNotRemembered(t *testing.T) {
 	t.Parallel()
 
@@ -236,8 +236,8 @@ func TestLoadShared(t *testing.T) {
 	})
 }
 
-// TestLoadCallerLeaves covers a caller that gives up while another waits. It gets its
-// context's end, and the fetch carries on for the other.
+// TestLoadCallerLeaves covers a caller that gives up while another waits. It gets its context's
+// end, and the fetch carries on for the other.
 func TestLoadCallerLeaves(t *testing.T) {
 	t.Parallel()
 
@@ -269,8 +269,8 @@ func TestLoadCallerLeaves(t *testing.T) {
 	})
 }
 
-// TestLoadLastCallerLeaves covers the last caller giving up. The fetch ends and nothing is
-// remembered. The next load starts a new fetch.
+// TestLoadLastCallerLeaves covers the last caller giving up. The fetch ends, nothing is remembered,
+// and the next load starts a new fetch.
 func TestLoadLastCallerLeaves(t *testing.T) {
 	t.Parallel()
 
@@ -328,7 +328,7 @@ func TestLoadPanic(t *testing.T) {
 	assert.Contains(t, err.Error(), "the source broke")
 }
 
-// TestLoadCorruptCachedFile covers a kept cover that does not decode. It is fetched again and
+// TestLoadCorruptCachedFile covers a kept cover that does not decode, which is fetched again and
 // replaced.
 func TestLoadCorruptCachedFile(t *testing.T) {
 	t.Parallel()

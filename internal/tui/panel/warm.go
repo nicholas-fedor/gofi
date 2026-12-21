@@ -48,9 +48,10 @@ func (p *Panel) LandWarm(msg tea.Msg) (tea.Cmd, bool) {
 	return warmCmd(p.warm.Land(landed, p.now())), true
 }
 
-// warmShown returns the item under the cursor of the view that shows: a track of the search, a
-// row of the Playlists view's detail, or an entry of the Queue view. A dialog, the first run, the
-// Settings view and the Now playing view show none.
+// warmShown returns the item under the cursor of the view that shows: a track of the search, a row
+// of the Playlists view's detail, or an entry of the Queue view.
+//
+// A dialog, the first run, the Settings view, and the Now playing view show none.
 //
 // Parameters:
 //   - covered: whether a dialog or the first run covers the main panel.

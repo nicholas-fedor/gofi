@@ -18,29 +18,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// rowQuerier runs a query that returns one row, as both the read pool and a write transaction
-// do.
+// rowQuerier runs a query that returns one row.
 type rowQuerier interface {
 	// QueryRowContext runs the query.
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
 var (
-	// ErrBadURL is returned by [Revise], [RecordAgain] and [Readdress] for a server address that is
-	// not http or https with a host, which no server client accepts.
+	// ErrBadURL is returned by [Revise], [RecordAgain], and [Readdress] for a server address that
+	// is not http or https with a host the server clients accept.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// errURLSecrets is returned by [Record], [Revise], [RecordAgain] and [Readdress] for a server
-	// address that holds a user name, a password, a query or a fragment. The database would keep the address
-	// as it is, while credentials belong in the secrets store.
+	// errURLSecrets is returned by [Record], [Revise], [RecordAgain], and [Readdress] for a server address
+	// that holds a user name, a password, a query, or a fragment. The database would keep the address as it
+	// is, while credentials belong in the secrets store.
 	errURLSecrets = errors.New("server URL must not hold a user name, password or query")
 	// ErrNewUserSignsIn is returned for an edit that gives a server a new user without a new
 	// sign-in, when the server's credentials belong to the user it signed in as.
 	ErrNewUserSignsIn = errors.New("a new user signs in again")
 )
 
-// checkURL checks a server address as the server clients do when a source is added: http or
-// https, with a host. It refuses an address that includes credentials or a query, which would be
-// stored with it.
+// checkURL checks a server address as the server clients do when a source is added: http or https,
+// with a host. It refuses an address that includes credentials or a query, which would be stored
+// with it.
 //
 // Parameters:
 //   - rawURL: the address, such as https://music.example.com.
@@ -84,9 +83,9 @@ func CheckRename(ctx context.Context, db *store.Store, acct *Account, name strin
 	return checkTaken(ctx, db.Read(), acct.ID, name)
 }
 
-// Rename gives a source a new name and keeps its ID. Its songs in the queue and its playlist
-// entries still belong to it. The name passes [CheckName], and no other source may have it in
-// any case. The source's own name may change case.
+// Rename gives a source a new name and keeps its ID, which its songs in the queue and its playlist
+// entries belong to. The name passes [CheckName], and no other source may have it in any case,
+// though the source's own name may change case.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -123,18 +122,20 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 	return renamed, nil
 }
 
-// update records an account's address, user and details. It keeps the account's ID, name and
-// credentials. The address must be http or https with a host, and include no credentials or
-// query. update checks nothing with the service. Its callers sign in at a new address first.
+// update records an account's address, user, and details.
+//
+// It keeps the account's ID, name, and credentials. The address must be http or https with a host,
+// and include no credentials or query. update checks nothing with the service, since its callers
+// sign in at a new address first.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - db: the database.
-//   - acct: the account with its ID, and the address, user and details to keep.
+//   - acct: the account with its ID, and the address, user, and details to keep.
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [ErrBadURL], [ErrNoAccount] or the database failure. An address that holds
+//   - error: [ErrBadURL], [ErrNoAccount], or the database failure. An address that holds
 //     credentials or a query fails with an error of its own.
 func update(ctx context.Context, db *store.Store, acct *Account) (Account, error) {
 	checked, err := checkURL(acct.URL)
@@ -157,11 +158,15 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 	return updated, nil
 }
 
-// Revise records an edit of an account of kind in place and keeps its ID, so the queue's songs
-// of the source still play. An edit that gives a secret, such as a new password, signs in again
-// with method. It stores what the sign-in found, as [RecordAgain] does. Any other edit changes the
-// account as the kind's Revise says, such as its address. A new address or user is signed in at
-// with the stored credentials before it is recorded. An edit that changes nothing sends nothing.
+// Revise records an edit of an account of kind in place and keeps its ID, so the queue's songs of
+// the source still play.
+//
+// An edit that gives a secret, such as a new password, signs in again with method, storing what the
+// sign-in found.
+//
+// Any other edit changes the account as the kind's Revise says, such as its address, and one that
+// changes nothing sends nothing. A new address or user is signed in at with the stored credentials
+// before it is recorded.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -169,15 +174,16 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 //   - creds: the secrets store.
 //   - kind: the account's kind.
 //   - acct: the account.
-//   - method: the sign-in method for an edit that gives a secret, one the kind offers.
+//   - method: the sign-in method for an edit that gives a secret, which must be one the kind
+//     offers.
 //   - in: what the edit gives.
 //   - client: the HTTP client.
 //
 // Returns:
 //   - Account: the account as stored.
 //   - error: [ErrBadURL], the sign-in's failure, [ErrNoAccount], or the secrets or database
-//     failure. An address that holds credentials or a query fails with an error of its own.
-//     Revise stores nothing then.
+//     failure. An address that holds credentials or a query fails with an error of its own, and
+//     Revise stores nothing.
 func Revise(
 	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, method string,
 	in *signin.Inputs, client *http.Client,
@@ -295,7 +301,7 @@ func checkTaken(ctx context.Context, db rowQuerier, id int64, name string) error
 	return nil
 }
 
-// updateRow runs an update of one source's row, whose ID is the last argument.
+// updateRow runs an update of one source's row.
 //
 // Parameters:
 //   - ctx: bounds the statement.

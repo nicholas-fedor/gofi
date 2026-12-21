@@ -29,8 +29,8 @@ import (
 	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
 )
 
-// TestScan covers a scan of the fixture with a missing folder. The summary counts the four
-// readable tracks. The broken file is reported as an error, and the missing folder is listed.
+// TestScan covers a scan of the fixture with a missing folder. The summary counts the four readable
+// tracks, reports the broken file as an error, and lists the missing folder.
 func TestScan(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +92,8 @@ func TestScanErrors(t *testing.T) {
 }
 
 // TestScanMusicFallback covers the OS music folder scanned when local.paths is empty, and
-// local.paths winning over it once set. It creates and removes the shared music folder, so it
-// does not run in parallel.
+// local.paths winning over it once set. It creates and removes the shared music folder, so it does
+// not run in parallel.
 func TestScanMusicFallback(t *testing.T) {
 	music := dirs.Music()
 	require.NotEmpty(t, music)
@@ -115,8 +115,8 @@ func TestScanMusicFallback(t *testing.T) {
 	assert.Contains(t, out.String(), "not found, tracks kept: "+gone, "local.paths wins over the OS folder")
 }
 
-// TestScanNoMusicDir covers an OS that reports no music folder at all. It changes the xdg
-// package state, so it does not run in parallel.
+// TestScanNoMusicDir covers an OS that reports no music folder at all. It changes the xdg package
+// state, so it does not run in parallel.
 func TestScanNoMusicDir(t *testing.T) {
 	saved := xdg.UserDirs.Music
 	xdg.UserDirs.Music = ""
@@ -144,9 +144,9 @@ func TestScanWithoutInstance(t *testing.T) {
 	assert.Regexp(t, `^4 tracks in \S+: 4 added, 0 updated, 0 removed, 1 failed\n`, out.String())
 }
 
-// TestScanWithInstance covers local scan while gofi runs. The running gofi scans. The command
-// prints the summary of what it found as without an instance. A refusal of the running gofi
-// reads as its own message after the command's name.
+// TestScanWithInstance covers local scan while gofi runs. The running gofi scans, and the command
+// prints the summary of what it found as without an instance. A refusal of the running gofi reads
+// as its own message after the command's name.
 func TestScanWithInstance(t *testing.T) {
 	t.Parallel()
 
@@ -183,7 +183,7 @@ func TestScanWithInstance(t *testing.T) {
 // errNoFolders is the scanner's refusal of a scan with no music folder.
 var errNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
 
-// TestPrintResult covers the summary, missing folder, error and overflow lines.
+// TestPrintResult covers the summary, missing folder, error, and overflow lines.
 func TestPrintResult(t *testing.T) {
 	t.Parallel()
 

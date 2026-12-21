@@ -40,7 +40,7 @@ func drawnThemeImport(t *testing.T, d *importTheme) (*canvas.Canvas, []string) {
 }
 
 // TestDialogDraw covers the dialog as its board shows it:
-//   - the file, with its format, name and variant.
+//   - the file, with its format, name, and variant.
 //   - its colors on their swatches.
 //   - the status line and the colors adjusted.
 //

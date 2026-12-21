@@ -22,12 +22,12 @@ import (
 const (
 	// exitFailure reports a failed generation.
 	exitFailure = 1
-	// exitUsage reports bad flags, as the flag package does.
+	// exitUsage reports bad flags.
 	exitUsage = 2
 )
 
-// defaultOut is the directory the pages are written to when -out is not given: the CLI
-// reference section of the Hugo site under docs.
+// defaultOut is the directory the pages are written to when -out is not given, the CLI reference
+// section of the Hugo site under docs.
 const defaultOut = "./docs/content/usage/cli-reference"
 
 // main writes the CLI reference and exits with the status of the run.
@@ -42,7 +42,7 @@ func main() {
 //   - stderr: where flag errors and the generation failure are reported.
 //
 // Returns:
-//   - int: 0 on success, 1 when generation fails, 2 for bad flags.
+//   - int: 0 on success, 1 when generation fails, or 2 for bad flags.
 func run(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("docgen", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -64,9 +64,11 @@ func run(args []string, stderr io.Writer) int {
 	return 0
 }
 
-// document writes the reference of gofi's command tree into the output directory. The completion
-// command is added the way cobra adds it when the binary runs. The pages show the bootstrap flags'
-// built-in defaults, since the environment is applied to the flags only when a command runs.
+// document writes the reference of gofi's command tree into the output directory.
+//
+// The completion command is added the way cobra adds it when the binary runs. The pages show the
+// bootstrap flags' built-in defaults, since the environment is applied to the flags only when a
+// command runs.
 //
 // Parameters:
 //   - out: the output directory.
@@ -75,9 +77,9 @@ func run(args []string, stderr io.Writer) int {
 //   - error: the failure to write a page.
 func document(out string) error {
 	// The reference documents the commands without running them, so no player is built. The kinds
-	// declare what the source commands' help names, such as SoundCloud's redirect address, and
-	// sign in to nothing here. The scrobbling services give the scrobble commands their names and
-	// call nothing either.
+	// declare what the source commands' help names, such as SoundCloud's redirect address, and sign
+	// in to nothing here. The scrobbling services give the scrobble commands their names and call
+	// nothing either.
 	tree := cmd.NewRootCmd(sourcecmd.Deps{
 		Kinds: drivers.Kinds(new(drivers.Config)),
 		Ytdlp: nil,

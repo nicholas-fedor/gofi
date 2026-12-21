@@ -15,11 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestItemOf covers ItemOf carrying a track's source key, ref, album ref and the display
-// metadata the player shows into the queue item unchanged. The metadata includes the format and
-// track number. The refs carry over whatever form they take. Unknown metadata is left at its
-// zero value rather than filled in. A disc past the first is kept and disc 1 is not, because
-// only a later disc says the album has several.
+// TestItemOf covers ItemOf carrying a track's source key, ref, album ref, and the display metadata
+// the player shows into the queue item unchanged.
+//
+// The metadata includes the format and track number. The refs carry over whatever form they take,
+// and unknown metadata is left at its zero value rather than filled in. A disc past the first is
+// kept and disc 1 is not, because only a later disc says the album has several.
 func TestItemOf(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +92,8 @@ func TestItemOf(t *testing.T) {
 	}
 }
 
-// TestIsTrack covers an item being a track: the same ref from the same source. It is never the
-// track of another source. The zero item is never a track.
+// TestIsTrack covers an item being a track: the same ref from the same source, and never the track
+// of another source. The zero item is never a track.
 func TestIsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -107,7 +108,7 @@ func TestIsTrack(t *testing.T) {
 	assert.False(t, none.IsTrack(&catalog.Track{}), "the zero item is no track")
 }
 
-// TestIsOfAlbum covers an item coming from an album by its source, title and artist.
+// TestIsOfAlbum covers an item coming from an album by its source, title, and artist.
 func TestIsOfAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -185,9 +186,9 @@ func TestQueueFrom(t *testing.T) {
 	assert.Zero(t, start)
 }
 
-// TestQueueOf covers the queue items of the album detail board's tracks. The items keep the
-// tracks' order, sources, refs and metadata, and each track's number. Each item has the album's
-// count of 11, and no disc, since the album has one disc.
+// TestQueueOf covers the queue items of the album detail board's tracks. The items keep the tracks'
+// order, sources, refs, and metadata, and each track's number. Each item has the album's count of
+// 11, and no disc, since the album has one disc.
 func TestQueueOf(t *testing.T) {
 	t.Parallel()
 
@@ -211,15 +212,15 @@ func TestQueueOf(t *testing.T) {
 }
 
 // TestQueueOfPlaces covers where the items of other albums sit:
-//   - each disc of an album of several discs counts its own tracks and keeps its number, disc 1
-//     and a track without a disc among them, as the album detail numbers them 1-2 and 2-1.
+//   - each disc of an album of several discs counts its own tracks and keeps its number, even disc
+//     1 and a track without a disc.
 //   - a disc whose listing leaves out a track counts up to its highest number.
 //   - a track with no number keeps the count without a number.
 //   - an album without discs or numbers counts its tracks.
 func TestQueueOfPlaces(t *testing.T) {
 	t.Parallel()
 
-	// place is where an item sits: its disc, number and count.
+	// place is where an item sits: its disc, number, and count.
 	type place struct {
 		disc, number, count int
 	}
@@ -277,8 +278,8 @@ func TestQueueOfPlaces(t *testing.T) {
 	}
 }
 
-// TestListQueue covers the queue items of a list's tracks. Each has its track's album and ref,
-// and records the list as where it was queued from.
+// TestListQueue covers the queue items of a list's tracks. Each has its track's album and ref, and
+// records the list as where it was queued from.
 func TestListQueue(t *testing.T) {
 	t.Parallel()
 
@@ -303,8 +304,8 @@ func minSec(minutes, seconds int) time.Duration {
 	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
 }
 
-// detailTracks returns the eleven tracks of Mezzanine as the board of the album detail lists
-// them, from the local files as 16-bit FLAC at 44.1 kHz.
+// detailTracks returns the eleven tracks of Mezzanine as the board of the album detail lists them,
+// from the local files as 16-bit FLAC at 44.1 kHz.
 func detailTracks() []catalog.Track {
 	// rows lists the board's track titles and lengths, in album order.
 	rows := []struct {

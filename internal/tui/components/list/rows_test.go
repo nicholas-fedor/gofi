@@ -138,8 +138,8 @@ func rowsUpTo(n int) []int {
 
 // TestLines covers lines of a view's own type:
 //   - a listing that shows nothing at all when it holds nothing.
-//   - the lines after its last row, which stand in place of the empty note. They show where its
-//     end shows and nowhere past it.
+//   - the lines after its last row, which stand in place of the empty note. They show where its end
+//     shows and nowhere past it.
 func TestLines(t *testing.T) {
 	t.Parallel()
 

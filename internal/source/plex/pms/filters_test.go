@@ -58,9 +58,10 @@ func TestAlbumGenres(t *testing.T) {
 	}
 }
 
-// TestAlbumDecades covers the decades read from a library's decade filter, each as its first
-// year. A choice keyed by a path counts like one keyed by its year, a year inside a decade counts
-// as the decade, and a choice that is no year is left out.
+// TestAlbumDecades covers the decades read from a library's decade filter, each as its first year.
+//
+// A choice keyed by a path counts like one keyed by its year, a year inside a decade counts as the
+// decade, and a choice that is no year is left out.
 func TestAlbumDecades(t *testing.T) {
 	t.Parallel()
 
@@ -73,9 +74,11 @@ func TestAlbumDecades(t *testing.T) {
 	assert.Equal(t, []int{2000, 1980, 1990}, decades)
 }
 
-// TestFilterRequests covers the one request each filter listing sends, which is the filter's path
-// with the album type. The album type limits the choices to those of the albums. A key that is
-// not all digits is refused before any request, and a failed call fails the listing.
+// TestFilterRequests covers the one request each filter listing sends.
+//
+// It is the filter's path with the album type. The album type limits the choices to those of the
+// albums. A key that is not all digits is refused before any request, and a failed call fails the
+// listing.
 func TestFilterRequests(t *testing.T) {
 	t.Parallel()
 

@@ -14,15 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// prefiller is a stream body that can wait until it has read ahead, as the read-ahead buffer's reader can.
+// prefiller is a stream body that can wait until it has read ahead.
 type prefiller interface {
 	// Prime waits until n bytes are read ahead, or the body has ended.
 	Prime(ctx context.Context, n int) error
 }
 
-// redialer decodes each new connection of a live stream. Each connection says how to connect
-// again once it ends, so the rule of the latest connection applies, such as an HLS playlist
-// that has ended.
+// redialer decodes each new connection of a live stream. Each connection says how to connect again
+// once it ends, so the rule of the latest connection applies, such as an HLS playlist that has
+// ended.
 type redialer struct {
 	// redial connects to the stream again by the latest connection's rule, or is nil once a
 	// connection said it ends the stream. Only the live stream's decode goroutine redials, so it
@@ -34,8 +34,8 @@ type redialer struct {
 
 // Reopening a stream partway through.
 const (
-	// primeBytes is how much of a reopened stream is read ahead before it plays, about 3 seconds
-	// of 320 kbit/s MP3. The audio thread then reads it from memory.
+	// primeBytes is how much of a reopened stream is read ahead before it plays, about 3 seconds of
+	// 320 kbit/s MP3. The audio thread then reads it from memory.
 	primeBytes = 128 << 10
 	// skipChunk is the most frames decoded at a time while skipping to the offset.
 	skipChunk = 4096
@@ -50,11 +50,11 @@ var errLastConnection = errors.New("the stream ended with its connection")
 
 var _ decode.Redialer = (*redialer)(nil)
 
-// OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in
-// place. The stream may start before offset, as a FLAC seek point or a server's whole-second
-// offset does. The decoder still starts at offset exactly, because the frames between are
-// decoded and dropped here, off the audio thread. Its read-ahead is filled and its first frames
-// are decoded before it is returned.
+// OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in place.
+//
+// The stream may start before offset. The decoder still starts at offset exactly, because the
+// frames between are decoded and dropped here, off the audio thread. Its read-ahead is filled and
+// its first frames are decoded before it is returned.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.
@@ -62,10 +62,10 @@ var _ decode.Redialer = (*redialer)(nil)
 //   - offset: where to start.
 //
 // Returns:
-//   - *decode.Decoded: the decoder, whose length is the whole track's when the stream says it.
+//   - *decode.Decoded: the decoder. Its length is the whole track's when the stream gives one.
 //   - [time.Duration]: where the decoder starts in the track.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a source or item that cannot open
-//     partway through, or the open failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a source or item that cannot open partway
+//     through, or the open failure.
 func (o *Opener) OpenAt(
 	ctx context.Context, item *queue.Item, offset time.Duration,
 ) (*decode.Decoded, time.Duration, error) {
@@ -114,9 +114,10 @@ func (o *Opener) OpenAt(
 	return dec, start, nil
 }
 
-// Redial connects to the live stream again and decodes the new connection. A connection that
-// does not decode is dropped for another, up to 3 in a row. Each new connection comes through
-// the source's own redial and its waits, by the rule of the connection before it.
+// Redial connects to the live stream again and decodes the new connection.
+//
+// A connection that does not decode is dropped for another, up to 3 in a row. Each new connection
+// comes through the source's own redial and its waits, by the rule of the connection before it.
 //
 // Parameters:
 //   - ctx: bounds the redial, and the connection for as long as it plays.
@@ -152,12 +153,12 @@ func (d *redialer) Redial(ctx context.Context) (decode.Feed, error) {
 	}
 }
 
-// decodeAt decodes a stream its source opened partway through, from offset on. The frames
-// between where the stream starts and offset are decoded and dropped.
+// decodeAt decodes a stream its source opened partway through, from offset on. The frames between
+// where the stream starts and offset are decoded and dropped.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
-//   - item: the item, whose format names the stream's rate.
+//   - item: the item, whose format gives the stream's rate.
 //   - stream: the stream, which decodeAt takes over.
 //   - offset: where playback is to start.
 //
@@ -225,8 +226,8 @@ func skipTo(dec *decode.Decoded, start, offset time.Duration) (time.Duration, er
 		return 0, fmt.Errorf("decode: %w", err)
 	}
 
-	// Every frame before offset is gone, so the decoder is at offset. Counting the frames back
-	// to a duration could put it a fraction of a frame short.
+	// Every frame before offset is gone, so the decoder is at offset. Counting the frames back to a
+	// duration could put it a fraction of a frame short.
 	if skipped >= left {
 		return offset, nil
 	}

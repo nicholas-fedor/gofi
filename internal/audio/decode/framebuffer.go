@@ -14,17 +14,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// frameBuffer holds the frames a decode goroutine decoded ahead of the audio thread, in a ring
-// that holds 1 second of audio. The audio thread only copies frames out of it, so it never waits
-// on the network or on a decoder. It plays silence until the buffer holds 250 ms of audio, at the
-// start and again whenever it runs dry, so a stream that arrives in small pieces never plays as
-// fragments broken by silence. Each time the audio starts, it fades in over 10 ms. Once the
-// stream has ended, the buffer plays out its last frames and ends.
+// frameBuffer holds the frames a decode goroutine decoded ahead of the audio thread, in a ring that
+// holds 1 second of audio.
+//
+// The audio thread only copies frames out of it, so it never waits on the network or on a decoder.
+//
+// It plays silence until the buffer holds 250 ms of audio, at the start and again whenever it runs
+// dry, so a stream that arrives in small pieces never plays as fragments broken by silence. Each
+// time the audio starts, it fades in over 10 ms.
+//
+// Once the stream has ended, the buffer plays out its last frames and ends.
 type frameBuffer struct {
 	// err is the failure that ended the stream, or nil.
 	err error
-	// space wakes the decode goroutine after the audio thread has taken frames out of the ring.
-	// The channel buffers one wake-up.
+	// space wakes the decode goroutine after the audio thread has taken frames out of the ring,
+	// buffering one wake-up.
 	space chan struct{}
 	// filled is closed once the buffer first holds enough to play, or the stream ended first.
 	filled chan struct{}
@@ -32,7 +36,7 @@ type frameBuffer struct {
 	ring [][2]float64
 	// silenced counts the frames of silence played in place of frames not yet decoded.
 	silenced atomic.Int64
-	// mu guards err, ring, head, size, faded, played, playing, ended and announced.
+	// mu guards err, ring, head, size, faded, played, playing, ended, and announced.
 	mu sync.Mutex
 	// head is the index in ring of the oldest frame.
 	head int
@@ -46,11 +50,11 @@ type frameBuffer struct {
 	faded int
 	// played counts the decoded frames played.
 	played int
-	// draining reports whether no frames are coming soon, such as while a live stream redials.
-	// The frames held then play without waiting for the buffer to fill.
+	// draining reports whether no frames are coming soon, such as while a live stream redials. The
+	// frames held then play without waiting for the buffer to fill.
 	draining atomic.Bool
-	// playing reports whether the stream plays its buffered frames, rather than silence while
-	// the buffer fills.
+	// playing reports whether the stream plays its buffered frames, rather than silence while the
+	// buffer fills.
 	playing bool
 	// ended reports that the stream ended, so ring holds its last frames.
 	ended bool
@@ -62,8 +66,8 @@ type frameBuffer struct {
 const (
 	// aheadBuffer is how much decoded audio the buffer holds ahead of the audio thread.
 	aheadBuffer = time.Second
-	// aheadFill is how much audio the buffer holds before it plays, which outlasts the gaps
-	// between the pieces a server delivers.
+	// aheadFill is how much audio the buffer holds before it plays, which outlasts the gaps between
+	// the pieces a server delivers.
 	aheadFill = 250 * time.Millisecond
 	// aheadFade is how long the audio fades in each time it starts, so it never starts partway
 	// through a waveform at full level.
@@ -100,8 +104,8 @@ func (b *frameBuffer) Err() error {
 	return b.err
 }
 
-// Silenced returns how many silent frames the stream played in place of frames not yet decoded,
-// such as while a stalled server sends nothing. The count only grows.
+// Silenced returns how many silent frames the stream has played so far in place of frames not yet
+// decoded, such as while a stalled server sends nothing.
 //
 // Returns:
 //   - int64: the frames of silence, at the stream's rate.
@@ -109,9 +113,9 @@ func (b *frameBuffer) Silenced() int64 {
 	return b.silenced.Load()
 }
 
-// Stream fills samples from the buffer without waiting, since the audio thread calls it. It
-// writes silence for what the buffer lacks, and while the buffer fills. It copies at most 1,024
-// frames per lock hold.
+// Stream fills samples from the buffer without waiting, since the audio thread calls it. It writes
+// silence for what the buffer lacks, and while the buffer fills. It copies at most 1,024 frames per
+// lock hold.
 //
 // Parameters:
 //   - samples: where the frames go.
@@ -204,7 +208,7 @@ func (b *frameBuffer) end(err error) {
 	b.announceLocked()
 }
 
-// push appends frames to the buffer. The caller made room for them.
+// push appends frames to the buffer, for which the caller made room.
 //
 // Parameters:
 //   - frames: the decoded frames.
@@ -252,10 +256,12 @@ func (b *frameBuffer) room(ctx context.Context) int {
 	}
 }
 
-// takeLocked moves the oldest frames of the buffer into the caller's slice, once the stream
-// plays them. The stream starts playing once the buffer holds enough to play on without a gap,
-// or once no more is coming soon. It stops when the buffer runs dry, so it fills again before
-// the next frames play. The first frames after each start fade in.
+// takeLocked moves the oldest frames of the buffer into the caller's slice, once the stream plays
+// them.
+//
+// The stream starts playing once the buffer holds enough to play on without a gap, or once no more
+// is coming soon. It stops when the buffer runs dry, so it fills again before the next frames play.
+// The first frames after each start fade in.
 //
 // Parameters:
 //   - dst: where the frames go.

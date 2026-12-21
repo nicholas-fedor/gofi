@@ -56,17 +56,21 @@ func Forget(
 }
 
 // relink stores new credentials for an account the user signed in to again and keeps its ID, so the
-// queue's songs of the source still play. The account's address, user and details are updated to
-// those of the account passed in. The address must be http or https with a host, and include no
-// credentials or query. Only the credential fields go into the secrets store. Stored fields the new
-// credentials do not use are deleted from it. When the account cannot be updated, the secrets store
-// gets back what it held, so the account's row and its credentials still agree.
+// queue's songs of the source still play. The account's address, user, and details are updated to
+// those of the account passed in.
+//
+// The address must be http or https with a host, and include no credentials or query. Only the
+// credential fields go into the secrets store. Stored fields the new credentials do not use are
+// deleted from it.
+//
+// When the account cannot be updated, the secrets store gets back what it held, so the account's
+// row and its credentials still agree.
 //
 // Parameters:
 //   - ctx: bounds the writes.
 //   - db: the database.
 //   - creds: the secrets store.
-//   - acct: the account with its ID, and the address, user and details to keep.
+//   - acct: the account with its ID, and the address, user, and details to keep.
 //   - fields: the new credentials, by field name.
 //
 // Returns:

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
-// BenchmarkRender draws a 20x10 tile, 20x20 pixels, in each profile. It draws from a 600x600
-// cover, the largest the art cache keeps.
+// BenchmarkRender draws a 20x10 tile of 20x20 pixels, in each profile, from a 600x600 cover, the
+// largest the art cache keeps.
 func BenchmarkRender(b *testing.B) {
 	const side = 600
 
@@ -29,7 +29,7 @@ func BenchmarkRender(b *testing.B) {
 	for _, profile := range []struct {
 		// name names the profile.
 		name string
-		// profile is the profile.
+		// profile is the color depth drawn in.
 		profile render.Profile
 	}{
 		{name: "truecolor", profile: render.TrueColor},
@@ -45,9 +45,8 @@ func BenchmarkRender(b *testing.B) {
 	}
 }
 
-// BenchmarkPixmap draws the Now playing view's 32x16 tile at a 10x20 pixel cell, 320x320
-// pixels, as kitty graphics and sixel upload it. It draws from a 600x600 cover, the largest the
-// art cache keeps.
+// BenchmarkPixmap draws the Now playing view's 32x16 tile at a 10x20 pixel cell of 320x320 pixels,
+// from a 600x600 cover, the largest the art cache keeps.
 func BenchmarkPixmap(b *testing.B) {
 	const side = 600
 

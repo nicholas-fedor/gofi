@@ -38,8 +38,8 @@ func runCall(t *testing.T) ask.Call {
 	}
 }
 
-// newPanel returns a panel over st, whose Up next panel's keys drive player and whose Mini
-// player's queue plays through ctrl.
+// newPanel returns a panel over st, whose Up next panel's keys drive player and whose Mini player's
+// queue plays through ctrl.
 func newPanel(t *testing.T, st *playback.State, player table.QueuePlayer, ctrl Jumper) *Panel {
 	t.Helper()
 
@@ -48,8 +48,8 @@ func newPanel(t *testing.T, st *playback.State, player table.QueuePlayer, ctrl J
 	return New(table.NewQueueCursor(player, call, func() *playback.State { return st }), ctrl, call)
 }
 
-// TestRows covers the Up next panel showing the main panel's rows inside its border: 27 rows in a
-// window 36 rows high.
+// TestRows covers the Up next panel showing the main panel's rows inside its border, which are 27
+// in a window 36 rows high.
 func TestRows(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +126,8 @@ func TestPoint(t *testing.T) {
 	assert.Equal(t, 34, panel.FocusedLook(&st).Cursor, "an entry no longer queued")
 }
 
-// TestContext covers a right click on an Up next entry: it puts the panel's cursor on the entry
-// and gives the entry's item and position. An entry no longer queued gives nothing.
+// TestContext covers a right click on an Up next entry, which puts the panel's cursor on the entry
+// and gives the entry's item and position, or nothing for an entry no longer queued.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +146,8 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok, "an entry no longer queued")
 }
 
-// TestCursorEntry covers the entry under the Up next panel's cursor, which the menu key opens a menu
-// on, and none for an empty queue.
+// TestCursorEntry covers the entry under the Up next panel's cursor, on which the menu key opens a
+// menu, and none for an empty queue.
 func TestCursorEntry(t *testing.T) {
 	t.Parallel()
 

@@ -98,8 +98,8 @@ func TestPlaylistDetailZones(t *testing.T) {
 	})
 }
 
-// TestPlaylistDetailButtons covers the Play and Add to queue buttons of a playlist's detail,
-// which play and add its videos as items that name the playlist as where they were queued from.
+// TestPlaylistDetailButtons covers the Play and Add to queue buttons of a playlist's detail, which
+// play and add its videos as items that name the playlist as where they were queued from.
 func TestPlaylistDetailButtons(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,8 @@ func TestPlaylistDetailButtons(t *testing.T) {
 	})
 }
 
-// TestPlaylistDetailPlayNext covers Play next in the context menu of a playlist's video, which
-// has that video play right after what plays, as an item queued from the playlist.
+// TestPlaylistDetailPlayNext covers Play next in the context menu of a playlist's video, which has
+// that video play right after what plays, as an item queued from the playlist.
 func TestPlaylistDetailPlayNext(t *testing.T) {
 	t.Parallel()
 
@@ -140,11 +140,11 @@ func TestPlaylistDetailPlayNext(t *testing.T) {
 	})
 }
 
-// TestPlaylistZones covers the rows, the cards and the toggle of the Playlists view through the
+// TestPlaylistZones covers the rows, the cards, and the toggle of the Playlists view through the
 // TUI's mouse routing.
 //
-// A click selects a playlist, and the wheel leaves the cursor on it. A double-click opens its
-// detail. The toggle shows the list or the grid, and a click on the one that shows changes nothing.
+// A click selects a playlist, a double-click opens its detail, and the wheel leaves the cursor on
+// it. The toggle shows the list or the grid, and a click on the one that shows changes nothing.
 func TestPlaylistZones(t *testing.T) {
 	t.Parallel()
 
@@ -294,7 +294,8 @@ func TestPlaylistsMsgs(t *testing.T) {
 // cardsUnder returns the titles the Playlists view's grid shows on the cards under the cursor,
 // which draws a card's title in the accent.
 //
-// The cards show the first three of the YouTube board's playlists, the third's title cut short.
+// The cards show the first three of the YouTube board's playlists, the third with its title cut
+// short.
 //
 // Parameters:
 //   - t: the test.

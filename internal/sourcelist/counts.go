@@ -8,8 +8,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// CountKind is what a source's count counts: its albums, artists, tracks or playlists. The zero
-// CountKind counts nothing.
+// CountKind is what a source's count counts: its albums, artists, tracks, or playlists, or nothing
+// for the zero value.
 type CountKind int
 
 // sourceCount names one count of one source.
@@ -28,9 +28,11 @@ type Choice struct {
 	Name string
 	// Host is the host name of a server, such as music.home.lan, or "" for the local files.
 	Host string
-	// Count is what the entry shows the source lists. In the sidebar, it is how many of the kind
-	// the open view counts. In the source menu, it is how many albums, or how many playlists in
-	// the Playlists view's menu. It is 0 while it is not known.
+	// Count is what the entry shows the source lists.
+	//
+	// In the sidebar, it is how many of the kind the open view counts. In the source menu, it is
+	// how many albums, or how many playlists in the Playlists view's menu, and 0 while it is not
+	// known.
 	Count int
 	// Status is what the last call said about the source.
 	Status source.Status
@@ -50,8 +52,8 @@ const (
 	CountPlaylists
 )
 
-// Tallied records how many of a kind a source lists, once a listing of them has told: a page
-// reported the total, or the listing reached its end.
+// Tallied records how many of a kind a source lists, once a page of them reported the total or the
+// listing reached its end.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -76,7 +78,7 @@ func (f *Follower) tally(key string, kind CountKind) (int, bool) {
 	return n, ok
 }
 
-// forget drops every count of a source, as when it is removed or connected again.
+// forget drops every count of a source, such as when it is removed or connected again.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -129,8 +131,7 @@ func (f *Follower) OwnTotal(src *source.Connection) (int, bool) {
 }
 
 // SidebarChoices lists every source as the sidebar shows them, each with its count of the kind the
-// open view counts as the sidebar shows it. A source that keeps playlists alone counts nothing but
-// its playlists.
+// open view counts. A source that keeps playlists alone counts nothing but its playlists.
 //
 // Parameters:
 //   - kind: what the open view counts.
@@ -150,8 +151,8 @@ func (f *Follower) SidebarChoices(kind CountKind) []Choice {
 	return entries
 }
 
-// sidebarCount returns the count the sidebar shows for a source while the open view counts kind.
-// A source that keeps playlists alone, such as YouTube, counts nothing but its playlists.
+// sidebarCount returns the count the sidebar shows for a source while the open view counts kind. A
+// source that keeps playlists alone, such as YouTube, counts nothing but its playlists.
 //
 // Parameters:
 //   - src: the source.
@@ -175,8 +176,8 @@ func (f *Follower) sidebarCount(src *source.Connection, kind CountKind) (int, bo
 //   - totals: the listings' sizes.
 //
 // Returns:
-//   - map[CountKind]int: how many of each kind the source has, for each listing that reported
-//     its size.
+//   - map[CountKind]int: how many of each kind the source has, for each listing that reported its
+//     size.
 func CountsOf(totals source.Totals) map[CountKind]int {
 	counts := make(map[CountKind]int)
 

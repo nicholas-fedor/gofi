@@ -28,7 +28,7 @@ type sorts struct {
 var _ menu.Sorts = sorts{state: nil}
 
 // Focused returns the row under the cursor of the column in focus as the row the shared keys act
-// on: an artist, an album or a track.
+// on: an artist, an album, or a track.
 //
 // Returns:
 //   - view.Row: the row.
@@ -108,7 +108,7 @@ func (s *State) Typing() bool {
 	return false
 }
 
-// InUse returns the entry the view lists in: the order in use.
+// InUse returns the entry the view lists in, the order in use.
 //
 // Returns:
 //   - int: the entry.
@@ -116,7 +116,7 @@ func (o sorts) InUse() int {
 	return max(slices.Index(o.state.order.Menu(), o.state.order.InUse()), 0)
 }
 
-// Names returns the sort menu's entries: the orders the source offers.
+// Names returns the sort menu's entries, the orders the source offers.
 //
 // Returns:
 //   - []string: the entries, or nil while the menu would offer the order in use alone.
@@ -158,10 +158,11 @@ func (o sorts) Sort(at int) tea.Cmd {
 	return o.state.sortBy(orders[at])
 }
 
-// sortBy chooses the order the artists list in, which stays for the session. Choosing the order
-// in use again runs it the other way, where the source lists it so, and another order runs its own
-// way first. When the order or its direction changes, the source lists again from the top, with
-// the Artists column in focus.
+// sortBy chooses the order the artists list in.
+//
+// The order stays for the session. Choosing the order in use again runs it the other way, where the
+// source lists it so, and another order runs its own way first. When the order or its direction
+// changes, the source lists again from the top, with the Artists column in focus.
 //
 // Parameters:
 //   - chosen: the chosen order.

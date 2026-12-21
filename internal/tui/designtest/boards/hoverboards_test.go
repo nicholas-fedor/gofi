@@ -20,7 +20,7 @@ import (
 
 // Cells of the hover board, at 120x36.
 const (
-	// hoverRow is the row of Dummy, the album under the pointer.
+	// hoverRow is the row of Dummy, the album the pointer is over.
 	hoverRow = 5
 	// hoverCol is a column of Dummy's title.
 	hoverCol = 30
@@ -46,10 +46,9 @@ func hoverBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// TestHoverLifts covers the zone under the pointer lifting a step, as the hover board and the
-// controls board's HOVER legend draw it:
-//   - a row on the background takes the surface, and the cursor row and the rows around keep
-//     their look.
+// TestHoverLifts covers the zone under the pointer lifting a step:
+//   - a row on the background takes the surface, and the cursor row and the rows around keep their
+//     look.
 //   - a sidebar row on the surface takes surface-alt.
 //   - a button on surface-alt takes accent text.
 //   - nothing lifts once the terminal loses focus, until the pointer moves again.

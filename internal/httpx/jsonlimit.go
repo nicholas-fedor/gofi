@@ -30,7 +30,7 @@ var errTooManyValues = errors.New("response holds too many values")
 // LimitJSON wraps a reader of JSON in one that fails once the JSON opens more objects and arrays
 // than a limit.
 //
-// A byte limit alone leaves the decoded size free: a body of empty objects decodes each three bytes
+// A byte limit alone leaves the decoded size free. A body of empty objects decodes each three bytes
 // into a whole struct, so a server could make a small body fill the memory. Braces and brackets
 // inside strings are not counted.
 //
@@ -98,7 +98,7 @@ func (l *jsonLimiter) count(chunk []byte) int {
 	return -1
 }
 
-// stringByte follows one byte inside a string: a backslash escapes the byte after it, and a
+// stringByte follows one byte inside a string, where a backslash escapes the byte after it and a
 // quote that is not escaped ends the string.
 //
 // Parameters:

@@ -5,7 +5,7 @@
 
 package e2eenv
 
-// Read returns the overrides of a release build: none, whatever the environment says.
+// Read returns the overrides of a release build, which has none, whatever the environment says.
 //
 // Returns:
 //   - Overrides: the zero Overrides.

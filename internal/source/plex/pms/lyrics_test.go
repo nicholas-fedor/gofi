@@ -56,9 +56,9 @@ func TestLyricsText(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestLyricsTextPath covers the path a lyrics stream is fetched from, which is its ID with its
-// codec as the extension, or with "txt" for an empty codec or one that cannot go in a path. A
-// refused token passes on.
+// TestLyricsTextPath covers the path a lyrics stream is fetched from, its ID with its codec as the
+// extension, or "txt" for an empty codec or one that cannot go in a path. A refused token passes
+// on.
 func TestLyricsTextPath(t *testing.T) {
 	t.Parallel()
 

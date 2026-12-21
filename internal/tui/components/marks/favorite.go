@@ -34,15 +34,14 @@ type Library interface {
 
 // Stations is the part of the stations a station's favorite finds and keeps stations with.
 type Stations interface {
-	// Find returns the station the user keeps with an ID, as a play names it.
+	// Find returns the station the user keeps with an ID.
 	Find(ctx context.Context, ref string) (stations.Station, error)
-	// Keep returns the station the user keeps with an entry's stream address. It adds the
-	// station, with the details known of it, when the user keeps none.
+	// Keep returns the station the user keeps with an entry's stream address. It adds the station,
+	// with the details known of it, when the user keeps none.
 	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
 }
 
-// Favorites marks rows as favorites and unmarks them, as the favorite key and a view's unmark
-// ask do, and keeps the marks the change makes.
+// Favorites marks rows as favorites, unmarks them, and keeps the marks the change makes.
 type Favorites struct {
 	// lib is the favorites, or nil while gofi keeps none.
 	lib Library
@@ -58,8 +57,8 @@ type Favorites struct {
 type toggledMsg struct {
 	// err is why the favorites did not change, or nil.
 	err error
-	// stream is the address of the queued radio stream the change marked as its station, or "".
-	// The stream's mark follows at once.
+	// stream is the address of the queued radio stream the change marked as its station, whose mark
+	// follows at once, or "".
 	stream string
 	// fav is the favorite the change marked or unmarked.
 	fav favorites.Favorite
@@ -83,7 +82,7 @@ const (
 	favoredTitle = "Added to favorites"
 	// unfavoredTitle reports a favorite unmarked.
 	unfavoredTitle = "Removed from favorites"
-	// favoriteFailedTitle reports a favorite that could not change. No board shows it.
+	// favoriteFailedTitle reports a favorite that could not change, which no board shows.
 	favoriteFailedTitle = "Could not change favorites"
 )
 
@@ -102,8 +101,8 @@ func NewFavorites(lib Library, kept Stations, marks *Marks, run ask.Run) *Favori
 }
 
 // Land takes in how a change went. The row's mark follows at once, and the views that list the
-// favorites list them again. A toast says what changed, or that it could not. A change of several
-// rows gets one toast, which counts them.
+// favorites list them again. A toast says what changed, or that it could not, once for a change of
+// several rows, which it counts.
 //
 // Parameters:
 //   - msg: the message.
@@ -144,8 +143,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 		ask.Ask(ask.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
-// Remove unmarks favorites at once, as a view's ask to unmark them does. Several favorites get one
-// toast, which counts them.
+// Remove unmarks favorites at once, with one toast for several, which counts them.
 //
 // Parameters:
 //   - favs: the favorites.
@@ -184,9 +182,9 @@ func (f *Favorites) Remove(favs []favorites.Favorite) tea.Cmd {
 
 // Toggle marks a row as a favorite, or unmarks it when it is one.
 //
-// The row can be a track, an album, an artist or a station, a station Browse found, a row of
-// Favorites or Recently played, a queue entry, or what plays. The change reads what the row is
-// now from the favorites. It never acts on a mark that is out of date.
+// The row can be a track, an album, an artist, a station, a station Browse found, a row of
+// Favorites or Recently played, a queue entry, or what plays. The change reads what the row is now
+// from the favorites. It never acts on a mark that is out of date.
 //
 // Parameters:
 //   - sub: what the row's favorite is made of.
@@ -226,9 +224,9 @@ func (f *Favorites) Toggle(sub *favorites.Subject, found *directory.Station) tea
 	})
 }
 
-// ToggleAll marks several rows as favorites, or unmarks them all when each is one already, as the
-// favorite key does on the tracks the user picked. The change reads what the rows are now from
-// the favorites. It never acts on marks that are out of date.
+// ToggleAll marks several rows as favorites, or unmarks them all when each is one already. The
+// change reads what the rows are now from the favorites. It never acts on marks that are out of
+// date.
 //
 // Parameters:
 //   - subs: what the rows' favorites are made of.
@@ -293,17 +291,18 @@ func (f *Favorites) landAll(msg *toggledAllMsg) tea.Cmd {
 }
 
 // toggleFound marks a station the radio directory lists as a favorite, or unmarks it when it is
-// one. A station the user does not keep, by its stream address, is added to the user's stations
-// with what the directory lists of it and marked in one step. A station the user keeps already
-// remains one whichever way the change goes. A name another station has already says so, as an
-// add of it does.
+// one.
+//
+// A station the user does not keep, by its stream address, is added to the user's stations with
+// what the directory lists of it and marked in one step. A station the user keeps already remains
+// one whichever way the change goes. A name another station has already says so.
 //
 // Parameters:
 //   - found: the station.
 //
 // Returns:
-//   - tea.Cmd: the change, whose outcome Land takes in, or, for a name another station has, the
-//     ask for a toast that says so.
+//   - tea.Cmd: the change, whose outcome Land takes in, or, for a name another station has, the ask
+//     for a toast that says so.
 func (f *Favorites) toggleFound(found *directory.Station) tea.Cmd {
 	lib, kept := f.lib, f.kept
 	entry, details := stations.Listed(found)
@@ -327,7 +326,7 @@ func (f *Favorites) toggleFound(found *directory.Station) tea.Cmd {
 	})
 }
 
-// toggled marks a favorite, or unmarks it when it is one, as the favorites say it is now.
+// toggled marks a favorite, or unmarks it when it is one.
 //
 // Parameters:
 //   - ctx: bounds the queries.

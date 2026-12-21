@@ -59,8 +59,8 @@ type response struct {
 	ScanStatus *ScanStatus `json:"scanStatus"`
 	// Starred2 holds the getStarred2 list.
 	Starred2 *Starred `json:"starred2"`
-	// header holds the HTTP response headers, which the client adds to the decoded answer because
-	// they are not part of the JSON body. Navidrome sends a list's total in one.
+	// header holds the HTTP response headers, such as a list's total from Navidrome, which the
+	// client adds to the decoded answer because they are not part of the JSON body.
 	header http.Header
 	// Status is ok or failed.
 	Status string `json:"status"`
@@ -79,8 +79,7 @@ type response struct {
 
 // ScanStatus is how a server's library scan stands.
 type ScanStatus struct {
-	// LastScan is when the last scan ended, as Navidrome sends it, or "" from a server that does
-	// not say.
+	// LastScan is when the last scan ended or "" from a server that does not say.
 	LastScan string `json:"lastScan"`
 	// Count is how many items the server has scanned.
 	Count int `json:"count"`
@@ -100,7 +99,7 @@ type Song struct {
 	SortName string `json:"sortName"`
 	// Album is the album title.
 	Album string `json:"album"`
-	// AlbumID identifies the song's album on the server, as the album listings name it, or "".
+	// AlbumID identifies the song's album on the server, or "".
 	AlbumID string `json:"albumId"`
 	// Artist is the track artist.
 	Artist string `json:"artist"`
@@ -119,8 +118,8 @@ type Song struct {
 	// Created is when the server added the song in ISO 8601, or "". It stays text so that a
 	// server's odd date cannot fail the whole response.
 	Created string `json:"created"`
-	// Starred is when the user marked the song as a favorite in ISO 8601, or "" for a song that is no
-	// favorite. It stays text so that a server's odd date cannot fail the whole response.
+	// Starred is when the user marked the song as a favorite in ISO 8601, or "" for a song that is
+	// no favorite. It stays text so that a server's odd date cannot fail the whole response.
 	Starred string `json:"starred"`
 	// AlbumArtists are the song's album artists, from OpenSubsonic servers, of which only the IDs
 	// and names are read.
@@ -145,10 +144,11 @@ type Song struct {
 	PlayCount int `json:"playCount"`
 }
 
-// ReplayGain is a song's loudness data, as OpenSubsonic servers send it. Each value is nil when
-// the server leaves it out. The baseGain field is not read. It is the Opus header's output gain,
-// which the decoder already applies. The fallbackGain field is not read either, because gofi's
-// own audio.replaygain_fallback setting covers songs without gains.
+// ReplayGain is a song's loudness data.
+//
+// Each value is nil when the server leaves it out. The baseGain field is not read, since the
+// decoder already applies the Opus header's output gain it holds. The fallbackGain field is not
+// read either, because gofi's own audio.replaygain_fallback setting covers songs without gains.
 type ReplayGain struct {
 	// TrackGain is the track gain in dB.
 	TrackGain *float64 `json:"trackGain,omitempty"`
@@ -171,14 +171,14 @@ type Stream struct {
 // Added returns when the server added the song.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
-//     is not RFC 3339.
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that is
+//     not RFC 3339.
 func (s *Song) Added() time.Time {
 	return parseDate(s.Created)
 }
 
-// AlbumArtistID returns the ID of the song's album artist, as the artist listings name it: the
-// first album artist an OpenSubsonic server sends, or else the song's artist.
+// AlbumArtistID returns the ID of the song's album artist: the first album artist an OpenSubsonic
+// server sends, or else the song's artist.
 //
 // Returns:
 //   - string: the ID, or "" when the server names none.
@@ -190,8 +190,8 @@ func (s *Song) AlbumArtistID() string {
 	return s.ArtistID
 }
 
-// Codec names the song's file format in upper case, such as FLAC. It is the song's suffix, or
-// the subtype of its media type when the server sends no suffix. It names audio/mpeg MP3.
+// Codec names the song's file format in upper case, such as FLAC. It is the song's suffix, or the
+// subtype of its media type when the server sends no suffix, except that it is MP3 for audio/mpeg.
 //
 // Returns:
 //   - string: the name, or "" when the suffix is empty and the media type gives no subtype.
@@ -219,8 +219,8 @@ func (s *Song) Codec() string {
 // LastPlayed returns when the user last played the song.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time when the server does not say, as a plain Subsonic
-//     server does not, or sends a date that is not RFC 3339.
+//   - [time.Time]: the time, or the zero time when the server does not say or sends a date that is
+//     not RFC 3339.
 func (s *Song) LastPlayed() time.Time {
 	return parseDate(s.Played)
 }
@@ -228,7 +228,7 @@ func (s *Song) LastPlayed() time.Time {
 // Length returns the song's length.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
+//   - [time.Duration]: the length, or 0 when unknown, negative, or too long for a duration.
 func (s *Song) Length() time.Duration {
 	length, ok := audio.FrameTime(int64(s.Duration), 1)
 	if !ok {
@@ -241,8 +241,8 @@ func (s *Song) Length() time.Duration {
 // StarredAt returns when the user marked the song as a favorite.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time for a song that is no favorite or a date that is
-//     not RFC 3339.
+//   - [time.Time]: the time, or the zero time for a song that is no favorite or a date that is not
+//     RFC 3339.
 func (s *Song) StarredAt() time.Time {
 	return parseDate(s.Starred)
 }
@@ -250,8 +250,8 @@ func (s *Song) StarredAt() time.Time {
 // String names the server's software and version.
 //
 // Returns:
-//   - string: the name, such as "navidrome 0.53.3". It is the software alone when the server
-//     gives no version, or "Subsonic API 1.16.1" when the server does not say what software it is.
+//   - string: the name, such as "navidrome 0.53.3". It is the software alone when the server gives
+//     no version, or "Subsonic API 1.16.1" when the server does not say what software it is.
 func (s Software) String() string {
 	if s.Type == "" {
 		return "Subsonic API " + s.API
@@ -291,7 +291,7 @@ func (c *Client) Ping(ctx context.Context) (Software, error) {
 //   - id: the song ID.
 //
 // Returns:
-//   - *Stream: the stream, which the caller closes.
+//   - *Stream: the stream. The caller closes it.
 //   - error: an [*APIError] when the server answered with an error, or the request failure.
 func (c *Client) Stream(ctx context.Context, id string) (*Stream, error) {
 	//nolint:bodyclose // failure closes an error body, and the caller closes the stream.
@@ -314,7 +314,7 @@ func (c *Client) Stream(ctx context.Context, id string) (*Stream, error) {
 // of a file when the call fails.
 //
 // Parameters:
-//   - contentType: the Content-Type header, parameters allowed.
+//   - contentType: the Content-Type header, with or without parameters.
 //
 // Returns:
 //   - bool: whether the body is an error in place of a file.
@@ -351,8 +351,8 @@ func failure(body io.ReadCloser, method string) error {
 	return err
 }
 
-// NowPlaying tells the server that the song with id started playing, through the scrobble call
-// with submission=false. The server shows it as playing now and counts no play.
+// NowPlaying tells the server that the song with id started playing, through the scrobble call with
+// submission=false. The server shows it as playing now and counts no play.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -367,9 +367,11 @@ func (c *Client) NowPlaying(ctx context.Context, id string) error {
 	return err
 }
 
-// Scrobble tells the server that the song with id counts as played, through the scrobble call
-// with submission=true. The server adds one to the song's play count and records at as when it
-// was played, which keeps a play that waited in a queue at its own time.
+// Scrobble tells the server that the song with id counts as played, through the scrobble call with
+// submission=true.
+//
+// The server adds one to the song's play count and records at as when it was played. That keeps a
+// play that waited in a queue at its own time.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -26,7 +26,7 @@ import (
 //   - opts: the title callback and the User-Agent.
 //
 // Returns:
-//   - *Stream: the stream, which the caller closes.
+//   - *Stream: the stream. The caller closes it.
 //   - error: [playlist.ErrNotHLS], [playlist.ErrBadPlaylist], [playlist.ErrEncrypted],
 //     [playlist.ErrNoAudio], a refusal of fragmented MP4, a refusal of an unknown segment format,
 //     the server's refusal, or the redacted request failure.
@@ -59,7 +59,7 @@ func Open(ctx context.Context, client *http.Client, rawURL string, opts Options)
 //   - opts: the title callback and the User-Agent.
 //
 // Returns:
-//   - *Stream: the stream, which the caller closes.
+//   - *Stream: the stream. The caller closes it.
 //   - error: as [Open] returns.
 func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response, opts Options) (*Stream, error) {
 	body, err := readPlaylist(resp, playlistTimeout)
@@ -96,15 +96,16 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 }
 
 // play plays a parsed playlist: a master playlist's chosen variant, or a media playlist itself.
+//
 // It queues the segments from the live edge or, for a playlist that ends, from the segment that
-// contains [Options.Start]. Then it opens the first one, whose bytes tell the segments' format.
+// contains [Options.Start]. Then it opens the first one, whose bytes tell the format.
 //
 // Parameters:
 //   - parsed: the playlist the stream's address gave.
 //
 // Returns:
 //   - error: a refusal of fragmented MP4, or the failure to load the variant's playlist, the
-//     initialization section or the first segment.
+//     initialization section, or the first segment.
 func (s *Stream) play(parsed playlist.Playlist) error {
 	list := parsed.Media
 

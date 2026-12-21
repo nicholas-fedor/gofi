@@ -40,8 +40,8 @@ type StoreKeeper struct {
 	Item string
 }
 
-// MemoryKeeper keeps a refresh token in memory, for a sign-in that has no account yet. Its zero
-// value keeps none. It is safe for concurrent use.
+// MemoryKeeper keeps a refresh token in memory, for a sign-in that has no account yet, and keeps
+// none as its zero value. It is safe for concurrent use.
 type MemoryKeeper struct {
 	// token is the refresh token.
 	token secrets.Secret

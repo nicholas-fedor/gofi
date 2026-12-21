@@ -51,9 +51,11 @@ const (
 	pixelsNone
 )
 
-// pixelsWait is how long gofi waits to turn pixel reports on. The program sets up the terminal's
-// mouse with its first frame, in the SGR cell encoding (DEC mode 1006). A terminal that keeps one
-// encoding then forgets the pixel one, so pixel reports turn on after that frame.
+// pixelsWait is how long gofi waits to turn pixel reports on.
+//
+// The program sets up the terminal's mouse with its first frame, in the SGR cell encoding (DEC mode
+// 1006). A terminal that keeps one encoding then forgets the pixel one, so pixel reports turn on
+// after that frame.
 const pixelsWait = 250 * time.Millisecond
 
 // Probe asks the terminal for its cell size and whether it knows SGR-Pixels reports, while gofi
@@ -82,12 +84,15 @@ func (m *Mouse) UsesCellSize() bool {
 	return m.ptr.step == pixelsOn
 }
 
-// Filter readies the pointer's reports for the TUI. The program passes it every message before
-// the TUI receives it. It notes the cell size the terminal reports. While the terminal reports
-// pixels, each report's place becomes its cell. A motion report that changes nothing the
-// TUI shows is dropped: one that stays in its cell while no scrollbar is dragged, or that leaves a
-// dragged scrollbar's window as it is. One that moves a dragged scrollbar's window becomes the
-// window.
+// Filter readies the pointer's reports for the TUI.
+//
+// The program passes it every message before the TUI receives it, and it notes the cell size the
+// terminal reports.
+//
+// While the terminal reports pixels, each report's place becomes its cell. A motion report that
+// changes nothing the TUI shows is dropped: one that stays in its cell while no scrollbar is
+// dragged, or that leaves a dragged scrollbar's window as it is. One that moves a dragged
+// scrollbar's window becomes the window.
 //
 // Parameters:
 //   - msg: the message.
@@ -128,7 +133,7 @@ func (m *Mouse) Farewell() string {
 	return ansi.ResetModeMouseExtSgrPixel
 }
 
-// motion readies a motion report for the TUI, as Filter does.
+// motion readies a motion report for the TUI.
 //
 // Parameters:
 //   - at: the report.

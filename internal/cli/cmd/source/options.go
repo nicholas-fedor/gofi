@@ -26,8 +26,7 @@ import (
 type Deps struct {
 	// Kinds are the kinds the commands sign in with, by kind, such as [accounts.KindSubsonic].
 	Kinds map[string]accounts.Kind
-	// Ytdlp looks for yt-dlp on the PATH and reads its version, which "source add youtube"
-	// reports.
+	// Ytdlp looks for yt-dlp on the PATH and reads its version, which "source add youtube" reports.
 	Ytdlp func(ctx context.Context) (string, error)
 }
 
@@ -41,7 +40,7 @@ type options struct {
 	HTTP *http.Client
 	// Kinds are the kinds the commands sign in with, by kind.
 	Kinds map[string]accounts.Kind
-	// Ytdlp looks for yt-dlp on the PATH and reads its version, as [Deps] gives it.
+	// Ytdlp looks for yt-dlp on the PATH and reads its version.
 	Ytdlp func(ctx context.Context) (string, error)
 	// Wait is how long a sign-in may take, or 0 for as long as each of its prompts allows.
 	Wait time.Duration
@@ -66,8 +65,8 @@ func newOptions(cmd *cobra.Command, sess *session.Session, deps Deps) *options {
 	}
 }
 
-// openSecrets returns a function that opens the store the settings name and checks it, so
-// commands fail before asking for anything when it is unavailable.
+// openSecrets returns a function that opens the store the settings name and checks it, so commands
+// fail before asking for anything when it is unavailable.
 //
 // Parameters:
 //   - sess: the session with the settings and the data directory.
@@ -81,13 +80,15 @@ func openSecrets(sess *session.Session, ask secrets.Asker) func(ctx context.Cont
 	}
 }
 
-// managerFor returns the accounts manager a command adds, edits, tests and removes sources
-// through. It lists the sources it changes in a registry of its own, since no player plays them.
-// It opens the secrets store once, the first time a change needs it. A source it removes leaves
-// the saved queue too.
+// managerFor returns the accounts manager a command adds, edits, tests, and removes sources
+// through.
+//
+// It lists the sources it changes in a registry of its own, since no player plays them. It opens
+// the secrets store once, the first time a change needs it. A source it removes leaves the saved
+// queue too.
 //
 // Parameters:
-//   - sess: the session, whose store holds the sources and the saved queue.
+//   - sess: the session, whose store has the sources and the saved queue.
 //
 // Returns:
 //   - *manager.Manager: the manager.

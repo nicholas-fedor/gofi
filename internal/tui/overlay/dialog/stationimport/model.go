@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Importer reads the playlists the Import dialog names and adds the stations it checks. Its
+// Importer reads the playlists the Import dialog names and adds the stations it checks, with its
 // calls run outside the update loop.
 type Importer interface {
 	// ReadPlaylist reads the stations of the M3U or PLS playlist at path, which may start with ~.
@@ -35,11 +35,11 @@ type importDeps struct {
 
 // importDialog is the Import M3U/PLS dialog, which "i" opens in the Radio view.
 //
-// It shows the playlist's path, then the stations in the playlist, each with a check box. Cancel
-// and Import follow. The stations the Radio view lists already are marked and left unchecked.
+// It shows the playlist's path, the stations in the playlist, each with a check box, and Cancel and
+// Import. The stations the Radio view lists already are marked and left unchecked.
 //
-// An importDialog holds no lock, so only the update loop may use it. Its calls run outside the
-// loop and hand their outcomes back as messages for land.
+// An importDialog holds no lock, so only the update loop may use it. Its calls run outside the loop
+// and hand their outcomes back as messages for land.
 type importDialog struct {
 	// deps reads the playlist and adds the stations.
 	deps importDeps
@@ -71,8 +71,7 @@ type row struct {
 	added bool
 }
 
-// Controls of the Import dialog, in focus order. The clicks on the stations count from
-// Controls up.
+// Controls of the Import dialog, in focus order. The clicks on the stations count from Controls up.
 const (
 	// fileControl is the File field.
 	fileControl = iota
@@ -133,9 +132,9 @@ func newDialog(deps importDeps, listed []stations.Entry) *importDialog {
 	}
 }
 
-// Land takes in the outcome of the dialog's read or import. A read that found stations lists
-// them with the focus on them. It checks every one the Radio view does not list yet. An import
-// that succeeded closes the dialog.
+// Land takes in the outcome of the dialog's read or import. A read that found stations lists them
+// with the focus on them, and checks every one the Radio view does not list yet. An import that
+// succeeded closes the dialog.
 //
 // Parameters:
 //   - msg: the message.

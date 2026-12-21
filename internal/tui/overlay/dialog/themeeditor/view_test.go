@@ -27,8 +27,8 @@ const (
 	editorBoardRow = 3
 	// editorBoardWidth is the boards' width.
 	editorBoardWidth = 120
-	// editorBoardHeight is the height of the boards' area above the player, which the editor
-	// shows in the middle of.
+	// editorBoardHeight is the height of the boards' area above the player, which the editor shows
+	// in the middle of.
 	editorBoardHeight = 30
 )
 
@@ -51,10 +51,12 @@ func drawnEditor(t *testing.T, editor *editor, rows int) *canvas.Canvas {
 	return cv
 }
 
-// TestThemeEditorFits covers a window too short for the whole editor leaving out its blank rows
-// in order, down to 19 rows. The order is the one above the key line, the one below the top
-// border, the one below the token list and the one below the key line. The editor then fits the
-// shortest full layout with every control.
+// TestThemeEditorFits covers a window too short for the whole editor leaving out its blank rows in
+// order, down to 19 rows.
+//
+// The order is the one above the key line, the one below the top border, the one below the token
+// list, and the one below the key line. The editor then fits the shortest full layout with every
+// control.
 func TestThemeEditorFits(t *testing.T) {
 	t.Parallel()
 
@@ -90,8 +92,8 @@ func TestThemeEditorFits(t *testing.T) {
 	assert.Equal(t, 19, editorHeight-len(dropped))
 }
 
-// TestThemeEditorConfirmFits covers Discard changes keeping every row over an editor that left
-// rows out, in the middle of the box as it shows.
+// TestThemeEditorConfirmFits covers Discard changes keeping every row over an editor that left rows
+// out, in the middle of the box as it shows.
 func TestThemeEditorConfirmFits(t *testing.T) {
 	t.Parallel()
 

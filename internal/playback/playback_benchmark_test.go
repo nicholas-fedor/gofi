@@ -14,12 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// benchQueues are the queue lengths the benchmarks use: an album, a long playlist and a whole
+// benchQueues are the queue lengths the benchmarks use: an album, a long playlist, and a whole
 // library queued.
 var benchQueues = []int{10, 1_000, 20_000}
 
-// BenchmarkSnapshot measures the snapshot the controller publishes on every position tick while
-// a track plays, four times a second, when only the position changed.
+// BenchmarkSnapshot measures the snapshot the controller publishes on every position tick while a
+// track plays, four times a second with only the position changed.
 func BenchmarkSnapshot(b *testing.B) {
 	for _, n := range benchQueues {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
@@ -67,8 +67,8 @@ func benchItems(n int) []queue.Item {
 	return out
 }
 
-// benchController returns a controller that is not running, with n tracks queued and the middle
-// one current, for benchmarks of what it does on its own goroutine.
+// benchController returns a controller that is not running, with n tracks queued and the middle one
+// current, for benchmarks of what it does on its own goroutine.
 //
 // Parameters:
 //   - n: how many tracks to queue.

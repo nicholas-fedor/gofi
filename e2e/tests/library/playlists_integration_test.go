@@ -29,7 +29,7 @@ const nowPlayingRows = 6
 // TestServerPlaylists covers a music server's playlists in the Playlists view:
 //   - 7 opens the view on gofi's own playlists.
 //   - ] moves it to the fake Subsonic server, which lists its one playlist with its owner, track
-//     count and length.
+//     count, and length.
 //   - enter opens the playlist's detail with its songs.
 //   - enter there plays the playlist from its first song, streamed from the server.
 func TestServerPlaylists(t *testing.T) {
@@ -63,7 +63,8 @@ func TestServerPlaylists(t *testing.T) {
 }
 
 // TestOwnPlaylistsWhileRunning covers gofi's own playlists made while gofi runs. Mezzanine plays,
-// and the Playlists view is open on gofi's own lists, Favorites and Recently played alone:
+// and the Playlists view is open on gofi's own lists, which are Favorites and Recently played
+// alone:
 //   - gofi playlist create and gofi playlist add --queue reach the running gofi over its socket.
 //   - the view lists the new playlist after them at once, with the queue's three tracks.
 //   - its detail lists the tracks with their source.

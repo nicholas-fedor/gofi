@@ -11,11 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// FuzzImport feeds arbitrary bytes to the theme importer, as a downloaded theme file can hold.
-// It checks that a theme it reads names a color for every token. The theme must encode to gofi
-// TOML that reads back to the same theme, and go through the contrast checks and adjustments.
+// FuzzImport feeds arbitrary bytes to the theme importer. It checks that a theme it reads names a
+// color for every token. The theme must encode to gofi TOML that reads back to the same theme, and
+// go through the contrast checks and adjustments.
 //
-// The seed corpus has each built-in theme encoded, a Ghostty theme, a Base16 scheme and a gofi
+// The seed corpus has each built-in theme encoded, a Ghostty theme, a Base16 scheme, and a gofi
 // theme with a color that does not parse.
 func FuzzImport(f *testing.F) {
 	themes, err := theme.Builtin()

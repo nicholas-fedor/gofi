@@ -24,9 +24,11 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
-// TestPlaylistSourceSet covers the follower's side of the Playlists view. Its sources come in the
-// menu's order, gofi first and YouTube after the servers. The counts of playlists are kept apart
-// from the counts of albums. The test also covers the status a playlist call reports.
+// TestPlaylistSourceSet covers the follower's side of the Playlists view.
+//
+// Its sources come in the menu's order, with gofi first and YouTube after the servers. The counts
+// of playlists are kept apart from the counts of albums. The test also covers the status a playlist
+// call reports.
 func TestPlaylistSourceSet(t *testing.T) {
 	t.Parallel()
 

@@ -105,7 +105,7 @@ func TestOpenRefuses(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// pages are what the fake serves, the playlist at /index.m3u8.
+		// pages are what the fake serves, with the playlist at /index.m3u8.
 		pages map[string]page
 		// err is the error expected.
 		err error
@@ -162,8 +162,8 @@ func TestOpenBadAddress(t *testing.T) {
 }
 
 // TestOpenResponseRedirect covers a station whose address redirects to its playlist on another
-// path: the response the station sent is used as it is, and its segments resolve against the
-// address the playlist came from.
+// path, whose response is used as it is and whose segments resolve against the address the playlist
+// came from.
 func TestOpenResponseRedirect(t *testing.T) {
 	t.Parallel()
 

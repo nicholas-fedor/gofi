@@ -12,14 +12,19 @@ import (
 )
 
 // Wrap returns a copy of a connection with its browser and each of its listings answered through
-// one cache in front of them. The cache keeps answers up to a limit of rows, each for a time to
-// live. The listings are the connection's artists, its tracks and its playlists. A listing the
-// connection lacks is nil in the copy too. The copy's Refresh drops every kept answer, listings
-// included, then runs the connection's own Refresh, such as a server's Forget. Each change the
-// copy's Editor makes drops the kept playlists and their tracks.
+// one cache in front of them.
+//
+// The cache keeps answers up to a limit of rows, each for a time to live.
+//
+// The listings are the connection's artists, its tracks, and its playlists. A listing the
+// connection lacks is nil in the copy too.
+//
+// The copy's Refresh drops every kept answer, listings included, then runs the connection's own
+// Refresh, such as a server's Forget. Each change the copy's Editor makes drops the kept playlists
+// and their tracks.
 //
 // Parameters:
-//   - conn: the connection whose browser and listings answer what the cache does not hold. It
+//   - conn: the connection whose browser and listings answer what the cache does not hold, which
 //     stays as it is.
 //   - ttl: how long an answer is fresh, such as [DefaultTTL].
 //   - rows: the most rows the kept answers may contain at once, such as [DefaultRows].
@@ -63,16 +68,16 @@ func Wrap(conn *source.Connection, ttl time.Duration, rows int) source.Connectio
 	return wrapped
 }
 
-// Artists returns one page of the artists behind the cache, which [Wrap] has only for a
-// connection that lists its artists. It answers from the cache when it holds a fresh answer for
-// the same query in the same order.
+// Artists returns one page of the artists behind the cache, which [Wrap] has only for a connection
+// that lists its artists. It answers from the cache when it holds a fresh answer for the same query
+// in the same order.
 //
 // Parameters:
 //   - ctx: bounds the call to the listing behind the cache.
 //   - query: the page to return.
 //
 // Returns:
-//   - catalog.Page[catalog.Artist]: the page, whose artists the caller may change.
+//   - catalog.Page[catalog.Artist]: the page. The caller may change its artists.
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	req := request{
@@ -98,16 +103,16 @@ func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 	return page, nil
 }
 
-// Tracks returns one page of the tracks behind the cache, which [Wrap] has only for a
-// connection that lists its tracks. It answers from the cache when it holds a fresh answer for
-// the same query in the same order.
+// Tracks returns one page of the tracks behind the cache, which [Wrap] has only for a connection
+// that lists its tracks. It answers from the cache when it holds a fresh answer for the same query
+// in the same order.
 //
 // Parameters:
 //   - ctx: bounds the call to the listing behind the cache.
 //   - query: the page to return.
 //
 // Returns:
-//   - catalog.Page[catalog.Track]: the page, whose tracks the caller may change.
+//   - catalog.Page[catalog.Track]: the page. The caller may change its tracks.
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	req := request{
@@ -134,7 +139,7 @@ func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 }
 
 // Playlists returns one page of the playlists behind the cache, which [Wrap] has only for a
-// connection that lists its playlists. It answers from the cache when it holds a fresh answer
+// connection that lists its playlists. It answers from the cache when the cache has a fresh answer
 // to the same query.
 //
 // Parameters:
@@ -142,7 +147,7 @@ func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 //   - query: the page to return.
 //
 // Returns:
-//   - catalog.Page[catalog.Playlist]: the page, whose playlists the caller may change.
+//   - catalog.Page[catalog.Playlist]: the page. The caller may change its playlists.
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
@@ -171,16 +176,17 @@ func (b *browser) Playlists(
 	return page, nil
 }
 
-// PlaylistTracks returns the tracks of the playlist whose Ref is playlist, which [Wrap] has
-// only for a connection that lists its playlists. It answers from the cache when it holds a
-// fresh answer. A playlist's tracks are never returned for an album with the same Ref.
+// PlaylistTracks returns the tracks of the playlist whose Ref is playlist.
+//
+// [Wrap] has it only for a connection that lists its playlists. It answers from the cache when it
+// holds a fresh answer. A playlist's tracks are never returned for an album with the same Ref.
 //
 // Parameters:
 //   - ctx: bounds the call to the listing behind the cache.
 //   - playlist: the Ref of the playlist.
 //
 // Returns:
-//   - []catalog.Track: the tracks, which the caller may change.
+//   - []catalog.Track: the tracks. The caller may change them.
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	return b.trackList(ctx, kindPlaylistTracks, playlist, b.playlists.PlaylistTracks)

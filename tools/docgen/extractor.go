@@ -25,12 +25,12 @@ type commandDoc struct {
 	Long string
 	// Example is the example block without its common indentation.
 	Example string
-	// Dir is the page's directory below the reference, such as config/set. It is empty for the
-	// root command, whose page is the reference's index.
+	// Dir is the page's directory below the reference, such as config/set. It is empty for the root
+	// command, whose page is the reference's index.
 	Dir string
-	// Usage lists the usage lines, as the command's help prints them.
+	// Usage lists the usage lines.
 	Usage []string
-	// Flags lists the command's own flags. The index page lists the global ones.
+	// Flags lists the command's own flags, while the index page lists the global ones.
 	Flags []flagDoc
 	// Subcommands lists the pages of the available subcommands, in help order.
 	Subcommands []*commandDoc
@@ -61,8 +61,8 @@ type indexDoc struct {
 // Where the pages go on the site.
 const (
 	// indexFile is the page of every directory. For the root command it is the reference's index.
-	// Each other command's page is in a directory of its own, and the pages of its subcommands
-	// nest below it.
+	// Each other command's page is in a directory of its own, and the pages of its subcommands nest
+	// below it.
 	indexFile = "_index.md"
 )
 
@@ -71,7 +71,7 @@ const (
 var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 
 // extract builds the pages of a command and of its available subcommands. Hidden and deprecated
-// commands and cobra's help command are left out, as the binary's help leaves them out.
+// commands and cobra's help command are left out.
 //
 // Parameters:
 //   - cmd: the command to document.
@@ -79,8 +79,8 @@ var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 // Returns:
 //   - *commandDoc: the command's page, with its subcommands' pages.
 func extract(cmd *cobra.Command) *commandDoc {
-	// Reading the inherited flags merges them into the command's flag set, as running the
-	// command does. The usage line then matches the binary's help.
+	// Reading the inherited flags merges them into the command's flag set. The usage line then
+	// matches the binary's help.
 	_ = cmd.InheritedFlags()
 
 	doc := &commandDoc{
@@ -124,8 +124,8 @@ func flatten(doc *commandDoc) []*commandDoc {
 	return pages
 }
 
-// pageDir names a command's directory below the reference after its path without the root
-// command, such as config/set for gofi config set. The root command's page is the index.
+// pageDir names a command's directory below the reference after its path without the root command,
+// such as config/set for gofi config set, or the index for the root command.
 //
 // Parameters:
 //   - cmd: the command.

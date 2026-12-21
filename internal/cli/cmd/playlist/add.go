@@ -13,20 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// addToPlaylist adds the playing item, or every queued item, to the end of a playlist. While
-// gofi runs, they are the running gofi's. Otherwise they are the saved queue's, which gofi
-// resumes.
+// addToPlaylist adds the playing item, or every queued item, to the end of a playlist. While gofi
+// runs, they are the running gofi's. Otherwise they are the saved queue's, which gofi resumes.
 //
 // Parameters:
-//   - ctx: bounds connecting, the reads and the write.
+//   - ctx: bounds connecting, the reads, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the playlist's name.
 //   - pick: which of the queue's items to add.
 //
 // Returns:
-//   - error: a playlists error such as [queue.ErrNothingPlaying] or
-//     [playlists.ErrNotKept], or the connect, read or write failure.
+//   - error: a playlists error such as [queue.ErrNothingPlaying] or [playlists.ErrNotKept], or the
+//     connect, read, or write failure.
 func addToPlaylist(ctx context.Context, out io.Writer, dataDir, name string, pick queue.Pick) error {
 	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
 		added, err := svc.AddPicked(ctx, name, pick)

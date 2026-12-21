@@ -17,7 +17,7 @@ type SearchFlags struct {
 	Language string
 	// Codec matches the stream's codec.
 	Codec string
-	// Order sorts the stations: votes, clicks or name.
+	// Order sorts the stations: votes, clicks, or name.
 	Order string
 	// Limit is the most stations shown.
 	Limit int

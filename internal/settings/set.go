@@ -89,18 +89,17 @@ func (s *Settings) Set(ctx context.Context, key string, args []string) (Value, e
 	return Value{Text: text, Def: def, Default: text == def.Default}, nil
 }
 
-// SetAll validates the arguments of every key in values and stores the results in one
-// transaction, so either every value is stored or none is. A value equal to its default is
-// stored as unset. Watchers hear of the change once.
+// SetAll validates the arguments of every key in values and stores the results in one transaction,
+// so either every value is stored or none is. A value equal to its default is stored as unset, and
+// watchers hear of the change once.
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - values: the arguments of each setting, by key, as [Settings.Set] takes them.
+//   - values: the arguments of each setting, by key.
 //
 // Returns:
 //   - []string: the keys set, sorted.
-//   - error: [ErrUnknownKey] or [ErrInvalidValue] before anything is written, or the write
-//     failure.
+//   - error: [ErrUnknownKey] or [ErrInvalidValue] before anything is written, or the write failure.
 func (s *Settings) SetAll(ctx context.Context, values map[string][]string) ([]string, error) {
 	keys := slices.Sorted(maps.Keys(values))
 	defs := make([]Def, 0, len(keys))
@@ -162,10 +161,12 @@ func (s *Settings) put(ctx context.Context, tx *sql.Tx, def *Def, text string) e
 }
 
 // Changes returns a channel that receives a value after each change this Settings makes through
-// Set, Reset or Import. A running gofi follows it to apply a setting the moment it changes. When
-// keys are passed, the channel receives a value only for changes to those settings. Changes made
-// while the receiver is busy leave one value in the channel. The receiver reads the settings
-// again rather than counting changes. The channel is closed once ctx ends.
+// Set, Reset, or Import.
+//
+// A running gofi follows it to apply a setting the moment it changes. When keys are passed, the
+// channel receives a value only for changes to those settings. Changes made while the receiver is
+// busy leave one value in the channel, for which the receiver reads the settings again rather than
+// counting changes. The channel is closed once ctx ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the channel.

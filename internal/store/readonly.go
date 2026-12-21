@@ -18,8 +18,8 @@ import (
 const emptyDSN = "file::memory:?_foreign_keys=1"
 
 var (
-	// ErrNoDatabase is returned by [OpenReadOnly] for a database that does not exist yet, or
-	// has no schema, as before gofi first opened it.
+	// ErrNoDatabase is returned by [OpenReadOnly] for a database that does not exist yet, or has no
+	// schema, such as before gofi first opened it.
 	ErrNoDatabase = errors.New("no database yet")
 	// ErrReadOnly is returned by the writes of a store opened with [OpenReadOnly].
 	ErrReadOnly = errors.New("database is open read-only")
@@ -28,17 +28,18 @@ var (
 	ErrSchemaOutdated = errors.New("database needs migrating")
 )
 
-// OpenReadOnly opens the database at a path for reading only, such as for a command that reads
-// the settings while no gofi runs on the data directory. It takes no lock and runs no migration.
-// It creates nothing, so it never obstructs a gofi that starts meanwhile. Writes through the
-// store fail with [ErrReadOnly].
+// OpenReadOnly opens the database at a path for reading only, such as for a command that reads the
+// settings while no gofi runs on the data directory.
+//
+// It takes no lock, runs no migration, and creates nothing, so it never obstructs a gofi that
+// starts meanwhile. Writes through the store fail with [ErrReadOnly].
 //
 // Parameters:
 //   - ctx: bounds reading the schema version.
 //   - path: the database file.
 //
 // Returns:
-//   - *Store: the store, which the caller closes.
+//   - *Store: the store. The caller closes it.
 //   - error: [ErrNoDatabase] when there is no database yet, [ErrSchemaOutdated] when an older
 //     gofi wrote it, [ErrNewerSchema] when a newer gofi wrote it, or the open failure.
 func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
@@ -120,16 +121,17 @@ func embeddedMigrations() ([]migration, error) {
 	return loadMigrations(migrations)
 }
 
-// OpenEmpty opens an empty database in memory with gofi's schema and no rows, for reading only. It
-// stands for a data directory gofi has not opened yet. A command that only reads then reports the
-// directory as empty, with every setting at its default. It creates nothing on disk. Writes through
-// the store fail with [ErrReadOnly]. Its Path is empty, as it has no file.
+// OpenEmpty opens an empty database in memory with gofi's schema and no rows, for reading only.
+//
+// It stands for a data directory gofi has not opened yet. A command that only reads then reports
+// the directory as empty, with every setting at its default, and creates nothing on disk. Writes
+// through the store fail with [ErrReadOnly], and its Path is empty.
 //
 // Parameters:
 //   - ctx: bounds building the schema.
 //
 // Returns:
-//   - *Store: the store, which the caller closes.
+//   - *Store: the store. The caller closes it.
 //   - error: the open or schema failure.
 func OpenEmpty(ctx context.Context) (*Store, error) {
 	migrations, err := fs.Sub(embedded, "migrations")

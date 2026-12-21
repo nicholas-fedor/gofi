@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestArtURL covers asking for the artwork at 500 pixels whatever size the API's address has,
-// and leaving an address without a size as it is.
+// TestArtURL covers asking for the artwork at 500 pixels whatever size the API's address has, and
+// leaving an address without a size as it is.
 func TestArtURL(t *testing.T) {
 	t.Parallel()
 
@@ -60,9 +60,8 @@ func TestTracksOf(t *testing.T) {
 	require.NoError(t, checkTrack("soundcloud:tracks:12"))
 }
 
-// TestLengths covers the lengths in milliseconds the API writes for a track and a playlist, and
-// the lengths that read as unknown: a negative one, and one too long for a duration, which would
-// otherwise wrap.
+// TestLengths covers the lengths in milliseconds the API writes for a track and a playlist, and the
+// lengths that read as unknown: a negative one, and one too long for a duration.
 func TestLengths(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +91,8 @@ func TestLengths(t *testing.T) {
 	}
 }
 
-// TestAPIDate covers the dates the API writes: in the format its Playlist examples show, and in
-// RFC 3339, the date-time format its User schema names. Any other date reads as no date.
+// TestAPIDate covers the dates the API writes: in the format its Playlist examples show, in RFC
+// 3339, the date-time format its User schema names, and any other, which reads as no date.
 func TestAPIDate(t *testing.T) {
 	t.Parallel()
 

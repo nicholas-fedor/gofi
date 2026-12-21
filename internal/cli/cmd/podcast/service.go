@@ -26,8 +26,8 @@ type options struct {
 	openSecrets func(ctx context.Context, sess *session.Session) (secrets.Store, error)
 	// ask asks for a private feed's URL, without echo on a terminal.
 	ask secrets.Asker
-	// warn receives what a command says besides its result, such as private feeds whose
-	// addresses stay in the database.
+	// warn receives what a command says besides its result, such as private feeds whose addresses
+	// stay in the database.
 	warn io.Writer
 }
 
@@ -35,14 +35,17 @@ type options struct {
 // reported each.
 var errSomeFailed = errors.New("some feeds failed")
 
-// withPodcasts runs a command with the podcasts of a data directory. While gofi runs, they are
-// the running gofi's, which refuse a private feed since its address never crosses gofi's socket.
+// withPodcasts runs a command with the podcasts of a data directory.
+//
+// While gofi runs, they are the running gofi's. They refuse a private feed since its address never
+// crosses gofi's socket.
+//
 // Otherwise they are those of a session of the command's own. That session's library keeps the
-// private feeds' addresses in the secrets store. It has moved there those the database still
-// holds. A move that fails is reported as a warning, and the command goes on.
+// private feeds' addresses in the secrets store, including those the database still held. A move
+// that fails is reported as a warning, and the command goes on.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the command.
+//   - ctx: bounds connecting, opening, and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - opts: opens the secrets store for a session of the command's own.
 //   - fn: the command.
@@ -65,10 +68,11 @@ func withPodcasts(
 	)
 }
 
-// useSession readies the podcasts of a session the command holds. The library opens the secrets
-// store once, when a private feed needs it. It moves the private feed addresses the database
-// still holds into the store. A move that fails is reported to the warnings with the count of
-// podcasts it leaves, and the command goes on.
+// useSession readies the podcasts of a session the command holds.
+//
+// The library opens the secrets store once, when a private feed needs it. It moves the private feed
+// addresses the database still holds into the store. A move that fails is reported to the warnings
+// with the count of podcasts it leaves, and the command goes on.
 //
 // Parameters:
 //   - ctx: bounds the move.
@@ -97,10 +101,11 @@ func useSession(ctx context.Context, sess *session.Session, opts *options, lib *
 		"The private podcast feeds moved to the secrets store, but the database was not rewritten: %v\n", err)
 }
 
-// commandOptions returns the outside world the podcast commands use. The private feed's URL and
-// the secrets file's passphrase are read from the same terminal input. The credential store is
-// the one the session's settings name. When the secrets file keeps the credentials, the store
-// opens asking for the passphrase on that terminal. The error stream takes the warnings.
+// commandOptions returns the outside world the podcast commands use.
+//
+// The private feed's URL and the secrets file's passphrase are read from the same terminal input.
+// The credential store is the one the session's settings name, and the prompt for a secrets file's
+// passphrase is on that terminal. The error stream takes the warnings.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions and warnings.

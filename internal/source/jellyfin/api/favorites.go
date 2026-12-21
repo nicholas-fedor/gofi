@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Favorites are the tracks, albums and artists the user marked as favorites.
+// Favorites are the tracks, albums, and artists the user marked as favorites.
 type Favorites struct {
 	// Tracks are the favorite tracks.
 	Tracks []Item
@@ -26,9 +26,11 @@ type Favorites struct {
 // typeArtist is the item type of artists.
 const typeArtist = "MusicArtist"
 
-// Favorites returns every track, album and artist the user marked as a favorite, in name order,
-// in as many requests as the listing takes. Each comes with its genres, when the server added it
-// and the name it sorts under. The server keeps no time of the mark.
+// Favorites returns every track, album, and artist the user marked as a favorite, in name order, in
+// as many requests as the listing takes.
+//
+// Each comes with its genres, when the server added it, and the name it sorts under. The server
+// keeps no time of the mark.
 //
 // See https://api.jellyfin.org/#tag/Items/operation/GetItems for the listing.
 //
@@ -37,7 +39,7 @@ const typeArtist = "MusicArtist"
 //   - userID: the user.
 //
 // Returns:
-//   - Favorites: the favorites by kind, each kind in name order.
+//   - Favorites: the favorites by kind, with each kind in name order.
 //   - error: the call failure.
 func (c *Client) Favorites(ctx context.Context, userID string) (Favorites, error) {
 	favs, err := catalog.Collect(ctx, itemPage, func(ctx context.Context, offset int) (catalog.Page[Item], error) {
@@ -72,7 +74,7 @@ func (c *Client) Favorites(ctx context.Context, userID string) (Favorites, error
 	return kinds, nil
 }
 
-// MarkFavorite marks an item as the user's favorite. Marking a favorite again changes nothing.
+// MarkFavorite marks an item as the user's favorite, or changes nothing when it is one already.
 //
 // See https://api.jellyfin.org/#tag/UserLibrary/operation/MarkFavoriteItem for the call.
 //
@@ -108,7 +110,7 @@ func (c *Client) UnmarkFavorite(ctx context.Context, userID, itemID string) erro
 //
 // Parameters:
 //   - ctx: bounds the request.
-//   - method: POST to mark it, DELETE to unmark it.
+//   - method: POST to mark it, or DELETE to unmark it.
 //   - userID: the user.
 //   - itemID: the item ID.
 //

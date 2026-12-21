@@ -21,8 +21,8 @@ import (
 // errGaveUp is the error fakeRedialer returns once it gives up.
 var errGaveUp = errors.New("station gone")
 
-// fakeRedialer hands out the feeds the test sends, one per redial. It gives up when the test
-// sends an error.
+// fakeRedialer hands out the feeds the test sends, one per redial, and gives up when the test sends
+// an error.
 type fakeRedialer struct {
 	// feeds receives the next connection.
 	feeds chan Feed
@@ -34,13 +34,12 @@ type fakeRedialer struct {
 	mu sync.Mutex
 }
 
-// panicStream panics on its first read, as a decoder may on corrupt input.
+// panicStream panics on its first read.
 type panicStream struct {
 	seqStream
 }
 
-// blockedStream waits in Stream until its connection is stopped, as a decoder does on a stalled
-// network read.
+// blockedStream waits in Stream until its connection is stopped.
 type blockedStream struct {
 	seqStream
 
@@ -48,9 +47,8 @@ type blockedStream struct {
 	stopped chan struct{}
 }
 
-// dripStream decodes the frames the test lets through, each one at full level on both channels,
-// as a connection hands over what the network delivered. It waits for each delivery until its
-// connection is stopped.
+// dripStream decodes the frames the test lets through, each at full level on both channels. It
+// waits for each delivery until its connection is stopped.
 type dripStream struct {
 	seqStream
 
@@ -60,7 +58,7 @@ type dripStream struct {
 	stopped chan struct{}
 }
 
-// stopper closes a channel, as closing a read-ahead ends a read that waits on it.
+// stopper closes a channel.
 type stopper struct {
 	// ch is closed by Close.
 	ch chan struct{}
@@ -102,15 +100,15 @@ func (p *panicStream) Stream([][2]float64) (int, bool) {
 	panic("corrupt frame")
 }
 
-// Stream waits until the connection is stopped, then ends.
+// Stream waits until the connection is stopped and then ends.
 func (b *blockedStream) Stream([][2]float64) (int, bool) {
 	<-b.stopped
 
 	return 0, false
 }
 
-// Stream waits for the test to send a count of frames, then decodes that many, or ends once
-// the connection is stopped.
+// Stream waits for the test to send a count of frames and then decodes that many, or ends once the
+// connection is stopped.
 func (d *dripStream) Stream(samples [][2]float64) (int, bool) {
 	select {
 	case n := <-d.drips:
@@ -147,9 +145,10 @@ func seqDecoded(stream beep.StreamSeekCloser, rate int) *Decoded {
 	}
 }
 
-// TestLiveRedials covers a live stream through a dropped connection. It plays the first
-// connection's frames. Then it plays silence while it redials and reports reconnecting. Then it
-// plays the new connection's frames. The ended connection's decoder is closed off the audio
+// TestLiveRedials covers a live stream through a dropped connection.
+//
+// It plays the first connection's frames, then silence while it redials and reports reconnecting,
+// and then the new connection's frames. The ended connection's decoder is closed off the audio
 // thread, and Close stops the stream and closes the decoder in use.
 func TestLiveRedials(t *testing.T) {
 	t.Parallel()
@@ -198,10 +197,11 @@ func TestLiveRedials(t *testing.T) {
 	})
 }
 
-// TestLiveFillsBeforePlaying covers a connection that delivers its audio in small pieces, as a
-// station does while it connects. The stream plays silence until it holds 250 ms of audio, at
-// the start and again after it runs dry. Its audio then never comes out in fragments broken by
-// silence. Each time its audio starts, it fades in over 10 ms.
+// TestLiveFillsBeforePlaying covers a connection that delivers its audio in small pieces.
+//
+// The stream plays silence until it holds 250 ms of audio, at the start and again after it runs
+// dry. Its audio then never comes out in fragments broken by silence. Each time its audio starts,
+// it fades in over 10 ms.
 func TestLiveFillsBeforePlaying(t *testing.T) {
 	t.Parallel()
 
@@ -262,8 +262,8 @@ func TestLiveFillsBeforePlaying(t *testing.T) {
 	})
 }
 
-// TestLiveGivesUp covers a stream whose [Redialer] gives up. The buffered frames still play.
-// Then the stream ends with the error of the redial, which the engine reports as the track's
+// TestLiveGivesUp covers a stream whose [Redialer] gives up. The buffered frames still play, and
+// then the stream ends with the error of the redial, which the engine reports as the track's
 // failure.
 func TestLiveGivesUp(t *testing.T) {
 	t.Parallel()
@@ -299,8 +299,8 @@ func TestLiveGivesUp(t *testing.T) {
 	})
 }
 
-// TestLiveResamples covers a new connection at another rate, which plays at the stream's rate:
-// half-rate frames take twice as many frames.
+// TestLiveResamples covers a new connection at another rate, which plays at the stream's rate,
+// taking twice as many frames at half the rate.
 func TestLiveResamples(t *testing.T) {
 	t.Parallel()
 
@@ -348,7 +348,7 @@ func TestLiveCloseStopsBlockedRead(t *testing.T) {
 	assert.True(t, stream.closed)
 }
 
-// TestLivePanicEnds covers a decoder that panics: the stream ends with an error instead of
+// TestLivePanicEnds covers a decoder that panics, which ends the stream with an error instead of
 // taking gofi down.
 func TestLivePanicEnds(t *testing.T) {
 	t.Parallel()

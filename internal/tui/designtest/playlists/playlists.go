@@ -19,10 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// PlaylistLister is a source's playlists served from memory, as a server's or YouTube's are. It
-// records what it is asked. It lists the rows of gofi's built-in lists from its favorites and plays
-// too, as [library.Lists] does. Its calls fail with the context's error once the context ends, as
-// a server's would.
+// PlaylistLister is a source's playlists served from memory, and records what it is asked. It lists
+// the rows of gofi's built-in lists from its favorites and plays too. Its calls fail with the
+// context's error once the context ends.
 type PlaylistLister struct {
 	// Err fails every call when set.
 	Err error
@@ -42,8 +41,8 @@ type PlaylistLister struct {
 	Plays library.Plays
 }
 
-// PlaylistLibrary is gofi's own playlists kept in memory, which records the changes it is asked
-// for and makes none of them.
+// PlaylistLibrary is gofi's own playlists kept in memory, which records the changes it is asked for
+// and makes none of them.
 type PlaylistLibrary struct {
 	// Err fails every call when set.
 	Err error
@@ -51,11 +50,11 @@ type PlaylistLibrary struct {
 	Rows map[int64][]playlists.Entry
 	// Added records the items added to each playlist, by its name.
 	Added map[string][]queue.Item
-	// Listed holds the playlists, as List lists them.
+	// Listed holds the playlists.
 	Listed []playlists.Playlist
 	// Orders records the orders List was asked for, in order.
 	Orders []catalog.PlaylistSort
-	// Removed records the positions removed in order, each with its playlist's name before it.
+	// Removed records the positions removed in order, each after its playlist's name.
 	Removed []string
 	// Moved records the moves in order, as name from to.
 	Moved []string
@@ -87,7 +86,7 @@ func (l *PlaylistLister) Favorites(ctx context.Context) ([]favorites.Favorite, e
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - playlist: the playlist's Ref, which is recorded.
+//   - playlist: the playlist's Ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -111,7 +110,7 @@ func (l *PlaylistLister) PlaylistTracks(ctx context.Context, playlist string) ([
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - query: the page, which is recorded.
+//   - query: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the page, with every playlist's count as the total.
@@ -268,7 +267,7 @@ func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]queue.Item, int,
 //
 // Parameters:
 //   - _: unused.
-//   - order: the order, which is recorded.
+//   - order: the order.
 //
 // Returns:
 //   - []playlists.Playlist: the playlists.

@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// TestServerArt covers an album's primary image at most [source.ArtSize] pixels a side, and a
-// 404 or an empty ID as no cover art.
+// TestServerArt covers an album's primary image at most [source.ArtSize] pixels a side, and a 404
+// or an empty ID as no cover art.
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
@@ -31,10 +31,11 @@ func TestServerArt(t *testing.T) {
 	assert.Equal(t, 2, count.total(), "an empty ID sends no request")
 }
 
-// TestServerReports covers a Jellyfin server's play reports. Now playing goes as progress. A
-// play goes as the mark-played call with the time it started. A stop goes with its position.
-// The start report, which counts a play at once, is never sent. An item the server does not
-// have is unknown.
+// TestServerReports covers a Jellyfin server's play reports.
+//
+// Now playing goes as progress, a play as the mark-played call with the time it started, and a stop
+// with its position. The start report is never sent because it counts a play at once. An item the
+// server does not have is unknown.
 func TestServerReports(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +62,8 @@ func TestServerReports(t *testing.T) {
 }
 
 // TestServerPlayCount covers a track's play count and last play from the user's data of the item,
-// which the server keeps for the signed-in user. A track never played has no last play, and an
-// item the server does not have is unknown.
+// which the server keeps for the signed-in user. A track never played has no last play, and an item
+// the server does not have is unknown.
 func TestServerPlayCount(t *testing.T) {
 	t.Parallel()
 

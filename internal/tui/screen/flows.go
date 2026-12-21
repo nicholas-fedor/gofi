@@ -11,9 +11,9 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// flowMsg hands a message to the flows: the outcomes of their calls, and every key press but
-// ctrl+c and every paste while one of their dialogs shows in the compact or full layout. The
-// open flow dialog takes them before the Welcome dialog under it.
+// flowMsg hands a message to the flows: the outcomes of their calls, and every key press but ctrl+c
+// and every paste while one of their dialogs shows in the compact or full layout. The open flow
+// dialog takes them before the Welcome dialog under it.
 //
 // Parameters:
 //   - msg: the message.
@@ -69,7 +69,9 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 // sourceOutcome hands the Sources view the outcomes of the account dialog that change the sources,
 // whether the dialog still shows or not: a source added or signed in to again, and a source edited
-// or renamed. A sign-in whose start arrives after its account dialog closed is closed.
+// or renamed.
+//
+// A sign-in whose start arrives after its account dialog closed is closed.
 //
 // Parameters:
 //   - msg: the message.

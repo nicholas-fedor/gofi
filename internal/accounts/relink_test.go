@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
-// TestRelink covers signing in to an account again. The account keeps its ID and takes the new
-// address, user, details and credentials. The credential field the new sign-in does not use
-// leaves the secrets store. The new credentials go to the store in one write, and the unused
-// field leaves it in another.
+// TestRelink covers signing in to an account again.
+//
+// The account keeps its ID and takes the new address, user, details, and credentials. The
+// credential field the new sign-in does not use leaves the secrets store. The new credentials go to
+// the store in one write, and the unused field leaves it in another.
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
@@ -54,8 +55,8 @@ func TestRelink(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotFound, "the field no longer used is deleted")
 }
 
-// TestRelinkFails covers an account that has been removed. It also covers an address that holds
-// a user and password and a secrets store that is down, which change nothing.
+// TestRelinkFails covers an account that has been removed. It also covers an address that holds a
+// user and password, and a secrets store that is down, neither of which changes anything.
 func TestRelinkFails(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +94,9 @@ func TestRelinkFails(t *testing.T) {
 	assert.Equal(t, "old", token.Reveal())
 }
 
-// TestRelinkRowFails covers a database that fails to record the account after its new
-// credentials are stored. The store gets back what it held: the replaced field its earlier value
-// and the new field nothing, so the account's row and its credentials still agree.
+// TestRelinkRowFails covers a database that fails to record the account after its new credentials
+// are stored. The store then has the replaced field's earlier value and no new field, so the
+// account's row and its credentials still agree.
 func TestRelinkRowFails(t *testing.T) {
 	t.Parallel()
 
@@ -113,9 +114,11 @@ func TestRelinkRowFails(t *testing.T) {
 	assert.Equal(t, map[string]secrets.Secret{secrets.Item(added.ID, "token"): secrets.New("old")}, creds.Items())
 }
 
-// TestForget covers an edit that leaves a sign-in. The fields it names leave the secrets store
-// and the record, and the account keeps the rest of its credentials. An edit with no fields to
-// delete records the account alone, and one with fields but no store is refused.
+// TestForget covers an edit that leaves a sign-in.
+//
+// The fields it names leave the secrets store and the record, and the account keeps the rest of its
+// credentials. An edit with no fields to delete records the account alone, and one with fields but
+// no store is refused.
 func TestForget(t *testing.T) {
 	t.Parallel()
 

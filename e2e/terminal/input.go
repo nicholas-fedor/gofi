@@ -16,8 +16,8 @@ import (
 
 // Key timing.
 const (
-	// keyGap is the pause after each key press, so gofi reads keys one at a time as a person
-	// types them.
+	// keyGap is the pause after each key press, so gofi reads keys one at a time as a person types
+	// them.
 	keyGap = 15 * time.Millisecond
 	// escGap is the pause after esc. It is longer than the input reader's escape timeout, so the
 	// next key does not merge with it into an alt+ key.
@@ -26,11 +26,14 @@ const (
 	ctrlC = "\x03"
 )
 
-// Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within 30
-// seconds. It types 200 ms after the prompt shows. That wait lets an input reader that is still
-// letting go of the terminal stop first, and the prompt then reads the answer. It says how the
-// terminal took input as it typed: raw while the TUI still holds it, with echo before the prompt
-// reads, and without echo while a passphrase prompt reads.
+// Answer waits up to 30 seconds for a prompt gofi asks on the terminal, and types the answer and
+// enter.
+//
+// It types 200 ms after the prompt shows. That wait lets an input reader that is still letting go
+// of the terminal stop first, and the prompt then reads the answer.
+//
+// It says how the terminal took input as it typed: raw while the TUI still holds it, with echo
+// before the prompt reads, and without echo while a passphrase prompt reads.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -61,9 +64,9 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) (string, error) 
 }
 
 // Press sends key presses in order, named as bubbletea names them:
-//   - one character, such as q, / or 2.
-//   - a named key: enter, esc, tab, space, backspace, up, down, left, right, pgup, pgdown, home
-//     or end.
+//   - one character, such as q, /, or 2.
+//   - a named key: enter, esc, tab, space, backspace, up, down, left, right, pgup, pgdown, home, or
+//     end.
 //   - shift+ an arrow or tab.
 //   - ctrl+ a letter, such as ctrl+r.
 //
@@ -71,7 +74,8 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) (string, error) 
 //   - keys: the key names.
 //
 // Returns:
-//   - error: a failure for a key name it cannot send, before anything is sent, or the write failure.
+//   - error: a failure for a key name it cannot send, before anything is sent, or the write
+//     failure.
 func (t *Term) Press(keys ...string) error {
 	seqs := make([]string, 0, len(keys))
 
@@ -141,8 +145,8 @@ func (t *Term) Type(text string) error {
 	return nil
 }
 
-// pumpAnswers sends the emulator's answers to terminal queries to gofi, until the emulator's
-// input is closed.
+// pumpAnswers sends the emulator's answers to terminal queries to gofi, until the emulator's input
+// is closed.
 func (t *Term) pumpAnswers() {
 	var buf [readBuffer]byte
 

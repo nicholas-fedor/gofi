@@ -28,7 +28,7 @@ import (
 )
 
 // narrowestInside is the narrowest inside of a panel a detail draws in, from the album detail
-// board: the number, one title cell and the length.
+// board: the number, one title cell, and the length.
 const narrowestInside = 16
 
 // detailBoard returns the album detail as the board shows it: the album's tracks loaded and the
@@ -57,8 +57,8 @@ func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int
 	return cv
 }
 
-// TestDetailDrawMatchesBoard covers the album panel reproducing the album detail board, cut from its
-// frame:
+// TestDetailDrawMatchesBoard covers the album panel reproducing the album detail board, cut from
+// its frame:
 //   - the art placeholder.
 //   - the title with the back hint.
 //   - the artist.
@@ -109,9 +109,9 @@ func TestDetailDrawMatchesBoard(t *testing.T) {
 	})
 }
 
-// TestDetailDrawStyles covers the colors the board gives each part of the panel. Each run
-// of text is matched together with the style that starts it, so digits inside the escape
-// sequences never match.
+// TestDetailDrawStyles covers the colors the board gives each part of the panel. Each run of text
+// is matched together with the style that starts it, so digits inside the escape sequences never
+// match.
 func TestDetailDrawStyles(t *testing.T) {
 	t.Parallel()
 
@@ -156,9 +156,8 @@ func TestDetailDrawStyles(t *testing.T) {
 	}
 }
 
-// TestDetailDrawMarksOnlyThePlayingSource covers the playing marker showing only while the
-// current item plays from the album's own source, even when another source holds a track with
-// the same Ref.
+// TestDetailDrawMarksOnlyThePlayingSource covers the playing marker showing only while the current
+// item plays from the album's own source, even when another source holds a track with the same Ref.
 func TestDetailDrawMarksOnlyThePlayingSource(t *testing.T) {
 	t.Parallel()
 
@@ -220,8 +219,8 @@ func TestDetailDrawNotes(t *testing.T) {
 	}
 }
 
-// TestDetailDrawStaysInside covers the view drawing nothing outside its panel, from panels
-// too low for any content to panels with a few tracks.
+// TestDetailDrawStaysInside covers the view drawing nothing outside its panel, from panels too low
+// for any content to panels with a few tracks.
 func TestDetailDrawStaysInside(t *testing.T) {
 	t.Parallel()
 
@@ -260,9 +259,9 @@ func TestDetailDrawStaysInside(t *testing.T) {
 	}
 }
 
-// TestDetailDrawNarrow covers the narrowest panel that shows the album, whose table keeps the number,
-// one title cell and the length. It also covers a panel that is narrower by one cell, which is
-// empty inside its border.
+// TestDetailDrawNarrow covers the narrowest panel that shows the album, whose table keeps the
+// number, one title cell, and the length. It also covers a panel that is narrower by one cell, which
+// is empty inside its border.
 func TestDetailDrawNarrow(t *testing.T) {
 	t.Parallel()
 
@@ -303,8 +302,8 @@ func TestDetailDrawFavorites(t *testing.T) {
 	assert.False(t, strings.HasPrefix(rows[14], style.EdgeVertical+style.GlyphFavorite), rows[14])
 }
 
-// TestDetailText covers the meta row and the footer for albums whose source reports some, all or
-// none of the year, the track count and the length.
+// TestDetailText covers the meta row and the footer for albums whose source reports some, all, or
+// none of the year, the track count, and the length.
 func TestDetailText(t *testing.T) {
 	t.Parallel()
 

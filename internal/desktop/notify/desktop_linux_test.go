@@ -16,7 +16,7 @@ import (
 )
 
 // TestDesktopSend covers the Notify call:
-//   - gofi's name, icon and desktop file.
+//   - gofi's name, icon, and desktop file.
 //   - no actions.
 //   - the capabilities asked once for the connection.
 //   - the service's own expiry.
@@ -40,8 +40,7 @@ func TestDesktopSend(t *testing.T) {
 }
 
 // TestDesktopMarkup covers the body of a service that reads markup, whose markup characters are
-// escaped. It also covers the body of one that does not, which is sent as it is. The summary is
-// never markup.
+// escaped, and of one that does not, which is sent as it is. The summary is never markup.
 func TestDesktopMarkup(t *testing.T) {
 	t.Parallel()
 

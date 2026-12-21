@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 )
 
-// shelfMenu is what the sort menu lists: the orders, the source's genres or its decades.
+// shelfMenu is what the sort menu lists: the orders, the source's genres, or its decades.
 type shelfMenu int
 
 // extra is an entry of the sort menu below its orders.
@@ -24,10 +24,9 @@ type extra int
 type shelf struct {
 	// genre is the genre whose albums the view lists, or "" for every genre.
 	genre string
-	// genres are the active source's genres, as they last listed.
+	// genres are the active source's genres.
 	genres []string
-	// decades are the decades the active source's albums come from, newest first, as they last
-	// listed.
+	// decades are the decades the active source's albums come from, newest first.
 	decades []int
 	// decade is the first year of the decade whose albums the view lists, or 0 for every year.
 	decade int
@@ -35,8 +34,8 @@ type shelf struct {
 	menu shelfMenu
 }
 
-// shelvesMsg delivers the genres or the decades of a source, or why they could not be listed,
-// for the sort menu to list.
+// shelvesMsg delivers the genres or the decades of a source, or why they could not be listed, for
+// the sort menu to list.
 type shelvesMsg struct {
 	// Err is why they could not be listed, or nil.
 	Err error
@@ -54,11 +53,11 @@ type shelvesMsg struct {
 
 // What the sort menu lists.
 const (
-	// menuOrders lists the orders the source offers, then the extras.
+	// menuOrders lists the orders the source offers and then the extras.
 	menuOrders shelfMenu = iota + 1
-	// menuGenres lists Any genre, then the source's genres.
+	// menuGenres lists Any genre and then the source's genres.
 	menuGenres
-	// menuDecades lists Any decade, then the source's decades.
+	// menuDecades lists Any decade and then the source's decades.
 	menuDecades
 )
 
@@ -73,7 +72,7 @@ const (
 // at returns the genre or the decade at an entry of their menu.
 //
 // Parameters:
-//   - entry: the entry, 0 for Any.
+//   - entry: the entry, or 0 for Any.
 //
 // Returns:
 //   - string: the genre, or "" for Any or a decade.
@@ -127,7 +126,8 @@ func (f *shelf) inUse() int {
 	return slices.Index(f.decades, f.decade) + 1
 }
 
-// names returns the entries of the menu of genres or decades: Any genre or Any decade, then each.
+// names returns the entries of the menu of genres or decades: Any genre or Any decade and then
+// each.
 //
 // Returns:
 //   - []string: the entries.
@@ -147,8 +147,7 @@ func (f *shelf) names() []string {
 	return names
 }
 
-// extras returns the sort menu's entries below its orders, as the active source offers them:
-// Genre… and Decade… for a source that lists its albums that way.
+// extras returns the sort menu's entries below its orders.
 //
 // Returns:
 //   - []extra: the entries, in menu order.
@@ -168,7 +167,7 @@ func (s *State) extras() []extra {
 }
 
 // settleShelf has the sort menu list the orders again once a menu of genres or decades closes,
-// whether by a choice, esc or a click outside it.
+// whether by a choice, esc, or a click outside it.
 func (s *State) settleShelf() {
 	if !s.pickers.Menu() {
 		s.shelf.menu = menuOrders
@@ -209,9 +208,9 @@ func (s *State) askShelves(menu shelfMenu) tea.Cmd {
 	})
 }
 
-// chooseShelf lists the albums of the genre or the decade chosen in their menu, in place of an
-// artist's albums or another genre's or decade's, and the sort menu lists the orders again. The
-// first entry, Any, lists every album.
+// chooseShelf lists the albums of the genre or the decade chosen in their menu, or every album for
+// the first entry, Any, in place of an artist's albums or another genre's or decade's, and the sort
+// menu lists the orders again.
 //
 // Parameters:
 //   - at: the entry chosen.
@@ -241,8 +240,8 @@ func (s *State) chooseShelf(at int) tea.Cmd {
 	return s.listAgain()
 }
 
-// landShelves opens the menu of the genres or decades that arrived, in the sort menu's place.
-// Those of another source or generation are dropped, and a failure sets the source's status.
+// landShelves opens the menu of the genres or decades that arrived, in the sort menu's place. Those
+// of another source or generation are dropped, and a failure sets the source's status.
 //
 // Parameters:
 //   - msg: the genres or decades, or why they could not be listed.

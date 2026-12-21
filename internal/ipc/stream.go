@@ -15,9 +15,9 @@ import (
 	"time"
 )
 
-// TakeOver asks the running gofi to attach this connection, and once it accepts, runs take on
-// the connection until take returns. The connection serves nothing else meanwhile, and its
-// deadlines are lifted. Canceling ctx closes the connection, which is how a caller ends take.
+// TakeOver asks the running gofi to attach this connection, and once it accepts, runs take on the
+// connection until take returns. The connection serves nothing else meanwhile, and its deadlines
+// are lifted. Canceling ctx closes the connection, which is how a caller ends take.
 //
 // Parameters:
 //   - ctx: cancellation, which closes the connection.
@@ -73,9 +73,9 @@ func (c *Client) TakeOver(
 	})
 }
 
-// answerTakeover answers an attach. A gofi without a takeover knows no such method. An attach
-// on a connection that is not a Unix socket is refused, since only a Unix socket can pass the
-// terminal's descriptors. Otherwise the takeover accepts the attach or refuses it.
+// answerTakeover answers an attach. A gofi without a takeover knows no such method. An attach on a
+// connection that is not a Unix socket is refused, since only a Unix socket can pass the terminal's
+// descriptors. Otherwise the takeover accepts the attach or refuses it.
 //
 // Parameters:
 //   - conn: the connection the request came on.
@@ -102,8 +102,8 @@ func (s *Server) answerTakeover(conn net.Conn, req *request) (*response, connSta
 	return success(req.ID, nil), connAttaching
 }
 
-// runFeed runs a subscription's feed on a connection and sends each notification it gives. It
-// runs until the client hangs up or the feed ends. Canceling ctx ends it too.
+// runFeed runs a subscription's feed on a connection and sends each notification it gives, until
+// the client hangs up, the feed ends, or ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the stream.

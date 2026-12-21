@@ -27,13 +27,13 @@ type nameDeps struct {
 
 // nameDialog is a dialog with one Name field, for the name of a playlist.
 //
-// The New playlist dialog creates the playlist, and the Rename playlist dialog renames it. It shows
-// over the main panel, as the Playlists boards place it.
+// The New playlist dialog creates the playlist, and the Rename playlist dialog renames it, both
+// over the main panel.
 //
-// A nameDialog holds no lock, so only the update loop may use it. Its save runs outside the loop and
-// hands its outcome back as a message for Land.
+// A nameDialog holds no lock, so only the update loop may use it. Its save runs outside the loop
+// and hands its outcome back as a message for Land.
 type nameDialog struct {
-	// Entry is the name, with the status line and the focus, which takes the keys, the clicks and
+	// Entry is the name, with the status line and the focus, which takes the keys, the clicks, and
 	// the pastes and draws the dialog.
 	*form.Entry
 
@@ -45,8 +45,8 @@ type nameDialog struct {
 	gen uint64
 }
 
-// Copy of the name dialogs, from the New playlist and Rename playlist boards. The status lines
-// show on no board.
+// Copy of the name dialogs, from the New playlist and Rename playlist boards, except for the status
+// lines, which no board shows.
 const (
 	// newTitle titles the New playlist dialog.
 	newTitle = "New playlist"
@@ -78,8 +78,7 @@ func newCreate(deps nameDeps) *nameDialog {
 	return newDialog(deps, newTitle, createCopy, creatingCopy, "")
 }
 
-// newRename returns the Rename playlist dialog of a playlist, its name in the field and in
-// focus.
+// newRename returns the Rename playlist dialog of a playlist, its name in the field and in focus.
 //
 // Parameters:
 //   - deps: what renames the playlist and says what follows, and how its call runs.
@@ -91,7 +90,7 @@ func newRename(deps nameDeps, name string) *nameDialog {
 	return newDialog(deps, renameTitle, box.SaveCopy, status.SavingCopy, name)
 }
 
-// Land takes in the save. A name kept closes the dialog and starts what follows it. A name
+// Land takes in the save. A name kept closes the dialog and starts what follows it, and a name
 // refused says why.
 //
 // Parameters:

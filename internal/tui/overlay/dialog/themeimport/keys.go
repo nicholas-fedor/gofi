@@ -60,7 +60,7 @@ func (d *importTheme) Paste(text string) tea.Cmd {
 // press presses the control in focus:
 //   - the field reads the file.
 //   - Cancel closes the dialog.
-//   - Keep original and Import & apply keep the theme, or ask for the file before one is read.
+//   - Keep original and Import & apply keep the theme, or request the file before one is read.
 //
 // Returns:
 //   - tea.Cmd: the read or the keep, or nil.

@@ -12,12 +12,12 @@ import (
 	"strings"
 )
 
-// Count is a tag, country or language with how many working stations have it.
+// Count is a tag, country, or language with how many working stations have it.
 type Count struct {
-	// Name is the tag, the country's name or the language, such as jazz, France or french.
+	// Name is the tag, the country's name, or the language, such as jazz, France, or french.
 	Name string
-	// Code is a country's ISO 3166-1 code in upper case, such as FR. For a language it is the
-	// ISO 639 code in lower case, such as fr. It is "" for a tag and for a language without one.
+	// Code is a country's ISO 3166-1 code in upper case, such as FR. For a language it is the ISO
+	// 639 code in lower case, such as fr. It is "" for a tag and for a language without one.
 	Code string
 	// Stations counts the working stations.
 	Stations int
@@ -31,13 +31,13 @@ const (
 	countriesPath = "/json/countries"
 	// languagesPath lists the languages.
 	languagesPath = "/json/languages"
-	// listLimit is the most entries fetched of a list, the ones with the most stations. The
-	// directory knows thousands of tags, most of them on a station or two.
+	// listLimit is the most entries fetched of a list, those with the most stations. The directory
+	// knows thousands of tags, most of them on a station or two.
 	listLimit = 1000
 )
 
-// Tags returns the tags with the most working stations, most first, at most 1,000 of them. The
-// list is fetched once, and kept for the client's life.
+// Tags returns the tags with the most working stations, the most first and at most 1,000 of them.
+// The list is fetched once, and kept for the client's life.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -49,8 +49,8 @@ func (c *Client) Tags(ctx context.Context) ([]Count, error) {
 	return c.list(ctx, tagsPath)
 }
 
-// Countries returns the countries with working stations, most stations first. The list is
-// fetched once, and kept for the client's life.
+// Countries returns the countries with working stations, most stations first. The list is fetched
+// once, and kept for the client's life.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -62,8 +62,8 @@ func (c *Client) Countries(ctx context.Context) ([]Count, error) {
 	return c.list(ctx, countriesPath)
 }
 
-// Languages returns the languages working stations speak, most stations first. The list is
-// fetched once, and kept for the client's life.
+// Languages returns the languages working stations speak, most stations first. The list is fetched
+// once, and kept for the client's life.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -75,8 +75,8 @@ func (c *Client) Languages(ctx context.Context) ([]Count, error) {
 	return c.list(ctx, languagesPath)
 }
 
-// list returns a list, from memory when it was fetched before. An entry is listed only when it
-// has a name and at least one working station.
+// list returns a list, from memory when it was fetched before. An entry is listed only when it has
+// a name and at least one working station.
 //
 // Parameters:
 //   - ctx: bounds the requests.

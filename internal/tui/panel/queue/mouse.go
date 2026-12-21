@@ -20,8 +20,8 @@ import (
 // listBar names the scrollbar of the Queue view in its [scrollbar.Zone].
 type listBar struct{}
 
-// rowZone is a row of the Queue view. A click selects the entry, and a double-click plays it.
-// The wheel scrolls the list.
+// rowZone is a row of the Queue view. A click selects the entry, a double-click plays it, and the
+// wheel scrolls the list.
 type rowZone struct {
 	// Index is the entry's position in play order.
 	Index int
@@ -58,18 +58,21 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a row. On an entry the user picked it gives the menu of every
-// entry picked, titled with their count, whose own entry is Remove. On any other entry it drops the
-// entries picked, puts the cursor on the entry, as a click does, and gives its title and the
-// queue's entries of its context menu: Play, Move up and Move down, each left out where the entry
-// cannot move that way, and Remove.
+// Context acts on a right click of a row.
+//
+// On an entry the user picked it gives the menu of every entry picked, titled with their count,
+// where its own entry is Remove.
+//
+// On any other entry it drops the entries picked, puts the cursor on the entry and gives its title
+// and the queue's entries of its context menu: Play, Move up, and Move down, each left out where
+// the entry cannot move that way, and Remove.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
 //   - view.ContextMenu: the entry's title and the view's own entries of its menu.
-//   - tea.Cmd: nil, as selecting an entry starts no command.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is an entry's row.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	if _, ok := tag.(view.BackgroundZone); ok {
@@ -118,8 +121,7 @@ func (s *State) CursorZone() any {
 	return rowZone{Index: s.cursor.Position(st)}
 }
 
-// DoubleClick acts on a double-click of one of the Queue view's zones: a row plays its entry, as
-// enter does.
+// DoubleClick plays an entry of the Queue view on a double-click of its row.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -140,15 +142,15 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// Pick acts on a click with ctrl or shift held on a row: ctrl picks the entry, or drops it while it
-// is picked, and shift picks the entries from the anchor to it. The cursor moves to the entry.
+// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves: ctrl picks the
+// entry, or drops it while it is picked, and shift picks the entries from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
 //   - pick: how the click picks.
 //
 // Returns:
-//   - tea.Cmd: nil, as picking an entry starts no command.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is an entry's row.
 func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	zone, ok := tag.(rowZone)
@@ -183,7 +185,7 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //
 // Returns:
-//   - tea.Cmd: nil, as the list keys start no command.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is one the Queue view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(rowZone); !ok {
@@ -195,8 +197,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// ScrollTo shows the window a press or a drag on the Queue view's scrollbar asks for. The cursor
-// stays on its entry.
+// ScrollTo shows the window a press or a drag on the Queue view's scrollbar asks for, with the
+// cursor kept on its entry.
 //
 // Parameters:
 //   - to: the window.
@@ -215,7 +217,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 }
 
 // background returns the Queue view's own menu, for a right click where no entry lies: Shuffle,
-// Repeat with the mode r switches to, and Clear, as the toolbar's buttons do.
+// Repeat with the mode r switches to, and Clear.
 //
 // Returns:
 //   - view.ContextMenu: the menu.
@@ -230,8 +232,8 @@ func (s *State) background() view.ContextMenu {
 }
 
 // markToolbar marks the buttons of the Queue toolbar, which act as their keys do:
-//   - shuffle, which shuffles the entries up next.
-//   - the repeat mode, which changes it.
+//   - shuffle shuffles the entries up next.
+//   - the repeat mode changes.
 //   - clear.
 //
 // Parameters:
@@ -258,7 +260,7 @@ func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, repea
 	}
 }
 
-// pickedEntries returns the queue's own entries of the menu of the entries the user picked: Remove.
+// pickedEntries returns the queue's own entry, Remove, of the menu of the entries the user picked.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.

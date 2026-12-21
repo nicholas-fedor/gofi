@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDrawPaneScrolls covers a pane too short for its lines: it scrolls so the cursor's line
-// and the line below it show, and draws nothing past its last row.
+// TestDrawPaneScrolls covers a pane too short for its lines, which scrolls so the cursor's line and
+// the line below it show, and draws nothing past its last row.
 func TestDrawPaneScrolls(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +65,8 @@ func TestDrawPaneButtonsFocus(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, plain), designtest.StyleAt(t, cv.Render(), "Only"))
 }
 
-// TestDrawPaneValueNone covers values that draw nothing: no value, and a cursor-only button
-// away from the cursor.
+// TestDrawPaneValueNone covers values that draw nothing: no value, and a cursor-only button away
+// from the cursor.
 func TestDrawPaneValueNone(t *testing.T) {
 	t.Parallel()
 

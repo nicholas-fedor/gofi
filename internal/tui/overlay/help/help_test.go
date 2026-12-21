@@ -15,14 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestMain points the home and XDG directories at a temporary directory, since the tests that
-// run the whole TUI open a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// boardGroups returns the global table with the keys the model binds, as the help overlay
-// board lists them.
+// boardGroups returns the global table with the keys the model binds.
 //
 // Returns:
 //   - []keymap.Group: the groups.
@@ -37,7 +36,7 @@ func boardGroups() []keymap.Group {
 // other key goes to the rest of the TUI. While it is open:
 //   - the help key and esc close it.
 //   - ctrl+c passes on to quit.
-//   - every other key, q included, is taken and does nothing.
+//   - every other key, q included, is taken, and does nothing.
 func TestKey(t *testing.T) {
 	t.Parallel()
 

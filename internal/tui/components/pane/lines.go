@@ -15,7 +15,7 @@ import (
 // Each row is followed by its hint, when it has one, and then a blank row. A group ends in a rule
 // and a blank row.
 type Rows struct {
-	// lines are the lines so far, top down.
+	// lines are the lines so far from the top down.
 	lines []Line
 }
 
@@ -97,7 +97,7 @@ func (p *Rows) Item(label string, cells []Cell, value Value, act *Act) {
 	p.lines = append(p.lines, Line{Act: act, Label: label, Cells: cells, Value: value, kind: lineItem})
 }
 
-// Lines returns the lines built so far, top down.
+// Lines returns the lines built so far from the top down.
 //
 // Returns:
 //   - []Line: the lines.
@@ -121,8 +121,8 @@ func (p *Rows) Rule() {
 	p.lines = append(p.lines, Line{Act: nil, Label: "", Cells: nil, Value: NoValue(), kind: lineRule})
 }
 
-// Toggle appends the row of a boolean setting with its On and Off pills, the pill of the
-// setting's value chosen.
+// Toggle appends the row of a boolean setting with its On and Off pills, that of the setting's
+// value shown as chosen.
 //
 // Parameters:
 //   - label: the row's label.

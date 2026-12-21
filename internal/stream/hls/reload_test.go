@@ -43,8 +43,8 @@ func readSegments(t *testing.T, stream io.Reader, n, frames int) {
 	assert.Equal(t, silentFrames(n*frames), got)
 }
 
-// TestLiveEdge covers where reading starts in a live playlist: three target durations from its
-// end, or its start when it holds less.
+// TestLiveEdge covers where reading starts in a live playlist: three target durations from its end,
+// or its start when it holds less.
 func TestLiveEdge(t *testing.T) {
 	t.Parallel()
 
@@ -128,7 +128,7 @@ func TestOpenPartway(t *testing.T) {
 	assert.Zero(t, fake.requests("/seg0.mp3"))
 }
 
-// TestLiveStartsAtEdge covers opening a live playlist of ten segments: reading starts three
+// TestLiveStartsAtEdge covers opening a live playlist of ten segments, which starts reading three
 // segments from its end.
 func TestLiveStartsAtEdge(t *testing.T) {
 	t.Parallel()
@@ -148,7 +148,7 @@ func TestLiveStartsAtEdge(t *testing.T) {
 }
 
 // TestReloadPaces covers following a live playlist that gains a segment on each load. Once the
-// segments queued are read, the playlist reloads a target duration after its last load. The new
+// segments queued are read, the playlist reloads a target duration after its last load, and the new
 // segment plays next.
 func TestReloadPaces(t *testing.T) {
 	t.Parallel()
@@ -178,8 +178,8 @@ func TestReloadPaces(t *testing.T) {
 }
 
 // TestReloadStale covers a live playlist that stops gaining segments. After a load that finds
-// nothing new, the next waits half a target duration. The stream gives up with ErrStale four
-// target durations after the last new segment, so it can be opened again.
+// nothing new, the next waits half a target duration. The stream gives up with ErrStale four target
+// durations after the last new segment, so it can be opened again.
 func TestReloadStale(t *testing.T) {
 	t.Parallel()
 
@@ -206,8 +206,8 @@ func TestReloadStale(t *testing.T) {
 	})
 }
 
-// TestReloadEnds covers a live event that ends: the reload that brings EXT-X-ENDLIST queues its
-// last segments, and the stream ends with a bare io.EOF after them.
+// TestReloadEnds covers a live event that ends, in which the reload that brings EXT-X-ENDLIST
+// queues its last segments, and the stream ends with a bare io.EOF after them.
 func TestReloadEnds(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +238,8 @@ func TestReloadEnds(t *testing.T) {
 	})
 }
 
-// TestReloadRefuses covers reloads that fail: a playlist that starts encrypting its segments
-// is refused, and one the server stops sending ends the stream with its status.
+// TestReloadRefuses covers reloads that fail: a playlist that starts encrypting its segments is
+// refused, and one the server stops sending ends the stream with its status.
 func TestReloadRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +284,8 @@ func TestReloadRefuses(t *testing.T) {
 	}
 }
 
-// TestCloseDuringReload covers closing a stream whose reader waits for the next reload: the
-// read returns at once with an error rather than waiting out the target duration.
+// TestCloseDuringReload covers closing a stream whose reader waits for the next reload, which
+// returns at once with an error rather than waiting out the target duration.
 func TestCloseDuringReload(t *testing.T) {
 	t.Parallel()
 
@@ -318,8 +318,8 @@ func TestCloseDuringReload(t *testing.T) {
 	})
 }
 
-// TestQueueSkipsKnown covers a reload that repeats segments already queued: only the new ones
-// are queued, and a playlist that went back is taken as unchanged.
+// TestQueueSkipsKnown covers a reload that repeats segments already queued, of which only the new
+// ones are queued, and a playlist that went back, which is taken as unchanged.
 func TestQueueSkipsKnown(t *testing.T) {
 	t.Parallel()
 

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestListed covers the mark, label and label color of each status, beside a source's name: the
+// TestListed covers the mark, label, and label color of each status, beside a source's name: the
 // count once known, or the status word of a server that needs attention in place of the count.
 func TestListed(t *testing.T) {
 	t.Parallel()

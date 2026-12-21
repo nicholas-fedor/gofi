@@ -18,8 +18,8 @@ import (
 type Episode struct {
 	// Published is when the episode came out, or the zero time when the feed does not say.
 	Published time.Time
-	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address
-	// when the feed gives none.
+	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address when
+	// the feed gives none.
 	GUID string
 	// Title is the episode's title.
 	Title string
@@ -73,8 +73,8 @@ func EpisodeByID(ctx context.Context, db *store.Store, id int64) (Episode, error
 	return found[0], nil
 }
 
-// Kept returns which of a set of episodes gofi keeps, by the refs their queue items have. It makes
-// one query for the whole set. A ref that belongs to no episode is left out of the map.
+// Kept returns which of a set of episodes gofi keeps, by the refs their queue items have, with one
+// query for the whole set. A ref that belongs to no episode is left out of the map.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -140,8 +140,7 @@ func Episodes(ctx context.Context, db *store.Store, podcastID int64, limit int) 
 	return queryEpisodes(ctx, db, `WHERE e.podcast_id = ? `+newestFirst+` LIMIT ?`, podcastID, limit)
 }
 
-// MarkFinished records that the user played an episode to its end, so it starts over next
-// time.
+// MarkFinished records that the user played an episode to its end, so it starts over next time.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -160,8 +159,8 @@ func MarkFinished(ctx context.Context, db *store.Store, id int64) error {
 //   - the newest episode not finished.
 //   - the newest episode.
 //
-// A number counts episodes from the newest, which is 1. Anything else is a title, matched as
-// [Find] matches a podcast's.
+// A number counts episodes from the newest, which is 1. Anything else is a title, matched as [Find]
+// matches a podcast's.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -216,12 +215,11 @@ func SetPosition(ctx context.Context, db *store.Store, id int64, position time.D
 		max(position, 0).Milliseconds(), id)
 }
 
-// nextEpisode returns the episode to play when a command names none. It is the newest one the
-// user stopped partway through. Without one, it is the newest one not finished. Without that, it
-// is the newest.
+// nextEpisode returns the episode to play when a command names none: the newest one the user
+// stopped partway through, else the newest one not finished, else the newest.
 //
 // Parameters:
-//   - all: the podcast's episodes, newest first, at least one.
+//   - all: the podcast's episodes, newest first, at least one of them.
 //
 // Returns:
 //   - Episode: the episode.

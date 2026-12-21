@@ -59,8 +59,8 @@ func audioFixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// newTestClient returns a client that fetches from server and renews through the fake. Its
-// resolver trusts every address, since the server listens on the loopback address.
+// newTestClient returns a client that fetches from server and renews through the fake. Its resolver
+// trusts every address, since the server listens on the loopback address.
 //
 // Parameters:
 //   - yt: the fake yt-dlp.
@@ -75,8 +75,8 @@ func newTestClient(yt *ytdlptest.Fake, server *youtubetest.Media, idle time.Dura
 	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts), idle)
 }
 
-// testMedia returns a resolved format of the fixture data under sig on server, read in ranges
-// of 16 KiB.
+// testMedia returns a resolved format of the fixture data under sig on server, read in ranges of 16
+// KiB.
 //
 // Parameters:
 //   - server: the media server.
@@ -92,9 +92,9 @@ func testMedia(server *youtubetest.Media, data []byte, sig string) *resolve.Audi
 	}
 }
 
-// TestRangedReader covers reading a file in ranges. Every byte comes back, in ranges of the
-// chunk size one after another. Each range's request has the format's headers, and the end is a
-// bare io.EOF.
+// TestRangedReader covers reading a file in ranges. Every byte comes back, in ranges of the chunk
+// size one after another. Each range's request has the format's headers, and the end is a bare
+// io.EOF.
 func TestRangedReader(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +114,8 @@ func TestRangedReader(t *testing.T) {
 	assert.Equal(t, "bytes=16384-32767", ranges[1])
 }
 
-// TestRangedReaderFrom covers reading from a byte partway through, and a size the format does
-// not give, which the first response does.
+// TestRangedReaderFrom covers reading from a byte partway through, and a size the format does not
+// give, which the first response does.
 func TestRangedReaderFrom(t *testing.T) {
 	t.Parallel()
 
@@ -157,7 +157,7 @@ func TestRangedReaderReconnects(t *testing.T) {
 
 // TestRangedReaderStalls covers a connection that stops sending partway through a range. Once a
 // read waits longer than the reader's idle limit, the rest of the range is asked for again from
-// where it stopped. Every byte comes back once.
+// where it stopped, and every byte comes back once.
 func TestRangedReaderStalls(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +217,8 @@ func TestRangedReaderClosed(t *testing.T) {
 	assert.Len(t, ranges, 1, "the read after Close requests nothing")
 }
 
-// TestRangedReaderRefused covers an open whose first range YouTube refuses. The open fails with
-// the refusal and hands out no stream, without asking for a fresh URL.
+// TestRangedReaderRefused covers an open whose first range YouTube refuses. The open fails with the
+// refusal and hands out no stream, without asking for a fresh URL.
 func TestRangedReaderRefused(t *testing.T) {
 	t.Parallel()
 

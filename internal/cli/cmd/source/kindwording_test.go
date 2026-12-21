@@ -25,8 +25,8 @@ var errSignInDown = errors.New("down")
 //   - a server's failure starts with adding it, or with logging in to it for Jellyfin.
 //   - an account of several choices says to name one with --server.
 //   - a missing yt-dlp says to install it.
-//   - a Google sign-in's failure reads as a sign-in to Google, apart from one the user did not
-//     approve in time or the terminal cannot take, which reads as it is.
+//   - a Google sign-in's failure reads as a sign-in to Google. One the user did not approve in time
+//     and one the terminal cannot take read as they are.
 func TestSignInFailed(t *testing.T) {
 	t.Parallel()
 

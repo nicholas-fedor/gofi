@@ -20,8 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// fakeController hands the follower the snapshots a test shows, as the controller's
-// subscription would.
+// fakeController hands the follower the snapshots a test shows.
 type fakeController struct {
 	// states is the subscription.
 	states chan playback.State
@@ -41,7 +40,7 @@ type memory struct {
 }
 
 // player shows snapshots of a queue to a follower in a synctest bubble, 250 ms apart as the
-// controller publishes them. It reads back the plays the follower records.
+// controller publishes them, and reads back the plays the follower records.
 type player struct {
 	// ctrl is the fake controller the follower reads.
 	ctrl *fakeController
@@ -51,7 +50,7 @@ type player struct {
 	st playback.State
 }
 
-// tick is the time between two snapshots of a playing entry, as the controller refreshes it.
+// tick is the time between two snapshots of a playing entry.
 const tick = 250 * time.Millisecond
 
 // errRecord is a write that fails.
@@ -181,8 +180,8 @@ func (p *player) show() {
 	synctest.Wait()
 }
 
-// open makes an entry current and loading, as playing it does. After wait, it opens the entry at
-// position at, playing.
+// open makes an entry current and loading. After wait, it opens the entry at position at and plays
+// it.
 //
 // Parameters:
 //   - id: the entry ID.

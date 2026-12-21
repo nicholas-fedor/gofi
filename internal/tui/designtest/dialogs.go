@@ -23,15 +23,15 @@ import (
 const (
 	// boardWidth is how wide the 120x36 boards are.
 	boardWidth = 120
-	// boardDialogRows is how many rows of the 120x36 boards lie above the player, where the
-	// dialogs show.
+	// boardDialogRows is how many rows of the 120x36 boards lie above the player, where the dialogs
+	// show.
 	boardDialogRows = 30
-	// BoardPassword is the password the Add Navidrome / Subsonic board masks: twelve characters.
+	// BoardPassword is the password the Add Navidrome / Subsonic board masks, twelve characters.
 	BoardPassword = "hunter2hunte"
 )
 
-// DialogArea returns where the dialogs show on the 120x36 boards: every row above the player,
-// across the whole width.
+// DialogArea returns where the dialogs show on the 120x36 boards, every row above the player across
+// the whole width.
 //
 // Returns:
 //   - layout.Rect: the area.
@@ -74,8 +74,8 @@ func Keys(t *testing.T, open dialog.Dialog, keys ...string) {
 	}
 }
 
-// Landed runs a dialog's call and hands its outcome to the dialog. It fails the test unless the
-// dialog takes it. It returns whether the dialog closed.
+// Landed runs a dialog's call and hands its outcome to the dialog, failing the test unless the
+// dialog takes it, and returns whether the dialog closed.
 //
 // Parameters:
 //   - t: the test.
@@ -95,8 +95,7 @@ func Landed(t *testing.T, open dialog.Dialog, cmd tea.Cmd) bool {
 	return closed
 }
 
-// Masks reports whether an empty field shows a bullet for each character typed into it, as a
-// password field does.
+// Masks reports whether an empty field shows a bullet for each character typed into it.
 //
 // It types an "x" into the field, reads how it shows, then wipes the field empty again. It fails
 // the test for a field that is not empty.
@@ -122,8 +121,8 @@ func Masks(tb testing.TB, field *form.Input) bool {
 	return !strings.Contains(before+after, "x")
 }
 
-// Now returns the time the boards' clocks read, from which their countdowns and the ages they
-// show count.
+// Now returns the time the boards' clocks read, from which their countdowns and the ages they show
+// count.
 //
 // Returns:
 //   - [time.Time]: the time.

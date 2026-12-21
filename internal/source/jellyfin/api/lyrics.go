@@ -35,8 +35,8 @@ type LyricMetadata struct {
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type LyricLine struct {
-	// Start is how far into the item the line is sung in ticks of 100 nanoseconds, or nil when
-	// the lyrics are not synced.
+	// Start is how far into the item the line is sung in ticks of 100 nanoseconds, or nil when the
+	// lyrics are not synced.
 	Start *int64 `json:"Start"`
 	// Text is the line's words.
 	Text string `json:"Text"`

@@ -60,9 +60,8 @@ func TestRunStartup(t *testing.T) {
 }
 
 // TestRunDebounce covers the changes of a watched folder:
-//   - a burst is rescanned once, two seconds after its last change, with each changed audio
-//     file.
-//   - changes of other files, of hidden paths and of modes are dropped.
+//   - a burst is rescanned once, two seconds after its last change, with each changed audio file.
+//   - changes of other files, of hidden paths, and of modes are dropped.
 //   - a burst that goes on is rescanned 30 seconds after its first change.
 func TestRunDebounce(t *testing.T) {
 	t.Parallel()
@@ -114,7 +113,7 @@ func TestRunDebounce(t *testing.T) {
 	})
 }
 
-// TestRunFollows covers the settings the watcher follows: local.paths, local.watch and
+// TestRunFollows covers the settings the watcher follows: local.paths, local.watch, and
 // local.poll_minutes alone, so a change of any other setting never wakes it.
 func TestRunFollows(t *testing.T) {
 	t.Parallel()
@@ -205,7 +204,7 @@ func TestRunSettings(t *testing.T) {
 	})
 }
 
-// TestRunWatchLimit covers the watch limit: a folder that meets it is checked on a timer with
+// TestRunWatchLimit covers the watch limit, where a folder that meets it is checked on a timer with
 // its watches dropped, and the limit is logged once in total for the two folders that meet it.
 func TestRunWatchLimit(t *testing.T) {
 	t.Parallel()
@@ -298,9 +297,9 @@ func TestRunFolderChanges(t *testing.T) {
 
 // TestRunFailures covers:
 //   - rescans that fail, which are logged.
-//   - one that panics, which the watcher recovers from and goes on.
-//   - a watcher whose notifier cannot be opened, which checks every folder on a timer.
-//   - a notifier whose changes end, which does the same.
+//   - one that panics, from which the watcher recovers.
+//   - a watcher whose notifier cannot be opened checks every folder on a timer.
+//   - a notifier whose changes end does the same.
 func TestRunFailures(t *testing.T) {
 	t.Parallel()
 

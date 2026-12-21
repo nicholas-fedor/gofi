@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// remoteOpener serves tracks that stream from a server: they cannot seek in place, and they
-// open partway through with OpenAt, as the source registry opens remote songs.
+// remoteOpener serves tracks that stream from a server, which cannot seek in place and open partway
+// through with OpenAt.
 type remoteOpener struct {
 	*fakeOpener
 
@@ -31,12 +31,12 @@ type remoteOpener struct {
 	started chan time.Duration
 	// canceled counts the opens that ended because their seek was replaced or abandoned.
 	canceled atomic.Int32
-	// refuse makes CanOpenAt say no, as for a source that cannot open partway through.
+	// refuse makes CanOpenAt say no, such as for a source that cannot open partway through.
 	refuse bool
 }
 
-// boundSeqStream is a seqStream that stops once the context it was opened under ends, as a
-// remote stream's request does. It then fails with its context's error.
+// boundSeqStream is a seqStream that stops once the context it was opened under ends, and then
+// fails with its context's error.
 type boundSeqStream struct {
 	*seqStream
 
@@ -44,8 +44,7 @@ type boundSeqStream struct {
 	ctx context.Context //nolint:containedctx // A remote stream lives under the context it opened with.
 }
 
-// eventually is how long a test waits for the controller to act, such as on the result of a
-// reopen.
+// eventually is how long a test waits for the controller to act, such as on the result of a reopen.
 const eventually = 5 * time.Second
 
 // CanOpenAt reports whether the opener can open items partway through.
@@ -133,9 +132,9 @@ func TestSeekReopensRemote(t *testing.T) {
 	}, eventually, time.Millisecond, "the replaced track is closed, the reopened and next ones play on")
 }
 
-// TestRapidSeeksCancel covers seeks that come faster than the server answers, as a held key
-// sends them. Each seek cancels the request of the one before, which returns without an error.
-// The position shows the latest target at once. Only the track of the last seek plays.
+// TestRapidSeeksCancel covers seeks that come faster than the server answers. Each seek cancels the
+// request of the one before, which returns without an error. The position shows the latest target
+// at once. Only the track of the last seek plays.
 func TestRapidSeeksCancel(t *testing.T) {
 	t.Parallel()
 
@@ -170,8 +169,8 @@ func TestRapidSeeksCancel(t *testing.T) {
 	assert.InDelta(t, 3000, out[0][0], 0, "only the last seek's track plays")
 }
 
-// TestSeekReopenFails covers a reopen that fails. The seek returns the failure, and the track
-// plays on where it was. The state shows no error, since the caller has it.
+// TestSeekReopenFails covers a reopen that fails. The seek returns the failure, and the track plays
+// on where it was. The state shows no error, since the caller has it.
 func TestSeekReopenFails(t *testing.T) {
 	t.Parallel()
 
@@ -202,8 +201,8 @@ func TestSeekReopenFails(t *testing.T) {
 	}
 }
 
-// TestSeekNotReopenable covers a track whose source cannot open it partway through: the seek
-// fails at once without a request, as it does for a track that cannot seek.
+// TestSeekNotReopenable covers a seek in a track whose source cannot open it partway through, which
+// fails at once without a request.
 func TestSeekNotReopenable(t *testing.T) {
 	t.Parallel()
 
@@ -216,7 +215,7 @@ func TestSeekNotReopenable(t *testing.T) {
 }
 
 // TestReopenAbandonedOnTrackChange covers a track change while a seek waits for its track to
-// reopen: the seek is abandoned with its request canceled, and the new track plays.
+// reopen, which abandons the seek with its request canceled and plays the new track.
 func TestReopenAbandonedOnTrackChange(t *testing.T) {
 	t.Parallel()
 
@@ -237,8 +236,8 @@ func TestReopenAbandonedOnTrackChange(t *testing.T) {
 	assert.Zero(t, st.Position)
 }
 
-// TestShutdownAbandonsReopen covers the controller stopping while a seek waits. The seek returns
-// and its request is canceled. Every track is closed.
+// TestShutdownAbandonsReopen covers the controller stopping while a seek waits. The seek returns,
+// its request is canceled, and every track is closed.
 func TestShutdownAbandonsReopen(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +254,8 @@ func TestShutdownAbandonsReopen(t *testing.T) {
 	assert.Equal(t, int32(1), remote.canceled.Load())
 }
 
-// TestPrevRestartsRemote covers Prev more than 3 seconds into a remote track: the track
-// reopens at its start without the caller waiting.
+// TestPrevRestartsRemote covers Prev more than 3 seconds into a remote track, which reopens at its
+// start without the caller waiting.
 func TestPrevRestartsRemote(t *testing.T) {
 	t.Parallel()
 
@@ -270,8 +269,8 @@ func TestPrevRestartsRemote(t *testing.T) {
 	h.waitState(t, func(st *State) bool { return st.Position == 0 && current(st) == "a" })
 }
 
-// TestResumeRemoteAtSavedPosition covers resuming a restored queue whose current entry is a
-// remote track: it opens partway through at the saved position.
+// TestResumeRemoteAtSavedPosition covers resuming a restored queue whose current entry is a remote
+// track, which opens partway through at the saved position.
 func TestResumeRemoteAtSavedPosition(t *testing.T) {
 	t.Parallel()
 
@@ -288,10 +287,9 @@ func TestResumeRemoteAtSavedPosition(t *testing.T) {
 	assert.Equal(t, 2*time.Second, st.Position)
 }
 
-// TestResumeRemoteSlowly covers a remote track that takes long to open partway through, as a
-// media server waking up does. The open runs off the controller goroutine, and the controller
-// handles commands meanwhile. The track shows as current and loading at the saved position. A
-// pause made meanwhile holds once it opens.
+// TestResumeRemoteSlowly covers a remote track that takes long to open partway through. The open
+// runs off the controller goroutine, which handles commands meanwhile, and the track shows as
+// current and loading at the saved position. A pause made meanwhile holds once it opens.
 func TestResumeRemoteSlowly(t *testing.T) {
 	t.Parallel()
 

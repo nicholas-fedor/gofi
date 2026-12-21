@@ -9,8 +9,8 @@ import "github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 // terminal's bar cursor shows.
 const CaretMark = "▏"
 
-// CaretPlain returns a canvas as plain text, as [canvas.Canvas.Plain] does, with [CaretMark] on
-// the caret's cell. A test reads where typing goes from it, as the terminal's cursor shows it.
+// CaretPlain returns a canvas as plain text with [CaretMark] on the caret's cell. A test reads
+// where typing goes from it.
 //
 // Parameters:
 //   - cv: the canvas.

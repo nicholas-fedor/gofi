@@ -22,22 +22,23 @@ var errNotUpgraded = errors.New("start gofi to upgrade the database, or restart 
 // OpenReadOnly resolves gofi's directories and opens the database for reading only, for the
 // commands that only read.
 //
-// It takes no instance lock. It reads alongside a running gofi, which keeps the lock and the
-// database writer. It reads the same way when none runs. It creates no directory and runs no
-// migration, so it never blocks a gofi that starts meanwhile. A data directory gofi has not
-// opened yet reads as an empty one. The read uses an empty database in memory with gofi's
-// schema, so nothing is created on disk. Writes through the session's store and settings fail
-// with [store.ErrReadOnly].
+// It takes no instance lock, and reads alongside a running gofi. The running gofi keeps the lock
+// and the database writer, and this reads the same way when none runs.
 //
-// A database an older gofi wrote cannot be read until gofi upgrades it. That is the case after an
-// upgrade before gofi has started, or while the older gofi still runs. The open refuses it.
+// It creates no directory and runs no migration, so it never blocks a gofi that starts meanwhile. A
+// data directory gofi has not opened yet reads as an empty one, through an empty database in memory
+// with gofi's schema. Writes through the session's store and settings fail with
+// [store.ErrReadOnly].
+//
+// A database an older gofi wrote cannot be read until gofi upgrades it, after an upgrade before
+// gofi has started, or while the older gofi still runs. The open refuses it.
 //
 // Parameters:
 //   - ctx: bounds opening the database.
 //   - dataOverride: replaces the data directory when not empty.
 //
 // Returns:
-//   - *Session: the session, which the caller closes.
+//   - *Session: the session. The caller closes it.
 //   - error: [store.ErrSchemaOutdated] joined with the advice to start gofi for a database an older gofi
 //     wrote, [store.ErrNewerSchema] when a newer gofi wrote it, or the open failure.
 func OpenReadOnly(ctx context.Context, dataOverride string) (*Session, error) {

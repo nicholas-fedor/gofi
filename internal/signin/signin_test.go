@@ -49,8 +49,8 @@ func (s *stuck) Close() error {
 	return nil
 }
 
-// TestOnce covers a flow of one step. It signs in when the step is taken and hands out the
-// result in Done. It refuses a second step.
+// TestOnce covers a flow of one step. It signs in when the step is taken and hands out the result
+// in Done, and refuses a second step.
 func TestOnce(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +73,8 @@ func TestOnce(t *testing.T) {
 	require.NoError(t, flow.Close())
 }
 
-// TestFinish covers taking a flow to its result, a sign-in that fails, and a flow that waits on
-// the user. Each of them closes the flow.
+// TestFinish covers taking a flow to its result, a sign-in that fails, and a flow that waits on the
+// user, each of which closes the flow.
 func TestFinish(t *testing.T) {
 	t.Parallel()
 
@@ -94,7 +94,7 @@ func TestFinish(t *testing.T) {
 	assert.True(t, flow.closed, "the flow is closed")
 }
 
-// TestInputsHasSecret covers what counts as a secret given: a field with a value does, and no
+// TestInputsHasSecret covers what counts as a secret given, which a field with a value does and no
 // field or only empty ones do not.
 func TestInputsHasSecret(t *testing.T) {
 	t.Parallel()
@@ -136,8 +136,8 @@ func TestApprovalWait(t *testing.T) {
 	assert.Equal(t, 5*time.Minute, defaultWait)
 }
 
-// TestExpired covers a wait for approval that ran out, whose failure reads as an expired code, and
-// one that ended any other way, whose failure stays as it is.
+// TestExpired covers a wait for approval that ran out, which reads as an expired code, and one that
+// ended any other way, which stays as it is.
 func TestExpired(t *testing.T) {
 	t.Parallel()
 

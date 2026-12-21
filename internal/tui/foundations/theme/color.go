@@ -47,7 +47,7 @@ const (
 )
 
 var (
-	// errBadColor is returned for a theme color that is not "#RRGGBB", an ANSI color name or
+	// errBadColor is returned for a theme color that is not "#RRGGBB", an ANSI color name, or
 	// "default".
 	errBadColor = errors.New("color is not #RRGGBB, an ANSI color name or default")
 	// errBadHex is returned for a color that is not "#RRGGBB".
@@ -89,7 +89,7 @@ func Hex(c color.RGBA) string {
 // ansiColors returns the 16 ANSI colors with their theme file names, in palette order.
 //
 // Returns:
-//   - []namedColor: black to white, then bright black to bright white.
+//   - []namedColor: black to white and then bright black to bright white.
 func ansiColors() []namedColor {
 	return []namedColor{
 		{name: "black", color: ansi.Black},
@@ -113,8 +113,8 @@ func ansiColors() []namedColor {
 
 // parseColor parses a theme color, which is one of these:
 //   - "#RRGGBB" for a fixed color.
-//   - the name of one of the 16 ANSI colors, such as "cyan" or "bright-black", for that color
-//     of the terminal's palette.
+//   - the name of one of the 16 ANSI colors, such as "cyan" or "bright-black", for that color of
+//     the terminal's palette.
 //   - "default" for the terminal's default foreground or background.
 //
 // Parameters:

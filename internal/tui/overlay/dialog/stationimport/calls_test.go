@@ -23,8 +23,8 @@ import (
 // not take.
 var errRefusedURL = refusal.New("stream URL must start with http:// or https://")
 
-// TestImportStatus covers the status line of a playlist that could not be read: a file that is
-// not there in the dialog's words, and the reason of any other failure.
+// TestImportStatus covers the status line of a playlist that could not be read: a file that is not
+// there in the dialog's words, and the reason of any other failure.
 func TestImportStatus(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +84,8 @@ func TestReadCmd(t *testing.T) {
 	}
 }
 
-// TestImportCmd covers enter on the stations importing the checked ones. The dialog closes once
-// they are added. The outcome of an older import is dropped.
+// TestImportCmd covers enter on the stations importing the checked ones, which closes the dialog
+// once they are added. The outcome of an older import is dropped.
 func TestImportCmd(t *testing.T) {
 	t.Parallel()
 
@@ -116,8 +116,8 @@ func TestImportCmd(t *testing.T) {
 	assert.Equal(t, "SomaFM · Secret Agent", editor.Imported[0][0].Name)
 }
 
-// TestImportCmdFails covers an empty path and an import with nothing checked. It also covers an
-// import the editor refuses, which keeps the dialog open with the reason.
+// TestImportCmdFails covers an empty path and an import with nothing checked, and an import the
+// editor refuses. The dialog is still open with the reason.
 func TestImportCmdFails(t *testing.T) {
 	t.Parallel()
 

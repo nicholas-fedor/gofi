@@ -5,8 +5,8 @@ package sleep
 
 import "time"
 
-// Timer is when playback pauses on its own: at a time, at the end of the track that plays, or
-// never. The zero Timer is off.
+// Timer is when playback pauses on its own: at a time, at the end of the track that plays, or, as
+// the zero Timer, never.
 type Timer struct {
 	// At is when playback pauses, or the zero time.
 	At time.Time

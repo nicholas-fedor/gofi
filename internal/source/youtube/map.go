@@ -14,14 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// entry is a video or a playlist as yt-dlp prints it: an entry of a flat listing, such as a
-// search result, or the fields of one video.
+// entry is a video or a playlist as yt-dlp prints it: an entry of a flat listing, such as a search
+// result, or the fields of one video.
 //
 //nolint:tagliatelle // The fields match yt-dlp's info dictionary.
 type entry struct {
 	// Type is "url" for an entry of a flat listing, "playlist" for a playlist, or "" for a video.
 	Type string `json:"_type"`
-	// IEKey names the extractor of a flat entry: "Youtube" for a video, "YoutubeTab" for a
+	// IEKey is the extractor of a flat entry. It is "Youtube" for a video and "YoutubeTab" for a
 	// playlist or channel.
 	IEKey string `json:"ie_key"`
 	// ID is the video or playlist ID.
@@ -83,8 +83,8 @@ const (
 var (
 	// lockedAvailability lists the availabilities an anonymous viewer cannot play.
 	lockedAvailability = []string{"needs_auth", "premium_only", "subscriber_only"}
-	// placeholderTitles are the titles a flat listing gives a video its viewer cannot see at
-	// all. No account plays such a video but its owner's, whose listing names it.
+	// placeholderTitles are the titles a flat listing gives a video its viewer cannot see at all.
+	// No account plays such a video but its owner's, whose listing names it.
 	placeholderTitles = []string{"[Private video]", "[Deleted video]"}
 )
 
@@ -115,12 +115,13 @@ func (e *entry) isPlaylist() bool {
 	return e.IEKey == extractorTab && links.PlaylistID.MatchString(e.ID) && strings.Contains(e.URL, "list=")
 }
 
-// isVideo reports whether an entry is a video its viewer can play. Such an entry has a video
-// ID, from the video extractor or no extractor at all. It is not a live video yet to start, one
-// hidden from the viewer, or one of an availability the viewer cannot play.
+// isVideo reports whether an entry is a video its viewer can play.
+//
+// Such an entry has a video ID, from the video extractor or no extractor at all. It is not a live
+// video yet to start, one hidden from the viewer, or one of an availability the viewer cannot play.
 //
 // Parameters:
-//   - locked: the availabilities the viewer cannot play, such as needs_auth, premium_only and
+//   - locked: the availabilities the viewer cannot play, such as needs_auth, premium_only, and
 //     subscriber_only for an anonymous viewer.
 //
 // Returns:
@@ -149,9 +150,9 @@ func (e *entry) playlist(key string) catalog.Playlist {
 	}
 }
 
-// track returns the track that plays the video. A YouTube Music song has its song title,
-// artists and album. Any other video is titled as posted, by its channel without the " - Topic"
-// YouTube adds to the channels it makes for artists.
+// track returns the track that plays the video. A YouTube Music song has its song title, artists,
+// and album. Any other video is titled as posted, by its channel without the " - Topic" YouTube
+// adds to the channels it makes for artists.
 //
 // Parameters:
 //   - key: the key of the source the track plays from.
@@ -225,7 +226,7 @@ func owner(channel string) string {
 //
 // Parameters:
 //   - list: the list.
-//   - text: the text. No list contains "".
+//   - text: the text, where no list contains "".
 //
 // Returns:
 //   - bool: whether the list contains it.

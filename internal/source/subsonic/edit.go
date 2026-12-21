@@ -29,8 +29,8 @@ var _ source.PlaylistEditor = (*server)(nil)
 //   - tracks: the song IDs, in order, or none.
 //
 // Returns:
-//   - catalog.Playlist: the playlist, or one with only its name and source when the server's
-//     answer leaves the playlist out, as a server older than API 1.14.0 does.
+//   - catalog.Playlist: the playlist, or one with only its name and source when the server's answer
+//     leaves the playlist out.
 //   - error: the call failure.
 func (s *server) CreatePlaylist(ctx context.Context, name string, tracks []string) (catalog.Playlist, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -61,8 +61,8 @@ func (s *server) CreatePlaylist(ctx context.Context, name string, tracks []strin
 //   - name: the new name.
 //
 // Returns:
-//   - error: an error matching [source.ErrNotAllowed] for a playlist the user does not own, or
-//     the call failure.
+//   - error: an error matching [source.ErrNotAllowed] for a playlist the user does not own, or the
+//     call failure.
 func (s *server) RenamePlaylist(ctx context.Context, playlist, name string) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -84,8 +84,8 @@ func (s *server) RenamePlaylist(ctx context.Context, playlist, name string) erro
 //   - playlist: the playlist ID.
 //
 // Returns:
-//   - error: an error matching [source.ErrNotAllowed] for a playlist the user does not own, or
-//     the call failure.
+//   - error: an error matching [source.ErrNotAllowed] for a playlist the user does not own, or the
+//     call failure.
 func (s *server) DeletePlaylist(ctx context.Context, playlist string) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -148,10 +148,12 @@ func (s *server) RemoveFromPlaylist(ctx context.Context, playlist string, entrie
 
 // MoveInPlaylist moves an entry of a playlist to follow another, or to the start when after is nil.
 //
-// The Subsonic API cannot move an entry. One updatePlaylist call removes every entry from the
-// first that moves to the end of the playlist and adds them back in their new order. The server
-// does both in one go. A track it leaves out of getPlaylist, such as a missing file, keeps its
-// place among the entries before the ones added back, since gofi cannot name it.
+// The Subsonic API cannot move an entry, so one updatePlaylist call, which the server does in one
+// go, removes every entry from the first that moves to the end of the playlist and adds them back
+// in their new order.
+//
+// A track it leaves out of getPlaylist, such as a missing file, keeps its place among the entries
+// before the ones added back, since gofi cannot name it.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -235,11 +237,11 @@ func (s *server) update(ctx context.Context, playlist string, change *api.Playli
 	return nil
 }
 
-// encoding returns how the server takes a call that changes what it keeps, such as a playlist or
-// a star: as a form where it has the OpenSubsonic formPost extension, and in the query otherwise.
+// encoding returns how the server takes a call that changes what it keeps, such as a playlist or a
+// star: as a form where it has the OpenSubsonic formPost extension, and in the query otherwise.
 //
 // Parameters:
-//   - ctx: bounds the call that lists the extensions, the first time.
+//   - ctx: bounds the call that lists the extensions, which happens the first time.
 //
 // Returns:
 //   - api.Encoding: how to send the call.

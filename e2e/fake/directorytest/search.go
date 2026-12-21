@@ -12,9 +12,9 @@ import (
 	"strings"
 )
 
-// count is a tag, country or language with its station count, as radio-browser sends it.
+// count is a tag, country, or language with its station count.
 type count struct {
-	// name is the tag, country or language.
+	// name is the tag, country, or language.
 	name string
 	// code is a country's code, or "".
 	code string
@@ -22,8 +22,8 @@ type count struct {
 	stations int
 }
 
-// search answers a station search, as radio-browser's advanced search does. Each text criterion
-// matches a part of the station's value, ignoring case. The country code matches whole.
+// search answers a station search. Each text criterion matches a part of the station's value,
+// ignoring case, and the country code the whole.
 //
 // Parameters:
 //   - resp: the response.
@@ -51,7 +51,7 @@ func (f *Fake) search(resp http.ResponseWriter, req *http.Request) {
 	writeStations(resp, page(found, query))
 }
 
-// top answers a top list: the stations with the most of by, most first.
+// top answers a top list of the stations with the most of by, most first.
 //
 // Parameters:
 //   - by: what ranks the stations, such as their votes.
@@ -68,11 +68,11 @@ func (f *Fake) top(by func(station *Station) int) http.HandlerFunc {
 	}
 }
 
-// counts answers a list of tags, countries or languages, most stations first when asked. The
-// counts are strings, as radio-browser's documentation shows them.
+// counts answers a list of tags, countries, or languages, most stations first when asked, with the
+// counts as strings.
 //
 // Parameters:
-//   - of: lists the tags, countries or languages of the stations, with their counts.
+//   - of: lists the tags, countries, or languages of the stations, with their counts.
 //
 // Returns:
 //   - [http.HandlerFunc]: the handler.
@@ -230,8 +230,8 @@ func page(stations []Station, query url.Values) []Station {
 	return stations
 }
 
-// writeStations writes stations as radio-browser does, with numbers as numbers and the flags as
-// 0 or 1.
+// writeStations writes stations as radio-browser does, with numbers as numbers and the flags as 0
+// or 1.
 //
 // Parameters:
 //   - resp: the response.
@@ -253,7 +253,7 @@ func writeStations(resp http.ResponseWriter, stations []Station) {
 	writeJSON(resp, wire)
 }
 
-// contains reports whether value holds part, ignoring case. An empty part is in every value.
+// contains reports whether value holds part, ignoring case, as every value does an empty part.
 //
 // Parameters:
 //   - value: the station's value.

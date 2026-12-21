@@ -53,7 +53,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// recordPlays keeps a track's play and then a station's in db, a minute apart.
+// recordPlays keeps a track's play and then a station's a minute later in db.
 //
 // Parameters:
 //   - t: the test.
@@ -75,7 +75,7 @@ func recordPlays(t *testing.T, db *store.Store) {
 	}))
 }
 
-// at shows when a play started, as history lists it.
+// at shows when a play started.
 //
 // Parameters:
 //   - minutes: the minutes after started.
@@ -87,9 +87,9 @@ func at(minutes int) string {
 }
 
 // TestHistoryCommands covers the history commands without a running gofi:
-//   - listing the plays newest first, a station's with its stream title.
+//   - listing the plays newest first, a station's play with its stream title.
 //   - listing them up to a limit.
-//   - clearing them, which needs --yes without a terminal.
+//   - clearing them needs --yes without a terminal.
 //   - an empty history.
 func TestHistoryCommands(t *testing.T) {
 	t.Parallel()

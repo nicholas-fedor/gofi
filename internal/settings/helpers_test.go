@@ -20,7 +20,7 @@ func testRegistry() *Registry {
 	})
 }
 
-// exportTOML writes every setting of s as TOML, as gofi config export does.
+// exportTOML writes every setting of s as TOML.
 //
 // Parameters:
 //   - ctx: bounds the read.

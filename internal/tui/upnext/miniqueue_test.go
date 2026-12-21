@@ -18,8 +18,8 @@ import (
 )
 
 // TestQueueSummary covers the up next summary of the entries after the current one, and of the
-// whole queue while nothing is current. Live entries count without a length, and entries that
-// are all live read as live.
+// whole queue while nothing is current. Live entries count without a length, and entries that are
+// all live read as live.
 func TestQueueSummary(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,8 @@ import (
 
 // Limits on what a station says about itself.
 const (
-	// maxText is the most bytes kept of a station's name, genre or description. The values come
-	// from the station's server, so they are bounded before they reach the screen and the
-	// database.
+	// maxText is the most bytes kept of a station's name, genre, or description. The values come
+	// from the station's server, so they are bounded before they reach the screen and the database.
 	maxText = 200
 	// maxKbps is the highest bitrate taken as real, above any audio a station streams.
 	maxKbps = 100_000

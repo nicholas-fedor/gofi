@@ -23,17 +23,18 @@ var (
 	errNoAnswer = errors.New("nothing was entered")
 )
 
-// login links a service, as gofi scrobble <service> login does. It opens the secrets store first,
-// then asks for each field of the service's usual sign-in method. It prints the page a sign-in
-// shows, such as Last.fm's, and waits until the user allows gofi there. Once the service takes the
-// sign-in, it stores the credentials and records the link.
+// login links a service.
+//
+// It opens the secrets store first and then asks for each field of the service's usual sign-in
+// method. It prints the page a sign-in shows, such as Last.fm's, and waits until the user allows
+// gofi there. Once the service takes the sign-in, it stores the credentials and records the link.
 //
 // Parameters:
-//   - ctx: bounds the prompts, the calls and the writes.
+//   - ctx: bounds the prompts, the calls, and the writes.
 //   - out: where the page and the result go.
 //   - sess: the session with the database.
 //   - service: the service.
-//   - opts: the secrets store, the prompts and the network.
+//   - opts: the secrets store, the prompts, and the network.
 //
 // Returns:
 //   - error: the secrets store's failure, a missing answer, the sign-in's failure, or the
@@ -79,8 +80,8 @@ func login(ctx context.Context, out io.Writer, sess *session.Session, service sc
 	}
 }
 
-// askFields asks for each field of a sign-in method without echo, each question led by the
-// service, such as ListenBrainz user token.
+// askFields asks for each field of a sign-in method without echo, with the service before each
+// question, such as ListenBrainz user token.
 //
 // Parameters:
 //   - ctx: bounds the prompts.
@@ -123,7 +124,7 @@ func askFields(
 //   - result: the sign-in's result.
 //
 // Returns:
-//   - error: the secrets, database or write failure.
+//   - error: the secrets, database, or write failure.
 func linked(
 	ctx context.Context, out io.Writer, sess *session.Session, store secrets.Store, service scrobble.Service,
 	result *signin.Result,

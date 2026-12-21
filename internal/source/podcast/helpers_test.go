@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// host is a fake podcast host that serves a public feed and a private one. It serves their
-// episodes, with byte ranges for some.
+// host is a fake podcast host that serves a public feed and a private one, and their episodes, some
+// with byte ranges.
 type host struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -47,7 +47,7 @@ const (
 	// episodeFrames is how many frames the MP3 episode holds, about 26 seconds.
 	episodeFrames = 1000
 	// spliceLead is how far before the offset a splice of the episode starts. That is 10 frames of
-	// 1152 samples at 44.1 kHz, the 9 the decoder refills its state from and 1 more for the caller
+	// 1152 samples at 44.1 kHz, the 9 the decoder refills its state from, and 1 more for the caller
 	// to drop.
 	spliceLead = 10 * 1152 * time.Second / 44100
 )
@@ -133,8 +133,8 @@ func silentFrames(n int) []byte {
 	return bytes.Repeat(frame, n)
 }
 
-// subscribed opens a database in a temporary directory with the host's podcast added, and a
-// source of it.
+// subscribed opens a database in a temporary directory with the host's podcast added, and a source
+// of it.
 //
 // Parameters:
 //   - t: the test.
@@ -162,9 +162,11 @@ func subscribed(t *testing.T, served *host) (*Source, *store.Store, map[string]p
 // testToken is the private feed's token, which only the secrets store may hold.
 const testToken = "tok-91be44d0c7"
 
-// privateFeed is the host's feed at an address with the token in its path. Its audio and cover
-// art addresses have the token in their query strings. It lists an MP3 episode served with
-// ranges and one the host does not have. %[1]s becomes the host's address and %[2]s the token.
+// privateFeed is the host's feed at an address with the token in its path.
+//
+// Its audio and cover art addresses have the token in their query strings. It lists an MP3 episode
+// served with ranges and one the host does not have. %[1]s becomes the host's address and %[2]s the
+// token.
 const privateFeed = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Members Only</title><itunes:image href="%[1]s/cover.png?sig=%[2]s"/>
@@ -175,9 +177,10 @@ const privateFeed = `<?xml version="1.0"?>
 </channel></rss>`
 
 // subscribedPrivate opens a database in a temporary directory with the host's private podcast
-// added. The podcast's address is in an in-memory secrets store. The source it returns has a
-// library that is not the one that added the podcast, so it knows no audio address until it
-// fetches the feed.
+// added.
+//
+// The podcast's address is in an in-memory secrets store. The source it returns has a library that
+// is not the one that added the podcast, so it knows no audio address until it fetches the feed.
 //
 // Parameters:
 //   - t: the test.
@@ -232,7 +235,7 @@ func episodesOf(t *testing.T, db *store.Store, podcastID int64) map[string]podca
 	return byTitle
 }
 
-// refOf returns the ref of an episode in db, as a play of it hands the player its item.
+// refOf returns the ref of an episode in db.
 //
 // Parameters:
 //   - t: the test.

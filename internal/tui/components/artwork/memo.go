@@ -12,9 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 )
 
-// Tile is a cover drawn into a tile. It holds the tile's half-block cells row by row, or a kitty
-// graphics image its placeholders show. Otherwise it holds a sixel image drawn over its cells. A
-// nil *Tile is an album without a cover, whose tile keeps the art placeholder.
+// Tile is a cover drawn into a tile.
+//
+// It holds the tile's half-block cells row by row, or a kitty graphics image its placeholders show.
+// Otherwise it holds a sixel image drawn over its cells. A nil *Tile is an album without a cover,
+// whose tile keeps the art placeholder.
 type Tile struct {
 	// ink is the foreground color by which the placeholders identify the image, or nil for cells.
 	ink color.Color
@@ -52,8 +54,8 @@ type tileKey struct {
 	bg color.RGBA
 	// protocol is how the terminal draws the tile.
 	protocol graphics.Protocol
-	// cell is the size of a cell in pixels for a kitty graphics or sixel image, which sets its
-	// pixels. It is the zero size for cells.
+	// cell is the size of a cell in pixels for a kitty graphics or sixel image, which sets how many
+	// pixels the picture has, or the zero size for cells.
 	cell graphics.Size
 }
 
@@ -78,7 +80,7 @@ type memoEntry struct {
 	used uint64
 }
 
-// memoTiles is how many cover tiles the memo keeps at least: a few screens of album cards.
+// memoTiles is how many cover tiles the memo keeps at least, a few screens of album cards.
 const memoTiles = 64
 
 // A tile is the tag of the sixel image it places, which the painter paints.
@@ -96,8 +98,8 @@ func (t *Tile) Sixel() string {
 // at.
 //
 // Returns:
-//   - [image.Point]: the size, or the zero point for a tile of cells, which is drawn from the
-//     whole cover.
+//   - [image.Point]: the size, or the zero point for a tile of cells, which is drawn from the whole
+//     cover.
 func (k *tileKey) picture() image.Point {
 	return image.Pt(k.size.Cols*k.cell.Width, k.size.Rows*k.cell.Height)
 }
@@ -110,9 +112,10 @@ func newTileMemo() *tileMemo {
 	return &tileMemo{entries: map[tileKey]memoEntry{}, clock: 0, dropped: nil, limit: memoTiles}
 }
 
-// bound sets how many tiles the memo keeps. It keeps 64 tiles. It keeps every tile the screen
-// shows when the screen shows more, which stops the tiles on screen from pushing one another
-// out. A lower bound drops the tiles used least recently at once.
+// bound sets how many tiles the memo keeps.
+//
+// It keeps 64 tiles, or every tile the screen shows when there are more, which stops the tiles on
+// screen from pushing one another out. A lower bound drops the tiles used least recently at once.
 //
 // Parameters:
 //   - shown: how many tiles the screen shows.
@@ -121,8 +124,8 @@ func (m *tileMemo) bound(shown int) {
 	m.trim()
 }
 
-// drain returns the images of the tiles the memo dropped since the last drain, which the
-// terminal can delete.
+// drain returns the images of the tiles the memo dropped since the last drain, which the terminal
+// can delete.
 //
 // Returns:
 //   - []graphics.ID: the images, or nil.
@@ -158,8 +161,8 @@ func (m *tileMemo) get(key tileKey) (*Tile, bool) {
 	return entry.tile, ok
 }
 
-// put keeps a tile as the one used most recently, replacing any tile under its key. It drops
-// the tile used least recently when the memo has more tiles than its bound.
+// put keeps a tile as the one used most recently, replacing any tile under its key. It drops the
+// tile used least recently when the memo has more tiles than its bound.
 //
 // Parameters:
 //   - key: the tile's key.

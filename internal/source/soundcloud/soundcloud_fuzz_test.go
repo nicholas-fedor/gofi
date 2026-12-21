@@ -15,16 +15,16 @@ import (
 // makes each run fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecodeListing feeds arbitrary bytes to the decoder of a listing page, as the API can send,
-// both as tracks and as playlists. It decodes them as JSON, as the API reader does. Then it
-// turns the entries into the source's tracks and playlists as a search does. It checks that:
+// FuzzDecodeListing feeds arbitrary bytes to the JSON decoder of a listing page, both as tracks and
+// as playlists. Then it turns the entries into the source's tracks and playlists as a search does,
+// and checks that:
 //   - every track kept has a track URN as its ref and album ref.
 //   - every playlist kept has a playlist URN.
 //   - each kept entry's note is remembered.
 //   - the artwork address of a note is stable under another resize.
 //
 // The seed corpus holds:
-//   - a page of tracks with artwork, an uploader's avatar and every access level.
+//   - a page of tracks with artwork, an uploader's avatar, and every access level.
 //   - a page of playlists.
 //   - entries whose URNs name other kinds.
 //   - answers that are not pages.
@@ -67,12 +67,11 @@ func FuzzDecodeListing(f *testing.F) {
 	})
 }
 
-// FuzzAPIAnswer feeds arbitrary bytes to the reader of an error answer, as the API can send with
-// a status gofi does not name. It checks that the failure has that status and a message of
-// valid UTF-8 cut to 200 characters and an ellipsis.
+// FuzzAPIAnswer feeds arbitrary bytes to the reader of an error answer. It checks that the failure
+// has that status and a message of valid UTF-8 cut to 200 characters and an ellipsis.
 //
-// The seed corpus has an answer with a message, one whose message is longer than the limit and
-// ends in a character of several bytes, and answers that do not decode.
+// The seed corpus has an answer with a message, one whose message is longer than the limit and ends
+// in a character of several bytes, and answers that do not decode.
 func FuzzAPIAnswer(f *testing.F) {
 	long := make([]byte, 0, 3*messageLimit)
 	for range messageLimit + 1 {
@@ -129,9 +128,9 @@ func checkTracks(t *testing.T, src *service, items []track) {
 	}
 }
 
-// checkPlaylists turns the playlists of a page with a playlist URN into the source's playlists,
-// as a search does. It fails the test for a kept playlist whose ref is another URN, or whose
-// note the source does not remember.
+// checkPlaylists turns the playlists of a page with a playlist URN into the source's playlists. It
+// fails the test for a kept playlist whose ref is another URN, or whose note the source does not
+// remember.
 //
 // Parameters:
 //   - t: the test.

@@ -57,16 +57,16 @@ import (
 // listsRig is the whole TUI over the board's local files, with its libraries kept in a database of
 // the test's own.
 //
-// The libraries hold gofi's own playlists, the favorites and the plays.
+// The libraries hold gofi's own playlists, the favorites, and the plays.
 type listsRig struct {
 	*rig.Rig
 
-	// own keeps gofi's own playlists, every entry of which can play.
+	// own keeps gofi's own playlists, whose every entry can play.
 	own *playlists.Library
 }
 
-// available is a check that finds every playlist entry and favorite available, so the tests do
-// not depend on the disk.
+// available is a check that finds every playlist entry and favorite available, so the tests do not
+// depend on the disk.
 type available struct{}
 
 // favoritesAvailable is a check that finds every favorite available.
@@ -238,8 +238,8 @@ func detailTitles(r *rig.Rig) []string {
 
 // TestOpenFolderDialog covers the Add folder dialog over the Settings view adding a folder under ~.
 //
-// The music folders setting expands the path and keeps it once a folder exists there. The dialog
-// then closes.
+// The music folders setting expands the path and keeps it once a folder exists there, and the
+// dialog closes.
 func TestOpenFolderDialog(t *testing.T) {
 	t.Parallel()
 
@@ -349,7 +349,7 @@ func TestNewPlaylist(t *testing.T) {
 
 // TestRenameDeletePlaylist covers e and x on the list of gofi's own playlists.
 //
-// Rename playlist opens on the playlist's name. Delete asks with its count and length first.
+// Rename playlist opens on the playlist's name, and Delete asks with its count and length first.
 // Favorites keeps its name and stays.
 func TestRenameDeletePlaylist(t *testing.T) {
 	t.Parallel()
@@ -385,8 +385,8 @@ func TestRenameDeletePlaylist(t *testing.T) {
 
 // TestEditOwnPlaylist covers the keys of a gofi playlist's detail.
 //
-// J and K move the entry under the cursor down and up with the cursor. x removes it at once. e
-// renames the playlist. X asks before deleting it, which closes the detail.
+// J and K move the entry under the cursor down and up with the cursor, x removes it at once, e
+// renames the playlist, and X asks before deleting it, which closes the detail.
 func TestEditOwnPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -478,7 +478,7 @@ func TestDialogLand(t *testing.T) {
 //
 // Parameters:
 //   - t: the test.
-//   - editor: the stations, which remove the station.
+//   - editor: the stations, which removes the station.
 //   - rt: the runtime the dialogs run their work with.
 //
 // Returns:
@@ -504,8 +504,8 @@ func removedStation(t *testing.T, editor *radiotest.Stations, rt *dialog.Runtime
 	return removed()
 }
 
-// importedStations imports the board's playlist through the Import M3U/PLS dialog over editor,
-// with the two stations the Radio board lists known, and returns the outcome the import delivers.
+// importedStations imports the board's playlist through the Import M3U/PLS dialog over editor, with
+// the two stations the Radio board lists known, and returns the outcome the import delivers.
 //
 // Parameters:
 //   - t: the test.
@@ -565,8 +565,8 @@ func TestScrobbleLinkDialogs(t *testing.T) {
 	})
 }
 
-// TestConfirmAsk covers a view's ask before something is done opening the confirmation, whose
-// yes does it.
+// TestConfirmAsk covers a view's ask before something is done opening the confirmation, whose yes
+// does it.
 func TestConfirmAsk(t *testing.T) {
 	t.Parallel()
 
@@ -603,7 +603,8 @@ func welcomeHeader(r *rig.Rig) []string {
 	return strings.Fields(crumbs)
 }
 
-// tabs presses the tab key several times, which moves the focus of the dialog on top as many controls on.
+// tabs presses the tab key several times, which moves the focus of the dialog on top as many
+// controls on.
 //
 // Parameters:
 //   - r: the rig.
@@ -616,7 +617,7 @@ func tabs(r *rig.Rig, n int) {
 
 // TestWelcomeShows covers the first run showing in place of the open tab.
 //
-// The breadcrumb names it, and the sidebar lists no source. Init counts its folder's audio files.
+// The breadcrumb names it, the sidebar lists no source, and Init counts its folder's audio files.
 func TestWelcomeShows(t *testing.T) {
 	t.Parallel()
 
@@ -747,9 +748,9 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 
 // TestWelcomeStartScans covers Start closing the first run, keeping its folder and scanning it.
 //
-// The active local files list again with what the scan found. A failed scan is logged.
-// A scan that changed nothing starts nothing. Once a server is active, a scan that changed the
-// files lists nothing and counts the files.
+// The active local files list again with what the scan found. A failed scan is logged, and a scan
+// that changed nothing starts nothing. Once a server is active, a scan that changed the files lists
+// nothing and counts the files.
 func TestWelcomeStartScans(t *testing.T) {
 	t.Parallel()
 
@@ -793,8 +794,8 @@ func TestWelcomeStartScans(t *testing.T) {
 	})
 }
 
-// TestWelcomeSkipKey covers esc on the first run closing it, which leaves the sidebar listing
-// the local files.
+// TestWelcomeSkipKey covers esc on the first run closing it, which leaves the sidebar listing the
+// local files.
 func TestWelcomeSkipKey(t *testing.T) {
 	t.Parallel()
 
@@ -833,7 +834,7 @@ func TestWelcomeDismissedLogged(t *testing.T) {
 // It keeps these:
 //   - the dismissal in ui.first_run.
 //   - the picked appearance.
-//   - the folder, which is then scanned.
+//   - the folder is then scanned.
 func TestWelcomeKeeps(t *testing.T) {
 	t.Parallel()
 

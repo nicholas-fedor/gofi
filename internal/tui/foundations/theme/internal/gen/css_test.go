@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// sheetPaths are the docs site's committed style sheets, relative to this package directory: the
-// theme's and the one of the pages at the site's root.
+// sheetPaths are the docs site's committed style sheets, the theme's and the one of the pages at
+// the site's root, relative to this package directory.
 var sheetPaths = []string{
 	"../../../../../../docs/assets/css/custom.css",
 	"../../../../../../docs/root/site.css",

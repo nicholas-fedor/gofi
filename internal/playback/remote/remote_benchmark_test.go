@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// benchQueues are the queue lengths the benchmarks use: an album, a long playlist and a whole
+// benchQueues are the queue lengths the benchmarks use: an album, a long playlist, and a whole
 // library queued.
 var benchQueues = []int{10, 1_000, 20_000}
 
@@ -42,9 +42,9 @@ func benchState(n int) playback.State {
 	}
 }
 
-// BenchmarkStreamState measures what a state stream does with each state the controller
-// publishes while a track plays, four times a second, when only the position changed and the
-// stream holds it back.
+// BenchmarkStreamState measures what a state stream does with each state the controller publishes
+// while a track plays, four times a second with only the position changed. The stream delays such a
+// change.
 func BenchmarkStreamState(b *testing.B) {
 	for _, n := range benchQueues {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {

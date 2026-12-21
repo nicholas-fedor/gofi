@@ -22,12 +22,12 @@ import (
 
 // radioRig is the whole TUI at 120x36 with the mouse on, showing the Radio view's board stations.
 //
-// Its fakes record what they are asked: the station editor, the directory and what notes the
+// Its fakes record what they are asked: the station editor, the directory, and what notes the
 // stations played from Browse.
 type radioRig struct {
 	*rig.Rig
 
-	// editor records the stations the dialogs and Browse add, change and remove.
+	// editor records the stations the dialogs and Browse add, change, and remove.
 	editor *radiotest.Stations
 	// dir is the directory Browse asks.
 	dir *radiotest.Directory
@@ -37,7 +37,7 @@ type radioRig struct {
 	lister *stationLister
 }
 
-// stationLister serves the Radio view's stations from memory, as the stations library lists them.
+// stationLister serves the Radio view's stations from memory.
 type stationLister struct {
 	// listed are the stations it lists.
 	listed []stations.Station
@@ -68,7 +68,7 @@ func (f *stationLister) add(station *stations.Station) {
 
 // newRadioRig builds the rig on the Radio view.
 //
-// The directory finds the Browse board's stations and lists a few tags, countries and languages.
+// The directory finds the Browse board's stations and lists a few tags, countries, and languages.
 // It is called inside a synctest bubble.
 //
 // Parameters:
@@ -101,9 +101,9 @@ func newRadioRig(t *testing.T) *radioRig {
 // radioRigModel builds the whole TUI on the Radio view with what its dialogs and Browse work with.
 //
 // The TUI lists the local files of the albums board. Its Radio view lists the Radio board's
-// stations in their order through a lister that takes the place of any lister radioOpts holds.
-// Each station's ID is its place in the list, counted from 1. It sizes the TUI to 120x36. It is
-// called inside a synctest bubble.
+// stations in their order, with their places as IDs, counted from 1, through a lister that takes
+// the place of any lister radioOpts holds. It sizes the TUI to 120x36. It is called inside a
+// synctest bubble.
 //
 // Parameters:
 //   - t: the test.

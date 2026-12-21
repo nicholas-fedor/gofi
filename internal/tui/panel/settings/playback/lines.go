@@ -55,7 +55,7 @@ const (
 
 // Lines returns the lines of the Playback section.
 //
-// The sample rate and the output come first, then ReplayGain's mode, preamp, clip limit and
+// The sample rate and the output come first, then ReplayGain's mode, preamp, clip limit, and
 // fallback gain, and last the equalizer, whose button opens the Equalizer dialog.
 //
 // Parameters:
@@ -181,8 +181,7 @@ func rateLabel(choice string) string {
 	return format.Rate(hz)
 }
 
-// signed formats a whole number with its sign, as the ranges of the gains read: −15 with the
-// minus sign, +15, or 0.
+// signed formats a whole number with its sign: −15 with the minus sign, +15, or 0.
 //
 // Parameters:
 //   - number: the number.

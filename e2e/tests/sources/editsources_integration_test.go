@@ -25,8 +25,10 @@ import (
 )
 
 // startYouTubeSources starts gofi over the default library and a YouTube source with no account,
-// added through the fake yt-dlp. It opens the Sources view with the cursor on the YouTube card.
-// A Brave profile in the sandbox's XDG config home makes Brave a browser found on the computer.
+// added through the fake yt-dlp.
+//
+// It opens the Sources view with the cursor on the YouTube card. A Brave profile in the sandbox's
+// XDG config home makes Brave a browser found on the computer.
 //
 // Parameters:
 //   - t: the test.
@@ -81,10 +83,10 @@ func startYouTubeSources(t *testing.T) *harness.TUI {
 // TestEditYouTubeCookies covers switching a YouTube source with no account to Brave's cookies
 // through its Edit dialog:
 //   - e opens it on the name.
-//   - enter checks the Browser cookies row. Its browser picker starts on Brave, the one browser
-//     found. Its menu lists Brave first.
+//   - enter checks the Browser cookies row, whose browser picker starts on Brave, the one browser
+//     found, and lists it first in its menu.
 //   - Save switches the source, whose card then reads the cookies.
-//   - the next yt-dlp run, a search, reads Brave's cookies.
+//   - the next yt-dlp run is a search and reads Brave's cookies.
 func TestEditYouTubeCookies(t *testing.T) {
 	t.Parallel()
 

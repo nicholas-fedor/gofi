@@ -17,7 +17,7 @@ import (
 // NewCommand returns the hidden debug command, whose subcommands exercise gofi's internals.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //
 // Returns:
 //   - *cobra.Command: the command.

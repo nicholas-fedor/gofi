@@ -26,8 +26,8 @@ func (r *rampSource) Stream(dst [][2]float64) {
 	}
 }
 
-// TestPCMReaderRead covers that Read writes whole float32 frames only, in little-endian
-// order and with the source's values.
+// TestPCMReaderRead covers that Read writes whole float32 frames only, in little-endian order and
+// with the source's values.
 func TestPCMReaderRead(t *testing.T) {
 	t.Parallel()
 

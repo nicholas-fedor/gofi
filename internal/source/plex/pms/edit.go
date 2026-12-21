@@ -52,7 +52,7 @@ func (s *MediaServer) Playlist(ctx context.Context, ratingKey string) (Metadata,
 }
 
 // CreatePlaylist creates an audio playlist of tracks, through one request that names them by a
-// library URI. A playlist of no tracks starts blank.
+// library URI, or a blank one for no tracks.
 //
 // See https://developer.plex.tv/pms/#tag/Library-Playlists/operation/playlistPostSlash for the call.
 //
@@ -98,7 +98,7 @@ func (s *MediaServer) CreatePlaylist(
 	return items[0], nil
 }
 
-// RenamePlaylist gives a playlist a new name, as an edit of its title field.
+// RenamePlaylist gives a playlist a new name.
 //
 // See https://developer.plex.tv/pms/#tag/Library-Playlists/operation/playlistPutPlaylist for the call.
 //
@@ -141,9 +141,9 @@ func (s *MediaServer) DeletePlaylist(ctx context.Context, ratingKey string) erro
 	return s.send(ctx, http.MethodDelete, s.base.JoinPath("playlists", url.PathEscape(ratingKey)))
 }
 
-// AddToPlaylist adds tracks to the end of a playlist, in order. It names 100 tracks a request.
-// On a smart playlist the call replaces the playlist's rules instead. Callers add only to a
-// playlist that is not smart.
+// AddToPlaylist adds tracks to the end of a playlist, in order, naming 100 tracks a request. On a
+// smart playlist the call replaces the playlist's rules instead. Callers add only to a playlist
+// that is not smart.
 //
 // See https://developer.plex.tv/pms/#tag/Library-Playlists/operation/playlistPutItems for the
 // call.
@@ -278,7 +278,7 @@ func libraryURI(machine string, ratingKeys []string) (string, error) {
 	return "server://" + machine + "/" + libraryIdentifier + "/library/metadata/" + strings.Join(ratingKeys, ","), nil
 }
 
-// checkKeys refuses any key that is not a rating key, which is one or more digits.
+// checkKeys refuses any key that is not a rating key of one or more digits.
 //
 // Parameters:
 //   - keys: the keys.

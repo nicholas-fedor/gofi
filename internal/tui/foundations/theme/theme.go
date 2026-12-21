@@ -37,11 +37,11 @@ type Theme struct {
 
 // file is the TOML form of a theme.
 type file struct {
-	// Colors maps each token name to its color: "#RRGGBB", an ANSI color name or "default".
+	// Colors maps each token name to its color: "#RRGGBB", an ANSI color name, or "default".
 	Colors map[string]string `toml:"colors"`
 	// Name is the display name.
 	Name string `toml:"name"`
-	// Appearance is "dark", "light" or "auto".
+	// Appearance is "dark", "light", or "auto".
 	Appearance string `toml:"appearance"`
 }
 
@@ -90,7 +90,7 @@ var (
 // right. The Settings › Appearance board shows them that way.
 //
 // Returns:
-//   - []Token: the background, surface, accent, second accent and text tokens.
+//   - []Token: the background, surface, accent, second accent, and text tokens.
 func swatchTokens() []Token {
 	return []Token{Background, Surface, Accent, AccentAlt, Text}
 }
@@ -127,7 +127,7 @@ func Tokens() []Token {
 // String returns the appearance as a theme file names it.
 //
 // Returns:
-//   - string: "dark", "light" or "auto", or "unknown" for any other value.
+//   - string: "dark", "light", or "auto", or "unknown" for any other value.
 func (a Appearance) String() string {
 	switch a {
 	case Dark:
@@ -144,7 +144,7 @@ func (a Appearance) String() string {
 // ParseAppearance parses an appearance as a theme file names it.
 //
 // Parameters:
-//   - name: "dark", "light" or "auto".
+//   - name: "dark", "light", or "auto".
 //
 // Returns:
 //   - Appearance: the appearance.
@@ -162,9 +162,9 @@ func ParseAppearance(name string) (Appearance, error) {
 	}
 }
 
-// New builds a theme from token colors. Each color is "#RRGGBB", the name of one of the 16 ANSI
-// colors, such as "cyan" or "bright-black", or "default" for the terminal's default foreground
-// or background. Every token must be present.
+// New builds a theme from token colors, all of which must be present. Each color is "#RRGGBB", the
+// name of one of the 16 ANSI colors, such as "cyan" or "bright-black", or "default" for the
+// terminal's default foreground or background.
 //
 // Parameters:
 //   - id: the theme ID.
@@ -256,8 +256,8 @@ func HasColors(data []byte) bool {
 //
 // Returns:
 //   - [color.Color]: a [color.RGBA] for a fixed color, an [ansi.BasicColor] for one of the
-//     terminal's 16 colors, or nil for the terminal's default foreground or background,
-//     whichever the token is drawn as.
+//     terminal's 16 colors, or nil for the terminal's default foreground or background, whichever
+//     the token is drawn as.
 func (t *Theme) Color(tok Token) color.Color {
 	return t.colors[tok]
 }
@@ -279,7 +279,7 @@ func (t *Theme) Encode() []byte {
 		strings.Join(lines, ""))
 }
 
-// RGB returns a token's fixed color for checks that need its red, green and blue values, such as
+// RGB returns a token's fixed color for checks that need its red, green, and blue values, such as
 // contrast ratios.
 //
 // Parameters:
@@ -295,9 +295,10 @@ func (t *Theme) RGB(tok Token) (color.RGBA, bool) {
 }
 
 // Swatches returns the colors the theme picker shows the theme by, from left to right: its
-// background, surface, accent, second accent and text colors. A theme drawn on the terminal's
-// default background has colors a swatch cannot show, so it shows a sample of the terminal's
-// palette instead. The Terminal theme is such a theme.
+// background, surface, accent, second accent, and text colors.
+//
+// A theme drawn on the terminal's default background, such as the Terminal theme, has colors a
+// swatch cannot show, so it shows a sample of the terminal's palette instead.
 //
 // Returns:
 //   - []color.Color: the colors.

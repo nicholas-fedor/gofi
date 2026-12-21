@@ -24,7 +24,7 @@ const testKey = "files"
 // newLibrary copies the fixture tree to a temporary folder and opens an empty store.
 //
 // Parameters:
-//   - t: the test, which removes the folder and closes the store when it ends.
+//   - t: the test. It removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.

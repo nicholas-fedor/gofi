@@ -12,13 +12,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// logout unlinks a service: its credentials leave the secrets store, and the plays waiting for
-// it are dropped.
+// logout unlinks a service, removing its credentials from the secrets store and dropping the plays
+// waiting for it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - out: where the result goes.
-//   - sess: the session, whose database holds the link and the plays.
+//   - sess: the session, whose database has the link and the plays.
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
 //   - opts: the secrets store.
 //

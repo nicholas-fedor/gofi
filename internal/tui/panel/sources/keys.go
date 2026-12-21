@@ -31,7 +31,7 @@ type addMenu struct {
 
 // AddKind is one kind of source listed in the add source menu.
 type AddKind struct {
-	// Name is the kind, as the accounts manager names it, such as "jellyfin".
+	// Name is the kind, such as "jellyfin".
 	Name string
 	// Label names the kind in the menu, such as Jellyfin.
 	Label string
@@ -41,15 +41,16 @@ type AddKind struct {
 const helpTitle = "SOURCES"
 
 // Key handles a key press: the keys of the add source menu while it shows, moving between the
-// cards, the keys of the focused card, and the keys of the remove dialog while it is open. n opens
-// the add source menu. The dialog takes every key but ctrl+c.
+// cards, the keys of the focused card, and the keys of the remove dialog while it is open.
+//
+// n opens the add source menu, and the dialog takes every key but ctrl+c.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key was the view's to handle. Other keys are left to the caller.
+//   - bool: whether the key was the view's to handle rather than the caller's.
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if s.menuOpen() {
 		return s.menuKey(key), true
@@ -76,8 +77,8 @@ func (s *State) OpenMenu() {
 	s.adding = addMenu{cursor: 0, open: true}
 }
 
-// ask opens the remove dialog for the focused card. The local files cannot be removed, so it
-// does not open for them. Nor does it open while a change of the source is in flight.
+// ask opens the remove dialog for the focused card. The local files cannot be removed, so it does
+// not open for them. Nor does it open while a change of the source is in flight.
 func (s *State) ask() {
 	src, ok := s.focusedSource()
 	if !ok || src.Local {
@@ -91,7 +92,7 @@ func (s *State) ask() {
 	s.removing = src.Key
 }
 
-// cardKey handles a key of the focused card, or n, which opens the add source menu.
+// cardKey handles a key of the focused card, and n, which opens the add source menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -140,8 +141,7 @@ func (s *State) closeMenu() {
 //   - key: the key press.
 //
 // Returns:
-//   - tea.Cmd: the command the key starts, which asks for the add flow of the kind enter picks,
-//     or nil.
+//   - tea.Cmd: the command the key starts, which asks for the add flow of the kind enter picks.
 func (s *State) menuKey(key string) tea.Cmd {
 	kinds := s.deps.Kinds
 
@@ -167,8 +167,7 @@ func (s *State) menuKey(key string) tea.Cmd {
 	return nil
 }
 
-// menuOpen reports whether the add source menu is open. A nil view, as a model leaves it before
-// the view is built, shows none.
+// menuOpen reports whether the add source menu is open, as it never is for a nil view.
 //
 // Returns:
 //   - bool: whether the menu is open.
@@ -191,8 +190,8 @@ func (s *State) remove() tea.Cmd {
 	})
 }
 
-// removeKey handles a key press while the remove dialog is open: y or enter removes the
-// source, and n or esc closes the dialog. Every other key but ctrl+c waits for the dialog.
+// removeKey handles a key press while the remove dialog is open: y or enter removes the source, and
+// n or esc closes the dialog. Every other key but ctrl+c waits for the dialog.
 //
 // Parameters:
 //   - key: the key press.
@@ -215,9 +214,9 @@ func (s *State) removeKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// removeOpen reports whether the remove dialog is open. It takes every key but ctrl+c. The menus,
-// the help overlay, panel focus and the clicks outside it wait for it. A nil view, as a model
-// leaves it before the view is built, shows none.
+// removeOpen reports whether the remove dialog is open, as it never is for a nil view. The dialog
+// takes every key but ctrl+c, and the menus, the help overlay, panel focus, and the clicks outside
+// it wait for it.
 //
 // Returns:
 //   - bool: whether the dialog is open.
@@ -241,7 +240,7 @@ func keyEntries() []keymap.Entry {
 }
 
 // holds reports whether a zone belongs to the remove dialog: its box or its buttons. While the
-// dialog is open, it keeps every click from the zones outside it, as it keeps every key.
+// dialog is open, it keeps every click from the zones outside it.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.
@@ -257,8 +256,8 @@ func holds(tag any) bool {
 	}
 }
 
-// addButton returns the add source button the Sources panel shows at the right of its top
-// border, in the accent fill.
+// addButton returns the add source button the Sources panel shows at the right of its top border,
+// in the accent fill.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -274,8 +273,8 @@ func addButton(pal *style.Palette) []style.Segment {
 	}
 }
 
-// drawAddMenu draws the open add source menu under the Sources panel's add source button, as the
-// sort menu is drawn. Its right border is under the button's last cell.
+// drawAddMenu draws the open add source menu under the Sources panel's add source button, with its
+// right border under the button's last cell.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

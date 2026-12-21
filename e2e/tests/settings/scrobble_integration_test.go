@@ -42,8 +42,8 @@ const (
 //   - gofi asks for the file's passphrase at start because a service is linked.
 //   - playing a 40 s track reports it as playing now at once. Once 30 s of it played, it is
 //     reported as a listen at the time it started.
-//   - the Now playing view then marks the play sent to ListenBrainz. It does not show Last.fm,
-//     which is not linked.
+//   - the Now playing view then marks the play sent to ListenBrainz, and leaves out Last.fm, which
+//     is not linked.
 //   - the token turns up nowhere in the data directory or the log.
 //   - the status shows nothing queued.
 func TestScrobbleListenBrainz(t *testing.T) {
@@ -127,12 +127,14 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	assert.Empty(t, leaks, "the token reaches no file of the sandbox, the caches and the config among them")
 }
 
-// TestScrobbleLastfm covers Last.fm through the real binary. "gofi scrobble lastfm login" shows
-// the authorization page, which must include the API key. It links the fake once the fake allows
-// the token. Then playing a track reports it as playing now with the session key. After the login
-// and after the play, the files of the sandbox are free of the API key, the shared secret, the
-// session key, the authorization page and the passphrase. The log at the debug level is among
-// those files.
+// TestScrobbleLastfm covers Last.fm through the real binary.
+//
+// "gofi scrobble lastfm login" shows the authorization page, whose address must include the API
+// key. It links the fake once the fake allows the token.
+//
+// Then playing a track reports it as playing now with the session key. After the login and after
+// the play, the files of the sandbox are free of the API key, the shared secret, the session key,
+// the authorization page, and the passphrase. The log at the debug level is among those files.
 func TestScrobbleLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -194,8 +196,9 @@ func TestScrobbleLastfm(t *testing.T) {
 	assert.Empty(t, leaks, "nothing leaks from the play")
 }
 
-// TestScrobbleServer covers a music server hearing of the plays of its own songs, which
-// scrobble.servers turns on by default. Playing a 40 s song tells the server it plays now at
+// TestScrobbleServer covers a music server hearing of the plays of its own songs.
+//
+// scrobble.servers turns that on by default. Playing a 40 s song tells the server it plays now at
 // once. Once 30 s of it played, the server counts it as played, at the time it started.
 func TestScrobbleServer(t *testing.T) {
 	t.Parallel()

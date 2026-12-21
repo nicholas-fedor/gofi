@@ -26,7 +26,7 @@ import (
 //   - the credentials go to the secrets store, one item each, in one write a link.
 //   - the link records the account.
 //   - the status counts the waiting plays of each service, and of the servers together.
-//   - unlinking removes the credentials, the link and the plays, in one write.
+//   - unlinking removes the credentials, the link, and the plays, in one write.
 func TestLinks(t *testing.T) {
 	t.Parallel()
 
@@ -134,7 +134,7 @@ func keys(items map[string]secrets.Secret) []string {
 	return slices.Sorted(maps.Keys(items))
 }
 
-// builtin are the services the links tests link, ListenBrainz then Last.fm.
+// builtin are the services the links tests link, ListenBrainz and Last.fm in that order.
 var builtin = newServices(nil)
 
 // named returns one of the services the links tests link.
@@ -193,8 +193,8 @@ func linkListenBrainz(ctx context.Context, db *store.Store, creds secrets.Store,
 	})
 }
 
-// linkLastfm links the service named as Last.fm through [Link] with three credentials, as a
-// sign-in it took.
+// linkLastfm links the service named as Last.fm through [Link] with three credentials, as a sign-in
+// it took.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -220,8 +220,8 @@ func linkLastfm(
 }
 
 // TestLinkOf covers how a link stands: none before a link, active once linked, refused once the
-// service refused the sign-in, and active again after a new link, which makes the plays that
-// waited for the service due at once.
+// service refused the sign-in, and active again after a new link, which makes the plays that waited
+// for the service due at once.
 func TestLinkOf(t *testing.T) {
 	t.Parallel()
 

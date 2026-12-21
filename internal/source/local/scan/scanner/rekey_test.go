@@ -12,9 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestRekey covers keying the index again under other articles. With none, a name without a
-// sort tag sorts as it reads, and a sort tag still counts. A second pass under the same articles
-// changes nothing. A scan under articles set with UseArticles keys new tracks by them.
+// TestRekey covers keying the index again under other articles.
+//
+// With none, a name without a sort tag sorts as it reads, and a sort tag still counts. A second
+// pass under the same articles changes nothing. A scan under articles set with UseArticles keys new
+// tracks by them.
 func TestRekey(t *testing.T) {
 	t.Parallel()
 

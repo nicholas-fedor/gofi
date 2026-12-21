@@ -8,8 +8,8 @@ import (
 	"net/http"
 )
 
-// Hold keeps the next claims pending, as while the user has not approved the code yet. Holding
-// none approves the next claim.
+// Hold keeps the next claims pending, such as while the user has not approved the code yet, or none
+// to approve the next claim.
 //
 // Parameters:
 //   - claims: how many claims stay pending.
@@ -31,7 +31,7 @@ func (f *Fake) Lookups() int {
 	return f.lookups
 }
 
-// Revoke makes plex.tv refuse the account token, as after the user removes gofi from the
+// Revoke makes plex.tv refuse the account token, such as after the user removes gofi from the
 // account's authorized devices.
 func (f *Fake) Revoke() {
 	f.mu.Lock()
@@ -40,8 +40,8 @@ func (f *Fake) Revoke() {
 	f.accountToken += "-revoked"
 }
 
-// claim answers a PIN poll: pending until the set number of polls has passed. The caller holds
-// mu.
+// claim answers a PIN poll, and stays pending until the set number of polls has passed. The caller
+// holds mu.
 //
 // Parameters:
 //   - resp: the response.
@@ -57,8 +57,8 @@ func (f *Fake) claim(resp http.ResponseWriter) {
 	reply(resp, fmt.Sprintf(`{"id":42,"authToken":%q}`, f.accountToken))
 }
 
-// resources answers the account's devices, for the current account token only: a player, then the
-// server, which the account owns. The caller holds mu.
+// resources answers the account's devices, for the current account token only: a player and then
+// the server, which the account owns. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.

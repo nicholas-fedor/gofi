@@ -22,10 +22,11 @@ import (
 // redirectRefusal is how a guarded client words a redirect it refuses to follow.
 const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
 
-// TestRedirectsKeepTheToken covers the token staying on the server it was meant for. A redirect
-// of a server to another server sends nothing there and fails with a refusal that gives both
-// addresses. That holds over plain http and from https to plain http. A redirect on the same
-// server is followed. The client passed in keeps following redirects anywhere.
+// TestRedirectsKeepTheToken covers the token staying on the server it was meant for.
+//
+// A redirect of a server to another server sends nothing there and fails with a refusal that gives
+// both addresses, over plain http and from https to plain http. A redirect on the same server is
+// followed. The client passed in keeps following redirects anywhere.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +48,8 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		assert.NotContains(t, err.Error(), testServerToken)
 		assert.Empty(t, rec.Requests(), "the other server never hears from gofi")
 
-		// Without the guard, the same redirect sends the token to the other server, so the test
-		// can fail.
+		// Without the guard, the same redirect sends the token to the other server, so the test can
+		// fail.
 		leaks := httpxtest.NewRecorder(t)
 		leaky := start(t, leaks.URL(), http.StatusFound)
 
@@ -85,10 +86,11 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 	assert.Equal(t, "origin", machine, "a redirect on the same server is followed")
 }
 
-// TestTokenStaysOffPublicHTTP covers the refusal of each kind of server request that would send
-// a token over plain http to a public address or a host name. The refusal comes before anything
-// is sent. A request over https to any address, or over plain http to a private network address,
-// includes the token.
+// TestTokenStaysOffPublicHTTP covers the refusal of each kind of server request that would send a
+// token over plain http to a public address or a host name.
+//
+// The refusal comes before anything is sent. A request over https to any address, or over plain
+// http to a private network address, includes the token.
 func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -148,7 +150,7 @@ func TestSecure(t *testing.T) {
 
 	// tests lists each address and whether a token may be sent to it.
 	tests := []struct {
-		// address is the address.
+		// address is the server's base URL.
 		address string
 		// want is whether a token may be sent to it.
 		want bool
@@ -175,7 +177,7 @@ func TestSecure(t *testing.T) {
 	}
 }
 
-// TestHeaders covers gofi's identity on every request: its client ID, its name and the build's
+// TestHeaders covers gofi's identity on every request: its client ID, its name, and the build's
 // version, with the token only when there is one.
 func TestHeaders(t *testing.T) {
 	t.Parallel()

@@ -17,7 +17,7 @@ import (
 // jsRuntime returns a runtime found on the PATH with the limits yt-dlp's guide gives it.
 //
 // Parameters:
-//   - name: deno, node, quickjs or bun.
+//   - name: deno, node, quickjs, or bun.
 //   - version: its version, or "".
 //
 // Returns:
@@ -113,8 +113,8 @@ func TestCheckYouTube(t *testing.T) {
 	}
 }
 
-// TestRuntimeUnknownVersion covers a runtime whose version could not be read, which yt-dlp is
-// not counted on to use.
+// TestRuntimeUnknownVersion covers a runtime whose version could not be read, which yt-dlp is not
+// counted on to use.
 func TestRuntimeUnknownVersion(t *testing.T) {
 	t.Parallel()
 

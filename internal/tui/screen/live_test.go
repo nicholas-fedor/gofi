@@ -58,8 +58,8 @@ func fullTestModel(t *testing.T, family string) *rig.Rig {
 	return r
 }
 
-// withAdmin returns the change to the options that hands the Sources view an admin, which lists
-// the accounts and names where credentials are kept.
+// withAdmin returns the change to the options that hands the Sources view an admin, which lists the
+// accounts and names where credentials are kept.
 //
 // Parameters:
 //   - admin: the admin.
@@ -200,8 +200,8 @@ func TestSettingsChangedReadsSources(t *testing.T) {
 // TestRadioReload covers the Radio view listing the stations again after a gofi radio command
 // changed them, once it has listed them, and leaving the list to its first opening otherwise.
 //
-// The stations library gains a station after the view listed them, which shows once the view
-// lists them again.
+// The stations library gains a station after the view listed them, which shows once the view lists
+// them again.
 func TestRadioReload(t *testing.T) {
 	t.Parallel()
 
@@ -257,8 +257,8 @@ func TestLocalSearchInModel(t *testing.T) {
 		})
 		r.Size(120, 36)
 
-		// searched searches every source and reports whether the local files and the server were
-		// asked, then goes back to the Sources view.
+		// searched searches every source, reports whether the local files and the server were
+		// asked, and goes back to the Sources view.
 		searched := func() (bool, bool) {
 			t.Helper()
 
@@ -332,8 +332,8 @@ func TestNewFollowsRegistry(t *testing.T) {
 	})
 }
 
-// TestListingChecksServers covers the check of a server the registry lists before any call told
-// its status: the TUI tests it once, and its card in the Sources view reads connected.
+// TestListingChecksServers covers the check of a server the registry lists before any call told its
+// status, which the TUI tests once and whose card in the Sources view reads connected.
 func TestListingChecksServers(t *testing.T) {
 	t.Parallel()
 

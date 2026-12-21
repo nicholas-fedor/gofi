@@ -22,9 +22,10 @@ func (c *Controller) dropNext() {
 	c.collect()
 }
 
-// finishAhead takes in what the open of the entry to follow the decoding track opened. A track
-// that opened is queued to play gaplessly from where it opened, or at once when the decoding
-// track has finished meanwhile. An entry that failed is remembered, so later syncs skip it
+// finishAhead takes in what the open of the entry to follow the decoding track opened.
+//
+// A track that opened is queued to play gaplessly from where it opened, or at once when the
+// decoding track has finished meanwhile. An entry that failed is remembered, so later syncs skip it
 // without opening it again. The entry after it opens in its place.
 //
 // Parameters:
@@ -47,8 +48,8 @@ func (c *Controller) finishAhead(ctx context.Context, pending *open.Opening, res
 	c.collect()
 }
 
-// liveFollows reports whether a live stream is the entry to follow the current one, which waits
-// for the entry's last frames to decode.
+// liveFollows reports whether a live stream is the entry to follow the current one, which waits for
+// the entry's last frames to decode.
 //
 // Returns:
 //   - bool: whether the entry that plays next is live.
@@ -70,14 +71,20 @@ func (c *Controller) liveWaits(id uint64) bool {
 	return c.isLive(id) && (cur != nil || c.state.Status != StatusPlaying)
 }
 
-// openAhead makes sure the entry to follow the decoding track is queued or opening. That entry
-// is the one passed in, or else the first entry after it that has not failed to open and is not
-// known to be unavailable. It starts where its item resumes, or from its start when it plays the
-// item being heard again. The track queued for another entry is dropped at once, so it never
-// plays while the right one opens. An open already under way for the right entry goes on. A live
-// stream opens only while playing, once the decoding track has finished, because what it holds
-// would otherwise go stale while it waits. Once 5 entries in a row have failed, nothing is queued
-// and playback ends after the decoding track.
+// openAhead makes sure the entry to follow the decoding track is queued or opening.
+//
+// That entry is the one passed in, or else the first entry after it that has not failed to open and
+// is not known to be unavailable. It starts where its item resumes, or from its start when it plays
+// the item being heard again.
+//
+// The track queued for another entry is dropped at once, so it never plays while the right one
+// opens. An open already under way for the right entry goes on.
+//
+// A live stream opens only while playing, once the decoding track has finished, because what it
+// holds would otherwise go stale while it waits.
+//
+// Once 5 entries in a row have failed, nothing is queued and playback ends after the decoding
+// track.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open.
@@ -113,10 +120,12 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 }
 
 // syncNext makes sure the engine has the right track queued, or opening, after the one being
-// decoded. Entries that fail to open are skipped and remembered, so later calls skip them
-// without opening them again. Their failures show once playback reaches the entry after them.
-// While the decoding track has finished and the entry to follow it still opens, or is a live
-// stream yet to open, the entry being heard is what that entry follows.
+// decoded.
+//
+// Entries that fail to open are skipped and remembered, so later calls skip them without opening
+// them again. Their failures show once playback reaches the entry after them. While the decoding
+// track has finished and the entry to follow it still opens, or is a live stream yet to open, the
+// entry being heard is what that entry follows.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
@@ -144,9 +153,11 @@ func (c *Controller) syncNext(ctx context.Context) {
 	c.openAhead(ctx, c.queue.Following(from, c.state.Repeat, true), nil)
 }
 
-// collect closes the tracks the engine finished with on a worker. It records the failures of
-// streams that failed while they played. Such a failure shows in the state at once. It shows
-// again once playback moves on from the entry, as the reason the entry stopped short.
+// collect closes the tracks the engine finished with on a worker.
+//
+// It records the failures of streams that failed while they played, which show in the state at
+// once. It shows again once playback moves on from the entry, as the reason the entry stopped
+// short.
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
 		if done.Err != nil {
@@ -161,12 +172,16 @@ func (c *Controller) collect() {
 	}
 }
 
-// follow updates the current entry and position from what is being heard. While a seek waits
-// for its track to reopen, the position shows the target of the seek. A seek whose track is not
-// heard any more is abandoned. Moving on to another entry, or running out of queue, replaces the
-// state's error with the failures of what playback skipped on the way. While the current entry
-// opens, nothing is heard and the state stands. Once the last decoded track has been heard while
-// the entry to follow it still opens, that entry becomes current and loading.
+// follow updates the current entry and position from what is being heard.
+//
+// While a seek waits for its track to reopen, the position shows the target of the seek. A seek
+// whose track is not heard any more is abandoned.
+//
+// Moving on to another entry, or running out of queue, replaces the state's error with the failures
+// of what playback skipped on the way.
+//
+// While the current entry opens, nothing is heard and the state stands. Once the last decoded track
+// has been heard while the entry to follow it still opens, that entry becomes current and loading.
 func (c *Controller) follow(pos engine.Position) {
 	if r := c.jobs.Reopening(); r != nil && pos.Track != r.Heard {
 		c.jobs.CancelReopen(engine.ErrNotCurrent)
@@ -195,12 +210,11 @@ func (c *Controller) follow(pos engine.Position) {
 	}
 }
 
-// heardAll moves playback on once nothing is heard while it plays. It handles three cases:
+// heardAll moves playback on once nothing is heard while it plays, in three cases:
 //   - the decoding track's first frames may not have been heard yet.
 //   - the entry to follow the last decoded track may still open, which makes it current and
 //     loading.
-//   - the queue ran out, which stops playback, or the sleep timer stops it at the end of this
-//     track.
+//   - the queue ran out and playback stops or the sleep timer stops it at the end of this track.
 func (c *Controller) heardAll() {
 	cur, _ := c.engine.Tracks()
 
@@ -211,8 +225,8 @@ func (c *Controller) heardAll() {
 		c.promote()
 	default:
 		// The queue ran out, or the sleep timer stopped it at the end of this track, and its last
-		// audio has been heard. With the timer, the queue waits at the entry that follows.
-		// Otherwise Resume starts over.
+		// audio has been heard. With the timer, the queue waits at the entry that follows, and
+		// otherwise Resume starts over.
 		var next uint64
 
 		if c.state.Sleep.TrackEnd {
@@ -225,8 +239,8 @@ func (c *Controller) heardAll() {
 	}
 }
 
-// length returns how long entry id plays: the decoded length, or the length its metadata gives
-// when the stream does not say, as with many remote MP3 streams.
+// length returns how long entry id plays: the decoded length, or the length its metadata gives when
+// the stream does not say, such as with many remote MP3 streams.
 func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 	decoded := track.Decoded().Duration()
 	if decoded > 0 {
@@ -241,7 +255,7 @@ func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 	return entry.Item.Duration
 }
 
-// refresh updates the state from the engine and sink. It reports whether anything changed.
+// refresh updates the state from the engine and sink, and reports whether anything changed.
 func (c *Controller) refresh() bool {
 	before := c.state
 
@@ -263,8 +277,8 @@ func (c *Controller) refresh() bool {
 }
 
 // syncGain brings the gain of the tracks the engine decodes in line with the settings and the
-// queue, as [replaygain.Tracks.Sync] does. While the current entry opens, the state shows the
-// gain it plays at once it opens, under the settings now.
+// queue. While the current entry opens, the state shows the gain it plays at once it opens, under
+// the settings now.
 func (c *Controller) syncGain() {
 	if loading := c.jobs.Loading(); loading != nil {
 		c.state.Gain = c.gains.For(c.queue, loading.Entry.ID)
@@ -278,8 +292,8 @@ func (c *Controller) syncGain() {
 // Parameters:
 //   - id: the entry the decoder plays.
 //   - dec: the decoder.
-//   - cancel: ends the context the decoder's stream was opened under, which bounds the stream
-//     for as long as it plays, once the track closes.
+//   - cancel: ends the context the decoder's stream was opened under, which bounds the stream for
+//     as long as it plays, once the track closes.
 //
 // Returns:
 //   - *engine.Track: the track.
@@ -298,9 +312,9 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 	return track
 }
 
-// aheadOffset returns where the entry to follow the decoding track starts, which is where its
-// item resumes. An entry that plays the item being heard again, as repeat plays it, starts from
-// its start instead, since that item was heard to its end.
+// aheadOffset returns where the entry to follow the decoding track starts, which is where its item
+// resumes. An entry that plays the item being heard again starts from its start instead, since that
+// item was heard to its end.
 //
 // Parameters:
 //   - entry: the entry to follow the decoding track.
@@ -335,8 +349,8 @@ func (c *Controller) isLive(id uint64) bool {
 	return ok && c.opener.Live(&entry.Item)
 }
 
-// released reports whether the current entry is a paused live stream, which has no connection
-// until Resume connects it again.
+// released reports whether the current entry is a paused live stream, which has no connection until
+// Resume connects it again.
 //
 // Returns:
 //   - bool: whether the entry is paused and live, with nothing of it opening or being heard.

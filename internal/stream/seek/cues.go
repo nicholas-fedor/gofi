@@ -23,11 +23,11 @@ type cuePoint struct {
 type cueIndex struct {
 	// webm is the index of a WebM file, or nil for an MP4 file.
 	webm *webmIndex
-	// points are the points a decoder can start at, in time order. A WebM file whose Cues lie
-	// past its start has none until they are read from where the Cues start.
+	// points are the points a decoder can start at, in time order. A WebM file whose Cues lie past
+	// its start has none until they are read from where the Cues start.
 	points []cuePoint
-	// header is where the file's header ends: the end of an MP4 file's moov box, or the start of
-	// a WebM file's first Cluster.
+	// header is where the file's header ends: the end of an MP4 file's moov box, or the start of a
+	// WebM file's first Cluster.
 	header int
 }
 
@@ -69,12 +69,11 @@ func (x *cueIndex) addCues(data []byte) {
 	x.points = readCues(data[element.data:element.data+element.size], x.webm.segment, x.webm.scale)
 }
 
-// cuesStart returns where a WebM file's Cues start when they lie past its first bytes, as a file
-// made for download keeps them after its Clusters.
+// cuesStart returns where a WebM file's Cues start when they lie past its first bytes.
 //
 // Returns:
-//   - int64: the byte the Cues start at, or -1 when the points are already read or the file
-//     does not say where its Cues are.
+//   - int64: the byte the Cues start at, or -1 when the points are already read or the file does
+//     not say where its Cues are.
 func (x *cueIndex) cuesStart() int64 {
 	if x.webm == nil || len(x.points) > 0 || x.webm.cuesAt < 0 {
 		return -1
@@ -83,10 +82,11 @@ func (x *cueIndex) cuesStart() int64 {
 	return int64(x.webm.segment + x.webm.cuesAt)
 }
 
-// headerOf returns the bytes a stream started at one of the points must begin with. For an MP4
-// file, those are its boxes up to the end of its moov box. For a WebM file, they are its elements
-// before its first Cluster, with the Segment's size marked unknown. Such a stream has fewer
-// bytes than the size says.
+// headerOf returns the bytes a stream started at one of the points must begin with.
+//
+// For an MP4 file, those are its boxes up to the end of its moov box. For a WebM file, they are its
+// elements before its first Cluster, with the Segment's size marked unknown. Such a stream has
+// fewer bytes than the size says.
 //
 // Parameters:
 //   - head: the file's first bytes, which the index was read from.
@@ -101,11 +101,16 @@ func (x *cueIndex) headerOf(head []byte) []byte {
 	return x.webm.header(head)
 }
 
-// startAt returns the point where a range for an offset starts. That is the last point at or
-// before the offset that lies between the end of the file's header and the end of the file. A
-// point where the file has no byte, such as one from an index that lists more of the file than its
-// server sends, would start a range the server refuses. A point inside the header is not the start
-// of a Cluster or fragment, and a range from it would repeat the header that goes in front.
+// startAt returns the point where a range for an offset starts.
+//
+// That is the last point at or before the offset that lies between the end of the file's header and
+// the end of the file.
+//
+// A point where the file has no byte, such as one from an index that lists more of the file than
+// its server sends, would start a range the server refuses.
+//
+// A point inside the header is not the start of a Cluster or fragment, and a range from it would
+// repeat the header that goes in front.
 //
 // Parameters:
 //   - offset: where to start in the track.
@@ -129,9 +134,11 @@ func (x *cueIndex) startAt(offset time.Duration, size int64) cuePoint {
 	return start
 }
 
-// indexed plans a WebM or fragmented MP4 file by its index: after the file's header, from the
-// last point at or before offset that lies inside the file. Cues that lie past the head are
-// fetched, up to 1 MiB of them. A file whose Cues cannot be read opens from its start.
+// indexed plans a WebM or fragmented MP4 file by its index: after the file's header, from the last
+// point at or before offset that lies inside the file.
+//
+// Cues that lie past the head are fetched, up to 1 MiB of them. A file whose Cues cannot be read
+// opens from its start.
 //
 // Parameters:
 //   - ctx: bounds the fetch of the Cues.

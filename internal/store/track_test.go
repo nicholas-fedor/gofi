@@ -25,8 +25,8 @@ func TestTrackValues(t *testing.T) {
 }
 
 // TestTrackRoundTrip covers a track written with its values and read back through a scan beside
-// other columns. Every field it keeps comes back, a ref of any bytes among them. Its ReplayGain
-// data comes back given or not given as written.
+// other columns. Every field it keeps comes back, even a ref of any bytes. Its ReplayGain data
+// comes back given or not given as written.
 func TestTrackRoundTrip(t *testing.T) {
 	t.Parallel()
 

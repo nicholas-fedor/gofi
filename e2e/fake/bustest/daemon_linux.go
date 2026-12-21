@@ -19,7 +19,7 @@ import (
 
 // Daemon files.
 const (
-	// config is the bus configuration, with the socket directory to fill in. It lists no service
+	// config is the bus configuration, with the socket directory to fill in, and with no service
 	// directories. A bus without them cannot start the desktop's real services, such as its
 	// notification daemon.
 	config = `<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"

@@ -29,8 +29,8 @@ func TestPlayNotRunning(t *testing.T) {
 	require.ErrorIs(t, playEpisode(t.Context(), &out, t.TempDir(), "Alpha", ""), ipc.ErrNotRunning)
 }
 
-// TestPlayRunning covers playing an episode in the running gofi: an episode never started plays
-// from its start, and a name nothing matches is refused.
+// TestPlayRunning covers playing an episode in the running gofi, which starts one never started
+// from its start and refuses a name nothing matches.
 func TestPlayRunning(t *testing.T) {
 	t.Parallel()
 

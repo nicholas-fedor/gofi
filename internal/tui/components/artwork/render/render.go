@@ -14,11 +14,11 @@ import (
 // Profile is the color depth a terminal draws art in.
 type Profile int
 
-// Cell is one terminal cell of a picture: two pixels stacked, drawn as [HalfBlock] with the
-// upper pixel as its foreground and the lower pixel as its background.
+// Cell is one terminal cell of a picture, two pixels stacked, drawn as [HalfBlock] with the upper
+// pixel as its foreground and the lower pixel as its background.
 type Cell struct {
-	// Top is the upper pixel's color: a [color.RGBA] in [TrueColor], or an [ansi.IndexedColor]
-	// in [ANSI256].
+	// Top is the upper pixel's color: a [color.RGBA] in [TrueColor], or an [ansi.IndexedColor] in
+	// [ANSI256].
 	Top color.Color
 	// Bottom is the lower pixel's color, of the same kind as Top.
 	Bottom color.Color
@@ -39,12 +39,12 @@ type rgba [4]float64
 const (
 	// TrueColor draws each pixel in its own 24-bit color.
 	TrueColor Profile = iota + 1
-	// ANSI256 draws each pixel in the nearest color of the xterm 256-color palette's color cube
-	// and gray ramp, leaving out the 16 colors a terminal theme redefines.
+	// ANSI256 draws each pixel in the nearest color of the xterm 256-color palette's color cube and
+	// gray ramp, leaving out the 16 colors a terminal theme redefines.
 	ANSI256
 )
 
-// HalfBlock is the glyph every cell of a picture draws: the upper half block.
+// HalfBlock is the glyph every cell of a picture draws, the upper half block.
 const HalfBlock = "▀"
 
 // Pixel arithmetic.
@@ -59,17 +59,17 @@ const (
 	pixelBytes = 4
 )
 
-// Render draws an image into a grid of cells, two pixels to a cell vertically. The grid is cols
-// pixels wide and 2*rows pixels tall. The image is cropped about its center to the grid's shape,
-// so it is never stretched. Each pixel of the grid takes the area-weighted average of the
-// image's pixels it covers. Transparent pixels show the color behind the image.
+// Render draws an image into a grid of cells, two pixels to a cell vertically.
+//
+// The grid is cols pixels wide and 2*rows pixels tall, and the image is cropped about its center to
+// the same proportions rather than stretched. Each pixel of the grid takes the area-weighted
+// average of the image's pixels it covers. Transparent pixels show the color behind the image.
 //
 // Parameters:
-//   - img: the image. An [*image.RGBA], as the art cache gives, is read in place. Any other
-//     image is copied once.
+//   - img: the image, which is read in place when it is an [*image.RGBA] and copied once otherwise.
 //   - cols: the grid's width in cells.
 //   - rows: the grid's height in cells.
-//   - profile: the terminal's color depth. Any value other than [ANSI256] draws [TrueColor].
+//   - profile: the terminal's color depth, where any value other than [ANSI256] draws [TrueColor].
 //   - bg: the color behind the image, such as the panel's background, or nil for black.
 //
 // Returns:
@@ -100,8 +100,8 @@ func Render(img image.Image, cols, rows int, profile Profile, bg color.Color) []
 	})
 }
 
-// average returns the area-weighted average of the source pixels one output pixel covers,
-// over the backdrop.
+// average returns the area-weighted average of the source pixels one output pixel covers, over the
+// backdrop.
 //
 // Parameters:
 //   - src: the cropped image's pixels.
@@ -171,8 +171,8 @@ func backdrop(bg color.Color) rgba {
 	return rgba{float64(r >> channelShift), float64(g >> channelShift), float64(b >> channelShift), math.MaxUint8}
 }
 
-// fit returns the largest part of an image's bounds, about their center, with the aspect ratio of
-// a picture of width by height pixels.
+// fit returns the largest part of an image's bounds, about their center, with the aspect ratio of a
+// picture of width by height pixels.
 //
 // Parameters:
 //   - bounds: the image's bounds.
@@ -220,7 +220,7 @@ func flatten(c rgba) color.RGBA {
 //   - cell: returns the cell at a column and row.
 //
 // Returns:
-//   - [][]Cell: the grid, each row its own slice.
+//   - [][]Cell: the grid, with each row its own slice.
 func grid(cols, rows int, cell func(col, row int) Cell) [][]Cell {
 	out := make([][]Cell, 0, rows)
 
@@ -257,8 +257,8 @@ func paint(pixel color.RGBA, profile Profile) color.Color {
 	}
 }
 
-// pixels returns the part of an image to draw as premultiplied RGBA pixels. An RGBA image is
-// read in place. Any other image is copied, which premultiplies its colors.
+// pixels returns the part of an image to draw as premultiplied RGBA pixels, read in place from an
+// RGBA image and copied from any other.
 //
 // Parameters:
 //   - img: the image.
@@ -281,8 +281,8 @@ func pixels(img image.Image, crop image.Rectangle) *image.RGBA {
 }
 
 // spans returns the source pixels each output pixel along one axis covers, and how much of the
-// output pixel each covers. An output pixel smaller than a source pixel covers one or two of
-// them in part, so it always takes a sample.
+// output pixel each covers. An output pixel smaller than a source pixel covers one or two of them
+// in part, so it always takes a sample.
 //
 // Parameters:
 //   - length: how many source pixels there are, at least 1.
@@ -323,10 +323,11 @@ func to8(value float64) uint8 {
 	return uint8(math.Round(min(max(value, 0), math.MaxUint8)))
 }
 
-// Pixmap returns a cover as a picture of width by height pixels, for a terminal that draws
-// pictures at its own resolution. The picture shows the largest part of the cover about its
-// center with the picture's shape, scaled to fit. The panel's color shows where the cover is
-// transparent.
+// Pixmap returns a cover as a picture of width by height pixels, for a terminal that draws pictures
+// at its own resolution.
+//
+// The picture shows the largest part of the cover about its center with the picture's shape, scaled
+// to fit. The panel's color shows where the cover is transparent.
 //
 // Parameters:
 //   - img: the cover.

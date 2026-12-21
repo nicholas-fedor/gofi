@@ -18,10 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestNewToken covers the tokens of a token endpoint's answer. The access token lasts the
-// seconds the answer gives. An answer that gives none, a negative count or one too long for a
-// Duration, such as 2^63 - 1 seconds, gets an hour, rather than a lifetime that wraps into the
-// past. An answer without a refresh token has an empty one.
+// TestNewToken covers the tokens of a token endpoint's answer.
+//
+// The access token lasts the seconds the answer gives. An answer that gives none, a negative count,
+// or one too long for a Duration, such as 2^63 - 1 seconds, gets an hour. An answer without a
+// refresh token has an empty one.
 func TestNewToken(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +51,8 @@ func TestNewToken(t *testing.T) {
 	}
 }
 
-// TestSeconds covers the seconds of an OAuth answer: a positive count is its time, and a count
-// left out, negative or too long for a Duration gives the fallback.
+// TestSeconds covers the seconds of an OAuth answer: a positive count is its time, and a count left
+// out, negative, or too long for a Duration gives the fallback.
 func TestSeconds(t *testing.T) {
 	t.Parallel()
 
@@ -75,9 +76,10 @@ func TestSeconds(t *testing.T) {
 	}
 }
 
-// TestTokenOf covers the tokens of an answer as golang.org/x/oauth2 reads it. The access token
-// lasts the seconds of the answer's expires_in. An answer that gives none, or a count too long
-// for a Duration, gets an hour. x/oauth2 would cap such a count at 68 years.
+// TestTokenOf covers the tokens of an answer as golang.org/x/oauth2 reads it.
+//
+// The access token lasts the seconds of the answer's expires_in. An answer that gives none, or a
+// count too long for a Duration, gets an hour. x/oauth2 would cap such a count at 68 years.
 func TestTokenOf(t *testing.T) {
 	t.Parallel()
 
@@ -108,10 +110,12 @@ func TestTokenOf(t *testing.T) {
 	}
 }
 
-// TestRenew covers spending a refresh token. An empty one sends nothing and names the service's
-// signed-out error. A new access token keeps the refresh token sent when the answer gives none,
-// and takes the one it gives. An error answer goes to the service's reading with the signed-out
-// error as the grant's, and the failure says it renewed the service's sign-in.
+// TestRenew covers spending a refresh token.
+//
+// An empty one sends nothing and names the service's signed-out error. A new access token keeps the
+// refresh token sent when the answer gives none, and takes the one it gives. An error answer goes
+// to the service's reading with the signed-out error as the grant's, and the failure says it
+// renewed the service's sign-in.
 func TestRenew(t *testing.T) {
 	t.Parallel()
 

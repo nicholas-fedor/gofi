@@ -24,8 +24,7 @@ type fieldTag struct {
 	index int
 }
 
-// TestFormHeight covers the height of a form dialog: seventeen rows for three fields, as the
-// Add Navidrome / Subsonic board draws it.
+// TestFormHeight covers the height of a form dialog, seventeen rows for three fields.
 func TestFormHeight(t *testing.T) {
 	t.Parallel()
 
@@ -33,9 +32,9 @@ func TestFormHeight(t *testing.T) {
 	assert.Equal(t, 14, Height(2))
 }
 
-// TestFormGaps covers the blank rows of a form, in the order a short area leaves them out: the
-// two between the status line and the buttons, the one below the top border, and the one below
-// the buttons.
+// TestFormGaps covers the blank rows of a form, in the order a short area leaves them out: the two
+// between the status line and the buttons, the one below the top border, and the one below the
+// buttons.
 func TestFormGaps(t *testing.T) {
 	t.Parallel()
 
@@ -43,7 +42,7 @@ func TestFormGaps(t *testing.T) {
 }
 
 // TestDraw covers a form:
-//   - its fields below their labels, the one in focus with its caret and line.
+//   - its fields below their labels, with a caret and a line in the one in focus.
 //   - the status line under the fields.
 //   - the buttons on the row below.
 //   - each field taking the clicks on its label and its fill.
@@ -170,9 +169,8 @@ func TestFocusRing(t *testing.T) {
 	assert.False(t, ring.Move(keymap.Enter))
 }
 
-// TestDrawPlainWarning covers the dim warning under an address field, under the field at its
-// place in the form, which follows the field down the form and to the right of a field it shares
-// a row with.
+// TestDrawPlainWarning covers the dim warning under an address field, which follows the field down
+// the form and to the right of a field it shares a row with.
 func TestDrawPlainWarning(t *testing.T) {
 	t.Parallel()
 
@@ -204,8 +202,8 @@ func TestDrawPlainWarning(t *testing.T) {
 	assert.True(t, strings.HasPrefix(line[places[2].Col:], style.GlyphFailed))
 }
 
-// TestDrawUnchanged covers unchanged in text-dim inside an empty password field's fill, on the
-// row of the field's place.
+// TestDrawUnchanged covers unchanged in text-dim inside an empty password field's fill, on the row
+// of the field's place.
 func TestDrawUnchanged(t *testing.T) {
 	t.Parallel()
 

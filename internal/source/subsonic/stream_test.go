@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// seekServer is a fake server's stream calls, which it records for the test. It serves raw
-// files with byte ranges as Navidrome does. It also serves transcodes started at a time offset.
+// seekServer is a fake server's stream calls, which it records for the test. It serves raw files
+// with byte ranges as Navidrome does, and transcodes started at a time offset.
 type seekServer struct {
 	// extensions is the getOpenSubsonicExtensions body.
 	extensions string
@@ -36,7 +36,7 @@ type seekServer struct {
 	offsets []string
 	// asked counts the getOpenSubsonicExtensions calls.
 	asked int
-	// mu guards ranges, offsets and asked.
+	// mu guards ranges, offsets, and asked.
 	mu sync.Mutex
 	// whole makes raw streams ignore the Range header.
 	whole bool
@@ -169,13 +169,12 @@ func newSeekServer(t *testing.T, extensions string) (*seekServer, *player) {
 	return fake, sourceOf(t, subsonictest.NewServer(t, fake.serve))
 }
 
-// transcodeOffsets is a getOpenSubsonicExtensions body that lists transcodeOffset, as
-// Navidrome's does.
+// transcodeOffsets is a getOpenSubsonicExtensions body that lists transcodeOffset.
 const transcodeOffsets = `{"subsonic-response":{"status":"ok","openSubsonic":true,"openSubsonicExtensions":[
 	{"name":"formPost","versions":[1]},{"name":"transcodeOffset","versions":[1]}]}}`
 
-// TestSourceOpenAtRange covers a WAV song opening partway through by byte ranges of its raw
-// stream: the start of the file, then the frame of the offset to the end of its data.
+// TestSourceOpenAtRange covers a WAV song opening partway through by byte ranges of its raw stream:
+// the start of the file and then the frame of the offset to the end of its data.
 func TestSourceOpenAtRange(t *testing.T) {
 	t.Parallel()
 
@@ -213,9 +212,9 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 	assert.Equal(t, 1, fake.asked)
 }
 
-// TestSourceOpenAtRefuses covers songs that cannot open partway through. They come from a
-// server without the transcodeOffset extension or one that is not OpenSubsonic. They also come
-// from one that sends whole files in place of ranges, which is never asked for a transcode.
+// TestSourceOpenAtRefuses covers songs that cannot open partway through. They come from a server
+// without the transcodeOffset extension or one that is not OpenSubsonic. They also come from one
+// that sends whole files in place of ranges, which is never asked for a transcode.
 func TestSourceOpenAtRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -258,9 +257,11 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 }
 
 // TestSourceTranscodeAtStalls covers a server that stops sending partway through a transcode
-// started at an offset. After 20 seconds with nothing the stream requests the rest from the
-// byte where it stopped. A server that transcodes as it sends returns the whole stream. The read
-// then fails instead of waiting for as long as the track plays.
+// started at an offset.
+//
+// After 20 seconds with nothing the stream requests the rest from the byte where it stopped. A
+// server that transcodes as it sends returns the whole stream. The read then fails instead of
+// waiting for as long as the track plays.
 func TestSourceTranscodeAtStalls(t *testing.T) {
 	t.Parallel()
 

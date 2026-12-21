@@ -41,8 +41,8 @@ const (
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
-	// objects would decode each 3 bytes into a whole item. Every listing comes in pages of at
-	// most 500 items of a few dozen objects each, far under it.
+	// objects would decode each 3 bytes into a whole item. Every listing comes in pages of at most
+	// 500 items of a few dozen objects each, far under it.
 	maxValues = 256 << 10
 	// jsonType is the media type of API requests and responses.
 	jsonType = "application/json"
@@ -55,7 +55,7 @@ const (
 var (
 	// errBadURL is returned by [New] for a server URL that is not http or https.
 	errBadURL = errors.New("server URL must start with http:// or https://")
-	// errBadCredentials is returned when the server refuses the login or the token. It matches
+	// errBadCredentials is returned when the server refuses the login or the token, and matches
 	// [source.ErrSignIn] and [signin.ErrRefused].
 	errBadCredentials = signin.Failure(
 		"the server refused the user name, password or token", source.ErrSignIn, signin.ErrRefused,
@@ -73,7 +73,7 @@ var (
 //   - deviceID: a stable ID for this gofi, kept with the source.
 //   - token: the access token, or the zero Secret before login.
 //   - client: the HTTP client, such as one from [httpx.NewClient]. The client keeps a copy from
-//     [httpx.Guard], because requests include the token, a password or a Quick Connect secret.
+//     [httpx.Guard], because requests include the token, a password, or a Quick Connect secret.
 //
 // Returns:
 //   - *Client: the client.
@@ -105,8 +105,8 @@ func (c *Client) authorization() string {
 	return header
 }
 
-// change sends one request that changes something on the server, and decodes its JSON answer.
-// The server answers HTTP 403 for a change the user may not make, which is no refusal of the
+// change sends one request that changes something on the server, and decodes its JSON answer. The
+// server answers HTTP 403 for a change the user may not make, which is no refusal of the
 // credentials.
 //
 // Parameters:
@@ -268,8 +268,8 @@ func (c *Client) send(
 	return resp, nil
 }
 
-// audioRange returns the headers of a request for part of an item's audio, which may come in
-// any media type.
+// audioRange returns the headers of a request for part of an item's audio, which may come in any
+// media type.
 //
 // Parameters:
 //   - first: the first byte.

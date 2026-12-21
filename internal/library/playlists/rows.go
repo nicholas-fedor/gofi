@@ -26,9 +26,10 @@ const entryColumns = `position, ` + store.TrackColumns + `, track_count, added`
 const entryInsert = `INSERT INTO playlist_entries (playlist_id, ` + entryColumns + `)
 	VALUES (?, ?, ` + store.TrackValues + `, ?, ?)`
 
-// Entries returns one page of the entries of the playlist whose ID is id, in playlist order. Each
-// comes with whether it can still play. Its item has the playlist as the list it is queued from,
-// which is the playlist's [Origin]. A page shorter than its limit ends the listing, and an offset
+// Entries returns one page of the entries of the playlist whose ID is id, in playlist order.
+//
+// Each comes with whether it can still play. Its item has the playlist as the list it is queued
+// from, by the playlist's [Origin]. A page shorter than its limit ends the listing, and an offset
 // at or past the end returns an empty page.
 //
 // Parameters:
@@ -81,16 +82,17 @@ func Origin(id int64) catalog.Origin {
 	return catalog.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
 }
 
-// Items returns the items that play the playlist whose ID is id, in playlist order. Each is under
-// its own source and ref, as the queue plays it. Each has the playlist as the list it is queued
-// from. Entries that cannot play, such as those of a removed server, are left out and counted.
+// Items returns the items that play the playlist whose ID is id, in playlist order.
+//
+// Each is under its own source and ref. Each has the playlist as the list it is queued from.
+// Entries that cannot play, such as those of a removed server, are left out and counted.
 //
 // Parameters:
 //   - ctx: bounds the query and the check.
 //   - id: the playlist's ID.
 //
 // Returns:
-//   - []queue.Item: the items, which may be none.
+//   - []queue.Item: the items, or none.
 //   - int: how many entries were left out.
 //   - error: [ErrNoPlaylist], or the query or check failure.
 func (l *Library) Items(ctx context.Context, id int64) ([]queue.Item, int, error) {
@@ -147,7 +149,7 @@ func (l *Library) mark(ctx context.Context, entries []Entry) error {
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - where: the WHERE, ORDER and LIMIT clauses on the entries.
+//   - where: the WHERE, ORDER, and LIMIT clauses on the entries.
 //   - args: their arguments.
 //
 // Returns:

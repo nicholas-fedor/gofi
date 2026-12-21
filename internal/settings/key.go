@@ -13,7 +13,7 @@ import (
 // Key names a setting whose decoded value has type T. A read through the key returns a value of
 // that type.
 type Key[T any] struct {
-	// name is the setting's key, as the registry lists it.
+	// name is the setting's key.
 	name string
 }
 
@@ -27,17 +27,17 @@ type Reading[T any] struct {
 	Default bool
 }
 
-// Reader reads settings by key, as [Settings] does.
+// Reader reads settings by key.
 type Reader interface {
 	// Get returns a setting's value, and whether it is the default.
 	Get(ctx context.Context, key string) (Value, error)
 }
 
-// Watcher reads settings and says when they change, as [Settings] does.
+// Watcher reads settings and says when they change.
 type Watcher interface {
 	Reader
 	// Changes returns a channel that receives a value after any of keys changes, or after any
-	// setting changes when there are no keys. It is closed once ctx ends.
+	// setting changes when there are no keys, until it is closed as ctx ends.
 	Changes(ctx context.Context, keys ...string) <-chan struct{}
 }
 
@@ -53,7 +53,7 @@ var _ Watcher = (*Settings)(nil)
 
 // The typed keys.
 var (
-	// ReplayGain is the ReplayGain mode: off, track, album or auto.
+	// ReplayGain is the ReplayGain mode: off, track, album, or auto.
 	ReplayGain = Key[string]{name: ReplayGainKey}
 	// ReplayGainPreamp is the gain added to ReplayGain's, in dB.
 	ReplayGainPreamp = Key[float64]{name: ReplayGainPreampKey}
@@ -65,8 +65,9 @@ var (
 	Equalizer = Key[bool]{name: EqualizerKey}
 	// EqualizerPreamp is the equalizer's gain of the whole sound, in dB.
 	EqualizerPreamp = Key[float64]{name: EqualizerPreampKey}
-	// EqualizerBands are the gains of the equalizer's bands in dB, lowest first: the ISO octave
-	// bands from 31 Hz to 16 kHz. Each key ends with its band's name, as in audio.equalizer_1k.
+	// EqualizerBands are the gains of the equalizer's bands in dB from the lowest first: the ISO
+	// octave bands from 31 Hz to 16 kHz. Each key ends with its band's name, as in
+	// audio.equalizer_1k.
 	EqualizerBands = equalizerBandKeys()
 	// Autostart is whether gofi starts in the background at login, as its systemd user service.
 	Autostart = Key[bool]{name: AutostartKey}
@@ -87,8 +88,7 @@ var (
 	LocalPoll = Key[int]{name: LocalPollKey}
 	// SearchLocal is whether a search of every source includes the music folders.
 	SearchLocal = Key[bool]{name: SearchLocalKey}
-	// LibraryArticles is the leading words names sort without, apart by spaces, as
-	// [catalog.ParseArticles] reads them.
+	// LibraryArticles is the leading words names sort without, apart by spaces.
 	LibraryArticles = Key[string]{name: LibraryArticlesKey}
 	// Theme is the theme family, or one theme.
 	Theme = Key[string]{name: ThemeKey}
@@ -124,7 +124,7 @@ var (
 // Name returns the setting's key.
 //
 // Returns:
-//   - string: the key, as the registry lists it.
+//   - string: the key.
 func (k Key[T]) Name() string {
 	return k.name
 }
@@ -164,9 +164,9 @@ func Put[T any](ctx context.Context, cfg Setter, key Key[T], value T) error {
 	return err //nolint:wrapcheck // Settings failures name the setting, and callers say what they saved.
 }
 
-// Watch follows a typed setting. The channel receives the setting's current value first, then
-// its value after each change to it. A reader that is slower than the changes gets only the
-// latest value. The channel is closed once ctx ends.
+// Watch follows a typed setting. The channel receives the setting's current value first and then
+// its value after each change to it, or only the latest for a reader that is slower than the
+// changes, and is closed once ctx ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the channel.
@@ -265,8 +265,8 @@ func LocalSearch(ctx context.Context, cfg Reader) (bool, error) {
 	return on, nil
 }
 
-// argsOf returns a typed value as the arguments [Settings.Set] parses: one per path for a list
-// of paths, and the value's text otherwise.
+// argsOf returns a typed value as the arguments [Settings.Set] parses: one per path for a list of
+// paths, and the value's text otherwise.
 //
 // Parameters:
 //   - value: the value.

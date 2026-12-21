@@ -27,9 +27,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with
-// no credentials. Then it lists and tests the source. Last, it turns YouTube off, which drops its
-// videos from the saved queue. No step opens the secrets store.
+// TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with no
+// credentials, listing and testing the source, and turning YouTube off, which drops its videos from
+// the saved queue. No step opens the secrets store.
 func TestYouTubeLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -153,7 +153,7 @@ func TestAddYouTubeRefuses(t *testing.T) {
 }
 
 // TestAddYouTubeDefaultName covers the name a YouTube source gets when the user names none: the
-// kind's own, then a free variant of it once a source has it, so turning YouTube on twice adds a
+// kind's own and then a free variant of it once a source has it, so turning YouTube on twice adds a
 // second source.
 func TestAddYouTubeDefaultName(t *testing.T) {
 	t.Parallel()
@@ -176,8 +176,8 @@ func TestAddYouTubeDefaultName(t *testing.T) {
 // Google account opens it.
 var errSecretsOpened = errors.New("the secrets store was opened")
 
-// checkedKind is the YouTube kind with its check replaced, which lets a test check a source
-// without running yt-dlp.
+// checkedKind is the YouTube kind with its check replaced, which lets a test check a source without
+// running yt-dlp.
 type checkedKind struct {
 	accounts.Kind
 
@@ -215,8 +215,8 @@ func answering(version string, err error) func(context.Context) (string, error) 
 	return func(context.Context) (string, error) { return version, err }
 }
 
-// describing returns base with a check of its own. The check summarizes the source as summary,
-// or fails with err. It also checks the secrets store it is given.
+// describing returns base with a check of its own. The check summarizes the source as summary, or
+// fails with err, and checks the secrets store it is given.
 //
 // Parameters:
 //   - base: the YouTube kind the sign-ins go through.
@@ -238,10 +238,11 @@ func describing(base accounts.Kind, summary string, err error, check func(creds 
 	}}
 }
 
-// youTubeOptions returns options with the yt-dlp check passed in, which also decides whether the
-// YouTube kind is ready to add a source. Their YouTube sources check as yt-dlp 2026.08.19. Their
-// secrets store fails the test that opens it. Without a yt-dlp check, the add and its sign-in find
-// no yt-dlp.
+// youTubeOptions returns options with the yt-dlp check passed in.
+//
+// The same check also tells whether the YouTube kind is ready to add a source. Their YouTube
+// sources check as yt-dlp 2026.08.19, and their secrets store fails the test that opens it. Without
+// a yt-dlp check, the add and its sign-in find no yt-dlp.
 //
 // Parameters:
 //   - t: the test.

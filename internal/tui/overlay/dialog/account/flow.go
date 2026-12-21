@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// alone reports whether the shown method's code shows alone, under the line that says which page
-// to enter it on.
+// alone reports whether the shown method's code shows alone, under the line that says which page to
+// enter it on.
 //
 // It does outside an edit, or once the service gave the code the kind's own form asked for.
 //
@@ -49,7 +49,7 @@ func (d *Dialog) alone() bool {
 //   - prompt: the prompt that shows the code to approve.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
+//   - tea.Cmd: the wait and then the add or the sign-in again, which deliver an
 //     [ask.ServerAddedMsg], or the edit, which delivers an [ask.SourceEditedMsg].
 func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 	ctx := d.pending.Start(flow, prompt)
@@ -63,7 +63,7 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 	return d.finish(ctx, flow)
 }
 
-// finish finishes a sign-in once it is approved, as the dialog's mode asks.
+// finish finishes a sign-in once it is approved.
 //
 // It adds the source or signs in to it again. In an edit it saves the edit with the new sign-in.
 // A dialog over a target has the target finish the sign-in.
@@ -73,7 +73,7 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 //   - flow: the sign-in, past its first step.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
+//   - tea.Cmd: the wait and then the add or the sign-in again, which deliver an
 //     [ask.ServerAddedMsg], the edit, which delivers an [ask.SourceEditedMsg], or the target's
 //     finish, which delivers an [Ended].
 func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
@@ -85,8 +85,8 @@ func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 	return d.account().Finish(ctx, d.gen, flow, d.shown().Name, name)
 }
 
-// tick moves the countdown on while the code waits for approval, and stops the wait once the
-// code expired.
+// tick moves the countdown on while the code waits for approval, and stops the wait once the code
+// expired.
 //
 // Returns:
 //   - tea.Cmd: the next tick, or nil once the code expired or the wait ended.
@@ -106,8 +106,8 @@ func (d *Dialog) tick() tea.Cmd {
 
 // approved takes in the options the approval offers.
 //
-// The only one offered is chosen at once. It is the source's own when the dialog signs in to it
-// again. Several are listed to choose from.
+// The only one offered is chosen at once, or the source's own when the dialog signs in to it again,
+// while several are listed to choose from.
 //
 // Parameters:
 //   - msg: the outcome of the wait.
@@ -141,8 +141,7 @@ func (d *Dialog) approved(msg *choose.ApprovedMsg) tea.Cmd {
 //   - choice: the option's place among the choices.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg], or nil when the choice
-//     was refused.
+//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg], or nil when the choice was refused.
 func (d *Dialog) choose(choice int) tea.Cmd {
 	err := d.options.Pick(choice)
 	if err != nil {
@@ -162,8 +161,8 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 	return d.account().Choose(d.gen, flow, d.added)
 }
 
-// prompted takes in a started sign-in that waits for the browser: the wait shows with the focus
-// in the address field, and the wait for approval runs.
+// prompted takes in a started sign-in that waits for the browser, showing the wait with the focus
+// in the address field and running the wait for approval.
 //
 // Parameters:
 //   - flow: the sign-in, past its first step.
@@ -253,8 +252,10 @@ func (d *Dialog) fail(err error) {
 //
 // A new source that waits for the browser goes back to its form, with its fields kept and the focus
 // on its action. A sign-in again that waits for the browser keeps its wait and its sign-in, so a
-// paste may still approve it, and so does a wait for the user on a page. Any other dialog stops the
-// wait for a code and drops it. A kind's own form shows again with the focus on its action.
+// paste may still approve it, and so does a wait for the user on a page.
+//
+// Any other dialog stops the wait for a code and drops it. A kind's own form shows again with the
+// focus on its action.
 //
 // Parameters:
 //   - line: why the sign-in stopped.
@@ -282,8 +283,8 @@ func (d *Dialog) failed(line form.Status) {
 // closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it to
 // close it as the call ends.
 //
-// It also closes a sign-in that waits for the browser, which stops its listener at once, or for
-// the user on a page.
+// It also closes a sign-in that waits for the browser, which stops its listener at once, or for the
+// user on a page.
 func (d *Dialog) closeFlow() {
 	shown := d.shown().Code
 	if flow := d.pending.Flow(); flow != nil && (d.waitsOn() || (shown != nil && shown.Choose != "")) {

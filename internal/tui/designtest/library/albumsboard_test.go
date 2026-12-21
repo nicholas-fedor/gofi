@@ -15,7 +15,7 @@ import (
 )
 
 // TestBoardAlbums covers the local albums of the Albums boards. The albums the boards name come
-// first with their genres, track counts and added times. The rest pad the list to the boards'
+// first with their genres, track counts, and added times. The rest pad the list to the boards'
 // count.
 func TestBoardAlbums(t *testing.T) {
 	t.Parallel()

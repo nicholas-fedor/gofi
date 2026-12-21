@@ -14,14 +14,14 @@ import (
 	"time"
 )
 
-// Fake plays plex.tv and one Plex Media Server, serving the same address for both. Its server
-// has two music libraries, which hold generated artists, albums and tracks to browse and search.
+// Fake plays plex.tv and one Plex Media Server, serving the same address for both with two music
+// libraries. Those have generated artists, albums, and tracks to browse and search.
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
 	// sections maps each music library's key to its album count.
 	sections map[string]int
-	// library holds the artists, albums and tracks to browse and search. Only Move changes it,
+	// library holds the artists, albums, and tracks to browse and search, which only Move changes,
 	// under mu.
 	library *library
 	// gone holds the part keys of the files Move moved away, which answer 404.
@@ -65,8 +65,8 @@ const (
 	LinkCode = "K7Q4"
 	// LinkExpiresIn is how many seconds a short code is valid.
 	LinkExpiresIn = 900
-	// ContentChanged is what each music library says of when its content last changed, until
-	// Change raises it.
+	// ContentChanged is what each music library says of when its content last changed, until Change
+	// raises it.
 	ContentChanged = 4120
 	// statusExpired is Plex's status for an expired token.
 	statusExpired = 498
@@ -81,7 +81,7 @@ const (
 )
 
 // AlbumAdded returns when a fake server says it added the album with a number and each of its
-// tracks: a second earlier for each album after the first.
+// tracks, a second earlier for each album after the first.
 //
 // Parameters:
 //   - number: the album's number in its library.
@@ -94,25 +94,36 @@ func AlbumAdded(number int) time.Time {
 
 // New starts a fake whose sign-in is approved after pending claims, closed when the test ends.
 //
-// The server's music libraries have the keys 3 and 4, and each is given one size: how many
-// albums it holds, newest first. An artist has two albums and an album has two tracks, each
-// track with a file. A rating key is the library's key, then a digit for the type, then the
-// item's number in its library. The digit is 1 for an artist, 2 for an album or 3 for a track.
-// Album 0 of library 3 is 320, by artist 310, with tracks 330 and 331. Titles follow the same
-// numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2. A search matches titles in any
-// case. It finds tracks without their files, as servers may. Callers fetch those tracks by
-// rating key to get the files.
+// The server's music libraries have the keys 3 and 4. Each is given how many albums it holds,
+// newest first.
 //
-// Each music library lists its artists by title and its albums in any of the album sorts that
-// gofi requests. It lists its tracks by artist, album and track number. A listing comes one page
-// at a time with the listing's total. Each listing accepts only the sorts that gofi requests and
-// refuses a page of no items. Artists and tracks list in the order they were made. That is title
-// order while a library has at most ten artists, so Artist 3-10 lists after Artist 3-9. Albums
-// sorted by title or artist compare the bytes of their names, so Album 3-10 lists before
-// Album 3-2. An album's play count is its number modulo 3. Every album of library 3 is from 1998
-// with the genre Trip Hop. Every album of library 4 is from 2004 with the genres Trip Hop and
-// Downtempo. Each library keys a genre with a tag ID of its own, lists the genres and decades of
-// its albums, and lists one genre's or one decade's albums in any of those sorts.
+// An artist has two albums of two tracks each, and each track has a file.
+//
+// A rating key is the library's key, then a digit for the type, then the item's number in its
+// library. The digit is 1 for an artist, 2 for an album, or 3 for a track.
+//
+// Album 0 of library 3 is 320, by artist 310, with tracks 330 and 331. Titles follow the same
+// numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2.
+//
+// A search matches titles in any case, and finds tracks without their files. Callers fetch those
+// tracks by rating key to get the files.
+//
+// Each music library lists its artists by title and its albums in any of the album sorts that gofi
+// requests. It lists its tracks by artist, album, and track number.
+//
+// A listing comes one page at a time with the listing's total. Each listing accepts only the sorts
+// that gofi requests and refuses a page of no items.
+//
+// Artists and tracks list in the order they were made. That is title order while a library has at
+// most ten artists, so Artist 3-10 lists after Artist 3-9. Albums sorted by title or artist compare
+// the bytes of their names, so Album 3-10 lists before Album 3-2.
+//
+// An album's play count is its number modulo 3. Every album of library 3 is from 1998 with the
+// genre Trip Hop. Every album of library 4 is from 2004 with the genres Trip Hop and Downtempo.
+//
+// Each library keys a genre with a tag ID of its own, lists the genres and decades of its albums,
+// and lists one genre's or one decade's albums in any of those sorts.
+//
 // Each music library also has an audio playlist, which [Playlist] describes.
 //
 // Parameters:
@@ -140,7 +151,7 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	return fake
 }
 
-// Change makes each music library say its content changed, as a scan that found changes does.
+// Change makes each music library say its content changed.
 func (f *Fake) Change() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -148,8 +159,8 @@ func (f *Fake) Change() {
 	f.changed++
 }
 
-// Expire gives the server a new token for gofi, so the stored one is refused until gofi looks
-// the new one up on plex.tv.
+// Expire gives the server a new token for gofi, so the stored one is refused until gofi looks the
+// new one up on plex.tv.
 func (f *Fake) Expire() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -157,8 +168,8 @@ func (f *Fake) Expire() {
 	f.serverToken += "-new"
 }
 
-// Move moves the file of the track with ratingKey, as a server does once the file is replaced:
-// the track's part key changes, and its old part key answers 404.
+// Move moves the file of the track with ratingKey, as a server does once the file is replaced: the
+// track's part key changes, and its old part key answers 404.
 //
 // Parameters:
 //   - ratingKey: the track's rating key, such as 330.
@@ -172,7 +183,7 @@ func (f *Fake) Move(ratingKey string) {
 	part.Key = "/library/parts/" + ratingKey + "/2/file.flac"
 }
 
-// RefuseTransient makes the server refuse to issue transient tokens, as some servers do.
+// RefuseTransient makes the server refuse to issue transient tokens.
 func (f *Fake) RefuseTransient() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -180,7 +191,7 @@ func (f *Fake) RefuseTransient() {
 	f.refuseTransient = true
 }
 
-// Restart forgets the transient tokens, as a server restart does.
+// Restart forgets the transient tokens.
 func (f *Fake) Restart() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -296,9 +307,9 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveSection answers a page of a music library's artists, albums or tracks, or the choices of
-// one filter of its albums. It answers 404 for a library the server does not have or another
-// path. The caller holds mu.
+// serveSection answers a page of a music library's artists, albums, or tracks, or the choices of
+// one filter of its albums. It answers 404 for a library the server does not have or another path.
+// The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
@@ -323,8 +334,8 @@ func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, rest st
 	}
 }
 
-// serveSections lists the server's libraries: two of music around one of films. The caller holds
-// mu.
+// serveSections lists the server's libraries, which are two of music around one of films. The
+// caller holds mu.
 //
 // Parameters:
 //   - resp: the response.

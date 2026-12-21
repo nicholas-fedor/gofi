@@ -60,8 +60,8 @@ func (f *fakeAttacher) terminal() tty.Terminal {
 	return f.got
 }
 
-// serveAttach runs a server on a Unix socket in a temporary folder. The server hosts terminals
-// with the [tty.Attacher] passed in, or hosts none when that is nil. serveAttach returns a greeted
+// serveAttach runs a server on a Unix socket in a temporary folder. The server hosts terminals with
+// the [tty.Attacher] passed in, or hosts none when that is nil. serveAttach returns a greeted
 // client of the server, which stops when the test ends.
 func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 	t.Helper()
@@ -100,11 +100,14 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 }
 
 // ptyTerminal returns a new pseudo-terminal, closed when the test ends. It returns the terminal
-// side to pass and the controlling side the test keeps, which reads what is drawn. Under load,
-// creack/pty v1.1.24 can return the controlling side of one pseudo-terminal with the terminal
-// side of another, which may be the user's own. The same bug can make the open fail, such as
-// when it opens another pseudo-terminal that is still locked. When an open fails or its sides do
-// not belong together, ptyTerminal opens another pair, up to 5 pairs.
+// side to pass and the controlling side, from which the test reads what is drawn.
+//
+// Under load, creack/pty v1.1.24 can return the controlling side of one pseudo-terminal with the
+// terminal side of another, which may be the user's own. The same bug can make the open fail, such
+// as when it opens another pseudo-terminal that is still locked.
+//
+// When an open fails or its sides do not belong together, ptyTerminal opens another pair, up to 5
+// pairs.
 //
 // Parameters:
 //   - t: the test.
@@ -144,9 +147,9 @@ func ptyTerminal(t *testing.T) (side, control *os.File) {
 	return nil, nil
 }
 
-// readDrawn returns what the TUI wrote to the terminal, as many bytes as the expected text has.
-// It fails the test when they do not all arrive within 10 seconds, so a terminal that shows
-// nothing cannot hang the test.
+// readDrawn returns what the TUI wrote to the terminal, as many bytes as the expected text has. It
+// fails the test when they do not all arrive within 10 seconds, so a terminal that shows nothing
+// cannot hang the test.
 //
 // Parameters:
 //   - t: the test.
@@ -177,10 +180,11 @@ func readDrawn(t *testing.T, control *os.File, want string) string {
 	}
 }
 
-// TestAttach covers a terminal attaching. The server's [tty.Attacher] gets the terminal's
-// descriptors and its size. It also gets the variables of the terminal's environment that tell
-// what it draws. It writes to the terminal and receives a resize. The client's Attach returns once
-// the TUI closes.
+// TestAttach covers a terminal attaching.
+//
+// The server's [tty.Attacher] gets the terminal's descriptors, its size, and the variables that
+// tell what it draws. It writes to the terminal and receives a resize. The client's Attach returns
+// once the TUI closes.
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
@@ -207,7 +211,8 @@ func TestAttach(t *testing.T) {
 	err := Attach(t.Context(), client, side, side, env, tty.Size{Width: 80, Height: 24}, resized)
 	require.NoError(t, err)
 
-	// An attach whose terminal was not passed to the TUI draws nothing, so the read below would wait.
+	// An attach whose terminal was not passed to the TUI draws nothing, so the read below would
+	// wait.
 	got := attacher.terminal()
 	require.Equal(t, tty.Size{Width: 80, Height: 24}, got.Size, "the TUI ran on the terminal")
 	assert.Equal(t, []string{"TERM=xterm-kitty"}, got.Env, "the server keeps only what tells what the terminal draws")
@@ -253,7 +258,7 @@ func TestAttachHangup(t *testing.T) {
 }
 
 // TestHostsTerminals covers the hello telling the client whether the server runs a TUI on the
-// terminals that attach: gofi serve does, and a gofi that runs its own TUI does not.
+// terminals that attach, as gofi serve does and a gofi that runs its own TUI does not.
 func TestHostsTerminals(t *testing.T) {
 	t.Parallel()
 
@@ -283,8 +288,8 @@ func TestAttachRefused(t *testing.T) {
 	require.ErrorContains(t, err, "attach takes a terminal of at most 1000 columns and 1000 rows")
 }
 
-// TestFollowResizes covers resize notifications: the latest size is kept, cut to the 1000 cells
-// each way the TUI draws. A size with no cell and other messages are ignored.
+// TestFollowResizes covers resize notifications, of which the latest size is kept, cut to the 1000
+// cells each way the TUI draws. A size with no cell and other messages are ignored.
 func TestFollowResizes(t *testing.T) {
 	t.Parallel()
 
@@ -306,8 +311,8 @@ func TestFollowResizes(t *testing.T) {
 	assert.Equal(t, tty.Size{Width: 1000, Height: 30}, <-resized)
 }
 
-// TestReceiveTerminalWithout covers an attach whose message has no descriptors, which the
-// server refuses.
+// TestReceiveTerminalWithout covers an attach whose message has no descriptors, which the server
+// refuses.
 func TestReceiveTerminalWithout(t *testing.T) {
 	t.Parallel()
 

@@ -43,7 +43,7 @@ type searchFakes struct {
 	searchers map[string]*library.Searcher
 }
 
-// match is the row of the Search view's results under the cursor, as the frame shows it.
+// match is the row of the Search view's results under the cursor.
 type match struct {
 	// title is the name or title the row shows.
 	title string
@@ -53,7 +53,7 @@ type match struct {
 	group string
 }
 
-// Keys of the servers the search rig lists, as the search boards name them.
+// Keys of the servers the search rig lists.
 const (
 	// jellyfinKey is the key of the Jellyfin server.
 	jellyfinKey = accounts.JellyfinKey
@@ -63,7 +63,7 @@ const (
 	plexKey = library.SearchPlexKey
 )
 
-// The most matches of each kind a search requests from each source, as the Search view sets them.
+// The most matches of each kind a search requests from each source.
 const (
 	// allLimit is the most a search of every source asks.
 	allLimit = 10
@@ -92,7 +92,7 @@ var tabTitles = map[panelview.TabNumber]string{
 
 // TestFindKind covers the kind of match a find searches for on each view.
 //
-// A view that lists artists, albums or tracks finds that kind. The other views have no find.
+// A view that lists artists, albums, or tracks finds that kind, and the other views have no find.
 func TestFindKind(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +138,9 @@ func TestFindKind(t *testing.T) {
 
 // TestFind covers f on each list at 120x36 and 200x50.
 //
-// It opens the Search view with the input in focus. The find is scoped to the active source and the
-// list's kind, which the search box names. The source is asked, and its answer keeps that kind
-// alone. Esc goes back to the list with the search asking every kind of every source again.
+// It opens the Search view with the input in focus, scoped to the active source and the list's
+// kind, which the search box names. The source's answer keeps that kind alone. Esc goes back to the
+// list with the search asking every kind of every source again.
 func TestFind(t *testing.T) {
 	t.Parallel()
 
@@ -270,9 +270,9 @@ func TestFindScopeKeys(t *testing.T) {
 
 // TestFindPlaylists covers f on the Playlists view.
 //
-// The find searches the view's source for playlists alone, which the search box names after the
-// source. Its answer keeps every one of the playlists, as a search of one source shows. gofi's own
-// playlists have no find, because a search does not cover them.
+// The find searches the view's source for playlists alone. The search box names it after the
+// source, and its answer keeps every one of the playlists. gofi's own playlists have no find,
+// because a search does not cover them.
 func TestFindPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -301,9 +301,9 @@ func TestFindPlaylists(t *testing.T) {
 
 // TestSearchTypingIsolation covers the input taking every key that types while it has focus.
 //
-// The playback, tab, scope and add keys type into the query. ctrl+r, ctrl+s and the arrows do
+// The playback, tab, scope, and add keys type into the query, and ctrl+r, ctrl+s, and the arrows do
 // nothing. The mock with no expectations checks that none of them calls the controller. Backspace
-// deletes the last character, and a paste is typed on one line. ctrl+c still quits.
+// deletes the last character, a paste is typed on one line, and ctrl+c still quits.
 //
 // ctrl+r refreshing nothing shows as no page asked again of the local files. That the tab did not
 // change shows once esc closes the Search view at the end.
@@ -316,7 +316,7 @@ func TestSearchTypingIsolation(t *testing.T) {
 
 		r.Press("/")
 
-		// The keys that would play, switch tab, change source, add, refresh, open the menu or seek
+		// The keys that would play, switch tab, change source, add, refresh, open the menu, or seek
 		// outside the input. The arrows follow, which have no row to move to.
 		r.Press(
 			"q", "space", "2", "[", "]", "a", "s", "n", "m", "+", "ctrl+r", "ctrl+s",
@@ -346,8 +346,8 @@ func TestSearchTypingIsolation(t *testing.T) {
 
 // TestSearchFocus covers moving between the input and the results.
 //
-// Down, tab and enter move into the results once a row shows, with the cursor on the first row.
-// Up on the first row, esc and / move back. A paste types only while the input has focus.
+// Down, tab, and enter move into the results once a row shows, with the cursor on the first row. Up
+// on the first row, esc, and / move back. A paste types only while the input has focus.
 func TestSearchFocus(t *testing.T) {
 	t.Parallel()
 
@@ -394,8 +394,8 @@ func TestSearchFocus(t *testing.T) {
 // TestSearchScopeKeys covers [ and ] cycling the scope from the results through each source in
 // display order and back to every source.
 //
-// The scope shows at the right of the input. A scope starts its search at once. It asks its one
-// source for 50 matches of each kind, even a source that is out of search.
+// The scope shows at the right of the input. A scope starts its search at once, and asks its one
+// source for 50 matches of each kind, even one that is out of search.
 func TestSearchScopeKeys(t *testing.T) {
 	t.Parallel()
 
@@ -435,8 +435,8 @@ func TestSearchScopeKeys(t *testing.T) {
 
 // TestSearchResultsGlobalKeys covers the results keeping the global keys.
 //
-// Space drives the controller. ctrl+r and ctrl+s do nothing. A tab key stops the search and opens
-// its tab.
+// Space drives the controller, and ctrl+r and ctrl+s do nothing. A tab key stops the search and
+// opens its tab.
 //
 // ctrl+r refreshing nothing shows as no page asked again of the local files. The search stopping
 // shows as the Search view opening empty again. The rig holds timers, so an error toast would stay
@@ -475,12 +475,12 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 
 // TestPassesSearch covers the keys that keep their global meaning while the results have focus.
 //
-// They are quit and the playback keys, with the shifted arrows seeking. The plain arrows do not
-// pass. A tab's number opens its tab, and any other number does nothing.
+// They are quit and the playback keys, with the shifted arrows seeking, but not the plain arrows. A
+// tab's number opens its tab, and any other number does nothing.
 //
-// A key that passes calls the controller, or quits. The plain arrows, a and ctrl+r do not call
-// the controller or the source. The mock with no other expectations and the pages asked of the
-// local files check that.
+// A key that passes calls the controller, or quits. The plain arrows, a, and ctrl+r do not call the
+// controller or the source. The mock with no other expectations and the pages asked of the local
+// files check that.
 func TestPassesSearch(t *testing.T) {
 	t.Parallel()
 
@@ -520,14 +520,14 @@ func TestPassesSearch(t *testing.T) {
 
 // searchModelWith builds an 80x24 rig over the sources of the search boards.
 //
-// The sources show in display order. Local, Jellyfin and Navidrome are in search, and Plex is out
-// of it. Each source lists 30 albums in every order a server offers. It finds nothing until a test
-// sets its searcher's reply. The mouse is off, and the controller mock has no expectations. It is
-// called inside a synctest bubble.
+// The sources show in display order: Local, Jellyfin, and Navidrome in search, and Plex out of it.
+// Each source lists 30 albums in every order a server offers, and finds nothing until a test sets
+// its searcher's reply. The mouse is off, and the controller mock has no expectations. It is called
+// inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
-//   - cfg: the options and the timers the rig takes. Its settings and sources are the ones above.
+//   - cfg: the options and the timers the rig takes, with the settings and sources above.
 //
 // Returns:
 //   - *rig.Rig: the rig.
@@ -560,7 +560,7 @@ func searchModel(t *testing.T) (*rig.Rig, searchFakes) {
 
 // searchSources returns the sources of the search boards and their fakes.
 //
-// Local, Jellyfin and Navidrome are in search, and Plex is out of it. Each lists 30 albums and
+// Local, Jellyfin, and Navidrome are in search, and Plex is out of it, and each lists 30 albums and
 // finds nothing.
 //
 // Returns:
@@ -608,8 +608,8 @@ func emptySearcher() *library.Searcher {
 	return &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 }
 
-// searched opens the Search view and types a query, then runs the search that the debounce of the
-// last key starts.
+// searched opens the Search view, types a query, and runs the search that the debounce of the last
+// key starts.
 //
 // Parameters:
 //   - t: the test.
@@ -825,7 +825,7 @@ func statusOf(t *testing.T, r *rig.Rig, name string) source.Status {
 // playlistsRig builds a 120x36 rig over the board's local albums and more sources, with gofi's own
 // playlists from own and the kinds of source the drivers declare.
 //
-// The local files are active and connected, with their first page loaded. They search through a
+// The local files are active and connected, with their first page loaded, and search through a
 // searcher that finds nothing. The rig holds timers, which leaves a toast on the frame. It is
 // called inside a synctest bubble.
 //
@@ -857,7 +857,7 @@ func playlistsRig(t *testing.T, own *playlists.Library, more ...source.Connectio
 
 // localFiles returns the local files over a browser.
 //
-// The source is connected and in search. Its searcher finds nothing.
+// The source is connected and in search, and its searcher finds nothing.
 //
 // Parameters:
 //   - files: the browser.

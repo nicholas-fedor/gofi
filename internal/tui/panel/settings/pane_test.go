@@ -19,7 +19,7 @@ import (
 )
 
 // TestPaneChoiceKeys covers a choice under the cursor. Left and right move to the pill beside and
-// write it at once. They stop at either end without a write. Enter takes the next pill, from the
+// write it at once, but stop at either end without a write. Enter takes the next pill, from the
 // last back to the first.
 func TestPaneChoiceKeys(t *testing.T) {
 	t.Parallel()
@@ -47,8 +47,8 @@ func TestPaneChoiceKeys(t *testing.T) {
 	}, rig.store.Writes())
 }
 
-// TestPaneStepperKeys covers a stepper under the cursor. Left and right step it by its step and
-// write it, within the setting's range. Enter does nothing.
+// TestPaneStepperKeys covers a stepper under the cursor, which left and right step by its step and
+// write, within the setting's range, and enter leaves alone.
 func TestPaneStepperKeys(t *testing.T) {
 	t.Parallel()
 
@@ -74,8 +74,8 @@ func TestPaneStepperKeys(t *testing.T) {
 }
 
 // TestPaneRateMenu covers the Sample rate picker. Enter opens its menu with the cursor on the
-// setting's rate. The list keys move the cursor. Enter chooses and writes the rate, which the
-// picker then names at its width. Esc closes the menu without choosing.
+// setting's rate, which the list keys move. Enter chooses and writes the rate, which the picker
+// then names at its width, and esc closes the menu without choosing.
 func TestPaneRateMenu(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,8 @@ func menuNames(open *pane.PickerMenu) []string {
 }
 
 // TestPaneMoves covers the list keys moving the cursor between the lines it stops on, from the
-// first to the last. Esc goes back to the section list. Keys the pane has no use for are left to
-// the parent.
+// first to the last. Esc goes back to the section list, and keys the pane has no use for are left
+// to the parent.
 func TestPaneMoves(t *testing.T) {
 	t.Parallel()
 
@@ -147,7 +147,7 @@ func TestPaneMoves(t *testing.T) {
 }
 
 // TestPaneButtons covers a row of buttons under the cursor. Left and right move the focus between
-// them, and a move of the cursor puts the focus back on the first. Enter presses the one in focus.
+// them, a move of the cursor puts it back on the first, and enter presses the one in focus.
 func TestPaneButtons(t *testing.T) {
 	t.Parallel()
 
@@ -170,8 +170,7 @@ func TestPaneButtons(t *testing.T) {
 	assert.Equal(t, 0, rig.state.button, "a move of the cursor puts the focus back on the first button")
 }
 
-// TestPaneFlip covers a list row that the arrows and enter flip alike, as a source's in search
-// does through the Sources view's admin.
+// TestPaneFlip covers a list row that the arrows and enter flip alike.
 func TestPaneFlip(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +191,7 @@ func TestPaneFlip(t *testing.T) {
 	}
 }
 
-// TestPaneEmpty covers a section whose lines the cursor stops on none of: the keys do nothing.
+// TestPaneEmpty covers a section with no line the cursor stops on, where the keys do nothing.
 func TestPaneEmpty(t *testing.T) {
 	t.Parallel()
 

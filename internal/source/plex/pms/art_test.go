@@ -15,7 +15,7 @@ import (
 )
 
 // TestThumb covers downloading an album's thumbnail from the fake server. The server refuses a
-// token in the URL and a request that does not accept images. It answers 404 for a track.
+// token in the URL and a request that does not accept images, and answers 404 for a track.
 func TestThumb(t *testing.T) {
 	t.Parallel()
 
@@ -30,8 +30,8 @@ func TestThumb(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestThumbFailures covers a key that is not a Plex key, which sends no request. It also covers
-// a refused token and a server that returns a document in place of the image.
+// TestThumbFailures covers a key that is not a Plex key, which sends no request. It also covers a
+// refused token and a server that returns a document in place of the image.
 func TestThumbFailures(t *testing.T) {
 	t.Parallel()
 

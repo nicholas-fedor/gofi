@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// serveLog serves the history method of the log of db on a socket until the test ends, and
-// returns a client of it.
+// serveLog serves the history method of the log of db on a socket until the test ends, and returns
+// a client of it.
 //
 // Parameters:
 //   - t: the test.

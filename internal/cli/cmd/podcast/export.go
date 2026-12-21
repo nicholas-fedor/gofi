@@ -19,10 +19,12 @@ import (
 // stdoutPath names standard output as the file to export to.
 const stdoutPath = "-"
 
-// exportPodcasts writes the public podcasts as an OPML subscription list, which other podcast
-// apps import. It writes the list to path, or to out for -. It says how many private feeds it
-// left out. That count goes to out after the list's file, or to warn for -. The file is
-// readable by the owner only.
+// exportPodcasts writes the public podcasts as an OPML subscription list, which other podcast apps
+// import.
+//
+// It writes the list to path, or to out for -, and says how many private feeds it left out. That
+// count goes to out after the list's file, or to warn for -. The file is readable by the owner
+// only.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -60,9 +62,10 @@ func exportPodcasts(ctx context.Context, out, warn io.Writer, sess *session.Sess
 }
 
 // exportWithCredentials writes every podcast as an OPML subscription list, to path or to out when
-// path is -. The file is readable by the owner only. It writes the private feeds too. Their full
-// URLs come from the secrets store, credentials and all. The user asked for the list to hold them,
-// so the file is the user's to keep safe. The store opens before anything is written.
+// path is -.
+//
+// The file is readable by the owner only, since it holds the private feeds' full URLs, credentials
+// and all, from the secrets store, which opens before anything is written.
 //
 // Parameters:
 //   - ctx: bounds the query and the store's calls.
@@ -72,7 +75,8 @@ func exportPodcasts(ctx context.Context, out, warn io.Writer, sess *session.Sess
 //   - opts: opens the secrets store.
 //
 // Returns:
-//   - error: the store failure, which gives the podcast's title, or the query or write failure.
+//   - error: the store failure, which gives the podcast's title, the query failure, or the write
+//     failure.
 func exportWithCredentials(
 	ctx context.Context, out io.Writer, sess *session.Session, path string, opts *options,
 ) error {
@@ -98,8 +102,8 @@ func exportWithCredentials(
 	return writeList(out, list, path)
 }
 
-// writeList writes the podcasts' feeds as an OPML subscription list to path, readable by the
-// owner only. It reports the file to out. For -, it writes the list to out instead.
+// writeList writes the podcasts' feeds as an OPML subscription list to path, readable by the owner
+// only, and reports the file to out, or writes the list to out for -.
 //
 // Parameters:
 //   - out: where the result is reported, or the list goes for -.

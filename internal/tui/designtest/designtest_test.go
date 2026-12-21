@@ -106,8 +106,8 @@ func TestZoneAt(t *testing.T) {
 	assert.Nil(t, tag)
 }
 
-// TestRunCmds covers RunCmds returning the message of a command, and the messages of a nested
-// batch in order without the nil ones. RunCmds returns nothing for a nil command.
+// TestRunCmds covers RunCmds returning the message of a command, the messages of a nested batch in
+// order without the nil ones, and nothing for a nil command.
 func TestRunCmds(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestRunCmds(t *testing.T) {
 
 // TestVolumeNear covers the volume matcher.
 //
-// It takes the volume a step down from the boards' volume, which misses 0.67 by a rounding, and
-// the exact volume. It refuses a volume twice the allowed rounding away and one a step away.
+// It takes the volume a step down from the boards' volume, which misses 0.67 by a rounding, and the
+// exact volume. It refuses a volume twice the allowed rounding away and one a step away.
 func TestVolumeNear(t *testing.T) {
 	t.Parallel()
 

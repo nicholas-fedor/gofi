@@ -79,7 +79,7 @@ func TestQueueAlbumRefMigration(t *testing.T) {
 // TestQueueTrackNumberMigration covers migrating a database at the version before the queue
 // records where its entries are on their albums:
 //   - the old database is backed up.
-//   - the queue gains the disc, track_number and track_count columns after its own.
+//   - the queue gains the disc, track_number, and track_count columns after its own.
 //   - an entry queued before reads with none of them known.
 //   - an entry queued after keeps them.
 func TestQueueTrackNumberMigration(t *testing.T) {

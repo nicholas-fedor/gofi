@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// listedRows is how many tracks the listing tests index: 30 albums of 10 tracks, by 3 artists.
+// listedRows is how many tracks the listing tests index, in 30 albums of 10 tracks by 3 artists.
 const listedRows = 300
 
 // newListedCatalog returns a catalog over an index of 300 tracks, with its store.
@@ -71,10 +71,11 @@ func versionOf(t *testing.T, db *store.Store) int64 {
 	return version
 }
 
-// TestTrackPagesMatchTheIndex covers each track order, both ways. A page the catalog serves from
-// its kept order lists the tracks that a query of the index returns for the same page, at the
-// start, the middle and the end of the listing. A page past the end is empty and still counts the
-// listing.
+// TestTrackPagesMatchTheIndex covers each track order, both ways.
+//
+// A page the catalog serves from its kept order lists the tracks that a query of the index returns
+// for the same page, at the start, the middle, and the end of the listing. A page past the end is
+// empty and still counts the listing.
 func TestTrackPagesMatchTheIndex(t *testing.T) {
 	t.Parallel()
 
@@ -113,7 +114,7 @@ func TestTrackPagesMatchTheIndex(t *testing.T) {
 }
 
 // TestAlbumPagesMatchTheIndex covers each album order, both ways. A page of the listing of every
-// album, which the catalog keeps, lists the albums that a query of the index returns.
+// album lists the albums that a query of the index returns, which the catalog keeps.
 func TestAlbumPagesMatchTheIndex(t *testing.T) {
 	t.Parallel()
 
@@ -150,7 +151,7 @@ func TestAlbumPagesMatchTheIndex(t *testing.T) {
 }
 
 // TestListingsFollowTheIndex covers the kept listings after the index changes: a track added,
-// renamed or removed shows in the next page, and so does its album. A change to what no listing
+// renamed, or removed shows in the next page, and so does its album. A change to what no listing
 // shows, such as a track's bit depth, leaves the listing version as it is.
 func TestListingsFollowTheIndex(t *testing.T) {
 	t.Parallel()
@@ -195,8 +196,8 @@ func TestListingsFollowTheIndex(t *testing.T) {
 	assert.Equal(t, listedRows, removed.Total, "the removed track is gone")
 }
 
-// TestListingsWhileScanning covers pages read while the index changes. Each page lists the tracks
-// of one snapshot of the index, as many as its limit, and every read succeeds.
+// TestListingsWhileScanning covers pages read while the index changes. Each page lists up to its
+// limit of the tracks of one snapshot of the index, and every read succeeds.
 func TestListingsWhileScanning(t *testing.T) {
 	t.Parallel()
 

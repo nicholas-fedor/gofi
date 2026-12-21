@@ -18,36 +18,42 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// tree is the part of a music folder one walk covers: the whole folder, or a folder or file
-// inside it.
+// tree is the part of a music folder one walk covers: the whole folder, or a folder or file inside
+// it.
 type tree struct {
-	// dir is the music folder, opened.
+	// dir is the music folder, open.
 	dir *os.Root
 	// index is the index's entries for the tracks under start, in path order.
 	index *entries
 	// root is the music folder's path, which the index stores its tracks under.
 	root string
-	// start is where the walk starts, inside root, with forward slashes: "." for root itself.
+	// start is where the walk starts, inside root, with forward slashes, or "." for root itself.
 	start string
 }
 
-// ScanDirs indexes the folders and files paths names inside the music folder root, such as the
-// ones a watch of the folder saw change. It follows the rules of [Scanner.Scan]. Unchanged files
-// are skipped, and so are hidden files and folders and files no decoder reads. Tracks whose files
-// are missing from a path that was walked whole are removed, and every track under a path that is
-// gone is removed too. Tracks of other music folders are left as they are. A path that is root
-// itself scans the whole folder. A path inside another, outside root or under a hidden name is
-// left out. A music folder that cannot be opened is listed as missing. A music folder scanned
-// whole is listed too when it is empty while the index has tracks under it. Their tracks are kept.
+// ScanDirs indexes the folders and files paths names inside the music folder root, such as the ones
+// a watch of the folder saw change.
+//
+// It follows the rules of [Scanner.Scan]. Unchanged files are skipped, and so are hidden files,
+// hidden folders, and files no decoder reads.
+//
+// Tracks whose files are missing from a path that was walked whole are removed, and every track
+// under a path that is gone is removed too. Tracks of other music folders are left as they are.
+//
+// A path that is root itself scans the whole folder. A path inside another, outside root, or under
+// a hidden name is left out.
+//
+// A music folder that cannot be opened is listed as missing. A music folder scanned whole is listed
+// too when it is empty while the index has tracks under it, and its tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the scan.
-//   - root: the music folder, as the local.paths setting holds it.
+//   - root: the music folder.
 //   - paths: the absolute paths of the folders and files to scan.
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: the cancellation of ctx, or the index read, walk or write failure.
+//   - error: the cancellation of ctx, or the index read, walk, or write failure.
 func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (source.ScanResult, error) {
 	var res source.ScanResult
 
@@ -94,14 +100,14 @@ func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (so
 	return res, nil
 }
 
-// scanTree walks one tree and indexes the files that changed: workers read them while one
-// writer saves what they read. Once the walk has seen every file, the known tracks it did not
-// see are removed. A file whose read stalls stops the walk and the reads, as a share that
-// stopped answering would stall each of them. The tree is then listed as missing, and its
-// tracks are kept.
+// scanTree walks one tree and indexes the files that changed.
+//
+// Workers read them while one writer saves what they read. Once the walk has seen every file, the
+// known tracks it did not see are removed. A file whose read stalls stops the walk and the reads,
+// and the tree is listed as missing with its tracks kept.
 //
 // Parameters:
-//   - ctx: stops the walk, the reads and the writes.
+//   - ctx: stops the walk, the reads, and the writes.
 //   - at: the tree, with the index's entry for every track in it.
 //   - res: the result the counts and errors are added to.
 //   - found: is called for each audio file the walk comes to.
@@ -174,9 +180,10 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult
 	return err
 }
 
-// emptied reports whether a whole music folder is empty while the index has tracks under it. The
-// mount point of a share that is not mounted is such a folder, since it is an empty folder on the
-// local disk. A scan takes it for missing rather than pruning every track of the share.
+// emptied reports whether a whole music folder is empty while the index has tracks under it.
+//
+// The mount point of a share that is not mounted is such a folder, since it is an empty folder on
+// the local disk. A scan takes it for missing rather than pruning every track of the share.
 //
 // Parameters:
 //   - ctx: bounds the read of the index.
@@ -202,10 +209,11 @@ func (t *tree) emptied(ctx context.Context) (bool, error) {
 	return len(names) == 0 && errors.Is(err, io.EOF), nil
 }
 
-// subtrees returns where the walks of a scan of paths inside root start. Each start is a path
-// relative to root with forward slashes, in order. It leaves out the paths inside another,
-// outside root or under a hidden name, which no scan indexes. Root itself starts at ".", which
-// covers every other path.
+// subtrees returns where the walks of a scan of paths inside root start.
+//
+// Each start is a path relative to root with forward slashes, in order. It leaves out the paths
+// inside another, outside root, or under a hidden name, which no scan indexes. Root itself starts
+// at ".", which covers every other path.
 //
 // Parameters:
 //   - root: the music folder.
@@ -263,8 +271,7 @@ func insideAny(rel string, set map[string]bool) bool {
 	return false
 }
 
-// hiddenPath reports whether a path inside a music folder has a hidden name, or lies under one,
-// as a scan of the folder skips.
+// hiddenPath reports whether a path inside a music folder has a hidden name, or lies under one.
 //
 // Parameters:
 //   - rel: the path, with forward slashes.
@@ -277,7 +284,7 @@ func hiddenPath(rel string) bool {
 	})
 }
 
-// stalledTree reports a tree whose scan stopped at a file that stalled. The file failed. The
+// stalledTree reports a tree whose scan stopped at a file that stalled. The file failed, and the
 // tree is missing, so its tracks are kept.
 //
 // Parameters:

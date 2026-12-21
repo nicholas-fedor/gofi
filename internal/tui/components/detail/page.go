@@ -34,12 +34,12 @@ type Page struct {
 	Artist string
 	// ArtistLink is what a click on the artist line hits, or nil when the line links nowhere.
 	ArtistLink any
-	// Meta is the meta row, such as the year, the genre, the track count and the length.
+	// Meta is the meta row, such as the year, the genre, the track count, and the length.
 	Meta string
-	// Mark ends the meta row after its separator, in text-dim, such as a playlist's read-only
-	// mark, or is "" for none.
+	// Mark ends the meta row after its separator, in text-dim, such as a playlist's read-only mark,
+	// or is "" for none.
 	Mark string
-	// Encoding is the format the tracks share, as [caption.Encoding] names it.
+	// Encoding is the format the tracks share.
 	Encoding string
 	// Hint names the keys of the detail at the right of the title row, ending with BackHint.
 	Hint string
@@ -51,8 +51,8 @@ type Page struct {
 	Favorite bool
 }
 
-// Detail layout inside the panel, from the album detail board. Rows count from the first row
-// inside the border, and columns from the first column inside it.
+// Detail layout inside the panel, from the album detail board. Rows count from the first row inside
+// the border, and columns from the first column inside it.
 const (
 	// artInset is the row and column of the cover art's top left cell.
 	artInset = 1
@@ -68,11 +68,11 @@ const (
 	titleRow = 1
 	// artistRow is the row of the album artist.
 	artistRow = 2
-	// metaRow is the row of the year, the genre, the track count and the length.
+	// metaRow is the row of the year, the genre, the track count, and the length.
 	metaRow = 4
 	// formatRow is the row of the format the album's tracks share.
 	formatRow = 5
-	// buttonsRow is the row of the Play, Shuffle and Add to queue buttons.
+	// buttonsRow is the row of the Play, Shuffle, and Add to queue buttons.
 	buttonsRow = 7
 	// buttonGap is the space between two buttons.
 	buttonGap = 2
@@ -85,7 +85,7 @@ const (
 	// titleCol is the column of the track title, after the number and a gap.
 	titleCol = numberCol + numberWidth + layout.Margin
 	// minWidth is the narrowest inside of a panel a detail draws in, which holds the number, a
-	// title cell and the length. The detail draws nothing inside a narrower panel.
+	// title cell, and the length. The detail draws nothing inside a narrower panel.
 	minWidth = titleCol + 1 + layout.Margin + table.LengthWidth + 1
 )
 
@@ -93,13 +93,13 @@ const (
 const (
 	// BackHint names the key that goes back to the list the detail opened from.
 	BackHint = "esc back"
-	// addGlyph starts the Add to queue button, as it starts Add source in the sidebar.
+	// addGlyph starts the Add to queue button.
 	addGlyph = "+"
 )
 
 // DrawPage draws a detail panel:
 //   - the cover over the cover art placeholder.
-//   - the title, artist and meta row.
+//   - the title, artist, and meta row.
 //   - the buttons.
 //   - the track table with the cursor and the playing marker.
 //
@@ -144,9 +144,10 @@ func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palet
 }
 
 // drawHead draws the text right of the cover art: the title with the hint at the right edge, the
-// artist, the meta row, the format row and the buttons. A click on the back hint goes back, and one
-// on the artist hits the page's ArtistLink. Play
-// and Shuffle play from the first track, Shuffle with shuffle turned on. Add to queue adds every
+// artist, the meta row, the format row, and the buttons.
+//
+// A click on the back hint goes back, and one on the artist hits the page's ArtistLink. Play and
+// Shuffle play from the first track, once shuffle is on for Shuffle, and Add to queue adds every
 // track.
 //
 // Parameters:
@@ -212,7 +213,7 @@ func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pa
 	cv.Text(col+written+1, row, style.GlyphFavorite, pal.Accent, 1)
 }
 
-// drawMeta draws a detail's meta row in text-muted, then its mark in text-dim.
+// drawMeta draws a detail's meta row in text-muted and then its mark in text-dim.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

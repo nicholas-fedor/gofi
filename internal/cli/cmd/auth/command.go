@@ -18,7 +18,7 @@ import (
 // NewCommand returns the auth command.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //
 // Returns:
 //   - *cobra.Command: the command.

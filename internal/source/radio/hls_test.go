@@ -32,7 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load. Segment
+// hlsStation is a fake HLS station, whose playlist at /live gains a segment on each load. Segment
 // N, served as "seg<N>.mp3", is silent MP3 frames after an ID3 tag titled Song N. A segment listed
 // in failOnce fails its first request.
 type hlsStation struct {
@@ -40,8 +40,8 @@ type hlsStation struct {
 	failOnce map[string]bool
 	// playlist returns the playlist of the load numbered hit, from 0.
 	playlist func(hit int) string
-	// segment returns the bytes of segment n, or is nil for an ID3 tag titled Song n and silent
-	// MP3 frames.
+	// segment returns the bytes of segment n, or is nil for an ID3 tag titled Song n and silent MP3
+	// frames.
 	segment func(n int) []byte
 	// contentType is the playlist's media type.
 	contentType string
@@ -135,10 +135,11 @@ func id3Title(title string) []byte {
 	return append([]byte{'I', 'D', '3', 4, 0, 0, 0, 0, 0, byte(len(frame))}, frame...)
 }
 
-// TestOpenHLS covers a station whose address answers with an HLS master playlist. Its variant
-// plays as one stream named for the native MP3 decoder, without the segments' ID3 tags. The
-// stream's feed receives the tags' titles cleaned of control characters. The feed's info says the
-// variant's codec and bitrate, and that the station sends no ICY metadata.
+// TestOpenHLS covers a station whose address answers with an HLS master playlist.
+//
+// Its variant plays as one stream named for the native MP3 decoder, without the segments' ID3 tags.
+// The stream's feed receives the tags' titles cleaned of control characters. The feed's info says
+// the variant's codec and bitrate, and that the station sends no ICY metadata.
 func TestOpenHLS(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +179,8 @@ func TestOpenHLS(t *testing.T) {
 	require.ErrorIs(t, err, errEnded, "a playlist that ended is not opened again")
 }
 
-// TestOpenHLSByPath covers a station that sends its playlist with a media type of no help: a
-// path ending in .m3u8 is read as a playlist.
+// TestOpenHLSByPath covers a station that sends its playlist with a media type of no help, whose
+// path ending in .m3u8 reads it as a playlist.
 func TestOpenHLSByPath(t *testing.T) {
 	t.Parallel()
 
@@ -198,8 +199,8 @@ func TestOpenHLSByPath(t *testing.T) {
 	assert.Equal(t, silentFrames(hlsFrames), got)
 }
 
-// TestOpenHLSRefuses covers the playlists a station is refused for. An M3U list of stream
-// addresses sent with a playlist media type is no format gofi plays. Encrypted segments are
+// TestOpenHLSRefuses covers the playlists a station is refused for: an M3U list of stream addresses
+// sent with a playlist media type, which is no format gofi plays, and encrypted segments, which are
 // refused by name.
 func TestOpenHLSRefuses(t *testing.T) {
 	t.Parallel()
@@ -233,9 +234,9 @@ func TestOpenHLSRefuses(t *testing.T) {
 	}
 }
 
-// TestHLSStationReconnects covers an HLS station whose segment fails. The stream plays on
-// without ending, with silence while it reconnects. It reports reconnecting until it does. The
-// new connection loads the playlist again and plays from its live edge.
+// TestHLSStationReconnects covers an HLS station whose segment fails. The stream plays on without
+// ending, with silence and a report of reconnecting until the new connection loads the playlist
+// again and plays from its live edge.
 func TestHLSStationReconnects(t *testing.T) {
 	t.Parallel()
 
@@ -279,9 +280,9 @@ func TestHLSStationReconnects(t *testing.T) {
 }
 
 // TestHLSThroughFFmpeg covers HLS stations whose segments are AAC, in MPEG-TS and packed ADTS.
-// The stream is named for ffmpeg, which decodes the tone from stdin into the live decode ring.
-// The playlist ends, and once it has played out, the stream ends with errEnded rather than
-// redialing.
+//
+// The stream is named for ffmpeg. ffmpeg decodes the tone from stdin into the live decode ring. The
+// playlist ends, and once it has played out, the stream ends with errEnded rather than redialing.
 func TestHLSThroughFFmpeg(t *testing.T) {
 	t.Parallel()
 

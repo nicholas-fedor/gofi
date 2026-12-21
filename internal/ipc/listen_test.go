@@ -45,7 +45,7 @@ func TestListen(t *testing.T) {
 
 		path := socketPath(t)
 
-		// A listener that does not unlink on close leaves its socket behind, as a crash does.
+		// A listener that does not unlink on close leaves its socket behind.
 		var config net.ListenConfig
 
 		stale, err := config.Listen(t.Context(), "unix", path)
@@ -90,8 +90,8 @@ func TestListen(t *testing.T) {
 	})
 }
 
-// TestBind covers binding a socket, which closes once. It also covers a socket that cannot be
-// bound, which leaves remote control off with a warning and nothing to close.
+// TestBind covers binding a socket, which closes once, and a socket that cannot be bound. It leaves
+// remote control off with a warning and nothing to close.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +117,8 @@ func TestBind(t *testing.T) {
 	off.Serve(t.Context(), nil)
 }
 
-// TestSocketServe covers serving the socket until the context ends and answering a command in
-// the meantime. It also covers a socket that fails being logged.
+// TestSocketServe covers serving the socket until the context ends and answering a command in the
+// meantime, and a socket that fails being logged.
 func TestSocketServe(t *testing.T) {
 	t.Parallel()
 

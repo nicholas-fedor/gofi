@@ -25,10 +25,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
-// readTrack reads the format, tags and duration of the open file at path. It closes file.
+// readTrack reads the format, tags, and duration of the open file at path, and closes file.
 //
-// Tags are optional, and so is the format. A file that cannot be decoded is an error, because
-// it cannot be played.
+// Tags are optional, and so is the format. A file that cannot be decoded is an error, because it
+// cannot be played.
 //
 // Parameters:
 //   - ctx: bounds the reads, and ffmpeg for the formats only it reads.
@@ -75,7 +75,7 @@ func readTrack(
 		SortNames:   catalog.SortNames{Title: "", Artist: "", Album: "", AlbumArtist: ""},
 	}
 
-	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
+	// Missing or unreadable tags only lose the tags, since tag parsers reject some valid audio.
 	meta, err := tags.Read(file)
 	if err == nil {
 		applyTags(&track, meta)
@@ -107,8 +107,8 @@ func readLength(
 		return ffmpegLength(ctx, file, track, ff)
 	}
 
-	// A header that counts the stream's samples gives its length without a decoder, which
-	// would read every frame of an MP3 to count them.
+	// A header that counts the stream's samples gives its length without a decoder, which would
+	// read every frame of an MP3 to count them.
 	if length, ok := headerLength(codec, format); ok {
 		track.Duration = length
 
@@ -143,9 +143,11 @@ func readLength(
 	return *track, nil
 }
 
-// headerLength returns a track's length from the samples its stream header counts: the
-// STREAMINFO block of a FLAC file, or the Xing, Info or VBRI header of an MP3 one. The header
-// must be the stream the file's name says it holds, the one it would be decoded as.
+// headerLength returns a track's length from the samples its stream header counts: the STREAMINFO
+// block of a FLAC file, or the Xing, Info, or VBRI header of an MP3 one.
+//
+// The header must be that of the stream the file's name says it holds, the one it would be decoded
+// as.
 //
 // Parameters:
 //   - codec: the codec the file's name gives.
@@ -194,8 +196,8 @@ func ffmpegLength(ctx context.Context, file *os.File, track *local.Track, ff *ff
 	return *track, nil
 }
 
-// probe reads how file is encoded from its stream header, without decoding it. A header the
-// probe does not recognize is not an error: the file may still play, and its format is unknown.
+// probe reads how file is encoded from its stream header, without decoding it. A header the probe
+// does not recognize is not an error, since the file may still play, but leaves its format unknown.
 //
 // Parameters:
 //   - ctx: checked before the header is read.
@@ -234,7 +236,7 @@ func applyTags(track *local.Track, meta tag.Metadata) {
 	track.SortNames = tags.SortNames(meta)
 
 	// dhowden/tag parses a number in a Vorbis comment as a plain integer, which turns the common
-	// "1/11" form into 0. Parse the raw comment in that case.
+	// "1/11" form into 0, so the raw comment is parsed then.
 	if track.TrackNo == 0 {
 		track.TrackNo = leadingNumber(meta.Raw()["tracknumber"])
 	}
@@ -266,15 +268,15 @@ func readError(path string, err error) error {
 	return fmt.Errorf("read %s: %w", path, err)
 }
 
-// indexCodec returns what the index's codec column keeps for a file's codec. That is the name
-// of the codec gofi decodes it with, in lower case. Otherwise it records that ffmpeg decodes the
-// file, or that gofi does not know its format.
+// indexCodec returns what the index's codec column keeps for a file's codec. That is the name of
+// the codec gofi decodes it with, in lower case. Otherwise it records that ffmpeg decodes the file,
+// or that gofi does not know its format.
 //
 // Parameters:
 //   - codec: the codec the file's name gives.
 //
 // Returns:
-//   - string: such as "flac" or "vorbis", [local.IndexFFmpeg] or [local.IndexUnknown].
+//   - string: such as "flac" or "vorbis", [local.IndexFFmpeg], or [local.IndexUnknown].
 func indexCodec(codec audio.Codec) string {
 	switch {
 	case codec == audio.CodecUnknown:
@@ -313,11 +315,11 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 //   - queued: the file, with what to read of it.
 //
 // Returns:
-//   - Track: the track's path, and its format or its gain data and sort names as queued asks,
-//     with the other fields unset.
-//   - error: the open or read failure, or ctx's error. A header the probe does not recognize
-//     is not an error, so the file is recorded as probed with no format. Tags that do not
-//     parse are not an error either, so the file is recorded with no gain data or sort names.
+//   - Track: the track's path, and its format or its gain data and sort names as queued asks, with
+//     the other fields unset.
+//   - error: the open or read failure, or ctx's error. A header the probe does not recognize is not
+//     an error, so the file is recorded as probed with no format. Tags that do not parse are not an
+//     error either, so the file is recorded with no gain data or sort names.
 func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	file, err := local.OpenRegularIn(dir, queued.rel)
 	if err != nil {

@@ -17,7 +17,7 @@ import (
 //   - items: the items.
 //
 // Returns:
-//   - []string: the rating keys, empty for no items.
+//   - []string: the rating keys, or an empty list for no items.
 func keysOf(items []item) []string {
 	keys := make([]string, 0, len(items))
 
@@ -85,8 +85,8 @@ func TestNewLibrary(t *testing.T) {
 }
 
 // TestServeChildren covers an artist's albums and an album's tracks. The tracks come with their
-// album, artist and year hoisted onto the listing. It also covers a track's lack of children
-// and an item the library does not have.
+// album, artist, and year hoisted onto the listing. It also covers a track's lack of children and
+// an item the library does not have.
 func TestServeChildren(t *testing.T) {
 	t.Parallel()
 

@@ -109,7 +109,7 @@ func (*fakeKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
 //   - acct: the account.
 //
 // Returns:
-//   - source.Connection: the source, failing with the refusal.
+//   - source.Connection: the source, which fails with the refusal.
 func (*fakeKind) Connect(_ context.Context, acct *Account, _ secrets.Store, _ *http.Client) source.Connection {
 	return Served(acct, "", nil, nil, errRefused)
 }
@@ -178,8 +178,8 @@ func (*fakeKind) PlanEdit(*Account, *signin.Inputs) (EditPlan, error) {
 	return EditPlan{}, nil
 }
 
-// TestFinishing covers the work after an approval. It goes on after the wait is canceled and is
-// bounded by its own deadline. It ends once released.
+// TestFinishing covers the work after an approval, which goes on after the wait is canceled,
+// bounded by its own deadline, and ends once released.
 func TestFinishing(t *testing.T) {
 	t.Parallel()
 

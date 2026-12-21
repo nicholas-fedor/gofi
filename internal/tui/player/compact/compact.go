@@ -19,9 +19,9 @@ const compactShift = 3
 // Draw draws the compact layout's player at the bottom of the window.
 //
 // It draws the divider and the player rows, with the next track mirrored on the right. A radio
-// station with no entry after it shows its description on the right of the last info row, above
-// the stream's format on the live row. The info block opens the Now playing view, and the next
-// track opens the Queue view.
+// station with no entry after it shows its description on the right of the last info row, above the
+// stream's format on the live row. The info block opens the Now playing view, and the next track
+// opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

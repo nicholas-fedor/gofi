@@ -33,7 +33,7 @@ const (
 )
 
 // DrawMiniQueue draws the up next header and the up next rows above the Mini player's divider,
-// below the title bar's row, as height allows.
+// below the title bar's row.
 //
 // Their right edge is at the same column as the player's.
 //
@@ -64,8 +64,8 @@ func DrawMiniQueue(cv *canvas.Canvas, st *playback.State, cursor, divider int, p
 	drawQueueRows(cv, &area, next, cursor, pal)
 }
 
-// drawQueueRows draws up next entries from the top of area down, with the cursor's row
-// highlighted across the whole window.
+// drawQueueRows draws up next entries from the top of area down, with the cursor's row highlighted
+// across the whole window.
 //
 // Each row takes its [RowZone]. A click on a row moves the cursor to it, and a double-click
 // plays it.
@@ -117,7 +117,7 @@ func drawQueueRows(
 
 // summary describes entries as "12 · 1 h 5 min", with the total length to the nearest minute.
 //
-// Live entries have no length. They count among the entries but are left out of the minutes.
+// Live entries have no length, so they count among the entries but are left out of the minutes.
 // Entries that are all live read as "1 · live".
 //
 // Parameters:

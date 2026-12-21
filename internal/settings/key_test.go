@@ -41,8 +41,8 @@ func TestGet(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownKey)
 }
 
-// TestPut covers storing a typed setting of each kind, which then reads back as stored, and a
-// value the setting refuses, which stores nothing.
+// TestPut covers storing a typed setting of each kind, which reads back as stored, and a value the
+// setting refuses, which stores nothing.
 func TestPut(t *testing.T) {
 	t.Parallel()
 
@@ -182,9 +182,8 @@ func TestWatchFailure(t *testing.T) {
 	})
 }
 
-// TestQuitsServe covers reading what "q" does. The default closes the TUI, and "quit" makes it
-// quit gofi serve. A failed read, here of settings that do not define ui.q, is reported with the
-// key.
+// TestQuitsServe covers reading what "q" does. The default closes the TUI, and "quit" makes it quit
+// gofi serve. A failed read, here of settings that do not define ui.q, is reported with the key.
 func TestQuitsServe(t *testing.T) {
 	t.Parallel()
 
@@ -245,8 +244,8 @@ func (lockedReader) Get(context.Context, string) (Value, error) {
 	return Value{}, errLocked
 }
 
-// TestLocalSearch covers reading search.local: a boolean reads as itself, and a value that is not
-// a boolean or a failed read is reported with the key.
+// TestLocalSearch covers reading search.local, where a boolean reads as itself, and a value that is
+// not a boolean or a failed read is reported with the key.
 func TestLocalSearch(t *testing.T) {
 	t.Parallel()
 

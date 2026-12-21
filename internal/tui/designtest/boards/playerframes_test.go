@@ -56,8 +56,8 @@ func framesAt(t *testing.T, width, height int, states ...*playback.State) [][]st
 	return frames
 }
 
-// TestPlayerStates covers the 37x7 player for paused playback and for repeat one with shuffle and
-// full volume. It also covers the player with nothing playing.
+// TestPlayerStates covers the 37x7 player for paused playback, for repeat one with shuffle and full
+// volume, and with nothing playing.
 func TestPlayerStates(t *testing.T) {
 	t.Parallel()
 
@@ -133,8 +133,8 @@ func TestLongTextIsTruncated(t *testing.T) {
 	assert.Equal(t, "  Teardrop · Massive Attack featur…  ", frames[1][1])
 }
 
-// TestNarrowControls covers the smallest windows dropping the times and the volume rather
-// than drawing them over the controls, and the idle player showing no times.
+// TestNarrowControls covers the smallest windows dropping the times and the volume rather than
+// drawing them over the controls, and the idle player showing no times.
 func TestNarrowControls(t *testing.T) {
 	t.Parallel()
 
@@ -153,8 +153,8 @@ func TestNarrowControls(t *testing.T) {
 	assert.Equal(t, "         ⇄   ▏◀   ▶   ▶▕  ↻          ", frames[1][3], "idle shows no times")
 }
 
-// TestVolumeKeepsItsPlace covers the volume after the controls keeping its column and its text
-// in every repeat mode, in the full, compact and mini players alike.
+// TestVolumeKeepsItsPlace covers the volume after the controls keeping its column and its text in
+// every repeat mode, in the full, compact, and mini players alike.
 func TestVolumeKeepsItsPlace(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +192,7 @@ func TestVolumeKeepsItsPlace(t *testing.T) {
 //   - volume: the volume the frame shows.
 //
 // Returns:
-//   - string: the volume's text, row and column, or that it shows nowhere.
+//   - string: the volume's text, row, and column, or that it shows nowhere.
 func volumePlace(t *testing.T, rows []string, volume float64) string {
 	t.Helper()
 
@@ -223,7 +223,7 @@ func TestIdleHintReadsWhole(t *testing.T) {
 		name string
 		// width and height are the window size.
 		width, height int
-		// rows are the title, artist and album rows of the player, from the top.
+		// rows are the title, artist, and album rows of the player, from the top.
 		rows [layout.BlockRows]string
 	}{
 		{
@@ -260,8 +260,8 @@ func TestIdleHintReadsWhole(t *testing.T) {
 	}
 }
 
-// TestQueueAreaRightEdge covers the title bar, the up next header and the queue lengths
-// ending where the player ends: two cells from the edge below 80 columns and three from it.
+// TestQueueAreaRightEdge covers the title bar, the up next header, and the queue lengths ending
+// where the player ends: two cells from the edge below 80 columns and three from it.
 func TestQueueAreaRightEdge(t *testing.T) {
 	t.Parallel()
 
@@ -274,9 +274,10 @@ func TestQueueAreaRightEdge(t *testing.T) {
 	assert.Equal(t, "6:05   ", got[18][len(got[18])-7:])
 }
 
-// TestLiveEntryLength covers a radio station queued after the current track. The mini player's up
-// next list, the Up next panel and the Queue view read live in place of its length, in the text-dim
-// lengths are drawn in. They leave the station out of the minutes.
+// TestLiveEntryLength covers a radio station queued after the current track.
+//
+// The mini player's up next list, the Up next panel, and the Queue view read live in place of its
+// length, in the text-dim lengths are drawn in, and leave the station out of the minutes.
 func TestLiveEntryLength(t *testing.T) {
 	t.Parallel()
 
@@ -317,9 +318,10 @@ func TestLiveEntryLength(t *testing.T) {
 	assert.Regexp(t, `Dead Air +live`, frame)
 }
 
-// TestLoadingPlayerSizes covers the player while the current track opens, at every player size. The
-// loading mark takes the elapsed time's place, with the bar after it. The lowest player has room
-// only for the mark, alone left of its controls. A station that opens shows the mark in its LIVE
+// TestLoadingPlayerSizes covers the player while the current track opens, at every player size.
+//
+// The loading mark takes the elapsed time's place, with the bar after it. The lowest player has
+// room only for the mark and none of its controls. A station that opens shows the mark in its LIVE
 // row.
 func TestLoadingPlayerSizes(t *testing.T) {
 	t.Parallel()

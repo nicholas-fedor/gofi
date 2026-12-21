@@ -3,6 +3,6 @@
 
 // Package card is one card of the Sources view.
 //
-// A card shows a source's name, kind and status in its top border and its details on its first
+// A card shows a source's name, kind, and status in its top border and its details on its first
 // row. Its second row shows where its credentials are kept, with its buttons at the right.
 package card

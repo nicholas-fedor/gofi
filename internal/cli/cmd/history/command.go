@@ -14,12 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// NewCommand returns the history command, which lists the plays from the database. It reads
-// alongside a running gofi or without one. While gofi runs, history clear goes through it over
-// its socket.
+// NewCommand returns the history command, which lists the plays from the database, with or without
+// a running gofi. While gofi runs, history clear goes through it over its socket.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //
 // Returns:
 //   - *cobra.Command: the command.

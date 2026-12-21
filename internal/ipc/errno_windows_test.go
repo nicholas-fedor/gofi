@@ -15,8 +15,8 @@ import (
 
 // TestHungUp covers which send failures mean the peer hung up.
 //
-// They are the Winsock codes for a reset, an aborted and a shut down connection, as the net
-// package wraps them. The POSIX values in syscall, which Winsock never returns, do not count.
+// They are the Winsock codes for a reset, an aborted, and a shut down connection. The POSIX values
+// in syscall do not count because Winsock never returns them.
 func TestHungUp(t *testing.T) {
 	t.Parallel()
 

@@ -23,16 +23,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Asker asks one source for the matches of a query, within the source's own timeout. Its calls
+// Asker asks one source for the matches of a query, within the source's own timeout, with its calls
 // run outside the update loop.
 type Asker interface {
 	// Ask asks target for up to limit matches of query of each kind, or of kind alone.
 	Ask(ctx context.Context, target search.Participant, query string, kind catalog.Kind, limit int) search.Answer
 }
 
-// Lineup is the part of the lineup a search asks and reports to: the sources a search can
-// ask, the generation of the lineup's requests, the status the outcome of a search gives a
-// source, and each source by key, whose albums and playlists the view plays.
+// Lineup is the part of the lineup a search asks and reports to: the sources a search can ask, the
+// generation of the lineup's requests, the status the outcome of a search gives a source, and each
+// source by key.
+//
+// The view plays its albums and playlists.
 type Lineup interface {
 	view.Lineup
 
@@ -46,26 +48,27 @@ type Lineup interface {
 type Deps struct {
 	// Lineup holds the sources a search asks, read at each query.
 	Lineup Lineup
-	// Asker asks each source, or is nil to ask each source's searcher within the default
-	// timeout.
+	// Asker asks each source, or is nil to ask each source's searcher within the default timeout.
 	Asker Asker
 	// LoadPlaylist turns a load of a playlist's tracks for a key into a command that runs outside
-	// the update loop: items loads them as queue items, and act hands them to the player. The
-	// command reports how both went for the source with key in the lineup's generation gen, and
+	// the update loop: items loads them as queue items, and act hands them to the player.
+	//
+	// The command reports how both went for the source with key in the lineup's generation gen, and
 	// names the playlist when its tracks do not load.
 	LoadPlaylist view.Loader
-	// Kinds declares which kinds of source play videos and which hold tracks their users post.
-	// It is nil to declare none.
+	// Kinds declares which kinds of source play videos and which hold tracks their users post, or
+	// is nil to declare none.
 	Kinds accounts.Declarer
 }
 
 // State is the state of the Search view: the query, its scope, each source's answer, the cursor,
-// and whether the view shows and its input has focus. One query is a generation. Each change of
-// the query or the scope starts a new generation and cancels the last one, so the answers of an
-// old query are dropped when they arrive.
+// and whether the view shows and its input has focus.
 //
-// It holds no lock, so only the update loop may use it. Its requests run outside the loop and
-// hand their answers back as messages for Update.
+// One query is a generation. Each change of the query or the scope starts a new generation and
+// cancels the last one, so the answers of an old query are dropped when they arrive.
+//
+// It holds no lock, so only the update loop may use it. Its requests run outside the loop and hand
+// their answers back as messages for Update.
 type State struct {
 	// deps is what the view asks and drives.
 	deps Deps
@@ -93,7 +96,7 @@ type State struct {
 	kind catalog.Kind
 	// shown reports whether the Search view shows in place of the open view.
 	shown bool
-	// typing reports whether the search input has focus. The results have it otherwise.
+	// typing reports whether the search input has focus rather than the results.
 	typing bool
 }
 
@@ -105,19 +108,19 @@ const (
 	allSourcesName = "all sources"
 )
 
-// The Search view takes keys, messages and the pointer through the view contract.
+// The Search view takes keys, messages, and the pointer through the view contract.
 var _ view.Search = (*State)(nil)
 
 // The TUI's sources serve the search as the Search view's lineup.
 var _ Lineup = (*active.TabSources)(nil)
 
-// New returns the Search view closed, with no query and every source in scope. The contexts of
-// its requests derive from the runtime's, so they end when it does.
+// New returns the Search view closed, with no query and every source in scope. The contexts of its
+// requests derive from the runtime's, so they end when it does.
 //
 // Parameters:
 //   - rt: the context every request derives from, the player a track's keys drive, how its
 //     calls and loads run, and which tracks do not play in full.
-//   - deps: the sources a search asks and reports to, the asker, how a playlist loads and what
+//   - deps: the sources a search asks and reports to, the asker, how a playlist loads, and what
 //     each kind of source declares.
 //
 // Returns:
@@ -143,9 +146,9 @@ func New(rt *view.Runtime, deps Deps) *State {
 	return state
 }
 
-// Close ends the search and hides the view. It cancels the requests in flight and clears the
-// query, so answers that arrive later are dropped and the view opens empty next time. It also
-// ends a find, and the scope the find replaced comes back.
+// Close ends the search and hides the view. It cancels the requests in flight and clears the query,
+// so answers that arrive later are dropped and the view opens empty next time. It also ends a find,
+// and the scope the find replaced comes back.
 func (s *State) Close() {
 	s.stop(s.endFind())
 	s.Hide()
@@ -173,7 +176,7 @@ func (s *State) Hide() {
 // Open shows the view with the input in focus.
 //
 // Returns:
-//   - tea.Cmd: nil, as opening asks nothing.
+//   - tea.Cmd: nil.
 func (s *State) Open() tea.Cmd {
 	s.shown, s.typing = true, true
 	s.list.Follow()
@@ -188,7 +191,7 @@ func (s *State) Open() tea.Cmd {
 //   - area: the panel, border included.
 //
 // Returns:
-//   - tea.Cmd: nil, as fitting asks nothing.
+//   - tea.Cmd: nil.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
 	s.list.Fit(max(area.Height-style.BorderCells, 0))
 
@@ -204,7 +207,7 @@ func (s *State) Resume() {
 // Warms returns what the warms follow while the Search view shows, which is the track under the
 // cursor.
 //
-// The cursor on an artist, an album or a playlist, or no row at all, warms nothing.
+// The cursor on an artist, an album, or a playlist, or no row at all, warms nothing.
 //
 // Returns:
 //   - warm.Shown: the track as the row to warm.
@@ -244,8 +247,8 @@ func (s *State) gone(track *catalog.Track) bool {
 	return s.availability(track) != catalog.Available
 }
 
-// members returns the sources a search can ask, as the lineup holds them now: Local first,
-// then the rest by name.
+// members returns the sources a search can ask, as the lineup holds them now: Local first, then the
+// rest by name.
 //
 // Returns:
 //   - []search.Participant: the sources, in a new slice.

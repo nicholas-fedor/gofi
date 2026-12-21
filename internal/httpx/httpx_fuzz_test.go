@@ -22,7 +22,7 @@ const (
 	queryMarker = "QUERYMARKER"
 	// passwordMarker is a password in the user information.
 	passwordMarker = "PASSWORDMARKER"
-	// fragmentMarker is a fragment.
+	// fragmentMarker marks the address's fragment.
 	fragmentMarker = "FRAGMENTMARKER"
 )
 
@@ -63,7 +63,7 @@ func FuzzLimitJSON(f *testing.F) {
 	})
 }
 
-// countOpened returns how many objects and arrays valid JSON opens, as the decoder sees them.
+// countOpened returns how many objects and arrays valid JSON opens.
 //
 // Parameters:
 //   - t: the test.
@@ -96,11 +96,15 @@ func countOpened(t *testing.T, data []byte) int {
 }
 
 // FuzzCheckRedirect builds redirect chains from arbitrary addresses and checks both redirect
-// policies. Each fails only with its own sentinels or the loop error, and stops a chain of 10
-// requests. The guarded policy's error never includes the credentials of an address: a query, a
-// password or a fragment. A redirect the guarded policy allows, the private policy allows too.
-// The private policy refuses exactly a step from https to another scheme. A redirect back to the
-// first address is allowed unless it leaves https.
+// policies.
+//
+// Each fails only with its own sentinels or the loop error, and stops a chain of 10 requests. The
+// guarded policy's error never includes the credentials of an address: a query, a password, or a
+// fragment.
+//
+// A redirect the guarded policy allows, the private policy allows too. The private policy refuses
+// exactly a step from https to another scheme. A redirect back to the first address is allowed
+// unless it leaves https.
 //
 // The seed corpus holds:
 //   - redirects on one server and to another server.
@@ -142,8 +146,8 @@ func FuzzCheckRedirect(f *testing.F) {
 	})
 }
 
-// redirectChain builds a chain of requests from addresses, with markers in the credentials of
-// the last request and the target.
+// redirectChain builds a chain of requests from addresses, with markers in the credentials of the
+// last request and the target.
 //
 // Parameters:
 //   - t: the fuzz run.

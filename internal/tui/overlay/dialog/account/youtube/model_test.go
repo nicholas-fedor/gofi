@@ -52,8 +52,8 @@ func boardYouTube() *ask.Source {
 	return &ask.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: "", Method: ""}
 }
 
-// ytAdd returns the form an add opens over adder, with a status line of its own. The rows mode
-// names are checked. The focus is in the Client ID field once the Google account row is checked.
+// ytAdd returns the form an add opens over adder, with a status line of its own, the rows mode
+// names checked, and the focus in the Client ID field once the Google account row is.
 func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Form {
 	t.Helper()
 
@@ -87,8 +87,7 @@ func ytEdit(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) *Fo
 	return f
 }
 
-// boardCookiesLogin returns the sign-in of the Edit YouTube board's source: Brave's cookies
-// alone.
+// boardCookiesLogin returns the sign-in of the Edit YouTube board's source, Brave's cookies alone.
 func boardCookiesLogin() youtubelogin.Login {
 	return youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
 }
@@ -132,8 +131,8 @@ func youtubeFormBoard(t *testing.T) *Form {
 	return f
 }
 
-// browserMenuBoard returns the Add YouTube form of the browser menu board: the Browser cookies
-// row checked with the browsers found, and the browser picker's menu open.
+// browserMenuBoard returns the Add YouTube form of the browser menu board, with the Browser cookies
+// row checked, the browsers found, and the browser picker's menu open.
 func browserMenuBoard(t *testing.T) *Form {
 	t.Helper()
 
@@ -147,9 +146,9 @@ func browserMenuBoard(t *testing.T) *Form {
 	return f
 }
 
-// TestNewYouTubeForm covers the form as an add opens it. Both rows are unchecked, and the focus is
-// on the Browser cookies row. Firefox is in the picker and the check of yt-dlp runs. The client
-// secret is masked.
+// TestNewYouTubeForm covers the form as an add opens it: both rows unchecked, the focus on the
+// Browser cookies row, Firefox in the picker, the check of yt-dlp running, and the client secret
+// masked.
 func TestNewYouTubeForm(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +163,9 @@ func TestNewYouTubeForm(t *testing.T) {
 
 // TestNewYouTubeEdit covers the form as an edit opens it.
 //
-// The name is first in the focus order and in focus. The source's rows are checked. Its browser and
-// profile are picked even when the computer does not have them. It also covers the rows the name
-// adds.
+// The name is first in the focus order and in focus, and the source's rows are checked. Its browser
+// and profile are picked even when the computer does not have them. It also covers the rows the
+// name adds.
 func TestNewYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
@@ -235,9 +234,9 @@ func TestYouTubeControls(t *testing.T) {
 	}
 }
 
-// TestYouTubeToggle covers checking and unchecking the rows. Each row and its fields belong to
-// it, and the buttons belong to no row. A toggle clears a refusal in the status line. A check of a
-// checked row keeps the refusal.
+// TestYouTubeToggle covers checking and unchecking the rows. Each row and its fields belong to it,
+// and the buttons belong to no row. A toggle clears a refusal in the status line, which a check of
+// a checked row keeps.
 func TestYouTubeToggle(t *testing.T) {
 	t.Parallel()
 
@@ -263,8 +262,8 @@ func TestYouTubeToggle(t *testing.T) {
 	assert.Equal(t, accounts.Ways{Google: true}, checkedMode(f))
 }
 
-// TestYouTubeRelease covers the form wiping the client ID and secret as the dialog closes, with
-// the client ID it read from the store.
+// TestYouTubeRelease covers the form wiping the client ID and secret as the dialog closes, with the
+// client ID it read from the store.
 func TestYouTubeRelease(t *testing.T) {
 	t.Parallel()
 
@@ -280,9 +279,9 @@ func TestYouTubeRelease(t *testing.T) {
 
 // TestYouTubeHeld covers what the form keeps as it hands over to the secrets store.
 //
-// It keeps the cookies row, its browser and profile and the client ID, but never the client secret.
-// It also covers what an add opened again fills back in, with the focus and the status line on the
-// client secret.
+// It keeps the cookies row, its browser and profile, and the client ID, but never the client
+// secret. It also covers what an add opened again fills back in, with the focus and the status line
+// on the client secret.
 func TestYouTubeHeld(t *testing.T) {
 	t.Parallel()
 
@@ -339,7 +338,7 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 //   - f: the form.
 //
 // Returns:
-//   - accounts.Ways: the ways, none for neither.
+//   - accounts.Ways: the ways, or none for neither.
 func checkedMode(f *Form) accounts.Ways {
 	login := youtubelogin.Login{Cookies: nil, Channel: "", Google: f.google}
 	if f.cookies {

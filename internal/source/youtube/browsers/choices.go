@@ -23,13 +23,12 @@ type Choice struct {
 const FallbackBrowser = browserFirefox
 
 // Choices returns the browsers a picker offers: every browser gofi reads cookies from, with Safari
-// on macOS alone. The ones found on this computer come first and then the rest, each group by
-// name.
+// on macOS alone. The ones found on this computer come first and then the rest, each group by name.
 //
 // Parameters:
 //   - found: the browsers found, or nil before they are known, which offers every browser as not
 //     found.
-//   - goos: the system, as [runtime.GOOS] names it.
+//   - goos: the system.
 //
 // Returns:
 //   - []Choice: the browsers.

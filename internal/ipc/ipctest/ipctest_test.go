@@ -52,8 +52,8 @@ func TestServe(t *testing.T) {
 	assert.Equal(t, "local", shown)
 }
 
-// TestServePodcasts covers the played gofi with the podcast methods. A refresh runs on the
-// podcasts of the instance's own database, which has none yet.
+// TestServePodcasts covers the played gofi with the podcast methods. A refresh runs on the podcasts
+// of the instance's own database, which has none yet.
 func TestServePodcasts(t *testing.T) {
 	t.Parallel()
 

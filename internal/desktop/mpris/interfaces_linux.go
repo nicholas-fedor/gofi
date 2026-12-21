@@ -16,16 +16,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 )
 
-// root serves the methods of the org.mpris.MediaPlayer2 interface. Under gofi serve, Raise
-// opens the TUI and Quit stops gofi serve. A gofi that runs its own TUI has no window to raise
-// and quits only from the TUI. There both do nothing, as CanRaise and CanQuit say.
+// root serves the methods of the org.mpris.MediaPlayer2 interface. Under gofi serve, Raise opens
+// the TUI and Quit stops gofi serve. Both do nothing for a gofi that runs its own TUI, which has no
+// window to raise and quits only from the TUI.
 type root struct {
 	// s is the player.
 	s *server
 }
 
-// player serves the methods of the org.mpris.MediaPlayer2.Player interface, as controller
-// commands bounded by the player's lifetime.
+// player serves the methods of the org.mpris.MediaPlayer2.Player interface.
 type player struct {
 	// s is the player.
 	s *server
@@ -66,7 +65,7 @@ func (p player) Next() *dbus.Error {
 	return p.s.command(p.s.ctx, "Next", p.s.ctrl.Next)
 }
 
-// OpenURI is not offered: gofi opens no URIs. The bus names it OpenUri.
+// OpenURI is not offered, since gofi opens no URIs. The bus names it OpenUri.
 //
 // Returns:
 //   - *dbus.Error: NotSupported.
@@ -106,7 +105,7 @@ func (p player) Previous() *dbus.Error {
 	return p.s.command(p.s.ctx, "Previous", p.s.ctrl.Prev)
 }
 
-// SeekBy moves the current entry by offset microseconds. The bus names it Seek.
+// SeekBy moves the current entry by offset microseconds, under the name Seek on the bus.
 //
 // Parameters:
 //   - offset: the microseconds to move, back when negative.
@@ -186,9 +185,9 @@ func (p properties) Set(iface, name string, value dbus.Variant) *dbus.Error {
 }
 
 // interfaces returns the player object's interfaces, each described from what it serves: the
-// methods from the values that serve them, and the properties from the maps that serve reads,
-// each read-write when the setter takes it. Position is marked as never in PropertiesChanged, as
-// the spec has it.
+// methods from the values that serve them, and the properties from the maps that serve reads. A
+// property is read-write when the setter takes it, and Position is marked as never in
+// PropertiesChanged.
 //
 // Returns:
 //   - []bus.Interface: the interfaces, for [bus.Export].
@@ -218,10 +217,10 @@ func (s *server) interfaces() []bus.Interface {
 	}
 }
 
-// described describes properties by name, type and access, in name order.
+// described describes properties by name, type, and access, in name order.
 //
 // Parameters:
-//   - props: the properties, as a read answers them.
+//   - props: the properties.
 //
 // Returns:
 //   - []introspect.Property: their descriptions.

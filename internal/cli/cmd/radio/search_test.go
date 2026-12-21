@@ -21,14 +21,15 @@ import (
 // searchDefaults returns the search flags of gofi radio search when none is given.
 //
 // Returns:
-//   - *radioflags.SearchFlags: the flags, most voted first and twenty stations at most.
+//   - *radioflags.SearchFlags: the flags. They give the most voted first and twenty stations at
+//     most.
 func searchDefaults() *radioflags.SearchFlags {
 	return &radioflags.SearchFlags{Tag: "", Country: "", Language: "", Codec: "", Order: "votes", Limit: 20}
 }
 
-// TestSearchStations covers the table of a search. It has a header, then each station's name,
-// codec, bitrate, country, first tags and short ID. HLS is marked, and the IDs are remembered for a
-// pick.
+// TestSearchStations covers the table of a search. It has a header and then each station's name,
+// codec, bitrate, country, first tags, and short ID. HLS is marked, and the IDs are remembered for
+// a pick.
 func TestSearchStations(t *testing.T) {
 	t.Parallel()
 

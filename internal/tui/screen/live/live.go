@@ -21,18 +21,18 @@ import (
 
 // Inputs is what reaches a TUI from outside it.
 type Inputs struct {
-	// States streams the playback snapshots, or is nil for a TUI that hears none. Each program
+	// States streams the playback snapshots, or is nil for a TUI that hears none, and each program
 	// subscribes on its own.
 	States playback.Subscriber
 	// Settings reads the settings after each change.
 	Settings settings.Reader
 	// Log receives the settings reads that fail.
 	Log *zerolog.Logger
-	// Changes signals each change of the settings. It is taken before the TUI first reads them,
-	// so that the TUI misses no change.
+	// Changes signals each change of the settings. It is taken before the TUI first reads them, so
+	// that the TUI misses no change.
 	Changes <-chan struct{}
-	// Listings delivers what the source registry lists after each change, or is nil for a TUI
-	// built without a registry.
+	// Listings delivers what the source registry lists after each change, or is nil for a TUI built
+	// without a registry.
 	Listings <-chan source.Listing
 	// Events delivers the changes made outside the TUI, or is nil for a TUI that follows none.
 	Events <-chan changes.Change
@@ -66,8 +66,8 @@ type SearchMsg struct {
 	On bool
 }
 
-// MirroredMsg reports that gofi made a new copy of a music server's listings, which hold other
-// rows than before.
+// MirroredMsg reports that gofi made a new copy of a music server's listings, which hold other rows
+// than before.
 type MirroredMsg struct {
 	// Key is the server's source.
 	Key string
@@ -76,13 +76,15 @@ type MirroredMsg struct {
 // Follow passes a program what comes to the TUI from outside it while the program runs, each as its
 // message: a [StateMsg] for each playback snapshot, the settings' messages after each change of the
 // settings, an [ask.ListedMsg] for each listing of the source registry, and the message of each change
-// made outside the TUI. It returns once ctx ends, with every forwarding stopped.
+// made outside the TUI.
+//
+// It returns once ctx ends, with every forwarding stopped.
 //
 // Parameters:
 //   - ctx: cancellation for the forwarding, which ends with the program.
 //   - in: what reaches the TUI.
-//   - send: hands a message to the program, or to the router of the terminals of gofi serve,
-//     which keeps what arrives after the program ended for the next one.
+//   - send: hands a message to the program, or to the router of the terminals of gofi serve, which
+//     keeps what arrives after the program ended for the next one.
 func Follow(ctx context.Context, in *Inputs, send func(tea.Msg)) {
 	var wg sync.WaitGroup
 
@@ -116,8 +118,8 @@ func bridge(ctx context.Context, states playback.Subscriber, send func(tea.Msg))
 	}
 }
 
-// forwardChanges hands each change made outside the TUI to the program as its message, until
-// ctx ends or the subscription closes. A change of no kind the TUI knows hands nothing.
+// forwardChanges hands each change made outside the TUI to the program as its message, until ctx
+// ends or the subscription closes. A change of no kind the TUI knows hands nothing on.
 //
 // Parameters:
 //   - ctx: cancellation for the forwarding.
@@ -173,7 +175,7 @@ func forwardListings(ctx context.Context, listings <-chan source.Listing, send f
 // messageOf returns the message a change made outside the TUI hands the program.
 //
 // Parameters:
-//   - change: the change, as a [changes.Bus] delivers it.
+//   - change: the change.
 //
 // Returns:
 //   - tea.Msg: the message, or nil for a change of no kind the TUI knows.

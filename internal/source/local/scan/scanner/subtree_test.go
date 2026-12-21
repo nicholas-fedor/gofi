@@ -43,8 +43,7 @@ func indexedPaths(t *testing.T, tracks []local.Track) []string {
 //   - a new file alone is indexed.
 //   - a folder that is gone loses every track under it.
 //   - a file that is gone loses its track.
-//   - the tracks outside the scanned paths are kept, as the full scan's skip rules keep
-//     unchanged files.
+//   - the tracks outside the scanned paths are kept.
 func TestScanDirsAddsAndRemoves(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +88,8 @@ func TestScanDirsAddsAndRemoves(t *testing.T) {
 // TestScanDirsKeepsOtherFolders covers the folders a subtree scan leaves alone:
 //   - the tracks of another music folder.
 //   - a folder whose name only starts with the scanned one's.
-//   - a music folder that cannot be opened, whose tracks are kept, so an unmounted drive does
-//     not empty the library.
+//   - a music folder that cannot be opened, whose tracks are kept, so an unmounted drive does not
+//     empty the library.
 func TestScanDirsKeepsOtherFolders(t *testing.T) {
 	t.Parallel()
 
@@ -119,9 +118,9 @@ func TestScanDirsKeepsOtherFolders(t *testing.T) {
 	assert.Equal(t, []string{gone}, res.Missing)
 }
 
-// TestEmptyRootKeepsTracks covers a root that is empty, as the mount point of a share that is not
-// mounted is. It is reported missing and its tracks are kept, through a full scan and a subtree
-// scan of the root alike. An empty root without indexed tracks under it is not reported missing.
+// TestEmptyRootKeepsTracks covers a root that is empty. It is reported missing and its tracks are
+// kept, through a full scan and a subtree scan of the root alike. An empty root without indexed
+// tracks under it is not reported missing.
 func TestEmptyRootKeepsTracks(t *testing.T) {
 	t.Parallel()
 
@@ -150,8 +149,8 @@ func TestEmptyRootKeepsTracks(t *testing.T) {
 	assert.Empty(t, res.Missing, "a new folder holds nothing yet")
 }
 
-// TestScanDirsWholeFolder covers a subtree scan of the music folder itself, which walks it
-// whole and finds every file unchanged. It also covers a canceled scan, which fails.
+// TestScanDirsWholeFolder covers a subtree scan of the music folder itself, which walks it whole
+// and finds every file unchanged. It also covers a canceled scan, which fails.
 func TestScanDirsWholeFolder(t *testing.T) {
 	t.Parallel()
 
@@ -210,9 +209,9 @@ func TestSubtrees(t *testing.T) {
 	}
 }
 
-// TestWalkFailedStart covers a walk whose start inside the music folder is gone, which ends
-// having seen nothing so its tracks are pruned. It also covers a music folder that cannot be
-// walked, which fails the scan.
+// TestWalkFailedStart covers a walk whose start inside the music folder is gone, which ends having
+// seen nothing so its tracks are pruned. It also covers a music folder that cannot be walked, which
+// fails the scan.
 func TestWalkFailedStart(t *testing.T) {
 	t.Parallel()
 

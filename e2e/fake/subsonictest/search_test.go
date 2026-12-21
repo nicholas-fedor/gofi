@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// TestSubsonicSearch covers the fake's search3 through gofi's own Subsonic client. A query
-// matches names in any case. gofi's Tracks view asks for every song with the match-all query.
-// That query pages through every song of the library, as Navidrome answers it.
+// TestSubsonicSearch covers the fake's search3 through gofi's own Subsonic client. A query matches
+// names in any case, and the match-all query, with which gofi's Tracks view asks for every song,
+// pages through the library.
 func TestSubsonicSearch(t *testing.T) {
 	t.Parallel()
 

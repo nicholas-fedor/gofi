@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// playlistTypes are the media types servers send HLS playlists with, in lower case. Plain M3U
-// lists of stream addresses come with some of them too, and the text alone tells the two apart.
+// playlistTypes are the media types servers send HLS playlists with, in lower case. Plain M3U lists
+// of stream addresses come with some of them too, and the text alone tells the two apart.
 var playlistTypes = []string{
 	"application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/mpegurl", "audio/x-mpegurl",
 }
@@ -29,7 +29,7 @@ var playlistTypes = []string{
 // IsPlaylistType reports whether a media type is one servers send HLS playlists with.
 //
 // Parameters:
-//   - contentType: the Content-Type header, parameters allowed.
+//   - contentType: the Content-Type header, with or without parameters.
 //
 // Returns:
 //   - bool: whether the response may be an HLS playlist.
@@ -81,8 +81,8 @@ func (s *Stream) fetchMedia(target *url.URL) (*playlist.Media, error) {
 	return parsed.Media, nil
 }
 
-// fragments fetches the initialization section of a playlist of fragmented MP4 segments, which
-// the first segment read is sent after. A playlist without one is left as it is.
+// fragments fetches the initialization section of a playlist of fragmented MP4 segments. The
+// section is sent before the first segment read. A playlist without one is left as it is.
 //
 // Parameters:
 //   - list: the media playlist.
@@ -123,8 +123,8 @@ func (s *Stream) fragments(list *playlist.Media) error {
 	return nil
 }
 
-// get sends a GET request for a playlist or a segment, asking for the segment's sub-range when
-// it has one.
+// get sends a GET request for a playlist or a segment, asking for the segment's sub-range when it
+// has one.
 //
 // Parameters:
 //   - ctx: bounds the request and the read of its body.
@@ -155,7 +155,7 @@ func get(
 
 	resp, err := client.Do(req)
 	if err != nil {
-		// The address can include a token. The failure leaves its query string out.
+		// The address can include a token, and the failure leaves its query string out.
 		return nil, fmt.Errorf("request: %w", httpx.Redact(err))
 	}
 

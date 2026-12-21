@@ -12,11 +12,11 @@ import (
 // Zone is a rectangle of a canvas that the pointer can hit, with a tag that says what hitting it
 // does.
 type Zone struct {
-	// Tag says what the zone does. The canvas keeps it without reading it.
+	// Tag says what the zone does, which the canvas keeps without reading.
 	Tag any
 	// Cells is the rectangle the zone covers.
 	Cells layout.Rect
-	// Hover reports whether the zone lifts while the pointer is over it, as rows, tabs and buttons
+	// Hover reports whether the zone lifts while the pointer is over it, as rows, tabs, and buttons
 	// do.
 	Hover bool
 }
@@ -24,9 +24,8 @@ type Zone struct {
 // Zones are the zones of one frame, in the order they were marked.
 type Zones []Zone
 
-// At returns the zone that contains a cell. Zones marked later lie over the zones marked before
-// them, as text drawn later covers the text under it. At returns the last zone marked that
-// contains the cell.
+// At returns the last zone marked that contains a cell, since zones marked later lie over the zones
+// marked before them.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -45,8 +44,8 @@ func (z Zones) At(col, row int) (Zone, bool) {
 	return Zone{Tag: nil, Cells: layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, Hover: false}, false
 }
 
-// Mark records a zone over a rectangle, clipped to the canvas. The pointer then hits only what
-// shows. A rectangle with no cell on the canvas records nothing.
+// Mark records a zone over a rectangle, clipped to the canvas so the pointer hits only what shows.
+// A rectangle with no cell on the canvas records nothing.
 //
 // Parameters:
 //   - x: the left column.
@@ -58,7 +57,7 @@ func (c *Canvas) Mark(x, y, w, h int, tag any) {
 	c.add(Zone{Tag: tag, Cells: layout.Rect{Col: x, Row: y, Width: w, Height: h}, Hover: false})
 }
 
-// MarkHover records a zone as [Canvas.Mark] does, for a row, a tab or a button, which lifts while
+// MarkHover records a zone as [Canvas.Mark] does, for a row, a tab, or a button, which lifts while
 // the pointer is over it.
 //
 // Parameters:

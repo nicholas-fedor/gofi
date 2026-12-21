@@ -28,7 +28,7 @@ func TestKey(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// key is the key press, as [tea.KeyPressMsg.String] names it.
+		// key is the key press.
 		key string
 		// open reports whether the view shows before the key.
 		open bool
@@ -83,8 +83,9 @@ func TestPageKey(t *testing.T) {
 	assert.Equal(t, pageDetails, s.page)
 }
 
-// TestScrollKeys covers the keys that scroll lyrics that are not synced: a row, a page, the top
-// and the end, never past either end. Synced lyrics, the details page and other keys take none.
+// TestScrollKeys covers the keys that scroll lyrics that are not synced: a row, a page, the top,
+// and the end, never past either end, and synced lyrics, the details page, and other keys take
+// none.
 func TestScrollKeys(t *testing.T) {
 	t.Parallel()
 

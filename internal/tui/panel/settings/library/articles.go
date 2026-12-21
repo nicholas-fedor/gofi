@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 )
 
-// The Sort without row, its picker and its menu, from the Library section's boards.
+// The Sort without row, its picker, and its menu, from the Library section's boards.
 const (
 	// articlesCopy labels the articles names sort without.
 	articlesCopy = "Sort without"
@@ -33,8 +33,8 @@ const (
 	customEntry
 )
 
-// articlesValue returns the Sort without row's value: the row's field while the words are
-// edited, or else the picker, with its menu while open.
+// articlesValue returns the Sort without row's value: the row's field while the words are edited,
+// or else the picker, with its menu while open.
 //
 // Returns:
 //   - pane.Value: the value.
@@ -103,8 +103,7 @@ func (s *State) articlesMenu() *pane.PickerMenu {
 	}
 }
 
-// editArticles edits the words in the Sort without row's field, from the ones held, as Custom
-// words in the menu does.
+// editArticles edits the words in the Sort without row's field, from the ones held.
 func (s *State) editArticles() {
 	s.host.EditWith(settings.LibraryArticlesKey, s.host.Values().Text(settings.LibraryArticlesKey))
 }

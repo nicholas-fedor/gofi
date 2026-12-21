@@ -11,9 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Rekey keys the names of every indexed track again under articles, from the names and sort
-// tags the index keeps, and writes the tracks whose keys change. It runs as one write, so no scan
-// writes between the read and the keys. Call it once the articles in force change.
+// Rekey keys the names of every indexed track again under articles, from the names and sort tags
+// the index keeps, and writes the tracks whose keys change.
+//
+// It runs as one write, so no scan writes between the read and the keys. Call it once the articles
+// in force change.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -65,11 +67,11 @@ func (s *Scanner) Rekey(ctx context.Context, articles catalog.Articles) (int, er
 	return changed, nil
 }
 
-// rekeyedTracks reads tracks' names, sort tags and keys, and returns the new keys of the tracks
-// whose keys articles change. It closes rows.
+// rekeyedTracks reads tracks' names, sort tags, and keys, and returns the new keys of the tracks
+// whose keys articles change, closing rows.
 //
 // Parameters:
-//   - rows: each track's id, its four names, its four sort tags and its four keys.
+//   - rows: each track's id, its four names, its four sort tags, and its four keys.
 //   - articles: the articles names sort without.
 //
 // Returns:

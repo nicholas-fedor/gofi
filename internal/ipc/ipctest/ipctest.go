@@ -30,9 +30,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
-// Serve plays the running gofi of a data directory until the test ends. It opens the
-// directory's session, which holds the instance lock. It serves the session's own settings on
-// the directory's socket. The playback methods are served by mocks that expect no call.
+// Serve plays the running gofi of a data directory until the test ends. It opens the directory's
+// session, which holds the instance lock, and serves the session's own settings on the directory's
+// socket. The playback methods are served by mocks that expect no call.
 //
 // Parameters:
 //   - t: the test.
@@ -86,8 +86,8 @@ func ServeScan(t *testing.T, dataDir string, scanner scan.LibraryScanner) *sessi
 	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
 }
 
-// ServePodcasts plays the running gofi of a data directory as [Serve] does, with the podcast
-// methods too. They keep the podcasts of the session's own database, whose feeds client fetches.
+// ServePodcasts plays the running gofi of a data directory as [Serve] does, and also serves the
+// podcast methods over the podcasts of the session's own database, whose feeds client fetches.
 // Playing an episode calls the controller that the test passes in.
 //
 // Parameters:
@@ -110,8 +110,8 @@ func ServePodcasts(
 	return serveSession(t, dataDir, ctrl, serve)
 }
 
-// ServePlaylists plays the running gofi of a data directory as [Serve] does, with the playlist
-// methods too. They keep the playlists of the session's own database. An add takes from ctrl's
+// ServePlaylists plays the running gofi of a data directory as [Serve] does, and also serves the
+// playlist methods over the playlists of the session's own database. An add takes from ctrl's
 // queue, and a play drives ctrl.
 //
 // Parameters:
@@ -133,7 +133,7 @@ func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 }
 
 // ServeStations plays the running gofi of a data directory as [Serve] does, with the station
-// methods too. They add, remove and import the stations of the session's own database.
+// methods too. They add, remove, and import the stations of the session's own database.
 //
 // Parameters:
 //   - t: the test.
@@ -151,9 +151,9 @@ func ServeStations(t *testing.T, dataDir string) *session.Session {
 	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
 }
 
-// ServeFavorites plays the running gofi of a data directory as [Serve] does, with the favorite
-// and history methods too. They keep the favorites and the plays of the session's own database.
-// A favorite of the current item reads ctrl's queue.
+// ServeFavorites plays the running gofi of a data directory as [Serve] does, with the favorite and
+// history methods too. They keep the favorites and the plays of the session's own database. A
+// favorite of the current item reads ctrl's queue.
 //
 // Parameters:
 //   - t: the test.
@@ -174,8 +174,7 @@ func ServeFavorites(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 	return serveSession(t, dataDir, ctrl, serve)
 }
 
-// queueOf returns what reads the queue of ctrl's snapshot, as the running gofi's libraries read
-// its controller's queue.
+// queueOf returns what reads the queue of ctrl's snapshot.
 //
 // Parameters:
 //   - ctrl: the controller.

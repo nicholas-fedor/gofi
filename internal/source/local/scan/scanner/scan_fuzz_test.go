@@ -28,26 +28,24 @@ const (
 	maxTagInput = 1 << 16
 	// tagSeedSize is how much of each tagged fixture seeds the corpus.
 	tagSeedSize = 1 << 14
-	// fallbackTitle is the title a track holds before its tags are applied, as its file name
-	// gives it.
+	// fallbackTitle is the title a track holds before its tags are applied.
 	fallbackTitle = "file name"
 )
 
-// errTagPanicked is the failure of a tag read that panicked, as the scanner turns it into the
-// file's failure.
+// errTagPanicked is the failure of a tag read that panicked.
 var errTagPanicked = errors.New("the tag reader panicked")
 
-// FuzzReadTags feeds arbitrary bytes to the tag reader as a local file. Then it applies the tags
-// it reads to a track and reads its gain data and cover, as a scan and the cover lookup do. The
-// tag read runs under a recover, as [Scanner] reads each file. A hang or a panic in gofi's
-// handling of the tags fails the run.
+// FuzzReadTags feeds arbitrary bytes to the tag reader as a local file.
 //
-// A track keeps a title, its file name when the tags name none. Every text field it takes from
-// the tags is trimmed. Gain data passes only values [audio.NewGain] keeps: gains within
-// 50 dB and peaks above 0 and up to 10.
+// Then it applies the tags it reads to a track and reads its gain data and cover. The tag read runs
+// under a recover, while a hang or a panic in gofi's handling of the tags fails the run.
+//
+// A track keeps a title, which is its file name when the tags give none. Every text field it takes
+// from the tags is trimmed. Gain data passes only values [audio.NewGain] keeps: gains within 50 dB
+// and peaks above 0 and up to 10.
 //
 // The seed corpus contains the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
-// comments in FLAC and Ogg, Opus tags, MP4 atoms and embedded pictures. It also contains synthetic
+// comments in FLAC and Ogg, Opus tags, MP4 atoms, and embedded pictures. It also contains synthetic
 // FLAC files whose Vorbis comments give loudness tags and track numbers in the "1/11" form.
 func FuzzReadTags(f *testing.F) {
 	addTagFixtures(f)
@@ -77,11 +75,11 @@ func FuzzReadTags(f *testing.F) {
 	})
 }
 
-// FuzzInPathOrder checks that two entries of one folder sort as the paths under them do: a
-// folder by its name and the separator that follows it in those paths, and a file by its name.
+// FuzzInPathOrder checks that two entries of one folder sort as the paths under them do: a folder
+// by its name and the separator that follows it in those paths, and a file by its name.
 //
-// The seed corpus holds names where one starts with the other, as folders and as files, with the
-// next byte below, at and above the separator.
+// The seed corpus has names where one starts with the other, as folders and as files, with the next
+// byte below, at, and above the separator.
 func FuzzInPathOrder(f *testing.F) {
 	f.Add("Album", true, "Album (Deluxe)", true)
 	f.Add("Album", true, "Album.flac", false)
@@ -112,11 +110,11 @@ func FuzzInPathOrder(f *testing.F) {
 	})
 }
 
-// FuzzLeadingNumber checks that a track or disc number parsed from a raw tag is never negative,
-// and that a number it finds is the one the text gives before any slash.
+// FuzzLeadingNumber checks that a track or disc number parsed from a raw tag is never negative, and
+// that a number it finds is the one the text gives before any slash.
 //
-// The seed corpus contains plain numbers, the "1/11" form with spaces, negative and huge numbers,
-// a slash alone and empty text.
+// The seed corpus contains plain numbers, the "1/11" form with spaces, negative and huge numbers, a
+// slash alone, and empty text.
 func FuzzLeadingNumber(f *testing.F) {
 	for _, seed := range []string{"7", " 1 / 11", "-3/10", "99999999999999999999", "/", "", "0x1f", "+5"} {
 		f.Add(seed)

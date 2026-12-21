@@ -21,7 +21,7 @@ type Flags struct {
 	JSON bool
 }
 
-// Table writes rows whose columns line up, two spaces apart.
+// Table writes rows in columns padded to the same width, two spaces apart.
 type Table struct {
 	// writer lines the columns up.
 	writer *tabwriter.Writer
@@ -32,8 +32,8 @@ type Table struct {
 // columnGap is the space between two columns.
 const columnGap = 2
 
-// Line writes formatted text with every control character but newline and tab replaced, which
-// stops text from a tag, a station or a server from sending the terminal escape sequences.
+// Line writes formatted text with every control character but newline and tab replaced, which stops
+// text from a tag, a station, or a server from sending the terminal escape sequences.
 //
 // Parameters:
 //   - out: where the text goes.
@@ -75,8 +75,8 @@ func (t *Table) Flush() error {
 	return nil
 }
 
-// Row adds a row of cells with every control character in them replaced, as [Line] does. That
-// includes tabs and newlines, which would break the columns.
+// Row adds a row of cells with every control character in them replaced, even tabs and newlines,
+// which would break the columns.
 //
 // Parameters:
 //   - cells: the row's cells, one per column.

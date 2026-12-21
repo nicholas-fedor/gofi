@@ -11,7 +11,8 @@ import (
 )
 
 // TestSortedTracks covers each track order either way over a listing read whole:
-//   - by artist, each album's tracks by disc and number either way, names by their keys.
+//   - by artist, with names compared by their keys and each album's tracks by disc and number
+//     either way.
 //   - by title, with a sort title counting over the name.
 //   - by album, by when each was added, and by length.
 //   - a track missing what the order sorts by last, whichever way it runs.

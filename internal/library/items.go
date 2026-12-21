@@ -13,18 +13,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// OwnItems gives the queue items of one of gofi's own playlists, as [playlists.Library.Items]
-// does.
+// OwnItems gives the queue items of one of gofi's own playlists.
 type OwnItems interface {
-	// Items returns the items of the playlist's entries that can play, in playlist order. Each
-	// item plays under its own source. Items also returns how many entries were left out.
+	// Items returns the items of the playlist's entries that can play, in playlist order, each
+	// under its own source. Items also returns how many entries were left out.
 	Items(ctx context.Context, id int64) ([]queue.Item, int, error)
 }
 
-// PlaylistItems loads the queue items that play a playlist. For one of gofi's own playlists, the
-// items are its entries that can play, as own gives them, each under its own source. For another
-// source's playlist, they are its tracks as [queue.OfList] queues them. The tracks its
-// source found cannot play are left out.
+// PlaylistItems loads the queue items that play a playlist.
+//
+// For one of gofi's own playlists, the items are its entries that can play, as own gives them, each
+// under its own source. For another source's playlist, they are its tracks as [queue.OfList] queues
+// them. The tracks its source found cannot play are left out.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -35,8 +35,7 @@ type OwnItems interface {
 //
 // Returns:
 //   - []queue.Item: the items, in playlist order.
-//   - error: the failure to load them, such as a refusal of a ref no playlist of gofi's own
-//     has.
+//   - error: the failure to load them, such as a refusal of a ref no playlist of gofi's own has.
 func PlaylistItems(
 	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own OwnItems, from catalog.Origin,
 ) ([]queue.Item, error) {

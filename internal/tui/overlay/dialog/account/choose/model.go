@@ -87,7 +87,7 @@ func (s *State) Key(key string, focus *form.Focus) Answer {
 	}
 }
 
-// Offer takes the options an approval offers, the first chosen.
+// Offer takes the options an approval offers and chooses the first.
 //
 // An approval that offers one option lists none, since that option is chosen at once.
 //

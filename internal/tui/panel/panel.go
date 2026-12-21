@@ -50,8 +50,8 @@ type AddTo interface {
 	Holds(tag any) bool
 	// Hover puts the menu's cursor on the entry the pointer is over, where a zone is one.
 	Hover(tag any)
-	// Land takes in the playlists the menu lists and the outcome of an add, and reports whether
-	// the message was one of them.
+	// Land takes in the playlists the menu lists and the outcome of an add, and reports whether the
+	// message was one of them.
 	Land(msg tea.Msg) (tea.Cmd, bool)
 	// Draw draws the menu over the main panel while it is open.
 	Draw(cv *canvas.Canvas, panel *layout.Rect, pal *style.Palette)
@@ -60,13 +60,13 @@ type AddTo interface {
 // Hoverer is a view whose open menu follows the pointer, such as a view with a source and a sort
 // menu.
 type Hoverer interface {
-	// Hover puts the cursor of the view's open menu on the entry the pointer is over, where a
-	// zone is one.
+	// Hover puts the cursor of the view's open menu on the entry the pointer is over, where a zone
+	// is one.
 	Hover(tag any)
 }
 
-// Warmer is a view whose cursor rests on an item the warms ready to start sooner, such as the
-// Queue and Playlists views.
+// Warmer is a view whose cursor rests on an item the warms ready to start sooner, such as the Queue
+// and Playlists views.
 type Warmer interface {
 	// Warms returns the item under the cursor, and the playlist whose detail the view shows with
 	// its first entry.
@@ -78,7 +78,7 @@ type Lists interface {
 	Warmer
 	active.ListsView
 
-	// Choose lists the source with key, as its row in the sidebar or the source menu chooses it.
+	// Choose lists the source with key.
 	Choose(key string) tea.Cmd
 	// OpenBuiltin lists gofi's own playlists and opens the detail of the built-in list with ref.
 	OpenBuiltin(ref string) tea.Cmd
@@ -88,14 +88,14 @@ type Lists interface {
 	KeepsOwn() bool
 }
 
-// SourcesView is the Sources view as the main panel opens its add source menu, and as the TUI
-// tells it what changes in the music folders and the settings.
+// SourcesView is the Sources view as the main panel opens its add source menu, and as the TUI tells
+// it what changes in the music folders and the settings.
 type SourcesView interface {
 	active.FoldersView
 
 	// OpenMenu opens the add source menu, with the cursor on its first kind.
 	OpenMenu()
-	// Open reads the details the cards show again, as the view does when it opens.
+	// Open reads the details the cards show again.
 	Open() tea.Cmd
 	// YouTubeLogin returns how a YouTube source signs in, and whether it keeps a Google sign-in.
 	YouTubeLogin(key string) (youtubelogin.Login, bool)
@@ -134,7 +134,8 @@ type Deps struct {
 	Lists Lists
 	// Queue is the Queue view, whose cursor the warms follow.
 	Queue Warmer
-	// SourcesView is the Sources view.
+	// SourcesView opens its add source menu and hears what changes in the music folders and the
+	// settings.
 	SourcesView SourcesView
 	// Favorites keeps the favorites, or is nil while gofi keeps none.
 	Favorites Favorites
@@ -142,8 +143,8 @@ type Deps struct {
 	Stations marks.Stations
 	// Sources are the TUI's sources, with the active one.
 	Sources *active.Sources
-	// Kinds declares the label of each kind of source. The label is the name shown for a source the
-	// sidebar does not list. It is nil to declare none.
+	// Kinds declares the label of each kind of source, the name shown for a source the sidebar does
+	// not list, or is nil to declare none.
 	Kinds accounts.Declarer
 	// Follower holds the sources in the sidebar's order.
 	Follower *sourcelist.Follower
@@ -160,10 +161,10 @@ type Deps struct {
 }
 
 // Panel is the main panel of the compact and full layouts: the tabs, what covers them, and the
-// routing of the keys, clicks and asks that reach the views.
+// routing of the keys, clicks, and asks that reach the views.
 //
-// It also holds the marks of the favorites the views show, and follows what the cursor rests on
-// to warm it.
+// It also holds the marks of the favorites the views show, and follows what the cursor rests on to
+// warm it.
 type Panel struct {
 	// tabs are the tabs and their views.
 	tabs *tabs.Tabs
@@ -177,7 +178,8 @@ type Panel struct {
 	lists Lists
 	// queue is the Queue view.
 	queue Warmer
-	// sourcesView is the Sources view.
+	// sourcesView opens its add source menu and hears what changes in the music folders and the
+	// settings.
 	sourcesView SourcesView
 	// lookup answers which rows are favorites, or is nil while gofi keeps none.
 	lookup marks.Lookup
@@ -212,7 +214,7 @@ type Panel struct {
 //
 // Parameters:
 //   - ctx: the context the warms run under.
-//   - deps: the views, the tabs and what the main panel reaches outside itself through.
+//   - deps: the views, the tabs, and what the main panel reaches outside itself through.
 //
 // Returns:
 //   - *Panel: the panel.
@@ -277,10 +279,12 @@ func (p *Panel) Cover() *cover.Cover {
 
 // Draw draws the main panel of the compact and full layouts.
 //
-// While the Search view, the Now playing view or the Settings view shows in place of the open tab,
+// While the Search view, the Now playing view, or the Settings view shows in place of the open tab,
 // it draws that view. Otherwise it draws the open view's panel, with the add source menu over the
-// Sources panel while it is open. The Add to playlist menu and the context menu show over the view
-// while they are open, the context menu within the panel's border.
+// Sources panel while it is open.
+//
+// The Add to playlist menu and the context menu show over the view while they are open. The context
+// menu stays within the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -364,7 +368,7 @@ func (p *Panel) Tabs() *tabs.Tabs {
 // frame returns what the views' draws take beside their own state.
 //
 // The covers stay a *artwork.Artwork inside the frame, so a nil one still reads as covers that draw
-// only placeholders, as the compact layout's views draw them.
+// only placeholders.
 //
 // Parameters:
 //   - st: the playback state.

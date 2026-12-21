@@ -24,16 +24,16 @@ import (
 // Fetcher reads byte ranges of one remote file.
 type Fetcher interface {
 	// Fetch asks for bytes first through last of the file, or through its end when last is
-	// negative. It returns a response with a 2xx status, whose body the caller closes. A server
-	// that ignores the Range header answers 200 with the whole file.
+	// negative, and returns a response with a 2xx status. The caller closes its body. A server that
+	// ignores the Range header answers 200 with the whole file.
 	Fetch(ctx context.Context, first, last int64) (*http.Response, error)
 }
 
-// Plan is where to open a file partway through and what goes in front of it, as [Find] works it
-// out. A source opens the file from First and reads it through [Plan.Splice].
+// Plan is where to open a file partway through and what goes in front of it. A source opens the
+// file from First and reads it through [Plan.Splice].
 type Plan struct {
-	// align moves the range's start to where a decoder can begin, or is nil when the range
-	// starts there already.
+	// align moves the range's start to where a decoder can begin, or is nil when the range starts
+	// there already.
 	align func(r io.Reader) (io.Reader, error)
 	// prefix is the header that goes in front of the range.
 	prefix []byte
@@ -50,9 +50,9 @@ type Plan struct {
 }
 
 var (
-	// ErrUnspliceable is returned for a file that cannot be opened partway through by byte
-	// ranges, because of its codec or its layout. The file is never an MP3, so a source may open
-	// it at a time offset through a server that transcodes it instead.
+	// ErrUnspliceable is returned for a file that cannot be opened partway through by byte ranges,
+	// because of its codec or its layout. The file is never an MP3, so a source may open it at a
+	// time offset through a server that transcodes it instead.
 	ErrUnspliceable = errors.New("the file cannot be opened partway through by byte ranges")
 	// errBadHeader is returned for a header that is truncated or does not parse.
 	errBadHeader = errors.New("unreadable audio header")
@@ -68,9 +68,9 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts and the track's length.
-//   - error: an error wrapping [audio.ErrNotSeekable] and [ErrUnspliceable] for a file byte
-//     ranges cannot open, or [audio.ErrNotSeekable] and [httpx.ErrNoRanges] for a server that
-//     does not send ranges, or the fetch failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] and [ErrUnspliceable] for a file byte ranges
+//     cannot open, or [audio.ErrNotSeekable] and [httpx.ErrNoRanges] for a server that does not
+//     send ranges, or the fetch failure.
 func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*audio.Stream, error) {
 	cut, err := Find(ctx, fetcher, offset)
 	if err != nil {
@@ -88,20 +88,20 @@ func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*audio.St
 // OpenAt opens a remote file partway through by byte ranges, as [Open] does, and has the server
 // transcode a file that byte ranges cannot open.
 //
-// MP3, FLAC and WAV files are read from the byte where the offset lies, as they are. WebM and
-// fragmented MP4 files are read from the last cluster or fragment their index names at or before
-// the offset. Any other file is opened through transcode, from offset.
+// MP3, FLAC, and WAV files are read from the byte where the offset lies. WebM and fragmented MP4
+// files are read from the last cluster or fragment their index names at or before the offset. Any
+// other file is opened through transcode, from offset.
 //
 // Parameters:
 //   - ctx: bounds the fetches, and the stream for as long as it plays.
 //   - fetcher: reads the file's byte ranges.
 //   - offset: where to start in the track.
-//   - transcode: opens the track transcoded from an offset, as the source's server sends it.
+//   - transcode: opens the track transcoded from an offset.
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges,
-//     the failure of transcode, or the fetch failure, wrapped with the offset.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges, the
+//     failure of transcode, or the fetch failure, wrapped with the offset.
 func OpenAt(
 	ctx context.Context, fetcher Fetcher, offset time.Duration,
 	transcode func(ctx context.Context, offset time.Duration) (*audio.Stream, error),
@@ -121,10 +121,11 @@ func OpenAt(
 }
 
 // Find works out where to open a remote file partway through, at offset or at the nearest point
-// before it that the file allows. Where depends on the format read from its header. WAV, FLAC and
-// MP3 open as the package describes. WebM and fragmented MP4 open at the last Cluster or fragment
-// their index names at or before offset. A WebM or MP4 file whose index names no point before
-// offset opens from its start.
+// before it that the file allows.
+//
+// Where depends on the format read from its header. WAV, FLAC, and MP3 open as the package
+// describes. WebM and fragmented MP4 open at the last Cluster or fragment their index names at or
+// before offset. A WebM or MP4 file whose index names no point before offset opens from its start.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.
@@ -147,8 +148,8 @@ func Find(ctx context.Context, fetcher Fetcher, offset time.Duration) (*Plan, er
 // notSeekable marks a failure that keeps a file from opening partway through by byte ranges as
 // [audio.ErrNotSeekable].
 //
-// Such a failure is a file whose codec or layout byte ranges cannot splice, or a server that
-// sends no ranges.
+// Such a failure is a file whose codec or layout byte ranges cannot splice, or a server that sends
+// no ranges.
 //
 // Parameters:
 //   - err: the failure.
@@ -240,7 +241,7 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 	return nil, fmt.Errorf("%w: %q", ErrUnspliceable, f.contentType)
 }
 
-// Splice reads a range's resumed body as a decoder needs it: the header in front, then the range
+// Splice reads a range's resumed body as a decoder needs it: the header in front and then the range
 // from where a decoder can begin.
 //
 // Parameters:

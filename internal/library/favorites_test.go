@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// favoritesFake lists its favorites, which are stored newest first, or fails with its error.
+// favoritesFake lists its favorites or fails with its error, stored newest first.
 type favoritesFake struct {
 	// err fails every call when set.
 	err error
@@ -115,7 +115,7 @@ func (f *favoritesFake) From(
 	return catalog.Page[favorites.Favorite]{Items: page, Total: len(found)}, nil
 }
 
-// AlbumTracks waits until want calls run, then returns the tracks.
+// AlbumTracks waits until want calls run and then returns the tracks.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -181,8 +181,8 @@ func favoriteAlbum(title string) favorites.Favorite {
 
 // TestFavoriteBrowser covers the listing of a source's favorite albums:
 //   - the source's alone, page by page, in the order asked either way.
-//   - each with its tracks' count and length as its source gives them, or what its favorite
-//     knows when they do not load.
+//   - each with its tracks' count and length as its source gives them, or what its favorite knows
+//     when they do not load.
 //   - an album's tracks as the source lists them.
 //   - favorites that cannot be listed.
 func TestFavoriteBrowser(t *testing.T) {

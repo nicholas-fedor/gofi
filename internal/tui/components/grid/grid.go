@@ -9,25 +9,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// State is the cover grid of the Albums view or the Playlists view, which shows in place of its
-// list while it is on. It browses the list's rows with the list's cursor. Because the cursor is
-// shared, the same row is under it when the view toggles, and enter and a act on that row through
-// the list's keys. Its keys and clicks report when the cards in view may lack rows, which the
-// view then loads from its source.
+// State is the cover grid of the Albums view or the Playlists view.
+//
+// It shows in place of its list while it is on, and browses the list's rows with the list's cursor.
+// Because the cursor is shared, the same row is under it when the view toggles, and enter and a act
+// on that row through the list's keys.
+//
+// Its keys and clicks report when the cards in view may lack rows. The view then loads those rows
+// from its source.
 type State struct {
-	// size is how many cards fit across and down the main panel, as Fit last measured it.
+	// size is how many cards fit across and down the main panel.
 	size gridSize
 	// top is the first visible card row. The grid scrolls it only as far as keeps the cursor's row
 	// in view, unless a scrollbar or the wheel moved it.
 	top int
 	// on reports whether the grid shows in place of the list.
 	on bool
-	// free reports whether a scrollbar or the wheel moved the card rows away from the cursor's
-	// row, so they need not show it.
+	// free reports whether a scrollbar or the wheel moved the card rows away from the cursor's row,
+	// so they need not show it.
 	free bool
 }
 
-// Listing is the listing a grid shows, as the list component keeps it, whatever its rows are.
+// Listing is the listing a grid shows whatever its rows are.
 type Listing interface {
 	// Bound returns how many rows the listing has, or how far it is known to reach.
 	Bound() int
@@ -35,7 +38,7 @@ type Listing interface {
 	Cursor() int
 	// Point moves the cursor to a row.
 	Point(index int)
-	// ScrollTo shows the rows from one place on. The cursor stays on its row.
+	// ScrollTo shows the rows from one place on, with the cursor kept on its row.
 	ScrollTo(first, visible int)
 	// Length returns how many rows the listing has, and whether its source said.
 	Length() (int, bool)
@@ -57,15 +60,15 @@ const (
 	cardWidth = 16
 	// cardArtRows is the height of a card's art: square cells of half-block pixels.
 	cardArtRows = 8
-	// cardTextRows is the title, artist and year lines below the art.
+	// cardTextRows is the title, artist, and year lines below the art.
 	cardTextRows = 3
 	// cardBoxWidth is the width of a card with the outline the cursor draws around it.
 	cardBoxWidth = cardWidth + style.BorderCells
 	// cardHeight is the height of a card with its outline. Card rows follow one another with no
 	// blank row between them.
 	cardHeight = cardArtRows + cardTextRows + style.BorderCells
-	// cardGap is the blank column between two cards, where the panel leaves room for it beside
-	// the scrollbar.
+	// cardGap is the blank column between two cards, where the panel leaves room for it beside the
+	// scrollbar.
 	cardGap = 1
 )
 
@@ -96,15 +99,21 @@ func (g *State) Fit(width, height int) {
 	g.size = gridSizeOf(width, height)
 }
 
-// Key handles a key press of the Albums view or the Playlists view. The view toggle key works in
-// the list and in the grid. While the grid shows, the movement keys move the cursor across and
-// down the cards. The page keys move it by the card rows in view. Every other key, such as
-// enter, a, esc and the source keys, is left to the list's keys, which act on the same cursor.
-// Because left and right move the cursor here rather than seek, the grid's keys go before the
-// seek keys.
+// Key handles a key press of the Albums view or the Playlists view.
+//
+// The view toggle key works in the list and in the grid.
+//
+// While the grid shows, the movement keys move the cursor across and down the cards. The page keys
+// move it by the card rows in view.
+//
+// Every other key is left to the list's keys, such as enter, a, esc, and the source keys, which act
+// on the same cursor.
+//
+// Because left and right move the cursor here rather than seek, the grid's keys go before the seek
+// keys.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
 //
 // Returns:
@@ -141,8 +150,8 @@ func (g *State) On() bool {
 	return g.on
 }
 
-// Point puts the cursor on a card, as a click or a movement key picks it. It keeps the card rows
-// that show where they are, as far as the card allows.
+// Point puts the cursor on a card. It keeps the card rows that show where they are, as far as the
+// card allows.
 //
 // Parameters:
 //   - rows: the rows the grid shows, whose cursor the list and the grid share.
@@ -155,20 +164,20 @@ func (g *State) Point(rows Listing, index int) {
 	g.top = paging.Scrolled(g.top, index/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
 }
 
-// Rewind scrolls the grid back to its first card row, as a new listing does.
+// Rewind scrolls the grid back to its first card row.
 func (g *State) Rewind() {
 	g.top, g.free = 0, false
 }
 
 // Span returns which cards a panel shows: the first card of the first card row in view, and how
-// many cards fit. The card rows keep the cursor's row in view unless a scrollbar or the wheel
-// moved them. It changes nothing.
+// many cards fit. The card rows keep the cursor's row in view unless a scrollbar or the wheel moved
+// them. It changes nothing.
 //
 // Parameters:
 //   - width: the width of the panel, including its border.
 //   - height: the height of the panel, including its border.
 //   - cursor: the card under the cursor.
-//   - bound: how many cards there are, as [catalog.Window.Bound] gives it.
+//   - bound: how many cards there are.
 //
 // Returns:
 //   - first: the first card in view.
@@ -204,9 +213,9 @@ func (g *State) toggle(rows Listing) {
 	g.top = paging.Scrolled(g.top, rows.Cursor()/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
 }
 
-// gridSizeOf returns how many cards fit in a panel. Cards keep to the left, one column apart,
-// and card rows keep to the top. At least one card fits either way, so moving and paging always
-// have a step.
+// gridSizeOf returns how many cards fit in a panel. Cards keep to the left, one column apart, and
+// card rows keep to the top. At least one card fits either way, so moving and paging always have a
+// step.
 //
 // Parameters:
 //   - width: the width of the panel, including its border.
@@ -223,10 +232,13 @@ func gridSizeOf(width, height int) gridSize {
 	}
 }
 
-// gridMoved returns where the grid cursor goes for a movement key. Left and right step through
-// the albums in reading order, wrapping from the end of one card row to the start of the next.
-// Up and down keep the column. Down from a row whose column the next row does not reach goes to
-// the last album. Up on the first row and down on the last row leave the cursor where it is.
+// gridMoved returns where the grid cursor goes for a movement key.
+//
+// Left and right step through the albums in reading order. It wraps from the end of one card row to
+// the start of the next.
+//
+// Up and down keep the column. Down from a row whose column the next row does not reach goes to the
+// last album. Up on the first row and down on the last row leave the cursor where it is.
 //
 // Parameters:
 //   - cursor: the current cursor.

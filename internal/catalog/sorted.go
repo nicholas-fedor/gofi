@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// PlayedAlbum is a listed album and the play count its server keeps, which the album orders
-// gofi applies itself compare.
+// PlayedAlbum is a listed album and the play count its server keeps, which the album orders gofi
+// applies itself compare.
 type PlayedAlbum struct {
 	// Album is the listed album.
 	Album Album
@@ -21,8 +21,8 @@ type PlayedAlbum struct {
 	Plays int
 }
 
-// DatedPlaylist is a listed playlist and the dates its source keeps, which the playlist orders
-// gofi applies itself compare.
+// DatedPlaylist is a listed playlist and the dates its source keeps, which the playlist orders gofi
+// applies itself compare.
 type DatedPlaylist struct {
 	// Created is when the playlist was created, or the zero time when the source does not say.
 	Created time.Time
@@ -33,9 +33,10 @@ type DatedPlaylist struct {
 }
 
 // AlbumSorts returns the album orders a server of every kind supports, in menu order: recently
-// added, name, artist, year, most played and random. Subsonic servers, Jellyfin and Plex each
-// list their albums in all six. An artist's album listing comes in all six too, and gofi sorts
-// it where the server does not.
+// added, name, artist, year, most played, and random.
+//
+// Subsonic servers, Jellyfin, and Plex each list their albums in all six. An artist's album listing
+// comes in all six too, and gofi sorts it where the server does not.
 //
 // Returns:
 //   - []AlbumSort: the orders, in a new slice.
@@ -47,7 +48,7 @@ func AlbumSorts() []AlbumSort {
 }
 
 // AfterSample returns the page at any offset past 0 of a random listing. Such a listing is one
-// sample only, as [SortRandom] describes. It costs no request.
+// sample only, as [SortRandom] describes, and costs no request.
 //
 // Returns:
 //   - Page[Album]: the empty page, whose total is unknown.
@@ -55,20 +56,25 @@ func AfterSample() Page[Album] {
 	return Page[Album]{Items: []Album{}, Total: TotalUnknown}
 }
 
-// albumCompare returns how an album order compares two albums, for the album orders gofi
-// applies itself. Names compare by the key each sorts under, the source's sort title or the name
-// without a leading article, ignoring case and then exactly. An album missing what the order
-// sorts by, such as a year, comes after the albums that have it, whichever way the order runs.
+// albumCompare returns how an album order compares two albums, for the album orders gofi applies
+// itself.
+//
+// Names compare by the key each sorts under. That is the source's sort title or else the name
+// without a leading article. Case is ignored first and then breaks ties.
+//
+// An album missing what the order sorts by, such as a year, comes after the albums that have it,
+// whichever way the order runs.
+//
 // Each order ends with the albums' titles and refs, so a page cut from the sorted list stays the
 // same from one call to the next.
 //
 // Parameters:
-//   - query: the order and whether it runs the other way, other than [SortRandom], which
+//   - query: the order and whether it runs the other way. The order is never [SortRandom], which
 //     shuffles instead.
 //   - articles: the articles a name sorts without when its source gives no sort title.
 //
 // Returns:
-//   - func(a, b *PlayedAlbum) int: the comparison, negative when a comes first.
+//   - func(a, b *PlayedAlbum) int: the comparison, which is negative when a comes first.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumCompare(query AlbumQuery, articles Articles) (func(a, b *PlayedAlbum) int, error) {
 	key, missing, err := albumKey(query.Sort, articles)
@@ -95,7 +101,7 @@ func albumCompare(query AlbumQuery, articles Articles) (func(a, b *PlayedAlbum) 
 //   - tie: breaks the ties of key.
 //
 // Returns:
-//   - func(a, b T) int: the comparison, negative when a comes first.
+//   - func(a, b T) int: the comparison, which is negative when a comes first.
 func ordered[T any](key func(a, b T) int, missing func(T) bool, tie func(a, b T) int) func(a, b T) int {
 	return func(first, second T) int {
 		if lacksFirst, lacksSecond := missing(first), missing(second); lacksFirst != lacksSecond {
@@ -121,15 +127,16 @@ func turned[T any](key func(a, b T) int) func(a, b T) int {
 	return func(first, second T) int { return key(second, first) }
 }
 
-// albumKey returns what an album order sorts by: how it compares two albums the way the order
-// runs first, and which albums lack the value it sorts by.
+// albumKey returns what an album order sorts by: how it compares two albums the way the order runs
+// first, and which albums lack the value it sorts by.
 //
 // Parameters:
 //   - sort: the order, other than [SortRandom].
 //   - articles: the articles a name sorts without when its source gives no sort title.
 //
 // Returns:
-//   - func(a, b *PlayedAlbum) int: the comparison of the order's value, negative when a comes first.
+//   - func(a, b *PlayedAlbum) int: the comparison of the order's value, which is negative when a
+//     comes first.
 //   - func(a *PlayedAlbum) bool: whether an album lacks the value.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumKey(sort AlbumSort, articles Articles) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
@@ -170,20 +177,21 @@ func albumKey(sort AlbumSort, articles Articles) (func(a, b *PlayedAlbum) int, f
 	}
 }
 
-// playlistCompare returns how a playlist order compares two playlists, for the orders gofi
-// applies itself, either way.
+// playlistCompare returns how a playlist order compares two playlists, for the orders gofi applies
+// itself, either way.
 //
-// The dated and counted orders put the most recent or the largest first, run their own way. A
-// playlist whose source gives no date comes after every dated one, whichever way the order runs.
-// Each order ends with the playlists' names and then their refs, so a page cut from the sorted
-// list stays the same from one call to the next.
+// The dated and counted orders put the most recent or the largest first, which is their own way.
+//
+// A playlist whose source gives no date comes after every dated one, whichever way the order runs.
+// Each order ends with the playlists' names and then their refs, so a page cut from the sorted list
+// stays the same from one call to the next.
 //
 // Parameters:
-//   - query: the order and whether it runs the other way, other than [PlaylistSourceOrder], which
-//     keeps the source's own.
+//   - query: the order and whether it runs the other way. The order is never [PlaylistSourceOrder],
+//     which keeps the source's own.
 //
 // Returns:
-//   - func(a, b *DatedPlaylist) int: the comparison, negative when a comes first.
+//   - func(a, b *DatedPlaylist) int: the comparison, which is negative when a comes first.
 //   - error: [ErrUnsupportedSort] for a value that is no order.
 func playlistCompare(query *PlaylistQuery) (func(a, b *DatedPlaylist) int, error) {
 	byName := func(a, b *DatedPlaylist) int { return compareNames(a.Playlist.Title, b.Playlist.Title) }
@@ -216,8 +224,8 @@ func playlistCompare(query *PlaylistQuery) (func(a, b *DatedPlaylist) int, error
 	return ordered(key, missing, tie), nil
 }
 
-// SortGenres returns genre names in the order a genre menu lists them: by name ignoring case,
-// and then exactly, each name once.
+// SortGenres returns genre names without repeats in the order a genre menu lists them: by name
+// ignoring case, and then exactly.
 //
 // Parameters:
 //   - names: the names, which SortGenres reorders.
@@ -230,21 +238,21 @@ func SortGenres(names []string) []string {
 	return slices.Compact(names)
 }
 
-// compareNames compares two names ignoring case and then exactly, so names that differ only
-// in case still have one order.
+// compareNames compares two names ignoring case and then exactly, so names that differ only in case
+// still have one order.
 //
 // Parameters:
 //   - a: the first name.
 //   - b: the second name.
 //
 // Returns:
-//   - int: negative when a comes first, positive when b does, 0 for the same name.
+//   - int: negative when a comes first, positive when b does, or 0 for the same name.
 func compareNames(a, b string) int {
 	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }
 
-// PastSample reports whether query asks for a page past the one sample of a random listing,
-// which [AfterSample] answers without a request.
+// PastSample reports whether query asks for a page past the one sample of a random listing, which
+// [AfterSample] answers without a request.
 //
 // Parameters:
 //   - query: the page, already checked.
@@ -266,14 +274,14 @@ func Sample(albums []Album) Page[Album] {
 	return Page[Album]{Items: albums, Total: len(albums)}
 }
 
-// SortPlaylists returns the playlists of a listing a source sends whole, in a query's order,
-// either way.
+// SortPlaylists returns the playlists of a listing a source sends whole, in a query's order, either
+// way.
 //
 // [PlaylistSourceOrder] keeps the order the source sent them in.
 //
 // Parameters:
 //   - lists: the whole listing, in the source's order.
-//   - query: the order and whether it runs the other way. Its page is not read.
+//   - query: the order and whether it runs the other way, without its page being read.
 //
 // Returns:
 //   - []Playlist: the playlists, in a new slice.
@@ -297,10 +305,12 @@ func SortPlaylists(lists []DatedPlaylist, query PlaylistQuery) ([]Playlist, erro
 	return Convert(order, func(list **DatedPlaylist) Playlist { return (*list).Playlist }), nil
 }
 
-// SortedPage returns one page of an album listing a server sends whole and in its own order,
-// such as an artist's albums. The page is in the query's order, the other way when the query
-// reverses it. It is a window of the sorted listing with its full count. For [SortRandom] it is
-// one shuffled sample of up to the query's limit of albums.
+// SortedPage returns one page of an album listing a server sends whole and in its own order, such
+// as an artist's albums.
+//
+// The page is a window of the listing in the query's order, or the other way when the query
+// reverses it, with the listing's full count. For [SortRandom] it is one shuffled sample of up to
+// the query's limit of albums.
 //
 // Parameters:
 //   - albums: the whole listing, which SortedPage reorders.

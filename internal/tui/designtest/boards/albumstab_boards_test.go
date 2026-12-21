@@ -13,8 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestDrawAlbumGridSourceMenu covers the source menu hanging over the grid while it is open, as
-// it does over the list.
+// TestDrawAlbumGridSourceMenu covers the source menu hanging over the grid while it is open.
 func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 

@@ -12,8 +12,8 @@ import (
 type Terminal struct {
 	// Tmux reports gofi running inside tmux, which the probe asks through.
 	Tmux bool
-	// Hidden reports gofi running inside a multiplexer the probe cannot see through, such as
-	// GNU screen or zellij, where auto draws blocks.
+	// Hidden reports gofi running inside a multiplexer the probe cannot see through, such as GNU
+	// screen or zellij, where auto draws blocks.
 	Hidden bool
 }
 
@@ -26,7 +26,7 @@ type Size struct {
 }
 
 // Answers holds what the terminal answered the probe. Inside tmux the name, the kitty graphics
-// answer and the attributes are those of the terminal tmux runs in.
+// answer, and the attributes are those of the terminal tmux runs in.
 type Answers struct {
 	// Name is the terminal's name and version, such as kitty(0.49.2), or "" when it gave none.
 	Name string
@@ -36,10 +36,10 @@ type Answers struct {
 	Kitty bool
 	// Sixel reports the terminal lists sixel among its attributes.
 	Sixel bool
-	// muxSixel reports tmux lists sixel among its own attributes, which it needs to pass a
-	// sixel on.
+	// muxSixel reports that tmux lists sixel among its own attributes, as it must to pass a sixel
+	// on.
 	muxSixel bool
-	// muxed reports the probe went through tmux, which answers the first attributes itself.
+	// muxed reports that the probe went through tmux, which answers the first attributes itself.
 	muxed bool
 	// seen counts the attributes answers taken.
 	seen int
@@ -53,11 +53,12 @@ const (
 	graphicsOK = "OK"
 )
 
-// placeholderTerminals are the names, in lower case, that start the versions of the terminals
-// known to draw kitty graphics Unicode placeholders. Others take kitty graphics, such as
-// Konsole, WezTerm and VS Code. They draw an upload at the cursor and measure placeholders as
-// wide characters, which breaks the frame. The auto mode never sends them kitty graphics for that
-// reason.
+// placeholderTerminals are the names, in lower case, that start the versions of the terminals known
+// to draw kitty graphics Unicode placeholders.
+//
+// Others take kitty graphics, such as Konsole, WezTerm, and VS Code. They draw an upload at the
+// cursor and measure placeholders as wide characters, which breaks the frame. The auto mode never
+// sends them kitty graphics for that reason.
 var placeholderTerminals = []string{"kitty", "ghostty"}
 
 // TerminalOf reads where gofi runs from its environment.
@@ -96,8 +97,8 @@ func (s Size) Known() bool {
 	return s.Width > 0 && s.Height > 0
 }
 
-// Attributes takes the primary device attributes. Outside tmux they are the last answer. Inside
-// tmux the first are tmux's own, and the second are the terminal's, which are the last.
+// Attributes takes the primary device attributes, which outside tmux are the last answer. Inside
+// tmux the first are tmux's own, and the second the terminal's, which are the last.
 //
 // Parameters:
 //   - attrs: the attributes.
@@ -144,22 +145,22 @@ func (a *Answers) Graphics(id int, payload string) {
 // Version takes the terminal's name and version.
 //
 // Parameters:
-//   - name: the name and version, as XTVERSION gives them.
+//   - name: the name and version.
 func (a *Answers) Version(name string) {
 	a.Name = name
 }
 
-// Choose picks the protocol covers draw with. A forced mode is taken as it is. Auto picks the
-// first that fits:
+// Choose picks the protocol covers draw with: a forced mode as it is, or for auto the first that
+// fits:
 //   - kitty graphics for a terminal known to draw its placeholders that took the query.
 //   - sixel for a terminal that lists it and gave its cell size. When gofi runs inside tmux,
 //     tmux must list sixel too.
-//   - blocks otherwise, as inside a multiplexer the probe cannot see through.
+//   - blocks otherwise.
 //
 // Parameters:
 //   - mode: the ui.cover_art setting.
 //   - term: where gofi runs.
-//   - answers: what the terminal answered, possibly nothing.
+//   - answers: what the terminal answered, which can be nothing.
 //
 // Returns:
 //   - Protocol: the protocol.

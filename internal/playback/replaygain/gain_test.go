@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// tagged is gain data with every value given: a track gain of -7 dB at a peak of 0.5, and an
-// album gain of -5 dB at a peak of 0.8.
+// tagged is gain data with every value given: a track gain of -7 dB at a peak of 0.5, and an album
+// gain of -5 dB at a peak of 0.8.
 var tagged = audio.Gain{
 	TrackGain: -7, TrackPeak: 0.5, AlbumGain: -5, AlbumPeak: 0.8,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
@@ -47,7 +47,7 @@ func TestParseGainMode(t *testing.T) {
 	assert.Equal(t, "unknown", Mode(9).String())
 }
 
-// TestGainSourceString covers the name of each gain source, as the Now playing view shows it.
+// TestGainSourceString covers the name of each gain source.
 func TestGainSourceString(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +58,8 @@ func TestGainSourceString(t *testing.T) {
 	assert.Equal(t, "unknown", Source(9).String())
 }
 
-// TestMultiplier covers turning dB into the factor each sample is multiplied by, with 0 dB
-// exactly 1, so a track without gain plays bit for bit.
+// TestMultiplier covers turning dB into the factor each sample is multiplied by, with 0 dB exactly
+// 1. A track without gain plays bit for bit.
 func TestMultiplier(t *testing.T) {
 	t.Parallel()
 
@@ -74,8 +74,8 @@ func TestMultiplier(t *testing.T) {
 //   - each mode plays its own gain and falls back to the other.
 //   - a track with neither plays the fallback gain in place of gain and preamp.
 //   - the preamp adds to a known gain.
-//   - the clip limit lowers a gain to where the chosen peak, or else the other one, stays at
-//     full scale.
+//   - the clip limit lowers a gain to where the chosen peak, or else the other one, stays at full
+//     scale.
 //   - an unknown peak or the limit turned off lets the gain through.
 func TestApplied(t *testing.T) {
 	t.Parallel()
@@ -84,7 +84,7 @@ func TestApplied(t *testing.T) {
 	albumOnly := audio.Gain{AlbumGain: -4, AlbumPeak: 0.9, AlbumGainKnown: true, AlbumPeakKnown: true}
 	trackPeakOnly := audio.Gain{AlbumGain: -2, TrackPeak: 0.5, AlbumGainKnown: true, TrackPeakKnown: true}
 
-	// tests lists the settings, the gain data and the gain the track plays at.
+	// tests lists the settings, the gain data, and the gain the track plays at.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -164,8 +164,8 @@ func TestApplied(t *testing.T) {
 	}
 }
 
-// TestAppliedClipHoldsPeak covers the clip limit on its own terms: with the limit on, the
-// chosen peak times the multiplier never exceeds full scale, for any preamp.
+// TestAppliedClipHoldsPeak covers the clip limit on its own terms: with the limit on, the chosen
+// peak times the multiplier never exceeds full scale, for any preamp.
 func TestAppliedClipHoldsPeak(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +179,8 @@ func TestAppliedClipHoldsPeak(t *testing.T) {
 	}
 }
 
-// TestSanitized covers settings whose preamp or fallback is not finite counting as 0 dB, and
-// the other settings kept.
+// TestSanitized covers settings whose preamp or fallback is not finite counting as 0 dB, and the
+// other settings kept.
 func TestSanitized(t *testing.T) {
 	t.Parallel()
 

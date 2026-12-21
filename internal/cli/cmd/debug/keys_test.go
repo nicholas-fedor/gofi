@@ -14,8 +14,8 @@ import (
 	"golang.org/x/term"
 )
 
-// TestParseKeys covers the mapping from raw terminal bytes to player keys, including
-// arrow escape sequences, ctrl-c, and the bytes the parser skips.
+// TestParseKeys covers the mapping from raw terminal bytes to player keys, including arrow escape
+// sequences, ctrl-c, and the bytes the parser skips.
 func TestParseKeys(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +94,8 @@ func TestReadKeysStopsOnCancel(t *testing.T) {
 	}
 }
 
-// TestWithFDKeepsDeadlines guards against File.Fd, which switches a descriptor to blocking mode
-// and leaves the key reader stuck in read until the next key press.
+// TestWithFDKeepsDeadlines guards against File.Fd, which switches a descriptor to blocking mode and
+// leaves the key reader stuck in read until the next key press.
 func TestWithFDKeepsDeadlines(t *testing.T) {
 	t.Parallel()
 

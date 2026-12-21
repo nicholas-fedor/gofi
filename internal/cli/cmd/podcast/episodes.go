@@ -19,14 +19,14 @@ import (
 const unknown = "-"
 
 // listEpisodes writes one line per episode of a podcast, newest first. A line starts with the
-// episode's number, which podcast play takes. Then it has the date, the length, how far it played
+// episode's number, which podcast play takes. Then it has the date, the length, how far it played,
 // and the title.
 //
 // Parameters:
 //   - ctx: bounds the queries.
 //   - out: where the list goes.
 //   - sess: the session.
-//   - name: the podcast's title, part of it or its feed's address.
+//   - name: the podcast's title, part of it, or its feed's address.
 //   - limit: the most episodes listed, or 0 for every episode.
 //
 // Returns:

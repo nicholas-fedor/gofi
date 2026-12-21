@@ -41,7 +41,7 @@ import (
 )
 
 // kept is what the Queue view's tests keep in a database of their own: gofi's own playlists, the
-// favorites and the stations.
+// favorites, and the stations.
 type kept struct {
 	// own keeps gofi's own playlists.
 	own *playlists.Library
@@ -88,7 +88,7 @@ const queueMarkCol = 25
 //   - ref: the track.
 //
 // Returns:
-//   - catalog.Availability: [catalog.Unavailable] for the held track, [catalog.Available] for
+//   - catalog.Availability: [catalog.Unavailable] for the held track, or [catalog.Available] for
 //     any other.
 func (h heldTrack) Availability(ref string) catalog.Availability {
 	if ref == h.ref {
@@ -100,9 +100,9 @@ func (h heldTrack) Availability(ref string) catalog.Availability {
 
 // TestQueueZones covers the mouse on the Queue view.
 //
-// A click selects an entry, and the wheel scrolls the list and leaves the cursor on its entry. A
-// double-click plays an entry. The toolbar's buttons do what their keys do. They shuffle the
-// entries up next and change the repeat mode. They also clear the queue.
+// A click selects an entry, a double-click plays it, and the wheel scrolls the list and leaves the
+// cursor on its entry. The toolbar's buttons shuffle the entries up next, change the repeat mode,
+// and clear the queue, as their keys do.
 func TestQueueZones(t *testing.T) {
 	t.Parallel()
 
@@ -141,9 +141,9 @@ func TestQueueZones(t *testing.T) {
 
 // TestQueueFavorite covers the favorite key on the Queue view.
 //
-// On a track it marks the track in its marker cell and says so. Pressed again, it unmarks the
-// track. On a station it marks the entry as its station. The playing entry keeps its playing
-// marker throughout.
+// On a track it marks the track in its marker cell and says so, or unmarks it when pressed again.
+// On a station it marks the entry as its station. The playing entry keeps its playing marker
+// throughout.
 func TestQueueFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -181,8 +181,8 @@ func TestQueueFavorite(t *testing.T) {
 
 // TestQueueAddTo covers the add to playlist key on the Queue view.
 //
-// A track opens the Add to playlist menu under its row, and esc closes it. The menu adds the
-// track to the playlist and says so. A station adds nothing and says why.
+// A track opens the Add to playlist menu under its row, which adds the track to the playlist and
+// says so, or closes on esc. A station adds nothing and says why.
 func TestQueueAddTo(t *testing.T) {
 	t.Parallel()
 
@@ -222,8 +222,8 @@ func TestQueueAddTo(t *testing.T) {
 
 // TestQueueMarksLoad covers the Queue view asking which of its entries are favorites as it opens.
 //
-// Angel is marked through a command, and Groove Salad is marked while the view is out of sight.
-// Both show their marks. A stream of no station the user added is none. Each entry is asked about
+// Angel is marked through a command, and Groove Salad is marked while the view is out of sight, and
+// both show their marks. A stream of no station the user added is none. Each entry is asked about
 // once, so a favorite removed behind the TUI keeps its mark.
 func TestQueueMarksLoad(t *testing.T) {
 	t.Parallel()
@@ -285,8 +285,8 @@ func TestQueueUnavailable(t *testing.T) {
 
 // queueRig returns a rig that plays a queue and shows it in the Queue view at 120x36.
 //
-// The queue holds Angel, Teardrop and Groove Salad, a station the user added. Angel is current.
-// It is called inside a synctest bubble.
+// The queue holds Angel, Teardrop, and Groove Salad, a station the user added. Angel is current. It
+// is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -314,8 +314,8 @@ func queueRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, 
 
 // keptRig returns a rig at 120x36 over libraries in a database of the test's own.
 //
-// Groove Salad is a station the user added. The rig holds timers, which leaves a toast up while
-// the test reads the frame. It is called inside a synctest bubble.
+// Groove Salad is a station the user added. The rig holds timers, which leaves a toast up while the
+// test reads the frame. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -356,7 +356,8 @@ func keptRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, s
 	return r, lib, groove
 }
 
-// play hands the TUI a playback state that queues items, the first of them current and playing.
+// play hands the TUI a playback state that queues items, with the first of them current and
+// playing.
 //
 // Parameters:
 //   - r: the rig.
@@ -443,8 +444,8 @@ func queueMark(t *testing.T, r *rig.Rig, title string) string {
 	return ""
 }
 
-// playerTitle returns the row of the frame that shows the player's title, the first row below
-// the top border of the Now playing panel.
+// playerTitle returns the row of the frame that shows the player's title, the first row below the
+// top border of the Now playing panel.
 //
 // Parameters:
 //   - t: the test.

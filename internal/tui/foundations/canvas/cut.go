@@ -49,8 +49,8 @@ func (c *Canvas) Cuts() Cuts {
 	return slices.Clone(c.cuts)
 }
 
-// FitText draws a text cut short with "…" to a width, as [Fit] cuts it. A text it cuts is
-// recorded as a [Cut], so the frame can show it in full.
+// FitText draws a text cut short with "…" to a width. A text it cuts is recorded as a [Cut], so the
+// frame can show it in full.
 //
 // Parameters:
 //   - col: the first column.

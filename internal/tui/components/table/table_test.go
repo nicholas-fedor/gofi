@@ -23,7 +23,7 @@ type rowTag struct {
 }
 
 // testTable returns a table of three columns, the last right-aligned, with a playing row, the
-// cursor's row, a favorite and a note row.
+// cursor's row, a favorite, and a note row.
 func testTable(pal *style.Palette) Table {
 	return Table{
 		Columns: []Column{
@@ -117,7 +117,9 @@ func gofiPalette(t *testing.T) *style.Palette {
 
 // TestArrowed covers the arrow on the title of the column a list is ordered by: after a title
 // aligned left, before one aligned right, down while the highest value comes first, and none for a
-// column outside the table. The columns given stay as they were.
+// column outside the table.
+//
+// The columns given stay as they were.
 func TestArrowed(t *testing.T) {
 	t.Parallel()
 

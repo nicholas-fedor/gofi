@@ -40,8 +40,8 @@ func startLink(t *testing.T, fake *soundcloudtest.Fake) *appSignIn {
 	return link
 }
 
-// browse plays the user's browser: it opens the sign-in link on the fake and reads the address
-// the approval sends it to, without following it.
+// browse plays the user's browser, opening the sign-in link on the fake and reading the address the
+// approval sends it to, without following it.
 //
 // Parameters:
 //   - t: the test.
@@ -70,8 +70,8 @@ func browse(t *testing.T, fake *soundcloudtest.Fake, link *appSignIn) string {
 	return location.String()
 }
 
-// TestLinkWait covers a browser on the same machine, whose redirect the loopback listener
-// receives. The wait trades the code and reads the username. A paste after it changes nothing.
+// TestLinkWait covers a browser on the same machine, whose redirect the loopback listener receives.
+// The wait trades the code and reads the username, and a paste after it changes nothing.
 func TestLinkWait(t *testing.T) {
 	t.Parallel()
 
@@ -135,8 +135,8 @@ func TestLinkPaste(t *testing.T) {
 	assert.Equal(t, "nick", link.username())
 }
 
-// TestLinkPasteAlone covers a sign-in whose redirect address another program holds. The sign-in
-// says so. A wait waits for the paste alone, and the paste approves the sign-in.
+// TestLinkPasteAlone covers a sign-in whose redirect address another program holds, which it says.
+// A wait waits for the paste alone, which approves the sign-in.
 func TestLinkPasteAlone(t *testing.T) {
 	t.Parallel()
 
@@ -224,7 +224,7 @@ func storedRefreshOf(t *testing.T, creds secrets.Store, acct *accounts.Account) 
 }
 
 // TestStartAgain covers a new sign-in with the app an account keeps, which listens where the
-// account's redirect address says, and an account whose app the store does not hold.
+// account's redirect address says, and an account whose app the store does not have.
 func TestStartAgain(t *testing.T) {
 	t.Parallel()
 

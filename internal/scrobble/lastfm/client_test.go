@@ -62,8 +62,8 @@ func TestNew(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestSign covers the signature on Last.fm's own example. The parameters are sorted by name, and
-// each name is followed by its value. The secret comes last, and format is left out. Names sort
+// TestSign covers the signature on Last.fm's own example, of the parameters sorted by name, each
+// name followed by its value, and the secret last. The format parameter is left out. Names sort
 // byte by byte, so artist[10] comes before artist[2].
 func TestSign(t *testing.T) {
 	t.Parallel()
@@ -83,7 +83,7 @@ func TestSign(t *testing.T) {
 }
 
 // TestAuthorizeURLNeverLogs covers the authorization link, which must include the API key. Every
-// way of logging, printing or encoding the link shows the redaction marker, with neither the key
+// way of logging, printing, or encoding the link shows the redaction marker, with neither the key
 // nor the request token. Only Reveal gives the address the user opens.
 func TestAuthorizeURLNeverLogs(t *testing.T) {
 	t.Parallel()
@@ -141,8 +141,8 @@ func TestSignIn(t *testing.T) {
 	assert.Equal(t, testAccount.Session, session.Key.Reveal())
 }
 
-// TestSignInRefused covers a wrong shared secret, whose signature Last.fm refuses, and a wrong
-// API key, both of which a new login fixes.
+// TestSignInRefused covers a wrong shared secret, whose signature Last.fm refuses, and a wrong API
+// key, both of which a new login fixes.
 func TestSignInRefused(t *testing.T) {
 	t.Parallel()
 
@@ -158,9 +158,9 @@ func TestSignInRefused(t *testing.T) {
 	}
 }
 
-// TestTrackCalls covers now playing and a batch of scrobbles. Each sends the track, its album
-// and its length in seconds. The scrobbles send their start times too. Each scrobble gets one
-// ignored code, whether Last.fm answers with one outcome or a list.
+// TestTrackCalls covers now playing and a batch of scrobbles. Each sends the track, its album, and
+// its length in seconds, and the scrobbles their start times too. Each scrobble gets one ignored
+// code, whether Last.fm answers with one outcome or a list.
 func TestTrackCalls(t *testing.T) {
 	t.Parallel()
 
@@ -292,10 +292,12 @@ func TestDecodeErrors(t *testing.T) {
 // redirectRefusal is how a guarded client words a redirect it refuses to follow.
 const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
 
-// TestRedirectsKeepTheKeys covers a server that redirects every call to another server with a
-// 307 or a 308. Those send the form body with the API key, the signature and the session key
-// again, over plain http or from https to plain http. Each call fails with a refusal that gives
-// both addresses. The other server hears nothing, and no error holds a key.
+// TestRedirectsKeepTheKeys covers a server that redirects every call to another server with a 307
+// or a 308.
+//
+// Those send the form body with the API key, the signature, and the session key again, over plain
+// http or from https to plain http. Each call fails with a refusal that gives both addresses. The
+// other server hears nothing, and no error holds a key.
 func TestRedirectsKeepTheKeys(t *testing.T) {
 	t.Parallel()
 

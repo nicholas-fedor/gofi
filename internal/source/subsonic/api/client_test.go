@@ -37,7 +37,7 @@ func TestNew(t *testing.T) {
 }
 
 // TestPing covers a ping with good credentials describing the server. It also covers a wrong
-// password, a server that cannot check tokens, an API key and no credentials at all.
+// password, a server that cannot check tokens, an API key, and no credentials at all.
 func TestPing(t *testing.T) {
 	t.Parallel()
 
@@ -70,10 +70,11 @@ func TestPing(t *testing.T) {
 // redirectRefusal is how a guarded client words a redirect it refuses to follow.
 const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
 
-// TestRedirectsKeepTheCredentials covers a server that redirects every request to another
-// server, query and all. The redirect goes over plain http or from https to plain http. The
-// request fails with a refusal that gives both addresses, and the other server receives no
-// request. The error contains no credential, for a salted token and for an API key.
+// TestRedirectsKeepTheCredentials covers a server that redirects every request to another server.
+//
+// The redirect goes over plain http or from https to plain http, and the query goes along. The
+// request fails with a refusal that gives both addresses, and the other server receives no request.
+// The error contains no credential, for a salted token and for an API key.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -121,10 +122,11 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 	}
 }
 
-// TestErrorsSignIn covers which of the server's failures a new sign-in fixes. It fixes missing,
-// refused and unsupported credentials, whether named by their errors or by the server's error
-// codes. It does not fix an operation the user is not allowed, a missing item, a response that
-// is not the server's or an unknown error code.
+// TestErrorsSignIn covers which of the server's failures a new sign-in fixes.
+//
+// It fixes missing, refused, and unsupported credentials, whether named by their errors or by the
+// server's error codes. It does not fix an operation the user is not allowed, a missing item, a
+// response that is not the server's, or an unknown error code.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -148,11 +150,15 @@ func TestErrorsSignIn(t *testing.T) {
 }
 
 // TestClientErrorCategories covers the client's failures falling in the categories a frontend
-// words. Refused credentials ask for a new sign-in and read as refused, whether named by their
-// error or by the server's code. A server that refuses the way gofi signs in asks for a new
-// sign-in without reading as a wrong password. That covers no token logins, another sign-in
-// method, and two methods in one request. A bad address is the address rule of every server. An
-// operation the user is not allowed is refused to the account.
+// words.
+//
+// Refused credentials ask for a new sign-in and read as refused, whether named by their error or by
+// the server's code. A server that refuses the way gofi signs in asks for a new sign-in without
+// reading as a wrong password. That covers no token logins, another sign-in method, and two methods
+// in one request.
+//
+// A bad address is the address rule of every server. An operation the user is not allowed is
+// refused to the account.
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 

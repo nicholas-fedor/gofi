@@ -52,8 +52,8 @@ func clickFill(r *rig.Rig, label string) {
 
 // TestFlowDialogClicks covers the mouse over the Add Navidrome / Subsonic dialog.
 //
-// A click on a field's label or fill focuses the field. A click on Test tests the login. The clicks
-// and the wheel outside the dialog are dropped. A click on Cancel closes the dialog.
+// A click on a field's label or fill focuses the field, one on Test tests the login, and one on
+// Cancel closes the dialog. The clicks and the wheel outside the dialog are dropped.
 func TestFlowDialogClicks(t *testing.T) {
 	t.Parallel()
 
@@ -107,7 +107,7 @@ func TestYouTubeMenuFollowsPointer(t *testing.T) {
 		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindYouTube}))
 		require.Contains(t, fr.Frame(), "╭─ Add YouTube")
 
-		// The Browser cookies row checked, then the browser picker's menu opened.
+		// The Browser cookies row checked and then the browser picker's menu opened.
 		fr.Press(keymap.Space, keymap.NextFocus)
 
 		fr.Press(keymap.Enter)
@@ -155,7 +155,7 @@ func TestStationDialogClicks(t *testing.T) {
 //
 // A click on a folder focuses it, and one on an appearance picks it. A click on Navidrome opens its
 // dialog, whose clicks then go to it alone while the first run's are dropped. A click on Skip
-// closes the first run. A click on the sidebar is dropped while the first run shows.
+// closes the first run, and one on the sidebar is dropped while the first run shows.
 func TestWelcomeClicks(t *testing.T) {
 	t.Parallel()
 

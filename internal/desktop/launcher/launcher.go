@@ -24,7 +24,7 @@ type Starter interface {
 	StartTransient(ctx context.Context, name, description string, argv []string) error
 }
 
-// Terminals finds the terminals, as the Default Terminal Execution Specification has it.
+// Terminals finds the terminals.
 type Terminals interface {
 	// Default returns the terminal the user prefers.
 	Default() (terminal.Entry, error)
@@ -36,8 +36,8 @@ type Terminals interface {
 	Which(name string) (string, error)
 }
 
-// Launcher opens the TUI of gofi serve in a terminal and stops gofi serve. The desktop's
-// controls of gofi, such as the media controls, use it.
+// Launcher opens the TUI of gofi serve in a terminal and stops gofi serve. The desktop's controls
+// of gofi, such as the media controls, use it.
 type Launcher struct {
 	// cfg holds desktop.terminal.
 	cfg settings.Reader
@@ -53,20 +53,21 @@ type Launcher struct {
 	opened atomic.Uint64
 }
 
-// The terminal setting, the units of the terminals and their windows.
+// The terminal setting, the units of the terminals, and their windows.
 const (
 	// entrySuffix ends a desktop entry ID.
 	entrySuffix = ".desktop"
-	// description is what a terminal's unit runs, as systemctl shows it.
+	// description is what a terminal's unit runs.
 	description = "gofi in a terminal"
 	// appID is the terminal window's app ID, which a desktop matches to gofi's entry and icon.
 	appID = build.Name
-	// title is the terminal window's title, gofi's name as its app ID is.
+	// title is the terminal window's title, which is gofi's name, which is gofi's name, as its app
+	// ID is.
 	title = appID
 )
 
-// The user's systemd manager runs the terminals, and the finder finds them. gofi's settings
-// name them. The media controls raise and quit gofi serve through the launcher.
+// The user's systemd manager runs the terminals, which gofi's settings name and the finder finds.
+// The media controls raise and quit gofi serve through the launcher.
 var (
 	_ Starter   = systemd.User{}
 	_ Terminals = (*terminal.Finder)(nil)
@@ -88,8 +89,8 @@ func New(cfg settings.Reader, units Starter, terminals Terminals, gofi string, s
 	return &Launcher{cfg: cfg, units: units, terminals: terminals, stop: stop, gofi: gofi, opened: atomic.Uint64{}}
 }
 
-// Self returns the gofi binary that runs, for the terminal to run. When the binary cannot be
-// found, it returns gofi, which the terminal looks up on its search path.
+// Self returns the gofi binary that runs, for the terminal to run. When the binary cannot be found,
+// it returns gofi, which the terminal looks up on its search path.
 //
 // Returns:
 //   - string: the binary.
@@ -110,9 +111,8 @@ func (l *Launcher) Quit() {
 // Raise opens a terminal running gofi, which opens the TUI of gofi serve.
 //
 // desktop.terminal chooses the terminal:
-//   - left empty, the terminal the user prefers, as the Default Terminal Execution
-//     Specification has it.
-//   - a desktop entry ID, that terminal.
+//   - left empty, the terminal the user prefers.
+//   - a desktop entry ID gives that terminal.
 //   - anything else, a command, after whose last word gofi comes.
 //
 // Parameters:

@@ -12,7 +12,7 @@ import (
 
 // Service changes gofi's own playlists as the commands ask: the local [Library] of a command that
 // runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
-// import this package back. The tests use the library itself.
+// import this package back.
 //
 //mockery:generate: false
 type Service interface {
@@ -22,7 +22,8 @@ type Service interface {
 	Rename(ctx context.Context, name, newName string) (Playlist, error)
 	// Delete deletes a playlist with its entries, by its ID and the count its question showed.
 	Delete(ctx context.Context, id int64, count int) (Playlist, error)
-	// AddPicked adds the queue's current item, or every item of the queue, to the end of a playlist.
+	// AddPicked adds the queue's current item, or every item of the queue, to the end of a
+	// playlist.
 	AddPicked(ctx context.Context, name string, pick queue.Pick) (Added, error)
 	// Remove removes the entries at positions, from 0.
 	Remove(ctx context.Context, name string, positions []int) (Playlist, error)
@@ -30,7 +31,7 @@ type Service interface {
 	Move(ctx context.Context, name string, from, to int) (Playlist, error)
 }
 
-// Checker tells which playlist entries can still play, as [availability.Checker] does.
+// Checker tells which playlist entries can still play.
 type Checker interface {
 	// Check returns whether each item can still play, in the order of items.
 	//
@@ -51,7 +52,7 @@ var _ Checker = (*availability.Checker)(nil)
 var _ Service = (*Library)(nil)
 
 // AddPicked adds the current item of the queue the library reads, or every item of that queue in
-// play order. It adds them to the end of the playlist named name, as [Library.Add] adds items.
+// play order. It adds them to the end of the playlist named name.
 //
 // Parameters:
 //   - ctx: bounds the read of the queue and the write.

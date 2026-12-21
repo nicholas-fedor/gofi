@@ -19,7 +19,7 @@ import (
 )
 
 // TestSubmit covers the calls the dialogs start:
-//   - an add with the name, the genre and the country trimmed, as the fields give them.
+//   - an add with the name, the genre, and the country trimmed.
 //   - a save under the station's old name.
 //   - the Edit station dialog's Remove, which asks for the remove dialog of the station as the
 //     dialog opened on it.

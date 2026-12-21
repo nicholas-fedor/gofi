@@ -16,13 +16,15 @@ import (
 // songLyrics names the OpenSubsonic extension that serves a song's structured lyrics by its ID.
 const songLyrics = "songLyrics"
 
-// Lyrics returns a song's lyrics. A server with the songLyrics extension sends them by the song's
-// ID through getLyricsBySongId, and the first synced set is taken, or else the first set. Any
-// other server is asked through getLyrics for the plain lyrics it finds by the track's artist and
-// title, which cannot tell of a song the server does not have.
+// Lyrics returns a song's lyrics.
+//
+// A server with the songLyrics extension sends them by the song's ID through getLyricsBySongId, and
+// the first synced set is taken, or else the first set. Any other server is asked through getLyrics
+// for the plain lyrics it finds by the track's artist and title. That call gives the same answer
+// for a song the server does not have.
 //
 // Parameters:
-//   - ctx: bounds the calls, together within the API timeout.
+//   - ctx: bounds the calls, which share the API timeout.
 //   - track: the track, whose Ref is the song ID.
 //
 // Returns:
@@ -59,7 +61,7 @@ func (s *server) Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyri
 // first set.
 //
 // Parameters:
-//   - sets: the song's sets of lyrics, as the server sends them.
+//   - sets: the song's sets of lyrics.
 //
 // Returns:
 //   - catalog.Lyrics: the set's lines, synced ones moved by the set's offset, or the zero Lyrics

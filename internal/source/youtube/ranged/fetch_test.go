@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
-// renewOutput prints a resolve of the test video whose URL is on server and carries
-// sig={{n}}, the run's number.
+// renewOutput prints a resolve of the test video whose URL is on server and carries sig={{n}},
+// where {{n}} becomes the run's number.
 //
 // Parameters:
 //   - t: the test.
@@ -65,8 +65,8 @@ func TestRangedReaderRenews(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 1)
 }
 
-// TestRangedReaderRenewFails covers a renewal that gives another file, and one that YouTube
-// refuses again, both of which end the stream with an error.
+// TestRangedReaderRenewFails covers a renewal that gives another file, and one that YouTube refuses
+// again, both of which end the stream with an error.
 func TestRangedReaderRenewFails(t *testing.T) {
 	t.Parallel()
 

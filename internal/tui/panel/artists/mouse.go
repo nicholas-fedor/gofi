@@ -17,12 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// nameZone is the Artists column's title while the source lists its artists by name. A click
-// lists them by name, or runs that order the other way while it is in use.
+// nameZone is the Artists column's title while the source lists its artists by name. A click lists
+// them by name, or runs that order the other way while it is in use.
 type nameZone struct{}
 
-// rowZone is a row of a column of the Artists view. A click selects it and a double-click acts
-// on it as enter does. The wheel over it scrolls its column.
+// rowZone is a row of a column of the Artists view. A click selects it, a double-click acts on it
+// as enter does, and the wheel scrolls its column.
 type rowZone struct {
 	// Pane is the row's column.
 	Pane pane
@@ -36,11 +36,11 @@ type columnBar struct {
 	Pane pane
 }
 
-// Click acts on a click of one of the Artists view's zones. A row moves the focus to its column
-// and selects it. The next column then lists the row's albums or tracks, as it does when the
-// cursor moves there. A click on a picker opens its menu, which takes every click while it shows.
-// A click on the Artists column's title lists the artists by name, or runs that order the other
-// way.
+// Click acts on a click of one of the Artists view's zones.
+//
+// A row moves the focus to its column and selects it, and the next column then lists the row's
+// albums or tracks. A click on a picker opens its menu, which takes every click while it shows. A
+// click on the Artists column's title lists the artists by name, or runs that order the other way.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -71,11 +71,11 @@ func (s *State) Hover(tag any) {
 	s.pickers.Hover(tag)
 }
 
-// Context acts on a right click of a row: it selects the row, as a click does, and gives the
-// entries of its context menu, each doing what its key does in the row's column:
+// Context selects a row on a right click of it, and gives the entries of its context menu, each of
+// which does what its key does in the row's column:
 //   - an artist: Open and Add to queue.
 //   - an album: Play and Add to queue.
-//   - a track: Play, Add to queue and Add album.
+//   - a track: Play, Add to queue, and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -126,8 +126,8 @@ func (s *State) CursorZone() any {
 	return rowZone{Pane: s.focus, Index: s.visible(s.focus, s.rows).Cursor}
 }
 
-// DoubleClick acts on a double-click of a row as enter does: it moves into an artist's albums,
-// and plays an album or an album from a track.
+// DoubleClick acts on a double-click of a row as enter does, moving into an artist's albums, or
+// playing an album or an album from a track.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -146,9 +146,9 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return tea.Batch(picked, s.act(keymap.Enter)), true
 }
 
-// Scroll acts on a step of the wheel over a row: it scrolls the row's column 3 rows and leaves
-// the column's cursor and the focus where they are. While the source menu shows, the wheel moves
-// its cursor instead.
+// Scroll scrolls a row's column 3 rows for a step of the wheel over it, and leaves the column's
+// cursor and the focus where they are. While the source menu shows, the wheel moves its cursor
+// instead.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -219,7 +219,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 }
 
 // ScrollSideways moves the focus a column for a sideways step of the wheel over a row, from the
-// column under the pointer, as the left and right keys do.
+// column under the pointer.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -239,8 +239,8 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	return s.Key(key, "")
 }
 
-// point moves the focus to a column and puts its cursor on a row that a click picked. Then it
-// asks for the pages the column may now show and picks the row, as move does.
+// point moves the focus to a column and puts its cursor on a row that a click picked. Then it asks
+// for the pages the column may now show and picks the row.
 //
 // Parameters:
 //   - pane: the column.
@@ -270,7 +270,7 @@ func (s *State) point(pane pane, index int) tea.Cmd {
 }
 
 // background returns the Artists view's own menu, for a right click where no row lies: Sort…,
-// Source…, Find… and Refresh.
+// Source…, Find…, and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.
@@ -280,8 +280,8 @@ func (s *State) background() view.ContextMenu {
 	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }
 
-// markColumn marks the rows of a column of the Artists view. Notes, such as a loading line, get
-// no zone.
+// markColumn marks the rows of a column of the Artists view. Notes, such as a loading line, get no
+// zone.
 //
 // Parameters:
 //   - cv: the canvas to mark.

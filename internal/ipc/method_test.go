@@ -27,7 +27,7 @@ type addParams struct {
 
 // sumResult is the result of the test method that adds two numbers.
 type sumResult struct {
-	// Sum is the sum.
+	// Sum is the two numbers added.
 	Sum int `json:"sum"`
 }
 
@@ -50,7 +50,7 @@ var (
 	failMethod = Method[None, None]{Name: "fail"}
 	// ticks sends three ticks. Then it waits for the client to hang up, or ends at once.
 	ticks = Subscription[tick]{Name: "ticks", Note: "tick"}
-	// countMethod sends a tick for each number up to A, then answers A. It refuses a negative A.
+	// countMethod sends a tick for each number up to A and then returns A, refusing a negative A.
 	countMethod = StreamMethod[addParams, tick, sumResult]{Name: "count", Note: "tick"}
 )
 
@@ -65,8 +65,8 @@ func (r refusal) Error() string {
 // Refusal marks the failure as the caller's mistake.
 func (refusal) Refusal() {}
 
-// serveMethods runs a server with the test methods for one in-memory connection and returns the
-// client end. The server stops when the test ends.
+// serveMethods runs a server with the test methods for one in-memory connection until the test
+// ends, and returns the client end.
 //
 // Parameters:
 //   - t: the test.
@@ -151,7 +151,7 @@ func threeTicks(wait bool) func(ctx context.Context, send func(note *tick) error
 //   - params that do not decode.
 //   - a typed result.
 //   - a method of no params and no result.
-//   - a refusal, which is the caller's mistake.
+//   - a refusal that is the caller's mistake.
 //   - a failure in the server.
 func TestRegister(t *testing.T) {
 	t.Parallel()
@@ -266,9 +266,9 @@ func TestCallStream(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 }
 
-// TestCallNotes covers a call that receives a notification it did not ask for and a streaming
-// call that receives one of another name. Both fail as a mismatch. It also covers a notification
-// that does not decode.
+// TestCallNotes covers a call that receives a notification it did not ask for and a streaming call
+// that receives one of another name, both of which fail as a mismatch. It also covers a
+// notification that does not decode.
 func TestCallNotes(t *testing.T) {
 	t.Parallel()
 
@@ -336,8 +336,8 @@ func TestCallNotes(t *testing.T) {
 	}
 }
 
-// TestFail covers a handler's failure as the server answers it. A refusal, wrapped or not,
-// stays as it is. Any other failure is wrapped with what the call was doing.
+// TestFail covers a handler's failure as the server answers it. A refusal, wrapped or not, stays as
+// it is. Any other failure is wrapped with what the call was doing.
 func TestFail(t *testing.T) {
 	t.Parallel()
 

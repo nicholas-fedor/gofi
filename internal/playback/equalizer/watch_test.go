@@ -89,8 +89,8 @@ func (f failingReader) Get(_ context.Context, key string) (settings.Value, error
 	return settings.Value{Text: text, Def: def, Default: false}, nil
 }
 
-// newSettings opens an empty store in a temporary folder and returns gofi's settings over it.
-// The store closes when the test ends.
+// newSettings opens an empty store in a temporary folder until the test ends, and returns gofi's
+// settings over it.
 //
 // Parameters:
 //   - t: the test.
@@ -155,7 +155,7 @@ func (f failingSetter) Set(_ context.Context, key string, _ []string) (settings.
 	return settings.Value{}, nil
 }
 
-// TestWriteFailures covers each setting failing to write. The error contains the setting's key.
+// TestWriteFailures covers each setting failing to write, with the setting's key in the error.
 func TestWriteFailures(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +168,8 @@ func TestWriteFailures(t *testing.T) {
 	}
 }
 
-// TestBandKeys covers the keys of the band settings, which end with the bands' frequencies, lowest
-// first: in Hz below 1 kHz, and in kHz with a k from there.
+// TestBandKeys covers the keys of the band settings, which end with the bands' frequencies from the
+// lowest up, in Hz below 1 kHz, and in kHz with a k from there.
 func TestBandKeys(t *testing.T) {
 	t.Parallel()
 
@@ -195,9 +195,11 @@ func TestReadFailures(t *testing.T) {
 }
 
 // TestWatchAppliesLive covers the watch handing the curve to the player when it starts, and again
-// the moment an equalizer setting changes, which applies the change without a restart. A change to
-// another setting, or one that sets a value already applied, hands nothing on. A failed call is
-// tried again at the next change. The watch ends with its context.
+// the moment an equalizer setting changes.
+//
+// It applies the change without a restart. A change to another setting, or one that sets a value
+// already applied, hands nothing on, and a failed call is tried again at the next change. The watch
+// ends with its context.
 func TestWatchAppliesLive(t *testing.T) {
 	t.Parallel()
 

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// names maps each source's key to its name, as accounts.Names does.
+// names maps each source's key to its name.
 type names map[string]string
 
 // Name returns the name of the source with key.

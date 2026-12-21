@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestCountThirtySeconds covers a long track. Heard for 29 seconds it does not count, and heard for
-// 30 it counts once. The play keeps when it was first heard and how long it was heard then. The
-// seconds it took to open do not count.
+// TestCountThirtySeconds covers a long track, which does not count heard for 29 seconds, and counts
+// once heard for 30. The play keeps when it was first heard and how long. The seconds it took to
+// open do not count.
 func TestCountThirtySeconds(t *testing.T) {
 	t.Parallel()
 
@@ -43,9 +43,9 @@ func TestCountThirtySeconds(t *testing.T) {
 	})
 }
 
-// TestCountShortTrack covers a track under 30 seconds, which counts at its end. It does not count
-// with two seconds to go. It counts once its last tick is heard. It also counts when the next entry
-// takes its place before its last snapshots arrive, as a slow follower sees it.
+// TestCountShortTrack covers a track under 30 seconds, which does not count with two seconds to go
+// and does once its last tick is heard. It also counts when the next entry takes its place before
+// its last snapshots arrive.
 func TestCountShortTrack(t *testing.T) {
 	t.Parallel()
 
@@ -72,7 +72,7 @@ func TestCountShortTrack(t *testing.T) {
 }
 
 // TestCountSeek covers seeks, which add nothing heard and never count a play twice. A seek forward
-// skips what it passes. A seek back, to the start included, plays on in the same play.
+// skips what it passes, and a seek back, even to the start, plays on in the same play.
 func TestCountSeek(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +96,8 @@ func TestCountSeek(t *testing.T) {
 	})
 }
 
-// TestCountLoading covers an entry that is loading. The time it loads never counts, here two
-// minutes of it. Nor does the jump to where it opens count, such as an episode resuming.
+// TestCountLoading covers an entry that is loading. The time it loads never counts, which here is
+// two minutes. Nor does the jump to where it opens count, such as an episode resuming.
 func TestCountLoading(t *testing.T) {
 	t.Parallel()
 

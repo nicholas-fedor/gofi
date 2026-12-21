@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// listedAs returns a source of key and name that opens nothing, as a registry lists it.
+// listedAs returns a source of key and name that opens nothing.
 //
 // Parameters:
 //   - key: the source's key.
@@ -27,7 +27,7 @@ func listedAs(key, name string) Connection {
 // TestSubscribe covers following a registry:
 //   - the current listing first.
 //   - the listing after a put, which counts the source's builds.
-//   - the listing after a rename, a change of search and a removal.
+//   - the listing after a rename, a change of search, and a removal.
 //   - a rename or search change that changes nothing, which tells nothing.
 //   - a removal of a key the registry does not list, which tells nothing.
 //   - the channel closing once its context ends.

@@ -131,8 +131,7 @@ func (r *Regions) Focus() Focus {
 
 // LoadArt loads the covers of the art tiles a frame shows, each from its album's source.
 //
-// [artwork.Artwork.Fetch] picks the sources. A source that fetches no covers keeps the
-// placeholder.
+// [artwork.Artwork.Fetch] picks the sources, and one that fetches no covers keeps the placeholder.
 //
 // Parameters:
 //   - width: the window width.
@@ -161,10 +160,10 @@ func (r *Regions) SetFocus(to Focus) {
 }
 
 // Values returns what one frame shows: the breadcrumb, the search box, the tabs, the sidebar, the
-// players and the Up next panel, the toasts and the help overlay, with the main panel and the
+// players and the Up next panel, the toasts, and the help overlay, with the main panel and the
 // dialogs as the functions that draw them.
 //
-// The tab strip highlights no tab while the Search, Now playing or Settings view shows in the open
+// The tab strip highlights no tab while the Search, Now playing, or Settings view shows in the open
 // tab's place.
 //
 // Parameters:
@@ -206,7 +205,7 @@ func (r *Regions) Values(st *playback.State, pal *style.Palette) *Values {
 }
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
-// keys, the grid key and the seek step the screen binds, and the group of the open view.
+// keys, the grid key, and the seek step the screen binds, and the group of the open view.
 //
 // Returns:
 //   - []keymap.Group: the groups, from the left of the overlay.
@@ -275,7 +274,7 @@ func (r *Regions) stripTabs() []tabstrip.Tab {
 	return strip
 }
 
-// wantedArt returns the art tiles a frame of a size shows, as [Draw] draws them.
+// wantedArt returns the art tiles a frame of a size shows.
 //
 // Those are the covers of the main panel, in the full and compact layouts, and the current entry's
 // cover in the full layout's Now playing panel. The mini layouts draw no cover.

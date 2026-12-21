@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// Kind signs in to Jellyfin servers for the accounts manager and the source commands. It signs
-// in with a password, which goes no further than the login, or through Quick Connect. The user
-// approves a Quick Connect code in Jellyfin. Only the access token is kept.
+// Kind signs in to Jellyfin servers for the accounts manager and the source commands. It signs in
+// with a password, which goes no further than the login, or with a Quick Connect code the user
+// approves in Jellyfin. Only the access token is kept.
 type Kind struct {
 	// Poll is how long a Quick Connect sign-in waits between its checks for approval.
 	Poll time.Duration
@@ -105,9 +105,8 @@ func (k Kind) Begin(
 	}
 }
 
-// Check asks a Jellyfin server at the account's address about itself with the stored token,
-// which checks the token. The call runs within the API timeout. The server is only checked,
-// never played from. The formats it sends do not matter here.
+// Check asks a Jellyfin server at the account's address about itself with the stored token, which
+// checks the token, within the API timeout.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -118,8 +117,8 @@ func (k Kind) Begin(
 //
 // Returns:
 //   - signin.Result: what the server reported, with the account's token and details.
-//   - error: [accounts.ErrMissingDetails], a bad URL, or the call failure, such as
-//     a refusal matching [signin.ErrRefused] for a token the server refuses.
+//   - error: [accounts.ErrMissingDetails], a bad URL, or the call failure, such as a refusal
+//     matching [signin.ErrRefused] for a token the server refuses.
 func (Kind) Check(
 	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
 	client *http.Client,
@@ -143,8 +142,8 @@ func (Kind) Check(
 	}, nil
 }
 
-// CheckEdit refuses a new user that gives no password, since the server's token belongs to the
-// user it signed in as.
+// CheckEdit refuses a new user that gives no password, since the server's token belongs to the user
+// it signed in as.
 //
 // Parameters:
 //   - acct: the account.
@@ -161,10 +160,9 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 	return nil
 }
 
-// Connect builds a Jellyfin server from an account's token and details as [accounts.Serve] lists
-// it. It does not contact the server. The server sends the formats gofi decodes itself as they
-// are. With ffmpeg installed, it also sends the ones ffmpeg decodes as they are. It transcodes
-// the rest to MP3.
+// Connect builds a Jellyfin server from an account's token and details, without contacting the
+// server. The server sends the formats gofi decodes itself as they are. With ffmpeg installed, it
+// also sends the ones ffmpeg decodes as they are, and transcodes the rest to MP3.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -173,8 +171,8 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the server's source. When it could not be built, the source fails
-//     with [accounts.ErrMissingDetails], a bad URL or a token that is not in the store.
+//   - source.Connection: the server's source. When it could not be built, the source fails with
+//     [accounts.ErrMissingDetails], a bad URL, or a token that is not in the store.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
@@ -190,8 +188,9 @@ func (k Kind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
-// Declaration tells the frontends of Jellyfin servers: a server is named by the user, signs in
-// with Quick Connect or a password, and keeps a token that belongs to the user it signed in as.
+// Declaration tells the frontends of Jellyfin servers: a server is named by the user, signs in with
+// Quick Connect or a password, and keeps a token that belongs to the user it signed in as.
+//
 // An edit changes its address, or signs in again with a password or through Quick Connect.
 //
 // Returns:
@@ -227,7 +226,7 @@ func (Kind) MethodOf(*accounts.Account) string {
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
 //
 // Returns:
-//   - []signin.Method: a password, then a Quick Connect code.
+//   - []signin.Method: a password and then a Quick Connect code.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
 		{Name: signin.MethodPassword, Label: "Password", Page: "", Redirect: "", Fields: []signin.Field{
@@ -250,9 +249,11 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
-// PlanEdit plans an edit of a Jellyfin server. A new password signs in again as a password does.
-// An edit that asks to sign in again and gives no password signs in through Quick Connect. Any
-// other edit keeps the token, at the address the edit gives.
+// PlanEdit plans an edit of a Jellyfin server.
+//
+// A new password signs in again as a password does. An edit that asks to sign in again and gives no
+// password signs in through Quick Connect. Any other edit keeps the token, at the address the edit
+// gives.
 //
 // Parameters:
 //   - _: the account, whose methods keep the same token.
@@ -278,8 +279,7 @@ func (Kind) Ready(context.Context) error {
 	return nil
 }
 
-// Revise returns the account at the address and as the user the edit gives, as
-// [accounts.Readdress] works it out.
+// Revise returns the account at the address and as the user the edit gives.
 //
 // Parameters:
 //   - acct: the account.
@@ -318,10 +318,11 @@ func (q *quickConnect) Close() error {
 // to approve. The second waits for the approval and checks once every poll.
 //
 // Parameters:
-//   - ctx: bounds the start or the wait. The wait stops when ctx ends.
+//   - ctx: bounds the start or the wait, which stops when it ends.
 //
 // Returns:
-//   - signin.Step: [signin.Prompt] with the code, then [signin.Done] with what the sign-in found.
+//   - signin.Step: [signin.Prompt] with the code and then [signin.Done] with what the sign-in
+//     found.
 //   - error: a bad URL, an error for a server with quick connect off, the cancellation of
 //     ctx, the call failure, or [signin.ErrFlowDone] once the result was handed out.
 //
@@ -368,8 +369,8 @@ func device(existing *accounts.Account) (string, error) {
 	return accounts.NewDeviceID() //nolint:wrapcheck // accounts errors already say what failed.
 }
 
-// result returns what a login found, to store and to show. It holds the access token, the user,
-// the device and a summary such as Jellyfin 10.10.3. It never holds a password.
+// result returns what a login found, to store and to show. It holds the access token, the user, the
+// device, and a summary, such as Jellyfin 10.10.3, and never a password.
 //
 // Parameters:
 //   - login: the login.

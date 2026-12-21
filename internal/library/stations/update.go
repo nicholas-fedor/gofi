@@ -14,9 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// Change is what the user edits of a station: its name, its stream URL, and the genre and
-// country they give. A genre or country left "" is unknown, so the station's stream may report
-// it.
+// Change is what the user edits of a station: its name, its stream URL, and the genre and country
+// they give. A genre or country left "" is unknown, so the station's stream may report it.
 type Change struct {
 	// Name is the station's new name.
 	Name string
@@ -30,24 +29,24 @@ type Change struct {
 	Logo string
 }
 
-// UpdateStation changes the name, the stream URL, the genre, the country and the logo of the
-// station with name. It tells of the change.
-// A station whose stream URL changes forgets what its old stream reported and what
-// radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
-// description and its radio-browser ID. Its new stream fills them in as it plays, and a play of
-// it tells the directory nothing. Its homepage stays.
+// UpdateStation changes the name, the stream URL, the genre, the country, and the logo of the
+// station with name.
+//
+// It tells of the change. A station whose stream URL changes forgets what its old stream reported
+// and what radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
+// description, and its radio-browser ID. Its new stream fills them in as it plays. A play of it
+// tells the directory nothing, and its homepage stays.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - name: the station's name as it is now.
-//   - change: the station's new name, stream URL, genre, country and logo.
+//   - change: the station's new name, stream URL, genre, country, and logo.
 //
 // Returns:
 //   - Station: the station as it is after the change.
-//   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
-//     overlong genre, a refusal of a country code that is not two letters or of a logo that is not
-//     an http or https URL, [ErrNoStation] for a
-//     name no station has, [ErrExists] for a new name another station has, or the write failure.
+//   - error: a refusal of a bad name, an overlong genre, a country code that is not two letters, or
+//     a stream or logo URL that is not http or https, [ErrNoStation] for a name no station has,
+//     [ErrExists] for a new name another station has, or the write failure.
 func (l *Library) UpdateStation(ctx context.Context, name string, change Change) (Station, error) {
 	change.Name = strings.TrimSpace(change.Name)
 	if !validName(change.Name) {
@@ -90,7 +89,7 @@ func (l *Library) UpdateStation(ctx context.Context, name string, change Change)
 //   - tx: the transaction.
 //   - name: the station's name as it is now, trimmed.
 //   - change: the new name and stream URL, trimmed and checked.
-//   - details: the new genre, country and logo, checked.
+//   - details: the new genre, country, and logo, checked.
 //
 // Returns:
 //   - error: [ErrNoStation], [ErrExists], or the query failure.
@@ -149,10 +148,10 @@ func updateRow(ctx context.Context, tx *sql.Tx, name string, change *Change, det
 //   - details: the details as given.
 //
 // Returns:
-//   - Details: the details trimmed, with the country code and the codec in upper case and the
-//     UUID in lower case.
-//   - error: a refusal of an overlong genre, a refusal of a country code that is not two letters or
-//     a refusal of invalid details.
+//   - Details: the details trimmed, with the country code and the codec in upper case and the UUID
+//     in lower case.
+//   - error: a refusal of an overlong genre, a refusal of a country code that is not two letters,
+//     or a refusal of invalid details.
 func checkDetails(details Details) (Details, error) {
 	details.Genre = strings.TrimSpace(details.Genre)
 	if utf8.RuneCountInString(details.Genre) > maxName {
@@ -185,8 +184,8 @@ func checkDetails(details Details) (Details, error) {
 //   - details: the details, trimmed.
 //
 // Returns:
-//   - error: a refusal for an overlong codec, a bitrate out of range, a homepage or a logo that
-//     is not an http or https URL, or an ID that is not a UUID.
+//   - error: a refusal for an overlong codec, a bitrate out of range, a homepage or a logo that is
+//     not an http or https URL, or an ID that is not a UUID.
 func checkListing(details *Details) error {
 	switch {
 	case utf8.RuneCountInString(details.Codec) > maxName:
@@ -223,7 +222,7 @@ func checkLinks(details *Details) error {
 // variableOf returns what the database records of whether a station's bitrate varies:
 //   - true when it does.
 //   - false when the codec is known and says it does not.
-//   - NULL otherwise, which the stream's report fills with the codec.
+//   - NULL otherwise, until the stream's report fills it with the codec.
 //
 // Parameters:
 //   - details: the station's details.

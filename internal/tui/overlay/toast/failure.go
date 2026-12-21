@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// Toast copy, from the notifications and toast component boards, for a server that needs signing
-// in to.
+// Toast copy, from the notifications and toast component boards, for a server that needs signing in
+// to.
 const (
 	// notLinkedSuffix follows the label of a kind that signs in by linking, such as Plex.
 	//
@@ -22,8 +22,7 @@ const (
 	SignInBody = "Open Sources to sign in"
 )
 
-// Fail pushes the error toast for a failure, unless it is one that needs no toast, as
-// [ask.Failure] tells them apart.
+// Fail pushes the error toast for a failure, unless it is one that needs no toast.
 //
 // Parameters:
 //   - err: the failure, such as a refused controller call or a track that would not open.
@@ -42,9 +41,10 @@ func (s *Stack) Fail(err error, title string) tea.Cmd {
 }
 
 // FailBrief pushes the error toast for a failure as Fail does, but the toast clears after a
-// warning's time. It suits a failure the user moves past at once, such as a station that would
-// not play while the user switches through stations. The timer keeps such errors from filling
-// the stack.
+// warning's time.
+//
+// It suits a failure the user moves past at once, such as a station that would not play while the
+// user switches through stations. The timer keeps such errors from filling the stack.
 //
 // Parameters:
 //   - err: the failure.
@@ -52,8 +52,8 @@ func (s *Stack) Fail(err error, title string) tea.Cmd {
 //     [ask.PlayTitle].
 //
 // Returns:
-//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for a
-//     failure that needs no toast.
+//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for a failure
+//     that needs no toast.
 func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 	title, body, ok := ask.Failure(err, title)
 	if !ok {
@@ -63,8 +63,7 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 	return s.show(newItem(ask.Error, title, body, err), warningTimeout)
 }
 
-// NotLinkedTitle returns the title of the warning for a server that is no longer linked, as a
-// Plex server can be.
+// NotLinkedTitle returns the title of the warning for a server that is no longer linked.
 //
 // Parameters:
 //   - label: the label of the server's kind, such as Plex.

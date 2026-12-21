@@ -26,7 +26,7 @@ var ErrAlreadyRunning = errors.New("already running")
 //
 // Parameters:
 //   - ctx: checked before trying.
-//   - path: the lock file. Its directory must exist.
+//   - path: the lock file, whose directory must exist.
 //
 // Returns:
 //   - The held lock, or [ErrAlreadyRunning] when another process holds it.

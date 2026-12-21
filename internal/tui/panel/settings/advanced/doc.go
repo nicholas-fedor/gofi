@@ -3,6 +3,6 @@
 
 // Package advanced is the Advanced section of the Settings view.
 //
-// It shows the mouse, how covers draw and where credentials are kept, with a button that shows
-// the first run again. gofi's directories and the log level it runs at follow, read-only.
+// It shows the mouse, how covers draw, and where credentials are kept, with a button that shows the
+// first run again. gofi's directories and the log level it runs at follow, read-only.
 package advanced

@@ -19,8 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// signInTracks lists its albums but loads no album's tracks, as a server that refused its token
-// does once the listing showed.
+// signInTracks lists its albums but loads no album's tracks.
 type signInTracks struct {
 	*library.AlbumsBrowser
 }

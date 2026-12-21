@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// readMsg delivers the stations of the playlist the Import dialog read, or why it could
-// not be read.
+// readMsg delivers the stations of the playlist the Import dialog read, or why it could not be
+// read.
 type readMsg struct {
 	// err is the failure, or nil.
 	err error
@@ -86,11 +86,11 @@ func (d *importDialog) checked() []stations.Entry {
 	return picked
 }
 
-// importCmd starts adding the checked stations, unless a call is in flight. Before the playlist
-// is read, it reads the playlist instead.
+// importCmd starts adding the checked stations, unless a call is in flight. Before the playlist is
+// read, it reads the playlist instead.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers the import's outcome or the read's, or nil.
+//   - tea.Cmd: the call, which delivers the import's outcome or the read's.
 func (d *importDialog) importCmd() tea.Cmd {
 	if d.entries == nil {
 		return d.readCmd()
@@ -119,8 +119,8 @@ func (d *importDialog) importCmd() tea.Cmd {
 	})
 }
 
-// read takes in the stations of the playlist: each the Radio view lists already is marked and
-// unchecked, and the rest are checked. The status line counts them, and the focus moves to them.
+// read takes in the stations of the playlist, checked, except those the Radio view lists already,
+// which are marked and unchecked. The status line counts them, and the focus moves to them.
 //
 // Parameters:
 //   - found: the playlist's stations.
@@ -148,8 +148,8 @@ func (d *importDialog) read(found []stations.Entry) {
 	d.focus.At = listControl
 }
 
-// readCmd starts reading the playlist the File field names, unless a call is in flight or the
-// field is empty.
+// readCmd starts reading the playlist the File field names, unless a call is in flight or the field
+// is empty.
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers a readMsg, or nil.
@@ -176,8 +176,7 @@ func (d *importDialog) readCmd() tea.Cmd {
 	})
 }
 
-// toggle checks or unchecks the station under the cursor, unless the Radio view lists it
-// already.
+// toggle checks or unchecks the station under the cursor, unless the Radio view lists it already.
 func (d *importDialog) toggle() {
 	if d.pos.Cursor >= len(d.entries) || d.entries[d.pos.Cursor].added {
 		return
@@ -186,8 +185,8 @@ func (d *importDialog) toggle() {
 	d.entries[d.pos.Cursor].checked = !d.entries[d.pos.Cursor].checked
 }
 
-// toggleAll checks every station the Radio view does not list yet, or unchecks them all when
-// they are all checked.
+// toggleAll checks every station the Radio view does not list yet, or unchecks them all when they
+// are all checked.
 func (d *importDialog) toggleAll() {
 	all := true
 

@@ -9,13 +9,17 @@ import (
 	"strings"
 )
 
-// SortedTracks returns one page of a track listing read whole, such as a source's favorite
-// tracks, in the query's order, the other way when the query reverses it. It is a window of the
-// sorted listing with its full count. Names compare by the key each sorts under, ignoring case and
-// then exactly. A track missing what the order sorts by comes after the tracks that have it,
-// whichever way the order runs. By artist or by album, each album's tracks keep their disc and
-// number order either way. Ties break by title and then by ref. A page then stays the same from one
-// call to the next.
+// SortedTracks returns one page of a track listing read whole, such as a source's favorite tracks,
+// in the query's order. It runs the other way when the query reverses it. It is a window of the
+// sorted listing with its full count.
+//
+// Names compare by the key each sorts under, ignoring case and then exactly.
+//
+// A track missing what the order sorts by comes after the tracks that have it, whichever way the
+// order runs. By artist or by album, each album's tracks keep their disc and number order either
+// way.
+//
+// Ties break by title and then by ref. A page then stays the same from one call to the next.
 //
 // Parameters:
 //   - tracks: the whole listing, each with when it was added and its sort title, if any.
@@ -57,7 +61,7 @@ func SortedTracks(tracks []DatedTrack, query TrackQuery, articles Articles) Page
 //   - articles: the articles a name sorts without.
 //
 // Returns:
-//   - key: the comparison of the order's value, negative when a comes first.
+//   - key: the comparison of the order's value, which is negative when a comes first.
 //   - tie: the comparison of the tracks the order finds equal.
 //   - missing: whether a track lacks the value.
 //

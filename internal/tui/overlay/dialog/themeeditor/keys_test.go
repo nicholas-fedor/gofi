@@ -62,7 +62,7 @@ func TestThemeEditorList(t *testing.T) {
 }
 
 // TestThemeEditorFocus covers tab moving through every control in focus order and round to the
-// first. Shift+tab goes back. Enter in a field or on a stepper goes back to the list.
+// first, shift+tab going back, and enter in a field or on a stepper going back to the list.
 func TestThemeEditorFocus(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +120,7 @@ func TestThemeEditorPaste(t *testing.T) {
 //   - its line shows the theme's name and how many colors changed.
 //   - its focus starts on Discard.
 //   - n and esc go back to the editor with the edits.
-//   - y, enter on Discard or a click on it close the editor.
+//   - y closes the editor. enter on Discard and a click on it do too.
 func TestThemeEditorCancel(t *testing.T) {
 	t.Parallel()
 

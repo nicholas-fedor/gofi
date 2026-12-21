@@ -11,15 +11,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// Search finds the user's album artists, albums and tracks whose names match query. The client
-// sends the requests at once. A search of one kind sends the one request of that kind. The
-// search finds no playlists, so a search of playlists sends no request.
+// Search finds the user's album artists, albums, and tracks whose names match query, with one
+// request for each kind asked for, sent at once. It finds no playlists, so a search of playlists
+// sends no request.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
-//   - query: the words to match. A blank query sends no request.
+//   - query: the words to match, or a blank query to send no request.
 //   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
-//   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
+//   - limit: the most artists, albums, and tracks to return, where below 1 sends no request.
 //
 // Returns:
 //   - catalog.Results: the matches, in the server's order of relevance.
@@ -41,8 +41,8 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 	}
 }
 
-// searchWithin finds the user's album artists, albums and tracks whose names match query, up to
-// the limit of each kind. The client sends the requests at once.
+// searchWithin finds the user's album artists, albums, and tracks whose names match query, up to
+// the limit of each kind, through requests sent at once.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.

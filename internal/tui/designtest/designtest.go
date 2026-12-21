@@ -27,9 +27,11 @@ const boardsDir = "internal/tui/testdata/design"
 // volumeRounding is how far a volume [VolumeNear] matches may lie from the one it wants.
 const volumeRounding = 1e-9
 
-// Dir returns the directory the design boards are exported to, internal/tui/testdata/design under
-// the module's root. It finds the root by walking up from the test's working directory to go.mod.
-// A test in any package of the module then reads the same boards, built with -trimpath or not.
+// Dir returns the directory the design boards are exported to.
+//
+// That is internal/tui/testdata/design under the module's root, which it finds by walking up from
+// the test's working directory to go.mod. A test in any package of the module then reads the same
+// boards, whether it was built with -trimpath or not.
 //
 // Parameters:
 //   - t: the test.
@@ -72,7 +74,7 @@ func Frame(t *testing.T, file string) []string {
 	return strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
 }
 
-// MinSec builds a duration from minutes and seconds, as the boards write lengths.
+// MinSec builds a duration from minutes and seconds.
 //
 // Parameters:
 //   - minutes: the whole minutes.
@@ -84,8 +86,8 @@ func MinSec(minutes, seconds int) time.Duration {
 	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
 }
 
-// Palette returns the palette of the first built-in theme, gofi dark, which the boards are
-// drawn in.
+// Palette returns the palette of the first built-in theme, gofi dark, which the boards are drawn
+// in.
 //
 // Parameters:
 //   - tb: the test.
@@ -103,8 +105,8 @@ func Palette(tb testing.TB) *style.Palette {
 	return &pal
 }
 
-// Region returns the cells of a design board's frame that fall in area, one string per row, for
-// the tests that draw one panel of a board alone.
+// Region returns the cells of a design board's frame that fall in area, one string per row, for the
+// tests that draw one panel of a board alone.
 //
 // Parameters:
 //   - t: the test.
@@ -154,7 +156,7 @@ func Locate(rows []string, text string) (col, row int, found bool) {
 }
 
 // ZoneAt returns the tag of the zone under the first cell of the first place text shows on a
-// canvas, as [Locate] finds it.
+// canvas.
 //
 // It fails the test when the text does not show.
 //
@@ -181,7 +183,7 @@ func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
 
 // RunCmds runs a command and each command of a batch, and returns the messages they deliver.
 //
-// It leaves out nil messages. It does not run the commands a message leads to. A test hands each
+// It leaves out nil messages, and does not run the commands a message leads to. A test hands each
 // message to the part under test itself.
 //
 // Parameters:

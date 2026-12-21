@@ -33,8 +33,8 @@ func TestTick(t *testing.T) {
 	assert.NotNil(t, NextTick(owner, 3))
 }
 
-// TestGaps covers the blank rows of a code that shows alone, in the order a short area leaves
-// them out, with the rows between the code and the status line before the one under the buttons.
+// TestGaps covers the blank rows of a code that shows alone, in the order a short area leaves them
+// out, with the rows between the code and the status line before the one under the buttons.
 func TestGaps(t *testing.T) {
 	t.Parallel()
 

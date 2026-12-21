@@ -87,8 +87,8 @@ func TestAddSubsonicDialog(t *testing.T) {
 //   - the Radio button adds a station through the Add station dialog.
 //   - a click on the sidebar is dropped.
 //   - a click on Light paints the screen.
-//   - a click on Start keeps the folder and scans it. Then it lists its albums, with the
-//     station in the Radio view.
+//   - a click on Start keeps the folder and scans it. Then it lists its albums, with the station in
+//     the Radio view.
 func TestFirstRun(t *testing.T) {
 	t.Parallel()
 

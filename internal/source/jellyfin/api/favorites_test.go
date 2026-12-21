@@ -32,9 +32,9 @@ func TestFavoriteMarks(t *testing.T) {
 	assert.Equal(t, "/UserFavoriteItems/item 2", got[1].path, "the ID is escaped in the path")
 }
 
-// TestFavorites covers the user's favorites: one listing of tracks, albums and artists that are
-// favorites, split by their item type, with an item of another type left out. A failed listing is
-// an error.
+// TestFavorites covers the user's favorites, which one listing gives as tracks, albums, and
+// artists, split by their item type, with an item of another type left out. A failed listing is an
+// error.
 func TestFavorites(t *testing.T) {
 	t.Parallel()
 

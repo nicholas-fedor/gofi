@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// TestMain points the home and XDG directories at a temporary directory, since the tests that
-// run the whole TUI open a session under them.
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -48,7 +48,7 @@ func mmss(m, s int) time.Duration {
 	return time.Duration(m)*time.Minute + time.Duration(s)*time.Second
 }
 
-// designState is the sample playback state the design boards show: Mezzanine queued, its first
+// designState is the sample playback state the design boards show, Mezzanine queued, its first
 // track current and playing.
 func designState() playback.State {
 	// tracks lists the Mezzanine album tracks the design boards show, in queue order.
@@ -110,7 +110,7 @@ func TestCentered(t *testing.T) {
 //   - the progress row below.
 //   - the next track mirrored on the right.
 //
-// The controls, the volume, the bar and the next track's rows take their zones. The columns past
+// The controls, the volume, the bar, and the next track's rows take their zones. The columns past
 // the controls are left for the next track.
 func TestDrawBlock(t *testing.T) {
 	t.Parallel()
@@ -359,8 +359,8 @@ func TestDrawDivider(t *testing.T) {
 	}
 }
 
-// TestDrawNextLabel covers the "Next" label at the right of the divider, mirroring "Now playing"
-// at the left. The label's cells take the zone that opens the Queue view.
+// TestDrawNextLabel covers the "Next" label at the right of the divider, mirroring "Now playing" at
+// the left. The label's cells take the zone that opens the Queue view.
 func TestDrawNextLabel(t *testing.T) {
 	t.Parallel()
 

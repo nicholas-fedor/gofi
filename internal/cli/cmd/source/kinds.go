@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// addition is how source add adds one kind of source. It holds:
+// addition is how source add adds one kind of source, with:
 //   - the subcommand as users see it.
 //   - the arguments and flags that pick its sign-in method and fill the method's fields.
 //   - how the terminal prompts for its secrets and takes its steps.
@@ -32,8 +32,8 @@ type addition struct {
 	steps steps.Stepper
 	// questions is how the terminal prompts for each secret field, by field name.
 	questions map[string]steps.Question
-	// missing is the refusal of each text field a sign-in method needs that the arguments and
-	// flags leave empty, by field name, or nil for a kind that refuses none before it signs in.
+	// missing is the refusal of each text field a sign-in method needs that the arguments and flags
+	// leave empty, by field name, or nil for a kind that refuses none before it signs in.
 	missing map[string]error
 	// bind binds the subcommand's flags, or is nil for none.
 	bind func(af *sourceflags.AddFlags, flags *pflag.FlagSet)
@@ -50,8 +50,8 @@ type addition struct {
 	// failure starts the text of a failure of the sign-in, with %s for the source's name, such as
 	// log in to %s.
 	failure string
-	// again starts the text of a failure of a sign-in again, which source edit makes, such as
-	// sign in to SoundCloud, or is "" for a failure that reads as it is.
+	// again starts the text of a failure of a sign-in again that source edit makes, such as sign in
+	// to SoundCloud, or is "" for a failure that reads as it is.
 	again string
 	// long returns the subcommand's full help from the kind's declaration, or is nil for the short
 	// one alone.
@@ -68,12 +68,12 @@ type addition struct {
 	args []string
 }
 
-// The prompts the sign-ins show, as each kind words them.
+// The prompts the sign-ins show.
 const (
-	// quickConnectPrompt shows the Quick Connect code to approve, then says gofi waits.
+	// quickConnectPrompt shows the Quick Connect code to approve and then says gofi waits.
 	quickConnectPrompt = "Enter this code in Jellyfin's Quick Connect to let gofi sign in:\n\n" +
 		"  %s\n\nWaiting for approval...\n"
-	// plexPrompt shows the link the user opens to let gofi use the Plex account, then says gofi
+	// plexPrompt shows the link the user opens to let gofi use the Plex account and then says gofi
 	// waits.
 	plexPrompt = "Open this link to let gofi use your Plex account:\n\n  %s\n\nWaiting for approval...\n"
 	// soundCloudPrompt shows the redirect address to register and the sign-in link.
@@ -94,8 +94,8 @@ const (
 )
 
 var (
-	// errAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
-	// socket. The running gofi's Sources view adds its sources instead.
+	// errAddWhileRunning is returned by source add while gofi runs, since credentials never cross
+	// gofi's socket. The running gofi's Sources view adds its sources instead.
 	errAddWhileRunning = errors.New("already running: add sources from its Sources view, or quit it first")
 	// errAddYouTubeWhileRunning is returned by "source add youtube" while gofi runs, whose Sources
 	// view adds YouTube.
@@ -189,8 +189,7 @@ var additions = []addition{
 }
 
 // clientQuestions returns how the terminal prompts for the client ID and the client secret of the
-// user's own app, which a SoundCloud source and a YouTube source's Google account sign in
-// through.
+// user's own app, which a SoundCloud source and a YouTube source's Google account sign in through.
 //
 // Parameters:
 //   - id: the field of the client ID.
@@ -223,13 +222,13 @@ func additionOf(kind string) *addition {
 }
 
 // fill returns the text fields the sign-in of an add takes, from the arguments after NAME, the
-// flags and what the kind prepares.
+// flags, and what the kind prepares.
 //
-// It refuses a field the method needs that they leave empty, as the addition words the refusal.
+// It refuses a field the method needs that they leave empty.
 //
 // Parameters:
 //   - name: the source's name, for the kind's preparation.
-//   - method: the sign-in method, as the kind declares it.
+//   - method: the sign-in method.
 //   - args: the arguments after NAME, which fill the fields the addition names.
 //   - af: the flags.
 //
@@ -294,14 +293,14 @@ func jellyfinMethod(af *sourceflags.AddFlags) string {
 	return signin.MethodPassword
 }
 
-// youTubeMethod picks how a YouTube source accesses the account: a Google account, with or
-// without a browser's cookies, a browser's cookies alone, or no account.
+// youTubeMethod picks how a YouTube source accesses the account: a Google account, with or without
+// a browser's cookies, a browser's cookies alone, or no account.
 //
 // Parameters:
 //   - af: the flags.
 //
 // Returns:
-//   - string: [signin.MethodGoogle], [signin.MethodCookies] or [signin.MethodNone].
+//   - string: [signin.MethodGoogle], [signin.MethodCookies], or [signin.MethodNone].
 func youTubeMethod(af *sourceflags.AddFlags) string {
 	switch {
 	case af.Google:
@@ -322,8 +321,8 @@ func youTubeMethod(af *sourceflags.AddFlags) string {
 //   - values: the text fields, which take the browser and the profile.
 //
 // Returns:
-//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile] or the refusal of a fork profile path,
-//     with the source's name.
+//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile], or the refusal of a fork profile
+//     path, with the source's name.
 func prepareYouTube(name string, af *sourceflags.AddFlags, values map[string]string) error {
 	if af.Cookies == "" {
 		return nil

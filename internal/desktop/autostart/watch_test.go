@@ -129,8 +129,8 @@ func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) 
 	}, 5*time.Second, 5*time.Millisecond, what)
 }
 
-// TestWatch covers the unit following the setting. On at startup enables a unit left disabled.
-// Off disables it. A failed disable is tried again on the next change of the setting.
+// TestWatch covers the unit following the setting: on at startup enables a unit left disabled, and
+// off disables it. A failed disable is tried again on the next change of the setting.
 func TestWatch(t *testing.T) {
 	t.Parallel()
 
@@ -162,8 +162,8 @@ func TestWatch(t *testing.T) {
 	assert.Equal(t, "enable", unit.made()[0])
 }
 
-// TestWatchUnset covers a setting left off. At startup a unit enabled by hand is left enabled.
-// The unit is disabled once the setting goes on and off again.
+// TestWatchUnset covers a setting left off. At startup a unit enabled by hand is left enabled, and
+// is disabled once the setting goes on and off again.
 func TestWatchUnset(t *testing.T) {
 	t.Parallel()
 
@@ -189,7 +189,7 @@ func TestWatchUnset(t *testing.T) {
 // TestWatchLeavesAlone covers the units the watch leaves alone:
 //   - one already as the setting says.
 //   - one that is not installed.
-//   - one that cannot be asked about, which it logs.
+//   - one that cannot be asked about, which is logged.
 func TestWatchLeavesAlone(t *testing.T) {
 	t.Parallel()
 
@@ -257,7 +257,7 @@ func TestWatchUnreadable(t *testing.T) {
 	assert.Empty(t, unit.made())
 }
 
-// heard reads the autostart setting once, as a watch of it hears it first.
+// heard reads the autostart setting once.
 //
 // Parameters:
 //   - t: the test.

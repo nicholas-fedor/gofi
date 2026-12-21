@@ -22,11 +22,11 @@ const (
 )
 
 // FuzzFollowResizes feeds arbitrary notification lines to an attached terminal's resize loop and
-// checks that it keeps at most one size, and that a size it keeps is the one the last line that
-// is a resize notification of a size with a cell gives, cut to 1000 cells each way.
+// checks that it keeps at most one size, and that a size it keeps is the one the last line that is
+// a resize notification of a size with a cell gives, cut to 1000 cells each way.
 //
-// The seed corpus has two good resizes, a resize past 1000 columns, a zero size, another
-// method and broken JSON.
+// The seed corpus has two good resizes, a resize past 1000 columns, a zero size, another method,
+// and broken JSON.
 func FuzzFollowResizes(f *testing.F) {
 	f.Add([]byte(`{"jsonrpc":"2.0","method":"resize","params":{"width":80,"height":24}}` + "\n" +
 		`{"jsonrpc":"2.0","method":"resize","params":{"width":200,"height":50}}`))
@@ -66,8 +66,8 @@ func FuzzFollowResizes(f *testing.F) {
 	})
 }
 
-// lastResize returns the size the last resize notification of a size with a cell gives, cut to
-// 1000 cells each way.
+// lastResize returns the size the last resize notification of a size with a cell gives, cut to 1000
+// cells each way.
 //
 // Parameters:
 //   - data: the notification lines.

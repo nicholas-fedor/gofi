@@ -88,9 +88,9 @@ func TestSpec(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSpecSourceChanges covers the dialogs of a playlist its source changes, which open even while
-// gofi keeps no playlists: a rename, whose save goes to the rename the ask gives, and the question before
-// a delete.
+// TestSpecSourceChanges covers the dialogs of a playlist its source changes: a rename and the question
+// before a delete, both of which open even while gofi keeps no playlists. The save of the rename goes
+// to the rename the ask gives.
 func TestSpecSourceChanges(t *testing.T) {
 	t.Parallel()
 

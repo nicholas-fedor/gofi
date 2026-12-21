@@ -34,7 +34,7 @@ import (
 // waitTimeout bounds every wait for the tray.
 const waitTimeout = 5 * time.Second
 
-// fakeWatcher plays the desktop's tray: it records the items that register.
+// fakeWatcher plays the desktop's tray and records the items that register.
 type fakeWatcher struct {
 	// items are the bus names registered, in order.
 	items []string
@@ -43,7 +43,7 @@ type fakeWatcher struct {
 }
 
 // fakeCtrl plays the playback controller. Each subscription starts with the latest snapshot the
-// test published and receives the ones after it. The commands are recorded.
+// test published and receives the ones after it, and the commands are recorded.
 type fakeCtrl struct {
 	// latest is the latest snapshot.
 	latest playback.State
@@ -51,11 +51,11 @@ type fakeCtrl struct {
 	subs map[chan playback.State]struct{}
 	// calls are the commands, such as Next or SetVolume 0.51.
 	calls []string
-	// mu guards latest, subs and calls.
+	// mu guards latest, subs, and calls.
 	mu sync.Mutex
 }
 
-// fakeApp plays gofi serve: it records Raise and Quit.
+// fakeApp plays gofi serve and records Raise and Quit.
 type fakeApp struct {
 	// calls are Raise and Quit, in order.
 	calls []string
@@ -212,7 +212,7 @@ func (a *fakeApp) made() []string {
 }
 
 // startRig runs a tray as gofi does, behind desktop.tray, on a private bus with a tray watcher.
-// The tray's first snapshot is first. startRig waits until the item registers.
+// startRig waits until the item registers.
 func startRig(t *testing.T, first *playback.State) *rig {
 	t.Helper()
 
@@ -239,7 +239,7 @@ func startRig(t *testing.T, first *playback.State) *rig {
 	log := zerolog.Nop()
 	shown := settings.NewBoolGate(r.cfg, settings.Tray)
 
-	// The icon runs on a session of the test's private bus, as every integration shares one.
+	// The icon runs on a session of the test's private bus.
 	session := bus.NewSession(func(context.Context) (*dbus.Conn, error) { return dbus.Connect(address) })
 	t.Cleanup(func() { _ = session.Close() })
 
@@ -340,8 +340,8 @@ func TestTrayItem(t *testing.T) {
 	assert.Equal(t, "Dissolved Girl", header.Properties["label"].Value())
 	assert.Equal(t, false, header.Properties["enabled"].Value())
 
-	// Each object describes its own interface, with its methods and properties, and the
-	// properties interface.
+	// Each object describes its own interface, with its methods and properties, and the properties
+	// interface.
 	for _, object := range []struct {
 		obj    dbus.BusObject
 		iface  string
@@ -399,7 +399,7 @@ func TestTrayActions(t *testing.T) {
 
 // TestTrayFollows covers:
 //   - a new snapshot, which signals the menu's new layout and the new tooltip.
-//   - desktop.tray, which hides the item and shows it again.
+//   - desktop.tray hides the item and shows it again.
 //   - a tray that starts again, which the item registers with anew.
 func TestTrayFollows(t *testing.T) {
 	t.Parallel()
@@ -438,9 +438,9 @@ func TestTrayFollows(t *testing.T) {
 	r.waitRegistered(t, 3)
 }
 
-// TestTrayUpdateClosed covers a tray whose connection closed receiving a snapshot, as when the
-// bus daemon stopped. The new menu and tooltip cannot be signaled, which is logged. Setting the
-// tooltip, which emits nothing itself, does not panic.
+// TestTrayUpdateClosed covers a tray whose connection closed receiving a snapshot, such as when the
+// bus daemon stopped. A new menu or tooltip that cannot be signaled is logged. Setting the tooltip
+// does not panic, and emits nothing itself.
 func TestTrayUpdateClosed(t *testing.T) {
 	t.Parallel()
 
@@ -462,8 +462,8 @@ func TestTrayUpdateClosed(t *testing.T) {
 	assert.Contains(t, buf.String(), "could not send a bus signal")
 }
 
-// TestTrayLostBus covers a connection that closes under the tray, as when the bus daemon stops.
-// serve returns an error, so that its supervisor connects again.
+// TestTrayLostBus covers a connection that closes under the tray, such as when the bus daemon
+// stops. serve returns an error, so that its supervisor connects again.
 func TestTrayLostBus(t *testing.T) {
 	t.Parallel()
 
@@ -501,8 +501,8 @@ func TestTrayLostBus(t *testing.T) {
 	}
 }
 
-// TestWireSignatures covers the D-Bus signatures of the item's and the menu's structs, which
-// godbus builds from the order of their fields. A reordered field fails here.
+// TestWireSignatures covers the D-Bus signatures of the item's and the menu's structs, which godbus
+// builds from the order of their fields. A reordered field fails here.
 func TestWireSignatures(t *testing.T) {
 	t.Parallel()
 
@@ -517,8 +517,8 @@ func TestWireSignatures(t *testing.T) {
 	}
 }
 
-// TestToolTipIsPlain covers a title that would be markup in a host that reads it, such as
-// Plasma. Its control characters go and its lines stay. Each < shows but starts no tag.
+// TestToolTipIsPlain covers a title that would be markup in a host that reads it, such as Plasma.
+// Its control characters go and its lines stay, and each < shows but starts no tag.
 func TestToolTipIsPlain(t *testing.T) {
 	t.Parallel()
 

@@ -171,7 +171,8 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 }
 
 // TestKeptGoogleDetails covers the Google sign-in a YouTube source keeps while it uses only its
-// browser's cookies: the details record it by key, and a source that keeps none is left out.
+// browser's cookies, which the details record by key, and a source that keeps none, which they
+// leave out.
 func TestKeptGoogleDetails(t *testing.T) {
 	t.Parallel()
 

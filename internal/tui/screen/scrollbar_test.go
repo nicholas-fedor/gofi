@@ -53,7 +53,7 @@ func footer(t *testing.T, r *mouseRig) string {
 //   - a drag of the thumb keeps it under the pointer and moves the window with it.
 //   - a step of the wheel over the bar scrolls 3 rows.
 //
-// The cursor stays on Moon Safari, which a click picked first, through each, out of view and back.
+// The cursor stays on Moon Safari through each, out of view and back, where a click put it first.
 func TestScrollbarMouse(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +97,8 @@ func TestUpNextScrollbarMouse(t *testing.T) {
 		r.Send(live.StateMsg(longQueue(80, 40)))
 		require.Contains(t, r.Lines()[fullTop+1], "Track 36", "the panel follows the current entry")
 
-		// The bar takes the last column inside the panel's right border. The panel shows 41
-		// entries.
+		// The bar takes the last column inside the panel's right border, beside the 41 entries the
+		// panel shows.
 		col, bottom := 200-2, fullTop+41
 		require.Equal(t, "▐", string([]rune(r.Lines()[bottom])[col]), "the bar shows")
 
@@ -109,8 +109,8 @@ func TestUpNextScrollbarMouse(t *testing.T) {
 	})
 }
 
-// waitingRig returns the TUI over a source of 1,046 albums that takes a round trip for each page,
-// as a server does, with the mouse on.
+// waitingRig returns the TUI over a source of 1,046 albums that takes a round trip for each page
+// with the mouse on.
 //
 // Parameters:
 //   - t: the test.
@@ -152,8 +152,10 @@ func TestScrollbarDragLocal(t *testing.T) {
 }
 
 // TestScrollbarDragWaits covers a drag of the thumb over a source that takes a round trip for each
-// page. The list shows each window the thumb passes but asks for none of its rows. Once the button
-// is released, it asks only for the pages around the window where the thumb rests.
+// page.
+//
+// The list shows each window the thumb passes but asks for none of its rows. Once the button is
+// released, it asks only for the pages around the window where the thumb rests.
 func TestScrollbarDragWaits(t *testing.T) {
 	t.Parallel()
 

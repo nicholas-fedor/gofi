@@ -22,19 +22,18 @@ import (
 // pingTimeout bounds checking one connection.
 const pingTimeout = 5 * time.Second
 
-// Connection ranks, best first.
+// Connection ranks, the best first.
 const (
-	// rankLocal is an https connection on the server's network, such as a plex.direct address
-	// whose certificate the server holds.
+	// rankLocal is an https connection on the server's network, such as a plex.direct address whose
+	// certificate the server holds.
 	rankLocal = iota
 	// rankSecure is a remote https connection.
 	rankSecure
-	// rankRelay is Plex's bandwidth-limited relay. It is https, so it comes before every plain
-	// http connection.
+	// rankRelay is Plex's bandwidth-limited relay. It is https, so it comes before every plain http
+	// connection.
 	rankRelay
-	// rankPlain is an http connection to a private, loopback or link-local IP address. It is for
-	// a server that allows insecure connections, as Plex's own clients fall back to with Secure
-	// connections set to Preferred.
+	// rankPlain is an http connection to a private, loopback, or link-local IP address, for a
+	// server that allows insecure connections.
 	rankPlain
 	// rankNever is a connection gofi never sends the token to: plain http to a public address
 	// or a host name, plain http to a server that requires https, or an address that is not http
@@ -45,11 +44,12 @@ const (
 // ErrUnreachable is returned when no connection of a server answers.
 var ErrUnreachable = errors.New("no address of the Plex server answered")
 
-// bestAddress checks at once every connection of a server that its token may be sent over. It
-// returns the best one that answers as that server. The order is local https, then remote https,
-// then the https relay, then plain http on a private network. A faster but worse connection does
-// not win. Plain http to a public address is never tried, because the token would cross the
-// internet unencrypted.
+// bestAddress checks at once every connection of a server that its token may be sent over.
+//
+// It returns the best one that answers as that server: local https, then remote https, then the
+// https relay, then plain http on a private network. A faster but worse connection does not win.
+// Plain http to a public address is never tried, because the token would cross the internet
+// unencrypted.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -151,14 +151,14 @@ func refused(server *Resource, conn *Connection) bool {
 	return err == nil && address.Scheme == pms.SchemeHTTP && rankOf(server, conn) == rankNever
 }
 
-// rankOf ranks a connection by the scheme and host of its address. Lower is better.
+// rankOf ranks a connection by the scheme and host of its address, the lower the better.
 //
 // Parameters:
-//   - server: the server, whose setting decides whether plain http is allowed at all.
+//   - server: the server. Its setting tells whether plain http is allowed at all.
 //   - conn: the connection.
 //
 // Returns:
-//   - int: the rank, the worst for a connection the token may not travel to.
+//   - int: the rank. A connection the token may not travel to has the worst.
 func rankOf(server *Resource, conn *Connection) int {
 	address, err := url.Parse(conn.URI)
 	if err != nil || address.Hostname() == "" {
@@ -195,8 +195,8 @@ func secureRank(conn *Connection) int {
 }
 
 // plainRank ranks a plain http connection. The token may be sent over one only to a private,
-// loopback or link-local IP address of a server that allows insecure connections. It is never
-// sent over plain http through the relay.
+// loopback, or link-local IP address of a server that allows insecure connections. It is never sent
+// over plain http through the relay.
 //
 // Parameters:
 //   - server: the server.

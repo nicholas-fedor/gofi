@@ -96,9 +96,8 @@ func TestFollowFails(t *testing.T) {
 
 // TestFollowHangup covers a follow across a gofi that hangs up before its state is heard.
 //
-// A gofi that is stopping does so, during the hello or once the hello is answered. Either way
-// the follow reports gofi offline once and keeps trying. It then picks up the state of the next
-// gofi.
+// A gofi that is stopping does so, during the hello or once the hello is answered. Either way the
+// follow reports gofi offline once and keeps trying. It then picks up the state of the next gofi.
 func TestFollowHangup(t *testing.T) {
 	t.Parallel()
 
@@ -196,8 +195,8 @@ func TestFollowRefused(t *testing.T) {
 }
 
 // TestFeed covers the state feed sending every change at once. It holds back changes of position
-// alone to one a second, and sends the last one held once its second is up, such as a seek while
-// paused. It ends once the states end.
+// alone to one a second, sends the last one held once its second is up, such as a seek while
+// paused, and ends once the states end.
 func TestFeed(t *testing.T) {
 	t.Parallel()
 
@@ -299,9 +298,11 @@ func TestSamePosition(t *testing.T) {
 	}
 }
 
-// TestStateFilter covers the states a stream sends. It sends the first state, and a change of
-// position alone once a second has passed. It sends any other change and a new queue version at
-// once. A change held back waits out the second since the last state sent, and is sent once.
+// TestStateFilter covers the states a stream sends.
+//
+// It sends the first state, and a change of position alone once a second has passed. It sends any
+// other change and a new queue version at once. A change held back waits out the second since the
+// last state sent, and is sent once.
 func TestStateFilter(t *testing.T) {
 	t.Parallel()
 

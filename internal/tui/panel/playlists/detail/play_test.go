@@ -82,8 +82,8 @@ func TestOwnPlaylistPlay(t *testing.T) {
 // TestFavoritesPlay covers playing Favorites from its detail.
 //
 // Enter on a track plays its tracks that can still play from it. a on a station adds nothing, and a
-// on a track adds it. A adds every track that can play. Each names Favorites as where it was queued
-// from.
+// on a track adds it. A adds every track that can play, each naming Favorites as where it was
+// queued from.
 func TestFavoritesPlay(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +108,8 @@ func TestFavoritesPlay(t *testing.T) {
 	assert.Equal(t, queued, open.queue())
 }
 
-// TestSoundCloudDetail covers a SoundCloud playlist's tracks that do not play in full: enter and
-// a on them play and queue nothing, and playing the playlist leaves them out.
+// TestSoundCloudDetail covers a SoundCloud playlist's tracks that do not play in full: enter and a
+// on them play and queue nothing, and playing the playlist leaves them out.
 func TestSoundCloudDetail(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +131,8 @@ func TestSoundCloudDetail(t *testing.T) {
 	assert.Nil(t, open.play(), "no track from the cursor on can play")
 }
 
-// TestPickedPlay covers enter, a and Play next on the entries the user picked in one of the user's
-// playlists: they queue alone, in the playlist's order, leaving out an entry whose source is gone.
+// TestPickedPlay covers enter, a, and Play next on the entries the user picked in one of the user's
+// playlists, which queue alone, in the playlist's order, leaving out an entry whose source is gone.
 func TestPickedPlay(t *testing.T) {
 	t.Parallel()
 

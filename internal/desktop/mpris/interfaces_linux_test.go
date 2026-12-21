@@ -17,10 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestIntrospection covers the description clients read from the player object. It lists the
-// methods the spec names on each interface and every property a read returns, the extension's
-// among them, with its D-Bus type. The properties clients can write have the access "readwrite",
-// Position is never in PropertiesChanged, and Seeked has the position as its argument.
+// TestIntrospection covers the description clients read from the player object.
+//
+// It lists the methods the spec names on each interface and every property a read returns with its
+// D-Bus type, the extension's included. The properties clients can write have the access
+// "readwrite", Position is never in PropertiesChanged, and Seeked has the position as its argument.
 func TestIntrospection(t *testing.T) {
 	t.Parallel()
 
@@ -92,7 +93,7 @@ func TestIntrospection(t *testing.T) {
 // typesOf returns each property's D-Bus type.
 //
 // Parameters:
-//   - props: the properties, as a read answers them.
+//   - props: the properties.
 //
 // Returns:
 //   - map[string]string: each property's type signature, by name.

@@ -17,8 +17,8 @@ import (
 
 // Limits of the decoder fuzz targets.
 const (
-	// maxFuzzInput is the largest input a decoder's fuzz target reads. A larger one only slows
-	// the fuzzer down, since each decoder reads a bounded number of frames.
+	// maxFuzzInput is the largest input a decoder's fuzz target reads. A larger one only slows the
+	// fuzzer down, since each decoder reads a bounded number of frames.
 	maxFuzzInput = 1 << 17
 	// fuzzSeedSize is how much of each audio fixture seeds the corpus.
 	fuzzSeedSize = 1 << 14
@@ -28,8 +28,7 @@ const (
 	fuzzFrames = 512
 )
 
-// errOpenPanicked is the failure of an open whose decoder panicked, as the playback controller
-// turns it into the entry's failure.
+// errOpenPanicked is the failure of an open whose decoder panicked.
 var errOpenPanicked = errors.New("the open panicked")
 
 // nativeCodecs are the codecs gofi decodes in the process, without ffmpeg.
@@ -54,18 +53,19 @@ var decodeFixtures = map[string]audio.Codec{
 }
 
 // FuzzDecode feeds arbitrary bytes to [Decode] for each codec gofi decodes in the process, as a
-// local file that seeks and as a stream that does not. It opens the decoder under a recover, as
-// the playback controller does, and streams through [Guard], as the engine does. Under those
-// guards, a panic in a decoder fails the open or ends the stream. A hang, a panic outside those
-// guards, or a decoder that breaks its contract fails the run.
+// local file that seeks and as a stream that does not.
 //
-// An open that succeeds plays a sample rate from 1 Hz to 768 kHz, at least one channel and a
-// length of 0 or more frames. A stream that cannot seek is never seekable. Each read fills
-// between 0 and the frames asked for, and a seekable stream seeks to its middle.
+// It opens the decoder under a recover and streams through [Guard]. Under those guards, a panic in
+// a decoder fails the open or ends the stream. A hang, a panic outside those guards, or a decoder
+// that breaks its contract fails the run.
 //
-// The seed corpus has the first 16 KiB of each WAV, FLAC, MP3 and Vorbis fixture under its own
-// codec, as a file and as a stream. It also has half and a tenth of that start of each fixture.
-// The start of each MP3 fixture also goes under the FLAC codec.
+// An open that succeeds gives a sample rate from 1 Hz to 768 kHz, at least one channel, and a
+// length of 0 or more frames. A source that cannot seek never gives a seekable stream. Each read
+// fills between 0 and the frames asked for, and a seekable stream seeks to its middle.
+//
+// The seed corpus has the first 16 KiB of each WAV, FLAC, MP3, and Vorbis fixture under its own
+// codec, as a file and as a stream. It also has half and a tenth of that start of each fixture. The
+// start of each MP3 fixture also goes under the FLAC codec.
 func FuzzDecode(f *testing.F) {
 	for name, codec := range decodeFixtures {
 		data := fixture(f, name)
@@ -110,8 +110,8 @@ func FuzzDecode(f *testing.F) {
 }
 
 // codecIndex returns the position of a codec in the list of codecs gofi decodes without ffmpeg,
-// which is the number a fuzz input picks the codec by. The list is MP3, FLAC, Ogg and WAV, in
-// that order.
+// which is the number a fuzz input picks the codec by. The list is MP3, FLAC, Ogg, and WAV, in that
+// order.
 //
 // Parameters:
 //   - codec: the codec.
@@ -128,8 +128,8 @@ func codecIndex(codec audio.Codec) uint8 {
 	return 0
 }
 
-// openRecovered opens a decoder as the playback controller does, under a recover that turns a
-// panic of the open into its failure.
+// openRecovered opens a decoder as the playback controller does, under a recover that turns a panic
+// of the open into its failure.
 //
 // Parameters:
 //   - ctx: checked before any data is read.

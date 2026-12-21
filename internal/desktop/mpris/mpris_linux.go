@@ -23,7 +23,7 @@ import (
 
 // server exports one player on a bus connection.
 type server struct {
-	// ctx bounds the commands clients start. It ends with the player.
+	// ctx bounds the commands clients start, and ends with the player.
 	ctx context.Context //nolint:containedctx // The methods godbus calls take no context of their own.
 	// ctrl receives the commands.
 	ctrl playback.Transport
@@ -45,12 +45,12 @@ type server struct {
 	now func() time.Time
 }
 
-// Bus names, paths and interfaces.
+// Bus names, paths, and interfaces.
 const (
 	// busName is the MPRIS name gofi takes when no other gofi on the bus has it.
 	busName = "org.mpris.MediaPlayer2.gofi"
-	// extensionName is gofi's well-known name on the session bus and the interface of the
-	// extension beside MPRIS, which the Plasma widget reads.
+	// extensionName is gofi's well-known name on the session bus and the interface of the extension
+	// beside MPRIS, which the Plasma widget reads.
 	//
 	// The D-Bus activation file and the systemd unit name it too.
 	extensionName = "com.nickfedor.Gofi1"
@@ -129,8 +129,8 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 
 	defer bus.Release(ctx, conn, name, m.log)
 
-	// gofi's own name starts gofi serve through D-Bus activation, and the Plasma widget finds
-	// the player by it. Another gofi on the bus keeps it, and this one runs on without it.
+	// gofi's own name starts gofi serve through D-Bus activation, and the Plasma widget finds the
+	// player by it. Another gofi on the bus keeps it, and this one runs on without it.
 	own, err := bus.Own(ctx, conn, extensionName)
 	if err == nil {
 		defer bus.Release(ctx, conn, own, m.log)
@@ -146,10 +146,11 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	return nil
 }
 
-// follow tells clients of every snapshot until the channel or the connection closes. It sends
-// PropertiesChanged for the properties that changed and Seeked when the position moved other
-// than by playing, as the controller counts it. A cover the art cache stores after the entry
-// started shows as soon as the cache stores it, even while nothing plays.
+// follow tells clients of every snapshot until the channel or the connection closes.
+//
+// It sends PropertiesChanged for the properties that changed and Seeked when the position moved
+// other than by playing. A cover the art cache stores after the entry started shows as soon as the
+// cache stores it, even while nothing plays.
 //
 // Parameters:
 //   - states: the subscription.
@@ -198,8 +199,8 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 	}
 }
 
-// player returns the properties of the org.mpris.MediaPlayer2.Player interface for a snapshot,
-// with the file URL of the current entry's cover in its metadata once the art cache keeps it.
+// player returns the properties of the org.mpris.MediaPlayer2.Player interface for a snapshot, with
+// the file URL of the current entry's cover in its metadata once the art cache keeps it.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -222,8 +223,8 @@ func (s *server) player(st *playback.State) map[string]dbus.Variant {
 	return props
 }
 
-// tell sends PropertiesChanged for the properties of st that differ from props, one signal for
-// each interface whose properties changed.
+// tell sends PropertiesChanged for the properties of st that differ from props, one signal for each
+// interface whose properties changed.
 //
 // Parameters:
 //   - props: the properties clients last heard of, by interface.
@@ -258,8 +259,9 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 	}
 }
 
-// artURL returns the file URL of the current entry's cover, from the file the art cache keeps
-// it in. It is never a server's URL, which would contain the server's address or its credentials.
+// artURL returns the file URL of the current entry's cover, from the file the art cache keeps it
+// in. It is never a server's URL because that would contain the server's address or its
+// credentials.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -267,8 +269,8 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 //
 // Returns:
 //   - string: the file URL.
-//   - bool: whether the current entry's cover is kept in a file. It is also false without a
-//     current entry, covers or a cover, as for a radio station that has no art.
+//   - bool: whether the current entry's cover is kept in a file. It is also false without a current
+//     entry, covers, or a cover, such as for a radio station that has no art.
 func artURL(st *playback.State, covers Covers) (string, bool) {
 	key, ref := st.Cover()
 	if covers == nil || ref == "" {

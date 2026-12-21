@@ -14,11 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
-// TestEntriesTake covers a walk's reads of an index of 1,200 tracks, which takes three pages.
-// Each path taken in order finds its entry. A path that is not in the index finds none. Every
-// entry passed on the way is listed as gone once, as are the ones left when the walk ends. The walk
-// leaves out the tracks of a folder whose name starts with the music folder's, and the tracks of
-// another music folder inside it.
+// TestEntriesTake covers a walk's reads of an index of 1,200 tracks.
+//
+// It takes three pages, whose paths taken in order each find their entry. A path that is not in the
+// index finds none. Every entry passed on the way is listed as gone once, and so are the ones left
+// when the walk ends.
+//
+// The walk leaves out the tracks of a folder whose name starts with the music folder's, and the
+// tracks of another music folder inside it.
 func TestEntriesTake(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +74,8 @@ func TestEntriesTake(t *testing.T) {
 }
 
 // TestEntriesUnder covers which entries each start inside a music folder reads: a folder's own
-// tracks, without those of a folder whose name starts with its name, a file's one entry, and
-// every track of a music folder that is the filesystem's root.
+// tracks, without those of a folder whose name starts with its name, a file's one entry, and every
+// track of a music folder that is the filesystem's root.
 func TestEntriesUnder(t *testing.T) {
 	t.Parallel()
 

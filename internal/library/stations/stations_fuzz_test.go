@@ -10,13 +10,12 @@ import (
 	"testing"
 )
 
-// FuzzReadPlaylist feeds arbitrary text to the playlist reader, as an imported M3U or PLS file
-// or a station directory's download can hold. It checks that every station it reads has a name
-// and an address a station may have, with no address twice. It also checks that the reader fails
-// only with [ErrNoEntries] when it reads none.
+// FuzzReadPlaylist feeds arbitrary text to the playlist reader. It checks that every station it
+// reads has a name and an address a station may have, with no address twice. It also checks that
+// the reader fails only with [ErrNoEntries] when it reads none.
 //
-// The seed corpus has an extended M3U, a PLS, one with a byte order mark and Windows line
-// ends, and lists with file, relative and duplicate addresses.
+// The seed corpus has an extended M3U, a PLS, one with a byte order mark and Windows line ends, and
+// lists with file, relative, and duplicate addresses.
 func FuzzReadPlaylist(f *testing.F) {
 	for _, seed := range []string{
 		"#EXTM3U\n#EXTINF:-1,Groove Salad\nhttps://ice1.somafm.com/groovesalad-128-mp3\n",

@@ -77,8 +77,8 @@ func emptyHost() *Host {
 
 // TestDialogClickWithoutDialog covers the clicks on a dialog's zones while no dialog shows.
 //
-// The host takes a click on a control and does nothing with it. It leaves a click on the box,
-// which is no control.
+// The host takes a click on a control and does nothing with it. It leaves a click on the box alone
+// because the box is no control.
 func TestDialogClickWithoutDialog(t *testing.T) {
 	t.Parallel()
 
@@ -154,9 +154,10 @@ func TestHostCaret(t *testing.T) {
 	assert.True(t, drawn(h), "a dialog over it with a field has the caret")
 }
 
-// TestHostScroll covers the wheel over the dialogs. The dialog open over the screen takes each
-// step when it has a list. The host passes on no step for a dialog without a list, without a
-// dialog, or in a window too small to show the dialog.
+// TestHostScroll covers the wheel over the dialogs.
+//
+// The dialog open over the screen takes each step when it has a list. The host passes on no step
+// for a dialog without a list, without a dialog, or in a window too small to show the dialog.
 func TestHostScroll(t *testing.T) {
 	t.Parallel()
 

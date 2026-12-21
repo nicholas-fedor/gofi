@@ -16,10 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 )
 
-// Socket is the running gofi's socket, which the gofi commands connect to. It is bound from
-// the start, so a command sent while gofi starts waits to be answered rather than finding no
-// gofi. Playback carries on without remote control when the socket cannot be bound, and the
-// socket then serves nothing.
+// Socket is the running gofi's socket.
+//
+// The gofi commands connect to it. It is bound from the start, so a command sent while gofi starts
+// waits to be answered rather than finding no gofi. Playback carries on without remote control when
+// the socket cannot be bound, and the socket then serves nothing.
 type Socket struct {
 	// ln is the bound socket, or nil when it could not be bound.
 	ln net.Listener
@@ -29,8 +30,8 @@ type Socket struct {
 
 // Socket limits.
 const (
-	// maxSocketPath is the longest socket path every OS accepts, the limit [dirs.Dirs.Socket]
-	// keeps its path within.
+	// maxSocketPath is the longest socket path every OS accepts, the limit [dirs.Dirs.Socket] keeps
+	// its path within.
 	maxSocketPath = dirs.MaxSocketPath
 	// socketMode keeps the socket private to the owner.
 	socketMode = 0o600
@@ -54,8 +55,8 @@ var (
 //
 // Returns:
 //   - [net.Listener]: the listener, which removes the socket when closed.
-//   - error: a refusal of a path too long to bind or of something other than a socket at path,
-//     or the bind failure.
+//   - error: a refusal of a path too long to bind or of something other than a socket at path, or
+//     the bind failure.
 func Listen(ctx context.Context, path string) (net.Listener, error) {
 	if len(path) > maxSocketPath {
 		return nil, fmt.Errorf("%w: %s", errPathTooLong, path)
@@ -92,7 +93,7 @@ func Listen(ctx context.Context, path string) (net.Listener, error) {
 	return ln, nil
 }
 
-// Bind binds the socket at path, as [Listen] does. It logs a socket that cannot be bound.
+// Bind binds the socket at path, logging one that cannot be bound.
 //
 // Parameters:
 //   - ctx: bounds binding the socket.
@@ -112,8 +113,8 @@ func Bind(ctx context.Context, path string, log *zerolog.Logger) *Socket {
 	return &Socket{ln: ln, log: log}
 }
 
-// Serve answers the gofi commands on the socket through a server until the context is canceled,
-// and logs why it stopped if it failed. A socket that could not be bound serves nothing.
+// Serve answers the gofi commands on the socket through a server until the context is canceled, and
+// logs why it stopped if it failed. A socket that could not be bound serves nothing.
 //
 // Parameters:
 //   - ctx: cancellation for the server.

@@ -32,17 +32,17 @@ func TestCodecString(t *testing.T) {
 }
 
 // TestForExtension covers the codec of each extension gofi decodes, in upper and lower case, with
-// the label each shows. It also covers names without a known extension.
+// the label each shows, and names without a known extension.
 func TestForExtension(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each extension, its codec and the label it shows.
+	// tests lists each extension, its codec, and the label it shows.
 	tests := []struct {
 		// ext is the extension.
 		ext string
 		// label is the codec's label.
 		label string
-		// codec is the codec.
+		// codec is what the extension gives.
 		codec Codec
 	}{
 		{ext: ".mp3", label: "MP3", codec: CodecMP3},

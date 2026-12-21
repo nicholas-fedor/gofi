@@ -29,7 +29,7 @@ import (
 
 // fixedReports is a reporter with one fixed report.
 type fixedReports struct {
-	// report is the report.
+	// report is what every read returns.
 	report scrobble.Report
 }
 
@@ -41,8 +41,8 @@ func (f fixedReports) Report() scrobble.Report {
 	return f.report
 }
 
-// TestMain runs the tests away from the real home directory, since the tests that run the whole
-// TUI open a session under it.
+// TestMain runs the tests away from the real home directory, since the tests that run the whole TUI
+// open a session under it.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -65,10 +65,10 @@ func partOf(t *testing.T, st *playback.State, player view.Player) *State {
 }
 
 // TestPart covers the view as a part of the TUI:
-//   - it shows once shown and hides once closed. A nil view does not show.
+//   - it shows once shown and hides once closed, and a nil view does not show.
 //   - the row the shared keys act on is what plays, and there is none while nothing does.
 //   - each snapshot's output is kept, but for one that reports none.
-//   - it opens, fits and types nothing, and shows no menu.
+//   - it opens, fits, and types nothing, and shows no menu.
 func TestPart(t *testing.T) {
 	t.Parallel()
 
@@ -145,8 +145,8 @@ func TestHelp(t *testing.T) {
 	}}, s.Help())
 }
 
-// TestPartPointer covers the pointer. A double-click on an up next entry plays it. The rest of
-// the view takes no click, double-click or wheel.
+// TestPartPointer covers the pointer. A double-click on an up next entry plays it, and the rest of
+// the view takes no click, double-click, or wheel.
 func TestPartPointer(t *testing.T) {
 	t.Parallel()
 

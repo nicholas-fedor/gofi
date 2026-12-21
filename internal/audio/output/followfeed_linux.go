@@ -37,8 +37,8 @@ func (f *feed) newFill() func(samples []float32) {
 	}
 }
 
-// rampGain scales interleaved samples from one gain to another, changing a little each frame
-// so a change of volume makes no click.
+// rampGain scales interleaved samples from one gain to another, changing a little each frame so a
+// change of volume makes no click.
 //
 // Parameters:
 //   - samples: the samples, two a frame.
@@ -69,7 +69,7 @@ func rampGain(samples []float32, from, to float64) float64 {
 //   - capacity: the most frames the ring has room for at any rate.
 //
 // Returns:
-//   - *frameRing: the ring, which takes that many frames until a reset sets another limit.
+//   - *frameRing: the ring. It takes that many frames until a reset sets another limit.
 func newFrameRing(capacity int) *frameRing {
 	return &frameRing{samples: make([]float32, channels*capacity), mu: sync.Mutex{}, head: 0, size: 0, limit: capacity}
 }

@@ -17,10 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// TestReplayGainAuto covers auto mode across album boundaries as the queue plays. Album gain
-// applies while two tracks of one album play in a row. Track gain applies to one track
-// between albums. The snapshot reports the gain each track plays at, and the stopped player
-// reports none.
+// TestReplayGainAuto covers auto mode across album boundaries as the queue plays.
+//
+// Album gain applies while two tracks of one album play in a row. Track gain applies to one track
+// between albums. The snapshot reports the gain each track plays at, and the stopped player reports
+// none.
 func TestReplayGainAuto(t *testing.T) {
 	t.Parallel()
 
@@ -168,9 +169,11 @@ func TestSetEqualizerLive(t *testing.T) {
 }
 
 // TestQueueEditsKeepPlayingGain covers the track being decoded keeping its level through queue
-// edits in auto mode. Shuffling, moving and clearing leave it without its album beside it. It
-// still plays on at its album gain to the end, frame for frame. A change of the settings still
-// works its gain out again and ramps to it.
+// edits in auto mode.
+//
+// Shuffling, moving, and clearing leave it without its album beside it. It still plays on at its
+// album gain to the end, frame for frame. A change of the settings still works its gain out again
+// and ramps to it.
 func TestQueueEditsKeepPlayingGain(t *testing.T) {
 	t.Parallel()
 
@@ -215,9 +218,11 @@ func TestQueueEditsKeepPlayingGain(t *testing.T) {
 	assert.InDelta(t, factor(-5), out[len(out)-1][1], 0, "the track ramps to its new gain")
 }
 
-// TestSetReplayGainIgnoresRemoved covers a settings change while the playing track's entry has
-// left the queue. After Clear, which removes every entry but the current one, the track's gain
-// follows the settings. Once the entry is gone, a change leaves the track at the gain it plays at.
+// TestSetReplayGainIgnoresRemoved covers a settings change while the playing track's entry has left
+// the queue.
+//
+// After Clear, which removes every entry but the current one, the track's gain follows the
+// settings. Once the entry is gone, a change leaves the track at the gain it plays at.
 func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 	t.Parallel()
 
@@ -262,7 +267,7 @@ func onAlbum(ref, album string, gain audio.Gain) queue.Item {
 	return queue.Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
 }
 
-// dbGain returns gain data with a track gain and an album gain in dB and no peaks.
+// dbGain returns gain data with a track gain and an album gain in dB, and no peaks.
 //
 // Parameters:
 //   - track: the track gain.

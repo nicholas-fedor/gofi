@@ -31,7 +31,7 @@ type report struct {
 }
 
 // fakeLineup is a lineup with a generation the test can bump, whose active source is the first it
-// lists. It records the outcomes it is told about.
+// lists, and which records the outcomes it is told about.
 type fakeLineup struct {
 	// Catalog panics on the calls the detail never makes.
 	view.Catalog
@@ -127,8 +127,8 @@ func listFrom(d *Detail, browser source.Browser) {
 	lineupOf(d).list[0].Browser = browser
 }
 
-// newDetail returns the album detail of the board's album open over the local files in
-// generation 1, as tall as the full layout's main panel, with no tracks loaded. It drives ctrl.
+// newDetail returns the detail of the board's album open over the local files in generation 1. It
+// is as tall as the full layout's main panel and has no tracks loaded, and drives ctrl.
 func newDetail(t *testing.T, ctrl view.Player) (*Detail, *fakeLineup) {
 	t.Helper()
 

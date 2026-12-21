@@ -132,8 +132,8 @@ func TestOpenAt(t *testing.T) {
 }
 
 // TestOpenNotSeekable covers the failures that keep a file from opening partway through by byte
-// ranges. A file byte ranges cannot splice and a server that sends no ranges are not seekable,
-// and each still matches its own failure. A failed fetch is no such failure.
+// ranges. A file byte ranges cannot splice and a server that sends no ranges are not seekable, and
+// each still matches its own failure, unlike a failed fetch.
 func TestOpenNotSeekable(t *testing.T) {
 	t.Parallel()
 

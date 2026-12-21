@@ -69,8 +69,8 @@ func TestPinned(t *testing.T) {
 	assert.Equal(t, before+1, hits.Load(), "the redirect's target is never sent")
 }
 
-// TestPinnedDefaultTransport covers a client without a transport of its own, which a pinned
-// copy sends through the default transport.
+// TestPinnedDefaultTransport covers a client without a transport of its own, which a pinned copy
+// sends through the default transport.
 func TestPinnedDefaultTransport(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +81,8 @@ func TestPinnedDefaultTransport(t *testing.T) {
 	assert.Equal(t, http.DefaultTransport, transport.next)
 }
 
-// TestInDomains covers a host in a domain: the domain itself and its subdomains, in any case.
-// A host that only ends with the domain's name is not in it.
+// TestInDomains covers a host in a domain: the domain itself and its subdomains, in any case. A
+// host that only ends with the domain's name is not in it.
 func TestInDomains(t *testing.T) {
 	t.Parallel()
 

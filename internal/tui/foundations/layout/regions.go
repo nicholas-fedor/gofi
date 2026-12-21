@@ -3,15 +3,15 @@
 
 package layout
 
-// Frame geometry, from the 80x24, 120x36 and 200x50 design boards.
+// Frame geometry, from the 80x24, 120x36, and 200x50 design boards.
 const (
 	// BlockRows is the height of the player's track info block and of the boxed controls beside
 	// it.
 	BlockRows = 3
-	// compactTop is the compact layout's first row of the main panel, below the header and the
-	// tab strip.
+	// compactTop is the compact layout's first row of the main panel, below the header and the tab
+	// strip.
 	compactTop = 2
-	// CompactPlayerRows is the compact player: the divider, the info block and the progress row.
+	// CompactPlayerRows is the compact player: the divider, the info block, and the progress row.
 	CompactPlayerRows = 1 + BlockRows + 1
 	// FullTop is the full layout's first row of the sidebar and the panels beside it, below the
 	// header.
@@ -31,10 +31,11 @@ const (
 	LabelMinWidth = 80
 )
 
-// PanelHeight returns the height of the main panel, border included. The compact layout keeps
-// the header and the tab strip above it and the player below it, and the full layout keeps the
-// header above it and the Now playing panel below it. Both take seven rows. The sidebar and the
-// Up next panel beside it are as tall.
+// PanelHeight returns the height of the main panel, border included.
+//
+// The compact layout keeps the header and the tab strip above it and the player below it, and the
+// full layout keeps the header above it and the Now playing panel below it, seven rows in both. The
+// sidebar and the Up next panel beside it are as tall.
 //
 // Parameters:
 //   - height: the window height.
@@ -45,9 +46,10 @@ func PanelHeight(height int) int {
 	return height - compactTop - CompactPlayerRows
 }
 
-// MainPanel returns where the main panel goes, border included: below the header and the tab
-// strip across the window in the compact layout, and below the header right of the sidebar in
-// the full layout, left of the Up next panel where it shows.
+// MainPanel returns where the main panel goes, border included.
+//
+// In the compact layout that is below the header and the tab strip across the window. In the full
+// layout it is below the header right of the sidebar and left of the Up next panel where it shows.
 //
 // Parameters:
 //   - width: the window width.

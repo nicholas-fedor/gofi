@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Station is an internet radio station. Each detail is "", 0 or false while neither the user
-// nor radio-browser gave it and the station's stream has not reported it.
+// Station is an internet radio station. Each detail is "", 0, or false while neither the user nor
+// radio-browser gave it and the station's stream has not reported it.
 type Station struct {
 	// Added is when the station was added.
 	Added time.Time
@@ -47,14 +47,15 @@ type Station struct {
 	ID int64
 	// Kbps is the stream's bitrate in kilobits per second.
 	Kbps int
-	// Variable reports whether the bitrate follows the music, as a lossless stream's does. The
-	// bitrate in kilobits per second is then only approximate.
+	// Variable reports whether the bitrate follows the music. The bitrate in kilobits per second is
+	// then only approximate.
 	Variable bool
 }
 
-// Details are what is known of a station when it is added. They are what the user says and, for
-// a station picked from radio-browser.info, what the directory lists. Each is "", 0 or false when
-// not known. The station's stream fills it when it reports it.
+// Details are what is known of a station when it is added.
+//
+// They are what the user says and, for a station picked from radio-browser.info, what the directory
+// lists, each "", 0, or false when not known. The station's stream fills it when it reports it.
 type Details struct {
 	// Genre is the station's genre, such as Ambient / downtempo.
 	Genre string
@@ -70,8 +71,7 @@ type Details struct {
 	UUID string
 	// Kbps is the stream's bitrate in kilobits per second.
 	Kbps int
-	// Variable reports whether the bitrate follows the music, as a lossless or HLS stream's does.
-	// It counts only with a codec.
+	// Variable reports whether the bitrate follows the music, which counts only with a codec.
 	Variable bool
 }
 
@@ -117,8 +117,7 @@ var (
 	errBadDetails = refusal.New("invalid station details")
 )
 
-// add records a station with the details known of it, as [Library.AddStation] does, without
-// telling of the change.
+// add records a station with the details known of it without telling of the change.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -186,8 +185,8 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 	return added, nil
 }
 
-// checkURL reports whether rawURL can be a stream URL. The failure shows the URL without its
-// query string, where a station can have a listener key.
+// checkURL reports whether rawURL can be a stream URL. The failure shows the URL without its query
+// string, where a station can have a listener key.
 //
 // Parameters:
 //   - rawURL: the URL.
@@ -273,7 +272,7 @@ func (l *Library) RemoveStation(ctx context.Context, name string) error {
 	return nil
 }
 
-// query reads stations matching a WHERE or ORDER BY clause. Unknown details read as their zero
+// query reads stations matching a WHERE or ORDER BY clause, with unknown details as their zero
 // values.
 //
 // Parameters:
@@ -324,8 +323,8 @@ func scanStation(rows *sql.Rows) (Station, error) {
 	return station, nil
 }
 
-// validName reports whether a station name can be kept: 1 to 100 characters of UTF-8, none of
-// them a control character or a bidirectional control.
+// validName reports whether a station name can be kept: 1 to 100 characters of UTF-8, none of them
+// a control character or a bidirectional control.
 //
 // Parameters:
 //   - name: the name, trimmed.

@@ -48,7 +48,7 @@ func TestSelection(t *testing.T) {
 }
 
 // TestSelectionKey covers the keys that pick rows: t picks the row under the cursor only where it
-// can be picked, shift and an arrow key pick from it as the cursor moves, esc drops every row and
+// can be picked, shift and an arrow key pick from it as the cursor moves, esc drops every row, and
 // is left while none is picked, and another key is left.
 func TestSelectionKey(t *testing.T) {
 	t.Parallel()
@@ -85,7 +85,7 @@ func TestSelectionKey(t *testing.T) {
 	assert.Zero(t, sel.Len(), "a row that cannot be picked is not")
 }
 
-// TestPlaces covers the run of places between two rows, both included, either way.
+// TestPlaces covers the run of places between two rows either way, with both included.
 func TestPlaces(t *testing.T) {
 	t.Parallel()
 

@@ -12,12 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Streams keeps what each live stream the queue plays said about itself: its details as it
-// opened, and the latest it reported on air. Both are keyed by the stream rather than the entry,
-// because a stream opens while the entry before it plays its last frames. Each stream keeps its
-// own, so a stream opening does not hide those of the current one. They last while a paused
-// stream has no connection. It holds no lock, so only the playback controller's goroutine may
-// use it.
+// Streams keeps what each live stream the queue plays said about itself: its details as it opened,
+// and the latest it reported on air.
+//
+// Both are keyed by the stream rather than the entry, because a stream opens while the entry before
+// it plays its last frames. Each stream keeps its own, so a stream opening does not hide those of
+// the current one.
+//
+// They last while a paused stream has no connection. It holds no lock, so only the playback
+// controller's goroutine may use it.
 type Streams struct {
 	// details holds what each live stream said about itself when it opened, by
 	// [queue.Item.StreamKey].
@@ -60,10 +63,11 @@ func (s *Streams) Record(item *queue.Item, live audio.Live, queued *queue.Queue)
 	s.drop(queued)
 }
 
-// Take records what the loaded tracks' live streams set on air since the last look. A stream that
-// opens while the entry before it plays its last frames sets what is on air before its entry is
-// current, and it shows once the entry is. When something came, it drops what was kept for the
-// streams whose entries are not in the queue.
+// Take records what the loaded tracks' live streams set on air since the last look.
+//
+// A stream that opens while the entry before it plays its last frames sets what is on air before
+// its entry is current, and it shows once the entry is. When something came, it drops what was kept
+// for the streams whose entries are not in the queue.
 //
 // Parameters:
 //   - tracks: each loaded track with the entry it plays.

@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Service is Last.fm as a scrobbling service, which takes the plays of tracks with an artist and
-// a title, and never a radio stream's, since a stream title gives no length.
+// Service is Last.fm as a scrobbling service, which takes the plays of tracks with an artist and a
+// title, and never a radio stream's, since a stream title gives no length.
 type Service struct {
 	// root is the Last.fm API root.
 	root string
@@ -63,8 +63,8 @@ func NewService(root string) Service {
 	return Service{root: root, poll: pollEvery}
 }
 
-// Batch returns the most plays one submission takes, which is the 50 scrobbles one
-// track.scrobble call takes.
+// Batch returns the most plays one submission takes, which is the 50 scrobbles one track.scrobble
+// call takes.
 //
 // Returns:
 //   - int: the most plays.
@@ -72,7 +72,7 @@ func (Service) Batch() int {
 	return maxScrobbles
 }
 
-// Items names the items of the API key, the shared secret and the session key, in that order.
+// Items names the items of the API key, the shared secret, and the session key, in that order.
 //
 // Returns:
 //   - []string: the items.
@@ -99,7 +99,7 @@ func (Service) Name() string {
 // Open returns the sender of the user's API account and session key.
 //
 // Parameters:
-//   - creds: the API key, the shared secret and the session key.
+//   - creds: the API key, the shared secret, and the session key.
 //   - client: sends the requests.
 //
 // Returns:
@@ -124,8 +124,8 @@ func (Service) Setting() settings.Key[bool] {
 	return settings.Lastfm
 }
 
-// Takes reports whether a track has an artist and a title and is no radio stream. Last.fm counts
-// a track by its length, which a stream title does not give.
+// Takes reports whether a track has an artist and a title and is no radio stream. Last.fm counts a
+// track by its length, which a stream title does not give.
 //
 // Parameters:
 //   - track: the track.
@@ -143,8 +143,8 @@ func (Service) Takes(track *scrobble.Track) bool {
 //   - play: the play.
 //
 // Returns:
-//   - error: the call failure, matching [scrobble.ErrSignIn] for an API account or session
-//     Last.fm refuses.
+//   - error: the call failure, matching [scrobble.ErrSignIn] for an API account or session Last.fm
+//     refuses.
 func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -158,11 +158,11 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 }
 
 // Submit scrobbles plays in one batch. Last.fm answers for each play: a play it ignores for its
-// artist, its track or its time is dropped, and one over the daily limit waits.
+// artist, its track, or its time is dropped, and one over the daily limit waits.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - plays: the plays, up to 50, the most one track.scrobble call takes.
+//   - plays: the plays, up to 50, which is the most one track.scrobble call takes.
 //
 // Returns:
 //   - []scrobble.Outcome: each play's outcome.
@@ -216,8 +216,8 @@ func scrobbleOf(play *scrobble.Play) *trackPlay {
 	}
 }
 
-// lastfmFailure returns a Last.fm failure, marked as [scrobble.ErrSignIn] when Last.fm refused
-// the API account or the session.
+// lastfmFailure returns a Last.fm failure, marked as [scrobble.ErrSignIn] when Last.fm refused the
+// API account or the session.
 //
 // Parameters:
 //   - err: the failure.

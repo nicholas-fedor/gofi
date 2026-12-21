@@ -32,7 +32,7 @@ func (r *refreshingBrowser) Refresh() {
 	r.Refreshes++
 }
 
-// TestOver covers the sources of the browsers: the local files first, then the servers in order,
+// TestOver covers the sources of the browsers: the local files first and then the servers in order,
 // each with the refresh its browser has.
 func TestOver(t *testing.T) {
 	t.Parallel()

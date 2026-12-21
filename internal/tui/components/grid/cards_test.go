@@ -48,7 +48,7 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
-// albumCover returns the key of an album's source and its ref, which name its cover.
+// albumCover returns the key of an album's source and its ref, by which its cover is found.
 //
 // Parameters:
 //   - album: the album.
@@ -60,10 +60,10 @@ func albumCover(album *catalog.Album) (source, ref string) {
 	return album.Source, album.Ref
 }
 
-// TestArt covers the art tiles the grid requests, each on the panel's background and at the
-// card's own size:
+// TestArt covers the art tiles the grid requests, each on the panel's background and at the card's
+// own size:
 //   - the cards in view come first, in order.
-//   - the cards of the two screens after the view follow, then those of the screen before it,
+//   - the cards of the two screens after the view follow, and then those of the screen before it,
 //     each marked as one the frame does not show yet.
 //   - a card whose row is still loading has no tile, in view or near it.
 func TestArt(t *testing.T) {
@@ -175,9 +175,8 @@ func TestDrawCards(t *testing.T) {
 	assert.Equal(t, "▐", string([]rune(lines[inside.Row])[inside.Col+inside.Width-1]), "the bar takes the last column")
 }
 
-// TestGapIn covers the gap between cards: a column while the cards, their gaps and the
-// scrollbar's column fit across the panel, and none when the cards alone fill it, as on the
-// 120x36 board.
+// TestGapIn covers the gap between cards: a column while the cards, their gaps, and the scrollbar's
+// column fit across the panel, and none when the cards alone fill it, such as on the 120x36 board.
 func TestGapIn(t *testing.T) {
 	t.Parallel()
 

@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Fake is a fake of what gofi's YouTube source reaches: a yt-dlp on the sandbox's PATH that
-// answers the runs gofi makes from fixtures, and a media server. The server serves a WebM file
-// by byte ranges, as YouTube's media hosts do. gofi then sends no request to YouTube.
+// Fake is a fake of what gofi's YouTube source reaches, so that gofi sends no request to YouTube: a
+// yt-dlp on the sandbox's PATH that answers the runs gofi makes from fixtures, and a media server
+// that serves a WebM file by byte ranges.
 type Fake struct {
 	// server serves the media.
 	server *httptest.Server
@@ -35,25 +35,25 @@ type Fake struct {
 const (
 	// YouTubeFirst is the ID of the first video the search finds.
 	YouTubeFirst = "e2eVideoA01"
-	// YouTubeFirstTitle is its title.
+	// YouTubeFirstTitle is the first video's title.
 	YouTubeFirstTitle = "Fake Night Drive"
 	// YouTubeSecond is the ID of the second video, which a link names.
 	YouTubeSecond = "e2eVideoB02"
-	// YouTubeSecondTitle is its title.
+	// YouTubeSecondTitle is the second video's title.
 	YouTubeSecondTitle = "Fake Highway"
 	// youtubePlaylist is the ID of the playlist that a search for playlists finds, which has both
 	// videos.
 	youtubePlaylist = "PLe2eFakeRoadTrip0001"
-	// YouTubePlaylistTitle is its title.
+	// YouTubePlaylistTitle is the playlist's title.
 	YouTubePlaylistTitle = "Fake Road Trip"
-	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which has both videos.
-	// The listing of their playlists includes it, as YouTube's Playlists page does.
+	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which has both videos and is
+	// in the listing of their playlists.
 	YouTubeWatchLater = "WL"
 	// youtubeMedia is the fixture the media server serves, from the module root.
 	youtubeMedia = "internal/stream/seek/testdata/dash.webm"
 	// youtubeLength is the fixture's length in seconds.
 	youtubeLength = 45.0
-	// youtubeURLLife is how long the fake's media URL lasts, as YouTube's signed URLs do.
+	// youtubeURLLife is how long the fake's media URL lasts.
 	youtubeURLLife = 6 * time.Hour
 	// youtubeChunk is the most bytes yt-dlp says one media request may ask for.
 	youtubeChunk = 10 << 20
@@ -62,8 +62,8 @@ const (
 	// ytdlpArgvFile is the file in the sandbox's home that the fake yt-dlp writes each run's
 	// arguments to.
 	ytdlpArgvFile = "yt-dlp-argv"
-	// argSeparator ends each argument of a run in the file of runs' arguments, which has one run
-	// a line.
+	// argSeparator ends each argument of a run in the file of runs' arguments, which has one line
+	// per run.
 	argSeparator = "\x1f"
 )
 
@@ -91,9 +91,9 @@ const (
 //   - the listings of the playlist and of Watch later.
 //
 // It prints an empty listing for the lookup of a playlist's thumbnail. It finds a resolve by the
-// start of gofi's media template. Each run first appends its arguments to yt-dlp-argv in HOME,
-// one line a run with each argument ended by the byte 0x1f. It does so in one write, which keeps
-// the lines of concurrent runs apart.
+// start of gofi's media template. Each run first appends its arguments to yt-dlp-argv in HOME, one
+// line a run with each argument ended by the byte 0x1f. It does so in one write. That keeps the
+// lines of concurrent runs apart.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
@@ -192,8 +192,8 @@ func New() (*Fake, error) {
 	return yt, nil
 }
 
-// Runs returns the arguments of every run of the fake yt-dlp in the sandbox so far, in the
-// order the runs started.
+// Runs returns the arguments of every run of the fake yt-dlp in the sandbox so far, in the order
+// the runs started.
 //
 // Parameters:
 //   - home: the sandbox's home, which holds the runs' arguments.
@@ -253,8 +253,7 @@ func (y *Fake) Ranges() []string {
 //   - a video's metadata.
 //   - a flat playlist search.
 //   - a flat playlist listing.
-//   - the flat listing of the signed-in user's playlists. It lists the playlist and Watch later,
-//     as YouTube's Playlists page does.
+//   - the flat listing of the signed-in user's playlists, which has the playlist and Watch later.
 //
 // Returns:
 //   - string: the script.
@@ -275,8 +274,8 @@ func (y *Fake) script() (string, error) {
 		},
 	}
 
-	// The URL of the media expires hours from now, as YouTube's do. gofi keeps a URL that has not
-	// expired for the opens that follow.
+	// The URL of the media expires hours from now. gofi keeps a URL that has not expired for the
+	// opens that follow.
 	expires := strconv.FormatInt(time.Now().Add(youtubeURLLife).Unix(), 10)
 
 	resolve := map[string]any{
@@ -332,9 +331,8 @@ func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	y.media.serve(resp, req)
 }
 
-// playlistAnswers returns the fake's flat listings of playlists. The playlist search finds the
-// playlist. The listing of the signed-in user's playlists includes the playlist and Watch later,
-// as YouTube's Playlists page does.
+// playlistAnswers returns the fake's flat listings of playlists: the playlist search finds the
+// playlist, and the listing of the signed-in user's playlists has the playlist and Watch later.
 //
 // Returns:
 //   - search: the playlist search.

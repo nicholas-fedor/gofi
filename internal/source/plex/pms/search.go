@@ -15,7 +15,7 @@ import (
 
 // Hub is one group of search results of one type.
 type Hub struct {
-	// Type is the type of every result: [ItemArtist], [ItemAlbum] or [ItemTrack].
+	// Type is the type of every result: [ItemArtist], [ItemAlbum], or [ItemTrack].
 	Type string
 	// Metadata lists the results, best first.
 	Metadata []Metadata
@@ -44,9 +44,9 @@ type searchHub struct {
 	Directory []Metadata `json:"Directory"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
 
-// Metadata looks items up by their rating keys in one request, such as tracks a search
-// returned without their files. Items the server does not have are left out. The rest come in
-// the server's order, and the caller matches them up by rating key.
+// Metadata looks items up by their rating keys in one request, such as tracks a search returned
+// without their files. Items the server does not have are left out. The rest come in the server's
+// order, and the caller matches them up by rating key.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -85,19 +85,19 @@ func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Meta
 	}
 }
 
-// Search asks the server for the artists, albums and tracks of one music library that match
-// query. The request includes the library's key, since a server may leave its music out of a
-// search across its libraries.
+// Search asks the server for the artists, albums, and tracks of one music library that match query.
+// The request includes the library's key, since a server may leave its music out of a search across
+// its libraries.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - section: the music library's key.
-//   - query: what to look for. A blank query sends no request.
+//   - query: what to look for, or a blank query to send no request.
 //   - limit: the most results of each type, at least 1.
 //
 // Returns:
-//   - []Hub: the groups of artists, albums and tracks that have results, in the server's
-//     order. Tracks may come without their files, which [MediaServer.Metadata] fills in.
+//   - []Hub: the groups of artists, albums, and tracks that have results, in the server's order,
+//     where tracks may come without their files, which [MediaServer.Metadata] fills in.
 //   - error: an error before any request for a limit below 1 or a library key that is not all
 //     digits, or the call failure.
 func (s *MediaServer) Search(ctx context.Context, section, query string, limit int) ([]Hub, error) {
@@ -136,8 +136,8 @@ func (s *MediaServer) Search(ctx context.Context, section, query string, limit i
 	}
 }
 
-// musicHubs keeps the groups of artists, albums and tracks that have results, each cut to
-// limit in case the server sent more.
+// musicHubs keeps the groups of artists, albums, and tracks that have results, each cut to limit in
+// case the server sent more.
 //
 // Parameters:
 //   - hubs: the groups as the server sent them.
@@ -159,7 +159,7 @@ func musicHubs(hubs []searchHub, limit int) []Hub {
 	return kept
 }
 
-// isMusic reports whether the results of a search group are artists, albums or tracks.
+// isMusic reports whether the results of a search group are artists, albums, or tracks.
 //
 // Parameters:
 //   - kind: the group's type.

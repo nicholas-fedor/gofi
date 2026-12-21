@@ -13,14 +13,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Key handles a key press while the Queue view shows. t, shift and up or down pick entries, and
-// esc drops them. x removes the entries picked, or the entry under the cursor, and J and K move the
-// entry under the cursor and drop the entries picked, whose places move. The other keys are its
-// cursor's, as [table.QueueCursor.Key] lists them. Every other key is left to the caller, such as
-// the global playback keys.
+// Key handles a key press while the Queue view shows.
+//
+// t, shift and up or down pick entries, and esc drops them. x removes the entries picked, or the
+// entry under the cursor, and J and K move the entry under the cursor and drop the entries picked,
+// since its place changes.
+//
+// The other keys are its cursor's. Every other key is left to the caller, such as the global
+// playback keys.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the controller command the key starts, or nil.

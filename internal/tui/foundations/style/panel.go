@@ -21,12 +21,12 @@ type Segment struct {
 
 // Panel describes what a panel shows in its borders.
 type Panel struct {
-	// Title is the panel name, shown first in the top border.
+	// Title is the panel name, first in the top border.
 	Title string
 	// Count follows the title in a dimmer style, such as the number of items.
 	Count string
-	// Picked follows the count after a dot in the accent, such as how many rows the user picked,
-	// or is "" for none.
+	// Picked follows the count after a dot in the accent, such as how many rows the user picked, or
+	// is "" for none.
 	Picked string
 	// Footer is shown at the right of the bottom border, such as the visible range.
 	Footer string
@@ -48,19 +48,19 @@ type Panel struct {
 
 // Border glyphs of a rounded panel.
 const (
-	// CornerTopLeft is the top left corner.
+	// CornerTopLeft starts the top border.
 	CornerTopLeft = "╭"
-	// CornerTopRight is the top right corner.
+	// CornerTopRight ends the top border.
 	CornerTopRight = "╮"
-	// CornerBottomLeft is the bottom left corner.
+	// CornerBottomLeft starts the bottom border.
 	CornerBottomLeft = "╰"
-	// CornerBottomRight is the bottom right corner.
+	// CornerBottomRight ends the bottom border.
 	CornerBottomRight = "╯"
 	// EdgeVertical is a side of the panel.
 	EdgeVertical = "│"
 	// BorderCells is how many cells the border takes across or down a panel.
 	BorderCells = 2
-	// menuInset is how far the menus end from the right edge: the corner, one rule cell and a
+	// menuInset is how far the menus end from the right edge: the corner, one rule cell, and a
 	// space.
 	menuInset = 3
 )
@@ -68,17 +68,17 @@ const (
 // Widths of the choices and swatches the Settings view and the theme editor draw, from their
 // boards.
 const (
-	// PillGap is the blank cells between two pills of a choice, such as Auto, Dark and Light.
+	// PillGap is the blank cells between two pills of a choice, such as Auto, Dark, and Light.
 	PillGap = 1
 	// SwatchCells is the width of one swatch of a theme's color.
 	SwatchCells = 2
 )
 
-// countWidth returns how many cells the count and what the user picked take after the title,
-// with the space before the count and the dot before the picked count.
+// countWidth returns how many cells the count and what the user picked take after the title, with
+// the space before the count and the dot before the picked count.
 //
 // Returns:
-//   - int: the cells, 0 while the panel shows neither.
+//   - int: the cells, or 0 while the panel shows neither.
 func (p *Panel) countWidth() int {
 	width := 0
 
@@ -93,9 +93,9 @@ func (p *Panel) countWidth() int {
 	return width
 }
 
-// DrawPanel draws a rounded panel with its title, toolbar and menus in the top border and its
-// footer in the bottom border. A focused panel draws its border in the focus color and its title
-// in the accent, unless the palette is blurred.
+// DrawPanel draws a rounded panel with its title, toolbar, and menus in the top border and its
+// footer in the bottom border. A focused panel draws its border in the focus color and its title in
+// the accent, unless the palette is blurred.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -139,7 +139,7 @@ func Inside(area *layout.Rect) layout.Rect {
 	}
 }
 
-// drawPanelTitle writes the title, count, toolbar and menus into the top border.
+// drawPanelTitle writes the title, count, toolbar, and menus into the top border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -197,8 +197,8 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 	cv.Text(start, area.Row, " ", blank, 1)
 }
 
-// TitleEnd returns the first cell of a panel's top border past its title, its count, the count
-// of what the user picked and the space after them, where a view's own toolbar may start its rule.
+// TitleEnd returns the first cell of a panel's top border past its title, its count, the count of
+// what the user picked, and the space after them, where a view's own toolbar may start its rule.
 //
 // Parameters:
 //   - area: the panel area.
@@ -210,8 +210,8 @@ func TitleEnd(area *layout.Rect, spec *Panel) int {
 	return area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
 }
 
-// toolbarCol returns the column where the toolbar of a panel starts: past the title, the count,
-// the space after them and the rule that follows.
+// toolbarCol returns the column where the toolbar of a panel starts: past the title, the count, the
+// space after them, and the rule that follows.
 //
 // Parameters:
 //   - area: the panel area.
@@ -245,8 +245,8 @@ func MarkToolbar(cv *canvas.Canvas, area *layout.Rect, spec *Panel, tags []any) 
 	}
 }
 
-// toolbarDashes returns the length of the rule between a panel's count and its toolbar, which
-// grows over the cells the count keeps free and leaves unused.
+// toolbarDashes returns the length of the rule between a panel's count and its toolbar, which grows
+// over the cells the count keeps free and leaves unused.
 //
 // Parameters:
 //   - spec: what the borders show.
@@ -257,8 +257,8 @@ func toolbarDashes(spec *Panel) int {
 	return spec.Dashes + max(spec.CountCells-spec.countWidth(), 0)
 }
 
-// MenusCol returns the column where the menus of a panel start, so they end 3 cells from its
-// right edge.
+// MenusCol returns the column where the menus of a panel start, so they end 3 cells from its right
+// edge.
 //
 // Parameters:
 //   - area: the panel area.
@@ -271,7 +271,7 @@ func MenusCol(area *layout.Rect, menus []Segment) int {
 }
 
 // MenusFit reports whether a panel's menus fit its top border: after its title, its count, its
-// toolbar and at least one cell of the rule, and before the 3 cells at its right edge.
+// toolbar, and at least one cell of the rule, and before the 3 cells at its right edge.
 //
 // Parameters:
 //   - area: the panel area.
@@ -348,7 +348,7 @@ func MenusWidth(menus []Segment) int {
 // FirstFit returns the first of texts narrower than room, or the last of them when none is.
 //
 // Parameters:
-//   - texts: the candidates, widest first. There must be at least one.
+//   - texts: the candidates, widest first and at least one.
 //   - room: the cells the text must stay under.
 //
 // Returns:
@@ -363,8 +363,8 @@ func FirstFit(texts []string, room int) string {
 	return texts[len(texts)-1]
 }
 
-// DrawRightAligned draws segments in a row that ends before a column, with gap blank cells
-// between them. The cells of the gaps keep the row's styles.
+// DrawRightAligned draws segments in a row that ends before a column, with gap blank cells between
+// them. The cells of the gaps keep the row's styles.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

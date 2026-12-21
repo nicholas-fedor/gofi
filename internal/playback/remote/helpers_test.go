@@ -95,7 +95,7 @@ func newRig(t *testing.T) *rig {
 //   - data: the data directory.
 //
 // Returns:
-//   - net.Listener: the socket, which the caller closes.
+//   - net.Listener: the socket. The caller closes it.
 func listenGofi(t *testing.T, data string) net.Listener {
 	t.Helper()
 
@@ -110,7 +110,7 @@ func listenGofi(t *testing.T, data string) net.Listener {
 }
 
 // serveState serves the playback methods on the socket of the gofi running on a data directory,
-// until the returned func or the end of the test stops it. Each subscription gets one playing
+// until the returned func or the end of the test stops it, handing each subscription one playing
 // state.
 //
 // Parameters:
@@ -223,8 +223,8 @@ func answerHello(reply func(hello []byte) string) func(conn net.Conn) {
 	}
 }
 
-// acceptHello returns a gofi's acceptance of a client's hello, which speaks the protocol the
-// client named, as a gofi of the same protocol answers it.
+// acceptHello returns a gofi's acceptance of a client's hello, which speaks the protocol the client
+// named.
 //
 // Parameters:
 //   - hello: the client's raw hello.

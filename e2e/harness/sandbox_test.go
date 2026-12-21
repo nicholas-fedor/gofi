@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSandboxEnvIsExplicit covers that a sandbox builds gofi's environment from its own list.
-// A variable of the caller's, such as GOFI_E2E_BINARY, reaches gofi only when the caller passes
-// it in. The test sets a variable of the process, so it runs alone.
+// TestSandboxEnvIsExplicit covers a sandbox building gofi's environment from its own list. A
+// variable of the caller's, such as GOFI_E2E_BINARY, reaches gofi only when the caller passes it
+// in. The test sets a variable of the process, so it runs alone.
 func TestSandboxEnvIsExplicit(t *testing.T) {
 	t.Setenv("GOFI_E2E_BINARY", "/tmp/gofi-under-test")
 	t.Setenv("GOFI_E2E_SANDBOX_PROBE", "caller")

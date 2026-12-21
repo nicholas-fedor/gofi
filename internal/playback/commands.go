@@ -16,8 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// Transport is the transport part of the controller, as the commands and the desktop's media
-// controls drive it.
+// Transport is the transport part of the controller.
 type Transport interface {
 	// Toggle pauses when playing and resumes otherwise.
 	Toggle(ctx context.Context) error
@@ -44,16 +43,16 @@ type Transport interface {
 // restartThreshold is how far into a track Prev restarts it instead of going back.
 const restartThreshold = 3 * time.Second
 
-// The playback controller applies the settings the ReplayGain and equalizer watches read, and
-// takes the transport commands.
+// The playback controller applies the settings the ReplayGain and equalizer watches read, and takes
+// the transport commands.
 var (
 	_ replaygain.Player = (*Controller)(nil)
 	_ equalizer.Player  = (*Controller)(nil)
 	_ Transport         = (*Controller)(nil)
 )
 
-// SetReplayGain changes the ReplayGain settings. The track being decoded moves to its new gain
-// over a short ramp, which avoids a click. The track queued after it takes its new gain at once.
+// SetReplayGain changes the ReplayGain settings. The track being decoded moves to its new gain over
+// a short ramp, which avoids a click. The track queued after it takes its new gain at once.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -69,12 +68,12 @@ func (c *Controller) SetReplayGain(ctx context.Context, settings replaygain.Sett
 	})
 }
 
-// SetEqualizer changes the equalizer's curve. The next chunk of output plays through it.
+// SetEqualizer changes the equalizer's curve, from the next chunk of output on.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - curve: the curve, or nil to turn the equalizer off. The controller keeps the curve. The
-//     caller must leave it unchanged.
+//   - curve: the curve, which the controller keeps and the caller must leave unchanged, or nil to
+//     turn the equalizer off.
 //
 // Returns:
 //   - error: the controller has stopped or ctx ended.
@@ -108,7 +107,7 @@ func (c *Controller) Next(ctx context.Context) error {
 	})
 }
 
-// Pause pauses output. A live stream's connection ends, and Resume connects again.
+// Pause pauses output. It ends a live stream's connection, which Resume opens again.
 func (c *Controller) Pause(ctx context.Context) error {
 	return c.do(ctx, c.pausePlayback)
 }
@@ -166,7 +165,7 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 
 // Restore replaces playback with saved state, stopped, and clears the state's error. Resume then
 // continues the current entry from the saved position, or where its item resumes when the saved
-// position is its start, as it is after a stop.
+// position is its start.
 func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
 	return c.do(ctx, func(context.Context) error {
 		c.stopPlayback()
@@ -198,15 +197,17 @@ func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
 	})
 }
 
-// Resume resumes output. When stopped, it starts the current entry, or the first one. A paused
-// live stream connects again, so it plays what is on air now.
+// Resume resumes output. When stopped, it starts the current entry, or the first one. A paused live
+// stream connects again, so it plays what is on air now.
 func (c *Controller) Resume(ctx context.Context) error {
 	return c.do(ctx, c.resumePlayback)
 }
 
-// Seek moves the current entry to pos. A track that cannot seek in place, such as a song a
-// media server streams, reopens at pos while it keeps playing. The call then returns once the
-// reopened track plays, or once a later seek replaces this one.
+// Seek moves the current entry to pos.
+//
+// A track that cannot seek in place, such as a song a media server streams, reopens at pos while it
+// keeps playing. The call then returns once the reopened track plays, or once a later seek replaces
+// this one.
 func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
 	reply := make(chan error, 1)
 	cmd := command{
@@ -228,10 +229,11 @@ func (c *Controller) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 	})
 }
 
-// SetSleep sets the sleep timer, or turns it off with the zero timer. A timer for a time pauses
-// playback once that time comes. A timer for the end of the track stops playback when the track
-// that plays ends, with the queue kept and the entry that follows current, and nothing opens ahead
-// meanwhile. Either timer then turns off.
+// SetSleep sets the sleep timer, or turns it off with the zero timer.
+//
+// A timer for a time pauses playback once that time comes. A timer for the end of the track stops
+// playback when the track that plays ends, with the queue kept and the entry that follows current,
+// and nothing opens ahead meanwhile. Either timer then turns off.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -248,9 +250,11 @@ func (c *Controller) SetSleep(ctx context.Context, timer sleep.Timer) error {
 	})
 }
 
-// SetShuffle turns shuffle mode on or off. Turning it on shuffles the queue with the current
-// entry first, and turning it off returns the queue to the order it was added in. The current
-// entry keeps playing. Setting the mode that is already set leaves the queue as it is.
+// SetShuffle turns shuffle mode on or off.
+//
+// Turning it on shuffles the queue with the current entry first, and turning it off returns the
+// queue to the order it was added in, while the current entry keeps playing. Setting the mode that
+// is already set leaves the queue as it is.
 func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		c.queue.SetShuffle(on, c.state.Current)
@@ -281,7 +285,7 @@ func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 	})
 }
 
-// Stop stops output and releases the current track. The queue is kept.
+// Stop stops output and releases the current track, but keeps the queue.
 func (c *Controller) Stop(ctx context.Context) error {
 	return c.do(ctx, func(context.Context) error {
 		c.stopPlayback()
@@ -301,8 +305,8 @@ func (c *Controller) Toggle(ctx context.Context) error {
 	})
 }
 
-// removeCurrent removes the current entry and plays the one after it where its item resumes,
-// paused when playback is paused. When none follows, it stops and clears the state's error.
+// removeCurrent removes the current entry and plays the one after it where its item resumes, paused
+// when playback is paused. When none follows, it stops and clears the state's error.
 //
 // Parameters:
 //   - ctx: bounds the open of the entry that follows.
@@ -331,8 +335,8 @@ func (c *Controller) removeCurrent(ctx context.Context) error {
 	return c.begin(ctx, next, open.AtResume, StatusPlaying)
 }
 
-// volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so
-// NaN gives fallback instead.
+// volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so NaN
+// gives fallback instead.
 //
 // Parameters:
 //   - volume: the volume asked for.

@@ -20,8 +20,8 @@ import (
 // TestFrame covers what the parts' draws take beside their own state: the playback state, the
 // marks, and player controls whose zones do what their keys do.
 //
-// The player shows the current item. It marks the item once it is a favorite. Its next control
-// calls the controller for the next item, as "n" does.
+// The player shows the current item, and marks it once it is a favorite. Its next control calls the
+// controller for the next item.
 func TestFrame(t *testing.T) {
 	t.Parallel()
 

@@ -29,12 +29,12 @@ type Deps struct {
 	State func() *playback.State
 	// Size returns the window's width and height in cells.
 	Size func() (int, int)
-	// Key handles a global or playback key, as a click on a player control does what its key does.
+	// Key handles a global or playback key.
 	Key func(key string) tea.Cmd
 	// Focus gives the focus to the panel a press hit, at its column and row, and puts the panel's
-	// cursor on the zone pressed, as the TUI's focus decides.
+	// cursor on the zone pressed.
 	Focus func(col, row int, hit any)
-	// Panel is the main panel, with its menus, its views and what covers them.
+	// Panel is the main panel, with its menus, its views, and what covers them.
 	Panel *panel.Panel
 	// Keys are the player's transport keys, which the volume and the progress bar act through.
 	Keys *transport.Keys
@@ -44,12 +44,11 @@ type Deps struct {
 	Dialogs *dialog.Host
 	// Toasts is the stack of toasts a click dismisses.
 	Toasts *toast.Stack
-	// Help is the state of the help overlay, which the help hint opens and a click on it closes.
+	// Help is the state of the help overlay, which the help hint opens and a click on it.
 	Help *help.State
 	// End is what the time at the end of the players' progress shows, which a click on it turns.
 	End *transport.EndTime
-	// On reports whether gofi takes the mouse, as ui.mouse says. Off, every mouse message is
-	// dropped.
+	// On reports whether gofi takes the mouse, without which every mouse message is dropped.
 	On bool
 }
 
@@ -79,7 +78,7 @@ type Mouse struct {
 	keys *transport.Keys
 	// upNext is the Up next panel and the Mini player's queue.
 	upNext *upnext.Panel
-	// dialogs holds the dialogs.
+	// dialogs hosts the dialogs, which keep the clicks from the zones outside them.
 	dialogs *dialog.Host
 	// toasts is the stack of toasts.
 	toasts *toast.Stack
@@ -87,8 +86,7 @@ type Mouse struct {
 	help *help.State
 	// end is what the time at the end of the players' progress shows.
 	end *transport.EndTime
-	// zones are the zones of the frame on screen, which the update loop keeps after every
-	// message.
+	// zones are the zones of the frame on screen, which the update loop keeps after every message.
 	zones canvas.Zones
 	// cuts are the cut texts of the frame on screen, which the update loop keeps with the zones.
 	cuts canvas.Cuts
@@ -98,16 +96,16 @@ type Mouse struct {
 	ptr pointer
 	// drag is the drag of the progress bar while one is under way.
 	drag player.SeekDrag
-	// rests numbers the waits for the pointer to rest, the latest last.
+	// rests numbers the waits for the pointer to rest, the latest of which is the last.
 	rests int
 	// barWaits reports whether a check of whether the dragged thumb rests waits.
 	barWaits bool
-	// pointed reports whether the pointer's cell is known: it moved over the window since the TUI
-	// opened or the terminal last lost focus.
+	// pointed reports whether the pointer's cell is known, as it is once the pointer moved over the
+	// window since the TUI opened or the terminal last lost focus.
 	pointed bool
 	// resting reports whether the pointer has rested on its cell, which unfolds the cut text there.
 	resting bool
-	// on reports whether gofi takes the mouse, as ui.mouse says.
+	// on reports whether gofi takes the mouse.
 	on bool
 }
 
@@ -117,10 +115,10 @@ const doubleClick = 400 * time.Millisecond
 // New returns the mouse of a TUI that has drawn no frame yet.
 //
 // Parameters:
-//   - deps: the clock, the setting and what the mouse acts on.
+//   - deps: the clock, the setting, and what the mouse acts on.
 //
 // Returns:
-//   - *Mouse: the mouse, whose zones and last click are unset.
+//   - *Mouse: the mouse, with its zones and last click unset.
 func New(deps *Deps) *Mouse {
 	return &Mouse{
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
@@ -155,11 +153,17 @@ func (m *Mouse) Keep(zones canvas.Zones, cuts canvas.Cuts) {
 	m.zones, m.cuts = zones, cuts
 }
 
-// Msg handles the mouse messages, which Filter has put in cells. A press of the left button clicks
-// the zone under the pointer, and the wheel scrolls it. A press on the progress bar or a scrollbar
-// starts a drag that its release ends. A move over an entry of an open menu highlights it. While
-// ui.mouse is off, every mouse message is dropped. It also takes the terminal's answers about pixel
-// reports. It notes the terminal's focus reports and leaves them to the other parts.
+// Msg handles the mouse messages.
+//
+// Filter has put them in cells. A press of the left button clicks the zone under the pointer, and
+// the wheel scrolls it. A press on the progress bar or a scrollbar starts a drag that its release
+// ends.
+//
+// A move over an entry of an open menu highlights it. While ui.mouse is off, every mouse message is
+// dropped.
+//
+// It also takes the terminal's answers about pixel reports. It notes the terminal's focus reports
+// and leaves them to the other parts.
 //
 // Parameters:
 //   - msg: the message.
@@ -209,8 +213,8 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// On reports whether gofi takes the mouse, as ui.mouse says. Off, the terminal keeps the mouse for
-// its own selection, no zone is kept, and every mouse message is dropped.
+// On reports whether gofi takes the mouse. Off, the terminal keeps the mouse for its own selection,
+// no zone is kept, and every mouse message is dropped.
 //
 // Returns:
 //   - bool: whether gofi takes the mouse.
@@ -218,19 +222,22 @@ func (m *Mouse) On() bool {
 	return m.on
 }
 
-// Reset forgets the zones, the last click, the drag and how the terminal reports the pointer, as
-// for a TUI that opens on another terminal.
+// Reset forgets the zones, the last click, the drag, and how the terminal reports the pointer, such
+// as for a TUI that opens on another terminal.
 func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
 	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}
 	m.barMoved, m.barWaits, m.pointed, m.resting, m.cuts = time.Time{}, false, false, false, nil
 }
 
-// clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks
-// several of picks a range, and one with ctrl held picks the row. A second click on the same zone within
-// 400 ms of the first opens it when it opens, and starts the count over. A second click on a zone
-// that toggles does nothing, so a double-click on it acts once. A zone that a view handles
-// itself takes its clicks and double-clicks through that view.
+// clickTag clicks a zone.
+//
+// A click with shift held on a row of a view whose rows the user picks several of picks a range, and
+// one with ctrl held picks the row. A second click on the same zone within 400 ms of the first opens it
+// when it opens, and starts the count over.
+//
+// A second click on a zone that toggles does nothing, so a double-click on it acts once. A zone that a
+// view handles itself takes its clicks and double-clicks through that view.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for a click on no zone.
@@ -271,8 +278,8 @@ func (m *Mouse) clickTag(tag any, mod tea.KeyMod) tea.Cmd {
 	return cmd
 }
 
-// doubleClick opens what a double-click hit, when the zone is one a double-click opens: an entry
-// of the chrome's up next lists, or a zone that a view handles itself.
+// doubleClick opens what a double-click hit, when the zone is one a double-click opens: an entry of
+// the chrome's up next lists, or a zone that a view handles itself.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -294,12 +301,16 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// leftClick handles a press of the left button. An open source, sort or add source menu takes
-// every click, and a click outside it closes it. The Sources view's remove dialog keeps every
-// click from the zones outside it, as it keeps every key. The flow dialogs and the first run's
-// Welcome dialog do the same, whichever of them is on top. A toast shows over them all and takes a
-// click on it. A press no menu, dialog or toast takes gives the focus to the panel it hits. A press
-// on the progress bar starts a drag.
+// leftClick handles a press of the left button.
+//
+// An open source, sort, or add source menu takes every click, and a click outside it closes it. The
+// Sources view's remove dialog keeps every click from the zones outside it.
+//
+// The flow dialogs and the first run's Welcome dialog do the same, whichever of them is on top. A
+// toast shows over them all and takes a click on it.
+//
+// A press no menu, dialog, or toast takes gives the focus to the panel it hits. A press on the
+// progress bar starts a drag.
 //
 // Parameters:
 //   - at: where the press came.

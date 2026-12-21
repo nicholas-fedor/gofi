@@ -17,7 +17,7 @@ var errBadShuffle = errors.New("shuffle must be on or off")
 // Parameters:
 //   - ctx: bounds the calls.
 //   - player: the running gofi.
-//   - args: on, off or nothing.
+//   - args: on, off, or nothing.
 //
 // Returns:
 //   - error: the argument or call failure.

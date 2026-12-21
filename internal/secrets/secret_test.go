@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSecretNeverShows covers the ways a secret could be printed, encoded or logged. Each shows
-// the redaction marker instead of the value.
+// TestSecretNeverShows covers the ways a secret could be printed, encoded, or logged, each of which
+// shows the redaction marker instead of the value.
 func TestSecretNeverShows(t *testing.T) {
 	t.Parallel()
 
@@ -66,7 +66,7 @@ func TestSecretNeverShows(t *testing.T) {
 }
 
 // TestSecretLogValue covers slog's JSON and text handlers showing the redaction marker for a secret
-// given as an attribute, inside a group and inside a struct. It also covers LogValue itself
+// given as an attribute, inside a group, and inside a struct. It also covers LogValue itself
 // resolving to the marker.
 func TestSecretLogValue(t *testing.T) {
 	t.Parallel()
@@ -109,7 +109,7 @@ func TestSecretLogValue(t *testing.T) {
 	}
 }
 
-// TestSecretZerolog covers zerolog's Interface, Any and Fields encoding a secret through its
+// TestSecretZerolog covers zerolog's Interface, Any, and Fields encoding a secret through its
 // MarshalJSON. They encode it as the JSON string of the redaction marker, where a plain struct
 // would encode as {}. Stringer and a formatted message show the marker too.
 func TestSecretZerolog(t *testing.T) {
@@ -143,8 +143,8 @@ func TestSecretZerolog(t *testing.T) {
 }
 
 // TestSecretInUnexportedField covers a struct that keeps a secret in an unexported field. fmt and
-// slog's text handler print such a field by reflection without calling the secret's methods. They
-// show an address, never the value.
+// slog's text handler print such a field by reflection without calling the secret's methods,
+// showing an address, never the value.
 func TestSecretInUnexportedField(t *testing.T) {
 	t.Parallel()
 

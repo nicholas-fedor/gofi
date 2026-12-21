@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// browseRig is a Browse with a directory, a player, a [Noter] and an editor that record what they
+// browseRig is a Browse with a directory, a player, a [Noter], and an editor that record what they
 // are asked.
 type browseRig struct {
 	// bs is Browse.
@@ -44,7 +44,7 @@ var (
 )
 
 // newBrowseRig returns Browse over a directory that finds the Browse board's 250 stations. It has
-// 22 rows of stations, as the 120x36 board shows, and nothing asked yet.
+// 22 rows of stations and nothing asked yet.
 //
 // Parameters:
 //   - t: the test.
@@ -67,8 +67,8 @@ func newBrowseRig(t *testing.T) *browseRig {
 	return r
 }
 
-// settle runs a command and every command the messages it delivers start in Browse, until none
-// is left. Timers are not run, so a pause in typing never ends on its own.
+// settle runs a command and every command the messages it delivers start in Browse, until none is
+// left. Timers are not run, so a pause in typing never ends on its own.
 //
 // Parameters:
 //   - t: the test.

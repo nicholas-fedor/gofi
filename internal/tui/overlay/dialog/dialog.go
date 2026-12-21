@@ -16,8 +16,7 @@ import (
 )
 
 // Dialog is the open dialog, such as a dialog of the add and link flows. It shows over the screen
-// and takes every key press and paste but ctrl+c while it is open, in the compact and full
-// layouts.
+// and takes every key press and paste but ctrl+c while it is open, in the compact and full layouts.
 type Dialog interface {
 	box.Drawer
 
@@ -26,8 +25,8 @@ type Dialog interface {
 	// Land takes in the outcome of one of the dialog's calls and returns the command it starts.
 	// It reports whether the dialog closed and whether the message was the dialog's.
 	Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool)
-	// Click focuses the control at a place in the focus order and presses it when it is a
-	// button. It reports whether the dialog closed.
+	// Click focuses the control at a place in the focus order and presses it when it is a button,
+	// and reports whether the dialog closed.
 	Click(at int) (tea.Cmd, bool)
 	// Paste puts pasted text into the field in focus and returns the command it starts.
 	Paste(text string) tea.Cmd
@@ -35,18 +34,19 @@ type Dialog interface {
 	Release()
 }
 
-// FullOnly is a dialog too wide for the compact layout, such as the theme editor, which shows
-// only in the full layout. A smaller window does not open it, and a toast says how large the
-// window must be. A window that shrinks while it shows keeps it with what it holds, drawing
-// nothing and taking no key, until the window grows back.
+// FullOnly is a dialog too wide for the compact layout, such as the theme editor.
+//
+// It shows only in the full layout. A smaller window does not open it, and a toast says how large
+// the window must be. A window that shrinks while it shows keeps it with what it holds, but draws
+// nothing and gives it no key until the window grows back.
 type FullOnly interface {
-	// FullOnly names the dialog for the toast that says how large the window must be, such as
-	// Theme editor.
+	// FullOnly names the dialog for the toast that says how large the window must be, such as Theme
+	// editor.
 	FullOnly() string
 }
 
 // OverPanel is a dialog that shows over the main panel of the full layout rather than over the
-// screen, as the dialogs of gofi's own playlists do.
+// screen.
 type OverPanel interface {
 	// OverPanel marks the dialog.
 	OverPanel()
@@ -63,16 +63,15 @@ type Drafter interface {
 	Changed() bool
 }
 
-// Tagged is a dialog whose zones have tags of its own, such as the theme editor's
-// [EditorZone]s, which it takes the clicks on.
+// Tagged is a dialog whose zones have tags of its own, such as the theme editor's [EditorZone]s,
+// and which takes the clicks on them.
 type Tagged interface {
 	// ClickTag takes a click on a zone, and reports whether the dialog closed and whether the zone
 	// was the dialog's.
 	ClickTag(tag any) (cmd tea.Cmd, closed, ok bool)
 }
 
-// Scroller is a dialog with a list the wheel moves through, such as the stations of Import
-// M3U/PLS.
+// Scroller is a dialog with a list the wheel moves through, such as the stations of Import M3U/PLS.
 type Scroller interface {
 	// Scroll moves the list's cursor a step for a step of the wheel, wherever the focus is.
 	//
@@ -113,8 +112,8 @@ type Spec struct {
 	// station added, or is nil for dialogs whose outcomes the dialog alone takes. It reports false
 	// for a message that is no outcome of them.
 	Land func(rt *Runtime, msg tea.Msg) (tea.Cmd, bool)
-	// Stray takes in an outcome of the dialogs that landed once the dialog that asked for it was
-	// no longer open, given the dialog open now, or is nil for dialogs whose outcomes never stray.
+	// Stray takes in an outcome of the dialogs that landed once the dialog that asked for it was no
+	// longer open, given the dialog open now, or is nil for dialogs whose outcomes never stray.
 	//
 	// It reports false for a message that is no such outcome.
 	Stray func(msg tea.Msg, open Dialog) bool
@@ -145,7 +144,7 @@ type BeneathZone struct {
 	Index int
 }
 
-// EditorZone is a control of the theme editor, such as a field, the appearance choice or a token
+// EditorZone is a control of the theme editor, such as a field, the appearance choice, or a token
 // of the list.
 //
 // A stepper's arrow and a button are zones too. A click on it goes to the theme editor.
@@ -174,8 +173,8 @@ func shows(open Dialog, mode layout.Mode) bool {
 	return layout.Browses(mode)
 }
 
-// showsOverPanel reports whether a dialog shows over the main panel in a layout: an
-// [OverPanel] dialog does in the full layout.
+// showsOverPanel reports whether a dialog shows over the main panel in a layout, as an [OverPanel]
+// dialog does in the full layout.
 //
 // Parameters:
 //   - open: the dialog.

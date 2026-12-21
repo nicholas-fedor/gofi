@@ -92,8 +92,8 @@ func TestPlaylistEdits(t *testing.T) {
 	assert.Equal(t, "PUT /playlists/778/items/101/move", <-asked)
 }
 
-// TestAddToPlaylistChunks covers an add of more tracks than one URI names, which takes a request
-// for each 100.
+// TestAddToPlaylistChunks covers an add of more tracks than one URI names, which takes one request
+// for each 100 tracks.
 func TestAddToPlaylistChunks(t *testing.T) {
 	t.Parallel()
 

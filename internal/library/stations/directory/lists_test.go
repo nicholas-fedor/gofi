@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 )
 
-// TestLists covers the tags, countries and languages of the working stations, most stations
-// first. Each list is asked for once and kept. Copies are handed out, so a caller cannot change
-// what is kept.
+// TestLists covers the tags, countries, and languages of the working stations, most stations first,
+// each list asked for once and kept. Copies are handed out, so a caller cannot change what is kept.
 func TestLists(t *testing.T) {
 	t.Parallel()
 

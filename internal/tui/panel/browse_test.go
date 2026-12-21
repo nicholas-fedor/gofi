@@ -49,7 +49,7 @@ func newCompactModel(t *testing.T) *rig.Rig {
 }
 
 // TestBrowseKeys covers the tab keys switching tabs and the movement keys moving the album cursor,
-// page keys included.
+// even the page keys.
 //
 // The end key moves the cursor to the last album of the total. A tab that lists no source leaves
 // the album cursor and the source alone.
@@ -97,7 +97,7 @@ func TestBrowseKeys(t *testing.T) {
 
 // TestShowPlaying covers the key that shows what plays:
 //   - a track opens its album's detail on the Albums tab, with the cursor on the track.
-//   - a station, which has no album, opens the Queue view.
+//   - a station opens the Queue view because it has no album.
 func TestShowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -128,8 +128,8 @@ func TestShowPlaying(t *testing.T) {
 	})
 }
 
-// TestSwitchSource covers ] and [ moving between the sources and listing each from its first
-// album, and the only source having nowhere to switch to.
+// TestSwitchSource covers ] and [ moving between the sources and listing each from its first album,
+// and the only source having nowhere to switch to.
 func TestSwitchSource(t *testing.T) {
 	t.Parallel()
 
@@ -197,7 +197,7 @@ func TestRefreshSource(t *testing.T) {
 
 // TestRefreshRetriesFailure covers ctrl+r as the retry of a listing that failed.
 //
-// The error row goes, and the first page is asked for again. Its success marks the source
+// The error row goes, and the first page is asked for again, and its success marks the source
 // connected.
 func TestRefreshRetriesFailure(t *testing.T) {
 	t.Parallel()

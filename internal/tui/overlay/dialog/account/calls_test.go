@@ -32,7 +32,7 @@ import (
 )
 
 // TestDialogTest covers Test logging in with what is in the fields, which leaves the password in
-// its field. The status line says the server connected. Then an edit clears the stale status.
+// its field. The status line says the server connected, until an edit clears it.
 func TestDialogTest(t *testing.T) {
 	t.Parallel()
 
@@ -61,9 +61,10 @@ func TestDialogTest(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
 
-// TestDialogAdd covers the Password field's enter adding the server. The password leaves its
-// field for the call and the field is wiped. A second add waits for the first, and the status line
-// still reads "Connecting…", though the password left its field. The add that succeeds closes the
+// TestDialogAdd covers the Password field's enter adding the server.
+//
+// The password leaves its field for the call and the field is wiped. A second add waits for the
+// first, while the status line still reads "Connecting…", and the add that succeeds closes the
 // dialog.
 func TestDialogAdd(t *testing.T) {
 	t.Parallel()
@@ -111,7 +112,7 @@ func TestDialogSignIn(t *testing.T) {
 }
 
 // TestDialogFailures covers the status lines of the failures. These are a field left empty, a
-// refused login in the dialog's own words and an outcome the dialog stopped waiting for. An add
+// refused login in the dialog's own words, and an outcome the dialog stopped waiting for. An add
 // that fails leaves the dialog open with the password to type again.
 func TestDialogFailures(t *testing.T) {
 	t.Parallel()
@@ -155,9 +156,11 @@ func TestDialogFailures(t *testing.T) {
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }
 
-// TestEditSave covers Save. An empty name or address is refused without a call. A save sends the
-// name, address, user and password, and wipes the password. One save runs at a time. A refused
-// name says so in the edit dialogs' words. A save that works closes the dialog.
+// TestEditSave covers Save.
+//
+// An empty name or address is refused without a call. A save sends the name, address, user, and
+// password, wipes the password, and closes the dialog once it works. One save runs at a time. A
+// refused name says so in the edit dialogs' words.
 func TestEditSave(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +202,8 @@ func TestEditSave(t *testing.T) {
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved edit closes the dialog")
 }
 
-// TestEditTest covers Test, which logs in as the edit would. It says what the server reported or
-// why the login failed. It drops an outcome it stopped waiting for.
+// TestEditTest covers Test logging in as the edit would. It says what the server reported or why
+// the login failed, and drops an outcome it stopped waiting for.
 func TestEditTest(t *testing.T) {
 	t.Parallel()
 
@@ -230,6 +233,7 @@ func TestEditTest(t *testing.T) {
 }
 
 // TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again.
+//
 // The status line shows the failure. An add the accounts manager refuses first starts no sign-in.
 // It also covers a test asked for while an add is in flight, which starts nothing.
 func TestStartFailures(t *testing.T) {
@@ -262,9 +266,9 @@ func TestStartFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, again.status)
 }
 
-// TestRename covers Save on the edit that renames. An unchanged name closes the dialog at once,
-// and an empty one is refused. One save runs at a time. A refused name says so. A new name saved
-// by the name's enter closes the dialog.
+// TestRename covers Save on the edit that renames. An unchanged name closes the dialog at once, and
+// an empty or a refused one says so. One save runs at a time. A new name saved by the name's enter
+// closes the dialog.
 func TestRename(t *testing.T) {
 	t.Parallel()
 
@@ -402,9 +406,11 @@ func targetDeps(t *testing.T, target *kind.Target) Deps {
 	}
 }
 
-// TestTargetSubmit covers a dialog over a target. Its action makes the target's call with what is
-// in the field and wipes the secret. It shows no Test and reads Connecting… while the call runs. A
-// failure reads in the kind's words, and a success makes the target's ask and closes the dialog.
+// TestTargetSubmit covers a dialog over a target.
+//
+// Its action makes the target's call with what is in the field and wipes the secret. It shows no
+// Test and reads Connecting… while the call runs. A failure reads in the kind's words, and a
+// success makes the target's ask and closes the dialog.
 func TestTargetSubmit(t *testing.T) {
 	t.Parallel()
 

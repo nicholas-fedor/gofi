@@ -17,9 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// enqueue hands the track under the cursor to the queue, as a and Play next do, unless its source
-// found it cannot play. On an album or a playlist, it hands over the album's tracks or the
-// playlist's videos.
+// enqueue hands the track under the cursor to the queue unless its source found it cannot play. On
+// an album or a playlist, it hands over the album's tracks or the playlist's videos.
 //
 // Parameters:
 //   - act: how the tracks join the queue.
@@ -54,8 +53,8 @@ func (s *State) allSources() tea.Cmd {
 	return s.setScope("")
 }
 
-// enter plays the track under the cursor, unless its source found it cannot play. On an album or
-// a playlist, it plays its tracks. On an artist, it asks the caller to open the artist's albums.
+// enter plays the track under the cursor, unless its source found it cannot play. On an album or a
+// playlist, it plays its tracks. On an artist, it asks the caller to open the artist's albums.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no result.
@@ -79,9 +78,8 @@ func (s *State) enter() tea.Cmd {
 	return nil
 }
 
-// scopeKey handles the keys of the results that change the scope. [ and ] cycle it. Right scopes
-// the search to the source of the group under the cursor. Left scopes it to every source in
-// search.
+// scopeKey handles the keys of the results that change the scope. [ and ] cycle it, right scopes
+// the search to the source of the group under the cursor, and left to every source in search.
 //
 // Parameters:
 //   - key: the key press.
@@ -103,8 +101,8 @@ func (s *State) scopeKey(key string) tea.Cmd {
 	}
 }
 
-// seeAll scopes a search of every source to the source of the group under the cursor, which
-// asks it for up to 50 matches of each kind.
+// seeAll scopes a search of every source to the source of the group under the cursor, which asks it
+// for up to 50 matches of each kind.
 //
 // Returns:
 //   - tea.Cmd: the command that starts the search, or nil when one source is in scope already or
@@ -146,9 +144,9 @@ func (s *State) withAlbum(album *catalog.Album, fn view.Enqueue) tea.Cmd {
 	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 
-// withPlaylist loads the tracks of a playlist a source found and runs a function that queues
-// them, outside the update loop. A playlist of a source no longer listed, or that lists no
-// playlists, loads nothing.
+// withPlaylist loads the tracks of a playlist a source found and runs a function that queues them,
+// outside the update loop. A playlist of a source no longer listed, or that lists no playlists,
+// loads nothing.
 //
 // Parameters:
 //   - playlist: the playlist.
@@ -171,8 +169,8 @@ func (s *State) withPlaylist(playlist *catalog.Playlist, fn view.Enqueue) tea.Cm
 	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 
-// withTrack runs a function that queues a track through the controller, outside the update loop.
-// A track its source found cannot play is not queued.
+// withTrack runs a function that queues a track through the controller, outside the update loop. A
+// track its source found cannot play is not queued.
 //
 // Parameters:
 //   - track: the track.

@@ -28,8 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
-// the local files.
+// artistsPlaying returns the playback state of the Artists board, Dissolved Girl playing from the
+// local files.
 func artistsPlaying() playback.State {
 	item := queue.ItemOf(library.MezzanineTracks()[5])
 
@@ -56,7 +56,7 @@ var (
 	_ view.Marks = favoriteRefs{}
 )
 
-// Artists board geometry: the main panel of the full layout at 120x36.
+// Artists board geometry. That is the main panel of the full layout at 120x36.
 const (
 	// boardCol is the column of the board's main panel, right of the 24-cell sidebar.
 	boardCol = 24
@@ -94,7 +94,7 @@ func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 // Queued reports whether a queue entry's Ref is a favorite.
 func (f favoriteRefs) Queued(item *queue.Item) bool { return f[item.Ref] }
 
-// boardMenus returns the source picker the board's top border shows: the local files, named in
+// boardMenus returns the source picker the board's top border shows, with the local files named in
 // the wide panel.
 //
 // Parameters:
@@ -109,8 +109,8 @@ func boardMenus(pal *style.Palette) []style.Segment {
 	}
 }
 
-// artistsCanvas draws the Artists panel at the canvas origin, at the size of the full layout's
-// main panel at 120x36. It draws the board's source picker and no favorites.
+// artistsCanvas draws the Artists panel at the canvas origin, at the size of the full layout's main
+// panel at 120x36, with the board's source picker and no favorites.
 //
 // Parameters:
 //   - t: the test.
@@ -126,8 +126,8 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 }
 
 // artistsCanvasWith draws the Artists panel alone at the canvas origin, at the size of the full
-// layout's main panel at 120x36, with the board's source picker and the marks passed in marking
-// the favorites.
+// layout's main panel at 120x36, with the board's source picker and the marks passed in marking the
+// favorites.
 func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs view.Marks) *canvas.Canvas {
 	t.Helper()
 
@@ -197,13 +197,13 @@ func TestDrawArtistsMatchesBoard(t *testing.T) {
 	}
 }
 
-// TestDrawArtistsStyles covers the colors of the columns, as the board shows them:
+// TestDrawArtistsStyles covers the colors of the columns:
 //   - the column in focus has the accent header and rule and the selection on its cursor row.
 //   - the column left of it has its cursor row on the alternate surface.
 //   - the playing track is in the playing color.
 //
-// Years and lengths are muted and the playing title bold, as the Albums, Tracks, Queue and
-// album detail boards show them. The Artists board draws them dim and regular.
+// Years and lengths are muted, and the playing title is bold. The Artists board draws them dim and
+// regular.
 func TestDrawArtistsStyles(t *testing.T) {
 	t.Parallel()
 
@@ -212,7 +212,7 @@ func TestDrawArtistsStyles(t *testing.T) {
 	st := artistsPlaying()
 	rows := strings.Split(artistsCanvas(t, s, &st).Render(), "\n")
 
-	// tests lists a row, the text on it and the style the text takes.
+	// tests lists a row, the text on it, and the style the text takes.
 	tests := []struct {
 		name  string
 		text  string
@@ -238,7 +238,7 @@ func TestDrawArtistsStyles(t *testing.T) {
 		assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text), tt.name)
 	}
 
-	// cells lists cells the text search cannot find: the rules, the dividers and the fills.
+	// cells lists cells the text search cannot find: the rules, the dividers, and the fills.
 	cells := []struct {
 		name     string
 		style    canvas.Style
@@ -316,8 +316,8 @@ func TestPanelOf(t *testing.T) {
 	assert.Equal(t, boardMenus(pal), spec.Menus)
 }
 
-// TestArtistsPanes covers the columns splitting the inside of the panel in the board's shares,
-// with a divider between each two and the last inside cell and row left free.
+// TestArtistsPanes covers the columns splitting the inside of the panel in the board's shares, with
+// a divider between each two and the last inside cell and row left free.
 func TestArtistsPanes(t *testing.T) {
 	t.Parallel()
 

@@ -64,7 +64,7 @@ func (fileChoice) SetBackend(context.Context, string) error {
 	return nil
 }
 
-// answering returns an asker that gives the answers in order, then empty ones.
+// answering returns an asker that gives the answers in order and then empty ones.
 //
 // Parameters:
 //   - answers: the answers.

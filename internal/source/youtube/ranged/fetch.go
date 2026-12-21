@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// next opens the next range. A request that YouTube did not receive, or whose answer did not
-// come back, counts as a drop and is asked again by the next step.
+// next opens the next range. A request that YouTube did not receive, or whose answer did not come
+// back, counts as a drop and is asked again by the next step.
 //
 // Returns:
 //   - [io.ReadCloser]: the range's body, or nil when there is none to read now.
@@ -40,12 +40,11 @@ func (r *Reader) next() (io.ReadCloser, error) {
 	}
 }
 
-// open requests the next range. It renews the URL once when YouTube refuses it as expired, as
-// YouTube does once a stream has played past the URL's lifetime.
+// open requests the next range. It renews the URL once when YouTube refuses it as expired.
 //
 // Returns:
-//   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or
-//     the request or renewal failure.
+//   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or the
+//     request or renewal failure.
 func (r *Reader) open() error {
 	err := r.request()
 	if expired(err) {
@@ -58,7 +57,7 @@ func (r *Reader) open() error {
 	return err
 }
 
-// renew replaces the refused URL with a fresh one of the same format, as the resolver renews it.
+// renew replaces the refused URL with a fresh one of the same format.
 //
 // Returns:
 //   - error: [resolve.ErrFormatChanged] when the format now serves another file, or the run's
@@ -74,14 +73,15 @@ func (r *Reader) renew() error {
 	return nil
 }
 
-// request asks once for the next range, with the reader's current URL. The first request of an
-// open makes it alone. The open resolves a cached URL YouTube refuses once more. For a fresh URL,
-// it falls back to yt-dlp's download, since a URL resolved a moment ago that YouTube refuses
-// would be refused again.
+// request asks once for the next range, with the reader's current URL.
+//
+// The first request of an open makes it alone. The open resolves a cached URL YouTube refuses once
+// more. For a fresh URL, it falls back to yt-dlp's download, since a URL resolved a moment ago that
+// YouTube refuses would be refused again.
 //
 // Returns:
-//   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or
-//     the request failure.
+//   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or the
+//     request failure.
 func (r *Reader) request() error {
 	last := r.pos + r.file.Chunk - 1
 	if r.size >= 0 {
@@ -158,8 +158,8 @@ func (r *Reader) take(resp *http.Response, last int64) error {
 	return nil
 }
 
-// unreached reports whether a request failed before YouTube answered it, as the HTTP client's
-// [url.Error] says, such as for a connection that could not be made or dropped.
+// unreached reports whether a request failed before YouTube answered it, such as when a connection
+// could not be made or was dropped.
 //
 // Parameters:
 //   - err: the request failure, or nil.

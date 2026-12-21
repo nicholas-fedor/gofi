@@ -27,19 +27,19 @@ const title = "Tracks"
 
 // Tracks table columns, from the 120x36 design board.
 const (
-	// shares is the room between the title and the length, in shares: the 85 cells the
-	// title, the artist and the album take on the 120x36 board, each with the gap after it.
+	// shares is the room between the title and the length, in shares: the 85 cells the title, the
+	// artist, and the album take on the 120x36 board, each with the gap after it.
 	shares = 85
 	// titleShares is the title's part of the 85 shares.
 	titleShares = 32
-	// artistShares is the artist's part of the 85 shares. The album takes the rest.
+	// artistShares is the artist's part of the 85 shares, of which the album takes the rest.
 	artistShares = 25
 	// loadingCopy follows style.GlyphLoading while the first page loads, before the name of the
 	// source.
 	loadingCopy = " loading tracks from "
 	// unlistedCopy is the note of a source that lists no tracks, before its name.
 	unlistedCopy = "no track listing on "
-	// noTracksCopy is the one row of a listing with no tracks. No board shows it.
+	// noTracksCopy is the one row of a listing with no tracks, which no board shows.
 	noTracksCopy = "No tracks yet"
 )
 
@@ -56,14 +56,20 @@ const (
 )
 
 // Draw draws the Tracks panel and its visible rows, with the source and sort pickers in its top
-// border once the view lists a source. A wide panel labels the pickers. The artist and the album
-// take the body text and only the length is muted, as the 120x36 board shows them. The open
-// source or sort menu hangs over the panel under its picker. Drawing changes nothing in the
-// state: the update loop keeps the scroll position, and drawing only makes sure the cursor row
-// shows. The title of the column the listing is ordered by carries an arrow, unless the favorites
-// list alone. A click on a row selects it, a double-click plays it, and a click on a picker opens
-// its menu. A click on a column's title lists in its order, where the source offers it, and the
-// sort picker takes clicks while its menu has more than one entry.
+// border once the view lists a source.
+//
+// A wide panel labels the pickers. The artist and the album take the body text and only the length
+// is muted. The open source or sort menu hangs over the panel under its picker.
+//
+// Drawing changes nothing in the state. The update loop keeps the scroll position, and drawing only
+// makes sure the cursor row shows.
+//
+// The title of the column the listing is ordered by carries an arrow, unless the favorites list
+// alone.
+//
+// A click on a row selects it, a double-click plays it, and a click on a picker opens its menu. A
+// click on a column's title lists in its order, where the source offers it, and the sort picker
+// takes clicks while its menu has more than one entry.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -116,7 +122,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - visible: how many rows fit.
 //
 // Returns:
-//   - style.Panel: the panel's title, count, menus and footer.
+//   - style.Panel: the panel's title, count, menus, and footer.
 func panelOf(state *State, menus []style.Segment, first, visible int) style.Panel {
 	length, _ := state.list.Length()
 	count := state.list.Count()
@@ -135,17 +141,17 @@ func panelOf(state *State, menus []style.Segment, first, visible int) style.Pane
 	}
 }
 
-// columnsOf lays out the Tracks table for a panel whose inside is area. The length keeps to
-// the right edge, and the title, the artist and the album share the room left of it in the
-// proportions of the 120x36 board.
+// columnsOf lays out the Tracks table for a panel whose inside is area. The length keeps to the
+// right edge, and the title, the artist, and the album share the room left of it in the proportions
+// of the 120x36 board.
 //
 // Parameters:
 //   - area: the inside of the panel.
 //
 // Returns:
-//   - []table.Column: the title, artist, album and length columns, in the order of a row's cells.
+//   - []table.Column: the title, artist, album, and length columns, in the order of a row's cells.
 func columnsOf(area *layout.Rect) []table.Column {
-	// The length ends one cell before the border, as the rule below the header does.
+	// The length ends one cell before the border.
 	lengthCol := area.Col + area.Width - 1 - table.LengthWidth
 	titleCol := area.Col + layout.Margin
 	room := max(lengthCol-titleCol, 0)
@@ -160,11 +166,14 @@ func columnsOf(area *layout.Rect) []table.Column {
 	}
 }
 
-// rowsOf returns the visible rows of the Tracks view. A source that could not be connected
-// shows the failure, and one that lists no tracks shows the note that says so. Otherwise the
-// rows are the listing's: a loaded track shows its row, and while nothing has loaded one row says
-// the source is loading. After a failure, the first row that did not load says so. A listing
-// with no tracks shows one row that says so.
+// rowsOf returns the visible rows of the Tracks view.
+//
+// A source that could not be connected shows the failure, and one that lists no tracks shows the
+// note that says so. Otherwise the rows are the listing's, or while nothing has loaded, one that
+// says the source is loading.
+//
+// After a failure, the first row that did not load says so. A listing with no tracks shows one row
+// that says so.
 //
 // Parameters:
 //   - state: the Tracks view.
@@ -210,8 +219,8 @@ func rowsOf(
 //   - playing: the current item, or the zero item.
 //
 // Returns:
-//   - table.Row: the row, marked when the current item is the track from the same source. The
-//     same song in another source's list is not marked.
+//   - table.Row: the row, marked when the current item is the track from the same source. The same
+//     song in another source's list is not marked.
 func trackRow(track *catalog.Track, playing *queue.Item) table.Row {
 	return table.Row{
 		Cells:    []string{track.Title, track.Artist, track.Album, format.Length(track.Duration)},
@@ -241,8 +250,8 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 }
 
-// unlistedRow returns the row shown for a source that lists no tracks, such as a plain
-// Subsonic server. The row is a muted note with its failure mark unset.
+// unlistedRow returns the row shown for a source that lists no tracks, such as a plain Subsonic
+// server. The row is a muted note with its failure mark unset.
 //
 // Parameters:
 //   - source: the display name of the source.

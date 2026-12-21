@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
-// TestLinkPlex covers signing in to a Plex server again through the Link Plex dialog, once
-// plex.tv has refused gofi's sign-in:
+// TestLinkPlex covers signing in to a Plex server again through the Link Plex dialog, once plex.tv
+// has refused gofi's sign-in:
 //   - a test of the card finds the server not linked.
 //   - Sign in opens the dialog with the short code to enter at plex.tv/link.
 //   - once the fake plex.tv approves the code, the dialog closes. The card tests the server at
@@ -47,8 +47,8 @@ func TestLinkPlex(t *testing.T) {
 
 			err = setup.AddPlex(ctx, sb, "Den", suite.Passphrase)
 
-			// The server refuses the stored token, and plex.tv the account token that would
-			// renew it. The server then needs a new sign-in, which waits for the test to approve.
+			// The server refuses the stored token, and plex.tv the account token that would renew
+			// it. The server then needs a new sign-in, which waits for the test to approve.
 			fake.Expire()
 			fake.Revoke()
 			fake.Hold(math.MaxInt)
@@ -83,15 +83,15 @@ func TestLinkPlex(t *testing.T) {
 	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("Den ▾", "Album 3-0", "Album 3-1"), suite.ScreenTimeout)
 	tui.Snapshot("link-plex-albums")
 
-	// The fake's account, server and transient tokens each start the same way.
+	// The fake's account, server, and transient tokens each start the same way.
 	log := tui.Term().Sandbox().Log()
 	for _, token := range []string{fake.ServerToken(), "account-token-", "server-token-", "transient-"} {
 		assert.NotContains(t, log, token, "no token reaches the log")
 	}
 }
 
-// TestJellyfinQuickConnect covers signing in to a Jellyfin server again through Quick Connect,
-// once the server has refused gofi's token:
+// TestJellyfinQuickConnect covers signing in to a Jellyfin server again through Quick Connect, once
+// the server has refused gofi's token:
 //   - a test of the card finds it needs a sign-in.
 //   - Sign in opens the dialog with the address filled in.
 //   - enter asks the server for a code.
@@ -99,7 +99,7 @@ func TestLinkPlex(t *testing.T) {
 //     at once and shows it connected.
 //   - the server lists its albums with the new token.
 //
-// No token, Quick Connect secret or password reaches the log.
+// No token, Quick Connect secret, or password reaches the log.
 func TestJellyfinQuickConnect(t *testing.T) {
 	t.Parallel()
 

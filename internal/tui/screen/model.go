@@ -52,8 +52,8 @@ type Model struct {
 	reports *scrobble.Reports
 	// follower holds the sources and what the TUI learns of each.
 	follower *sourcelist.Follower
-	// kinds declares the kinds of source, which word the warning for a server that needs signing
-	// in to. It is nil to declare none.
+	// kinds declares the kinds of source, which word the warning for a server that needs signing in
+	// to, or is nil to declare none.
 	kinds accounts.Declarer
 	// sources holds which source is active, and the generation of its requests.
 	sources *active.Sources
@@ -70,23 +70,23 @@ type Model struct {
 	dialogs *dialog.Host
 	// art holds the album covers the art tiles draw and the sixel images the frame places.
 	art *artwork.Artwork
-	// themes holds the themes the TUI paints with, the pick it shows and the styles in use.
+	// themes holds the themes the TUI paints with, the pick it shows, and the styles in use.
 	themes *themes.Themes
-	// quit holds the last key press and what q does, which tell whether gofi serve stops as the
-	// TUI quits.
+	// quit holds the last key press and what q does, which tell whether gofi serve stops as the TUI
+	// quits.
 	quit *terminal.Quit
-	// mouse is the state of the mouse: the zones of the frame on screen, the last click and the
+	// mouse is the state of the mouse: the zones of the frame on screen, the last click, and the
 	// drag of the progress bar.
 	mouse *mouse.Mouse
-	// regions builds what each region of the screen shows, and holds which panel has focus.
+	// regions builds what each region of the screen shows, and records which panel has focus.
 	regions *frame.Regions
-	// drawn is the frame the last update drew to keep its zones and pictures, which View
-	// renders rather than drawing it again, or nil when the update drew none.
+	// frame is the frame the last update drew to keep its zones and pictures. View renders it
+	// rather than drawing it again, unless the update drew none, when it is nil.
 	drawn *canvas.Canvas
 	// canvas is what every frame is drawn on, kept from one frame to the next.
 	canvas *canvas.Canvas
-	// opening is what the dialogs the model opened with start, such as the first run's count of
-	// its folder, which the first Init hands the program.
+	// opening is what the dialogs the model opened with start, such as the first run's count of its
+	// folder, which the first Init hands to the program.
 	opening tea.Cmd
 	// side is the sidebar's cursor, which shows while the sidebar has focus.
 	side sidebar.Cursor
@@ -94,8 +94,8 @@ type Model struct {
 	width int
 	// height is the window height in cells.
 	height int
-	// started reports whether a program ran the model already, so a model that opens again as
-	// it was left warns and counts nothing again.
+	// started reports whether a program ran the model already, so a model that opens again as it
+	// was left warns and counts nothing again.
 	started bool
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help help.State
@@ -121,14 +121,14 @@ type Deps struct {
 	Reports *scrobble.Reports
 	// Follower holds the sources and what the TUI learns of each.
 	Follower *sourcelist.Follower
-	// Kinds declares the kinds of source, which word the warning for a server that needs signing
-	// in to. It is nil to declare none.
+	// Kinds declares the kinds of source, which word the warning for a server that needs signing in
+	// to, or is nil to declare none.
 	Kinds accounts.Declarer
 	// Sources holds which source is active.
 	Sources *active.Sources
 	// Panel is the main panel, whose Key is the screen's [Model.Key].
 	Panel *panel.Panel
-	// Dialogs holds the dialogs.
+	// Dialogs hosts the dialogs that show over the views.
 	Dialogs *dialog.Host
 	// Themes holds the themes the screen paints with.
 	Themes *themes.Themes
@@ -136,13 +136,13 @@ type Deps struct {
 	Ctrl Controls
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
-	// Stop stops gofi serve, which the quit keys of an attached TUI call, or is nil when the TUI
-	// is gofi itself.
+	// Stop stops gofi serve, which the quit keys of an attached TUI call. It is nil when the TUI is
+	// gofi itself.
 	Stop func()
-	// CoverArt is the ui.cover_art setting: auto, kitty, sixel or blocks.
+	// CoverArt is the ui.cover_art setting: auto, kitty, sixel, or blocks.
 	CoverArt string
-	// Quits is the ui.q setting as the TUI starts, which says whether q quits gofi serve rather than
-	// closing the TUI.
+	// Quits is the ui.q setting as the TUI starts, which says whether q quits gofi serve rather
+	// than closing the TUI.
 	Quits bool
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears move by move.
 	// Off, the terminal keeps the mouse for its own selection.
@@ -164,7 +164,7 @@ const (
 // New returns the root model, which lists the sources as the sidebar shows them.
 //
 // It builds what it holds of its own: the player's transport keys, the Up next panel, the album
-// covers, the quit rules, the mouse and the regions.
+// covers, the quit rules, the mouse, and the regions.
 //
 // Parameters:
 //   - ctx: the context the covers load under.
@@ -204,8 +204,8 @@ func New(ctx context.Context, deps *Deps) *Model {
 	return model
 }
 
-// Detach returns the message that quits the TUI as its program's context ends, leaving gofi
-// serve running.
+// Detach returns the message that quits the TUI as its program's context ends, leaving gofi serve
+// running.
 //
 // Returns:
 //   - tea.Msg: a [terminal.DetachMsg].
@@ -216,7 +216,7 @@ func (m *Model) Detach() tea.Msg {
 }
 
 // Farewell returns the sequences that delete every image gofi uploaded as kitty graphics and turn
-// pixel reports of the pointer off, as gofi leaves the terminal. It returns "" for neither.
+// pixel reports of the pointer off, or "" for neither.
 //
 // Returns:
 //   - string: the sequences.
@@ -224,8 +224,8 @@ func (m *Model) Farewell() string {
 	return m.art.Farewell() + m.mouse.Farewell()
 }
 
-// Filter decides, as the TUI quits, whether gofi serve stops with it, and puts the pointer's
-// reports in cells, dropping those that change nothing. Every other message passes untouched.
+// Filter decides whether gofi serve stops with it and puts the pointer's reports in cells, dropping
+// those that change nothing and passing every other message untouched.
 //
 // Parameters:
 //   - msg: the message.
@@ -239,12 +239,14 @@ func (m *Model) Filter(msg tea.Msg) tea.Msg {
 }
 
 // Init asks the terminal for its background color when the appearance follows it, and whether it
-// reports the pointer in pixels. It warns of the servers that need signing in to and counts the
-// audio files of the first run's folder. It counts the local files' albums, artists and tracks. A
-// model that opens again as it was left, on another terminal, only asks the terminal.
+// reports the pointer in pixels.
+//
+// It warns of the servers that need signing in to, counts the audio files of the first run's
+// folder, and counts the local files' albums, artists, and tracks. A model that opens again as it
+// was left, on another terminal, only asks the terminal.
 //
 // Returns:
-//   - tea.Cmd: the questions, the warnings' timers and the counts, or nil.
+//   - tea.Cmd: the questions, the warnings' timers, and the counts, or nil.
 func (m *Model) Init() tea.Cmd {
 	var warnings tea.Cmd
 
@@ -263,9 +265,11 @@ func (m *Model) Init() tea.Cmd {
 	return tea.Batch(warnings, m.mouse.Probe())
 }
 
-// Reattach makes the model ready for another terminal. The covers, the sixel pictures and the clock
-// of the animations forget the terminal before. The mouse forgets its zones, its clicks and its
-// drag. No key has been pressed yet, and what q does stays as the settings last said.
+// Reattach makes the model ready for another terminal.
+//
+// The covers, the sixel pictures, and the clock of the animations forget the terminal before. The
+// mouse forgets its zones, its clicks, and its drag. No key has been pressed yet, and what q does
+// stays as the settings last said.
 func (m *Model) Reattach() {
 	m.art.Reattach()
 	m.motion.Reset()
@@ -273,8 +277,8 @@ func (m *Model) Reattach() {
 	m.quit.Reset()
 }
 
-// Size returns the window's size, which the themes fit the Settings view to and the dialogs
-// check before a flow opens.
+// Size returns the window's size, which the themes fit the Settings view to and the dialogs check
+// before a flow opens.
 //
 // Returns:
 //   - width: the window width in cells, or 0 before the first size.
@@ -285,12 +289,16 @@ func (m *Model) Size() (width, height int) {
 	return m.width, m.height
 }
 
-// Update handles one message. The mouse messages go to the zones of the frame on screen first. The
-// flows take theirs next. While one of their dialogs shows, they also take every key press but
-// ctrl+c and every paste. The help overlay takes every key press but ctrl+c while it shows. A field
-// of the Settings view takes them and every paste while it is edited. The Search view takes its own
-// messages next, and every key press and paste while it shows. After the message, Update does
-// these:
+// Update handles one message.
+//
+// The mouse messages go to the zones of the frame on screen first, and then to the flows, which
+// also take every key press but ctrl+c and every paste while one of their dialogs shows.
+//
+// The help overlay takes every key press but ctrl+c while it shows. A field of the Settings view
+// takes them and every paste while it is edited. The Search view takes its own messages next, and
+// every key press and paste while it shows.
+//
+// After the message, Update does these:
 //   - it lists the sources as they are in the sidebar and the open source menu, so a status or
 //     count that changes shows at once.
 //   - it gives the focus back to the main panel when it should have it.
@@ -348,8 +356,8 @@ func (m *Model) Welcome() {
 // any other by its name.
 //
 // Parameters:
-//   - before: the sources as they were listed before, or nil to warn of every server that
-//     needs signing in to.
+//   - before: the sources as they were listed before, or nil to warn of every server that needs
+//     signing in to.
 //
 // Returns:
 //   - tea.Cmd: the timers of the warnings, or nil when none was pushed.

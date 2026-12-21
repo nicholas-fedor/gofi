@@ -11,7 +11,7 @@ import (
 )
 
 // preferences reads the xdg-terminals.list files in this order:
-//   - of each config folder, the current desktops' lists, then the general one.
+//   - of each config folder, the current desktops' lists and then the general one.
 //   - the same of each system data folder's xdg-terminal-exec folder.
 //   - last, the defaults of the reference implementation.
 //
@@ -79,7 +79,7 @@ func (f *Finder) listPaths() []string {
 //   - entry IDs led by - to exclude from the fallback, or by + to keep in it.
 //   - the execution argument directives.
 //
-// An ID already seen is skipped, as is a line the list cannot mean.
+// An ID already seen is skipped and so is a line the list cannot mean.
 //
 // Parameters:
 //   - path: the list.
@@ -118,7 +118,7 @@ func (p *preferences) take(line string, seen map[string]bool) {
 	case strings.Contains(line, ".desktop"):
 		p.prefer(line, seen)
 	default:
-		// Directives this finder does not know are left alone, as the specification asks.
+		// Directives this finder does not know are left alone.
 	}
 }
 
@@ -129,7 +129,7 @@ func (p *preferences) take(line string, seen map[string]bool) {
 //   - prefs: the preferences.
 //
 // Returns:
-//   - *string: the argument, "" for none.
+//   - *string: the argument, or "" for none.
 func execArgOf(entry *Entry, prefs *preferences) *string {
 	if entry.execArg != nil {
 		return entry.execArg
@@ -143,7 +143,7 @@ func execArgOf(entry *Entry, prefs *preferences) *string {
 	return &arg
 }
 
-// mark takes a line that excludes an entry from the fallback, -, or keeps it there, +.
+// mark takes a line of the fallback list, in which a - excludes an entry and a + keeps it.
 //
 // Parameters:
 //   - line: the line.

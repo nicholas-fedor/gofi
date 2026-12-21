@@ -32,8 +32,8 @@ type Articles struct {
 	stores []Store
 }
 
-// New returns the articles in force, the default list until [Articles.Load] or [Articles.Run]
-// reads the setting.
+// New returns the articles in force, which are the default list until [Articles.Load] or
+// [Articles.Run] reads the setting.
 //
 // Parameters:
 //   - cfg: the settings.
@@ -50,7 +50,7 @@ func New(cfg settings.Watcher, log *zerolog.Logger, stores ...Store) *Articles {
 	return articles
 }
 
-// Current returns the articles in force. It is safe for concurrent use.
+// Current returns the articles in force, and is safe for concurrent use.
 //
 // Returns:
 //   - catalog.Articles: the articles.
@@ -76,9 +76,11 @@ func (a *Articles) Load(ctx context.Context) error {
 	return nil
 }
 
-// Run follows the setting until ctx ends. It reads the setting as it starts and after each
-// change, and keys each store again under what it reads. A store keyed under the same articles
-// before changes nothing. The start then costs one read of each store.
+// Run follows the setting until ctx ends.
+//
+// It reads the setting as it starts and after each change, and keys each store again under what it
+// reads. A store keyed under the same articles before changes nothing. The start then costs one
+// read of each store.
 //
 // Parameters:
 //   - ctx: ends the run.

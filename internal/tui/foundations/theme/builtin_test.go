@@ -16,11 +16,11 @@ import (
 type pickerRow struct {
 	// name is the theme name.
 	name string
-	// appearance is the appearance the row shows: dark, light or auto.
+	// appearance is the appearance the row shows: dark, light, or auto.
 	appearance string
 }
 
-// boardPickerRows are the theme picker rows of the Settings › Appearance board, top to bottom.
+// boardPickerRows are the theme picker rows of the Settings › Appearance board from top to bottom.
 // The board shows a selection of the built-in themes, starting with the first three.
 var boardPickerRows = []pickerRow{
 	{name: "gofi Dark", appearance: "dark"},
@@ -34,8 +34,8 @@ var boardPickerRows = []pickerRow{
 	{name: "Dracula", appearance: "dark"},
 }
 
-// TestBuiltinThemes covers the built-in theme set: its size, the gofi dark default first,
-// the last theme, a known color and unique IDs.
+// TestBuiltinThemes covers the built-in theme set: its size, the gofi dark default first, the last
+// theme, a known color, and unique IDs.
 func TestBuiltinThemes(t *testing.T) {
 	t.Parallel()
 
@@ -57,11 +57,12 @@ func TestBuiltinThemes(t *testing.T) {
 	}
 }
 
-// TestBuiltinFollowsAppearanceBoard covers Builtin listing the themes in the order the theme
-// picker on the Settings › Appearance board shows them, with the same names and appearances.
-// The Terminal theme comes third, right after gofi Light. Its appearance is auto. The board
-// shows a selection of the themes, so its rows must appear in Builtin in order. Its first three
-// rows must be the first three themes that Builtin lists.
+// TestBuiltinFollowsAppearanceBoard covers Builtin listing the themes in the order the theme picker
+// on the Settings › Appearance board shows them, with the same names and appearances.
+//
+// The Terminal theme comes third, right after gofi Light, with an auto appearance. The board shows
+// a selection of the themes, so its rows must appear in Builtin in order. Its first three rows must
+// be the first three themes that Builtin lists.
 func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +90,8 @@ func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 }
 
 // TestResolve covers Resolve picking the variant of a family for an appearance and keeping
-// dark-only families dark. A theme's own ID, such as the Terminal theme's, resolves to that
-// theme whatever the appearance. An unknown name is rejected with errUnknownTheme.
+// dark-only families dark. A theme's own ID, such as the Terminal theme's, resolves to that theme
+// whatever the appearance. An unknown name is rejected with errUnknownTheme.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +124,8 @@ func TestResolve(t *testing.T) {
 	require.ErrorIs(t, err, errUnknownTheme)
 }
 
-// TestFamiliesReferenceBuiltins covers the dark variant of each family being a dark built-in
-// theme, and its light variant, when it has one, being a light built-in theme.
+// TestFamiliesReferenceBuiltins covers the dark variant of each family being a dark built-in theme, and its
+// light variant, when it has one.
 func TestFamiliesReferenceBuiltins(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +162,7 @@ func TestTerminalTheme(t *testing.T) {
 	assert.Equal(t, Auto, th.Appearance)
 	assert.Len(t, th.colors, len(Tokens()), "no token beyond the design's")
 
-	// tests lists every token with the color the Terminal theme gives it, nil for the default.
+	// tests lists every token with the color the Terminal theme gives it, or nil for the default.
 	tests := []struct {
 		// want is the token's color.
 		want color.Color
@@ -206,12 +207,12 @@ func TestTerminalTheme(t *testing.T) {
 	}
 }
 
-// TestTerminalPairsStayReadable covers each pair of colors the TUI draws with the Terminal
-// theme, in place of the contrast policy the terminal's own colors cannot be checked against.
-// On the default background, text never takes black, white or bright white. Those fade into a
-// dark or a light terminal. On an ANSI background, text takes a different ANSI color and never
-// the default foreground. The default foreground is light on a dark terminal and dark on a
-// light one.
+// TestTerminalPairsStayReadable covers each pair of colors the TUI draws with the Terminal theme,
+// in place of the contrast policy the terminal's own colors cannot be checked against.
+//
+// On the default background, text never takes black, white, or bright white, which fade into a dark
+// or a light terminal. On an ANSI background, text takes a different ANSI color and never the
+// default foreground. The default foreground is light on a dark terminal and dark on a light one.
 func TestTerminalPairsStayReadable(t *testing.T) {
 	t.Parallel()
 
@@ -224,8 +225,8 @@ func TestTerminalPairsStayReadable(t *testing.T) {
 		Success, Warning, Error, ProgressFill, ProgressTrack,
 	}
 
-	// tests lists each foreground token with a background token the TUI draws it on: every text
-	// and glyph token on each plain background, then the pairs drawn on a highlight.
+	// tests lists each foreground token with a background token the TUI draws it on: every text and
+	// glyph token on each plain background and then the pairs drawn on a highlight.
 	tests := make([]drawnPair, 0, len(backgrounds)*len(foregrounds)+5)
 
 	for _, bg := range backgrounds {

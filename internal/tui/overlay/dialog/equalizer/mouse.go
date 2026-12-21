@@ -9,10 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 )
 
-// Click acts on a place in the focus order or a zone past it. A control takes the focus, and a
-// button is pressed. An arrow of the stepper picks the preset before or after, and a pill turns
-// the equalizer on or off. A slider's cell sets the slider to the gain of the cell's row, and a
-// slider's name puts the focus on it.
+// Click acts on a place in the focus order or a zone past it.
+//
+// A control takes the focus, and a button is pressed. An arrow of the stepper picks the preset
+// before or after, and a pill turns the equalizer on or off. A slider's cell sets the slider to the
+// gain of the cell's row, and a slider's name puts the focus on it.
 //
 // Parameters:
 //   - at: the place or the zone.
@@ -35,7 +36,7 @@ func (d *equalizerDialog) Click(at int) (tea.Cmd, bool) {
 	}
 }
 
-// clickZone acts on a zone past the controls: an arrow of the stepper, a pill, a slider's cell or
+// clickZone acts on a zone past the controls: an arrow of the stepper, a pill, a slider's cell, or
 // a slider's name.
 //
 // Parameters:

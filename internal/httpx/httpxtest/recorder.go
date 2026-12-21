@@ -39,10 +39,10 @@ type Recorder struct {
 
 // Transport is an [http.RoundTripper] that serves each request with a handler, in memory.
 //
-// Tests in a synctest bubble use it, because time there stands still while a goroutine waits
-// on a network connection. The handler gets a copy of the request whose body is never nil, as
-// a server's handler does. The response has the handler's status, headers and body, and its
-// Request field is the request it was made for.
+// Tests in a synctest bubble use it, because time there stands still while a goroutine waits on a
+// network connection. The handler gets a copy of the request whose body is never nil. The response
+// has the handler's status, headers, and body, and its Request field is the request it was made
+// for.
 type Transport struct {
 	// Handler serves the requests.
 	Handler http.Handler
@@ -68,9 +68,8 @@ func NewRecorder(t *testing.T) *Recorder {
 	return rec
 }
 
-// NewRedirect starts a plain http server that answers every request with a redirect of status
-// to target followed by the request's path and query, as a server that moved behind a proxy
-// does. It stops when the test ends.
+// NewRedirect starts a plain http server that answers every request with a redirect of status to
+// target followed by the request's path and query, until the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -107,7 +106,7 @@ func NewTLSRedirect(t *testing.T, target string, status int) *httptest.Server {
 	return server
 }
 
-// Carried reports whether any request had the secret in its target, a header or its body.
+// Carried reports whether any request had the secret in its target, a header, or its body.
 //
 // Parameters:
 //   - secret: the credential to look for.

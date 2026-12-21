@@ -11,17 +11,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
-// removeStation deletes a station. While gofi runs, the running gofi removes it. The station then
+// removeStation deletes a station. While gofi runs, the running gofi removes it, and the station
 // leaves its Radio view at once.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and the write.
+//   - ctx: bounds connecting, opening, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the station name.
 //
 // Returns:
-//   - error: [stations.ErrNoStation], or the connect, open or write failure.
+//   - error: [stations.ErrNoStation], or the connect, open, or write failure.
 func removeStation(ctx context.Context, out io.Writer, dataDir, name string) error {
 	return withStations(ctx, dataDir, func(ctx context.Context, svc stations.Service) error {
 		err := svc.RemoveStation(ctx, name)

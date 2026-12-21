@@ -20,7 +20,7 @@ const ntsUUID = "961e6cac-0601-11e8-ae97-52543be04c81"
 // fipUUID is the radio-browser ID of the station the tests add from the directory.
 const fipUUID = "56f6bfc1-0b2c-4c7f-a7b4-1d6b2a0c3e01"
 
-// TestUpdateKeepsTheStream covers a change of the name, the genre and the country alone:
+// TestUpdateKeepsTheStream covers a change of the name, the genre, and the country alone:
 //   - the change reads back through Find.
 //   - the details the stream reported and the directory's ID stay.
 //   - the old name finds no station.
@@ -65,7 +65,7 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 	assert.Equal(t, ntsUUID, id)
 }
 
-// TestUpdateNewStream covers a change of the stream URL. The old stream's codec, bitrate and
+// TestUpdateNewStream covers a change of the stream URL. The old stream's codec, bitrate, and
 // description and the directory's ID are forgotten, which leaves them for the new stream to fill.
 // The homepage stays, and a play of the new stream tells the directory nothing.
 func TestUpdateNewStream(t *testing.T) {
@@ -104,10 +104,11 @@ func TestUpdateNewStream(t *testing.T) {
 	assert.Equal(t, "MP3", filled.Codec, "the new stream fills what was forgotten")
 }
 
-// TestUpdateRefusals covers the changes that are refused, none of which changes a station:
+// TestUpdateRefusals covers the changes that are refused, each of which leaves the station
+// unchanged:
 //   - a name no station has.
 //   - a name another station has.
-//   - a bad name, URL, genre, country or logo.
+//   - a bad name, URL, genre, country, or logo.
 //   - a closed database.
 func TestUpdateRefusals(t *testing.T) {
 	t.Parallel()
@@ -188,8 +189,7 @@ func TestAddListedDetails(t *testing.T) {
 }
 
 // TestVariableWithoutCodec covers a station added without a codec. Whether its bitrate varies is
-// unknown until the stream's report fills it. That is unless the station is known to vary, as an
-// HLS stream does.
+// unknown until the stream's report fills it, unless the station is known to vary.
 func TestVariableWithoutCodec(t *testing.T) {
 	t.Parallel()
 
@@ -218,9 +218,8 @@ func TestVariableWithoutCodec(t *testing.T) {
 	assert.Empty(t, hls.Codec)
 }
 
-// TestDetailRefusals covers the details the database does not take: an overlong codec, a
-// bitrate out of range, a homepage or a logo that is not a web address, and an ID that is not a
-// UUID.
+// TestDetailRefusals covers the details the database does not take: an overlong codec, a bitrate
+// out of range, a homepage or a logo that is not a web address, and an ID that is not a UUID.
 func TestDetailRefusals(t *testing.T) {
 	t.Parallel()
 

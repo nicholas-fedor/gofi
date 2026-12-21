@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// The test FLAC files: stereo 16-bit at 8 kHz, in blocks of 1,024 samples, with a seek point
-// every fourth block.
+// The test FLAC files: stereo 16-bit at 8 kHz, in blocks of 1,024 samples, with a seek point every
+// fourth block.
 const (
 	// flacRate is the sample rate.
 	flacRate = 8000
@@ -33,17 +33,17 @@ type flacOptions struct {
 	// blocks is how many blocks of audio the file holds.
 	blocks int
 	// padding is the size of a PADDING block before the SEEKTABLE, which takes up the room of a
-	// cover picture, or 0 for none.
+	// cover picture.
 	padding int
 	// seekTable adds a SEEKTABLE.
 	seekTable bool
-	// id3 puts an ID3v2 tag in front, as some taggers do.
+	// id3 puts an ID3v2 tag in front.
 	id3 bool
 }
 
-// encodeFLAC encodes a file of verbatim frames, one for each block, after extra metadata blocks.
-// Each frame's left sample is the sample index, and its right is its negative. It returns the
-// file with the offset of each frame from the first.
+// encodeFLAC encodes a file of verbatim frames, one for each block, after any extra metadata
+// blocks. Each frame's left sample is the sample index, and its right is its negative. It returns
+// the file with the offset of each frame from the first.
 func encodeFLAC(t *testing.T, blocks int, extra []*meta.Block) ([]byte, []uint64) {
 	t.Helper()
 
@@ -216,14 +216,15 @@ func TestFLACWithoutSeekTable(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnspliceable)
 }
 
-// TestFLACBadSeekPoint covers a SEEKTABLE whose point is not a frame: the splice fails rather
+// TestFLACBadSeekPoint covers a SEEKTABLE whose point is not a frame, which fails the splice rather
 // than feed the decoder from the middle of a frame.
 func TestFLACBadSeekPoint(t *testing.T) {
 	t.Parallel()
 
 	file, _ := makeFLAC(t, flacOptions{blocks: 8, seekTable: true})
 
-	// The bytes are the sample number of the SEEKTABLE's second entry, whose frame offset follows it.
+	// The bytes are the sample number of the SEEKTABLE's second entry, whose frame offset follows
+	// it.
 	table := bytes.Index(file, []byte{0, 0, 0, 0, 0, 0, 0x10, 0})
 	require.Positive(t, table)
 

@@ -31,8 +31,8 @@ func shown(t *testing.T, st *playback.State) *canvas.Canvas {
 	return cv
 }
 
-// TestPlayerZones covers the zones the compact player marks its parts with, each carrying what
-// its click acts on:
+// TestPlayerZones covers the zones the compact player marks its parts with, each carrying what its
+// click acts on:
 //   - the controls.
 //   - the volume.
 //   - the progress bar.

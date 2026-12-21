@@ -51,8 +51,8 @@ func (l *List[T]) endRequests() bool {
 	return true
 }
 
-// startOver counts a new listing once the rows have been emptied, when a page of the one before
-// was asked for and may still land. It ends the requests of that listing.
+// startOver counts a new listing once the rows have been emptied, when a page of the one before was
+// asked for and may still land, and ends the requests of that listing.
 func (l *List[T]) startOver() {
 	if l.endRequests() {
 		l.run++

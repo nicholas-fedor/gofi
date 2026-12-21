@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 )
 
-// barrier holds requests until a set number of them have arrived, which proves that they were
-// all in flight at once.
+// barrier holds requests until a set number of them have arrived, which proves that they were all
+// in flight at once.
 type barrier struct {
 	// all is closed once every request has arrived.
 	all chan struct{}
@@ -38,8 +38,8 @@ const (
 	kindTracks = "tracks"
 )
 
-// hangGuard bounds the waits that only a broken search would leave hanging, so such a search
-// fails the test instead of stalling it.
+// hangGuard bounds the waits that only a broken search would leave hanging, so such a search fails
+// the test instead of stalling it.
 const hangGuard = 10 * time.Second
 
 // newBarrier returns a barrier for a count of requests.
@@ -59,7 +59,7 @@ func newBarrier(want int32) *barrier {
 //   - r: the request.
 //
 // Returns:
-//   - bool: true once every request has arrived, false when r was canceled first.
+//   - bool: true once every request has arrived, or false when r was canceled first.
 func (b *barrier) wait(r *http.Request) bool {
 	if b.arrived.Add(1) == b.want {
 		close(b.all)
@@ -117,10 +117,11 @@ func next[T any](t *testing.T, ch <-chan T) T {
 	}
 }
 
-// TestSearch covers a search sending one request per kind of match, all three in flight at
-// once. Each request has the trimmed search text, the limit and the parameters that turn off the
-// total count, the images and the user data. The search returns each kind's matches in their own
-// slice.
+// TestSearch covers a search sending one request per kind of match.
+//
+// All three are in flight at once. Each request has the trimmed search text, the limit, and the
+// parameters that turn off the total count, the images, and the user data. The search returns each
+// kind's matches in their own slice.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -173,10 +174,11 @@ func TestSearch(t *testing.T) {
 	assert.Equal(t, []NameID{{ID: "ar6", Name: "Faith No More"}}, albums[0].AlbumArtists)
 }
 
-// TestSearchFailure covers one request failing while the other two are in flight. The search
-// returns that failure, naming its kind. It cancels the other two rather than waiting for them.
-// Their cancellations stay out of the error. A caller then never mistakes the failure for its
-// own cancellation.
+// TestSearchFailure covers one request failing while the other two are in flight.
+//
+// The search returns that failure, with its kind. It cancels the other two rather than waiting for
+// them, and their cancellations stay out of the error. A caller then never mistakes the failure for
+// its own cancellation.
 func TestSearchFailure(t *testing.T) {
 	t.Parallel()
 
@@ -260,8 +262,8 @@ func TestSearchCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
-	// The search runs on its own goroutine, so the test can cancel it once every request is in
-	// flight. It never touches t.
+	// The search runs on its own goroutine, which never touches t, so the test can cancel it once
+	// every request is in flight.
 	done := make(chan error, 1)
 
 	go func() {
@@ -280,8 +282,8 @@ func TestSearchCanceled(t *testing.T) {
 		[]string{next(t, canceled), next(t, canceled), next(t, canceled)})
 }
 
-// TestSearchEnded covers a search started under a context that has already ended. It returns
-// the context's error at once.
+// TestSearchEnded covers a search started under a context that has already ended, which returns the
+// context's error at once.
 func TestSearchEnded(t *testing.T) {
 	t.Parallel()
 
@@ -329,8 +331,8 @@ func TestSearchEnded(t *testing.T) {
 	}
 }
 
-// TestSearchNothing covers searches that cannot match anything, a blank query or a limit of
-// zero or less. They return no matches and send no request.
+// TestSearchNothing covers searches that cannot match anything. A blank query, and a limit of zero
+// or less, return no matches and send no request.
 func TestSearchNothing(t *testing.T) {
 	t.Parallel()
 
@@ -372,8 +374,8 @@ func TestSearchNothing(t *testing.T) {
 	}
 }
 
-// TestSearchWithin covers a limit of zero skipping its kind: a search of albums sends the album
-// request alone, with its own limit.
+// TestSearchWithin covers a limit of zero skipping its kind, such as in a search of albums, which
+// sends the album request alone, with its own limit.
 func TestSearchWithin(t *testing.T) {
 	t.Parallel()
 
@@ -402,7 +404,7 @@ func answerEmptyRequest(w http.ResponseWriter, _ *http.Request) {
 	answerEmpty(w)
 }
 
-// TestSearchWithinCuts covers a server that ignores the limit: the matches past it are dropped.
+// TestSearchWithinCuts covers a server that ignores the limit, whose matches past it are dropped.
 func TestSearchWithinCuts(t *testing.T) {
 	t.Parallel()
 
@@ -417,7 +419,7 @@ func TestSearchWithinCuts(t *testing.T) {
 	assert.Equal(t, []string{"al1", "al2"}, ids(albums))
 }
 
-// everyKind returns the same limit for every kind of match, as a search of everything asks.
+// everyKind returns the same limit for every kind of match.
 //
 // Parameters:
 //   - limit: the most matches of each kind.

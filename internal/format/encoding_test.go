@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCodec covers the codecs named by a word showing capitalized in any case they arrive in.
-// Every other label shows as it arrives.
+// TestCodec covers the codecs named by a word showing capitalized in any case they arrive in, and
+// every other label as it arrives.
 func TestCodec(t *testing.T) {
 	t.Parallel()
 

@@ -133,7 +133,7 @@ func TestDoubleClick(t *testing.T) {
 }
 
 // TestScroll covers the wheel over a row, which scrolls the list 3 rows, and over a card, which
-// scrolls the grid a card row. Both leave the cursor on its album. Elsewhere it does nothing.
+// scrolls the grid a card row, both leaving the cursor on its album. Elsewhere it does nothing.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
@@ -213,7 +213,7 @@ func TestScrollToGrid(t *testing.T) {
 }
 
 // TestScrollSideways covers a sideways step of the wheel over a card, which moves the cursor a
-// card, as the left and right keys do. Over a row of the list it does nothing.
+// card. Over a row of the list it does nothing.
 func TestScrollSideways(t *testing.T) {
 	t.Parallel()
 
@@ -253,10 +253,12 @@ func TestColumnOrder(t *testing.T) {
 	assert.False(t, ok, "past the last column")
 }
 
-// TestArrowed covers the arrow on the title of the column the listing is ordered by: down on
-// Added while the newest come first, up on Year while the oldest do, and each the other way when
-// the order runs the other way. A title aligned right takes the arrow before it. An order that is
-// not a column's leaves every title without an arrow.
+// TestArrowed covers the arrow on the title of the column the listing is ordered by: down on Added
+// while the newest come first, up on Year while the oldest do, and each the other way when the
+// order runs the other way.
+//
+// A title aligned right takes the arrow before it. An order that is not a column's leaves every
+// title without an arrow.
 func TestArrowed(t *testing.T) {
 	t.Parallel()
 
@@ -289,7 +291,7 @@ func TestArrowed(t *testing.T) {
 }
 
 // TestBackground covers a right click on the panel's background giving the Albums view's own menu:
-// Show as grid while the list shows, Sort…, Source…, Find… and Refresh.
+// Show as grid while the list shows, Sort…, Source…, Find…, and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 

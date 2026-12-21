@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Key lines of the details the user can change, from the Favorites, gofi playlist and Navidrome
+// Key lines of the details the user can change, from the Favorites, gofi playlist, and Navidrome
 // playlist boards.
 const (
 	// favoritesHint names the keys of the Favorites detail.
@@ -65,8 +65,8 @@ func (d *Detail) edits() bool {
 	return (d.own() && d.lib != nil) || (d.editor != nil && d.playlist.EntriesEditable())
 }
 
-// marked reports whether the track at a place shows the favorite's mark, which no row of
-// Favorites or Recently played shows.
+// marked reports whether the track at a place shows the favorite's mark, which no row of Favorites
+// or Recently played shows.
 //
 // Parameters:
 //   - at: the track's place.
@@ -81,7 +81,7 @@ func (d *Detail) marked(at int, favs view.Marks) bool {
 // numbers returns what the # column shows for each track.
 //
 // A playlist's tracks show the numbers [caption.TrackNumbers] gives them. Favorites and Recently
-// played show the icon of each row's kind, as the sidebar shows the views of those kinds.
+// played show the icon of each row's kind.
 //
 // Returns:
 //   - []string: one per track.
@@ -123,7 +123,7 @@ func (d *Detail) own() bool {
 	return d.playlist.Source == source.PlaylistsKey && !library.BuiltIn(d.playlist.Ref)
 }
 
-// sourced reports whether the detail's rows show their sources, as the rows of gofi's own lists do.
+// sourced reports whether the detail's rows show their sources.
 //
 // Those rows play under their own sources.
 //
@@ -134,7 +134,7 @@ func (d *Detail) sourced() bool {
 }
 
 // builtinRow returns the row of Favorites or Recently played at a place: its icon, title, artist,
-// source and length or when it played.
+// source, and length or when it played.
 //
 // The row is dimmed throughout when it can no longer play.
 //
@@ -142,8 +142,7 @@ func (d *Detail) sourced() bool {
 //   - open: the detail's state, which shows one of them.
 //   - at: the row's place.
 //   - number: what the # column shows.
-//   - raw: the current queue item, without a station's stream title in its title, or the zero
-//     item.
+//   - raw: the current queue item, without a station's stream title in its title, or the zero item.
 //
 // Returns:
 //   - table.Row: the row.
@@ -177,8 +176,8 @@ func builtinRow(open *Detail, at int, number string, raw *queue.Item) table.Row 
 	return row
 }
 
-// builtinMeta returns the meta row of Favorites or Recently played: the favorites of each kind,
-// as in 128 tracks · 12 albums, or the plays, as in 1,204 plays.
+// builtinMeta returns the meta row of Favorites or Recently played: the favorites of each kind, as
+// in 128 tracks · 12 albums, or the plays, as in 1,204 plays.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -294,8 +293,8 @@ func originName(found availability.Availability, key string, name func(key strin
 
 // favoriteLength returns the length a favorite's row shows.
 //
-// A track's length shows as the Tracks view shows it, and an album's in total minutes as the Albums
-// view does. An artist or a station shows nothing.
+// A track's length shows as the Tracks view shows it, an album's in total minutes as the Albums
+// view does, and an artist's or a station's not at all.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -357,7 +356,7 @@ func favoritePlays(fav *favorites.Favorite, raw *queue.Item) bool {
 	}
 }
 
-// kindIcon returns the icon of a favorite's kind, as the sidebar shows the view of that kind.
+// kindIcon returns the icon of a favorite's kind.
 //
 // Parameters:
 //   - kind: the kind.

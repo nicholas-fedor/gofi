@@ -37,19 +37,20 @@ var (
 	// ErrNoSecrets is returned for a private feed when the secrets store is not available. A
 	// private feed's address never falls back to the database.
 	ErrNoSecrets = errors.New("private feeds need the secrets store")
-	// ErrTooLong is returned for a private feed address longer than the secrets store keeps. It
+	// ErrTooLong is returned for a private feed address longer than the secrets store keeps, which
 	// is the caller's mistake.
 	ErrTooLong = refusal.New("the feed URL is too long for the secrets store")
-	// ErrPrivateFeed is returned for a private feed through the running gofi, the caller's
-	// mistake. Its address has credentials in it, which never cross gofi's socket. The running
-	// gofi's podcasts.Remote sends none. The running gofi refuses one that arrives and does not repeat
-	// it. Such a feed is added while gofi is closed.
+	// ErrPrivateFeed is returned for a private feed through the running gofi.
+	//
+	// That is the caller's mistake. The address has credentials in it, which never cross gofi's
+	// socket, so such a feed is added while gofi is closed. The running gofi refuses one that
+	// arrives and does not repeat it.
 	ErrPrivateFeed = refusal.New("already running: quit it first to add a private feed")
 )
 
 // Is reports whether a feed's address has credentials in it: user info, such as
-// https://user:pass@host/feed, or a query string, such as Patreon's ?auth=. A feed whose token
-// is in its path looks public. The user marks such a feed private when adding it.
+// https://user:pass@host/feed, or a query string, such as Patreon's ?auth=. A feed whose token is
+// in its path looks public. The user marks such a feed private when adding it.
 //
 // Parameters:
 //   - rawURL: the address.
@@ -77,12 +78,11 @@ func FeedItem(id int64) string {
 	return "podcast/" + strconv.FormatInt(id, 10) + "/feed"
 }
 
-// Shown returns a feed's address as gofi shows it: without user info, query string and
-// fragment. A private podcast's row keeps no more than that, besides the fragment that tells it
-// apart.
+// Shown returns a feed's address as gofi shows it: without user info, query string, and fragment,
+// which is all a private podcast's row keeps. The fragment that tells it apart is the exception.
 //
 // Parameters:
-//   - rawURL: the address, as the row keeps it or as the user gave it.
+//   - rawURL: the address.
 //
 // Returns:
 //   - string: the address shown, or "(url)" when it does not parse.
@@ -99,12 +99,13 @@ func Shown(rawURL string) string {
 }
 
 // SafeName returns a command's name for a podcast in a form that can be sent to the running gofi.
+//
 // A name that is a feed address with credentials becomes what a private podcast's row keeps of it.
 // podcasts.Find takes that for the same podcast, and it has no credentials in it. Any other name is
 // returned as it is.
 //
 // Parameters:
-//   - name: the name, as podcasts.Find takes it.
+//   - name: the name.
 //
 // Returns:
 //   - string: the name to send.
@@ -118,7 +119,7 @@ func SafeName(name string) string {
 }
 
 // Hide replaces the address in a [*url.Error] with a text to show in its place, since the address
-// can include a private feed's credentials. It leaves other errors alone.
+// can include a private feed's credentials, and leaves other errors alone.
 //
 // Parameters:
 //   - err: the error, or nil.
@@ -137,7 +138,7 @@ func Hide(err error, shown string) error {
 }
 
 // OriginOf returns the scheme and host of an address. That is all an error shows of a private
-// feed's audio, whose path can hold the feed's token.
+// feed's audio, whose path can contain the feed's token.
 //
 // Parameters:
 //   - rawURL: the address.
@@ -153,12 +154,14 @@ func OriginOf(rawURL string) string {
 	return parsed.Scheme + "://" + parsed.Host
 }
 
-// Kept returns what a private podcast's row keeps of its feed's address. It keeps the
-// address without user info and query string. When neither marks it private, it keeps only its
-// scheme and host, since its token is then in its path. A fragment of 16 hex digits of the full
-// address's SHA-256 follows. With it, private feeds that are shown alike keep rows of their own,
-// and adding the same feed again finds its row. The fragment is never sent, and reveals nothing of
-// the token.
+// Kept returns what a private podcast's row keeps of its feed's address.
+//
+// It keeps the address without user info and query string. When neither marks it private, it keeps
+// only its scheme and host, since its token is then in its path.
+//
+// A fragment of 16 hex digits of the full address's SHA-256 follows. With it, private feeds that
+// are shown alike keep rows of their own, and adding the same feed again finds its row. The
+// fragment is never sent, and reveals nothing of the token.
 //
 // Parameters:
 //   - rawURL: the full address, which [feed.CheckURL] accepts.
@@ -183,14 +186,17 @@ func Kept(rawURL string) string {
 	return kept.String()
 }
 
-// SealGUID returns the GUID a private feed's episode keeps. That is its own GUID, unless it is
-// an http or https address, which can include the feed's token. The enclosure address an item
-// without a GUID gets is such an address. Such a GUID becomes a hash of the address without its
-// user info, query string and fragment. A token in its query string that changes from fetch to
-// fetch then keeps the same GUID, and a token in its path is not kept.
+// SealGUID returns the GUID a private feed's episode keeps.
+//
+// That is its own GUID, unless it is an http or https address, which can include the feed's token.
+// The enclosure address an item without a GUID gets is such an address.
+//
+// Such a GUID becomes a hash of the address without its user info, query string, and fragment. A
+// token in its query string that changes from fetch to fetch then keeps the same GUID, and a token
+// in its path is not kept.
 //
 // Parameters:
-//   - guid: the GUID, as the feed gives it, or the enclosure address when the feed gives none.
+//   - guid: the GUID or the enclosure address when the feed gives none.
 //
 // Returns:
 //   - string: the GUID to keep.

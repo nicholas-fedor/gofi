@@ -60,8 +60,8 @@ func TestSourcesFocused(t *testing.T) {
 	assert.Equal(t, 3, s.cursor)
 }
 
-// TestServer covers the address and user of a server's account as the board's admin reads them,
-// and blanks for a key the details do not have.
+// TestServer covers the address and user of a server's account as the board's admin reads them, and
+// blanks for a key the details do not have.
 func TestServer(t *testing.T) {
 	t.Parallel()
 
@@ -80,7 +80,7 @@ func TestPolling(t *testing.T) {
 
 // TestLocalActivity covers what the local files are doing as the scans and the watch report it:
 //   - a scan's progress.
-//   - the watch's folders, its checks in whole minutes and a missing folder.
+//   - the watch's folders, its checks in whole minutes, and a missing folder.
 //   - Local handing back a copy of the folders.
 func TestLocalActivity(t *testing.T) {
 	t.Parallel()
@@ -108,8 +108,8 @@ func TestLocalActivity(t *testing.T) {
 	assert.Equal(t, "/mnt/nas/music", s.Local().Folders[0].Root, "Watch keeps a copy")
 }
 
-// TestBadge covers the status the Settings view shows for a source, as its card does: the scan
-// for the local files, and a server's last call or its running test.
+// TestBadge covers the status the Settings view shows for a source: the scan for the local files,
+// and a server's last call or its running test.
 func TestBadge(t *testing.T) {
 	t.Parallel()
 

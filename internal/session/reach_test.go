@@ -22,8 +22,8 @@ import (
 )
 
 // TestThrough covers what a command that changes a data directory runs with:
-//   - a session of its own without a running gofi, which it closes afterwards so the lock is
-//     free again.
+//   - a session of its own without a running gofi, which it closes afterwards so the lock is free
+//     again.
 //   - the running gofi while one serves the directory's socket.
 //   - the lock's error for a gofi that holds the lock without serving the socket.
 func TestThrough(t *testing.T) {
@@ -116,7 +116,7 @@ func TestDial(t *testing.T) {
 // TestLookUp covers a lookup before a change:
 //   - a current database, read without the lock.
 //   - a database an older gofi wrote, upgraded first with its backup and released.
-//   - the same database refused while the older gofi holds the lock, saying how to upgrade it.
+//   - the same database refused while the older gofi holds the lock, which says how to upgrade it.
 func TestLookUp(t *testing.T) {
 	t.Parallel()
 
@@ -181,8 +181,8 @@ func TestLookUp(t *testing.T) {
 	})
 }
 
-// serveInstance plays the running gofi of a data directory. It holds the instance lock, as the
-// running gofi does. It serves the settings on the directory's socket until the test ends.
+// serveInstance plays the running gofi of a data directory, holding the instance lock. It serves
+// the settings on the directory's socket until the test ends.
 //
 // Parameters:
 //   - t: the test.

@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
-// The titles of the playlists YouTube keeps for every signed-in account, and the prefix of the
-// IDs its listing of the user's playlists gives.
+// The titles of the playlists YouTube keeps for every signed-in account, and the prefix of the IDs
+// its listing of the user's playlists gives.
 const (
 	// likedMusicTitle is what the listing calls LikedMusic.
 	likedMusicTitle = "Liked Music"
@@ -30,15 +30,15 @@ const (
 	watchLaterTitle = "Watch later"
 	// historyTitle is what the listing calls History.
 	historyTitle = "History"
-	// browsePrefix starts the IDs YouTube's listing of the user's playlists may give, VLPL… for
-	// PL….
+	// browsePrefix starts the IDs YouTube's listing of the user's playlists may give, where PL… is
+	// VLPL….
 	browsePrefix = "VL"
 )
 
 // accountPlaylist returns one of the playlists YouTube keeps for every signed-in account.
 //
 // Parameters:
-//   - id: [links.LikedMusic], [links.LikedVideos], [links.WatchLater] or [links.History].
+//   - id: [links.LikedMusic], [links.LikedVideos], [links.WatchLater], or [links.History].
 //   - owner: the account's name, or "".
 //
 // Returns:
@@ -51,7 +51,7 @@ func (s *service) accountPlaylist(id, owner string) catalog.Playlist {
 }
 
 // feedPlaylists reads the playlists of the user's YouTube session through yt-dlp: Liked Music,
-// Liked Videos, Watch later and History, with the sizes the listing gives them, then the rest.
+// Liked Videos, Watch later, and History, with the sizes the listing gives them and then the rest.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -159,9 +159,9 @@ func (s *service) googlePlaylist(found *google.Playlist) catalog.Playlist {
 // googleListing reads a Google account's listing, with the playlists only browser cookies reach
 // when the source reads them too.
 //
-// An account without a YouTube channel has no playlists of its own. When the source reads
-// browser cookies, the whole listing then comes from the browser's YouTube session through
-// yt-dlp, since that session can be the channel's, such as a Brand Account's.
+// An account without a YouTube channel has no playlists of its own. When the source reads browser
+// cookies, the whole listing then comes from the browser's YouTube session through yt-dlp, since
+// that session can be the channel's, such as a Brand Account's.
 //
 // Parameters:
 //   - ctx: bounds the calls and the run.
@@ -204,10 +204,11 @@ func (s *service) googleListing(ctx context.Context) ([]catalog.Playlist, map[st
 	return all, api, nil
 }
 
-// googlePlaylists reads a Google account's playlists through the Data API. Liked Music comes
-// first when the API has it, then Liked Videos. The playlists the user made follow, 50 to a call,
-// up to the first thousand. The Data API does not document LM, so it is read by ID and listed
-// only when the API gives it.
+// googlePlaylists reads a Google account's playlists through the Data API.
+//
+// Liked Music comes first when the API has it, then Liked Videos, and then the playlists the user
+// made. A call reads 50, and it stops at the first thousand. The Data API does not document LM, so
+// it is read by ID and listed only when the API gives it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -263,8 +264,8 @@ func (s *service) googlePlaylists(ctx context.Context, channel *google.Channel) 
 	return found, nil
 }
 
-// googleTrack returns the track that plays a video the Data API lists. It is titled as posted,
-// by its channel without the " - Topic" YouTube adds to the channels it makes for artists.
+// googleTrack returns the track that plays a video the Data API lists. It is titled as posted, by
+// its channel without the " - Topic" YouTube adds to the channels it makes for artists.
 //
 // Parameters:
 //   - item: the video.
@@ -280,11 +281,11 @@ func (s *service) googleTrack(item *google.Item, length time.Duration) catalog.T
 	}
 }
 
-// googleTracks reads a playlist's videos through the Data API, 50 to a call, up to the first
-// thousand. It reads their lengths 50 to a call too. The videos the playlist lists as private or
-// deleted are left out. A video that videos.list leaves out, as it does one deleted or made
-// private since, stays in the playlist under its title. It is marked unavailable, as
-// [resolve.Resolver.Unavailable] reports.
+// googleTracks reads a playlist's videos through the Data API.
+//
+// A call reads 50, and it stops at the first thousand, reading their lengths 50 to a call too. The
+// videos the playlist lists as private or deleted are left out. A video that videos.list leaves out
+// stays in the playlist under its title, marked unavailable.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -292,8 +293,7 @@ func (s *service) googleTrack(item *google.Item, length time.Duration) catalog.T
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: the calls' failure, which matches [source.ErrSignIn] when signing in again fixes
-//     it.
+//   - error: the calls' failure, which matches [source.ErrSignIn] when signing in again fixes it.
 func (s *service) googleTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	items, err := s.googleItems(ctx, playlist)
 	if err != nil {
@@ -331,8 +331,8 @@ func (s *service) googleTracks(ctx context.Context, playlist string) ([]catalog.
 	return tracks, nil
 }
 
-// feedID returns the ID of a playlist in the listing of the user's playlists, which may name it
-// in its link alone, or with the VL prefix of its browse page.
+// feedID returns the ID of a playlist in the listing of the user's playlists, which may name it in
+// its link alone, or with the VL prefix of its browse page.
 //
 // Returns:
 //   - string: the playlist ID, such as PL… or LM.

@@ -54,9 +54,9 @@ func call(t *testing.T, fake *Fake, method, target string, form url.Values, acce
 	return resp.StatusCode, body
 }
 
-// TestFakeSignIn covers the fake's sign-in: the code, a check that approves it, a renewal, and
-// the refusals of a wrong scope, a wrong device code, a revoked refresh token and an unknown
-// grant. It records the hosts the requests named.
+// TestFakeSignIn covers the fake's sign-in: the code, a check that approves it, a renewal, the
+// refusals of a wrong scope, a wrong device code, a revoked refresh token, and an unknown grant,
+// and the hosts the requests named.
 func TestFakeSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -114,9 +114,9 @@ func TestFakeSignIn(t *testing.T) {
 	assert.Len(t, fake.Calls(), 7)
 }
 
-// TestFakeLibrary covers the fake's library: a refused token, the channel, the playlists by ID
-// and by page, a playlist's videos and their lengths, and the answers for a missing playlist and
-// an unknown resource.
+// TestFakeLibrary covers the fake's library: a refused token, the channel, the playlists by ID and
+// by page, a playlist's videos and their lengths, and the answers for a missing playlist and an
+// unknown resource.
 func TestFakeLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +168,7 @@ func TestFakeLibrary(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, status)
 }
 
-// TestFakeURL covers reaching the fake by its own address, as another process does, with an
-// ordinary client.
+// TestFakeURL covers reaching the fake by its own address with an ordinary client.
 func TestFakeURL(t *testing.T) {
 	t.Parallel()
 

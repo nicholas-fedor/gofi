@@ -26,7 +26,7 @@ type walker struct {
 	found func()
 	jobs  chan<- job
 	root  string
-	// start is the folder the walk starts from, inside root, with forward slashes: "." for root
+	// start is the folder the walk starts from, inside root, with forward slashes, or "." for root
 	// itself.
 	start      string
 	errors     []error
@@ -63,8 +63,8 @@ func newWalker(
 	}
 }
 
-// descend visits an entry and, when it is a folder the scan reads, everything under it. A
-// folder's entries are visited in the order the index lists the paths under them.
+// descend visits an entry and, when it is a folder the scan reads, everything under it. A folder's
+// entries are visited in the order the index lists the paths under them.
 //
 // Parameters:
 //   - ctx: stops the walk.
@@ -109,9 +109,11 @@ func (w *walker) descend(ctx context.Context, dir *os.Root, rel string, entry fs
 	return nil
 }
 
-// queue sends a file the scan reads to the workers to be read whole when it changed since the
-// last scan. It sends an unchanged file whose header or loudness tags were never read, to read only
-// those. A file that cannot be found is an error of the walk, which goes on.
+// queue sends a file the scan reads to the workers to be read whole when it changed since the last
+// scan.
+//
+// It sends an unchanged file whose header or loudness tags were never read, to read only those. A
+// file that cannot be found is an error of the walk, which goes on.
 //
 // Parameters:
 //   - ctx: stops the walk while it reads the index or waits for a worker.
@@ -187,10 +189,11 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 	}
 }
 
-// walk visits the walker's start and everything under it, files and folders alike. It visits
-// them in the order the index lists their paths, byte by byte. The walk then finds each file's
-// entry as it reads the index from its first path to its last. A folder that cannot be read is
-// visited once more with the failure.
+// walk visits the walker's start and everything under it, files and folders alike.
+//
+// It visits them in the order the index lists their paths, byte by byte. The walk then finds each
+// file's entry as it reads the index from its first path to its last. A folder that cannot be read
+// is visited once more with the failure.
 //
 // Parameters:
 //   - ctx: stops the walk.
@@ -212,8 +215,8 @@ func (w *walker) walk(ctx context.Context, dir *os.Root) error {
 // Returns:
 //   - error: walkErr for the folder the walk starts from, or nil so the walk goes on past a
 //     subfolder. A start inside the music folder that is gone is no error: the walk ends having
-//     seen nothing, so every track under it is pruned. The music folder itself is never pruned
-//     that way.
+//     seen nothing, so every track under it is pruned. The music folder itself is never pruned that
+//     way.
 func (w *walker) walkFailed(rel string, walkErr error) error {
 	if rel == w.start {
 		if w.start != "." && errors.Is(walkErr, fs.ErrNotExist) {
@@ -231,8 +234,8 @@ func (w *walker) walkFailed(rel string, walkErr error) error {
 }
 
 // stat returns what a file's entry describes. The entry of a regular file already provides it,
-// which saves resolving the path again one folder at a time. A symlink is followed, as long as
-// it stays inside the folder.
+// which saves resolving the path again one folder at a time. A symlink is followed, as long as it
+// stays inside the folder.
 //
 // Parameters:
 //   - dir: the folder being scanned.
@@ -240,7 +243,7 @@ func (w *walker) walkFailed(rel string, walkErr error) error {
 //   - entry: the file's entry in its folder.
 //
 // Returns:
-//   - [fs.FileInfo]: the file's size, mode and change time.
+//   - [fs.FileInfo]: the file's size, mode, and change time.
 //   - error: the failure to read them.
 func stat(dir *os.Root, rel string, entry fs.DirEntry) (fs.FileInfo, error) {
 	if entry.Type().IsRegular() {
@@ -260,9 +263,11 @@ func stat(dir *os.Root, rel string, entry fs.DirEntry) (fs.FileInfo, error) {
 	return info, nil
 }
 
-// audioFile reports whether a scan reads entry. Hidden entries, folders and files without a
-// known audio codec are passed over. A regular file is read, and so is a symlink that resolves
-// to one inside dir. Only a symlink is looked up. A regular file costs no system call.
+// audioFile reports whether a scan reads entry.
+//
+// Hidden entries, folders, and files without a known audio codec are passed over. A regular file is
+// read, and so is a symlink that resolves to one inside dir. Only a symlink is looked up, and a
+// regular file costs no system call.
 //
 // Parameters:
 //   - dir: the folder being walked.
@@ -272,8 +277,8 @@ func stat(dir *os.Root, rel string, entry fs.DirEntry) (fs.FileInfo, error) {
 //
 // Returns:
 //   - bool: true when a scan reads entry.
-//   - error: [fs.SkipDir] for a hidden folder, which the walk hands back to [fs.WalkDir], or the
-//     failure to follow a symlink, which the walk goes on past.
+//   - error: [fs.SkipDir] for a hidden folder or the failure to follow a symlink, either of which
+//     is handed back to [fs.WalkDir] for the walk to go on past.
 func audioFile(dir *os.Root, rel string, entry fs.DirEntry, playable func(name string) bool) (bool, error) {
 	hidden := rel != "." && strings.HasPrefix(entry.Name(), ".")
 
@@ -295,8 +300,9 @@ func audioFile(dir *os.Root, rel string, entry fs.DirEntry, playable func(name s
 	}
 }
 
-// inPathOrder orders two entries of one folder as the index orders the paths under them. The
-// index compares whole paths byte by byte, where a separator follows a folder's name. When both
+// inPathOrder orders two entries of one folder as the index orders the paths under them.
+//
+// The index compares whole paths byte by byte, where a separator follows a folder's name. When both
 // are folders, Album (Deluxe) comes before Album, because a space sorts before the separator.
 //
 // Parameters:
@@ -318,8 +324,8 @@ func inPathOrder(entry, other fs.DirEntry) int {
 	return cmp.Compare(pathByte(entry, shared), pathByte(other, shared))
 }
 
-// pathByte returns the byte at a place in the indexed paths under an entry, counted from the
-// start of the entry's name.
+// pathByte returns the byte at a place in the indexed paths under an entry, counted from the start
+// of the entry's name.
 //
 // Parameters:
 //   - entry: the entry.

@@ -16,8 +16,7 @@ import (
 // countState is where the count of the Welcome dialog's folders stands.
 type countState int
 
-// folderCount is how many audio files the Welcome dialog's folders hold, as the count line
-// shows it.
+// folderCount is how many audio files the Welcome dialog's folders hold.
 type folderCount struct {
 	// files is how many audio files the folders hold.
 	files int
@@ -27,7 +26,7 @@ type folderCount struct {
 
 // Where a count stands.
 const (
-	// countNone shows no count, as when no folder is given.
+	// countNone shows no count, such as when no folder is given.
 	countNone countState = iota
 	// countRunning is a count in flight.
 	countRunning
@@ -39,8 +38,8 @@ const (
 
 // Copy and timing of the count line.
 const (
-	// countDebounce is how long a changed folder waits before it is counted, so typing a path
-	// walks only the folder it ends at.
+	// countDebounce is how long a changed folder waits before it is counted, so typing a path walks
+	// only the folder it ends at.
 	countDebounce = 250 * time.Millisecond
 	// filesFoundCopy follows the number of files found.
 	filesFoundCopy = " audio files found"
@@ -100,8 +99,8 @@ func (d *firstRun) landCount(msg *countedMsg) {
 	}
 }
 
-// recount stops the count in flight at once and counts the folders again after a pause, unless
-// they change again first.
+// recount stops the count in flight at once and counts the folders again after a pause, unless they
+// change again first.
 //
 // Returns:
 //   - tea.Cmd: the pause, which delivers a tickMsg.

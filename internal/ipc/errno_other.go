@@ -12,8 +12,8 @@ import (
 
 // hungUp reports whether err is how the system fails a send to a peer that hung up.
 //
-// A send to a closed peer fails with EPIPE, or with ECONNRESET when the peer closed with data
-// still unread.
+// A send to a closed peer fails with EPIPE, or with ECONNRESET when the peer closed with data still
+// unread.
 //
 // Parameters:
 //   - err: the send failure.

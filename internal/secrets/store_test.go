@@ -133,8 +133,8 @@ func TestReplace(t *testing.T) {
 	}
 }
 
-// TestReplaceNothing covers a write of no items, which runs the commit alone and never reaches
-// the store, so the store may be nil.
+// TestReplaceNothing covers a write of no items, which runs the commit alone and never reaches the
+// store, so the store may be nil.
 func TestReplaceNothing(t *testing.T) {
 	t.Parallel()
 

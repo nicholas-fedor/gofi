@@ -69,8 +69,8 @@ type Canvas struct {
 // New returns a canvas of spaces in style.
 //
 // Parameters:
-//   - width: the number of columns. Negative values mean zero.
-//   - height: the number of rows. Negative values mean zero.
+//   - width: the number of columns, zero for a negative one.
+//   - height: the number of rows, zero for a negative one.
 //   - style: the style of every cell.
 //
 // Returns:
@@ -85,7 +85,7 @@ func New(width, height int, style Style) *Canvas {
 	return cv
 }
 
-// Fill sets a rectangle to spaces in style. Parts outside the canvas are ignored.
+// Fill sets a rectangle to spaces in style, ignoring the parts outside the canvas.
 //
 // Parameters:
 //   - x: the left column.
@@ -108,8 +108,8 @@ func (c *Canvas) Fill(x, y, w, h int, style Style) {
 	for row := top; row < bottom; row++ {
 		line := c.cells[row*c.width : (row+1)*c.width]
 
-		// Only the edges can split a wide grapheme, as put would see it. A continuation at the
-		// left edge loses its start. One past the right edge is orphaned.
+		// Only the edges can split a wide grapheme: a continuation at the left edge loses its
+		// start, and one past the right edge is orphaned.
 		if left > 0 && line[left].text == "" {
 			line[left-1].text = " "
 		}
@@ -153,8 +153,8 @@ func (c *Canvas) Plain() string {
 	return string(out)
 }
 
-// Render returns the canvas as ANSI text, emitting a new style only where it changes. Each
-// style resets the previous one and sets both colors.
+// Render returns the canvas as ANSI text, emitting a new style only where it changes. Each style
+// resets the previous one and sets both colors.
 //
 // Returns:
 //   - string: the rows joined by newlines, each ending with a style reset.
@@ -193,14 +193,15 @@ func (c *Canvas) Render() string {
 	return string(out)
 }
 
-// Reset makes the canvas one of spaces of a new size and style, as [New] makes one. It keeps the
-// memory of its cells and the escape sequences it has rendered, which lets a canvas drawn again
-// every frame allocate little. The zones, cuts and pictures start anew, as whoever took them from
-// an earlier frame may still hold them, and no caret is placed.
+// Reset makes the canvas one of spaces of a new size and style.
+//
+// It keeps the memory of its cells and the escape sequences it has rendered. That lets a canvas
+// drawn again every frame allocate little. The zones, cuts, and pictures start anew, and no caret
+// is placed.
 //
 // Parameters:
-//   - width: the number of columns. Negative values mean zero.
-//   - height: the number of rows. Negative values mean zero.
+//   - width: the number of columns, zero for a negative one.
+//   - height: the number of rows, zero for a negative one.
 //   - style: the style of every cell.
 func (c *Canvas) Reset(width, height int, style Style) {
 	width, height = max(width, 0), max(height, 0)
@@ -214,9 +215,8 @@ func (c *Canvas) Reset(width, height int, style Style) {
 	c.Fill(0, 0, width, height, style)
 }
 
-// Restyle replaces the style of every cell with what restyle returns for it and keeps the text.
-// A caller can use it to dim the screen behind an overlay. The caret goes, as the input it marks
-// lies behind the overlay.
+// Restyle replaces the style of every cell with what restyle returns for it and keeps the text, but
+// not the caret. A caller can use it to dim the screen behind an overlay.
 //
 // Parameters:
 //   - restyle: the new style of a cell, given its current one.
@@ -228,9 +228,8 @@ func (c *Canvas) Restyle(restyle func(Style) Style) {
 	}
 }
 
-// RestyleArea replaces the style of each cell of an area with what restyle returns for it and
-// keeps the text, as [Canvas.Restyle] does for the whole canvas. Cells outside the canvas are
-// ignored.
+// RestyleArea replaces the style of each cell of an area with what restyle returns for it and keeps
+// the text, ignoring cells outside the canvas.
 //
 // Parameters:
 //   - area: the cells to restyle.
@@ -261,7 +260,7 @@ func (c *Canvas) StyleAt(col, row int) Style {
 	return c.cells[row*c.width+col].style
 }
 
-// Text writes text at col, row without wrapping and returns the width written. Text past
+// Text writes text at col and row without wrapping and returns the width written. Text past
 // maxWidth or the canvas edge is cut. A negative maxWidth means no limit other than the edge.
 //
 // Parameters:
@@ -323,7 +322,7 @@ func (c *Canvas) Width() int {
 }
 
 // put sets one cell, clearing the other half of any wide grapheme it overwrites, and takes away a
-// caret on the cell. Cells outside the canvas are ignored.
+// caret on the cell. It ignores cells outside the canvas.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -350,8 +349,8 @@ func (c *Canvas) put(col, row int, value cell) {
 	c.cells[i] = value
 }
 
-// putCluster writes one grapheme cluster and its continuation cells. A cluster that starts left
-// of the canvas is skipped whole, so no orphaned continuation cells appear at the left edge.
+// putCluster writes one grapheme cluster and its continuation cells. A cluster that starts left of
+// the canvas is skipped whole, so no orphaned continuation cells appear at the left edge.
 //
 // Parameters:
 //   - col: the column of the first cell.

@@ -102,8 +102,8 @@ func cutRows(rows []string, box layout.Rect) []string {
 
 // outsideBox returns the rows with the cells inside box blanked.
 //
-// A test then compares two frames by what they show around the box. Each row has one cell per
-// rune.
+// A test then compares two frames by what they show around the box, with one cell per rune in each
+// row.
 func outsideBox(rows []string, box layout.Rect) []string {
 	out := make([]string, 0, len(rows))
 
@@ -175,7 +175,8 @@ func headings(t *testing.T, rows []string) []string {
 
 // groupEntries returns the entries the help overlay on a frame lists under a group's heading.
 //
-// Each entry is its keys and what they do joined with a space. The group is the rightmost column.
+// Each entry is its keys and what they do joined with a space, and the group is the rightmost
+// column.
 func groupEntries(t *testing.T, rows []string, title string) []string {
 	t.Helper()
 
@@ -265,7 +266,7 @@ func sourcesRig(t *testing.T) *rig.Rig {
 
 // listsRig returns a rig of 120x36 on the Albums view of the local files.
 //
-// The local files list the Albums board's albums. gofi keeps favorites, playlists and plays. It is
+// The local files list the Albums board's albums. gofi keeps favorites, playlists, and plays. It is
 // called inside a synctest bubble.
 func listsRig(t *testing.T) *rig.Rig {
 	t.Helper()
@@ -368,8 +369,8 @@ func TestViewHelp(t *testing.T) {
 		r.Press(keymap.Help)
 		assert.Equal(t, global, headings(t, r.Lines()))
 
-		// The first esc closes the help. The second returns to the search input. The third closes the
-		// search.
+		// The first esc closes the help, the second returns to the search input, and the third closes
+		// the search.
 		r.Press(keymap.Esc, keymap.Esc, keymap.Esc)
 		require.NotContains(t, r.Lines()[0], "gofi › Search")
 		r.Press(panelview.TabAlbums.Key(), keymap.Help)
@@ -382,8 +383,8 @@ func TestViewHelp(t *testing.T) {
 
 // TestDrawHelpBoard covers the overlay at 120x36, centered above the player.
 //
-// Every cell of its region matches the board. The screen around it keeps its characters, which
-// the board shows dimmed.
+// Every cell of its region matches the board. The screen around it keeps its characters, which the
+// board shows dimmed.
 func TestDrawHelpBoard(t *testing.T) {
 	t.Parallel()
 
@@ -412,7 +413,7 @@ func TestDrawHelpBoard(t *testing.T) {
 // TestDrawHelpStyles covers the colors of the overlay and of the dimmed screen behind it.
 //
 // The overlay's colors are the board's. The Albums view lists albums with the cursor on its third
-// row, over the player's art placeholder. Its grid shows the second album's cover.
+// row, over the player's art placeholder, and its grid shows the second album's cover.
 func TestDrawHelpStyles(t *testing.T) {
 	t.Parallel()
 
@@ -507,9 +508,9 @@ func TestDrawHelpStyles(t *testing.T) {
 
 // TestDrawHelpCompact covers the overlay at 80x24, inside the compact layout's main panel.
 //
-// The board's three columns are too wide and pack closer, with one cell between them. The panel
-// is too short for the whole box, which leaves out the blank rows, then the mouse line and the
-// close hint's line. Every key still shows. The close hint shows in the bottom border.
+// The board's three columns are too wide and pack closer, with one cell between them. The panel is
+// too short for the whole box, which leaves out the blank rows, then the mouse line and the close
+// hint's line. Every key still shows, and the close hint shows in the bottom border.
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()
 
@@ -543,11 +544,14 @@ func TestDrawHelpCompact(t *testing.T) {
 // TestHelpKeysReachHandlers covers each key the help overlay lists reaching a handler.
 //
 // Each key of the global table starts a command or changes the frame. It is pressed on the Albums
-// view of 120x36 with an album under the cursor and gofi keeping favorites and playlists. Esc goes
-// back from the album that enter opens. The Albums view's key opens it from the Artists view. The
-// [ and ] keys change the source among two. The select keys pick tracks of the Tracks view. Each
-// key of the SOURCES group does the same from the
-// Sources view over the local files and a server.
+// view of 120x36 with an album under the cursor and gofi keeping favorites and playlists.
+//
+// Esc goes back from the album that enter opens, and the Albums view's key opens it from the
+// Artists view. The [ and ] keys change the source among two, and the select keys pick tracks of
+// the Tracks view.
+//
+// Each key of the SOURCES group does the same from the Sources view over the local files and a
+// server.
 func TestHelpKeysReachHandlers(t *testing.T) {
 	t.Parallel()
 

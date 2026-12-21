@@ -22,7 +22,7 @@ func described(commitSHA, buildTime string) build.Info {
 	}
 }
 
-// TestPrintDefault writes the name, the version and the commit on one line.
+// TestPrintDefault writes the name, the version, and the commit on one line.
 func TestPrintDefault(t *testing.T) {
 	t.Parallel()
 
@@ -31,7 +31,7 @@ func TestPrintDefault(t *testing.T) {
 	assert.Equal(t, "gofi v1.2.3 (abc123)\n", out.String())
 }
 
-// TestPrintVerbose writes one aligned line per known field, leaving out unknown ones.
+// TestPrintVerbose writes one aligned line per known field.
 func TestPrintVerbose(t *testing.T) {
 	t.Parallel()
 

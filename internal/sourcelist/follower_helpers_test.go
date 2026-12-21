@@ -24,8 +24,8 @@ const (
 // errUnreachable is the failure of a call to a server that does not answer.
 var errUnreachable = errors.New("connection refused")
 
-// mockSources returns n sources keyed s0, s1 and on. Each browses and searches through a mock with
-// no expectations, so a call made to a source fails the test.
+// mockSources returns n sources keyed s0, s1, and so on. Each browses and searches through a mock
+// with no expectations, so a call made to a source fails the test.
 //
 // Parameters:
 //   - t: the test.

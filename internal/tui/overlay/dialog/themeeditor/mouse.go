@@ -53,7 +53,7 @@ func (d *editor) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
 	return cmd, closed, true
 }
 
-// press focuses a control of the editor and presses it, as a click does:
+// press focuses a control of the editor and presses it:
 //   - a token of the list moves the cursor to it.
 //   - an appearance is chosen.
 //   - a stepper's arrow steps it.
@@ -63,7 +63,7 @@ func (d *editor) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
 //
 // Parameters:
 //   - control: the control's place in the focus order.
-//   - item: the token, the appearance or the arrow, as [dialog.EditorZone] names it.
+//   - item: the token, the appearance, or the arrow.
 //
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.

@@ -15,7 +15,7 @@ import (
 
 // TestConnect covers a connect failing on a system without the Linux desktop integrations.
 //
-// The failure marks the integrations unavailable. Their supervisors then leave them off.
+// The failure marks the integrations unavailable, and their supervisors leave them off.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 

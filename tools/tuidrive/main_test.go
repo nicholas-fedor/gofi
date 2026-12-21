@@ -13,10 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDriveFakeServerIsClean covers a run with the fake Subsonic server. gofi starts with the
-// server's credentials in its secrets file and quits on the commands. The leak scan at the end
-// finds nothing. The passphrase that locks the file is new on every run, so it matches no other
-// text in the sandbox, such as its path or the fake's own answers.
+// TestDriveFakeServerIsClean covers a run with the fake Subsonic server.
+//
+// gofi starts with the server's credentials in its secrets file and quits on the commands. The leak
+// scan at the end finds nothing. The passphrase that locks the file is new on every run, so it
+// matches no other text in the sandbox, such as its path or the fake's own answers.
 func TestDriveFakeServerIsClean(t *testing.T) {
 	t.Parallel()
 

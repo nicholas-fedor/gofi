@@ -41,8 +41,8 @@ type lockedBuffer struct {
 	mu sync.Mutex
 }
 
-// rig is a dispatcher's world: a database, settings, secrets, fakes of both services and a
-// log, with both services linked.
+// rig is a dispatcher's world: a database, settings, secrets, fakes of both services, and a log,
+// with both services linked.
 type rig struct {
 	// deps is what the scrobbler gets.
 	deps *Deps
@@ -57,7 +57,7 @@ type rig struct {
 	fm *lastfmtest.Fake
 	// cfg holds the settings.
 	cfg *settings.Settings
-	// log holds the log.
+	// log holds what the dispatcher logged.
 	log *lockedBuffer
 }
 
@@ -118,7 +118,8 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// linkListenBrainz links ListenBrainz through [scrobble.Link] with a token, as a sign-in ListenBrainz took.
+// linkListenBrainz links ListenBrainz through [scrobble.Link] with a token, as a sign-in ListenBrainz
+// took.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -141,8 +142,8 @@ func linkListenBrainz(ctx context.Context, db *store.Store, creds secrets.Store,
 	})
 }
 
-// linkLastfm links Last.fm through [scrobble.Link] with an API account and a session key, as a sign-in
-// Last.fm took.
+// linkLastfm links Last.fm through [scrobble.Link] with an API account and a session key, as a
+// sign-in Last.fm took.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -191,9 +192,9 @@ func named(t *testing.T, name string) scrobble.Service {
 	return service
 }
 
-// newRig returns a world with both services linked to fakes. Its requests go to the fakes
-// through in-memory clients, which lets the rig work in a synctest bubble. It must be made in the
-// bubble. The fakes' servers come from fakes made outside it.
+// newRig returns a world with both services linked to fakes, reached through in-memory clients,
+// which lets the rig work in the synctest bubble it must be made in. The fakes' servers come from
+// fakes made outside it.
 //
 // Parameters:
 //   - t: the test.
@@ -371,8 +372,7 @@ func station(id uint64) playqueue.Entry {
 	}}
 }
 
-// player feeds snapshots of a queue to a watch in a synctest bubble, as the controller would,
-// and reads back the events.
+// player feeds snapshots of a queue to a watch in a synctest bubble and reads back the events.
 type player struct {
 	// states is the subscription the watch reads.
 	states chan playback.State
@@ -445,8 +445,8 @@ func (p *player) pause(d time.Duration) {
 	}
 }
 
-// play plays for d, with a snapshot after each tick. A track that was not playing shows as
-// playing at once, as the controller publishes a snapshot when it resumes.
+// play plays for d, with a snapshot after each tick. A track that was not playing shows as playing
+// at once.
 //
 // Parameters:
 //   - d: how long to play.
@@ -482,7 +482,7 @@ func (p *player) show() {
 	synctest.Wait()
 }
 
-// start makes an entry current at its start, in status, as playing it or going to it does.
+// start makes an entry current at its start, in status.
 //
 // Parameters:
 //   - id: the entry ID.

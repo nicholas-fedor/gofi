@@ -16,17 +16,18 @@ const (
 	orderAscending = "Ascending"
 	// orderDescending lists the highest value first.
 	orderDescending = "Descending"
-	// byDateCreated sorts by when the server added each item, ties by name.
+	// byDateCreated sorts by when the server added each item, with ties by name.
 	byDateCreated = "DateCreated,SortName"
 	// newestThenName runs the first field newest first and the name A to Z.
 	newestThenName = "Descending,Ascending"
 )
 
-// albumOrder returns the SortBy and SortOrder parameters that list albums in an order. Each
-// order but the random one ends with SortName. SortName breaks ties between albums that share a
-// date, an artist, a year or a play count. Adjacent pages then never repeat or skip an album.
-// Some server versions add no tiebreak of their own. PlayCount is the user's play count of the
-// album item itself.
+// albumOrder returns the SortBy and SortOrder parameters that list albums in an order.
+//
+// Each order but the random one ends with SortName, which breaks ties between albums that share a
+// date, an artist, a year, or a play count, so adjacent pages never repeat or skip an album. Some
+// server versions add no tiebreak of their own. PlayCount is the user's play count of the album
+// item itself.
 //
 // Reversed runs the order's first field the other way and keeps its tiebreak by name.
 //
@@ -36,8 +37,8 @@ const (
 // Returns:
 //   - sortBy: the SortBy parameter.
 //   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [catalog.ErrUnsupportedSort] for a value that is not an order, or the random order
-//     run the other way.
+//   - err: [catalog.ErrUnsupportedSort] for a value that is not an order, or the random order run
+//     the other way.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) {
@@ -53,8 +54,8 @@ func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) 
 	return sortBy, flipFirst(sortOrder), nil
 }
 
-// artistOrder returns the SortBy and SortOrder parameters that list album artists in an order:
-// by name, or by when the server added each, newest first, with ties by name. Reversed runs the
+// artistOrder returns the SortBy and SortOrder parameters that list album artists in an order: by
+// name, or by when the server added each, the newest first and ties by name. Reversed runs the
 // first field the other way.
 //
 // Parameters:
@@ -63,8 +64,8 @@ func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) 
 // Returns:
 //   - sortBy: the SortBy parameter.
 //   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [catalog.ErrUnsupportedSort] for an order the server cannot list artists in, such as
-//     by their album counts.
+//   - err: [catalog.ErrUnsupportedSort] for an order the server cannot list artists in, such as by
+//     their album counts.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func artistOrder(page *catalog.ArtistQuery) (sortBy, sortOrder string, err error) {
@@ -84,9 +85,10 @@ func artistOrder(page *catalog.ArtistQuery) (sortBy, sortOrder string, err error
 	return sortBy, sortOrder, nil
 }
 
-// trackOrder returns the SortBy and SortOrder parameters that list tracks in an order. Each order
-// ends with SortName, which breaks ties between tracks that share an album, a date or a length.
-// Adjacent pages then never repeat or skip a track. Reversed runs the order's first field the
+// trackOrder returns the SortBy and SortOrder parameters that list tracks in an order.
+//
+// Each order ends with SortName, which breaks ties between tracks that share an album, a date, or a
+// length, so adjacent pages never repeat or skip a track. Reversed runs the order's first field the
 // other way and keeps the rest.
 //
 // Parameters:

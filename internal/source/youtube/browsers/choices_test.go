@@ -25,9 +25,11 @@ func choiceNames(choices []Choice) []string {
 	return names
 }
 
-// TestBrowserChoices covers the browsers a picker offers. The ones found come first, then the
-// rest, each group by name as the copy writes it. Safari shows on macOS alone. Before the browsers
-// on the computer are known, every browser shows as not found and the picker starts on Firefox.
+// TestBrowserChoices covers the browsers a picker offers.
+//
+// The ones found come first and then the rest, each group by name as the copy writes it, with
+// Safari on macOS alone. Before the browsers on the computer are known, every browser shows as not
+// found and the picker starts on Firefox.
 func TestBrowserChoices(t *testing.T) {
 	t.Parallel()
 

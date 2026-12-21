@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestLocalKeysMigration covers migrating a version 29 database: the settings of the local files
-// keep their values under the local prefix, and the other settings stay as they are.
+// TestLocalKeysMigration covers migrating a version 29 database, whose settings of the local files
+// keep their values under the local prefix while the other settings stay as they are.
 func TestLocalKeysMigration(t *testing.T) {
 	t.Parallel()
 

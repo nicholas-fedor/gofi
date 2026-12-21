@@ -25,8 +25,7 @@ const Bands = 10
 // MaxGain is the most a band or the preamp raises or lowers the sound, in dB.
 const MaxGain = 12
 
-// Frequencies returns the bands' center frequencies in Hz, an octave apart: the ISO octave bands
-// from 31 Hz to 16 kHz.
+// Frequencies returns the center frequencies in Hz of the ISO octave bands from 31 Hz to 16 kHz.
 //
 // Returns:
 //   - [Bands]float64: the frequencies, lowest first.

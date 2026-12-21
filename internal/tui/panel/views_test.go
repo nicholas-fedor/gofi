@@ -77,8 +77,8 @@ func closeSearch(t *testing.T, r *rig.Rig) {
 
 // TestQueueViewKeys covers the Queue view in the TUI.
 //
-// 5 opens it with the cursor on the playing entry. Its keys call the controller with that entry.
-// The playback keys keep their meaning there. The list pages by the rows the panel shows.
+// 5 opens it with the cursor on the playing entry, and its keys call the controller with that
+// entry, beside the playback keys. The list pages by the rows the panel shows.
 func TestQueueViewKeys(t *testing.T) {
 	t.Parallel()
 
@@ -150,9 +150,9 @@ func radioModel(t *testing.T) *rig.Rig {
 
 // TestRadioViewInModel covers the Radio view in the TUI.
 //
-// 6 loads the stations the first time it opens. There "n", "e" and "i" request their dialogs
-// rather than act as playback keys. ctrl+r lists the stations again. Enter plays the station under
-// the cursor. A snapshot of it streaming shows the NOW STREAMING block.
+// 6 loads the stations the first time it opens, and ctrl+r lists them again. There "n", "e", and
+// "i" request their dialogs rather than act as playback keys. Enter plays the station under the
+// cursor, and a snapshot of it streaming shows the NOW STREAMING block.
 func TestRadioViewInModel(t *testing.T) {
 	t.Parallel()
 
@@ -234,8 +234,9 @@ func sourcesModel(t *testing.T) (*rig.Rig, *accountstest.SourceAdmin) {
 // TestSourcesViewInModel covers the Sources view in the TUI.
 //
 // 7 reads the card details. Its keys come before the playback keys, so n opens the add source menu
-// rather than skipping to the next track. Esc closes the menu. "i" takes a server out of search,
-// which the search then leaves out. Removing the active server lists the local files in its place.
+// rather than skipping to the next track, and esc closes the menu. "i" takes a server out of
+// search, which the search then leaves out. Removing the active server lists the local files in its
+// place.
 func TestSourcesViewInModel(t *testing.T) {
 	t.Parallel()
 

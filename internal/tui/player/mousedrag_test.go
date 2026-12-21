@@ -35,8 +35,8 @@ const notchApart = 50 * time.Millisecond
 
 // mouseRig returns a rig that plays the design state in a window of a size.
 //
-// The rig lists two sources. The local files list the design albums and hold the album detail's
-// tracks. The server holds thirty albums. The rig is built inside a synctest bubble.
+// The rig lists two sources: the local files, which list the design albums and hold the album
+// detail's tracks, and a server of thirty albums. The rig is built inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -60,8 +60,8 @@ func mouseRig(t *testing.T, width, height int) *rig.Rig {
 	return r
 }
 
-// barGlyph reports whether a cell draws part of the progress bar: the played part, the knob or
-// the part still to play.
+// barGlyph reports whether a cell draws part of the progress bar: the played part, the knob, or the
+// part still to play.
 //
 // Parameters:
 //   - cell: the cell's text.
@@ -163,9 +163,9 @@ func columnPosition(bar *layout.Rect, col int, length time.Duration) time.Durati
 
 // TestDragSeek covers dragging the progress bar from a press to a release.
 //
-// The press starts the drag. The bar and the elapsed time follow the pointer while it moves. A
-// move past the bar's end keeps to the bar. The release seeks once to the position under it. The
-// frame draws the knob for that position in the column released on.
+// The press starts the drag. The bar and the elapsed time follow the pointer while it moves, no
+// further than the bar's end, and the release seeks once to the position under it. The frame draws
+// the knob for that position in the column released on.
 func TestDragSeek(t *testing.T) {
 	t.Parallel()
 
@@ -228,8 +228,9 @@ func TestDragEndsOnPress(t *testing.T) {
 //
 // The players are nothing current, a track whose length is not known, and a radio station, which
 // draws the live row. A press on any cell of the Now playing panel starts no drag. A move after it
-// leaves the frame as it was, and the release starts no seek. The presses run no command, so no
-// button of the panel calls the controller.
+// leaves the frame as it was, and the release starts no seek.
+//
+// The presses run no command, so no button of the panel calls the controller.
 func TestNoSeekWithoutLength(t *testing.T) {
 	t.Parallel()
 
@@ -312,7 +313,7 @@ func TestWheelVolume(t *testing.T) {
 
 // TestClickVolume covers a click on the volume at each window size that shows it.
 //
-// A click mutes, as m does, and the player shows the level the mute keeps. A second click unmutes.
+// A click mutes and the player shows the level the mute keeps, and a second click unmutes.
 func TestClickVolume(t *testing.T) {
 	t.Parallel()
 
@@ -342,9 +343,11 @@ func TestClickVolume(t *testing.T) {
 	}
 }
 
-// TestWheelSeekAndMiddle covers the wheel over the progress bar, which seeks 5 seconds on for a
-// step up and back for a step down, and the middle button over the player, which plays or pauses
-// as space does. A middle click on a row of the main panel adds the row to the queue instead.
+// TestWheelSeekAndMiddle covers the wheel over the progress bar and the middle button over the
+// player.
+//
+// A step up seeks 5 seconds on and a step down 5 seconds back. The middle button plays or pauses as
+// space does. A middle click on a row of the main panel adds the row to the queue instead.
 func TestWheelSeekAndMiddle(t *testing.T) {
 	t.Parallel()
 

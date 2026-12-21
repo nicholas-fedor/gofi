@@ -36,11 +36,11 @@ const (
 	tooNewCopy = " too new"
 )
 
-// probeStatus returns the status line of what the check of yt-dlp found. It names yt-dlp's
-// version and the JavaScript runtime it uses, as gofi doctor names it. That runtime is the first
-// in its order with no error and not too old. The line warns when no runtime is found or the
-// runtime is newer than yt-dlp supports. It reads as a failure when yt-dlp is missing or does not
-// run.
+// probeStatus returns the status line of what the check of yt-dlp found.
+//
+// It names yt-dlp's version and the JavaScript runtime it uses, the first in its order with no
+// error and not too old. The line warns when no runtime is found or the runtime is newer than
+// yt-dlp supports. It reads as a failure when yt-dlp is missing or does not run.
 //
 // Parameters:
 //   - tools: what was found.

@@ -23,8 +23,7 @@ import (
 // errUnsatisfiable is what fakeFile fails with for a range past the end of the file.
 var errUnsatisfiable = errors.New("range not satisfiable")
 
-// fakeFile serves a file from memory by byte ranges, as a media server serves a song's original
-// file, and records the ranges asked for.
+// fakeFile serves a file from memory by byte ranges and records the ranges asked for.
 type fakeFile struct {
 	// contentType is the media type the file is served as.
 	contentType string
@@ -34,7 +33,8 @@ type fakeFile struct {
 	asked []int64
 	// mu guards asked.
 	mu sync.Mutex
-	// whole makes the file come whole whatever the range, as from a server that ignores ranges.
+	// whole makes the file come whole whatever the range, such as from a server that ignores
+	// ranges.
 	whole bool
 }
 

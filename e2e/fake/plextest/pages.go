@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// Item types and sorts of a music library's listings. Each listing accepts only the sorts that
-// gofi requests, which catches a client that requests another.
+// Item types and sorts of a music library's listings. Each listing accepts only the sorts that gofi
+// requests.
 const (
 	// artistType is the item type of artists in a library query.
 	artistType = "8"
@@ -23,26 +23,26 @@ const (
 	trackType = "10"
 	// byTitle is the sort that lists artists or albums by title.
 	byTitle = "titleSort"
-	// newestFirst is the sort that lists albums newest first, the order they were made in.
+	// newestFirst is the sort that lists albums newest first, which is the order they were made in.
 	newestFirst = "addedAt:desc"
-	// byArtistAlbums is the sort that lists albums by artist and then by title, a server's
-	// Album Artist sort of albums.
+	// byArtistAlbums is the sort that lists albums by artist and then by title, as a server's Album
+	// Artist sort does.
 	byArtistAlbums = "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt"
 	// oldestFirst is the sort that lists albums by year, oldest first, and then by title.
 	oldestFirst = "year,titleSort"
 	// mostPlayed is the sort that lists albums by play count, most first.
 	mostPlayed = "viewCount:desc"
-	// shuffled is the sort that lists albums in a random order, a new one on every request.
+	// shuffled is the sort that lists albums in a random order, which is a new one on every
+	// request.
 	shuffled = "random"
-	// byAlbumArtist is the sort the fake lists tracks in by default, a server's Album Artist sort of
-	// tracks, in which the fake makes them.
+	// byAlbumArtist is the sort the fake lists tracks in by default, the order it makes them in.
 	byAlbumArtist = "artist.titleSort,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort," +
 		"track.id"
 )
 
-// trackSorts holds how each track sort but the default compares two tracks, the larger first for a
-// sort that runs :desc. Titles compare as their bytes do, and ties keep the order the tracks were
-// made in.
+// trackSorts holds how each track sort but the default compares two tracks, with the larger first
+// for a sort that runs :desc. Titles compare as their bytes do, and ties keep the order the tracks
+// were made in.
 var trackSorts = map[string]func(a, b *entry) int{
 	"artist.titleSort:desc,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort,track.id": func(
 		a, b *entry,
@@ -63,16 +63,17 @@ var trackSorts = map[string]func(a, b *entry) int{
 	"track.duration:desc,track.id": func(a, b *entry) int { return cmp.Compare(b.item.Duration, a.item.Duration) },
 }
 
-// serveListing answers one page of a music library's artists, albums or tracks with the
-// listing's total. It answers 400 for another item type. Albums and tracks list in any of the
-// sorts that gofi requests. The albums are only those of one genre or one decade where the query
-// sets one. Tracks come with their files and have their own album, artist and year, because a
-// page of them spans albums.
+// serveListing answers one page of a music library's artists, albums, or tracks with the listing's
+// total.
+//
+// It answers 400 for another item type. Albums and tracks list in any of the sorts that gofi
+// requests, and the albums only of one genre or one decade where the query sets one. Tracks come
+// with their files and have their own album, artist, and year, because a page of them spans albums.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
-//   - key: the music library's key, one the library has.
+//   - key: the music library's key, which the library has.
 func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key string) {
 	switch req.URL.Query().Get("type") {
 	case artistType:
@@ -120,8 +121,8 @@ func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key 
 	}
 }
 
-// paging reads a listing's page. Some servers read a page of no items as no limit, which is slow
-// on a large library. The fake refuses such a page to keep callers from relying on it.
+// paging reads a listing's page. Some servers read a page of no items as no limit, which is slow on
+// a large library. The fake refuses such a page to keep callers from relying on it.
 //
 // Parameters:
 //   - req: the request.
@@ -143,14 +144,14 @@ func paging(req *http.Request) (start, size int, ok bool) {
 	return start, size, true
 }
 
-// servePage answers one page of a listing with the listing's total, or 400 for a request
-// without a page or with a sort other than the listing's.
+// servePage answers one page of a listing with the listing's total, or 400 for a request without a
+// page or with a sort other than the listing's.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
 //   - entries: the whole listing, in its order.
-//   - sort: the sort the listing is in, the only one it accepts.
+//   - sort: the sort the listing is in, which is the only one it accepts.
 func servePage(resp http.ResponseWriter, req *http.Request, entries []*entry, sort string) {
 	start, size, ok := paging(req)
 	if !ok || req.URL.Query().Get("sort") != sort {
@@ -168,9 +169,9 @@ func servePage(resp http.ResponseWriter, req *http.Request, entries []*entry, so
 	})
 }
 
-// sortAlbums returns a music library's albums in the order of an album sort. Titles and
-// artists compare as their bytes do, so Album 3-10 lists before Album 3-2. Albums that tie keep
-// the order they were made in, newest first.
+// sortAlbums returns a music library's albums in the order of an album sort. Titles and artists
+// compare as their bytes do, so Album 3-10 lists before Album 3-2. Albums that tie keep the order
+// they were made in, newest first.
 //
 // Parameters:
 //   - albums: the albums, newest first.
@@ -232,9 +233,9 @@ func sortTracks(tracks []*entry, sort string) ([]*entry, bool) {
 	return sorted, true
 }
 
-// sortArtists returns a music library's artists in the order of an artist sort: by title or by
-// when the server added each, either way. Titles compare as their bytes do, and ties keep the
-// order the artists were made in.
+// sortArtists returns a music library's artists in the order of an artist sort: by title or by when
+// the server added each, either way. Titles compare as their bytes do, and ties keep the order the
+// artists were made in.
 //
 // Parameters:
 //   - artists: the artists, by title.

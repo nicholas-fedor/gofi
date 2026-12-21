@@ -13,11 +13,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// DatedTracks returns one page of every song on the server in the server's own stable order, each
-// with the date the server says it was created, which is when the server added it. It reads them
-// through search3 calls with the query that matches everything. Only OpenSubsonic servers return
-// the whole library for that query. The first call pings the server to find out whether it is one,
-// and gofi requests no songs from a server without the extensions. Each track's Ref is its song ID.
+// DatedTracks returns one page of every song on the server in the server's own stable order.
+//
+// Each has the date the server says it was created, which is when the server added it.
+//
+// It reads them through search3 calls with the query that matches everything. Only OpenSubsonic
+// servers return the whole library for that query. The first call pings the server to find out
+// whether it is one, and gofi requests no songs from a server without the extensions.
+//
+// Each track's Ref is its song ID.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -25,8 +29,8 @@ import (
 //
 // Returns:
 //   - catalog.Page[catalog.DatedTrack]: the playable songs as tracks, with [catalog.TotalUnknown]
-//     because search3 does not count its matches. A song the server sends no date for has the
-//     zero time.
+//     because search3 does not count its matches. A song the server sends no date for has the zero
+//     time.
 //   - error: [catalog.ErrBadListQuery], [source.ErrNoTrackListing] for a server without the
 //     OpenSubsonic extensions, or the ping or call failure.
 func (s *server) DatedTracks(
@@ -84,8 +88,8 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 }
 
 // listsTracks reports whether the server returns the whole library for the query that matches
-// everything, which OpenSubsonic servers do. It takes what the last successful ping
-// recorded, and pings the server when none has succeeded yet.
+// everything, which OpenSubsonic servers do. It takes what the last successful ping recorded, and
+// pings the server when none has succeeded yet.
 //
 // Parameters:
 //   - ctx: bounds the ping.
@@ -106,9 +110,8 @@ func (s *server) listsTracks(ctx context.Context) (bool, error) {
 	return server.OpenSubsonic, nil
 }
 
-// songs returns one page of every song on the server, in as many search3 calls as the
-// server's page limit takes. A call that returns fewer songs than it asked for ends the
-// listing.
+// songs returns one page of every song on the server, in as many search3 calls as the server's page
+// limit takes. A call that returns fewer songs than it asked for ends the listing.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -116,7 +119,7 @@ func (s *server) listsTracks(ctx context.Context) (bool, error) {
 //
 // Returns:
 //   - catalog.Page[catalog.DatedTrack]: the playable songs as tracks, each with when the server
-//     added it, with [catalog.TotalUnknown].
+//     added it, and [catalog.TotalUnknown].
 //   - error: the call failure.
 func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error) {
 	page := catalog.Page[catalog.DatedTrack]{Items: nil, Total: catalog.TotalUnknown}

@@ -99,7 +99,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 }
 
 // TestAddFails covers an add that does not go through, when the items do not load and when the
-// playlist does not take them. The outcome has the failure of each.
+// playlist does not take them, with the failure of each in the outcome.
 func TestAddFails(t *testing.T) {
 	t.Parallel()
 
@@ -162,10 +162,11 @@ func serverTracks() addRequest {
 	return request
 }
 
-// TestServerSection covers the menu of tracks from a server that changes its playlists. Its
-// playlists whose entries the user can change list after gofi's own, then the rows that create one
-// of gofi's own and one on the server. Enter adds the tracks to a server playlist, or asks for the
-// New playlist dialog that creates one on the server with them.
+// TestServerSection covers the menu of tracks from a server that changes its playlists.
+//
+// Its playlists whose entries the user can change list after gofi's own and then the rows that
+// create one of gofi's own and one on the server. Enter adds the tracks to a server playlist, or
+// asks for the New playlist dialog that creates one on the server with them.
 func TestServerSection(t *testing.T) {
 	t.Parallel()
 
@@ -220,8 +221,8 @@ func TestServerSection(t *testing.T) {
 }
 
 // TestServerSectionRules covers when the menu lists a server's playlists. Tracks from several
-// sources list none, and a server that refuses the add reports it. With no playlists of gofi's
-// own, the server's still open the menu, without the row that creates one of gofi's own.
+// sources list none, and a server that refuses the add reports it. With no playlists of gofi's own,
+// the server's still open the menu, without the row that creates one of gofi's own.
 func TestServerSectionRules(t *testing.T) {
 	t.Parallel()
 

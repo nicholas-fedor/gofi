@@ -159,10 +159,11 @@ func (s *Following) shutdown() {
 // switchRate lets the device play the frames in the ring and in the device, then replaces the
 // stream with one at the rate the source requests.
 //
-// A device that refuses the rate keeps the old one, and the source resamples to it. A flush while
-// the ring drains, such as a skip, may change the rate the source requests. The switch then follows
-// the new rate. The streams change outside the lock, so a sound server that never starts the new
-// stream stops the sound and holds up no flush.
+// A device that refuses the rate keeps the old one, and the source resamples to it.
+//
+// A flush while the ring drains, such as a skip, may change the rate the source requests, which the
+// switch then follows. The streams change outside the lock, so a sound server that never starts the
+// new stream stops the sound and holds up no flush.
 //
 // Parameters:
 //   - ctx: ends the wait for the ring to drain.

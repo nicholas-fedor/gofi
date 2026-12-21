@@ -15,8 +15,10 @@ import (
 )
 
 // TestServerLyrics covers a track's lyrics from the lyrics stream its metadata lists, read as LRC
-// text, by its rating key or its file's part key. A track without a lyrics stream has none and
-// fetches no stream, and a track the server does not have is unknown.
+// text, by its rating key or its file's part key.
+//
+// A track without a lyrics stream has none and fetches no stream, and a track the server does not
+// have is unknown.
 func TestServerLyrics(t *testing.T) {
 	t.Parallel()
 

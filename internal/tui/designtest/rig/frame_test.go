@@ -19,10 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// TestCursorTexts covers reading the texts the main panel draws in the bold selection. The Queue
-// view over the Queue board's state draws the playing entry's title so, and a step down moves it
-// to the next entry's. The sidebar's selected row, which shows in the selection colors without
-// bold, is not read.
+// TestCursorTexts covers reading the texts the main panel draws in the bold selection.
+//
+// The Queue view over the Queue board's state draws the playing entry's title so, and a step down
+// moves it to the next entry's. The sidebar's selected row is not read, since it shows in the
+// selection colors without bold.
 func TestCursorTexts(t *testing.T) {
 	t.Parallel()
 
@@ -54,10 +55,11 @@ func TestFrame(t *testing.T) {
 	})
 }
 
-// TestRows covers the frame read with its styles. The title of the focused main panel shows in
-// the accent and the sidebar's title in the muted text, each over its panel's ground. The open
-// view's row of the sidebar shows as selected. Tab moves the focus to the sidebar, and the two
-// titles trade their colors.
+// TestRows covers the frame read with its styles.
+//
+// The title of the focused main panel shows in the accent and the sidebar's title in the muted
+// text, each over its panel's ground. The open view's row of the sidebar shows as selected. Tab
+// moves the focus to the sidebar, and the two titles trade their colors.
 func TestRows(t *testing.T) {
 	t.Parallel()
 
@@ -87,8 +89,8 @@ func TestRows(t *testing.T) {
 
 // TestToasts covers the toasts read from the frame.
 //
-// The full layout shows no toast, though its panels are boxes too. When two error toasts show,
-// the older is first, and each has its title and its body.
+// The full layout shows no toast, though its panels are boxes too. When two error toasts show, the
+// older is first, and each has its title and its body.
 func TestToasts(t *testing.T) {
 	t.Parallel()
 

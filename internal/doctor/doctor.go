@@ -18,17 +18,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
-// AudioOpener opens an audio sink. [output.Open] is the production implementation.
+// AudioOpener opens an audio sink, as [output.Open] does in production.
 type AudioOpener func(ctx context.Context, opts output.Options, src output.FrameSource) (
 	output.Sink, error,
 )
 
-// DesktopProbe checks the session bus and its notification service, and names the service.
-// [notify.Probe] is the production implementation.
+// DesktopProbe checks the session bus and its notification service, and names the service, as
+// [notify.Probe] does in production.
 type DesktopProbe func(ctx context.Context) (string, error)
 
 // follower is an output that says whether it plays each track at its own rate and what it plays
-// through. [output.Following] is one.
+// through, such as [output.Following].
 type follower interface {
 	// Follows reports whether the output plays each track at its own rate.
 	Follows() bool
@@ -44,7 +44,7 @@ type Check struct {
 	Name string
 	// Detail describes a passing result.
 	Detail string
-	// Warn describes a result that works with limits, such as a missing optional tool. It does
+	// Warn describes a result that works with limits, such as a missing optional tool, which does
 	// not fail the report.
 	Warn string
 }
@@ -71,8 +71,8 @@ func (silence) Stream(dst [][2]float64) {
 	clear(dst)
 }
 
-// CheckDesktop reports whether the session bus and the notification service answer. The media
-// controls use the bus. Without them gofi still plays, so their absence is a warning.
+// CheckDesktop reports whether the session bus, which the media controls use, and the notification
+// service answer. gofi plays without them, so their absence is a warning.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -102,9 +102,9 @@ func CheckDesktop(ctx context.Context, probe DesktopProbe) Check {
 	return check
 }
 
-// checkAudio opens the audio device and plays a moment of silence. It reports any device error.
-// For auto, the opener opens an output that follows each track's rate where the system has one.
-// The detail names that output.
+// checkAudio opens the audio device and plays a moment of silence, reporting any device error. For
+// auto, the opener opens an output that follows each track's rate where the system has one, which
+// the detail names.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -153,9 +153,9 @@ func checkAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	return check
 }
 
-// checkFFmpeg reports whether ffmpeg is installed for the formats gofi has no native decoder
-// for, and whether it converts rates with the SoX resampler. Without it gofi still plays MP3,
-// FLAC, Vorbis and WAV, so its absence is a warning.
+// checkFFmpeg reports whether ffmpeg is installed for the formats gofi has no native decoder for,
+// and whether it converts rates with the SoX resampler. Without it gofi still plays MP3, FLAC,
+// Vorbis, and WAV, so its absence is a warning.
 //
 // Parameters:
 //   - ctx: bounds the run that looks for the SoX resampler.
@@ -211,10 +211,10 @@ func report(w io.Writer, checks []Check) error {
 }
 
 // ffmpegCheck reports the ffmpeg found, or warns that none was. Without it gofi still plays MP3,
-// FLAC, Vorbis and WAV.
+// FLAC, Vorbis, and WAV.
 //
 // Parameters:
-//   - detail: the ffmpeg found, as ffmpegDetail describes it, or "" when none was.
+//   - detail: the ffmpeg found, or "" when none was.
 //
 // Returns:
 //   - Check: the result.

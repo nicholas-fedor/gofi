@@ -17,14 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// fipDetails are what radio-browser lists of FIP, as a pick adds it.
+// fipDetails are what radio-browser lists of FIP.
 var fipDetails = stations.Details{
 	Genre: "jazz / eclectic", Country: "FR", Codec: "AAC", Homepage: "https://www.radiofrance.fr/fip",
 	UUID: directorytest.FIP, Kbps: 192, Variable: false,
 }
 
-// TestAddStation covers adding stations with and without a genre, a country and a logo while no
-// gofi runs, and a duplicate, a bad country and a bad logo refused.
+// TestAddStation covers adding stations with and without a genre, a country, and a logo while no
+// gofi runs, and a duplicate, a bad country, and a bad logo refused.
 func TestAddStation(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +51,8 @@ func TestAddStation(t *testing.T) {
 }
 
 // TestAddStationWithInstance covers radio add while gofi runs. The running gofi adds the station
-// with the details the user gave, under the name it reports. A refusal of the running gofi reads
-// as its own message.
+// with the details the user gave, under the name it reports. A refusal of the running gofi reads as
+// its own message.
 func TestAddStationWithInstance(t *testing.T) {
 	t.Parallel()
 
@@ -76,9 +76,10 @@ func TestAddStationWithInstance(t *testing.T) {
 	assert.Contains(t, err.Error(), stations.ErrExists.Error())
 }
 
-// TestAddPickedAlone covers picking stations from a search while no gofi runs. The command adds
-// each to the database itself with what the directory lists. It adds each under the directory's
-// name or the one the user gave. The user's genre and country replace the listed ones. A name
+// TestAddPickedAlone covers picking stations from a search while no gofi runs.
+//
+// The command adds each to the database itself with what the directory lists, under the directory's
+// name or the one the user gave. The user's genre and country replace the listed ones, and a name
 // taken is refused.
 func TestAddPickedAlone(t *testing.T) {
 	t.Parallel()

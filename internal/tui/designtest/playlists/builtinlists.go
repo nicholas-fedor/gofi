@@ -54,8 +54,8 @@ const (
 	PlayCount = 1204
 	// favoriteTracks is how many favorite tracks the Favorites board lists.
 	favoriteTracks = 128
-	// favoritesLength is how long the favorite tracks last in all, 8 hours, 41 minutes and 12
-	// seconds, as the gofi board lists Favorites.
+	// favoritesLength is how long the favorite tracks last in all, 8 hours, 41 minutes, and 12
+	// seconds.
 	favoritesLength = 8*time.Hour + 41*time.Minute + 12*time.Second
 )
 
@@ -70,10 +70,9 @@ func RecentNow() time.Time {
 
 // BoardFavorites returns the favorites that the Favorites board lists.
 //
-// It returns 148 of them, newest first: 128 tracks, 12 albums, 5 artists and 3 stations. The first
-// 15 are the board's. Teardrop's source is gone and Svefn-g-englar's file is missing. Dissolved
-// Girl is the video the boards play. The tracks after the board's last as long as the gofi board
-// says Favorites lasts in all.
+// It returns 148 of them, newest first: 128 tracks, 12 albums, 5 artists, and 3 stations, of which
+// the first 15 are the board's. Teardrop's source is gone, and Svefn-g-englar's file is missing.
+// The tracks after the board's last as long as the gofi board says Favorites lasts in all.
 //
 // Returns:
 //   - []favorites.Favorite: the favorites.
@@ -191,10 +190,11 @@ func BoardFavorites() []favorites.Favorite {
 	return favs
 }
 
-// BoardPlays returns the plays the Recently played board lists, counted from RecentNow. It returns
-// 1,204 of them, newest first, and the first 15 are the board's. The newest is Dissolved Girl,
-// which plays. The plays of two stations are named by what their streams said was on air. An older
-// Teardrop's source is gone.
+// BoardPlays returns the plays the Recently played board lists, counted from RecentNow.
+//
+// It returns 1,204 of them, newest first, and the first 15 are the board's. The newest is Dissolved
+// Girl, which plays. The plays of two stations are named by what their streams said was on air, and
+// an older Teardrop's source is gone.
 //
 // Returns:
 //   - library.Plays: the plays, each with whether it can still play.

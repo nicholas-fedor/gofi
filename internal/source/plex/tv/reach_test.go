@@ -63,8 +63,8 @@ func identityServer(t *testing.T, machine string) string {
 
 // TestReach covers:
 //   - The https relay chosen over plain http on loopback while it answers.
-//   - The best answering connection chosen over a better one that is down or an impostor,
-//     once the relay is gone.
+//   - The best answering connection chosen over a better one that is down or an impostor, once the
+//     relay is gone.
 //   - Nothing answering.
 func TestReach(t *testing.T) {
 	t.Parallel()
@@ -107,11 +107,15 @@ func TestReach(t *testing.T) {
 	require.NotErrorIs(t, err, pms.ErrInsecure, "ftp is not plain http")
 }
 
-// TestReachSendsNoTokenOverPublicHTTP covers the token being sent only over the connections
-// allowed to have it, which are every https one and the private http one. It is never sent to
-// the public http ones, the http relay or the http host name. For a server that requires https,
-// it is not sent to private http either. Local https is chosen over everything, and the https
-// relay over private http. Private http is chosen once every https connection is down.
+// TestReachSendsNoTokenOverPublicHTTP covers the token being sent only over the connections allowed
+// to have it.
+//
+// Those are every https one and the private http one. It is never sent to the public http ones, the
+// http relay, or the http host name.
+//
+// For a server that requires https, it is not sent to private http either. Local https is chosen
+// over everything, and the https relay over private http. Private http is chosen once every https
+// connection is down.
 func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -221,10 +225,12 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 	}
 }
 
-// TestCandidates covers the order and filtering of a server's connections as plex.tv lists
-// them, decoded from its resources format. Connections over https come first, with local before
-// remote and the relay last among them. Then comes private http for a server that allows it.
-// Each rank keeps plex.tv's order. The other connections are left out.
+// TestCandidates covers the order and filtering of a server's connections as plex.tv lists them,
+// decoded from its resources format.
+//
+// Connections over https come first, with local before remote and the relay last among them. Then
+// comes private http for a server that allows it, with each rank in plex.tv's order. The other
+// connections are left out.
 func TestCandidates(t *testing.T) {
 	t.Parallel()
 
@@ -282,8 +288,8 @@ func TestCandidates(t *testing.T) {
 	}, uris(), "a server that requires https gets no plain http")
 }
 
-// TestRankOf covers the rank of each kind of connection, decided by its address's scheme and
-// host rather than its protocol field.
+// TestRankOf covers the rank of each kind of connection, decided by its address's scheme and host
+// rather than its protocol field.
 func TestRankOf(t *testing.T) {
 	t.Parallel()
 
@@ -292,7 +298,7 @@ func TestRankOf(t *testing.T) {
 
 	// tests lists each connection, the server it belongs to, and its rank.
 	tests := []struct {
-		// server is the server.
+		// server is the server the connection leads to.
 		server *Resource
 		// name names the case.
 		name string
@@ -332,10 +338,11 @@ func TestRankOf(t *testing.T) {
 	}
 }
 
-// TestErrorsSignIn covers which of Plex's failures a new sign-in fixes. It fixes a token that
-// renewing could not fix and an address the token may not travel to. It does not fix a request
-// refused for its token, which the token still works for. Nor does it fix an unreachable
-// server, a missing item or a response that is not Plex's.
+// TestErrorsSignIn covers which of Plex's failures a new sign-in fixes.
+//
+// It fixes a token that renewing could not fix and an address the token may not travel to. It does
+// not fix a request refused for its token, which still works, an unreachable server, a missing
+// item, or a response that is not Plex's.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 

@@ -38,8 +38,8 @@ func boardJellyfin() *ask.Source {
 	}
 }
 
-// land hands the dialog the message a command delivers, failing the test when it is not the
-// dialog's. It returns the command and whether the dialog closed.
+// land hands the dialog the message a command delivers. It fails the test when it is not the
+// dialog's, and returns the command and whether the dialog closed.
 func land(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	t.Helper()
 
@@ -51,8 +51,8 @@ func land(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	return next, closed
 }
 
-// heldFlow is a sign-in whose first step shows its prompt, and whose wait for approval holds
-// until its context ends.
+// heldFlow is a sign-in whose first step shows its prompt, and whose wait for approval holds until
+// its context ends.
 type heldFlow struct {
 	// prompt is the first step.
 	prompt signin.Prompt
@@ -88,10 +88,11 @@ func (*heldFlow) Close() error {
 	return nil
 }
 
-// TestCodeWaits covers how long an add waits for a code's approval. It waits while the code is
-// valid, or five minutes for a Quick Connect code, whose server gives no expiry. A wait that runs
-// out reads as an expired code. The add takes the name the accounts manager gave as the sign-in
-// started.
+// TestCodeWaits covers how long an add waits for a code's approval.
+//
+// It waits while the code is valid, or five minutes for a Quick Connect code, for which the server
+// gives no expiry. A wait that runs out reads as an expired code. The add takes the name the
+// accounts manager gave as the sign-in started.
 func TestCodeWaits(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +153,10 @@ func TestCodeWaits(t *testing.T) {
 	}
 }
 
-// TestQuickConnect covers adding a Jellyfin server with Quick Connect. The address's enter starts
-// the sign-in, whose code shows while it waits, with Copy code after Use password. Copy code copies
-// the code. The approval adds the server and closes the dialog. A refused add says why.
+// TestQuickConnect covers adding a Jellyfin server with Quick Connect.
+//
+// The address's enter starts the sign-in, whose code shows while it waits, with Copy code after Use
+// password. The approval adds the server and closes the dialog, and a refused add says why.
 func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +199,8 @@ func TestQuickConnect(t *testing.T) {
 	assert.Empty(t, d.pending.Code(), "a failure stops the wait")
 }
 
-// TestQuickConnectStops covers the wait for approval stopping: a changed address drops the code
-// and the outcome of its wait, and closing the dialog stops it.
+// TestQuickConnectStops covers the wait for approval stopping: a changed address drops the code and
+// the outcome of its wait, and closing the dialog stops it.
 func TestQuickConnectStops(t *testing.T) {
 	t.Parallel()
 
@@ -228,7 +230,8 @@ func TestQuickConnectStops(t *testing.T) {
 }
 
 // TestSwitchMethod covers Use password and Quick Connect. The password method shows the user and
-// the password with the focus on the user, and adds with them. Switching back wipes the password.
+// the password with the focus on the user, and adds with them, and switching back wipes the
+// password.
 func TestSwitchMethod(t *testing.T) {
 	t.Parallel()
 
@@ -259,7 +262,7 @@ func TestSwitchMethod(t *testing.T) {
 }
 
 // TestJellyfinEdit covers editing a Jellyfin server. Save keeps the token and refuses a new user
-// without a new sign-in. A password signs in again as its user. Quick Connect signs in again
+// without a new sign-in. A password signs in again as its user, and Quick Connect signs in again
 // before the edit.
 func TestJellyfinEdit(t *testing.T) {
 	t.Parallel()
@@ -304,8 +307,8 @@ func TestJellyfinEdit(t *testing.T) {
 	assert.Contains(t, editor.Calls, "edit-quick "+accounts.JellyfinKey)
 }
 
-// TestJellyfinSignIn covers signing in to a Jellyfin server again: the dialog opens on Quick
-// Connect with the address filled in, and the approval signs in to the server it names.
+// TestJellyfinSignIn covers signing in to a Jellyfin server again, for which the dialog opens on
+// Quick Connect with the address filled in, and the approval signs in to the server it names.
 func TestJellyfinSignIn(t *testing.T) {
 	t.Parallel()
 

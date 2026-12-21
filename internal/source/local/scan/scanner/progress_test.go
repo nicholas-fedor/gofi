@@ -12,9 +12,10 @@ import (
 )
 
 // TestScanCounted covers a first scan reporting each audio file it comes to, counted across its
-// folders, against as many as its count found. A rescan with every file unchanged reports them
-// all again against as many tracks as the index holds, which saves the count. A plain scan
-// afterwards reports nothing.
+// folders, against as many as its count found.
+//
+// A rescan with every file unchanged reports them all again against as many tracks as the index
+// holds, which saves the count, while a plain scan afterwards reports nothing.
 func TestScanCounted(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +51,8 @@ func TestScanCounted(t *testing.T) {
 	require.NoError(t, err, "a plain scan has no progress to report to")
 }
 
-// TestScanCountedCanceled covers a scan whose context is already canceled, which fails in the
-// count and reports nothing.
+// TestScanCountedCanceled covers a scan whose context is already canceled, which fails in the count
+// and reports nothing.
 func TestScanCountedCanceled(t *testing.T) {
 	t.Parallel()
 

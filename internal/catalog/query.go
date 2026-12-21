@@ -21,8 +21,7 @@ type ListQuery struct {
 type AlbumQuery struct {
 	// Artist is the Ref of the artist whose albums to list, or "" for every album.
 	Artist string
-	// Genre is the genre whose albums to list, as the source's genre list names it, or "" for
-	// every genre.
+	// Genre is the genre whose albums to list, or "" for every genre.
 	Genre string
 	// Decade is the first year of the decade whose albums to list, such as 1990, or 0 for every
 	// year.
@@ -91,8 +90,8 @@ const TotalUnknown = -1
 
 // The failures of a query a listing refuses.
 var (
-	// ErrBadListQuery is returned by a listing for a negative offset or a limit below 1. A
-	// source's artists are one such listing.
+	// ErrBadListQuery is returned by a listing, such as a source's artists, for a negative offset
+	// or a limit below 1.
 	ErrBadListQuery = errors.New("invalid list query")
 	// ErrBadAlbumQuery is returned by an album listing for a negative offset or a limit below 1.
 	ErrBadAlbumQuery = errors.New("invalid album query")
@@ -104,8 +103,8 @@ var (
 // It matches [errors.ErrUnsupported].
 var ErrUnsupportedSort = fmt.Errorf("%w: sort", errors.ErrUnsupported)
 
-// CheckTrackQuery refuses a track page that starts before the first track or has none, and an
-// order outside [TrackSorts]. A refused query costs no request.
+// CheckTrackQuery refuses, without costing a request, a track page that starts before the first
+// track or has none, and an order outside [TrackSorts].
 //
 // Parameters:
 //   - query: the page.
@@ -125,8 +124,8 @@ func CheckTrackQuery(query TrackQuery) error {
 	return nil
 }
 
-// CheckArtistQuery refuses an artist page that starts before the first artist or has none, and
-// an order outside [ArtistSorts]. A refused query costs no request.
+// CheckArtistQuery refuses, without costing a request, an artist page that starts before the first
+// artist or has none, and an order outside [ArtistSorts].
 //
 // Parameters:
 //   - query: the page.
@@ -146,8 +145,7 @@ func CheckArtistQuery(query ArtistQuery) error {
 	return nil
 }
 
-// DecadeOf returns the first year of the decade a year falls in, as [AlbumQuery.Decade] names it,
-// such as 1990 for 1998.
+// DecadeOf returns the first year of the decade a year falls in, such as 1990 for 1998.
 //
 // Parameters:
 //   - year: the year.
@@ -158,9 +156,10 @@ func DecadeOf(year int) int {
 	return year / DecadeYears * DecadeYears
 }
 
-// CheckAlbumQuery refuses an album page that starts before the first album or has none. It
-// refuses a value that is no album order too, and a random order run the other way. A refused
-// query costs no request. Each source refuses the orders it does not list in itself.
+// CheckAlbumQuery refuses an album page that starts before the first album or has none.
+//
+// It refuses a value that is no album order too, and a random order run the other way, without
+// costing a request. Each source refuses the orders it does not list in itself.
 //
 // Parameters:
 //   - query: the page.
@@ -196,12 +195,12 @@ func CheckListQuery(query ListQuery) error {
 
 // CheckPlaylistQuery refuses a playlist page that starts before the first playlist or has none.
 //
-// It refuses an order the source does not offer too, and the source's own order run the other way.
-// A refused query costs no request.
+// It refuses an order the source does not offer too, and the source's own order run the other way,
+// without costing a request.
 //
 // Parameters:
 //   - query: the page.
-//   - offered: the orders the source offers, as [OfferedPlaylistSorts] reads them.
+//   - offered: the orders the source offers.
 //
 // Returns:
 //   - error: [ErrBadListQuery], [ErrUnsupportedSort], or nil.

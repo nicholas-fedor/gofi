@@ -24,9 +24,8 @@ type Deps struct {
 	// Accounts signs in to the sources the dialog adds, and to the ones it signs in to again or
 	// edits.
 	Accounts call.Accounts
-	// Logins reads how a YouTube source reaches its account, as its card says, and whether it
-	// keeps a Google sign-in. The YouTube form an edit shows reads them. Logins is nil to read
-	// none.
+	// Logins reads how a YouTube source reaches its account and whether it keeps a Google sign-in,
+	// for the YouTube form an edit shows, or is nil to read none.
 	Logins func(key string) (youtubelogin.Login, bool)
 	// Tools checks yt-dlp and finds the browsers for the YouTube form, or is nil for a dialog that
 	// shows no YouTube form.
@@ -34,8 +33,8 @@ type Deps struct {
 	// Target is what the dialog's calls act on for a kind that is no source, or nil for a source,
 	// whose calls act on the accounts.
 	Target *kind.Target
-	// Listed reports whether gofi still lists the source with key, which a dialog that handed
-	// over to the secrets store needs to open again. Listed is nil to list every source.
+	// Listed reports whether gofi still lists the source with key, which a dialog that handed over
+	// to the secrets store needs to open again, or is nil to list every source.
 	Listed func(key string) bool
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
@@ -56,15 +55,14 @@ type Ended interface {
 // secretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
 // answer or is locked.
 //
-// Once the store opens, it asks for the dialog to open again for its mode, with what was in its
-// own form.
+// Once the store opens, it asks for the dialog to open again for its mode, with what was in its own
+// form.
 type secretsMsg struct {
 	// Err is why the store did not open.
 	Err error
 	// held is what the dialog's own form held, or nil.
 	held any
-	// src is the source the dialog signed in to again or edited, as it opened on it, or nil for an
-	// add.
+	// src is the source the dialog signed in to again or edited, or nil for an add.
 	src *ask.Source
 	// Key is the key of the source the dialog signed in to again or edited, or "" for an add.
 	Key string
@@ -91,16 +89,19 @@ type reopensMsg struct {
 	ask secretsMsg
 }
 
-// Spec returns the spec of the account dialog, which adds a source of a kind, signs in to one
-// again or edits one, as a view asks. A dialog whose credentials need the secrets store opens once
-// the store is open: every sign-in again, and the adds and edits whose kind says so. A dialog that
-// hands over to the store opens again once the store opens, with what was in its form, unless gofi
-// stopped listing its source meanwhile. A kind gofi has nothing to sign in to opens nothing.
+// Spec returns the spec of the account dialog.
+//
+// The dialog adds a source of a kind, signs in to one again, or edits one.
+//
+// A dialog whose credentials need the secrets store opens once the store is open: every sign-in
+// again, and the adds and edits whose kind says so. A dialog that hands over to the store opens
+// again once the store opens, with what was in its form, unless gofi stopped listing its source
+// meanwhile. A kind gofi has nothing to sign in to opens nothing.
 //
 // The sign-in of a start that ended after its dialog closed is closed.
 //
 // Parameters:
-//   - base: what the dialog calls, but for the context, the runner and the clock, which come from
+//   - base: what the dialog calls, but for the context, the runner, and the clock, which come from
 //     the runtime.
 //
 // Returns:
@@ -129,7 +130,7 @@ func Spec(base Deps) dialog.Spec {
 // reopened returns the dialog that opens again after a hand-off to the secrets store, once the
 // store opens.
 //
-// It is the dialog that asked, as it opens for its mode, with what was in its own form.
+// It is the dialog that asked with what was in its own form.
 //
 // Parameters:
 //   - deps: the accounts the dialog calls, and how their calls run.
@@ -159,7 +160,7 @@ func reopened(deps Deps, msg *secretsMsg, src *ask.Source) *Dialog {
 }
 
 // asked answers an ask for an account dialog of a kind: at once, or once the secrets store is open
-// for a dialog whose credentials need it, as the kind declares.
+// for a dialog whose credentials need it.
 //
 // Parameters:
 //   - name: the kind's name.
@@ -245,9 +246,9 @@ func (d *Deps) reopen(handOff *secretsMsg) (dialog.Dialog, tea.Cmd, bool) {
 	return dlg, opening, true
 }
 
-// serves reports whether the dialogs that add and edit a source of kind can open. They need the
-// accounts. A kind with a form of its own, as YouTube has, also needs the tools its form checks
-// yt-dlp and finds the browsers with.
+// serves reports whether the dialogs that add and edit a source of kind can open, which takes the
+// accounts. A kind with a form of its own also needs the tools its form uses to check yt-dlp and
+// find the browsers.
 //
 // Parameters:
 //   - k: the kind.
@@ -260,7 +261,7 @@ func (d *Deps) serves(k *kind.Kind) bool {
 	return d.Accounts != nil && (k.NewForm == nil || tooled)
 }
 
-// opened answers a view's ask for an account dialog, as [Spec] describes.
+// opened answers a view's ask for an account dialog.
 //
 // Parameters:
 //   - deps: what the dialog calls.

@@ -19,8 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// changingSources are the sources of a TUI that change a setting each time the TUI lists them, as a
-// change made elsewhere while the TUI reads what it starts with would.
+// changingSources are the sources of a TUI that change a setting each time the TUI lists them.
 type changingSources struct {
 	assembly.SourceLister
 
@@ -28,7 +27,7 @@ type changingSources struct {
 	change func()
 }
 
-// All changes the setting, then lists the sources.
+// All changes the setting and then lists the sources.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -38,8 +37,8 @@ func (c changingSources) All() []source.Connection {
 	return c.SourceLister.All()
 }
 
-// TestNewMouse covers reading the ui.mouse setting as the model is built. By default gofi takes
-// the mouse. With the setting off the view leaves it to the terminal.
+// TestNewMouse covers reading the ui.mouse setting as the model is built. By default gofi takes the
+// mouse, and with the setting off the view leaves it to the terminal.
 func TestNewMouse(t *testing.T) {
 	t.Parallel()
 
@@ -102,16 +101,15 @@ func TestNewFollowsChangesDuringReads(t *testing.T) {
 	assert.Equal(t, "nord", heard().Pick.Name, "the change made while the TUI read its settings reaches it")
 }
 
-// followSettings follows what reaches the rig's TUI from outside it, as a program that runs it
-// does, until the test ends.
+// followSettings follows what reaches the rig's TUI from outside it until the test ends.
 //
 // Parameters:
 //   - t: the test.
 //   - r: the rig.
 //
 // Returns:
-//   - func() live.SettingsMsg: waits for the next theme message of the settings, and fails the
-//     test when none arrives within 5 seconds.
+//   - func() live.SettingsMsg: waits for the next theme message of the settings, and fails the test
+//     when none arrives within 5 seconds.
 func followSettings(t *testing.T, r *Rig) func() live.SettingsMsg {
 	t.Helper()
 

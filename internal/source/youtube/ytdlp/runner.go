@@ -16,18 +16,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
-// Runner runs yt-dlp with fixed argument lists and reads what it prints. Each run is bound to
-// its context, which kills yt-dlp and the processes it started when it ends. Each run is waited
+// Runner runs yt-dlp with fixed argument lists and reads what it prints, with each run bound to its
+// context. The end of the context kills yt-dlp and the processes it started, and each run is waited
 // for.
 type Runner struct {
-	// command builds each process, as [exec.CommandContext] does.
+	// command builds each process.
 	command CommandFunc
 	// path is the yt-dlp executable.
 	path string
 }
 
-// CommandFunc builds a process that runs a program with arguments, bound to a context, as
-// [exec.CommandContext] does. Tests build processes of their own.
+// CommandFunc builds a process that runs a program with arguments, bound to a context, or a process
+// of a test's own.
 type CommandFunc func(ctx context.Context, name string, args ...string) *exec.Cmd
 
 // tailBuffer keeps the last bytes written to it, for yt-dlp's error stream, which ends with the
@@ -45,7 +45,7 @@ type tailBuffer struct {
 const (
 	// Program is the name yt-dlp is looked up by on the PATH.
 	Program = "yt-dlp"
-	// outputLimit is the most a run may print: a flat playlist of a thousand entries fits.
+	// outputLimit is the most a run may print, enough for a flat playlist of a thousand entries.
 	outputLimit = 16 << 20
 	// stderrLimit is how much of yt-dlp's error stream is kept.
 	stderrLimit = 64 << 10
@@ -77,8 +77,8 @@ func FindRunner() (*Runner, error) {
 	return NewRunner(path, exec.CommandContext), nil
 }
 
-// InstalledVersion looks for yt-dlp on the PATH, as [FindRunner] does, and asks it for its
-// version. A command that adds a YouTube source checks yt-dlp this way before it asks anything.
+// InstalledVersion looks for yt-dlp on the PATH and runs it for its version. A command that adds a
+// YouTube source checks yt-dlp this way before it asks anything.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -95,8 +95,8 @@ func InstalledVersion(ctx context.Context) (string, error) {
 	return runner.Version(ctx)
 }
 
-// NewRunner returns a runner of the yt-dlp at path. [FindRunner] finds the one on PATH, and
-// tests pass a command that runs a fake.
+// NewRunner returns a runner of the yt-dlp at path. [FindRunner] finds the one on PATH, and tests
+// pass a command that runs a fake.
 //
 // Parameters:
 //   - path: the yt-dlp executable.
@@ -108,11 +108,11 @@ func NewRunner(path string, command CommandFunc) *Runner {
 	return &Runner{command: command, path: path}
 }
 
-// Output runs yt-dlp to its end and returns what it printed. The run lasts at most a minute.
+// Output runs yt-dlp to its end, for at most a minute, and returns what it printed.
 //
 // Parameters:
 //   - ctx: bounds the run, which is killed when it ends.
-//   - args: the arguments, a fixed list with "--" before any link.
+//   - args: the arguments. That is a fixed list with "--" before any link.
 //
 // Returns:
 //   - []byte: what yt-dlp printed on its output.

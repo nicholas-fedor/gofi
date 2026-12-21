@@ -63,8 +63,8 @@ func TestDrawAddTo(t *testing.T) {
 // TestDrawAddToPlaces covers where the menu goes.
 //
 // It goes over the row when the panel has no room under it. It goes at the panel's top when the
-// view marked no row, as the Now playing view does. It is cut to a short panel's room, and goes
-// nowhere in a panel too small for it.
+// view marked no row. It is cut to a short panel's room, and goes nowhere in a panel too small for
+// it.
 func TestDrawAddToPlaces(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +95,8 @@ func TestDrawAddToPlaces(t *testing.T) {
 	assert.Equal(t, strings.Repeat(" ", 6), strings.Split(cv.Plain(), "\n")[1], "no room draws nothing")
 }
 
-// ownEntries returns the entries of a menu of gofi's own playlists: one for each name, then the row
-// that creates one.
+// ownEntries returns the entries of a menu of gofi's own playlists: one for each name and then the
+// row that creates one.
 //
 // Parameters:
 //   - names: the playlists' names.
@@ -112,9 +112,11 @@ func ownEntries(names ...string) []entry {
 	return append(entries, entry{name: NewPlaylistCopy, ref: "", kind: newOwn})
 }
 
-// TestLines covers the lines of a menu with a server's playlists: gofi's own, the server's heading
-// and the server's, with the rows that create a playlist apart. The cursor's line is its entry's,
-// or the last line while it rests on a row that creates a playlist.
+// TestLines covers the lines of a menu with a server's playlists: gofi's own, the server's heading,
+// and the server's, with the rows that create a playlist apart.
+//
+// The cursor's line is its entry's, or the last line while it rests on a row that creates a
+// playlist.
 func TestLines(t *testing.T) {
 	t.Parallel()
 

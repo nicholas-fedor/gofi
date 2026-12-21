@@ -120,8 +120,8 @@ func trackCount(t *testing.T, db *store.Store) int {
 	return n
 }
 
-// byTitle returns the indexed track that has a title, and fails the test unless exactly one
-// track has it.
+// byTitle returns the indexed track that has a title, and fails the test unless exactly one track
+// has it.
 func byTitle(t *testing.T, db *store.Store, title string) local.Track {
 	t.Helper()
 
@@ -134,7 +134,7 @@ func byTitle(t *testing.T, db *store.Store, title string) local.Track {
 // TestScanReadsTags covers a first scan of the fixture tree:
 //   - the added and failed counts.
 //   - the error for the broken file.
-//   - the tags, durations and formats read from FLAC, MP3, Ogg and untagged WAV files, each
+//   - the tags, durations, and formats read from FLAC, MP3, Ogg, and untagged WAV files, each
 //     recorded as probed.
 func TestScanReadsTags(t *testing.T) {
 	t.Parallel()
@@ -190,10 +190,10 @@ func TestScanReadsTags(t *testing.T) {
 	assert.Zero(t, zeros, "a format the header does not give is NULL, such as the bit depth of an MP3")
 }
 
-// TestRescanBackfillsFormats covers the first scan of tracks indexed before formats were
-// recorded. Each unchanged file has only its header read, so it counts as unchanged. Its tags in
-// the index are untouched, even one edited there since, and it gains the format a full read
-// records.
+// TestRescanBackfillsFormats covers the first scan of tracks indexed before formats were recorded.
+//
+// Each unchanged file has only its header read, so it counts as unchanged. Its tags in the index
+// are untouched, even one edited there since, and it gains the format a full read records.
 func TestRescanBackfillsFormats(t *testing.T) {
 	t.Parallel()
 
@@ -216,9 +216,9 @@ func TestRescanBackfillsFormats(t *testing.T) {
 	assert.Equal(t, want, formatRows(t, db), "the tags are not read again")
 }
 
-// TestFailedProbeIsRecorded covers backfilling a file whose header the probe does not
-// recognize. The scan reports no error, and the file is recorded as probed with no format. A
-// later scan does not read it again, even once its header would read.
+// TestFailedProbeIsRecorded covers backfilling a file whose header the probe does not recognize.
+// The scan reports no error, and the file is recorded as probed with no format. A later scan does
+// not read it again, even once its header would read.
 func TestFailedProbeIsRecorded(t *testing.T) {
 	t.Parallel()
 
@@ -288,8 +288,8 @@ func TestBackfillUnreadable(t *testing.T) {
 	assert.Equal(t, formatRow{codec: "MP3", bitDepth: 0, sampleRate: 44_100, probed: true}, formatRows(t, db)["Teardrop"])
 }
 
-// TestRescanIsIncremental covers a rescan. It skips unchanged files and re-reads a file whose
-// modification time moved. It removes a deleted file.
+// TestRescanIsIncremental covers a rescan. It skips unchanged files, re-reads a file whose
+// modification time moved, and removes a deleted file.
 func TestRescanIsIncremental(t *testing.T) {
 	t.Parallel()
 
@@ -313,9 +313,11 @@ func TestRescanIsIncremental(t *testing.T) {
 }
 
 // TestRescanLargeFolder covers rescans of a folder of more tracks than one read of the index
-// returns, among folders and files whose names start alike, which sort differently by name than
-// by path. Each rescan finds every unchanged file's entry, so it reads no file again and removes
-// no track. It removes only the tracks of the files that are gone, and adds the new file.
+// returns, among folders and files whose names start alike.
+//
+// Such names sort differently by name than by path. Each rescan finds every unchanged file's entry,
+// so it reads no file again and removes no track. It removes only the tracks of the files that are
+// gone, and adds the new file.
 func TestRescanLargeFolder(t *testing.T) {
 	t.Parallel()
 
@@ -377,8 +379,8 @@ func TestRescanLargeFolder(t *testing.T) {
 	assert.Equal(t, len(files)-3, trackCount(t, db))
 }
 
-// TestMissingRootKeepsTracks covers a root that disappears, as when a drive is
-// unmounted: it is reported missing and its tracks stay in the library.
+// TestMissingRootKeepsTracks covers a root that disappears, such as when a drive is unmounted,
+// which is reported missing while its tracks stay in the library.
 func TestMissingRootKeepsTracks(t *testing.T) {
 	t.Parallel()
 
@@ -394,8 +396,8 @@ func TestMissingRootKeepsTracks(t *testing.T) {
 	assert.Equal(t, 4, trackCount(t, db), "an unmounted drive does not empty the library")
 }
 
-// TestUnreadableSubfolderBlocksPruning covers a subfolder the scanner cannot read:
-// the failure is counted and the tracks it hides are not pruned.
+// TestUnreadableSubfolderBlocksPruning covers a subfolder the scanner cannot read, which is counted
+// as a failure and whose tracks are not pruned.
 func TestUnreadableSubfolderBlocksPruning(t *testing.T) {
 	t.Parallel()
 
@@ -467,7 +469,7 @@ func TestAppendCapped(t *testing.T) {
 func TestScannerReadPanic(t *testing.T) {
 	t.Parallel()
 
-	// A nil folder makes the open panic, as a parser tripped by a malformed file would.
+	// A nil folder makes the open panic.
 	track, err := (&Scanner{}).read(t.Context(), nil, job{rel: "a.flac", path: "/music/a.flac"})
 
 	require.ErrorIs(t, err, errPanic)

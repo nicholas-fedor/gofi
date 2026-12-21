@@ -16,8 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// The RIFF WAVE layout: a 12-byte RIFF header, then chunks of an 8-byte header and a body padded
-// to an even length. The fmt chunk gives the frame size, and the data chunk contains the frames.
+// The RIFF WAVE layout: a 12-byte RIFF header, and then chunks of an 8-byte header and a body
+// padded to an even length. The fmt chunk gives the frame size, and the data chunk contains the
+// frames.
 const (
 	// riffMagic starts a RIFF file.
 	riffMagic = "RIFF"
@@ -27,7 +28,7 @@ const (
 	riffFormAt = 8
 	// riffSizeAt is the offset of the RIFF size, which counts the file after it.
 	riffSizeAt = 4
-	// riffHeaderSize is the size of the RIFF header.
+	// riffHeaderSize is the size of the header before the first chunk.
 	riffHeaderSize = 12
 	// riffSizeBase is how many bytes of the file the RIFF size does not count.
 	riffSizeBase = 8
@@ -47,8 +48,8 @@ const (
 	fmtRateAt = 4
 	// fmtAlignAt is the offset in a format chunk of the frame size.
 	fmtAlignAt = 12
-	// streamingSize is the data size of a WAV file written as a stream, whose real size is the
-	// rest of the file.
+	// streamingSize is the data size of a WAV file written as a stream, whose real size is the rest
+	// of the file.
 	streamingSize = math.MaxUint32
 )
 
@@ -61,8 +62,8 @@ const (
 //
 // Returns:
 //   - *Plan: the plan.
-//   - error: an unreadable header failure for a header that is truncated or does not parse,
-//     or the fetch failure.
+//   - error: an unreadable header failure for a header that is truncated or does not parse, or the
+//     fetch failure.
 func (f *file) wav(ctx context.Context, offset time.Duration) (*Plan, error) {
 	rate, align := 0, 0
 
@@ -112,8 +113,8 @@ func (f *file) wav(ctx context.Context, offset time.Duration) (*Plan, error) {
 //
 // Returns:
 //   - *Plan: the plan.
-//   - error: an unreadable header failure for a header that is truncated or does not parse,
-//     or the fetch failure.
+//   - error: an unreadable header failure for a header that is truncated or does not parse, or the
+//     fetch failure.
 func (f *file) wavPlan(
 	ctx context.Context, dataStart, dataSize int64, rate beep.SampleRate, align int64, offset time.Duration,
 ) (*Plan, error) {
@@ -137,7 +138,7 @@ func (f *file) wavPlan(
 
 	prefix := slices.Clone(head)
 
-	// Both sizes fit in 32 bits, as the check on the data size above makes sure.
+	// Both sizes fit in 32 bits.
 	binary.LittleEndian.PutUint32(prefix[dataStart-chunkSizeAt:], uint32(left))             //nolint:gosec // See above.
 	binary.LittleEndian.PutUint32(prefix[riffSizeAt:], uint32(dataStart-riffSizeBase+left)) //nolint:gosec // See above.
 

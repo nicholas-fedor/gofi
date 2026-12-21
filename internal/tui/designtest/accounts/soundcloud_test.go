@@ -19,7 +19,7 @@ import (
 )
 
 // TestSoundCloud covers the fake starting sign-ins that listen for the browser, and adding the
-// source once the browser approves. It covers signing in again, renaming and failing a start. It
+// source once the browser approves. It covers signing in again, renaming, and failing a start. It
 // also covers keeping each call and each sign-in's first step.
 func TestSoundCloud(t *testing.T) {
 	t.Parallel()

@@ -48,8 +48,8 @@ func callNow(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// loadNow returns a load that loads the items and hands them on at once, under the test's
-// context, and delivers the failure of either as its message.
+// loadNow returns a load that loads the items and hands them on at once, under the test's context,
+// and delivers the failure of either as its message.
 func loadNow(t *testing.T) func(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -93,8 +93,8 @@ func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 	return cmd()
 }
 
-// navidromeState returns a search scoped to no source, with the controller ctrl. Navidrome
-// answered it with an artist, an album and two tracks.
+// navidromeState returns a search scoped to no source, with the controller ctrl. Navidrome answered
+// it with an artist, an album, and two tracks.
 func navidromeState(t *testing.T, ctrl view.Player) *State {
 	t.Helper()
 
@@ -142,11 +142,13 @@ func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt
 	return s
 }
 
-// TestEnterAndAdd covers enter and a on each kind of match. A track plays or joins the queue
-// through the player. An album's tracks load from its own source and play or join the queue. Enter
-// on an artist sends the caller the message that opens the artist's albums, and an artist is not
-// added to the queue. No match does nothing, and neither does an album of a source no longer
-// listed.
+// TestEnterAndAdd covers enter and a on each kind of match.
+//
+// A track plays or joins the queue through the player. An album's tracks load from its own source
+// and play or join the queue. Enter on an artist sends the caller the message that opens the
+// artist's albums, and an artist is not added to the queue.
+//
+// No match does nothing, and neither does an album of a source no longer listed.
 func TestEnterAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -221,7 +223,7 @@ func TestPlaylistActions(t *testing.T) {
 }
 
 // TestSearchEnterHeldBack covers enter and a on a search's track the source serves as a preview
-// alone. Neither plays nor queues it, as on an unavailable one. On a track that plays, they do.
+// alone, or cannot play, which neither plays nor queues it. On a track that plays, they do.
 func TestSearchEnterHeldBack(t *testing.T) {
 	t.Parallel()
 
@@ -250,9 +252,11 @@ func TestPlayItemsFailure(t *testing.T) {
 	assert.ErrorContains(t, err, "play: ")
 }
 
-// TestScopeKeys covers the keys that change the scope. ] and [ cycle it. The see all key scopes a
-// search of every source to the group under the cursor, and does nothing once one source is in
-// scope. The all sources key goes back to every source. Other keys keep the scope.
+// TestScopeKeys covers the keys that change the scope. ] and [ cycle it.
+//
+// The see all key scopes a search of every source to the group under the cursor, and does nothing
+// once one source is in scope. The all sources key goes back to every source, and other keys keep
+// the scope.
 func TestScopeKeys(t *testing.T) {
 	t.Parallel()
 

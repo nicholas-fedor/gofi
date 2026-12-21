@@ -28,8 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// writingStore is an in-memory secrets store whose Set writes to the database first, as any
-// other writer would while the keyring waits for the user to unlock it.
+// writingStore is an in-memory secrets store whose Set writes to the database first.
 type writingStore struct {
 	*secretstest.Memory
 
@@ -47,7 +46,7 @@ var errStoreBroken = errors.New("store broken")
 var errLockedStore = errors.New("store locked")
 
 // TestAddPrivate covers subscribing to a private podcast. Its token is in the query string or the
-// user info, which Add tells by itself, or in the path, which AddPrivate is told. It covers:
+// user info, which Add tells by itself, or in the path, which AddPrivate is told of. It covers:
 //   - the full address is one item of the secrets store.
 //   - the row keeps the address shown, without the addresses of the cover art and the audio.
 //   - a GUID that is an address is kept as a hash.
@@ -112,8 +111,8 @@ func TestAddPrivate(t *testing.T) {
 }
 
 // TestAddPrivateFailsClosed covers a private feed with no secrets store to keep its address. A
-// library without one, a store that does not open and one that is down all refuse the feed before
-// it is fetched. They leave no podcast behind.
+// library without one, a store that does not open, and one that is down all refuse the feed before
+// it is fetched, and no podcast is left behind.
 func TestAddPrivateFailsClosed(t *testing.T) {
 	t.Parallel()
 
@@ -157,7 +156,8 @@ func TestAddPrivateStoreFails(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// set is the store's Set, built from the cancel function of the context the add runs under.
+		// set is the store's Set. The test builds it from the cancel function of the context the
+		// add runs under.
 		set func(cancel context.CancelFunc) func(ctx context.Context, items map[string]secrets.Secret) error
 		// want is the failure the add returns.
 		want error
@@ -231,7 +231,7 @@ func TestAddPrivateFreesTheWriter(t *testing.T) {
 	assert.Equal(t, map[string]secrets.Secret{private.FeedItem(podcast.ID): secrets.New(host.PathURL())}, creds.Items())
 }
 
-// Set writes to the database, giving up after 2 seconds. Then it keeps the items.
+// Set writes to the database, giving up after 2 seconds, and then keeps the items.
 //
 // Parameters:
 //   - ctx: bounds the write and the call.
@@ -251,8 +251,8 @@ func (s *writingStore) Set(ctx context.Context, items map[string]secrets.Secret)
 	return s.Memory.Set(ctx, items)
 }
 
-// TestCountPrivate covers counting the private podcasts. One whose address is in the secrets
-// store and one whose row still has its credentials count. A public one does not.
+// TestCountPrivate covers counting the private podcasts, which are those whose address is in the
+// secrets store and those whose row still has its credentials.
 func TestCountPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -312,8 +312,8 @@ func TestRefreshPrivate(t *testing.T) {
 	require.ErrorIs(t, results[0].Err, private.ErrNoSecrets)
 }
 
-// TestRemovePrivate covers unsubscribing from a private podcast. Its address leaves the secrets
-// store with its row. A store that is down keeps both.
+// TestRemovePrivate covers unsubscribing from a private podcast, whose address leaves the secrets
+// store with its row, unless the store is down, which keeps both.
 func TestRemovePrivate(t *testing.T) {
 	t.Parallel()
 
@@ -371,13 +371,13 @@ func TestFindPrivate(t *testing.T) {
 	assert.NotContains(t, err.Error(), testToken)
 }
 
-// TestPrivateLeaks covers the failures around private feeds, whose token is in the query
-// string, the user info or the path:
+// TestPrivateLeaks covers the failures around private feeds, whose token is in the query string,
+// the user info, or the path:
 //   - a refused refresh and the refresher's log of it.
-//   - a host that is gone, for a refresh, a play and an add.
+//   - a host that is gone, for a refresh, a play, and an add.
 //   - a name that matches nothing.
 //
-// The token is absent from each error, each log line and each row.
+// The token is absent from each error, each log line, and each row.
 func TestPrivateLeaks(t *testing.T) {
 	t.Parallel()
 
@@ -438,17 +438,17 @@ func TestPrivateLeaks(t *testing.T) {
 	}
 }
 
-// insertLegacy inserts a podcast whose row holds its full feed address, as a public podcast's
-// row does. A private feed's row is kept that way until [Library.Seal] moves its address. The
-// podcast has cover art and episodes whose addresses hold the token. The rows are written and
-// then rewritten, as adding and refreshing a feed does. The free space of their pages then holds
-// copies of the old values.
+// insertLegacy inserts a podcast whose row holds its full feed address.
+//
+// A private feed's row is kept that way until [Library.Seal] moves its address. The podcast has
+// cover art and episodes whose addresses hold the token. The rows are written and then rewritten,
+// so the free space of their pages holds copies of the old values.
 //
 // Parameters:
 //   - t: the test.
 //   - db: the database.
 //   - rawURL: the feed's full address.
-//   - enclosures: each episode's audio address, also its GUID, as an item without one gets.
+//   - enclosures: each episode's audio address, with its GUID.
 //
 // Returns:
 //   - int64: the podcast's ID.

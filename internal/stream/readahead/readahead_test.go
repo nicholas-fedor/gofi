@@ -21,7 +21,7 @@ import (
 // errFake is the failure the fake bodies inject.
 var errFake = errors.New("connection reset")
 
-// failingBody returns data, then fails with err.
+// failingBody returns data and then fails with err.
 type failingBody struct {
 	// data is returned before the failure.
 	data io.Reader
@@ -29,7 +29,7 @@ type failingBody struct {
 	err error
 }
 
-// Read returns data, then err.
+// Read returns data and then err.
 //
 // Parameters:
 //   - p: where the bytes go.
@@ -81,8 +81,8 @@ func (b *blockingBody) Close() error {
 	return nil
 }
 
-// TestReaderReader covers the read-ahead behaving as a correct reader that ends with a bare
-// io.EOF. The buffer is much smaller than the body, which makes the filler wait for space.
+// TestReaderReader covers the read-ahead behaving as a correct reader that ends with a bare io.EOF.
+// The buffer is much smaller than the body, which makes the filler wait for space.
 func TestReaderReader(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +136,7 @@ func TestReaderCloseWhileStalled(t *testing.T) {
 	require.ErrorIs(t, <-done, errClosed)
 }
 
-// TestReaderPrime covers waiting for the buffer to fill. Prime returns:
+// TestReaderPrime covers waiting for the buffer to fill, where Prime returns:
 //   - once the bytes asked for are buffered.
 //   - at the end of a shorter body.
 //   - at once for more than the buffer holds, once it is full.

@@ -79,7 +79,7 @@ func TestMain(m *testing.M) {
 // terminal.
 //
 // The view keeps picks in the rig and runs its calls at once under the test's context. Each change
-// edits what the view reads, writes and drives before it is built.
+// edits what the view reads, writes, and drives before it is built.
 func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick, changes ...func(deps *Deps)) *settingsRig {
 	t.Helper()
 
@@ -109,15 +109,14 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick, change
 // newBoardRig returns the Settings view the board shows, with the board's themes and gofi kept on
 // auto.
 //
-// Each change edits what the view reads, writes and drives before it is built.
+// Each change edits what the view reads, writes, and drives before it is built.
 func newBoardRig(t *testing.T, changes ...func(deps *Deps)) *settingsRig {
 	t.Helper()
 
 	return newSettingsRig(t, settings.Themes(t), theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, changes...)
 }
 
-// pressAll sends key presses, as [tea.KeyPressMsg.String] names them, to the view and returns
-// the last result.
+// pressAll sends key presses to the view and returns the last result.
 func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 	var (
 		cmd     tea.Cmd
@@ -163,7 +162,7 @@ func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	return others
 }
 
-// land runs a command and gives the view the outcomes of its writes and reads. It returns every
+// land runs a command and gives the view the outcomes of its writes and reads, and returns every
 // other message the command led to.
 func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
@@ -222,10 +221,12 @@ func TestSettingsRows(t *testing.T) {
 	assert.Equal(t, []string{caption.SettingsLabel, rig.state.crumb()}, rig.state.Crumbs())
 }
 
-// TestSettingsSectionList covers the section list. Esc in a section goes back to it. The list
-// keys show the section under its cursor, whose name is the breadcrumb. Left does nothing. Right
-// and enter open the section's controls, the Appearance section on its theme list. Esc there is
-// left to the parent, which closes the view.
+// TestSettingsSectionList covers the section list.
+//
+// Esc in a section goes back to it. The list keys show the section under its cursor, whose name is
+// the breadcrumb. Right and enter open the section's controls, and left does nothing. The
+// Appearance section opens on its theme list, where esc is left to the parent, which closes the
+// view.
 func TestSettingsSectionList(t *testing.T) {
 	t.Parallel()
 
@@ -271,8 +272,8 @@ func TestSettingsSectionList(t *testing.T) {
 	assert.False(t, used)
 }
 
-// TestSettingsShowSection covers what a section reads as it shows. The Scrobbling section reads
-// the links each time. The Desktop section runs the desktop check the first time alone. A section
+// TestSettingsShowSection covers what a section reads as it shows. The Scrobbling section reads the
+// links each time, and the Desktop section runs the desktop check the first time alone. A section
 // shown already reads nothing.
 func TestSettingsShowSection(t *testing.T) {
 	t.Parallel()
@@ -340,8 +341,8 @@ func TestOpenSection(t *testing.T) {
 }
 
 // TestSettingsLinesKeepTheCursor covers the cursor of a section whose lines shrank, such as when a
-// folder is removed elsewhere. The cursor stays on the last line it stops on. The test also
-// covers the Appearance section, which draws its own lines.
+// folder is removed elsewhere. The cursor stays on the last line it stops on. The test also covers
+// the Appearance section, which draws its own lines.
 func TestSettingsLinesKeepTheCursor(t *testing.T) {
 	t.Parallel()
 
@@ -355,8 +356,8 @@ func TestSettingsLinesKeepTheCursor(t *testing.T) {
 	assert.Nil(t, rig.state.lines())
 }
 
-// TestListing covers what the caller reads of the view: the breadcrumb's section, the theme
-// under the cursor and none in an empty list, the music folders, and how a service is linked.
+// TestListing covers what the caller reads of the view: the breadcrumb's section, the theme under
+// the cursor and none in an empty list, the music folders, and how a service is linked.
 func TestListing(t *testing.T) {
 	t.Parallel()
 

@@ -18,9 +18,11 @@ import (
 type Follower interface {
 	// Name names the follower in the log, such as notifications.
 	Name() string
-	// Run follows states until the channel closes or ctx ends. The first snapshot is the current
-	// one. It returns nil once it is done and an error when it failed, to be run again. An error
-	// wrapping [ErrUnavailable] on its first run means it cannot run on this system.
+	// Run follows states until the channel closes or ctx ends.
+	//
+	// The first snapshot is the current one. It returns nil once it is done and an error when it
+	// failed, to be run again. An error wrapping [ErrUnavailable] on its first run means it cannot
+	// run on this system.
 	Run(ctx context.Context, states <-chan playback.State) error
 }
 
@@ -28,8 +30,8 @@ type Follower interface {
 type Gate interface {
 	// Enabled reports whether the follower runs now.
 	Enabled(ctx context.Context) (bool, error)
-	// Changes returns a channel that receives a value after the answer may have changed, or nil
-	// for a gate that never changes. It is closed once ctx ends.
+	// Changes returns a channel that receives a value after the answer may have changed, or nil for
+	// a gate that never changes, and closes it once ctx ends.
 	Changes(ctx context.Context) <-chan struct{}
 }
 
@@ -42,7 +44,7 @@ type supervisor struct {
 	sub playback.Subscriber
 	// gate says whether the follower runs.
 	gate Gate
-	// follower is the follower.
+	// follower is what runs while the gate is open.
 	follower Follower
 	// log receives the failures.
 	log *zerolog.Logger
@@ -71,11 +73,14 @@ var ErrUnavailable = errors.New("unavailable")
 var AlwaysOn Gate = alwaysOn{}
 
 // Supervise runs follower on the snapshots of sub while gate is open. It runs until ctx is
-// canceled or the follower is done. It also stops when sub stops. When the follower fails,
-// Supervise logs it and pauses (1 s at first, doubling to a minute). Then it subscribes again and
-// runs it again. When the follower is unavailable at its first run, Supervise logs it at Info and
-// returns, since gofi runs on without it. When the gate closes, the run ends. The next opening
-// starts one at once. A gate that cannot be read counts as open.
+// canceled, the follower is done, or sub stops.
+//
+// When the follower fails, Supervise logs it and pauses (1 s at first, doubling to a minute). Then
+// it subscribes again and runs it again. When the follower is unavailable at its first run,
+// Supervise logs it at Info and returns, since gofi runs on without it.
+//
+// When the gate closes, the run ends, and the next opening starts one at once. A gate that cannot
+// be read counts as open.
 //
 // Parameters:
 //   - ctx: cancellation for every run.
@@ -255,7 +260,7 @@ func run(ctx context.Context, sub playback.Subscriber, follower Follower) error 
 
 	states, err := sub.Subscribe(ctx)
 	if err != nil {
-		// The controller stopped, so there is nothing more to follow.
+		// The controller has stopped, and the state stays as it is.
 		return nil
 	}
 

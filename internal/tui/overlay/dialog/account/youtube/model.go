@@ -26,7 +26,7 @@ type Host struct {
 	Status *form.Status
 	// Src is the source an edit edits, or nil for an add.
 	Src *ask.Source
-	// Word words a failure in the status line, as the dialog's kind words it.
+	// Word words a failure in the status line.
 	Word func(err error) form.Status
 	// Deps is what the form calls outside itself.
 	Deps Deps
@@ -36,8 +36,7 @@ type Host struct {
 type Deps struct {
 	// Accounts reads the client ID an edited source keeps.
 	Accounts Keeper
-	// Logins reads how a YouTube source reaches its account, as its card says, and whether it keeps a
-	// Google sign-in.
+	// Logins reads how a YouTube source reaches its account and whether it keeps a Google sign-in.
 	//
 	// Logins is nil to read none.
 	Logins func(key string) (youtubelogin.Login, bool)
@@ -47,7 +46,7 @@ type Deps struct {
 	Tools Tools
 }
 
-// Keeper reads the credentials a source keeps, as the accounts manager does.
+// Keeper reads the credentials a source keeps.
 type Keeper interface {
 	// Kept reads a credential the source with key keeps, such as its OAuth client ID.
 	Kept(ctx context.Context, key, field string) (secrets.Secret, error)
@@ -55,10 +54,10 @@ type Keeper interface {
 
 // Tools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the form.
 type Tools struct {
-	// Probe finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
+	// Probe finds yt-dlp and the JavaScript runtimes it needs.
 	Probe func(ctx context.Context) toolchain.Toolchain
-	// Browsers lists the browsers yt-dlp reads cookies from, with their profiles on this
-	// computer, the ones found first.
+	// Browsers lists the browsers yt-dlp reads cookies from, with their profiles on this computer,
+	// the ones found first.
 	Browsers func(ctx context.Context) ([]browsers.Found, error)
 }
 
@@ -70,29 +69,29 @@ type Press struct {
 	Closed bool
 }
 
-// Form is the form of the YouTube dialogs that add and edit a source. It has two rows the
-// user checks on their own, Browser cookies and Google account, and the status of yt-dlp. Each row
-// has its fields, which stay in place and dim while the row is unchecked. A form with both rows
-// unchecked is for no account. An edit shows the source's name first, with the rows the source
-// signs in through checked. The client ID and secret stay in their fields only until the dialog
-// closes.
+// Form is the form of the YouTube dialogs that add and edit a source.
+//
+// It has two rows the user checks on their own, Browser cookies and Google account, and the status
+// of yt-dlp, each row with its fields. They stay in place and dim while the row is unchecked.
+//
+// A form with both rows unchecked is for no account. An edit shows the source's name first, with
+// the rows the source signs in through checked. The client ID and secret stay in their fields only
+// until the dialog closes.
 type Form struct {
 	// deps checks yt-dlp and finds the browsers. It also reads the client ID an edited source
 	// keeps.
 	deps Deps
-	// word words a failure in the status line, as the kind words it.
+	// word words a failure in the status line.
 	word func(err error) form.Status
 	// status is the dialog's status line, which the form shows and its refusals write.
 	status *form.Status
-	// keptID is the client ID the edited source keeps, as the store gave it, or empty until it
-	// is read.
+	// keptID is the client ID the edited source keeps, or empty until it is read.
 	keptID secrets.Secret
 	// editing is the key of the source the form edits, or "" for an add.
 	editing string
 	// had is how an edited source signed in as the dialog opened, or no account for an add.
 	had youtubelogin.Login
-	// probe is what the check of yt-dlp found, as the status line shows it while the dialog's
-	// own is blank.
+	// probe is what the check of yt-dlp found.
 	probe form.Status
 	// browsers are the browsers the picker offers, the ones found on this computer first.
 	browsers []browsers.Choice
@@ -106,8 +105,8 @@ type Form struct {
 	menu pickerMenu
 	// browser is the chosen browser, in browsers.
 	browser int
-	// profile is the chosen profile in the chosen browser's profiles, or 0 for the one the
-	// browser used last, which the picker reads as Last used.
+	// profile is the chosen profile in the chosen browser's profiles, or 0 for the one the browser
+	// used last, which the picker reads as Last used.
 	profile int
 	// focus is the control in focus.
 	focus int
@@ -115,11 +114,11 @@ type Form struct {
 	cookies bool
 	// google reports whether the Google account row is checked.
 	google bool
-	// picked reports whether the user chose a browser, which the browsers found then leave as
-	// it is.
+	// picked reports whether the user chose a browser, which the browsers found then leave as it
+	// is.
 	picked bool
-	// kept reports whether an edited source keeps a Google sign-in in the secrets store, in use
-	// or not, which a save with the Google account row checked uses again.
+	// kept reports whether an edited source keeps a Google sign-in in the secrets store, in use or
+	// not, which a save with the Google account row checked uses again.
 	kept bool
 }
 
@@ -134,8 +133,7 @@ type youTubeHeld struct {
 	choice browsers.Cookies
 	// cookies reports whether the Browser cookies row was checked.
 	cookies bool
-	// google reports whether the form was signing in to Google, whose row the form opened again
-	// checks.
+	// google reports whether the form was signing in to Google, whose row the form opened again.
 	google bool
 }
 
@@ -159,19 +157,21 @@ const (
 	addControl
 	// nameControl is the Name field of an edit, before the rows.
 	nameControl
-	// menuControl is the open picker menu's box, which takes the clicks between its
-	// entries.
+	// menuControl is the open picker menu's box, which takes the clicks between its entries.
 	menuControl
-	// menuItems is the place of the open picker menu's first entry, which the others
-	// follow.
+	// menuItems is the place of the open picker menu's first entry, which the others follow.
 	menuItems
 )
 
-// New returns the YouTube form as an add or an edit opens it. An add has neither row
-// checked and the focus on the Browser cookies row. An edit has the source's name first, with the
-// focus. It has the rows the source signs in through checked, and its browser and profile on their
-// pickers. A source that keeps a Google sign-in shows its client ID once the form reads it, and
-// its client secret as unchanged.
+// New returns the YouTube form as an add or an edit opens it.
+//
+// An add has neither row checked and the focus on the Browser cookies row.
+//
+// An edit has the source's name first, with the focus. It has the rows the source signs in through
+// checked, and its browser and profile on their pickers.
+//
+// A source that keeps a Google sign-in shows its client ID once the form reads it, and its client
+// secret as unchanged.
 //
 // Parameters:
 //   - host: what the form shares with its dialog, with the source an edit edits.
@@ -235,12 +235,14 @@ func (f *Form) Release() {
 //
 // A form that was signing in to Google has its Google account row checked. An add also gets back
 // the Browser cookies row checked or not, its browser and profile, and the client ID. The browsers
-// found later keep that browser and profile. For an add, the status line says to enter the client
-// secret again, and that field takes the focus. An edit starts again from the source, with the
-// focus in the Client ID field when it was signing in to Google.
+// found later keep that browser and profile.
+//
+// For an add, the status line says to enter the client secret again, and that field takes the
+// focus. An edit starts again from the source, with the focus in the Client ID field when it was
+// signing in to Google.
 //
 // Parameters:
-//   - held: what was in the form, as Held returned it.
+//   - held: what was in the form.
 func (f *Form) Restore(held any) {
 	kept, ok := held.(*youTubeHeld)
 	if !ok {
@@ -300,8 +302,8 @@ func (f *Form) clear() {
 	*f.status = form.Status{Text: "", Tone: form.ToneNone}
 }
 
-// controls returns the controls that take focus, in order: an edit's Name, each row, the fields
-// of a checked row after it, then Cancel and Add source.
+// controls returns the controls that take focus, in order: an edit's Name, each row, the fields of
+// a checked row after it, then Cancel and Add source.
 //
 // Returns:
 //   - []int: the controls.
@@ -326,7 +328,7 @@ func (f *Form) controls() []int {
 // field returns the text field in focus.
 //
 // Returns:
-//   - *form.Input: the field, or nil while a row, a picker or a button has focus.
+//   - *form.Input: the field, or nil while a row, a picker, or a button has focus.
 func (f *Form) field() *form.Input {
 	switch f.focus {
 	case nameControl:

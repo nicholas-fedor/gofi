@@ -25,9 +25,9 @@ func fakeHTTP() *http.Client {
 	return &http.Client{}
 }
 
-// TestSummary covers the card's summary of the username and the count of playlists in the
-// Playlists view, Likes and Reposts among them. It also covers a store that could not keep a
-// renewed refresh token. The summary reports it while the account works on.
+// TestSummary covers the card's summary of the username and the count of playlists in the Playlists
+// view, Likes and Reposts among them. It also covers a store that could not keep a renewed refresh
+// token. The summary reports it while the account works on.
 func TestSummary(t *testing.T) {
 	t.Parallel()
 
@@ -54,10 +54,11 @@ func TestSummary(t *testing.T) {
 	assert.Equal(t, "nick, 1 playlist", card{User: "nick", Playlists: 1}.String())
 }
 
-// TestNotes covers the notes holding at most 20,000 refs. Each ref past that bound drops the
-// ref listed longest ago and keeps every other note. A ref listed again, the oldest or one from
-// the middle, counts as listed last. The order the notes keep links every note in the map, read
-// from the oldest and from the newest alike.
+// TestNotes covers the notes holding at most 20,000 refs.
+//
+// Each ref past that bound drops the ref listed longest ago and keeps every other note. A ref
+// listed again, the oldest, or one from the middle, counts as listed last. The order the notes keep
+// links every note in the map, read from the oldest and from the newest alike.
 func TestNotes(t *testing.T) {
 	t.Parallel()
 
@@ -105,8 +106,8 @@ func TestNotes(t *testing.T) {
 	assert.Empty(t, unknown, "the order holds only the notes the map holds")
 }
 
-// noteOrder walks the notes' order from the oldest to the newest, and again from the newest to
-// the oldest, stopping either walk after one note more than the map holds.
+// noteOrder walks the notes' order from the oldest to the newest, and again from the newest to the
+// oldest, stopping either walk after one note more than the map holds.
 //
 // Parameters:
 //   - kept: the notes.
@@ -129,8 +130,8 @@ func noteOrder(kept *notes) (forward, backward []string) {
 }
 
 // TestConnect covers building the source from the stored sign-in, which sends nothing until its
-// first call. It covers a store that is missing a credential, which signing in again fixes. It
-// also covers no store at all.
+// first call. It covers a store that is missing a credential, which signing in again fixes, and no
+// store at all.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 

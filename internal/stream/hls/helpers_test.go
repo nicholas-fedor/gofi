@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// fakeHLS answers HLS requests from memory, without a network, so tests whose playlists change
-// over time run inside a synctest bubble. It counts the requests for each path.
+// fakeHLS answers HLS requests from memory, without a network, so tests whose playlists change over
+// time run inside a synctest bubble, and counts the requests for each path.
 type fakeHLS struct {
 	// pages maps a path to what it serves.
 	pages map[string]page
@@ -119,8 +119,8 @@ func silentFrames(n int) []byte {
 	return bytes.Repeat(frame, n)
 }
 
-// adtsFrames returns n ADTS frame headers of AAC LC, each followed by a few zero bytes, which
-// sniff as packed AAC.
+// adtsFrames returns n ADTS frame headers of AAC LC, each followed by a few zero bytes, which sniff
+// as packed AAC.
 func adtsFrames(n int) []byte {
 	frame := []byte{0xff, 0xf1, 0x50, 0x80, 0x01, 0x7f, 0xfc, 0, 0, 0}
 
@@ -174,7 +174,7 @@ func textFrameV23(id string, encoding byte, value []byte) []byte {
 }
 
 // livePlaylist returns a live media playlist of a count of segments named "seg<N>.mp3", numbered
-// from a first sequence number. Each lasts a target duration in seconds.
+// from a first sequence number, each lasting a target duration in seconds.
 func livePlaylist(first, count, target int) string {
 	var b strings.Builder
 
@@ -187,8 +187,8 @@ func livePlaylist(first, count, target int) string {
 	return b.String()
 }
 
-// segmentPages returns pages for the segments "seg<N>.mp3" from a first number to a last one.
-// Each is an ID3 tag titled Song N, then a count of silent frames.
+// segmentPages returns pages for the segments "seg<N>.mp3" from a first number to a last one. Each
+// is an ID3 tag titled Song N and then a count of silent frames.
 func segmentPages(pages map[string]page, first, last, frames int) map[string]page {
 	for n := first; n <= last; n++ {
 		pages[fmt.Sprintf("/seg%d.mp3", n)] = fixed(segmentBytes(n, frames))
@@ -197,7 +197,7 @@ func segmentPages(pages map[string]page, first, last, frames int) map[string]pag
 	return pages
 }
 
-// segmentBytes returns the bytes of segment n: an ID3 tag titled Song n, then frames silent
+// segmentBytes returns the bytes of segment n: an ID3 tag titled Song n and then frames silent
 // frames.
 func segmentBytes(n, frames int) []byte {
 	return append(id3v24(textFrame("TIT2", fmt.Sprintf("Song %d", n))), silentFrames(frames)...)

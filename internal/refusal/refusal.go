@@ -10,7 +10,7 @@ type refused string
 // New returns the refusal with message.
 //
 // Parameters:
-//   - message: what the caller got wrong, as the caller reads it.
+//   - message: what the caller got wrong.
 //
 // Returns:
 //   - error: the refusal.

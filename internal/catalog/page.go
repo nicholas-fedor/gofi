@@ -13,14 +13,16 @@ type Page[T any] struct {
 	// Items are the page's entries in listing order. A page has fewer than its query asked for
 	// only at the end of the listing.
 	Items []T
-	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does
-	// not say.
+	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does not
+	// say.
 	Total int
 }
 
 // DatedTrack is a listed track with what a copy of the source's track listing stores to sort by:
-// when its source added it, and the name the source sorts it under. A [Track] has neither, since
-// the queue and the playlists store whole tracks and never sort by them.
+// when its source added it, and the name the source sorts it under.
+//
+// A [Track] has neither, since the queue and the playlists store whole tracks and never sort by
+// them.
 type DatedTrack struct {
 	// Added is when the source added the track, or the zero time when the source does not say.
 	Added time.Time
@@ -34,10 +36,12 @@ type DatedTrack struct {
 // own holds.
 const collectMost = 100_000
 
-// Collect reads a whole listing one page at a time, from its first entry. It stops at a page
-// shorter than size, which ends the listing, or once it holds the total a page names. A page
-// whose source does not count the listing, or counts it as 0, ends it only by being short. It
-// reads at most 100,000 entries, which stops a source that keeps sending full pages.
+// Collect reads a whole listing one page at a time, from its first entry.
+//
+// It stops at a page shorter than size, because that ends the listing, or once it holds the total a
+// page gives. A page whose source does not count the listing, or counts it as 0, ends it only by
+// being short. It reads at most 100,000 entries, which stops a source that keeps sending full
+// pages.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -46,7 +50,7 @@ const collectMost = 100_000
 //
 // Returns:
 //   - []T: the entries in listing order, at most 100,000.
-//   - error: the first failed read's error, as read returned it.
+//   - error: the first failed read's error.
 func Collect[T any](
 	ctx context.Context, size int, read func(ctx context.Context, offset int) (Page[T], error),
 ) ([]T, error) {
@@ -151,7 +155,7 @@ func Undated(dated []DatedTrack) []Track {
 }
 
 // PageItems returns the items one page of a whole listing holds, such as a page of the list a
-// server sends all at once. Callers check the bounds first.
+// server sends all at once, whose bounds callers check first.
 //
 // Parameters:
 //   - items: the whole listing.
@@ -159,7 +163,7 @@ func Undated(dated []DatedTrack) []Track {
 //   - limit: the most items the page has, at least 0.
 //
 // Returns:
-//   - []T: the page's items, none when offset lies at or past the end.
+//   - []T: the page's items, or none when offset lies at or past the end.
 func PageItems[T any](items []T, offset, limit int) []T {
 	from := min(offset, len(items))
 

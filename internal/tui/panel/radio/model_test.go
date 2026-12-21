@@ -44,7 +44,7 @@ type failMsg struct {
 type fakeLister struct {
 	// err fails every call when set.
 	err error
-	// stations are the stations it lists, as the view lists them.
+	// stations are the stations it lists.
 	stations []listedStation
 }
 
@@ -85,7 +85,7 @@ type clock struct {
 // errRadio is the failure the fakes report.
 var errRadio = errors.New("radio fake failed")
 
-// The fakes are the test's controller, stations and favorites.
+// The fakes are the test's controller, stations, and favorites.
 var (
 	_ view.Player      = (*fakePlayer)(nil)
 	_ StationLister    = (*fakeLister)(nil)
@@ -130,7 +130,7 @@ func (f *fakeLister) Stations(context.Context) ([]stations.Station, error) {
 //
 // Parameters:
 //   - ctx: unused.
-//   - ids: unused, as every favorite row is marked.
+//   - ids: unused.
 //
 // Returns:
 //   - map[int64]bool: true for the ID of each favorite row.
@@ -160,8 +160,8 @@ func (f *fakeLineup) Generation() (context.Context, uint64) {
 //
 // Parameters:
 //   - gen: unused.
-//   - key: the source, which is recorded.
-//   - err: the failure, which is recorded.
+//   - key: the source.
+//   - err: the failure.
 func (f *fakeLineup) Report(_ uint64, key string, err error) {
 	f.keys = append(f.keys, key)
 	f.errs = append(f.errs, err)
@@ -170,8 +170,8 @@ func (f *fakeLineup) Report(_ uint64, key string, err error) {
 // Play records the call.
 //
 // Parameters:
-//   - items: the items, which are recorded.
-//   - start: the start, which is recorded.
+//   - items: the items.
+//   - start: the start.
 //
 // Returns:
 //   - error: err.
@@ -185,7 +185,7 @@ func (f *fakePlayer) Play(_ context.Context, items []queue.Item, start int) erro
 // Add records the call.
 //
 // Parameters:
-//   - items: the items, which are recorded.
+//   - items: the items.
 //
 // Returns:
 //   - error: err.
@@ -203,8 +203,8 @@ func (c *clock) now() time.Time {
 	return c.at
 }
 
-// boardStations returns the stations the Radio board lists, in the order the user added them,
-// with what the board says decodes each.
+// boardStations returns the stations the Radio board lists, in the order the user added them, with
+// what the board says decodes each.
 //
 // Returns:
 //   - []Station: the stations.
@@ -219,8 +219,8 @@ func boardStations() []listedStation {
 	return listed
 }
 
-// newWith returns a Radio view over lister and player that reads the time from now, before it
-// loads anything. It tells each row's decoder as the board does, and offers no Browse.
+// newWith returns a Radio view over lister and player that reads the time from now, before it loads
+// anything. It tells each row's decoder as the board does, and offers no Browse.
 //
 // Parameters:
 //   - t: the test.
@@ -238,8 +238,8 @@ func newWith(t *testing.T, lister *fakeLister, player view.Player, now func() ti
 	})
 }
 
-// runtimeOf returns the runtime of a Radio view that drives player, reads the time from now and
-// reports to lineup. Its calls turn a failure into a failMsg.
+// runtimeOf returns the runtime of a Radio view that drives player, reads the time from now,
+// reports to lineup, and turns a failure of its calls into a failMsg.
 //
 // Parameters:
 //   - t: the test.
@@ -278,9 +278,9 @@ func panelOf(rows int) layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: radio.Panel().Width, Height: rows + style.BorderCells}
 }
 
-// browsingRadio returns a Radio view over the board's stations with Browse open on the Browse
-// board's stations, its first page loaded. Its player records the plays, and its editor the
-// stations Browse adds.
+// browsingRadio returns a Radio view over the board's stations with Browse open on the first page
+// of the Browse board's stations. Its player records the plays, and its editor the stations Browse
+// adds.
 //
 // Parameters:
 //   - t: the test.
@@ -546,8 +546,8 @@ func TestTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestHelp covers the keys the help overlay names for the view: the keys that add and find
-// stations while the stations show, and Browse's own while Browse shows in their place.
+// TestHelp covers the keys the help overlay names for the view: the keys that add and find stations
+// while the stations show, and Browse's own while Browse shows in their place.
 func TestHelp(t *testing.T) {
 	t.Parallel()
 
@@ -567,8 +567,8 @@ func TestHelp(t *testing.T) {
 	}}, browsingOver(t, nil).Help(), "Browse shows")
 }
 
-// TestRadioOpen covers the first opening listing the stations and later ones listing nothing,
-// and Reload listing them again only once they have loaded.
+// TestRadioOpen covers the first opening listing the stations and later ones listing nothing, and
+// Reload listing them again only once they have loaded.
 func TestRadioOpen(t *testing.T) {
 	t.Parallel()
 
@@ -582,7 +582,7 @@ func TestRadioOpen(t *testing.T) {
 }
 
 // TestRadioObserve covers the view noticing a radio station is current, which takes the NOW
-// STREAMING block's rows from the list. It also covers dating title changes. A new title or a
+// STREAMING block's rows from the list. It also covers dating title changes, where a new title or a
 // new entry restarts the age, and the same title keeps it.
 func TestRadioObserve(t *testing.T) {
 	t.Parallel()
@@ -627,8 +627,8 @@ func TestRadioObserve(t *testing.T) {
 	assert.Zero(t, s.listRows(), "a panel too low for the header shows no rows")
 }
 
-// TestRadioObserveReloads covers the stations loading again when the current stream says
-// something new about itself, which shows the details it filled in. They do not load again when:
+// TestRadioObserveReloads covers the stations loading again when the current stream says something
+// new about itself. The list then shows the details it filled in, which do not load again when:
 //   - the stream says nothing new.
 //   - the stream says nothing at all.
 //   - the view has not loaded the stations yet.

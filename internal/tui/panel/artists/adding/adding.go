@@ -22,13 +22,13 @@ import (
 
 // State is the Artists view's add of an artist's albums, which runs one add at a time.
 //
-// The albums join the queue one at a time, each once its tracks load. Each add runs under its own
-// context, which a source switch or a stop ends. The fields of an add stay after it ends until the
+// The albums join the queue one at a time, each once its tracks load, and each add runs under its
+// own context. A source switch or a stop ends it. The fields of an add stay after it ends until the
 // next add starts.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// ctx bounds the requests of the add. It ends when the add stops or the generation changes. It
+	// ctx bounds the requests of the add. It ends when the add stops or the generation changes, and
 	// is nil before the first add.
 	ctx context.Context //nolint:containedctx // The add's steps stop together when it stops.
 	// browser lists the artist's albums and their tracks.
@@ -115,15 +115,17 @@ func New(lineup view.Lineup, player view.Player) *State {
 	}
 }
 
-// AddMenus returns the menus of the panel's top border with the progress of an add before them,
-// in the accent and parted from them by a dim separator. The progress reads the album being added
-// and how many the artist has, as in "◐ adding 1 of 5 albums". Where that is too long for the
-// border, it reads "◐ 1 of 5", then "◐" alone. It shows once the artist's albums are listed.
+// AddMenus returns the menus of the panel's top border with the progress of an add before them, in
+// the accent and parted from them by a dim separator.
+//
+// The progress reads the album being added and how many the artist has, as in "◐ adding 1 of 5
+// albums". Where that is too long for the border, it reads "◐ 1 of 5" and then "◐" alone. It shows
+// once the artist's albums are listed.
 //
 // Parameters:
 //   - area: the panel area.
 //   - menus: the menus the caller gives.
-//   - panel: the panel's borders, whose menus the progress joins to see what fits.
+//   - panel: the panel's borders, of which the progress shares the top one with the menus.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -164,9 +166,10 @@ func (a *State) AddMenus(
 	return menus
 }
 
-// LandAdded takes in how one album's add went, then adds the next one or ends the add. An answer
-// for an add that stopped is dropped. The album's load sets the source's status, and a failure to
-// load it or to add it ends the add.
+// LandAdded takes in how one album's add went and then adds the next one or ends the add.
+//
+// An answer for an add that stopped is dropped. The album's load sets the source's status, and a
+// failure to load it or to add it ends the add.
 //
 // Parameters:
 //   - msg: how the album's add went.
@@ -201,9 +204,10 @@ func (a *State) LandAdded(msg *AddedMsg) tea.Cmd {
 	return a.addNext()
 }
 
-// LandListed takes in the albums of an add and starts adding the first. An answer for an add
-// that stopped is dropped. The listing sets the source's status. A failure to list them ends the
-// add, and an artist with no albums ends it with nothing to tell.
+// LandListed takes in the albums of an add and starts adding the first.
+//
+// An answer for an add that stopped is dropped. The listing sets the source's status. A failure to
+// list them ends the add, as does an artist with no albums, which leaves nothing to tell.
 //
 // Parameters:
 //   - msg: the albums, or why they could not be listed.
@@ -230,9 +234,9 @@ func (a *State) LandListed(msg *AddListedMsg) tea.Cmd {
 	return a.addNext()
 }
 
-// StartAdd starts adding every album of an artist, in the order the Albums column lists them.
-// An add of another artist stops first, keeping what it added. An add of the same artist goes on
-// as it was.
+// StartAdd starts adding every album of an artist, in the order the Albums column lists them. An
+// add of another artist stops first, keeping what it added. An add of the same artist goes on as it
+// was.
 //
 // Parameters:
 //   - artist: the artist under the artist cursor.
@@ -241,8 +245,8 @@ func (a *State) LandListed(msg *AddListedMsg) tea.Cmd {
 //   - order: the order of the artist's albums.
 //
 // Returns:
-//   - tea.Cmd: the listing of the artist's albums, with the end of an add it stopped, or nil
-//     when the artist has not loaded or is already being added.
+//   - tea.Cmd: the listing of the artist's albums, with the end of an add it stopped, or nil when
+//     the artist has not loaded or is already being added.
 func (a *State) StartAdd(
 	artist *catalog.Artist, key string, browser source.Browser, order catalog.AlbumSort,
 ) tea.Cmd {
@@ -330,7 +334,7 @@ func (a *State) endAdd(err error) tea.Cmd {
 	return func() tea.Msg { return ended }
 }
 
-// failAdd ends the add after a failure. A failure that came from the end of the add itself, as
+// failAdd ends the add after a failure. A failure that came from the end of the add itself, such as
 // when a source switch cancels it, counts as a stop.
 //
 // Parameters:
@@ -346,13 +350,15 @@ func (a *State) failAdd(err error) tea.Cmd {
 	return a.endAdd(err)
 }
 
-// endedToast returns the toast of an add that stopped before its last album joined the queue:
-// where a stop by the user left it, or the failure that ended it, with where it got to once an
-// album joined. The toast of a failure says what went wrong, and the TUI logs the failure.
+// endedToast returns the toast of an add that stopped before its last album joined the queue: where
+// a stop by the user left it, or the failure that ended it, with where it got to once an album
+// joined.
+//
+// The toast of a failure says what went wrong, and the TUI logs the failure.
 //
 // Parameters:
-//   - err: why an album could not be added, or nil for an add the user stopped, by a source
-//     switch, a reload or an add of another artist.
+//   - err: why an album could not be added, or nil for an add the user stopped, by a source switch,
+//     a reload, or an add of another artist.
 //   - artist: the artist's name.
 //   - added: how many of the artist's albums joined the queue.
 //   - albums: how many albums the artist has, or 0 when they could not be listed.

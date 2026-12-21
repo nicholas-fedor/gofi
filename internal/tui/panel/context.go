@@ -24,8 +24,8 @@ type selector interface {
 	Picked() []view.Row
 }
 
-// favorAsk is the Favorite entry of a context menu, which marks or unmarks the rows the menu
-// opened on.
+// favorAsk is the Favorite entry of a context menu, which marks or unmarks the rows the menu opened
+// on.
 type favorAsk struct {
 	// Rows are the row, or the rows the user picked.
 	Rows []view.Row
@@ -38,17 +38,18 @@ type addToAsk struct {
 	Rows []view.Row
 }
 
-// detailsAsk is the Details… entry of a context menu, which opens the details of the track the
-// menu opened on.
+// detailsAsk is the Details… entry of a context menu, which opens the details of the track the menu
+// opened on.
 type detailsAsk struct {
-	// Track is the track.
+	// Track is whose details the dialog shows.
 	Track catalog.Track
 }
 
-// ContextClick opens the context menu of the zone a right click hit, at the pointer, as
-// [Panel.OpenContext] does. The view the main panel shows puts its cursor on the row and gives its
-// own entries and the row the shared entries act on. On the rows the user picked, the shared
-// entries act on them all. On the panel's background the view gives its own menu alone.
+// ContextClick opens the context menu of the zone a right click hit, at the pointer.
+//
+// The view the main panel shows puts its cursor on the row and gives its own entries and the row
+// the shared entries act on. On the rows the user picked, the shared entries act on them all. On
+// the panel's background the view gives its own menu alone.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit, or nil for no zone.
@@ -82,10 +83,11 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 	return cmd
 }
 
-// OpenContext opens a context menu at the pointer, titled with what it acts on. Its owner's entries
-// come first. The entries of the shared keys follow, acting on the rows whatever the cursor later
-// moves to. Below the rule come the places one row goes to, then its owner's places. Several rows,
-// such as the tracks the user picked, take Add to playlist… and Favorite alone.
+// OpenContext opens a context menu at the pointer, titled with what it acts on.
+//
+// Its owner's entries come first, and then those of the shared keys. Below the rule come the places
+// one row goes to and its owner's places. It acts on the rows whatever the cursor later moves to.
+// Several rows, such as the tracks the user picked, take Add to playlist… and Favorite alone.
 //
 // Parameters:
 //   - own: the title and the entries of the menu's owner, such as a view.
@@ -107,10 +109,11 @@ func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int)
 	p.context.Open(own.Title, actions, places, col, row)
 }
 
-// AddClick adds the row a middle click hit to the queue, as the Add to queue entry of the row's
-// context menu does. The view the main panel shows puts its cursor on the row first. On the rows
-// the user picked, it adds them all. A row whose menu has no Add to queue, such as a queue entry,
-// and the panel's background take nothing.
+// AddClick adds the row a middle click hit to the queue.
+//
+// The view the main panel shows puts its cursor on the row first. On the rows the user picked, it
+// adds them all. A row whose menu has no Add to queue, such as a queue entry, and the panel's
+// background take nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone the middle click hit, or nil for no zone.
@@ -137,10 +140,11 @@ func (p *Panel) AddClick(tag any) tea.Cmd {
 	return cmd
 }
 
-// choose acts on an entry of the context menu. The shared entries act on their row. Play next goes
-// to the view the menu is the view's own entries of, which acts on the row under its cursor.
-// Another entry asks for what it names, or for a press of its key, which then acts on the row
-// under the cursor.
+// choose acts on an entry of the context menu.
+//
+// The shared entries act on their row. Play next goes to the view the menu is the view's own
+// entries of, and acts on the row under its cursor. Another entry asks for what it names, or for a
+// press of its key, which then acts on the row under the cursor.
 //
 // Parameters:
 //   - item: the entry.
@@ -171,9 +175,9 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 	}
 }
 
-// places returns the entries of a context menu that go somewhere from its row on the row's
-// source: a track's album and artist, or an album's artist. Each shows where the row has its ref
-// and the TUI lists the source.
+// places returns the entries of a context menu that go somewhere from its row on the row's source:
+// a track's album and artist, or an album's artist. Each shows where the row has its ref and the
+// TUI lists the source.
 //
 // Parameters:
 //   - row: the row.
@@ -206,7 +210,7 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 // sharedEntries returns the entries every view's context menu gives a row, in this order:
 //   - Add to playlist… on a track or an album.
 //   - Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
-//   - The row's Copy entry, as [view.Row.CopyEntry] gives it.
+//   - The row's Copy entry.
 //   - Details… on a track.
 //
 // Parameters:
@@ -274,8 +278,8 @@ func (p *Panel) pickedEntries(rows []view.Row) []menu.ContextItem {
 	return []menu.ContextItem{addTo, {Ask: favorAsk{Rows: rows}, Label: label, Key: keymap.Favorite}}
 }
 
-// details returns the ask for the details of a track, with its source's name and, for a source
-// that keeps files, the track's file.
+// details returns the ask for the details of a track, with its source's name and, for a source that
+// keeps files, the track's file.
 //
 // Parameters:
 //   - track: the track.
@@ -292,7 +296,7 @@ func (p *Panel) details(track *catalog.Track) ask.DetailsMsg {
 }
 
 // favored reports whether a row is a favorite. A row of Favorites is one, and a queue item, a
-// track, an album or an artist is one when the marks say so.
+// track, an album, or an artist is one when the marks say so.
 //
 // Parameters:
 //   - row: the row.
@@ -342,7 +346,7 @@ func trackAlbum(row *view.Row) (view.OpenAlbumMsg, bool) {
 //   - row: the row.
 //
 // Returns:
-//   - catalog.Album: the album: a track's names its source, its ref, its title and its artist.
+//   - catalog.Album: the album: a track's names its source, its ref, its title, and its artist.
 //   - bool: whether the row is a track or an album with a ref, or an album of Favorites.
 func rowAlbum(row *view.Row) (catalog.Album, bool) {
 	switch {

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// searchRules returns the fake's answers to a search: the videos, then the playlists through
+// searchRules returns the fake's answers to a search: the videos and then the playlists through
 // rule, such as a playlist search that fails.
 //
 // Parameters:
@@ -154,8 +154,8 @@ func TestLink(t *testing.T) {
 	assert.Equal(t, "https://www.youtube.com/watch?v=Hw7-lights0&list=RDHw7-lights0", runs[2][len(runs[2])-1])
 }
 
-// TestLinkFails covers a link to another site, which runs nothing, a video that cannot play,
-// and a failed run.
+// TestLinkFails covers a link to another site, which runs nothing, a video that cannot play, and a
+// failed run.
 func TestLinkFails(t *testing.T) {
 	t.Parallel()
 
@@ -179,12 +179,12 @@ func TestLinkFails(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestSearchKind covers a search for one kind alone, as a find asks:
+// TestSearchKind covers a search for one kind alone:
 //   - playlists run the playlist search alone.
 //   - tracks run the video search alone.
 //   - every kind runs both.
-//   - artists and albums, which YouTube's search does not find, run nothing, and nor does an
-//     empty query.
+//   - artists, albums, and an empty query run nothing. YouTube's search does not find artists and
+//     albums.
 func TestSearchKind(t *testing.T) {
 	t.Parallel()
 

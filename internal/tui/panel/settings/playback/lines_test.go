@@ -19,10 +19,12 @@ import (
 
 // TestPlaybackLines covers the Playback section.
 //
-// The sample rate's picker shows the setting's rate and opens its menu. The output shows as the
-// Now playing view names it, and is left out for a device not known. ReplayGain's mode, steppers
-// and clip limit follow, with the gains' ranges from their settings. The equalizer comes last,
-// named Off while it is off and by its curve while it is on, and its button opens its dialog.
+// The sample rate's picker shows the setting's rate and opens its menu. The output shows as the Now
+// playing view names it, and is left out for a device not known. ReplayGain's mode, steppers, and
+// clip limit follow, with the gains' ranges from their settings.
+//
+// The equalizer comes last, named Off while it is off and by its curve while it is on, and its
+// button opens its dialog.
 func TestPlaybackLines(t *testing.T) {
 	t.Parallel()
 

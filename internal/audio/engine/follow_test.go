@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// The rates the following engine's tests play at, each one a rate a track plays at on its own.
+// The rates the following engine's tests play at, each one a track plays at on its own.
 const (
 	// cdRate is CD audio's rate.
 	cdRate = 44_100
@@ -22,8 +22,8 @@ const (
 )
 
 // TestFollowingEngineSwitchesBetweenTracks covers a track at another rate after the current one.
-// The current track plays to its end. The engine requests the next track's rate and streams
-// silence until it is set. The next track then plays at its own rate, without resampling.
+// Once the current track has played to its end, the engine requests the next track's rate and
+// streams silence until it is set. The next track then plays at its own rate, without resampling.
 func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +81,8 @@ func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 	assert.Zero(t, e.WantRate())
 }
 
-// TestFollowingEngineLoadAtAnotherRate covers loading a track at another rate, as a skip does.
-// The engine requests its rate at once, and the track's position counts from the switch.
+// TestFollowingEngineLoadAtAnotherRate covers loading a track at another rate. The engine requests
+// its rate at once, and the track's position counts from the switch.
 func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	t.Parallel()
 
@@ -102,8 +102,8 @@ func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	assert.Equal(t, Position{Track: track, Elapsed: 10 * time.Millisecond}, e.Position(0), "960 frames at 96 kHz")
 }
 
-// TestFollowingEngineResamplesToTheOpenedRate covers an output that opened at another rate than
-// the track asked for: the track plays resampled to it.
+// TestFollowingEngineResamplesToTheOpenedRate covers an output that opened at another rate than the
+// track asked for, to which the track is resampled.
 func TestFollowingEngineResamplesToTheOpenedRate(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +141,8 @@ func TestFollowingEngineUnplayableRate(t *testing.T) {
 	assert.Zero(t, e.WantRate(), "the output runs at the default rate already")
 }
 
-// TestEngineFollowsNoRate covers an engine that resamples to its one rate: it never asks for
-// another one.
+// TestEngineFollowsNoRate covers an engine that resamples to its one rate without asking for
+// another.
 func TestEngineFollowsNoRate(t *testing.T) {
 	t.Parallel()
 

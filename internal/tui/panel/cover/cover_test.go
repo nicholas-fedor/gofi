@@ -82,8 +82,8 @@ func fullRig(t *testing.T, cfg *rig.Config) *rig.Rig {
 	return r
 }
 
-// pressed hands the TUI a key and runs the command it starts once, without handing its message
-// back to the TUI.
+// pressed hands the TUI a key and runs the command it starts once, without handing its message back
+// to the TUI.
 //
 // Parameters:
 //   - t: the test.
@@ -154,8 +154,7 @@ func shownTheme(t *testing.T, r *rig.Rig) string {
 	return ""
 }
 
-// selectedStyle returns the escape sequence of the focused selection in a built-in theme, as a
-// focused list draws the row under its cursor.
+// selectedStyle returns the escape sequence of the focused selection in a built-in theme.
 //
 // Parameters:
 //   - t: the test.
@@ -182,7 +181,7 @@ func selectedStyle(t *testing.T, id string) string {
 	return ""
 }
 
-// rowWith returns the row the text first shows on, as the terminal gets it with its styles.
+// rowWith returns the row the text first shows on.
 //
 // Parameters:
 //   - r: the rig.
@@ -247,7 +246,7 @@ func storedText(t *testing.T, r *rig.Rig, key string) string {
 }
 
 // TestNowPlayingInModel covers the Now playing view in the model:
-//   - o opens it over the Artists tab, whose breadcrumb, tab and sidebar row give way to it.
+//   - o opens it over the Artists tab, whose breadcrumb, tab, and sidebar row give way to it.
 //   - the arrows seek rather than move between the hidden tab's columns.
 //   - the hidden tab's other keys do nothing.
 //   - the settings key opens Settings in its place.
@@ -459,8 +458,8 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 // TestCoversKeepTheTabMenu covers a menu of the open tab's view while the Settings view shows in
 // the tab's place.
 //
-// The Settings view opened over the Sources view's add source menu takes the keys. The settings
-// key closes it rather than reaching the hidden menu, which shows again with the Sources view.
+// The Settings view opened over the Sources view's add source menu takes the keys. The settings key
+// closes it rather than reaching the hidden menu, which shows again with the Sources view.
 func TestCoversKeepTheTabMenu(t *testing.T) {
 	t.Parallel()
 
@@ -505,9 +504,11 @@ func TestHelpOverTheWelcome(t *testing.T) {
 	})
 }
 
-// TestLogKey covers the log key. With a failure's toast showing, it opens Settings on its Log
-// section with the cursor on the failure's entry, though a newer entry is logged, and takes the
-// toast away. With Settings open and no toast, it shows the Log section on the newest entry.
+// TestLogKey covers the log key.
+//
+// With a failure's toast showing, it opens Settings on its Log section with the cursor on the
+// failure's entry, though a newer entry is logged, and takes the toast away. With Settings open and
+// no toast, it shows the Log section on the newest entry.
 func TestLogKey(t *testing.T) {
 	t.Parallel()
 

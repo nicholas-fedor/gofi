@@ -26,19 +26,18 @@ type Want struct {
 	BG theme.Token
 	// Size is the tile's size.
 	Size TileSize
-	// Sized asks for the cover as the art cache keeps it at the tile's own size, as a view that
-	// shows many covers at once does. Otherwise the tile is drawn from the album's whole cover,
-	// which the desktop's media controls show too.
+	// Sized asks for the cover as the art cache keeps it at the tile's own size, or else draws the
+	// tile from the album's whole cover. The desktop's media controls show that cover too.
 	Sized bool
 	// Ahead marks a tile the frame does not show yet, such as a card a scroll would bring into
-	// view. Its cover loads once the covers of the tiles the frame shows have, and it follows
-	// those tiles in the frame's list.
+	// view. Its cover loads once the covers of the tiles the frame shows have, and it follows those
+	// tiles in the frame's list.
 	Ahead bool
 }
 
 // loading is one load of a tile whose outcome has not arrived.
 type loading struct {
-	// cancel ends the load, as when a frame no longer shows the tile.
+	// cancel ends the load, such as when a frame no longer shows the tile.
 	cancel context.CancelFunc
 	// serial tells the load from another load of the same tile.
 	serial uint64
@@ -60,11 +59,14 @@ type coverMsg struct {
 	image graphics.ID
 }
 
-// upload is a tile a load drew as a kitty graphics image. A load returns it to the program as a
-// raw message. The program writes the sequence the message prints as, and then passes the message
-// to the update loop. That order gives the terminal the image before any frame draws the tile's
-// cells. The terminal finds a picture's image as it draws the picture's cells, and cells drawn
-// before the image arrives remain empty.
+// upload is a tile a load drew as a kitty graphics image.
+//
+// A load returns it to the program as a raw message. The program writes the sequence the message
+// prints as, and then passes the message to the update loop.
+//
+// That order gives the terminal the image before any frame draws the tile's cells. The terminal
+// finds a picture's image as it draws the picture's cells, and cells drawn before the image arrives
+// remain empty.
 type upload struct {
 	// tile is the drawn cover.
 	tile *Tile
@@ -78,27 +80,30 @@ type upload struct {
 	serial uint64
 }
 
-// coverRetryWait is how long an album whose cover failed to load waits before its tiles try
-// again, so a server that is down is not asked on every frame.
+// coverRetryWait is how long an album whose cover failed to load waits before its tiles try again,
+// so a server that is down is not asked on every frame.
 const coverRetryWait = 30 * time.Second
 
-// Fetch loads the covers of the art tiles a frame shows, each from its album's source. It skips
-// the tiles that are drawn or loading. It skips the tiles waiting to try again after a failure.
-// A source that fetches no covers keeps the placeholder. A theme that changed starts a new
-// generation of loads first. The tiles on screen are marked as used most recently, which makes
-// the memo keep them. A tile that was loading and that the frame no longer shows stops loading. A
-// tile the frame does not show yet waits for the loads of the tiles it shows. An artwork that
-// loads no covers loads nothing.
+// Fetch loads the covers of the art tiles a frame shows, each from its album's source. It skips the
+// tiles that are drawn, loading, or waiting to try again after a failure. A source that fetches no
+// covers keeps the placeholder.
+//
+// A theme that changed starts a new generation of loads first. The tiles on screen are marked as
+// used most recently, which keeps them in the memo.
+//
+// A tile that was loading and that the frame no longer shows stops loading. A tile the frame does
+// not show yet waits for the loads of the tiles it shows. An artwork that loads no covers loads
+// nothing.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
 //   - wanted: the tiles the frame shows.
-//   - fetcher: returns the covers of a source by its key, or nil for a source the TUI does not
-//     list or one that fetches no covers.
+//   - fetcher: returns the covers of a source by its key, or nil for a source the TUI does not list
+//     or one that fetches no covers.
 //
 // Returns:
-//   - tea.Cmd: one command per cover to load, and the deletes of the images the memo dropped,
-//     or nil.
+//   - tea.Cmd: one command per cover to load, and the deletes of the images the memo dropped, or
+//     nil.
 func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string) source.ArtFetcher) tea.Cmd {
 	if !a.Loads() {
 		return nil
@@ -150,7 +155,7 @@ func (u upload) String() string {
 	return u.sequence
 }
 
-// keepLoading ends the loads of the tiles a frame no longer shows, as after a scroll. Their
+// keepLoading ends the loads of the tiles a frame no longer shows, such as after a scroll. Their
 // covers would be read from a file or a server for nothing.
 //
 // Parameters:
@@ -167,11 +172,16 @@ func (a *Artwork) keepLoading(shown map[tileKey]struct{}) {
 	}
 }
 
-// land keeps the tile a load drew in cells or as sixel. It remembers an album without a cover as
-// having none to show, so the album is not loaded again while the memo keeps it. A load that
-// failed for another reason keeps nothing and is logged, and the album waits 30 seconds before
-// its tiles try again. A tile of an older generation is dropped, and so is the outcome of a load
-// the frame stopped waiting for. The image ID of a tile that is not kept goes back to the pool.
+// land keeps the tile a load drew in cells or as sixel.
+//
+// It remembers an album without a cover as having none to show, so the album is not loaded again
+// while the memo keeps it.
+//
+// A load that failed for another reason keeps nothing and is logged, and the album waits 30 seconds
+// before its tiles try again.
+//
+// A tile of an older generation is dropped, and so is the outcome of a load the frame stopped
+// waiting for. The image ID of a tile that is not kept goes back to the pool.
 //
 // Parameters:
 //   - msg: the load's outcome.
@@ -271,8 +281,8 @@ func (a *Artwork) request(key tileKey, want *Want, fetcher func(key string) sour
 	return cmd, cmd != nil
 }
 
-// written takes in what the program wrote to the terminal, when it is a tile's kitty graphics
-// image or the control icons' images.
+// written takes in what the program wrote to the terminal, when it is a tile's kitty graphics image
+// or the control icons' images.
 //
 // Parameters:
 //   - msg: what the program wrote.
@@ -294,9 +304,10 @@ func (a *Artwork) written(msg tea.RawMsg) (tea.Cmd, bool) {
 }
 
 // show keeps a tile whose kitty graphics image the program has written to the terminal, for the
-// next frame to draw. The terminal has the image even when the frame has stopped waiting for the
-// tile, so the tile is kept either way. The image of a tile of an older generation is deleted
-// from the terminal.
+// next frame to draw.
+//
+// The terminal has the image even when the frame has stopped waiting for the tile, so the tile is
+// kept either way. The image of a tile of an older generation is deleted from the terminal.
 //
 // Parameters:
 //   - sent: the tile and its image.
@@ -314,10 +325,11 @@ func (a *Artwork) show(sent *upload) {
 	a.memo.put(sent.key, sent.tile)
 }
 
-// load starts loading one tile under the current generation, marking it in flight. The command
-// loads the cover and draws it at the tile's size, outside the update loop. A tile drawn as a
-// kitty graphics image comes back as a raw message, which the program writes to the terminal
-// before it passes the message to the update loop.
+// load starts loading one tile under the current generation.
+//
+// It marks it in flight. The command loads the cover and draws it at the tile's size, outside the
+// update loop. A tile drawn as a kitty graphics image comes back as a raw message, which the
+// program writes to the terminal before it passes the message to the update loop.
 //
 // Parameters:
 //   - key: the tile, from key.
@@ -356,8 +368,8 @@ func (a *Artwork) load(key tileKey, src source.ArtFetcher, size image.Point) tea
 	}
 }
 
-// waiting reports whether an album's cover failed to load too recently to try again, and
-// forgets the failure once the wait is over.
+// waiting reports whether an album's cover failed to load too recently to try again, and forgets
+// the failure once the wait is over.
 //
 // Parameters:
 //   - key: a tile of the album.

@@ -10,9 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
-// PlayError reports a queue entry that would not play. Either it failed to open, or its stream
-// failed while it played. Title is the entry's display title from its queue item, never error
-// text. A caller can show it to the listener to identify the entry.
+// PlayError reports a queue entry that would not play.
+//
+// Either it failed to open, or its stream failed while it played. Title is the entry's display
+// title from its queue item and never error text. A caller can show it to the listener to identify
+// the entry.
 type PlayError struct {
 	// Err is the failure.
 	Err error
@@ -24,7 +26,7 @@ type PlayError struct {
 	ID uint64
 }
 
-// ErrNothingPlaying is returned by operations that need a current track. It is the caller's
+// ErrNothingPlaying is returned by operations that need a current track, which is the caller's
 // mistake.
 var ErrNothingPlaying = refusal.New("nothing is playing")
 

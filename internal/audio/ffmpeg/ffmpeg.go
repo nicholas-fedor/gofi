@@ -26,9 +26,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// Decoder decodes the formats gofi has no native decoder for by running ffmpeg. It has ffmpeg
-// turn them into float stereo samples at a fixed rate, or a file at its own rate. It converts
-// rates with the SoX resampler when ffmpeg was built with it.
+// Decoder decodes the formats gofi has no native decoder for by running ffmpeg.
+//
+// It has ffmpeg turn them into float stereo samples at a fixed rate, or a file at its own rate. It
+// converts rates with the SoX resampler when ffmpeg was built with it.
 type Decoder struct {
 	// path is the ffmpeg executable.
 	path string
@@ -54,8 +55,7 @@ const (
 	soxrProbeTimeout = 5 * time.Second
 	// probeTimeout bounds the run that reads a file's length and rate.
 	probeTimeout = 10 * time.Second
-	// soxrPrecision is the SoX resampler's precision in bits, which SoX names
-	// "Very High Quality".
+	// soxrPrecision is the SoX resampler's precision in bits, which SoX names "Very High Quality".
 	soxrPrecision = 28
 )
 
@@ -78,12 +78,14 @@ var (
 // ffmpeg decodes the formats gofi has no native decoder for.
 var _ decode.Decoder = (*Decoder)(nil)
 
-// demuxers are the ffmpeg demuxers that read each codec gofi may hand ffmpeg, the formats gofi
-// decodes itself included. ffmpeg's format_whitelist matches any of a demuxer's names, so "mov"
-// covers MP4 and its kin, and "matroska" covers WebM. The "mp3" demuxer reads MPEG audio of
-// every layer. AAC arrives as ADTS or, from an HLS station, in an MPEG transport stream. An
-// unknown codec has no demuxer. The exhaustive linter fails on a codec missing here, and the test
-// fails on one without a demuxer.
+// demuxers are the ffmpeg demuxers that read each codec gofi may hand ffmpeg.
+//
+// That includes the formats gofi decodes itself. ffmpeg's format_whitelist matches any of a
+// demuxer's names, so "mov" covers MP4 and its kin, and "matroska" covers WebM. AAC arrives as ADTS
+// or, from an HLS station, in an MPEG transport stream.
+//
+// An unknown codec has no demuxer. The exhaustive linter fails on a codec missing here, and the
+// test fails on one without a demuxer.
 var demuxers = map[audio.Codec][]string{
 	audio.CodecUnknown: nil, audio.CodecMP3: {"mp3"}, audio.CodecFLAC: {"flac"}, audio.CodecWAV: {"wav"},
 	audio.CodecOgg: {"ogg"}, audio.CodecVorbis: {"ogg"}, audio.CodecOpus: {"ogg"}, audio.CodecOggFLAC: {"ogg"},
@@ -93,9 +95,11 @@ var demuxers = map[audio.Codec][]string{
 	audio.CodecAIFF: {"aiff"}, audio.CodecAPE: {"ape"}, audio.CodecWavPack: {"wv"}, audio.CodecMP2: {"mp3"},
 }
 
-// formatWhitelist is the -format_whitelist every ffmpeg run gets. It lists the demuxers of every
-// codec, each once, in order. Only those may read what gofi hands ffmpeg. The rest of its
-// demuxers, such as the one for HLS, never read a file that claims to be in their format.
+// formatWhitelist is the -format_whitelist every ffmpeg run gets.
+//
+// It lists the demuxers of every codec once each, in order. Only those may read what gofi hands
+// ffmpeg. The rest of its demuxers, such as the one for HLS, never read a file that claims to be in
+// their format.
 var formatWhitelist = whitelist(demuxers)
 
 // Find looks for ffmpeg on the PATH, and whether it was built with the SoX resampler.
@@ -122,14 +126,14 @@ func Find(ctx context.Context, rate int) (*Decoder, error) {
 	return ff, nil
 }
 
-// Decode starts decoding in. A local file is read by its path, so formats that keep their index
-// at the end, such as M4A, work and seeking is possible. Anything else is fed through stdin and
-// cannot seek. Decode takes ownership of the body.
+// Decode starts decoding in, and takes ownership of the body. A local file is read by its path, so
+// formats that keep their index at the end, such as M4A, work and seeking is possible. Anything
+// else is fed through stdin and cannot seek.
 //
 // Parameters:
 //   - ctx: bounds ffmpeg for as long as the stream plays.
 //   - in: the input. A decoder of each file's own rate decodes a stream on stdin at the input's
-//     rate, since ffmpeg cannot read a stream's rate ahead. Without one, it decodes at
+//     rate, since ffmpeg cannot read a stream's rate ahead, or without one at
 //     [output.DefaultSampleRate].
 //
 // Returns:
@@ -232,8 +236,8 @@ func (f *Decoder) command(ctx context.Context, args ...string) *exec.Cmd {
 	return cmd
 }
 
-// hasSoxr tells whether ffmpeg was built with the SoX resampler, by converting a moment of
-// silence with it. Its help lists the resampler either way.
+// hasSoxr tells whether ffmpeg was built with the SoX resampler, by converting a moment of silence
+// with it, since its help lists the resampler either way.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -265,8 +269,8 @@ func (f *Decoder) hasSoxr(ctx context.Context) bool {
 func (f *Decoder) probe(ctx context.Context, path string) (time.Duration, int, error) {
 	var stderr bytes.Buffer
 
-	// A file that keeps ffmpeg reading, such as a library scan's malformed one, holds up only
-	// its own probe.
+	// A file that keeps ffmpeg reading, such as a library scan's malformed one, holds up only its
+	// own probe.
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
@@ -325,7 +329,7 @@ func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 		return 0, fmt.Errorf("read ffmpeg length: %w", err)
 	}
 
-	// The parts add up as seconds in a float, which cannot wrap. The pattern matches no sign.
+	// The parts add up as seconds in a float, which cannot wrap, and the pattern matches no sign.
 	length, _ := audio.SecondsTime(float64(wholeHours)*time.Hour.Seconds() +
 		float64(wholeMinutes)*time.Minute.Seconds() + fracSeconds)
 
@@ -360,7 +364,7 @@ func ffmpegEnv(env []string) []string {
 //   - byCodec: the demuxers of each codec.
 //
 // Returns:
-//   - string: the demuxers' names, each once, in order, separated by commas.
+//   - string: the demuxers' names in order, once each, separated by commas.
 func whitelist(byCodec map[audio.Codec][]string) string {
 	var names []string
 

@@ -28,10 +28,10 @@ const welcomeStartCopy = "Start ▸"
 //   - the Add Navidrome / Subsonic dialog after its test, with the focus on its password or its
 //     address, or on its user with a warning for an address without TLS.
 //   - the Add station dialog.
-//   - the Add Jellyfin dialog, showing its Quick Connect code or its password.
+//   - the Add Jellyfin dialog, with its Quick Connect code or its password.
 //   - the No keyring available dialog, on its file or on its continue.
 //   - the Import theme dialog, with a file read or before one is read.
-//   - the Link Plex dialog, showing its code or the servers to choose from, two or six.
+//   - the Link Plex dialog, showing its code or the two or six servers to choose from.
 //   - the help overlay and the remove dialog.
 //
 // Returns:
@@ -129,8 +129,8 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	}
 }
 
-// pressedBoard returns the build of the 80x24 Albums board over the design sources, after which
-// the keys are pressed.
+// pressedBoard returns the build of the 80x24 Albums board over the design sources, after which the
+// keys are pressed.
 //
 // Parameters:
 //   - keys: the keys, such as ? to open the help overlay.

@@ -136,8 +136,8 @@ var (
 //
 // Parameters:
 //   - rawURL: the API root, such as [DefaultURL].
-//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     request includes the token.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every request
+//     includes the token.
 //
 // Returns:
 //   - *Client: the client.
@@ -237,7 +237,8 @@ func (c *apiClient) send(
 	return resp, nil
 }
 
-// submit records listens that count, one with the listen type "single" and several with "import".
+// submit records listens that count, with the listen type "single" for one and "import" for
+// several.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -298,7 +299,8 @@ func (c *apiClient) validate(ctx context.Context, token secrets.Secret) (string,
 //   - status: the HTTP status code.
 //
 // Returns:
-//   - error: nil for 2xx, a refusal of the content, [ErrBadToken], an outage or a malformed answer.
+//   - error: nil for 2xx, a refusal of the content, [ErrBadToken], an outage, or a malformed
+//     answer.
 func statusError(status int) error {
 	switch {
 	case status >= http.StatusOK && status < http.StatusMultipleChoices:
@@ -317,11 +319,12 @@ func statusError(status int) error {
 // withinBounds reports whether a listen that counts keeps within the bounds ListenBrainz documents
 // for one listen.
 //
-// The listen gives a length of at most 24 days and takes at most 10,240 bytes of JSON. These are
-// the documented bounds. The server's own check measures the whole submission, so a listen sent
-// alone may be refused a little below 10,240 bytes. ListenBrainz also documents an earliest
-// start, October 1, 2002. Every play gofi sends starts later, since the queue drops a play 14
-// days after it is heard.
+// The listen gives a length of at most 24 days and takes at most 10,240 bytes of JSON, the
+// documented bounds. The server's own check measures the whole submission, so a listen sent alone
+// may be refused a little below 10,240 bytes.
+//
+// ListenBrainz also documents an earliest start, October 1, 2002. Every play gofi sends starts
+// later, since the queue drops a play 14 days after it is heard.
 //
 // Parameters:
 //   - one: the listen.

@@ -16,11 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 )
 
-// Fake plays Google's OAuth endpoints and the YouTube Data API for one OAuth client of the TVs
-// and Limited Input devices type and one account. [Fake.Client] serves it every request in
-// memory, whatever host the request names, so the code under test names Google's own addresses.
-// It opens no socket, so it serves a test in a synctest bubble too. [Fake.URL] starts a server
-// for a process that connects to the fake by address.
+// Fake plays Google's OAuth endpoints and the YouTube Data API for one OAuth client of the TVs and
+// Limited Input devices type and one account.
+//
+// [Fake.Client] serves it every request in memory, whatever host the request names, so the code
+// under test names Google's own addresses. It opens no socket, so it serves a test in a synctest
+// bubble too. [Fake.URL] starts a server for a process that connects to the fake by address.
 type Fake struct {
 	// server is the HTTP server, or nil before [Fake.URL] starts it.
 	server *httptest.Server
@@ -38,7 +39,7 @@ type Fake struct {
 	issued int
 	// start starts the server once.
 	start sync.Once
-	// mu guards every field but server, cleanup and start.
+	// mu guards every field but server, cleanup, and start.
 	mu sync.Mutex
 }
 
@@ -46,8 +47,7 @@ type Fake struct {
 type Options struct {
 	// Channel is the account's channel name, or "" for an account without a channel.
 	Channel string
-	// Gone lists the video IDs videos.list leaves out, as it does a deleted or private video
-	// that a playlist still lists under its title.
+	// Gone lists the video IDs videos.list leaves out.
 	Gone []string
 	// Pending is how many checks of the sign-in stay pending before approval.
 	Pending int
@@ -55,7 +55,7 @@ type Options struct {
 	SlowDowns int
 	// Playlists is how many playlists the account made, PLfake0000 on.
 	Playlists int
-	// Items is how many videos each playlist holds, the first of them a private video.
+	// Items is how many videos each playlist holds, the first of which is private.
 	Items int
 	// Desktop makes the client one of the Desktop app type, which the device flow refuses.
 	Desktop bool
@@ -65,7 +65,7 @@ type Options struct {
 	Expire bool
 	// NoLikedMusic leaves LM out of the playlists the API reads by ID.
 	NoLikedMusic bool
-	// Revoked makes Google refuse the refresh token, as one the user revoked or one that expired.
+	// Revoked makes Google refuse the refresh token.
 	Revoked bool
 	// Disabled makes the API answer as for a project without the YouTube Data API v3 enabled.
 	Disabled bool
@@ -73,11 +73,11 @@ type Options struct {
 	Quota bool
 }
 
-// roundTrip sends a request, as an [http.RoundTripper] does.
+// roundTrip sends a request.
 type roundTrip func(req *http.Request) (*http.Response, error)
 
-// The fake's credentials and codes. The tests look for each in errors and logs, which must
-// never hold one.
+// The fake's credentials and codes. The tests look for each in errors and logs, which must never
+// hold one.
 const (
 	// ClientID is the OAuth client ID the fake knows.
 	ClientID = "123-fake.apps.googleusercontent.com"
@@ -85,7 +85,7 @@ const (
 	ClientSecret = "GOCSPX-fake-client-secret"
 	// UserCode is the code the user enters.
 	UserCode = "GQVQ-JKEC"
-	// DeviceCode is the device code.
+	// DeviceCode is what gofi polls for the approval with.
 	DeviceCode = "AH-fake-device-code"
 	// RefreshToken is the refresh token the sign-in gives.
 	RefreshToken = "1//fake-refresh-token"
@@ -103,8 +103,8 @@ const (
 	codeLife = 1800
 	// tokenLife is how many seconds the fake's access tokens last.
 	tokenLife = 3599
-	// pollInterval is the wait between checks, in seconds, that the fake sets for a sign-in. It
-	// is short because the sign-ins of the end-to-end tests wait in real time.
+	// pollInterval is the wait between checks, in seconds, that the fake sets for a sign-in. It is
+	// short because the sign-ins of the end-to-end tests wait in real time.
 	pollInterval = 1
 )
 
@@ -137,8 +137,8 @@ func (f *Fake) Calls() []string {
 	return slices.Clone(f.calls)
 }
 
-// Change edits the fake's options, which apply from the next request on. Revoking the sign-in is
-// one such edit.
+// Change edits the fake's options, which apply from the next request on, such as to revoke the
+// sign-in.
 //
 // Parameters:
 //   - change: changes the options.
@@ -171,8 +171,7 @@ func (f *Fake) Client() *http.Client {
 	})}
 }
 
-// DropAccess makes the API refuse the access token it accepts now, as it refuses a token Google
-// revoked before its expiry.
+// DropAccess makes the API refuse the access token it accepts now.
 func (f *Fake) DropAccess() {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -49,10 +49,11 @@ func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 	return tui
 }
 
-// StartSecrets starts gofi with the default library and an encrypted secrets file. gofi starts
-// without unlocking the file, since nothing is linked yet. gofi reaches the fakes the environment
-// names. The sandbox is kept after gofi quits so its files can be read. It is removed when the
-// test ends, once gofi has closed.
+// StartSecrets starts gofi with the default library and an encrypted secrets file.
+//
+// gofi reaches the fakes the environment names, and starts without unlocking the file, since
+// nothing is linked yet. The sandbox is kept after gofi quits so its files can be read, and is
+// removed when the test ends.
 func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 	t.Helper()
 
@@ -72,8 +73,8 @@ func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 	return tui
 }
 
-// StartFull starts gofi at the 120x36 board's size with the default library, after setup. Then
-// it waits for its albums.
+// StartFull starts gofi at the 120x36 board's size with the default library, after setup, and waits
+// for its albums.
 func StartFull(
 	t *testing.T, passphrase string, seed func(ctx context.Context, sb *harness.Sandbox) error,
 ) *harness.TUI {

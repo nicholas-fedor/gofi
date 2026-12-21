@@ -12,8 +12,8 @@ import (
 // tone is what the status line of a flow dialog reports.
 type tone int
 
-// Status is the status line of a flow dialog: what a call in flight is doing, or how the
-// last one ended.
+// Status is the status line of a flow dialog: what a call in flight is doing, or how the last one
+// ended.
 type Status struct {
 	// Text is the line after its mark, or "" for a blank line.
 	Text string
@@ -35,8 +35,8 @@ const (
 	ToneWarn
 )
 
-// DrawStatus draws the status line of a flow dialog: its mark in the tone's color, then its
-// text, cut to width. A blank status draws nothing.
+// DrawStatus draws the status line of a flow dialog: its mark in the tone's color and then its
+// text, cut to width, or nothing for a blank status.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

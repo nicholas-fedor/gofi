@@ -19,7 +19,7 @@ type sectionZone struct {
 }
 
 // Click handles a click on one of the view's zones:
-//   - A section opens, as enter does on it in the section list.
+//   - A section opens.
 //   - A line takes the cursor.
 //   - A pill is chosen.
 //   - An arrow steps its stepper.
@@ -28,9 +28,9 @@ type sectionZone struct {
 //   - An appearance is chosen.
 //   - Export… exports the theme under the cursor.
 //
-// A click puts back a field being edited first, as esc does. A click on the Terminal picker opens
-// its menu, or closes it when open. A click on an entry of the open menu chooses it, and a click
-// outside the menu closes it.
+// A click puts back a field being edited first. A click on the Terminal picker opens its menu, or
+// closes it when open. A click on an entry of the open menu chooses it, and a click outside the
+// menu closes it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -74,8 +74,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a theme row in the Appearance section: it moves the focus to
-// the theme list and gives the theme's menu, as the section makes it.
+// Context moves the focus to the theme list on a right click of a theme row in the Appearance
+// section, and gives the theme's menu.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -96,8 +96,8 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return own, nil, ok
 }
 
-// CursorZone returns the tag of the theme row under the cursor while the Appearance section's
-// theme list shows, whose menu the menu key opens.
+// CursorZone returns the tag of the theme row under the cursor while the Appearance section's theme
+// list shows, whose menu the menu key opens.
 //
 // Returns:
 //   - any: the tag, or nil while the cursor is on no row.
@@ -105,7 +105,7 @@ func (s *State) CursorZone() any {
 	return s.appearance.CursorZone()
 }
 
-// DoubleClick handles a double-click on a theme row, which keeps the theme, as enter does.
+// DoubleClick handles a double-click on a theme row, which keeps the theme.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -122,10 +122,11 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return cmd, ok
 }
 
-// Scroll handles a step of the wheel over a line of a section's pane or a theme row, as the arrow
-// keys do. Over a line, it moves the focus to the section's controls and the cursor up or down.
-// Over a theme row, it moves the focus to the theme list and its cursor, and previews the theme
-// under it. A step puts back a field being edited and closes the Terminal menu first, as esc does.
+// Scroll handles a step of the wheel over a line of a section's pane or a theme row.
+//
+// Over a line, it moves the focus to the section's controls and the cursor up or down. Over a theme
+// row, it moves the focus to the theme list and its cursor, and previews the theme under it. A step
+// puts back a field being edited and closes the Terminal menu first.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -163,8 +164,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 }
 
-// clickButton moves the cursor to the line and presses the button, as enter does with the focus
-// on it.
+// clickButton moves the cursor to the line and presses the button.
 //
 // Parameters:
 //   - zone: the button.
@@ -202,7 +202,7 @@ func (s *State) clickPill(zone pane.PillZone) tea.Cmd {
 	return s.Write(act.Key, act.Choices[zone.Pill])
 }
 
-// clickStep moves the cursor to the stepper and steps it, as the arrow keys do.
+// clickStep moves the cursor to the stepper and steps it.
 //
 // Parameters:
 //   - zone: the arrow.

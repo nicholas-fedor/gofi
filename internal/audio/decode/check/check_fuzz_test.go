@@ -23,8 +23,9 @@ const (
 	fuzzSeedSize = 1 << 14
 )
 
-// FuzzCheckWAV feeds arbitrary bytes to the WAV header check, as a file and as a stream. It
-// checks that a header it passes comes back with every byte of the input from its start. A
+// FuzzCheckWAV feeds arbitrary bytes to the WAV header check, as a file and as a stream.
+//
+// It checks that a header it passes comes back with every byte of the input from its start. A
 // header it refuses fails as a malformed WAV header, or with the end of the input when the input
 // stops inside it.
 //
@@ -68,9 +69,10 @@ func FuzzCheckWAV(f *testing.F) {
 	})
 }
 
-// FuzzCheckOgg feeds arbitrary bytes to the Ogg header check as a file and as a stream. A check
-// that passes gives back every byte of the input from its start. A stream it stops gives back a
-// prefix of the input and then fails as a malformed Vorbis header.
+// FuzzCheckOgg feeds arbitrary bytes to the Ogg header check as a file and as a stream.
+//
+// A check that passes gives back every byte of the input from its start. A stream it stops gives
+// back a prefix of the input and then fails as a malformed Vorbis header.
 //
 // The seed corpus has the Vorbis fixture, synthetic streams with a good and an empty codebook,
 // and the two chained.
@@ -119,8 +121,8 @@ func FuzzCheckOgg(f *testing.F) {
 }
 
 // FuzzCheckVorbisSetup feeds arbitrary setup headers to the codebook check and checks that it
-// passes a header or refuses it as a malformed Vorbis header, within a bounded time whatever
-// its codebooks declare.
+// passes a header or refuses it as a malformed Vorbis header, within a bounded time whatever its
+// codebooks declare.
 //
 // The seed corpus has the setup headers of the unit tests:
 //   - good codebooks with and without a lookup table.

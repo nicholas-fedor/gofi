@@ -74,10 +74,11 @@ func (f *Form) keepCookies(cookies browsers.Cookies) {
 	f.profile = index + 1
 }
 
-// landBrowsers takes in the browsers found on this computer. The picker then starts on the first
-// found, unless the user chose a browser or the dialog edits a source that reads a browser's
-// cookies, whose browser and profile stay chosen. Browsers that could not be listed leave the
-// picker as it is.
+// landBrowsers takes in the browsers found on this computer.
+//
+// The picker then starts on the first found, unless the user chose a browser or the dialog edits a
+// source that reads a browser's cookies, whose browser and profile stay chosen. Browsers that could
+// not be listed leave the picker as it is.
 //
 // Parameters:
 //   - msg: the browsers found.
@@ -106,7 +107,7 @@ func (f *Form) landBrowsers(msg *browsersMsg) {
 //   - control: the browser picker or the profile picker.
 //
 // Returns:
-//   - []string: the entries' names, as the picker shows them.
+//   - []string: the entries' names.
 //   - []bool: whether each entry is dimmed.
 func (f *Form) menuEntries(control int) ([]string, []bool) {
 	if control == browserControl {
@@ -125,9 +126,10 @@ func (f *Form) menuEntries(control int) ([]string, []bool) {
 	return names, make([]bool, len(names))
 }
 
-// menuKey handles a key press while a picker's menu is open. Up and down, or k and j, move the
-// cursor. Enter and space choose the entry under it and close the menu. Esc closes the menu
-// without choosing. Every other key waits for the menu.
+// menuKey handles a key press while a picker's menu is open.
+//
+// Up and down, or k and j, move the cursor. Enter and space choose the entry under it and close the
+// menu, esc closes the menu without choosing, and every other key waits for the menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -158,7 +160,7 @@ func (f *Form) openMenu() {
 	f.menu = pickerMenu{control: f.focus, cursor: cursor, open: true}
 }
 
-// pick chooses an entry of the open menu and closes it. A new browser starts on Last used.
+// pick chooses an entry of the open menu and closes it, and starts a new browser on Last used.
 //
 // Parameters:
 //   - index: the entry's place in the menu.
@@ -184,8 +186,8 @@ func (f *Form) pick(index int) {
 	f.profile = index
 }
 
-// pickStep changes the picker in focus by one entry for left, right and space, round at either
-// end. A new browser starts on Last used.
+// pickStep changes the picker in focus by one entry for left, right, and space, wrapping around at
+// either end, and starts a new browser on Last used.
 //
 // Parameters:
 //   - key: the key press.
@@ -215,7 +217,7 @@ func (f *Form) pickStep(key string) {
 	f.browser, f.profile, f.picked = at, lastUsed, true
 }
 
-// profileName returns the chosen profile, as [browsers.NewCookies] takes it.
+// profileName returns the chosen profile.
 //
 // Returns:
 //   - string: the profile, or "" for the one the browser used last.

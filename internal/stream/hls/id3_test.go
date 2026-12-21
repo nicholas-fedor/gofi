@@ -28,7 +28,7 @@ func TestID3Title(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// tag is the tag.
+		// tag is the ID3 tag's bytes.
 		tag []byte
 		// want is the title.
 		want string

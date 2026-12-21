@@ -32,9 +32,11 @@ func TestCount(t *testing.T) {
 	assert.Empty(t, indexedTracks(t, db), "counting indexes nothing")
 }
 
-// TestCountSymlinks covers counting symlinks as a scan reads them: one to a file inside the
-// folder counts, while one to a file outside the folder and one to a folder do not. The count
-// matches the files [Scanner.Files] lists. A scan's progress then ends at its total.
+// TestCountSymlinks covers counting symlinks as a scan reads them.
+//
+// One to a file inside the folder counts, while one to a file outside the folder and one to a
+// folder do not. The count matches the files [Scanner.Files] lists, which makes a scan's progress
+// end at its total.
 func TestCountSymlinks(t *testing.T) {
 	t.Parallel()
 
@@ -71,10 +73,12 @@ func TestCountCanceled(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestFiles covers listing the audio files a scan of a folder would read, in name order: every
-// file but the hidden one and the notes. A symlink to a file inside the folder is listed under
-// its own path, and one to a file outside the folder is not. A file only ffmpeg reads is left
-// out without ffmpeg. A folder that cannot be opened fails.
+// TestFiles covers listing the audio files a scan of a folder would read, in name order: every file
+// but the hidden one and the notes.
+//
+// A symlink to a file inside the folder is listed under its own path, and one to a file outside the
+// folder is not. A file only ffmpeg reads is left out without ffmpeg, and a folder that cannot be
+// opened fails.
 func TestFiles(t *testing.T) {
 	t.Parallel()
 

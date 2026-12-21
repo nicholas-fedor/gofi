@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 )
 
-// TestWriterOrder covers writes that run out of order: one that starts after a later one was
-// stored stores nothing, so the last setting the dialog made is the one kept.
+// TestWriterOrder covers writes that run out of order, of which one that starts after a later one
+// was stored stores nothing, so the last setting the dialog made is the one kept.
 func TestWriterOrder(t *testing.T) {
 	t.Parallel()
 
@@ -28,7 +28,7 @@ func TestWriterOrder(t *testing.T) {
 	assert.Equal(t, newer, stored(t, cfg))
 }
 
-// TestWrite covers the command a change starts: it stores the setting and reports the failure of
+// TestWrite covers the command a change starts, which stores the setting and reports the failure of
 // settings that refuse it.
 func TestWrite(t *testing.T) {
 	t.Parallel()

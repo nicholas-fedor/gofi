@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Detail is the album detail the Albums view shows in place of its list while it is open: one
-// album's cover, title, artist and meta row above its tracks, which load from the active source
-// under the lineup's generation.
+// Detail is the album detail, which the Albums view shows in place of its list while it is open. It
+// has one album's cover, title, artist, and meta row above its tracks, which load from the active
+// source under the lineup's generation.
 //
 // It holds no lock, so only the update loop may use it.
 type Detail struct {
@@ -26,9 +26,9 @@ type Detail struct {
 	rt *view.Runtime
 	// focus is the Ref of the track the cursor goes to once the tracks load, or "".
 	focus string
-	// album is the album.
+	// album is what the Albums view's row opened.
 	album catalog.Album
-	// list holds the album's tracks, the cursor and the scroll position.
+	// list holds the album's tracks, the cursor, and the scroll position.
 	list detail.List
 	// height is the main panel's height, border included.
 	height int
@@ -67,7 +67,7 @@ func (d *Detail) Album() (catalog.Album, bool) {
 	return d.album, true
 }
 
-// Art returns the art tile the detail shows: its album's cover.
+// Art returns the art tile the detail shows, its album's cover.
 //
 // Returns:
 //   - []artwork.Want: the tile.
@@ -80,7 +80,7 @@ func (d *Detail) Close() {
 	d.shown = false
 }
 
-// Focused returns the row the shared keys act on: the track under the cursor.
+// Focused returns the row the shared keys act on, the track under the cursor.
 //
 // Returns:
 //   - view.Row: the row.
@@ -110,8 +110,8 @@ func (d *Detail) Marked(keys []favorites.Key) []favorites.Key {
 	return view.TrackKeys(keys, slices.Values(d.list.Tracks))
 }
 
-// Open shows the album detail of an album of the active source in place of the Albums view's
-// list, and asks the source for its tracks.
+// Open shows the album detail of an album of the active source in place of the Albums view's list,
+// and asks the source for its tracks.
 //
 // Parameters:
 //   - album: the album.

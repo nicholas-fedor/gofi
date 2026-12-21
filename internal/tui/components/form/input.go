@@ -15,27 +15,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Input is a one-line text input of a flow dialog: its text, the cursor in it, and whether
-// it masks what it holds, as a password field does. It never logs or formats its text. It
-// overwrites the text it drops, so a password typed into it does not linger in memory it gave
-// up.
+// Input is a one-line text input of a flow dialog: its text, the cursor in it, and whether it masks
+// what it holds.
 //
-// Keep an Input in place and reach it through a pointer. A copy shares the original's text, so
-// typing into one can wipe the other's. go vet reports a copy.
+// It never logs or formats its text. It overwrites the text it drops, so a password typed into it
+// does not linger in memory it gave up.
+//
+// Keep an Input in place and reach it through a pointer. A copy, which go vet reports, shares the
+// original's text, so typing into one can wipe the other's.
 type Input struct {
 	// _ makes go vet's copylocks check report a copy of the field.
 	_ noCopy
 	// runes holds the text.
 	runes []rune
-	// cursor is where the next character goes, from 0 before the first rune to len(runes) after
-	// the last.
+	// cursor is where the next character goes, from 0 before the first rune to len(runes) after the
+	// last.
 	cursor int
 	// masked reports whether the field shows a bullet for each character.
 	masked bool
 }
 
-// noCopy marks a type that must not be copied once in use, through the Lock and Unlock methods
-// go vet's copylocks check looks for.
+// noCopy marks a type that must not be copied once in use, through the Lock and Unlock methods go
+// vet's copylocks check looks for.
 type noCopy struct{}
 
 // growth is how many times the text a field's array grows to hold.
@@ -62,11 +63,11 @@ func NewMaskedInput() Input {
 	return Input{runes: nil, cursor: 0, masked: true}
 }
 
-// CursorKey moves the cursor for one key press. Left and right move it by a character. Home and
-// end, or ctrl+a and ctrl+e, move it to either end.
+// CursorKey moves the cursor for one key press: left and right by a character, and home and end, or
+// ctrl+a and ctrl+e, to either end.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - bool: whether the key moves the cursor.
@@ -93,7 +94,7 @@ func (f *Input) CursorKey(key string) bool {
 //   - a key that types text inserts it.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - text: the text the key types, or "".
 //
 // Returns:
@@ -131,8 +132,8 @@ func (f *Input) Empty() bool {
 	return strings.TrimSpace(string(f.runes)) == ""
 }
 
-// Insert puts text at the cursor and moves the cursor after it. Control characters, such as
-// the line breaks of pasted text, become spaces. The field is one line.
+// Insert puts text at the cursor and moves the cursor after it. Control characters, such as the
+// line breaks of pasted text, become spaces. The field is one line.
 //
 // Parameters:
 //   - text: the text, typed or pasted.
@@ -156,8 +157,8 @@ func (f *Input) Insert(text string) {
 	f.cursor += len(added)
 }
 
-// Shown returns the field's text as it is drawn: the text, or a bullet for each character of a
-// masked field, split at the cursor.
+// Shown returns the field's text as it is drawn, split at the cursor, with a bullet for each
+// character of a masked field.
 //
 // Returns:
 //   - before: the text before the cursor.
@@ -187,18 +188,18 @@ func (f *Input) Wipe() {
 	f.runes, f.cursor = nil, 0
 }
 
-// Lock does nothing. It marks a noCopy for go vet.
+// Lock does nothing but mark a noCopy for go vet.
 func (*noCopy) Lock() {}
 
-// Unlock does nothing. It marks a noCopy for go vet.
+// Unlock does nothing but mark a noCopy for go vet.
 func (*noCopy) Unlock() {}
 
-// drawInput draws a text field without focus on the input fill, its text one cell in. Text
-// too long for the fill shows its end.
+// drawInput draws a text field without focus on the input fill, with its text one cell in. Text too
+// long for the fill shows its end.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - place: the fill's row, first column and width.
+//   - place: the fill's row, first column, and width.
 //   - field: the field.
 //   - pal: the styles to draw with.
 func drawInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *style.Palette) {
@@ -211,13 +212,14 @@ func drawInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *style.P
 	cv.Text(place.Col+TextInset, place.Row, canvas.FitTail(before+after, room), fill, room)
 }
 
-// DrawFocusedInput draws the text field in focus on the input fill: its text one cell in, the
-// caret where typing goes, and the line under it in the focus color on the row below. Text too
-// long for the fill shows what ends at the caret.
+// DrawFocusedInput draws the text field in focus on the input fill: its text one cell in, the caret
+// where typing goes, and the line under it in the focus color on the row below.
+//
+// Text too long for the fill shows what ends at the caret.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - place: the fill's row, first column and width.
+//   - place: the fill's row, first column, and width.
 //   - field: the field.
 //   - pal: the styles to draw with.
 func DrawFocusedInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *style.Palette) {
@@ -244,8 +246,8 @@ func DrawFocusedInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *
 	}
 }
 
-// OneLine turns the line breaks and other control characters of text into spaces, so pasted
-// text stays on the one line of an input.
+// OneLine turns the line breaks and other control characters of text into spaces, so pasted text
+// stays on the one line of an input.
 //
 // Parameters:
 //   - text: the text.

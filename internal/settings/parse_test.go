@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestParse covers Def.Parse for each kind: trimming, choice checks, int and bool
-// normalization, path expansion and de-duplication, and the inputs it rejects with
-// ErrInvalidValue. It also covers Lookup of an unknown key.
+// TestParse covers Def.Parse for each kind: trimming, choice checks, int and bool normalization,
+// path expansion, and de-duplication, and the inputs it rejects with ErrInvalidValue, and Lookup of
+// an unknown key.
 func TestParse(t *testing.T) {
 	t.Parallel()
 
@@ -31,8 +31,8 @@ func TestParse(t *testing.T) {
 
 	reg := testRegistry()
 
-	// tests lists each key and arguments with the canonical text Parse returns, or ok
-	// false when Parse rejects them.
+	// tests lists each key and arguments with the canonical text Parse returns, or ok false when
+	// Parse rejects them.
 	tests := []struct {
 		key  string
 		want string
@@ -80,7 +80,7 @@ func TestParse(t *testing.T) {
 }
 
 // TestExpandFolder covers the folders a path names. A folder that is there comes back clean and
-// absolute. A missing path, a file and an empty path do not.
+// absolute, unlike a missing path, a file, and an empty path.
 func TestExpandFolder(t *testing.T) {
 	t.Parallel()
 
@@ -181,8 +181,8 @@ func TestBuiltinDefaultsAreCanonical(t *testing.T) {
 	}
 }
 
-// TestExportImportFloat covers a decimal setting in TOML: exported as a float, and imported
-// from a float or a whole number.
+// TestExportImportFloat covers a decimal setting in TOML: exported as a float, and imported from a
+// float or a whole number.
 func TestExportImportFloat(t *testing.T) {
 	t.Parallel()
 
@@ -217,7 +217,7 @@ func TestExportImportFloat(t *testing.T) {
 // TestSampleRate covers the output sample rate:
 //   - auto by default.
 //   - a rate in Hz from the choices.
-//   - a rate gofi does not offer, refused.
+//   - a rate gofi does not offer is refused.
 //   - a whole number from an export made while the setting held numbers alone, such as a stored
 //     96000.
 func TestSampleRate(t *testing.T) {
@@ -253,8 +253,8 @@ func TestSampleRate(t *testing.T) {
 	}
 }
 
-// TestDropCommands covers the settings a file must not set. desktop.terminal holding a command is
-// left out. A terminal's desktop entry, an empty value and every other setting stay.
+// TestDropCommands covers the settings a file must not set. desktop.terminal is left out when it
+// holds a command, while a terminal's desktop entry, an empty value, and every other setting stay.
 func TestDropCommands(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +284,8 @@ func TestDropCommands(t *testing.T) {
 	assert.Nil(t, DropCommands(map[string][]string{"ui.theme": {"gofi"}}))
 }
 
-// TestImportDropsCommands covers importing a file that sets desktop.terminal to a command: the
-// command is not imported, and the rest of the file is.
+// TestImportDropsCommands covers importing a file that sets desktop.terminal to a command, which is
+// left out while the rest of the file is imported.
 func TestImportDropsCommands(t *testing.T) {
 	t.Parallel()
 

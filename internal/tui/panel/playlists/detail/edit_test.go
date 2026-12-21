@@ -19,7 +19,7 @@ import (
 // TestDetailEditKeys covers the keys of one of the user's own playlists' detail.
 //
 // J and K move the entry under the cursor down and up with the cursor, unless it is last or first.
-// x removes it at once. e asks to rename the playlist, and X asks before deleting it. Each change
+// x removes it at once, e asks to rename the playlist, and X asks before deleting it. Each change
 // runs as an edit, whose outcome is delivered to the view.
 func TestDetailEditKeys(t *testing.T) {
 	t.Parallel()
@@ -94,9 +94,11 @@ func TestDetailEditPicked(t *testing.T) {
 // TestDetailServerEdits covers the keys of a server playlist the user can change.
 //
 // J and K move the entry under the cursor to follow the track below it, or the one two above it, or
-// to the start. x removes the entry under the cursor, or every entry picked. Each entry is named
-// by its track and its copy of that track. e asks for the Rename playlist dialog with the server's
-// rename, and X asks before the playlist is deleted. Each change goes to the source's editor.
+// to the start. x removes the entry under the cursor, or every entry picked. Each entry is named by
+// its track and its copy of that track. e asks for the Rename playlist dialog with the server's
+// rename, and X asks before the playlist is deleted.
+//
+// Each change goes to the source's editor.
 func TestDetailServerEdits(t *testing.T) {
 	t.Parallel()
 

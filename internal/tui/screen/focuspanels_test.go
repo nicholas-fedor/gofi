@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// TestSourcesCardKeepsFocus covers the Sources view's focused card, which is its cursor. The card
+// TestSourcesCardKeepsFocus covers the Sources view's focused card, the view's cursor. The card
 // keeps the focus colors while the sidebar has the focus and the panel's own border loses them.
 func TestSourcesCardKeepsFocus(t *testing.T) {
 	t.Parallel()
@@ -44,7 +44,7 @@ func TestSourcesCardKeepsFocus(t *testing.T) {
 //   - its border in border-focus, with its title bold in the accent.
 //   - the cursor on the current entry in the selection colors.
 //   - j moving the cursor.
-//   - enter playing the entry under it and x removing it, as the Queue view does.
+//   - enter playing the entry under it and x removing it.
 //   - G scrolling the panel to the last entry.
 func TestUpNextFocus(t *testing.T) {
 	t.Parallel()
@@ -96,8 +96,8 @@ func TestUpNextFocus(t *testing.T) {
 	})
 }
 
-// TestKeepFocus covers the focus going back to the main panel when the Search view, a menu or
-// the remove dialog takes the keys over it, and when the window loses the panel with focus.
+// TestKeepFocus covers the focus going back to the main panel when the Search view, a menu, or the
+// remove dialog takes the keys over it, and when the window loses the panel with focus.
 //
 // While the remove dialog shows, no panel's border shows the focus, and the main panel's shows it
 // once the dialog closes.

@@ -23,8 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// The sort menu's rows, as its box draws them at every size. Each order's name is padded to the
-// longest, Recently added, between the box's borders.
+// The sort menu's rows, with each order's name padded to the longest, Recently added.
 const (
 	// sortAdded is the menu row of the recently added order.
 	sortAdded = "│ Recently added │"
@@ -58,8 +57,8 @@ func rowOf(screen []string, text string) int {
 	return slices.IndexFunc(screen, func(row string) bool { return strings.Contains(row, text) })
 }
 
-// inOrder returns a screen condition that holds once every text shows, each on a row below the
-// one before it. The albums of a listing show this way in its order.
+// inOrder returns a screen condition that holds once every text shows, each on a row below the one
+// before it. The albums of a listing show this way in its order.
 //
 // Parameters:
 //   - texts: the texts, from the top.
@@ -113,14 +112,15 @@ func TestLocalSortMenu(t *testing.T) {
 	}, suite.ScreenTimeout)
 }
 
-// TestServerSortMenu covers the sort menu over a Subsonic server. ctrl+o lists the server's six
-// orders and, once gofi has copied the server's albums, the three orders only a copy lists in.
-// Choosing Year lists the server's albums again oldest first, in place of the newest first. The
-// order comes from the copy gofi made of the server's albums, so the server is not asked for it.
+// TestServerSortMenu covers the sort menu over a Subsonic server.
+//
+// ctrl+o lists the server's six orders, and once gofi has copied the server's albums, the three
+// orders only a copy lists in. Choosing Year lists the server's albums again oldest first, in place
+// of the newest first. The order comes from the copy, so the server is not asked for it.
 func TestServerSortMenu(t *testing.T) {
 	t.Parallel()
 
-	// The server's newest album is its latest release. Sorting by year then reverses the listing.
+	// The server's newest album is its latest release, so sorting by year reverses the listing.
 	albums := fixture.RemoteLibrary()
 	slices.Reverse(albums)
 
@@ -136,7 +136,7 @@ func TestServerSortMenu(t *testing.T) {
 		return terminal.Contains(screen, "source Navidrome ▾") && inOrder("Heligoland", "Geogaddi")(screen)
 	}, suite.ScreenTimeout)
 
-	// A copy starts by asking the server of its library, then lists its albums.
+	// A copy starts by asking the server of its library and then lists its albums.
 	require.Eventually(t, func() bool {
 		calls := server.Calls()
 		asked := slices.Index(calls, "getScanStatus")

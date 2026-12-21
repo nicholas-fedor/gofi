@@ -16,11 +16,11 @@ import (
 )
 
 // Spec returns the spec of the Import theme dialog, which opens as a view asks, unless gofi has
-// nothing to import themes with. Its outcome lands with the TUI, whose themes it changes.
+// nothing to import themes with, which changes the TUI's themes.
 //
 // Parameters:
 //   - keeper: keeps the theme, or nil.
-//   - read: reads the file, as [importer.ReadTheme] does, or nil.
+//   - read: reads the file or nil.
 //   - themes: returns the themes the TUI paints with, whose names an imported theme may not take.
 //
 // Returns:

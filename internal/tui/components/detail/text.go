@@ -12,16 +12,17 @@ import (
 // footer.
 const MetaSeparator = "  ·  "
 
-// SharedFormat returns the encoding a detail's tracks share. A field the tracks differ in is left
-// at its zero value, so it shows as unknown. The bitrate is always left out. The board of the
-// album detail shows the encoding without one, and a variable bitrate differs per track.
+// SharedFormat returns the encoding a detail's tracks share.
+//
+// A field the tracks differ in is left at its zero value, so it shows as unknown. The bitrate is
+// always left out, since the board of the album detail shows the encoding without one, and a
+// variable bitrate differs per track.
 //
 // Parameters:
 //   - tracks: the tracks.
 //
 // Returns:
-//   - audio.Format: the shared format without a bitrate, or the zero format when there are
-//     no tracks.
+//   - audio.Format: the shared format with no bitrate, or the zero format when there are no tracks.
 func SharedFormat(tracks []catalog.Track) audio.Format {
 	if len(tracks) == 0 {
 		return audio.Format{}

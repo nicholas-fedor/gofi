@@ -12,7 +12,7 @@ import (
 )
 
 // TestParseLink covers each kind of link gofi plays, with the page yt-dlp reads it from, and the
-// links it refuses: other sites, bad IDs and pages that name nothing to play.
+// links it refuses: other sites, bad IDs, and pages that name nothing to play.
 func TestParseLink(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +118,8 @@ func TestPages(t *testing.T) {
 		PlaylistSearchPage("night drive&sp"), "the query is escaped, so it adds no filter")
 }
 
-// TestCleanQuery covers readying a query. Control characters become spaces and space is
-// trimmed. A long query is cut.
+// TestCleanQuery covers readying a query: control characters become spaces, space is trimmed, and a
+// long query is cut.
 func TestCleanQuery(t *testing.T) {
 	t.Parallel()
 

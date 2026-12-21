@@ -15,21 +15,21 @@ import (
 	"strings"
 )
 
-// sampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
-// its own rate.
+// sampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at its
+// own rate.
 const sampleRateAuto = 0
 
 // gainRange is the range of the ReplayGain preamp and fallback gain, in dB.
 const gainRange = 15
 
-// desktopEntrySuffix ends a desktop entry's ID, which identifies a terminal installed on the
-// system rather than a command.
+// desktopEntrySuffix ends a desktop entry's ID, which identifies a terminal installed on the system
+// rather than a command.
 const desktopEntrySuffix = ".desktop"
 
 // errNotFolder is returned for a path that names something other than a folder.
 var errNotFolder = errors.New("not a folder")
 
-// decode converts canonical text to a typed value: int, bool, string or []string.
+// decode converts canonical text to a typed value: int, bool, string, or []string.
 func (d *Def) decode(text string) (any, error) {
 	switch d.Kind {
 	case kindInt:
@@ -64,8 +64,8 @@ func (d *Def) decode(text string) (any, error) {
 	}
 }
 
-// Parse validates the arguments of a value for the setting and returns the value's canonical
-// text. Lists take one argument per element. Every other kind takes exactly one argument.
+// Parse validates the arguments of a value for the setting and returns the value's canonical text.
+// Lists take one argument per element, and every other kind exactly one argument.
 func (d *Def) Parse(args []string) (string, error) {
 	if d.Kind == kindPaths {
 		return parsePaths(args)
@@ -109,7 +109,7 @@ func (d *Def) canonical(arg string) (string, error) {
 	}
 }
 
-// parsePaths expands and deduplicates paths and encodes them as a JSON array.
+// parsePaths expands and deduplicates paths, and encodes them as a JSON array.
 func parsePaths(args []string) (string, error) {
 	paths := make([]string, 0, len(args))
 
@@ -130,8 +130,7 @@ func parsePaths(args []string) (string, error) {
 	return string(encoded), nil
 }
 
-// ExpandPath resolves "~" and relative paths to a clean absolute path, as a paths setting
-// stores them.
+// ExpandPath resolves "~" and relative paths to a clean absolute path.
 //
 // Parameters:
 //   - path: the path the user gave.
@@ -162,8 +161,7 @@ func ExpandPath(path string) (string, error) {
 	return abs, nil
 }
 
-// ExpandFolder resolves a path as [ExpandPath] does, as the music folders setting stores it. It
-// checks that there is a folder at the path.
+// ExpandFolder resolves a path as [ExpandPath] does. It checks that there is a folder at the path.
 //
 // Parameters:
 //   - path: the path the user gave, such as ~/Music.
@@ -207,8 +205,8 @@ func (s *Settings) SampleRate(ctx context.Context) (int, error) {
 	return ParseSampleRate(value.Text)
 }
 
-// ParseSampleRate reads the text of the setting for the output's sample rate, for a caller that holds its
-// value rather than the settings.
+// ParseSampleRate reads the text of the setting for the output's sample rate, for a caller that holds
+// its value rather than the settings.
 //
 // Parameters:
 //   - text: the setting's text, such as auto or 96000.
@@ -229,8 +227,9 @@ func ParseSampleRate(text string) (int, error) {
 	return rate, nil
 }
 
-// DropCommands leaves out of settings read from a file the ones that would run a command. A file
-// from elsewhere must not set them. That is desktop.terminal holding a command rather than a
+// DropCommands leaves out of settings read from a file the ones that would run a command.
+//
+// A file from elsewhere must not set them. That is desktop.terminal holding a command rather than a
 // terminal's desktop entry, since the tray icon and the widget run it as it is. The user sets such
 // a command themselves, in Settings or with gofi config set.
 //

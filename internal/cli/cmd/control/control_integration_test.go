@@ -122,8 +122,8 @@ func TestNotRunning(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 }
 
-// TestCommands covers the running instance receiving each command with its arguments, and
-// status and queue printing the state.
+// TestCommands covers the running instance receiving each command with its arguments, and status
+// and queue printing the state.
 func TestCommands(t *testing.T) {
 	t.Parallel()
 
@@ -211,8 +211,8 @@ func TestCommands(t *testing.T) {
 	assert.Equal(t, "▶ 1  Angel · Massive Attack · Mezzanine  6:19\n", out)
 }
 
-// TestQuitOwnTUI covers gofi quit against a gofi that runs its own TUI. That gofi refuses it,
-// since its TUI quits it.
+// TestQuitOwnTUI covers gofi quit against a gofi that runs its own TUI, which refuses it, since its
+// TUI quits it.
 func TestQuitOwnTUI(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +223,8 @@ func TestQuitOwnTUI(t *testing.T) {
 	require.ErrorContains(t, err, "gofi runs its own TUI, so quit it there")
 }
 
-// TestStatusFollowStops covers status --follow, in text and JSON, ending without an error when
-// it is canceled.
+// TestStatusFollowStops covers status --follow, in text and JSON, ending without an error when it
+// is canceled.
 func TestStatusFollowStops(t *testing.T) {
 	t.Parallel()
 

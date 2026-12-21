@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// benchTracks is how many tracks the index of the known-entries benchmark holds: 2,000 albums of
-// 10 tracks, by 200 artists.
+// benchTracks is how many tracks the index of the known-entries benchmark holds, in 2,000 albums of
+// 10 tracks by 200 artists.
 const benchTracks = 20_000
 
 // benchFolders is how many folders the rescan benchmark copies the four readable fixture tracks
@@ -29,8 +29,7 @@ const benchFolders = 50
 
 // Parts of the CBR MP3 fixture.
 const (
-	// mp3ID3End is where the fixture's ID3 tag ends and its first frame, LAME's Info frame,
-	// starts.
+	// mp3ID3End is where the fixture's ID3 tag ends and its first frame starts, LAME's Info frame.
 	mp3ID3End = 44
 	// mp3FramesAt is where the Info frame counts the stream's frames.
 	mp3FramesAt = 65
@@ -38,13 +37,13 @@ const (
 	mp3AudioStart = 226
 	// mp3AudioFrames is how many audio frames the fixture holds.
 	mp3AudioFrames = 22
-	// mp3Repeats is how many times a long MP3 repeats the fixture's audio frames: four minutes,
-	// and as many frames as a four-minute track at 44.1 kHz has.
+	// mp3Repeats is how many times a long MP3 repeats the fixture's audio frames: four minutes, and
+	// as many frames as a four-minute track at 44.1 kHz has.
 	mp3Repeats = 418
 )
 
-// longMP3 writes an MP3 of four minutes: the fixture's ID3 tag and its audio frames repeated.
-// The frames follow an Info frame that counts them, or none, so nothing gives the length away.
+// longMP3 writes an MP3 of four minutes: the fixture's ID3 tag and its audio frames repeated, after
+// an Info frame that counts them, or none, which leaves the length unknown.
 //
 // Parameters:
 //   - b: the benchmark, which removes the file when it ends.
@@ -73,9 +72,9 @@ func longMP3(b *testing.B, counted bool) string {
 	return path
 }
 
-// BenchmarkReadTrack measures reading a new four-minute MP3 for the index: its header, its tags
-// and its length, as the first scan of a library does for every file. Most encoders count the
-// frames in an Info or Xing header, while a stream without one is read whole.
+// BenchmarkReadTrack measures reading a new four-minute MP3 for the index: its header, its tags,
+// and its length. Most encoders count the frames in an Info or Xing header, while a stream without
+// one is read whole.
 func BenchmarkReadTrack(b *testing.B) {
 	for _, counted := range []bool{true, false} {
 		name := map[bool]string{true: "info header", false: "frames only"}[counted]
@@ -100,11 +99,11 @@ func BenchmarkReadTrack(b *testing.B) {
 	}
 }
 
-// newBenchLibrary copies the FLAC, MP3, Ogg Vorbis and WAV fixture tracks into 50 album
-// folders, five to an artist folder. Then it indexes them.
+// newBenchLibrary copies the FLAC, MP3, Ogg Vorbis, and WAV fixture tracks into 50 album folders,
+// five to an artist folder, and indexes them.
 //
 // Parameters:
-//   - b: the benchmark, which removes the folders and closes the store when it ends.
+//   - b: the benchmark. It removes the folders and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the index.
@@ -123,7 +122,7 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 	root := b.TempDir()
 
 	for i := range benchFolders {
-		// A folder per album, under a folder per artist, as most libraries are laid out.
+		// A folder per album, under a folder per artist.
 		folder := filepath.Join(root, fmt.Sprintf("Artist %02d", i/5), fmt.Sprintf("Album %02d", i))
 		require.NoError(b, os.MkdirAll(folder, 0o700))
 
@@ -142,14 +141,18 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 	return db, root, benchFolders * len(files)
 }
 
-// BenchmarkRescan measures rescanning an index of 200 small FLAC, MP3, Ogg Vorbis and WAV
-// tracks in the page cache, and reports the cost per file. An unchanged rescan only compares
-// each file's size and change time with the index. The first scan of tracks indexed before
-// formats were recorded also opens each file. It probes the file's header and records its
-// format. The difference between the two is what the backfill costs per file. A touched rescan
-// reads files whose change time moved but whose tags did not, as after a tool rewrote them. A
-// full read, of files the index does not hold, shows what the probe adds to: tags, a decoder
-// and an insert per file.
+// BenchmarkRescan measures rescanning an index of 200 small FLAC, MP3, Ogg Vorbis, and WAV tracks
+// in the page cache, and reports the cost per file.
+//
+// An unchanged rescan only compares each file's size and change time with the index. The first scan
+// of tracks indexed before formats were recorded also opens each file, probes its header, and
+// records its format. The difference between the two is what the backfill costs per file.
+//
+// A touched rescan reads files whose change time moved but whose tags did not, such as after a tool
+// rewrote them.
+//
+// A full read, of files the index does not hold, shows what the probe adds to: tags, a decoder, and
+// an insert per file.
 func BenchmarkRescan(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
 	scanner := New(db)
@@ -206,8 +209,8 @@ func BenchmarkRescan(b *testing.B) {
 	}
 }
 
-// BenchmarkEntriesUnder measures reading the index's entries for one album folder of a music
-// folder of 20,000 tracks, which a scan of the folder a watch event names does as it walks it.
+// BenchmarkEntriesUnder measures reading the index's entries for one album folder of a music folder
+// of 20,000 tracks, which a scan of the folder a watch event names does as it walks it.
 func BenchmarkEntriesUnder(b *testing.B) {
 	db := newStore(b)
 	scanner := New(db)
@@ -236,8 +239,8 @@ func BenchmarkEntriesUnder(b *testing.B) {
 	}
 }
 
-// BenchmarkRescanCounted measures the rescan gofi makes as it starts, which reports its
-// progress, over the index of BenchmarkRescan with every file unchanged.
+// BenchmarkRescanCounted measures the rescan gofi makes as it starts, which reports its progress,
+// over the index of BenchmarkRescan with every file unchanged.
 func BenchmarkRescanCounted(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
 	scanner := New(db)

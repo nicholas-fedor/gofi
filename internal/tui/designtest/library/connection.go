@@ -9,7 +9,7 @@ import (
 )
 
 // Availabilities tells from memory how much of each track a source lets gofi play, by the track's
-// Ref, as a streaming service's listings say it.
+// Ref.
 type Availabilities map[string]catalog.Availability
 
 // Availabilities serve the boards as a source's availability.
@@ -20,8 +20,8 @@ var _ source.AvailabilityChecker = Availabilities(nil)
 //
 // It reads the artist and track listings and the refresh from the browser. It reads the warmer and
 // the availability from the searcher or the playlists, the searcher's first. A capability conn
-// already sets stays when no part implements it, and the warmer and the availability conn sets
-// stay in any case.
+// already sets stays when no part implements it, and the warmer and the availability conn sets stay
+// in any case.
 //
 // Parameters:
 //   - conn: the connection, with its parts set, which stays as it is.

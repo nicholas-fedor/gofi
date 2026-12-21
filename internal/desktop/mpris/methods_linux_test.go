@@ -54,8 +54,7 @@ func TestTransportMethods(t *testing.T) {
 }
 
 // TestCommandFailures covers what clients hear of a failed command. They hear nothing when there
-// was nothing to act on. Otherwise they hear a generic failure, never the controller's own
-// message.
+// was nothing to act on. Otherwise they hear a generic failure, never the controller's own message.
 func TestCommandFailures(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +72,8 @@ func TestCommandFailures(t *testing.T) {
 	assert.NotContains(t, dbusErr.Error(), "secret")
 }
 
-// TestRootMethods covers Raise and Quit for a gofi that runs its own TUI. They do nothing,
-// because that gofi can do neither. It also covers OpenUri, which gofi does not offer.
+// TestRootMethods covers Raise and Quit for a gofi that runs its own TUI, which do nothing, because
+// that gofi can do neither. It also covers OpenUri, which gofi does not offer.
 func TestRootMethods(t *testing.T) {
 	t.Parallel()
 
@@ -164,7 +163,7 @@ func TestSeek(t *testing.T) {
 }
 
 // TestSetPosition covers absolute seeks, which act only on the current track ID and within the
-// entry, as the spec has it.
+// entry.
 func TestSetPosition(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +194,8 @@ func TestSetPosition(t *testing.T) {
 	}
 }
 
-// TestGetProperties covers reading properties from the latest snapshot, one at a time and all
-// at once. It also covers the errors for a property and an interface the object does not have.
+// TestGetProperties covers reading properties from the latest snapshot, one at a time and all at
+// once. It also covers the errors for a property and an interface the object does not have.
 func TestGetProperties(t *testing.T) {
 	t.Parallel()
 
@@ -228,8 +227,8 @@ func TestGetProperties(t *testing.T) {
 	assert.Equal(t, errUnknownInterface, dbusErr.Name)
 }
 
-// TestSetProperties covers writing properties. Each writable one runs its controller command.
-// The rest are refused with the error the spec names.
+// TestSetProperties covers writing properties, each of which runs its controller command when it is
+// writable. The rest are refused with the error the spec names.
 func TestSetProperties(t *testing.T) {
 	t.Parallel()
 

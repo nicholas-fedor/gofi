@@ -30,7 +30,7 @@ const (
 	titleFrame = "TIT2"
 	// artistFrame names the artist frame.
 	artistFrame = "TPE1"
-	// titleSeparator joins an artist and a title, as stations' titles do.
+	// titleSeparator joins an artist and a title.
 	titleSeparator = " - "
 	// intSize is the size of a frame ID and of the sizes in a tag.
 	intSize = 4
@@ -53,8 +53,8 @@ const (
 	encodingUTF8
 )
 
-// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives: Artist - Title when it has
-// both, or the title alone.
+// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives: Artist - Title when it has both, or
+// the title alone.
 //
 // Parameters:
 //   - tag: the whole tag, from its header.
@@ -157,7 +157,7 @@ func textFrames(frames []byte, version byte) (title, artist string) {
 // decodeText decodes the first value of a text frame.
 //
 // Parameters:
-//   - body: the frame's body: an encoding byte, then the text.
+//   - body: the frame's body: an encoding byte and then the text.
 //
 // Returns:
 //   - string: the text, or "" for an empty frame or an unknown encoding.

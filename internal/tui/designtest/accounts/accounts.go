@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Accounts is a manager of Subsonic, Jellyfin, Plex, SoundCloud and YouTube sources. It hands each
-// call to the fake of the source's kind, as the accounts manager hands it to the kind. It finds the
-// kind by the kind itself or by the kind its key starts with.
+// Accounts is a manager of Subsonic, Jellyfin, Plex, SoundCloud, and YouTube sources. It hands each
+// call to the fake of the source's kind. It finds the kind by the kind itself or by the kind its
+// key starts with.
 type Accounts struct {
 	// Subsonic answers the calls for Subsonic servers.
 	Subsonic *Subsonic
@@ -45,8 +45,7 @@ type kindFake interface {
 	signInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
 }
 
-// Declared declares kinds of source by name, as the accounts manager hands them out, and no other
-// kind.
+// Declared declares kinds of source by name and no other kind.
 //
 // A test uses it to declare a kind that has no driver. What the frontends do with that kind then
 // comes from its declaration alone.
@@ -122,7 +121,7 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 	return a.fakeOf(kindOf(key)).beginAgain(ctx, key, method, in)
 }
 
-// CheckNew takes every add, as each fake's kind is ready to add, and hands back the name typed.
+// CheckNew takes every add, and hands back the name typed.
 //
 // Parameters:
 //   - ctx: unused.
@@ -136,8 +135,8 @@ func (*Accounts) CheckNew(_ context.Context, _, name string) (string, error) {
 	return name, nil
 }
 
-// Declaration returns what a kind's driver declares of it, as the accounts manager hands it out.
-// The dialogs read each kind's own rules from it.
+// Declaration returns what a kind's driver declares of it. The dialogs read each kind's own rules
+// from it.
 //
 // Parameters:
 //   - kind: the kind.
@@ -212,8 +211,8 @@ func (a *Accounts) Kept(ctx context.Context, key, field string) (secrets.Secret,
 	return a.YouTube.Kept(ctx, key, field)
 }
 
-// Rename hands the rename to the fake of the source with key: Plex's or SoundCloud's, the kinds
-// the dialogs rename alone.
+// Rename hands the rename to the fake of the source with key: Plex's or SoundCloud's, the kinds the
+// dialogs rename.
 //
 // Parameters:
 //   - ctx: bounds the rename.

@@ -28,8 +28,8 @@ type scriptedFlow struct {
 	closed bool
 }
 
-// errExpired is the failure of a scripted sign-in whose code expired, in the category every
-// kind's expired code falls in.
+// errExpired is the failure of a scripted sign-in whose code expired, in the category every kind's
+// expired code falls in.
 var errExpired = signin.Failure("the code expired", signin.ErrCodeExpired)
 
 // The scripted flow is a flow.
@@ -74,8 +74,8 @@ func (f *scriptedFlow) Close() error {
 //   - a prompt shows as the kind words it before the result.
 //   - the only option of a choice is taken.
 //   - several options fail with the kind's failure naming them.
-//   - a code that expired and a wait that ran out read as not approved, whichever deadline the
-//     wait ran out at.
+//   - a code that expired and a wait that ran out read as not approved, whichever deadline the wait
+//     ran out at.
 //   - a failure passes through, and so does a canceled sign-in.
 //
 // The flow is closed each time, and the result goes on as a flow of its own.
@@ -139,9 +139,9 @@ func TestStepperTake(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrNeedsUser)
 }
 
-// TestStepperTakeWaits covers how long the wait after a prompt lasts: as long as the prompt's code
-// is valid, or five minutes for a prompt whose service gives no expiry, as Jellyfin's Quick
-// Connect does. Either wait that runs out reads as not approved.
+// TestStepperTakeWaits covers the wait after a prompt lasting as long as the prompt's code is
+// valid, or five minutes for a prompt whose service gives no expiry. Either wait that runs out
+// reads as not approved.
 func TestStepperTakeWaits(t *testing.T) {
 	t.Parallel()
 

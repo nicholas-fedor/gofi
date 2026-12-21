@@ -16,9 +16,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestOpenRegularRefusesPipes covers a named pipe in a music folder, which an open that waits
-// would hang on until something wrote to it. Every way gofi opens a local file refuses it at
-// once. A regular file opens.
+// TestOpenRegularRefusesPipes covers a named pipe in a music folder, which an open that waits would
+// hang on until something wrote to it. Every way gofi opens a local file refuses it at once, and
+// opens a regular file.
 func TestOpenRegularRefusesPipes(t *testing.T) {
 	t.Parallel()
 

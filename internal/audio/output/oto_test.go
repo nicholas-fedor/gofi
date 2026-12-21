@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestOutputDevice covers the device the audio output reports: its rate and the float32 format
-// it opens oto with. It reports no backend, because oto does not say which one it opened. Device
-// reads only the rate, which lets the test run without an audio device.
+// TestOutputDevice covers the device the audio output reports: its rate and the float32 format it
+// opens oto with. It reports no backend, because oto does not say which one it opened. Device reads
+// only the rate, which lets the test run without an audio device.
 func TestOutputDevice(t *testing.T) {
 	t.Parallel()
 

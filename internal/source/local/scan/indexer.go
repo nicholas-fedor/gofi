@@ -22,16 +22,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Indexer keeps the index of the music folders, as "gofi config set local.paths" and
-// "gofi local scan" do. It records the music folders and counts their audio files. It scans them
-// one scan at a time. The scans the user asks for are refused while one runs, and the rescans
-// that a watch of the folders requests wait for their turn.
+// Indexer keeps the index of the music folders.
+//
+// It records the music folders, counts their audio files, and scans them one scan at a time. The
+// scans the user asks for are refused while one runs, and the rescans that a watch of the folders
+// requests wait for their turn.
 type Indexer struct {
 	// db is the open store, which holds the index.
 	db *store.Store
 	// cfg is the settings, which hold the music folders.
 	cfg *settings.Settings
-	// ff is the ffmpeg decoder, which the scans read lengths with, or nil.
+	// ff is the ffmpeg decoder the scans read lengths with, or nil.
 	ff *ffmpeg.Decoder
 	// log receives what the rescans of a watch found.
 	log *zerolog.Logger
@@ -43,8 +44,8 @@ type Indexer struct {
 	articles func() catalog.Articles
 	// turn is the turn of the scan that runs.
 	turn turn
-	// music is the OS music folder, or "" when the OS names none. It is the music folder while
-	// the settings hold none.
+	// music is the OS music folder, or "" when the OS names none. It is the music folder while the
+	// settings hold none.
 	music string
 	// known is what the last whole rescan of a watch could not read, which the next one logs at
 	// debug.
@@ -52,8 +53,8 @@ type Indexer struct {
 	// lastFull is the folders the last whole scan covered. Only the scan whose turn it is reads
 	// or writes it.
 	lastFull []string
-	// fulls counts the whole scans that ended, so a scan that waited for its turn knows whether
-	// one covered its folders meanwhile.
+	// fulls counts the whole scans that ended, so a scan that waited for its turn knows whether one
+	// covered its folders meanwhile.
 	fulls atomic.Uint64
 	// mu guards known.
 	mu sync.Mutex
@@ -73,17 +74,17 @@ type IndexerOptions struct {
 	DB *store.Store
 	// Settings hold the music folders.
 	Settings *settings.Settings
-	// FFmpeg is the ffmpeg decoder, which the scans read lengths with, or nil.
+	// FFmpeg is the ffmpeg decoder the scans read lengths with, or nil.
 	FFmpeg *ffmpeg.Decoder
 	// Log receives what the rescans of a watch found, or is nil to log nothing.
 	Log *zerolog.Logger
-	// Progress hears how far a whole scan of [Indexer.ScanLibrary] or [Indexer.ScanAll] has
-	// come, in percent. It hears once as the scan starts and each time its percentage changes.
-	// It hears once more as the scan ends, with running false. It is nil to hear nothing.
+	// Progress hears how far a whole scan of [Indexer.ScanLibrary] or [Indexer.ScanAll] has come,
+	// in percent. It hears once as the scan starts and each time its percentage changes. It hears
+	// once more as the scan ends, with running false, and may be nil.
 	Progress func(percent int, running bool)
 	// Scanned hears of each scan [Indexer.ScanLibrary] ran, and of each rescan of a watch that
-	// changed the index. It hears whether the scan added, changed or removed a track. It is nil
-	// to hear nothing.
+	// changed the index. It hears whether the scan added, changed, or removed a track, and may be
+	// nil.
 	Scanned func(changed bool)
 	// Articles returns the articles names sort without, or is nil for the default list.
 	Articles func() catalog.Articles
@@ -92,14 +93,14 @@ type IndexerOptions struct {
 // errNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
 var errNoAudio = refusal.New("no audio files")
 
-// errNoFolders is returned by [Indexer.ScanLibrary] when there is no music folder: the settings
-// hold none and the OS music folder is not there. It is the caller's mistake.
+// errNoFolders is returned by [Indexer.ScanLibrary] when there is no music folder, since the
+// settings hold none and the OS music folder is not there, which is the caller's mistake.
 var errNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
 
 // NewIndexer returns the indexer of the music folders, with no scan running.
 //
 // Parameters:
-//   - opts: the store, the settings, the ffmpeg decoder, the logger and what hears of the scans.
+//   - opts: the store, the settings, the ffmpeg decoder, the logger, and what hears of the scans.
 //
 // Returns:
 //   - *Indexer: the indexer.
@@ -127,8 +128,8 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 	}
 }
 
-// CountFiles counts the audio files a scan of folders would read, each folder expanded as the
-// music folders setting stores it. A folder that is not there counts as missing.
+// CountFiles counts the audio files a scan of folders would read, each folder expanded as the music
+// folders setting stores it. A folder that is not there counts as missing.
 //
 // Parameters:
 //   - ctx: stops the walk.
@@ -162,10 +163,10 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (source.Fil
 	return found, nil
 }
 
-// Expand turns the files and folders a command names into the files to queue, in the order
-// named. A file stays as it is, even one a scan would not read. A folder stands for the audio
-// files a scan of it would read, in name order, with ffmpeg's formats only while ffmpeg is
-// installed.
+// Expand turns the files and folders a command names into the files to queue, in the order named.
+//
+// A file stays as it is, even one a scan would not read. A folder stands for the audio files a scan
+// of it would read, in name order, with ffmpeg's formats only while ffmpeg is installed.
 //
 // Parameters:
 //   - ctx: stops the walks.
@@ -207,7 +208,7 @@ func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error)
 	return files, nil
 }
 
-// Folders reads the music folders, as the settings hold them.
+// Folders reads the music folders.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -224,7 +225,7 @@ func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
 	return folders, nil
 }
 
-// KeepFolders records the music folders, as "gofi config set local.paths" does.
+// KeepFolders records the music folders.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -242,14 +243,14 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 }
 
 // MusicRoots returns the music folders. Those are the folders of the settings, or the OS music
-// folder when the settings have none and that folder exists. The scans of the library and the
-// watch of the folders cover these.
+// folder when the settings have none and that folder exists. The scans of the library and the watch
+// of the folders cover these.
 //
 // Parameters:
 //   - ctx: bounds the settings read.
 //
 // Returns:
-//   - []string: the folders, none when the settings hold none and the OS music folder is not
+//   - []string: the folders, or none when the settings hold none and the OS music folder is not
 //     there.
 //   - error: the settings failure.
 func (ix *Indexer) MusicRoots(ctx context.Context) ([]string, error) {
@@ -261,9 +262,8 @@ func (ix *Indexer) MusicRoots(ctx context.Context) ([]string, error) {
 	return rootsOrMusic(folders, ix.music), nil
 }
 
-// Scan indexes the folders [Indexer.MusicRoots] returns, as the first run does once it kept
-// them. It is refused while a scan runs already. It counts nothing first, and nothing hears of
-// it.
+// Scan indexes the folders [Indexer.MusicRoots] returns, and is refused while a scan runs already.
+// It counts nothing first, and nothing hears of it.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -280,19 +280,20 @@ func (ix *Indexer) Scan(ctx context.Context) (source.ScanResult, error) {
 	return ix.scanOnce(ctx, roots, nil)
 }
 
-// ScanLibrary indexes the folders [Indexer.MusicRoots] returns, as gofi local scan does. It is
-// refused when there are none, and while a scan runs already. It counts the audio files first,
-// so progress and the indexer's own Progress can tell how far the scan has come. The indexer's
-// Scanned hears of the scan once it went through.
+// ScanLibrary indexes the folders [Indexer.MusicRoots] returns.
+//
+// It is refused when there are none, and while a scan runs already. It counts the audio files
+// first, so progress and the indexer's own Progress can tell how far the scan has come. The
+// indexer's Scanned hears of the scan once it went through.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.
-//   - progress: receives how many audio files the scan has come to and how many there are, on
-//     the goroutine that called ScanLibrary, or is nil.
+//   - progress: receives how many audio files the scan has come to and how many there are, on the
+//     goroutine that called ScanLibrary, or is nil.
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: a refusal while a scan runs, a refusal for no music folder, or the settings, count or
+//   - error: a refusal while a scan runs, a refusal for no music folder, or the settings, count, or
 //     scan failure.
 func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 	roots, err := ix.MusicRoots(ctx)
@@ -331,8 +332,8 @@ func (ix *Indexer) scanner() *scanner.Scanner {
 	return scan
 }
 
-// rootsOrMusic returns the music folders of the settings, or the OS music folder when the
-// settings have none and that folder exists.
+// rootsOrMusic returns the music folders of the settings, or the OS music folder when the settings
+// have none and that folder exists.
 //
 // Parameters:
 //   - folders: the local.paths setting.

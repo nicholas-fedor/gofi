@@ -31,8 +31,8 @@ func newBoardEditor(t *testing.T, id string) *editor {
 	return newCopy(boardDeps(t), from, settings.BuiltinThemes(t))
 }
 
-// boardDeps returns what the boards' editors call: a fake keeper and a paint that does nothing.
-// The calls run at once.
+// boardDeps returns what the boards' editors call at once: a fake keeper and a paint that does
+// nothing.
 func boardDeps(t *testing.T) editorDeps {
 	t.Helper()
 
@@ -60,8 +60,8 @@ func editorBoard(t *testing.T, accent string) *editor {
 }
 
 // TestNew covers the editors New and NewEdit return:
-//   - the editor of a copy is named after the theme it copies, with the token list in focus on
-//     "bg" and its color in the hex field.
+//   - the editor of a copy is named after the theme it copies, with the token list in focus on "bg"
+//     and its color in the hex field.
 //   - the Terminal theme's copy offers Auto too.
 //   - the editor of a theme the user saved keeps its ID and name. It leaves the theme out of the
 //     themes the name must not take.

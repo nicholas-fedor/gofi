@@ -18,10 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// showPlaylist writes a playlist's name, size and length, then one line per entry. A line holds
-// the entry's position, which playlist remove and move take. Then it holds the title, artist,
-// album and length. An entry that cannot play also says why, such as source removed for an entry
-// of a removed server.
+// showPlaylist writes a playlist's name, size, and length, then one line per entry.
+//
+// A line holds the entry's position, which playlist remove and move take, its title, artist, album,
+// and length. An entry that cannot play also says why, such as source removed for an entry of a
+// removed server.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.
@@ -66,9 +67,11 @@ func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, nam
 	return writeEntries(out, page.Items)
 }
 
-// writeEntries writes one line per entry. A line holds the entry's position, which playlist
-// remove and move take. Then it holds the title, artist, album and length. An entry that cannot
-// play also says why, such as source removed for an entry of a removed server.
+// writeEntries writes one line per entry.
+//
+// A line holds the entry's position, which playlist remove and move take, its title, artist, album,
+// and length. An entry that cannot play also says why, such as source removed for an entry of a
+// removed server.
 //
 // Parameters:
 //   - out: where the lines go.

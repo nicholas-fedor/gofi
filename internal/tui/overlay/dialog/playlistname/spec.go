@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 )
 
-// Library is gofi's own playlists, as the playlist dialogs name them.
+// Library is gofi's own playlists.
 type Library interface {
 	// Create creates an empty playlist.
 	Create(ctx context.Context, name string) (playlists.Playlist, error)

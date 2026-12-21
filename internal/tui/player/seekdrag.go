@@ -22,7 +22,7 @@ type SeekZone struct{}
 //
 // Its zero value is no drag.
 type SeekDrag struct {
-	// bar is the progress bar's cells, as the press found them.
+	// bar is the progress bar's cells.
 	bar layout.Rect
 	// pos is the position under the pointer, which the bar shows until the release seeks to it.
 	pos time.Duration
@@ -95,10 +95,11 @@ func (d *SeekDrag) Start(zone *canvas.Zone, col int, length time.Duration) {
 	*d = SeekDrag{bar: bar, pos: barPosition(&bar, col, length), on: true}
 }
 
-// barPosition returns the position a column of the progress bar stands for: the position whose
-// knob the bar draws in that column. Columns past either end of the bar stand for its ends. The
-// last column stands for a position short of the end, because a seek to the end would end the
-// track.
+// barPosition returns the position a column of the progress bar stands for.
+//
+// That is the position whose knob the bar draws in that column. Columns past either end of the bar
+// stand for its ends. The last column stands for a position short of the end, because a seek to the
+// end would end the track.
 //
 // Parameters:
 //   - bar: the bar's cells.

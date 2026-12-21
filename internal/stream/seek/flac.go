@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// seekPoint is a SEEKTABLE entry: the first sample of a frame and where the frame starts,
-// counted from the first frame.
+// seekPoint is a SEEKTABLE entry: the first sample of a frame and where the frame starts, counted
+// from the first frame.
 type seekPoint struct {
 	// sample is the frame's first sample.
 	sample uint64
@@ -45,8 +45,8 @@ const (
 	seekTableType = 3
 	// streamInfoSize is the size of a STREAMINFO body.
 	streamInfoSize = 34
-	// packedAt is the offset in STREAMINFO of the 32 bits that hold the 20-bit sample rate,
-	// the channels, the bit depth and the top 4 bits of the 36-bit sample count.
+	// packedAt is the offset in STREAMINFO of the 32 bits that hold the 20-bit sample rate, the
+	// channels, the bit depth, and the top 4 bits of the 36-bit sample count.
 	packedAt = 10
 	// samplesAt is the offset in STREAMINFO of the low 32 bits of the sample count.
 	samplesAt = 14
@@ -74,9 +74,11 @@ const (
 	syncSize = 2
 )
 
-// flac plans a FLAC splice. The SEEKTABLE gives the last frame at or before the offset, and the
-// STREAMINFO block goes in front, which lets a decoder read the range as a stream of its own. The
-// plan starts at that frame, and the caller drops the samples up to the offset.
+// flac plans a FLAC splice.
+//
+// The SEEKTABLE gives the last frame at or before the offset, and the STREAMINFO block goes in
+// front. That lets a decoder read the range as a stream of its own. The plan starts at that frame,
+// and the caller drops the samples up to the offset.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.
@@ -153,8 +155,8 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 //   - []byte: the STREAMINFO body.
 //   - []seekPoint: the SEEKTABLE's entries, or nil without one.
 //   - int64: the offset of the first frame.
-//   - error: an unreadable header failure for a header that is truncated or does not parse,
-//     or the fetch failure.
+//   - error: an unreadable header failure for a header that is truncated or does not parse, or the
+//     fetch failure.
 func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, int64, error) {
 	var (
 		info   []byte
@@ -205,8 +207,8 @@ func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, 
 //
 // Returns:
 //   - []seekPoint: the entries.
-//   - error: an unreadable header failure for a header that is truncated or does not parse,
-//     or the fetch failure.
+//   - error: an unreadable header failure for a header that is truncated or does not parse, or the
+//     fetch failure.
 func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, error) {
 	table, err := f.at(ctx, off, int(min(size, maxHeader+1)))
 	if err != nil {
@@ -225,15 +227,15 @@ func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, err
 	return points, nil
 }
 
-// flacFrame checks that a range starts with a frame's sync code, as a seek point's offset must.
+// flacFrame checks that a range starts with a frame's sync code.
 //
 // Parameters:
 //   - r: the range.
 //
 // Returns:
 //   - [io.Reader]: the range from its first byte.
-//   - error: an unreadable header failure when the range does not start with a frame, or the
-//     read failure.
+//   - error: an unreadable header failure when the range does not start with a frame, or the read
+//     failure.
 func flacFrame(r io.Reader) (io.Reader, error) {
 	buffered := bufio.NewReader(r)
 

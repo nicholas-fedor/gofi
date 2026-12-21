@@ -45,8 +45,8 @@ type player struct {
 	sink *audiotest.Sink
 }
 
-// newPlayer starts a controller backed by the local source and a fake sink, and stops it when
-// the test ends.
+// newPlayer starts a controller backed by the local source and a fake sink, and stops it when the
+// test ends.
 func newPlayer(t *testing.T) *player {
 	t.Helper()
 
@@ -110,8 +110,8 @@ func current(st *playback.State) string {
 }
 
 // TestRestoreContinuesWhereSaved covers a full save and restore across two controllers. The
-// shuffled order, current entry, position, repeat, shuffle and volume survive. Playback resumes
-// at the saved spot.
+// shuffled order, current entry, position, repeat, shuffle, and volume survive, and playback
+// resumes at the saved spot.
 func TestRestoreContinuesWhereSaved(t *testing.T) {
 	t.Parallel()
 
@@ -166,8 +166,8 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	}, refs(&unshuffled), "turning shuffle off returns to the added order")
 }
 
-// TestRestoreKeepsArrangedOrder covers that a play order arranged by hand with shuffle off is
-// the same after a save and restore, with shuffle still off.
+// TestRestoreKeepsArrangedOrder covers that a play order arranged by hand with shuffle off is the
+// same after a save and restore, with shuffle still off.
 func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	t.Parallel()
 
@@ -204,8 +204,8 @@ func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	assert.False(t, after.Shuffle)
 }
 
-// TestChanged covers which differences are saved at once: a new queue version, the current
-// entry, the transport and the player settings. The position alone is not.
+// TestChanged covers which differences are saved at once: a new queue version, the current entry,
+// the transport, and the player settings, but not the position alone.
 func TestChanged(t *testing.T) {
 	t.Parallel()
 
@@ -250,9 +250,9 @@ func TestChanged(t *testing.T) {
 	}
 }
 
-// TestSaverSavesPositionAlone covers saves of the position, the current entry and the player
-// settings. They write the player state and leave the saved queue as it is. A change to the
-// queue writes it again.
+// TestSaverSavesPositionAlone covers saves of the position, the current entry, and the player
+// settings. They write the player state and leave the saved queue as it is. A change to the queue
+// writes it again.
 func TestSaverSavesPositionAlone(t *testing.T) {
 	t.Parallel()
 
@@ -315,8 +315,8 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	assert.Equal(t, "A", loaded.Items[0].Title, "a changed queue is written again")
 }
 
-// TestAddedIndex covers the current entry's index in added order matching what Saved records in
-// a shuffled play order. It also covers no current entry.
+// TestAddedIndex covers the current entry's index in added order matching what Saved records in a
+// shuffled play order, and no current entry.
 func TestAddedIndex(t *testing.T) {
 	t.Parallel()
 
@@ -358,9 +358,9 @@ func TestRestoreRejectsBadOrder(t *testing.T) {
 	assert.InDelta(t, 1.0, st.Volume, 0, "volume is clamped")
 }
 
-// TestRunCanceledFirst covers a saver whose context ends before it subscribes, as at a shutdown
-// during startup. A controller that still runs has its state saved once. A controller that has
-// stopped has nothing left to save, which is no failure.
+// TestRunCanceledFirst covers a saver whose context ends before it subscribes, such as at a
+// shutdown during startup. A controller that still runs has its state saved once. A controller that
+// has stopped has nothing left to save, which is no failure.
 func TestRunCanceledFirst(t *testing.T) {
 	t.Parallel()
 
@@ -397,8 +397,8 @@ func TestRunCanceledFirst(t *testing.T) {
 	})
 }
 
-// TestRunSavesOnExit covers that Run saves the queue when its context is canceled, even though
-// the save interval has not elapsed.
+// TestRunSavesOnExit covers that Run saves the queue when its context is canceled, even though the
+// save interval has not elapsed.
 func TestRunSavesOnExit(t *testing.T) {
 	t.Parallel()
 
@@ -423,8 +423,8 @@ func TestRunSavesOnExit(t *testing.T) {
 	assert.Equal(t, 1, loaded.Current)
 }
 
-// TestRestore covers loading the saved queue into a controller, stopped at the saved entry. It
-// also covers an empty store, which restores an empty queue.
+// TestRestore covers loading the saved queue into a controller, stopped at the saved entry. It also
+// covers an empty store, which restores an empty queue.
 func TestRestore(t *testing.T) {
 	t.Parallel()
 
@@ -472,8 +472,7 @@ func TestRestoreLoadFailure(t *testing.T) {
 	require.Error(t, Restore(ctx, p.ctrl, db))
 }
 
-// TestFollow covers saving the queue on the way out, and logging nothing when the saves
-// succeed.
+// TestFollow covers saving the queue on the way out, and logging nothing when the saves succeed.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 

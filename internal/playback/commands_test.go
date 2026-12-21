@@ -39,8 +39,8 @@ func TestPlayAdvancesThroughQueue(t *testing.T) {
 	assert.False(t, h.sink.Playing())
 }
 
-// TestNextAndPrev covers Next and Prev. Prev restarts a track more than 3 seconds in and goes
-// back otherwise. Prev on the first entry restarts it. Next on the last entry stops.
+// TestNextAndPrev covers Next and Prev. Prev restarts a track more than 3 seconds in and the first
+// entry, and goes back otherwise. Next on the last entry stops.
 func TestNextAndPrev(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +71,8 @@ func TestNextAndPrev(t *testing.T) {
 	assert.Equal(t, StatusStopped, h.settle(t).Status, "next on the last entry stops")
 }
 
-// TestRepeat covers RepeatOne and RepeatAll on auto advance, and that turning repeat off drops
-// a wrap that is already queued.
+// TestRepeat covers RepeatOne and RepeatAll on auto advance, and that turning repeat off drops a
+// wrap that is already queued.
 func TestRepeat(t *testing.T) {
 	t.Parallel()
 
@@ -226,8 +226,8 @@ func TestJump(t *testing.T) {
 	require.ErrorIs(t, h.c.Jump(ctx, 999), ErrNotFound)
 }
 
-// TestSeek covers that Seek needs a current track and moves the position while playing. It keeps
-// a paused track paused.
+// TestSeek covers that Seek needs a current track, moves the position while playing, and keeps a
+// paused track paused.
 func TestSeek(t *testing.T) {
 	t.Parallel()
 
@@ -252,8 +252,8 @@ func TestSeek(t *testing.T) {
 	assert.False(t, h.sink.Playing())
 }
 
-// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume. Stop leaves the
-// current entry current. The volume is clamped to [0, 1], infinities included. NaN leaves it as
+// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop, and SetVolume. Stop leaves the
+// current entry current. The volume is clamped to [0, 1], infinities included, and NaN leaves it as
 // it is.
 func TestTransportAndVolume(t *testing.T) {
 	t.Parallel()
@@ -336,9 +336,9 @@ func TestMute(t *testing.T) {
 	assert.InDelta(t, 0.027, h.sink.Volume(), 1e-12)
 }
 
-// TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where
-// the entry starts, whatever its item says. A queue saved at the entry's start, as a stop leaves
-// it, starts the entry where its item resumes.
+// TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where the
+// entry starts, whatever its item says. A queue saved at the entry's start starts the entry where
+// its item resumes.
 func TestRestoredQueueKeepsItsOffset(t *testing.T) {
 	t.Parallel()
 
@@ -371,8 +371,8 @@ func TestRestoredQueueKeepsItsOffset(t *testing.T) {
 	}
 }
 
-// TestRestoreVolume covers a saved volume out of range or not a number: restore clamps it, and
-// NaN gives full volume rather than reaching the output.
+// TestRestoreVolume covers a saved volume out of range or not a number, which Restore clamps, with
+// NaN read as full volume rather than reaching the output.
 func TestRestoreVolume(t *testing.T) {
 	t.Parallel()
 

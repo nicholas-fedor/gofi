@@ -35,8 +35,8 @@ var (
 	// ErrUserNotTaken is matched by a user given to a sign-in method that takes none, such as an
 	// API key.
 	ErrUserNotTaken = errors.New("the sign-in takes no user")
-	// ErrInvalidClient is matched by a service refusing the user's own app or OAuth client, such
-	// as a mistyped client ID or secret.
+	// ErrInvalidClient is matched by a service refusing the user's own app or OAuth client, such as
+	// a mistyped client ID or secret.
 	ErrInvalidClient = errors.New("the service refused the app")
 	// ErrDenied is matched by a sign-in the user refused on the service.
 	ErrDenied = errors.New("the sign-in was refused on the service")
@@ -60,8 +60,8 @@ var (
 	ErrQuota = errors.New("the project used up its quota of the service's API")
 )
 
-// Failure returns a failure with its own message that matches each of the categories, for a
-// source to name its failures where it defines them while a frontend words each category.
+// Failure returns a failure with its own message that matches each of the categories, for a source
+// to name its failures where it defines them while a frontend words each category.
 //
 // Parameters:
 //   - text: the message.

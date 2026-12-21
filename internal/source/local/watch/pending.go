@@ -41,12 +41,12 @@ func newBatch() batch {
 	return batch{paths: map[string]map[string]bool{}, first: time.Time{}, due: time.Time{}, full: false}
 }
 
-// add records a changed path. The rescan is due wait after the last change, but no later than
-// most after the first, so a long burst of changes is still rescanned as it goes.
+// add records a changed path. The rescan is due a short wait after the last change and at most a
+// longer one after the first, so a long burst of changes is still rescanned as it goes.
 //
 // Parameters:
 //   - root: the music folder.
-//   - path: the path that changed, root itself for the whole folder.
+//   - path: the path that changed, or root itself for the whole folder.
 //   - now: the time of the change.
 //   - wait: how long the rescan waits for more changes.
 //   - most: the longest the batch waits after its first change.

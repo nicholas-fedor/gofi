@@ -34,9 +34,9 @@ type resultLine struct {
 
 // Kinds of match, in the order the results show them.
 const (
-	// kindArtist is an artist.
+	// kindArtist matches an album artist.
 	kindArtist resultKind = iota + 1
-	// kindAlbum is an album.
+	// kindAlbum matches an album title.
 	kindAlbum
 	// kindTrack is a track, which a YouTube group calls a video.
 	kindTrack
@@ -48,7 +48,7 @@ const (
 
 // Kinds of line.
 const (
-	// lineHeader is a group's header: the source's name, its count and its status.
+	// lineHeader is a group's header: the source's name, its count, and its status.
 	lineHeader lineKind = iota + 1
 	// lineLabel names the kind of the matches below it, such as ARTISTS.
 	lineLabel
@@ -76,10 +76,12 @@ const (
 
 // lines lays out the results for a panel rows lines tall.
 //
-// When every source is searched, each group shows up to 3 artists, 5 albums, 10 tracks and 5
+// When every source is searched, each group shows up to 3 artists, 5 albums, 10 tracks, and 5
 // playlists, with a blank line between kinds. When that does not fit, the blank lines go first.
-// Then the rows are shared out among the kinds one at a time, which leaves every kind some rows
-// and every group its header. When one source is searched, it shows up to 50 of each kind.
+// Then the rows are shared out among the kinds one at a time, which leaves every kind some rows and
+// every group its header.
+//
+// When one source is searched, it shows up to 50 of each kind.
 //
 // Parameters:
 //   - rows: how many lines fit inside the panel, or 0 or less for no limit.
@@ -268,9 +270,9 @@ func firstKind(counts shares) resultKind {
 	return 0
 }
 
-// shareOut shares budget lines out among the kinds of every group, one row per kind at a time
-// in display order, until each kind has the rows it wants or the budget runs out. A kind's
-// first row costs one more line, for its label.
+// shareOut shares budget lines out among the kinds of every group, one row per kind at a time in
+// display order, until each kind has the rows it wants or the budget runs out. A kind's first row
+// costs one more line, for its label.
 //
 // Parameters:
 //   - want: how many rows of each kind each group would show.

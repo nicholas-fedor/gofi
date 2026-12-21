@@ -53,8 +53,8 @@ func TestLineControls(t *testing.T) {
 	assert.Equal(t, " ]52;c;aGk= \tA 31mB\ufffd\n", out.String())
 }
 
-// TestTable covers columns lined up two spaces past the widest cell, and nothing written before
-// the flush. It also covers control characters in cells replaced, and a failed write.
+// TestTable covers columns lined up two spaces past the widest cell, and nothing written before the
+// flush. It also covers control characters in cells replaced, and a failed write.
 func TestTable(t *testing.T) {
 	t.Parallel()
 
@@ -80,7 +80,7 @@ func TestTable(t *testing.T) {
 	require.ErrorIs(t, broken.Flush(), errFull)
 }
 
-// TestFlagsBind covers --json, which has no shorthand and is off by default. Its help is the
+// TestFlagsBind covers --json, which has no shorthand and is off by default, and whose help is the
 // text the command gives.
 func TestFlagsBind(t *testing.T) {
 	t.Parallel()

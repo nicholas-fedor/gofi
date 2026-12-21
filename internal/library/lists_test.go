@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// everyFavorite is a check that finds every favorite available, so the tests do not depend on
-// the disk.
+// everyFavorite is a check that finds every favorite available, so the tests do not depend on the
+// disk.
 type everyFavorite struct{}
 
 // listsRig holds gofi's own lists of a fresh database and the libraries they list.
@@ -55,8 +55,8 @@ func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]avai
 	return make([]availability.Availability, len(favs)), nil
 }
 
-// newListsRig returns the libraries of a fresh database, closed when the test ends, whose
-// playlists find B's source gone.
+// newListsRig returns the libraries of a fresh database, closed when the test ends, whose playlists
+// find B's source gone.
 //
 // Parameters:
 //   - t: the test.
@@ -108,8 +108,8 @@ func (r *listsRig) played(t *testing.T, item queue.Item, ago time.Duration) {
 }
 
 // TestListsRows covers gofi's own lists as the Playlists view lists them, page by page:
-//   - Favorites, which counts the favorite tracks and their length.
-//   - Recently played, which counts the plays and adds up their length.
+//   - Favorites, with how many tracks it has and their length.
+//   - Recently played counts the plays and adds up their length.
 //   - the user's playlists.
 //
 // It also covers the tracks each list plays.
@@ -171,8 +171,8 @@ func TestListsRows(t *testing.T) {
 	assert.Len(t, favs, 3, "the Favorites detail lists every kind")
 }
 
-// TestListsOrder covers gofi's own lists in each order gofi offers. Favorites and Recently
-// played stay first, and the user's playlists follow in the order asked for, either way.
+// TestListsOrder covers gofi's own lists in each order gofi offers. Favorites and Recently played
+// stay first, and the user's playlists follow in the order asked for, either way.
 func TestListsOrder(t *testing.T) {
 	t.Parallel()
 
@@ -195,7 +195,7 @@ func TestListsOrder(t *testing.T) {
 		name string
 		// want are the titles in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 		// reversed reports whether the order runs the other way.
 		reversed bool
@@ -222,7 +222,7 @@ func TestListsOrder(t *testing.T) {
 	}
 }
 
-// TestListsWithout covers gofi's own lists while gofi keeps no favorites and no plays. They list
+// TestListsWithout covers gofi's own lists while gofi keeps no favorites and no plays, which list
 // the user's playlists alone. It also covers a database that fails, which fails each listing.
 func TestListsWithout(t *testing.T) {
 	t.Parallel()

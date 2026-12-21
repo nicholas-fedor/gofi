@@ -22,8 +22,7 @@ const (
 	// appearanceRows is how many rows the section takes besides the theme list: six above it,
 	// five below it, and a blank row at the bottom of the panel.
 	appearanceRows = 12
-	// themeListRows is the most theme rows the list shows, as the Settings › Appearance boards
-	// show nine at 120x36 and scroll to a tenth.
+	// themeListRows is the most theme rows the list shows.
 	themeListRows = 9
 )
 
@@ -31,7 +30,7 @@ const (
 const (
 	// previewGap is the row of the preview hint.
 	previewGap = 1
-	// choiceGap is the row of the Auto, Dark and Light choice.
+	// choiceGap is the row of the Auto, Dark, and Light choice.
 	choiceGap = 3
 )
 
@@ -56,8 +55,8 @@ const (
 
 // Draw draws the Appearance section.
 //
-// Its title comes first, then the Theme title with its New theme…, Import… and Export… buttons and
-// the kept theme. The theme list follows between two rules, then the preview hint and the
+// Its title comes first and then the Theme title with its New theme…, Import…, and Export… buttons
+// and the kept theme. The theme list follows between two rules and then the preview hint and the
 // appearance choice.
 //
 // Parameters:
@@ -108,11 +107,11 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focus focus, pal *sty
 	cv.Text(area.Col, below+choiceGap+1, canvas.Fit(appearanceNote, area.Width), pal.Dim, -1)
 }
 
-// drawChoice draws the appearance choice, with its title at the left and Auto, Dark and Light at
+// drawChoice draws the appearance choice, with its title at the left and Auto, Dark, and Light at
 // the right.
 //
-// The chosen one is on the accent. While the choice has focus, its row takes the selection colors.
-// A click on a choice previews its appearance.
+// The chosen one is on the accent, and while the choice has focus, its row takes the selection
+// colors. A click on a choice previews its appearance.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -149,8 +148,8 @@ func drawChoice(cv *canvas.Canvas, line *layout.Rect, state *State, focus appear
 	}
 }
 
-// themeRows returns how many theme rows fit in a main panel. That is every theme, or as many as
-// the panel leaves room for. It is at most 9 and at least one.
+// themeRows returns how many theme rows fit in a main panel. That is every theme, or as many as the
+// panel leaves room for, between one and 9.
 //
 // Parameters:
 //   - height: the height of the main panel, border included.

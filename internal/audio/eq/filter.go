@@ -5,18 +5,20 @@ package eq
 
 import "math"
 
-// Filter applies a curve to stereo frames, as a bank of peaking filters, one for each band the
-// curve raises or lowers. It keeps the filters' state from one call to the next. The sound then
-// runs on without a seam between the chunks and the tracks it filters.
+// Filter applies a curve to stereo frames through one peaking filter for each band the curve raises
+// or lowers.
 //
-// A filter belongs to one goroutine, the audio thread's. It allocates nothing, takes no lock and
+// It keeps the filters' state from one call to the next. The sound then runs on without a seam
+// between the chunks and the tracks it filters.
+//
+// A filter belongs to one goroutine, the audio thread's. It allocates nothing, takes no lock, and
 // computes its coefficients only when the curve or the rate changes.
 type Filter struct {
 	// curve is the curve the coefficients are for, or nil while the filter passes the sound on.
 	curve *Curve
 	// sections are the bands' peaking filters, lowest band first.
 	sections [Bands]section
-	// active lists the bands the curve changes, lowest first, in its first count places.
+	// active lists the bands the curve changes, lowest first.
 	active [Bands]int
 	// rate is the sample rate the coefficients are for.
 	rate int
@@ -26,20 +28,20 @@ type Filter struct {
 	gain float64
 }
 
-// section is one band's peaking filter, a biquad in transposed direct form II, with its state for
+// section is one band's peaking filter, a biquad in transposed direct form II with its state for
 // each channel.
 type section struct {
 	// state is each channel's two delayed values.
 	state [2][2]float64
-	// b0, b1 and b2 are the numerator's coefficients, and a1 and a2 the denominator's, divided by
+	// b0, b1, and b2 are the numerator's coefficients, and a1 and a2 the denominator's, divided by
 	// the denominator's first.
 	b0, b1, b2, a1, a2 float64
 }
 
 // Filter constants.
 const (
-	// doubleQ is twice the quality factor of a peaking filter one octave wide, the width of each
-	// band, which the bandwidth term of the Audio EQ Cookbook's formulas divides by.
+	// doubleQ is twice the quality factor of a peaking filter one octave wide. That is the width of
+	// each band, which the bandwidth term of the Audio EQ Cookbook's formulas divides by.
 	doubleQ = 2 * math.Sqrt2
 	// highestShare is the highest a band's frequency may be as a share of the sample rate. A band
 	// above it, close to or past half the rate, is left out.
@@ -49,16 +51,18 @@ const (
 	tiny = 1e-25
 )
 
-// Apply filters frames in place through a curve at a sample rate. A nil or flat curve leaves the
-// frames as they are. A band at 45% of the rate or above is left out, since a sample rate
-// captures sound only up to half its value. The curve's largest boost of a band is taken off the
-// whole sound. No band then raises the sound past the preamp, and a boost cannot clip what plays
-// at full scale.
+// Apply filters frames in place through a curve at a sample rate.
+//
+// A nil or flat curve leaves the frames as they are. A band at 45% of the rate or above is left
+// out, since a sample rate captures sound only up to half its value.
+//
+// The curve's largest boost of a band is taken off the whole sound. No band then raises the sound
+// past the preamp, and a boost cannot clip what plays at full scale.
 //
 // Parameters:
 //   - frames: the frames, changed in place.
-//   - curve: the curve, or nil when the equalizer is off. The caller never changes a curve it
-//     has handed over.
+//   - curve: the curve, or nil when the equalizer is off. The caller never changes a curve it has
+//     handed over.
 //   - rate: the frames' sample rate in Hz.
 func (f *Filter) Apply(frames [][2]float64, curve *Curve, rate int) {
 	if curve == nil || curve.Flat() {
@@ -91,8 +95,8 @@ func (f *Filter) Apply(frames [][2]float64, curve *Curve, rate int) {
 }
 
 // tune computes the coefficients for a curve at a sample rate. A band that was in use keeps its
-// state. A band that comes into use, or every band after the filter passed the sound on,
-// starts from silence.
+// state. A band that comes into use, or every band after the filter passed the sound on, starts
+// from silence.
 //
 // Parameters:
 //   - curve: the curve.
@@ -146,7 +150,7 @@ func (s *section) flush() {
 // step filters one sample of a channel.
 //
 // Parameters:
-//   - ch: the channel, 0 for left and 1 for right.
+//   - ch: the channel, or 0 for left and 1 for right.
 //   - in: the sample.
 //
 // Returns:

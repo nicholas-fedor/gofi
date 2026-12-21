@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// picker is one picker of the browser cookies, as the dialog draws it.
+// picker is one picker of the browser cookies.
 type picker struct {
 	// value is the chosen entry's name.
 	value string
@@ -29,8 +29,8 @@ type picker struct {
 }
 
 // drawCookies draws the browser and profile pickers under the browser cookies. Each shows its
-// chosen entry and the menu arrow, in the accent while its menu is open. While no menu is open,
-// the line in the focus color shows under the picker in focus.
+// chosen entry and the menu arrow, in the accent while its menu is open. While no menu is open, the
+// line in the focus color shows under the picker in focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -59,11 +59,13 @@ func (f *Form) drawCookies(cv *canvas.Canvas, rect *layout.Rect, pal *style.Pale
 	}
 }
 
-// DrawOver draws the open picker menu over the dialog's box as it shows, in the add source
-// menu's style: 4 cells wider than its widest entry, its names at the column of the picker's text,
-// and the chosen entry under the cursor. It hangs below the picker. It opens above the picker when
-// the dialog area has no room below, and keeps to the area when it has room on neither side. The
-// browsers not found on this computer are dimmed. A click on an entry chooses it.
+// DrawOver draws the open picker menu over the dialog's box as it shows, in the add source menu's
+// style: 4 cells wider than its widest entry, its names at the column of the picker's text, and the
+// chosen entry under the cursor.
+//
+// It hangs below the picker, or above it when the dialog area has no room below, and keeps to the
+// area when it has room on neither side. The browsers not found on this computer are dimmed, and a
+// click on an entry chooses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -111,7 +113,7 @@ func menuItem(index int) any {
 	return dialog.ControlZone{Index: menuItems + index}
 }
 
-// drawPicker draws one picker: its fill, its chosen entry and the menu arrow, and the focus line
+// drawPicker draws one picker: its fill, its chosen entry, and the menu arrow, and the focus line
 // under it while it has focus and no menu hangs from it.
 //
 // Parameters:
@@ -142,8 +144,8 @@ func (f *Form) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pa
 	}
 }
 
-// choiceFields returns the places of a row's two fields' labels on a line: the left one under the
-// row's title, and the right one ending at the dialog's inset, 2 blank cells after the left one.
+// choiceFields returns the places of a row's two fields' labels on a line, the left one under the
+// row's title and the right one 2 blank cells after it, ending at the dialog's inset.
 //
 // Parameters:
 //   - rect: the dialog's box.
@@ -163,13 +165,13 @@ func choiceFields(rect *layout.Rect, row int) (left, right layout.Rect) {
 		layout.Rect{Col: col + wide + fieldsGap, Row: row, Width: room - wide, Height: 1}
 }
 
-// drawChoiceLabel draws a field's label in tone. A click on it focuses the field.
+// drawChoiceLabel draws a field's label in tone, on which a click focuses the field.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - place: the label's place.
 //   - label: the label.
-//   - tone: the color, which is dim while the field's row is not checked.
+//   - tone: the color. It is dim while the field's row is not checked.
 //   - control: the field's place in the focus order.
 //   - pal: the styles to draw with.
 func drawChoiceLabel(

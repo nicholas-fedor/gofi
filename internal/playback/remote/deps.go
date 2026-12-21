@@ -42,8 +42,8 @@ type Editor interface {
 	Reshuffle(ctx context.Context) error
 }
 
-// FolderExpander turns the files and folders clients name into the files to queue, a folder
-// into the audio files a scan of it would read.
+// FolderExpander turns the files and folders clients name into the files to queue, a folder into
+// the audio files a scan of it would read.
 type FolderExpander interface {
 	// Expand returns the files, in the order named.
 	Expand(ctx context.Context, paths []string) ([]string, error)
@@ -61,15 +61,15 @@ type StationResolver interface {
 	Station(ctx context.Context, name string) (queue.Item, error)
 }
 
-// LinkResolver reads the tracks behind the links that clients name, as the source registry does.
+// LinkResolver reads the tracks behind the links that clients name.
 type LinkResolver interface {
-	// Links returns the tracks the links name, such as a YouTube video or the videos of a
-	// playlist, in order, and the index of the one to play first.
+	// Links returns the tracks the links name, such as a YouTube video or the videos of a playlist,
+	// in order, and the index of the one to play first.
 	Links(ctx context.Context, links []string) ([]catalog.Track, int, error)
 }
 
 // Deps is what the methods serve: the controller they drive and what turns the files, folders,
-// stations and links clients name into queue items.
+// stations, and links clients name into queue items.
 type Deps struct {
 	// Ctrl is the controller.
 	Ctrl Controller
@@ -83,5 +83,5 @@ type Deps struct {
 	Links LinkResolver
 }
 
-// The playback controller is what the methods drive, the queue edits of [Editor] included.
+// The playback controller is what the methods drive, including the queue edits of [Editor].
 var _ Controller = (*playback.Controller)(nil)

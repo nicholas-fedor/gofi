@@ -7,8 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// Picking reports whether a picker's menu shows. A nil Browse, as a model without a directory
-// leaves it, shows none.
+// Picking reports whether a picker's menu shows, which none does for a nil Browse.
 //
 // Returns:
 //   - bool: whether the menu shows.
@@ -16,8 +15,7 @@ func (s *Browser) Picking() bool {
 	return s.Showing() && s.filters.Menu().Open
 }
 
-// Showing reports whether Browse shows in the Radio list's place. A nil Browse, as a model
-// without a directory leaves it, never shows.
+// Showing reports whether Browse shows in the Radio list's place, as a nil Browse never does.
 //
 // Returns:
 //   - bool: whether Browse shows.

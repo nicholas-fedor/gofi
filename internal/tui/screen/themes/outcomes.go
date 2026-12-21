@@ -19,25 +19,25 @@ import (
 
 // Copy of the theme editor's toasts, from the theme toasts legend.
 const (
-	// toastSavedTitle comes before the name of a theme the editor saved, as in Saved theme gofi
-	// Dark copy. The file's path is the body.
+	// toastSavedTitle comes before the name of a theme the editor saved, with the file's path as
+	// the body.
 	toastSavedTitle = "Saved theme "
 	// toastSaveFailedTitle reports a theme the editor did not save.
 	toastSaveFailedTitle = "Could not save theme"
 )
 
-// The copy of the toasts after a theme export. No board shows it, so it follows the toasts the boards show. An info
-// toast gives the theme's name and the file's path, and a failure's toast says what went wrong.
+// The copy of the toasts after a theme export. No board shows it, so it follows the toasts the boards show. An
+// info toast gives the theme's name and the file's path, and a failure's toast says what went wrong.
 const (
-	// toastExportedTitle comes before the name of a theme written to a file, as in Exported
-	// Catppuccin Mocha. The file's path is the body.
+	// toastExportedTitle comes before the name of a theme written to a file, with the file's path
+	// as the body.
 	toastExportedTitle = "Exported "
 	// toastExportFailedTitle reports a theme that was not written.
 	toastExportFailedTitle = "Could not export theme"
 )
 
-// Background takes the terminal's background color, which the auto appearance follows, and
-// repaints with it. The Settings view, while it shows, previews the auto appearance with it.
+// Background takes the terminal's background color, which the auto appearance follows, and repaints
+// with it. The Settings view, while it shows, previews the auto appearance with it.
 //
 // Parameters:
 //   - msg: the terminal's answer.
@@ -54,10 +54,11 @@ func (t *Themes) Background(msg *tea.BackgroundColorMsg) {
 	t.Repaint()
 }
 
-// LandThemes takes in the themes read again from the themes directory for a pick. The TUI paints
-// with the new ones, and the Settings view lists them. The pick is taken in unless the settings
-// changed again meanwhile. A pick whose theme is still unknown paints with the gofi theme, as at
-// start. A theme that did not load is logged.
+// LandThemes takes in the themes read again from the themes directory for a pick.
+//
+// The TUI paints with the new ones, and the Settings view lists them. The pick is taken in unless
+// the settings changed again meanwhile. A pick whose theme is still unknown paints with the gofi
+// theme, such as at start. A theme that did not load is logged.
 //
 // Parameters:
 //   - msg: the themes.
@@ -74,12 +75,14 @@ func (t *Themes) LandThemes(msg *ReadMsg) {
 }
 
 // SettingsChanged takes in the theme and appearance the settings hold after a change. A theme or
-// appearance other than the one the screen shows repaints the whole TUI at once. A theme the TUI
-// does not know, such as one gofi theme import kept while the TUI runs, reads the themes directory
-// again first. The pick is taken in once the themes are read. While the Settings view or the first
-// run previews a theme, the new pick becomes the one it puts back. The screen shows the preview
-// until the view closes. The Settings view, while it shows, reads the settings its sections show
-// again.
+// appearance other than the one the screen shows repaints the whole TUI at once.
+//
+// A theme the TUI does not know, such as one gofi theme import kept while the TUI runs, reads the
+// themes directory again first. The pick is taken in once the themes are read.
+//
+// While the Settings view or the first run previews a theme, the new pick becomes the one it puts
+// back. The screen shows the preview until the view closes. The Settings view, while it shows,
+// reads the settings its sections show again.
 //
 // Parameters:
 //   - pick: the theme and appearance the settings hold after the change.
@@ -127,8 +130,8 @@ func (t *Themes) ThemeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// landThemeExported reports an export in a toast. An info toast shows the file's path, with the
-// home directory as ~/, cut from its start so the file's name shows. An error toast says what
+// landThemeExported reports an export in a toast: an info toast with the file's path, with the home
+// directory as ~/, cut from its start so the file's name shows, or an error toast that says what
 // went wrong.
 //
 // Parameters:
@@ -149,8 +152,7 @@ func (t *Themes) landThemeExported(msg *ask.ThemeExportedMsg) tea.Cmd {
 }
 
 // landThemeKept takes in a theme the Import theme dialog kept. The theme joins the themes the TUI
-// paints with. The Settings view lists it and paints with it. The view keeps it as the theme in
-// use.
+// paints with, and the Settings view lists it, paints with it, and keeps it as the theme in use.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -179,11 +181,14 @@ func (t *Themes) landThemeKept(msg *ask.ThemeKeptMsg) tea.Cmd {
 	return cmd
 }
 
-// landThemeSaved takes in the theme the editor saved. The theme joins the themes the TUI paints
-// with, or takes the place of the one it changed. The Settings view lists it with the cursor on it
-// and keeps it as the theme in use. An info toast gives the file's path. A failure is logged and
-// reported in an error toast that says what went wrong, while the editor keeps the edits. A name
-// taken meanwhile is the editor's to say.
+// landThemeSaved takes in the theme the editor saved.
+//
+// The theme joins the themes the TUI paints with, or takes the place of the one it changed. The
+// Settings view lists it with the cursor on it and keeps it as the theme in use, and an info toast
+// gives the file's path.
+//
+// A failure is logged and reported in an error toast that says what went wrong, while the editor
+// keeps the edits. A name taken meanwhile is the editor's to say.
 //
 // Parameters:
 //   - msg: the outcome.

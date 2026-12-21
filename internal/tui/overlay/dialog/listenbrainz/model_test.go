@@ -61,9 +61,8 @@ func TestNew(t *testing.T) {
 	assert.NotContains(t, strings.Join(drawn(t, d), "\n"), caption.TestCopy, "the dialog tests nothing")
 }
 
-// TestLink covers linking ListenBrainz. The token, typed masked, leaves its field for the link.
-// The linker checks and stores it. The linked service closes the dialog and tells the Settings
-// view.
+// TestLink covers linking ListenBrainz. The token, typed masked, leaves its field for the linker,
+// which checks and stores it. The linked service closes the dialog and tells the Settings view.
 func TestLink(t *testing.T) {
 	t.Parallel()
 
@@ -104,8 +103,8 @@ func TestLink(t *testing.T) {
 	assert.Equal(t, ask.LinkedMsg{}, next())
 }
 
-// TestLinkFails covers an empty token, which the dialog refuses. It also covers a token
-// ListenBrainz refuses, which says why and leaves the dialog open with the field empty.
+// TestLinkFails covers an empty token, which the dialog refuses, and a token ListenBrainz refuses.
+// The dialog says why and is still open with the field empty.
 func TestLinkFails(t *testing.T) {
 	t.Parallel()
 

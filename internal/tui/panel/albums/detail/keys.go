@@ -12,9 +12,10 @@ import (
 
 // Key acts on a key press of the album detail: enter plays the album from the track under the
 // cursor, or the tracks the user picked, a adds that track or the tracks picked, A adds the album,
-// esc closes the detail, and the list keys move the cursor. t, shift and up or down pick tracks,
-// and esc drops them before it closes the detail. It leaves every other key, such as [ and ] for
-// another source, to the Albums view.
+// esc closes the detail, and the list keys move the cursor.
+//
+// t, shift and up or down pick tracks, and esc drops them before it closes the detail. It leaves
+// every other key, such as [ and ] for another source, to the Albums view.
 //
 // Parameters:
 //   - key: the key press.

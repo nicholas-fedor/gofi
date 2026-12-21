@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
-// TestGetRange covers a range request. The format's headers and the Range header go with it, and
-// a partial answer passes. A refusal is a StatusError, which 403 and 410 mark as expired.
+// TestGetRange covers a range request. The format's headers and the Range header go with it, and a
+// partial answer passes. A refusal is a StatusError, which 403 and 410 mark as expired.
 func TestGetRange(t *testing.T) {
 	t.Parallel()
 

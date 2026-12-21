@@ -16,19 +16,19 @@ import (
 // header does not give it.
 type Info struct {
 	// Codec is the codec's name in upper case: "FLAC", "WAV", "MP1", "MP2", "MP3", "VORBIS",
-	// "OPUS", "ALAC" or "AAC".
+	// "OPUS", "ALAC", or "AAC".
 	Codec string
-	// BitDepth is the number of bits per sample, such as 16 or 24. Lossy codecs have none.
+	// BitDepth is the number of bits per sample, such as 16 or 24, or 0 for a lossy codec.
 	BitDepth int
 	// SampleRate is the number of samples per second the stream decodes to, such as 44100.
 	SampleRate int
 	// InputRate is the sample rate of the audio before it was encoded, which only Opus headers
 	// record. Opus always decodes to 48 kHz, whatever its input was.
 	InputRate int
-	// Samples is how many samples the stream has for each channel, as its header says, or 0 when
-	// the header does not say.
+	// Samples is how many samples the stream has for each channel, or 0 when the header does not
+	// say.
 	//
-	// The headers that say are a FLAC STREAMINFO block and the Xing, Info or VBRI tag of an MP3.
+	// The headers that say are a FLAC STREAMINFO block and the Xing, Info, or VBRI tag of an MP3.
 	// An MP3 tag that gives the encoder delay and padding counts only the encoded audio.
 	Samples int64
 }
@@ -43,7 +43,7 @@ type source struct {
 	boxes int
 }
 
-// Codec names, as [Info.Codec] holds them.
+// Codec names.
 const (
 	// codecFLAC names FLAC.
 	codecFLAC = "FLAC"
@@ -70,15 +70,15 @@ const (
 	// maxRead is the most bytes one probe reads. The largest single read is the window searched
 	// for an MPEG audio frame.
 	maxRead = 8 << 10
-	// maxBoxes is the most MP4 box headers one probe reads. An audio file's boxes nest five
-	// deep to reach the sample description, with a few siblings at each level.
+	// maxBoxes is the most MP4 box headers one probe reads. An audio file's boxes nest five deep to
+	// reach the sample description, with a few siblings at each level.
 	maxBoxes = 64
 	// maxSampleRate is the highest sample rate a header may declare. FLAC's 20-bit field allows
 	// up to 1,048,575 Hz.
 	maxSampleRate = 1 << 20
 	// maxBitDepth is the highest bit depth a header may declare.
 	maxBitDepth = 64
-	// sniffSize is how many bytes identify a container: a RIFF WAVE header is the longest.
+	// sniffSize is how many bytes identify a container, of which a RIFF WAVE header needs the most.
 	sniffSize = 12
 )
 
@@ -86,10 +86,11 @@ const (
 // invalid, or of a format the probe does not read.
 var ErrUnrecognized = errors.New("unrecognized audio header")
 
-// Probe reads how a file is encoded from its stream header, without decoding any audio. It
-// recognizes the container by its first bytes, after an ID3v2 tag if there is one. A file whose
-// name has the wrong extension is still read as the format it has. A file with no other signature
-// is read as MPEG audio. The probe reads at most a few KB, and only checks ctx before it starts.
+// Probe reads how a file is encoded from its stream header, without decoding any audio.
+//
+// It recognizes the container by its first bytes, after an ID3v2 tag if there is one, whatever the
+// file's name says. A file with no other signature is read as MPEG audio. The probe reads at most a
+// few KB, and only checks ctx before it starts.
 //
 // Parameters:
 //   - ctx: checked before any data is read.
@@ -163,7 +164,7 @@ func (s *source) parse(start int64, magic []byte) (Info, error) {
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: [ErrUnrecognized] for a negative offset, a read past the probe's budget or a file
+//   - error: [ErrUnrecognized] for a negative offset, a read past the probe's budget, or a file
 //     that ends first, or the read failure.
 func (s *source) read(off int64, length int) ([]byte, error) {
 	buf, err := s.readUpTo(off, length)
@@ -178,7 +179,7 @@ func (s *source) read(off int64, length int) ([]byte, error) {
 	return buf, nil
 }
 
-// readUpTo returns up to length bytes at off, fewer when the file ends first. The end of the
+// readUpTo returns up to length bytes at off, or fewer when the file ends first. The end of the
 // file is not an error, so no [io.EOF] escapes the probe.
 //
 // Parameters:
@@ -187,8 +188,8 @@ func (s *source) read(off int64, length int) ([]byte, error) {
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: [ErrUnrecognized] for a negative offset or a read past the probe's budget, or the
-//     read failure.
+//   - error: [ErrUnrecognized] for a negative offset or a read past the probe's budget, or the read
+//     failure.
 func (s *source) readUpTo(off int64, length int) ([]byte, error) {
 	switch {
 	case off < 0:
@@ -223,8 +224,8 @@ func has(b []byte, at int, magic string) bool {
 	return len(b) >= at+len(magic) && string(b[at:at+len(magic)]) == magic
 }
 
-// plausible reports whether info describes a stream that could exist, which keeps a corrupt
-// header from reaching the display.
+// plausible reports whether info describes a stream that could exist, which keeps a corrupt header
+// from reaching the display.
 //
 // Parameters:
 //   - info: the format a header declared.

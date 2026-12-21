@@ -71,8 +71,8 @@ func TestTracksBrowserFavorites(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestLocalTrack covers a local track of the tests. It is a five-minute track of the local files
-// on Massive Attack's Mezzanine, whose ref is its title's path.
+// TestLocalTrack covers a local track of the tests. It is a five-minute track of the local files on
+// Massive Attack's Mezzanine, whose ref is its title's path.
 func TestLocalTrack(t *testing.T) {
 	t.Parallel()
 

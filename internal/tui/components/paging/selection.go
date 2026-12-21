@@ -11,10 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Selection is the rows of one list the user picked, as desktop lists select: a row toggles on its
-// own, and a range runs from the anchor, the row last toggled or the row where the range started.
-// A list keys its rows by their place, or by an ID that keeps to a row as rows move, such as a
-// queue entry's. Its zero value selects nothing.
+// Selection is the rows of one list the user picked.
+//
+// A row toggles on its own. A range runs from the anchor, the row last toggled or the row where the
+// range started. A list keys its rows by their place, or by an ID that keeps to a row as rows move,
+// such as a queue entry's. The zero value selects nothing.
 //
 // It holds no lock, so only the update loop may use it.
 type Selection[K cmp.Ordered] struct {
@@ -44,17 +45,16 @@ func (s *Selection[K]) Has(key K) bool {
 
 // Key acts on a key that picks rows of a list:
 //   - t picks the loaded row under the cursor, or drops it while it is picked.
-//   - shift and up or down move the cursor and pick the rows from the anchor to it, in place of
-//     the rows picked before. While nothing is picked, the range starts at the row the cursor
-//     leaves.
+//   - shift and up or down move the cursor and pick the rows from the anchor to it, in place of the
+//     rows picked before. While nothing is picked, the range starts at the row the cursor leaves.
 //   - esc drops every row picked.
 //
 // Parameters:
 //   - key: the key press.
-//   - cursor: returns the row under the cursor, and whether it holds a row the user can pick,
-//     such as one that has loaded.
+//   - cursor: returns the row under the cursor, and whether it holds a row the user can pick, such
+//     as one that has loaded.
 //   - move: moves the cursor as an arrow key names it, and returns the row the cursor is then on.
-//   - run: returns the rows from one row to another, both included, as Range takes it.
+//   - run: returns the rows from one row to another, both included.
 //
 // Returns:
 //   - bool: whether the key picked rows. It leaves every other key, and esc while nothing is
@@ -85,7 +85,7 @@ func (s *Selection[K]) Key(
 	return true
 }
 
-// Keys returns the keys of the rows picked, in their order: the list's order for rows keyed by
+// Keys returns the keys of the rows picked, in their order, which is the list's for rows keyed by
 // their place.
 //
 // Returns:
@@ -106,14 +106,14 @@ func (s *Selection[K]) Len() int {
 	return len(s.picked)
 }
 
-// Range picks the rows from the anchor to a row, in place of the rows picked before. While
-// nothing is picked, the range starts at from, which becomes the anchor.
+// Range picks the rows from the anchor to a row, in place of the rows picked before. While nothing
+// is picked, the range starts at from, which becomes the anchor.
 //
 // Parameters:
 //   - from: where the range starts while nothing is picked, such as the cursor before it moves.
 //   - to: the row the range ends at.
-//   - run: returns the rows from one row to another, both included, in either order, such as
-//     [Places] for rows keyed by their place.
+//   - run: returns the rows from one row to another, both included, in either order. [Places] is
+//     one for rows keyed by their place.
 func (s *Selection[K]) Range(from, to K, run func(from, to K) []K) {
 	if len(s.picked) == 0 {
 		s.anchor = from
@@ -127,7 +127,7 @@ func (s *Selection[K]) Range(from, to K, run func(from, to K) []K) {
 	}
 }
 
-// Toggle picks a row, or drops it while it is picked. The row becomes the anchor.
+// Toggle picks a row, or drops it while it is picked, and makes it the anchor.
 //
 // Parameters:
 //   - key: the row's key.

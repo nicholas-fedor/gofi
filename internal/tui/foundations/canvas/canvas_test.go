@@ -58,8 +58,8 @@ func TestWideGraphemes(t *testing.T) {
 	assert.Equal(t, "éab", c.Plain())
 }
 
-// TestNegativeX covers text that starts left of the canvas, which is clipped to the part
-// that falls inside.
+// TestNegativeX covers text that starts left of the canvas, which is clipped to the part that falls
+// inside.
 func TestNegativeX(t *testing.T) {
 	t.Parallel()
 
@@ -90,9 +90,8 @@ func TestFill(t *testing.T) {
 	assert.Equal(t, "    駆", wide.Plain(), "the wide chars cut at both edges become spaces")
 }
 
-// TestRenderEmitsStyleChanges covers Render emitting one SGR sequence per run of equal
-// style. It also covers 24-bit foregrounds, the italic and underline attributes and a trailing
-// reset.
+// TestRenderEmitsStyleChanges covers Render emitting one SGR sequence per run of equal style. It
+// also covers 24-bit foregrounds, the italic and underline attributes, and a trailing reset.
 func TestRenderEmitsStyleChanges(t *testing.T) {
 	t.Parallel()
 
@@ -115,8 +114,8 @@ func TestRenderEmitsStyleChanges(t *testing.T) {
 // TestRenderColors covers the SGR sequence Render starts a cell with for each kind of color:
 //   - the basic codes for the 16 ANSI colors.
 //   - 39 and 49 for the terminal's default foreground and background.
-//   - the 256-color codes for a color of the xterm palette, such as cover art draws in a
-//     terminal of 256 colors.
+//   - the 256-color codes for a color of the xterm palette, such as cover art draws in a terminal
+//     of 256 colors.
 //   - the 24-bit codes only for other colors.
 func TestRenderColors(t *testing.T) {
 	t.Parallel()
@@ -159,8 +158,8 @@ func TestRenderColors(t *testing.T) {
 	}
 }
 
-// TestReset covers a canvas drawn again. It takes its new size and style and keeps no text, zone
-// or picture of the frame before. It reuses its cells when they are enough.
+// TestReset covers a canvas drawn again. It takes its new size and style and keeps no text, zone,
+// or picture of the frame before, but reuses its cells when they are enough.
 func TestReset(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +183,7 @@ func TestReset(t *testing.T) {
 }
 
 // TestTextClusters covers three kinds of text:
-//   - ASCII text, written a byte a cell.
+//   - ASCII text, where each cell is a byte.
 //   - an ASCII letter that a combining mark follows, which stays one cell with its mark.
 //   - text that is not UTF-8.
 func TestTextClusters(t *testing.T) {
@@ -202,8 +201,8 @@ func TestTextClusters(t *testing.T) {
 	assert.Equal(t, "caf\ufffd ", c.Plain(), "a byte that is not UTF-8 shows as U+FFFD")
 }
 
-// TestRestyle covers Restyle changing the style of every cell, wide ones included, while the
-// text stays as it was.
+// TestRestyle covers Restyle changing the style of every cell, wide ones included, while the text
+// stays as it was.
 func TestRestyle(t *testing.T) {
 	t.Parallel()
 

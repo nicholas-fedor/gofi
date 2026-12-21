@@ -63,9 +63,11 @@ func TestSubmitDropsListensPastBounds(t *testing.T) {
 	assert.Len(t, fake.Submissions(), 1, "a batch with nothing within the bounds sends nothing")
 }
 
-// TestListenBrainzService covers what ListenBrainz declares: its names, which are the ones the
-// scrobbler knows it by, its setting, its one credential, the most plays one submission takes, and
-// the plays it takes, which are any with an artist and a title, a stream title's among them.
+// TestListenBrainzService covers what ListenBrainz declares: its names, its setting, its one
+// credential, the most plays one submission takes, and the plays it takes.
+//
+// The scrobbler knows it by those names, and the plays are any with an artist and a title, even a
+// stream title's.
 //
 // Its sender needs a root it can call.
 func TestListenBrainzService(t *testing.T) {

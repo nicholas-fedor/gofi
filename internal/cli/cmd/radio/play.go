@@ -29,8 +29,8 @@ var _ stationPlayer = remote.Remote{Client: nil}
 //   - name: the station name.
 //
 // Returns:
-//   - error: the call failure, such as no station with that name, which the running gofi
-//     reports as it is.
+//   - error: the call failure, such as no station with that name, which the running gofi reports as
+//     it is.
 func playStation(ctx context.Context, player stationPlayer, name string) error {
 	err := player.PlayStation(ctx, name)
 

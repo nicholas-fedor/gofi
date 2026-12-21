@@ -41,7 +41,7 @@ type sealedRow struct {
 
 // TestSeal covers sealing a podcast whose row holds its feed's full address:
 //   - the secrets store keeps the address under the podcast's item.
-//   - the row keeps the address as shown with a fragment, the private mark and an empty address
+//   - the row keeps the address as shown with a fragment, the private mark, and an empty address
 //     for its cover art.
 //   - the episodes lose their audio addresses and keep how far they played.
 //   - a GUID that is an address becomes its hash, and another GUID stays.
@@ -79,11 +79,12 @@ func TestSeal(t *testing.T) {
 	assert.Equal(t, "0", secureDelete(t, db), "secure_delete is off again")
 }
 
-// TestSealSecureDelete covers the rewrite of the rows with secure_delete on. The database is
-// checkpointed first, which leaves in its log only the pages the rewrite writes. The feed's address
-// has the token in its user info, near the start of the old row, where the shorter new row does not
-// cover it. Without secure_delete the token would remain in the page's free space and be written to
-// the log.
+// TestSealSecureDelete covers the rewrite of the rows with secure_delete on.
+//
+// The database is checkpointed first, which leaves in its log only the pages the rewrite writes.
+// The feed's address has the token in its user info, near the start of the old row, where the
+// shorter new row does not cover it. Without secure_delete the token would remain in the page's
+// free space and be written to the log.
 func TestSealSecureDelete(t *testing.T) {
 	t.Parallel()
 
@@ -130,9 +131,9 @@ func TestSealSameGUID(t *testing.T) {
 }
 
 // TestSealWriteFails covers a row write that fails once the secrets store took the addresses.
-// The store gets back what it had before. An item that had a value has it again, and an item that
-// had none is removed. The store then keeps no address of a podcast whose row still has it. The
-// rows stay as they were, and secure_delete is off again.
+//
+// The store gets back what it had before: an item that had a value has it again, and an item that
+// had none is removed. The rows stay as they were, and secure_delete is off again.
 func TestSealWriteFails(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +168,8 @@ func TestSealWriteFails(t *testing.T) {
 	assert.Equal(t, "0", secureDelete(t, db), "secure_delete is off again")
 }
 
-// TestSealStoreDown covers a secrets store that cannot take the addresses. The rows do not
-// change.
+// TestSealStoreDown covers a secrets store that cannot take the addresses, which leaves the rows as
+// they are.
 func TestSealStoreDown(t *testing.T) {
 	t.Parallel()
 
@@ -215,8 +216,8 @@ func newStore(t *testing.T) *store.Store {
 }
 
 // insertFeed adds a podcast whose row holds its feed's full address and cover art with the token.
-// Each GUID adds an episode with that GUID as its audio address, titled Old 1, Old 2 and on, that
-// played for 5 seconds.
+// Each GUID adds an episode with that GUID as its audio address, titled Old 1, Old 2, and so on,
+// that played for 5 seconds.
 //
 // Parameters:
 //   - t: the test.
@@ -340,7 +341,7 @@ func revealed(creds *secretstest.Memory) map[string]string {
 //   - db: the database.
 //
 // Returns:
-//   - string: the setting, 0 for off.
+//   - string: the setting, or 0 for off.
 func secureDelete(t *testing.T, db *store.Store) string {
 	t.Helper()
 

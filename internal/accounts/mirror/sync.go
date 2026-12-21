@@ -24,11 +24,11 @@ type albumSum struct {
 }
 
 const (
-	// pageRows is how many rows a copy requests from a server at once, the most a Subsonic server
-	// lists in one call.
+	// pageRows is how many rows a copy requests from a server at once, which is the most a Subsonic
+	// server lists in one call.
 	pageRows = 500
-	// staleAfter is how old an album copy grows before it is made again whatever the server says
-	// of its library, which catches what a server's marker misses.
+	// staleAfter is how old an album copy grows before it is made again whatever the server says of
+	// its library, which catches what a server's marker misses.
 	staleAfter = 24 * time.Hour
 )
 
@@ -40,8 +40,8 @@ const (
 //   - server: the server.
 //
 // Returns:
-//   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure. The
-//     listings read the copies before then.
+//   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure, after
+//     which the listings read the copies before.
 func (s *Store) Resync(ctx context.Context, key string, server source.Mirrored) error {
 	marker, err := server.Marker(ctx)
 	if err != nil {
@@ -60,10 +60,12 @@ func (s *Store) Resync(ctx context.Context, key string, server source.Mirrored) 
 
 // Sync brings the copies of a server's listings up to date with as few requests as it can.
 //
-// It asks the server what it says of its library. It copies the albums again only when the
-// answer differs from the one the album copy was made at, when the server gives none, or once the
-// copy is a day old. It copies the tracks again only when the albums changed, or when it has no
-// copy of them. A change to a track that changes nothing of its album waits for [Store.Resync].
+// It asks the server what it says of its library.
+//
+// It copies the albums again only when the answer differs from the one the album copy was made at,
+// when the server gives none, or once the copy is a day old. It copies the tracks again only when
+// the albums changed, or when it has no copy of them. A change to a track that changes nothing of
+// its album waits for [Store.Resync].
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
@@ -72,8 +74,8 @@ func (s *Store) Resync(ctx context.Context, key string, server source.Mirrored) 
 //
 // Returns:
 //   - bool: whether a listing reads other rows than before.
-//   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure. The
-//     listings read the copies before then.
+//   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure, after
+//     which the listings read the copies before.
 func (s *Store) Sync(ctx context.Context, key string, server source.Mirrored) (bool, error) {
 	marker, err := server.Marker(ctx)
 	if err != nil {
@@ -90,8 +92,8 @@ func (s *Store) Sync(ctx context.Context, key string, server source.Mirrored) (b
 	return changed || copied, err
 }
 
-// copyAlbums writes a new copy of a server's albums and makes it the one the listings read. It
-// asks for them in the server's order of its newest albums, which the copy keeps.
+// copyAlbums writes a new copy of a server's albums and makes it the one the listings read. It asks
+// for them in the server's order of its newest albums, which the copy keeps.
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
@@ -136,8 +138,8 @@ func (s *Store) copyAlbums(ctx context.Context, key string, server source.Mirror
 }
 
 // copyTracks writes a new copy of a server's tracks and makes it the one the listings read. A
-// server that lists no tracks, such as a Subsonic server without the OpenSubsonic extensions,
-// keeps no copy of them.
+// server that lists no tracks, such as a Subsonic server without the OpenSubsonic extensions, keeps
+// no copy of them.
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
@@ -243,12 +245,12 @@ func (s *Store) syncTracks(
 // String returns the digest of the albums added.
 //
 // Returns:
-//   - string: how many albums were added, then the sum of their hashes.
+//   - string: how many albums were added and then the sum of their hashes.
 func (a *albumSum) String() string {
 	return strconv.Itoa(a.count) + "/" + strconv.FormatUint(a.sum, 16)
 }
 
-// add adds an album: what the copy keeps of it.
+// add adds an album, with what the copy keeps of it.
 //
 // Parameters:
 //   - album: the album.
@@ -263,9 +265,10 @@ func (a *albumSum) add(album *catalog.Album) {
 	a.count++
 }
 
-// copyPages reads a whole listing a page of 500 rows at a time and hands each page's rows on. A row
-// the listing gives twice, as when it shifts between two pages, is handed on once. The listing ends
-// at an empty page, or once every row of a listing that tells its size was read.
+// copyPages reads a whole listing a page of 500 rows at a time and hands each page's rows on.
+//
+// A row the listing gives twice, such as when it shifts between two pages, is handed on once. The
+// listing ends at an empty page, or once every row of a listing that tells its size was read.
 //
 // Parameters:
 //   - list: returns the page of the listing that starts at an offset.

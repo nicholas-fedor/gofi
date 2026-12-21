@@ -76,8 +76,8 @@ func TestRadioClicks(t *testing.T) {
 }
 
 // TestRadioContext covers a right click on a station row selecting the station and giving its name
-// with Play, Add to queue and Edit…, then Favorite, or Unfavorite on a favorite. A button has no
-// menu.
+// with Play, Add to queue, and Edit…, then Favorite, or Unfavorite on a favorite, while a button
+// has no menu.
 func TestRadioContext(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +108,7 @@ func TestRadioContext(t *testing.T) {
 }
 
 // TestRadioBrowseContext covers a right click on a station Browse found selecting it and giving its
-// name with Play and Add to stations, then Favorite. A zone Browse has no menu for gives none.
+// name with Play, Add to stations, and Favorite. A zone Browse has no menu for gives none.
 func TestRadioBrowseContext(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +136,9 @@ func TestRadioBrowseContext(t *testing.T) {
 
 // TestBrowseZonesClosed covers the zones of Browse once it has closed, or before it opens.
 //
-// A click on a found station or a filter is the view's but does nothing, as do a double-click and
-// the wheel over a station, and Browse is still closed. A view without a directory has no Browse,
-// so it leaves those zones to the caller.
+// A click on a found station or a filter, a double-click, and the wheel over a station do nothing
+// while Browse is closed. A view without a directory has no Browse, so it leaves those zones to the
+// caller.
 func TestBrowseZonesClosed(t *testing.T) {
 	t.Parallel()
 
@@ -248,8 +248,7 @@ func TestRadioBrowsePointer(t *testing.T) {
 	assert.Equal(t, "MP3", dir.Asked()[asked].Codec)
 }
 
-// browseZone returns the tag of the zone of Browse under the first place text shows, as the Radio
-// view draws it at the panel's size.
+// browseZone returns the tag of the zone of Browse under the first place text shows.
 //
 // It fails the test when the text is in no zone, or when the zone's type and fields are not want.
 //
@@ -257,7 +256,7 @@ func TestRadioBrowsePointer(t *testing.T) {
 //   - t: the test.
 //   - s: the view, showing Browse.
 //   - text: the text in the zone.
-//   - want: the zone's type and fields, as the %T %+v verbs print them.
+//   - want: the zone's type and fields.
 //
 // Returns:
 //   - any: the zone's tag.
@@ -275,7 +274,7 @@ func browseZone(t *testing.T, s *State, text, want string) any {
 }
 
 // TestRadioBackground covers a right click on the panel's background giving the Radio view's own
-// menu: Add station…, Import M3U/PLS… and Refresh, with Browse where the view has the directory.
+// menu: Add station…, Import M3U/PLS…, and Refresh, with Browse where the view has the directory.
 func TestRadioBackground(t *testing.T) {
 	t.Parallel()
 

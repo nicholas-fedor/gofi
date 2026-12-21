@@ -16,10 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fakeTakeover plays a server's takeover. It refuses each attach with refuse, or accepts it when
-// refuse is nil. Once it takes a connection, it sends the client two notifications, one with
-// params and one without, and records the params of the attach and the first line the client
-// sends.
+// fakeTakeover plays a server's takeover.
+//
+// It refuses each attach with refuse, or accepts it when refuse is nil. Once it takes a connection,
+// it sends the client two notifications, one with params and one without, and records the params of
+// the attach and the first line the client sends.
 type fakeTakeover struct {
 	// refuse is the refusal of each attach, or nil to accept.
 	refuse *Error
@@ -34,7 +35,7 @@ func (f *fakeTakeover) Accept(json.RawMessage) *Error {
 	return f.refuse
 }
 
-// Take records params, sends the two notifications and records the client's next line.
+// Take records params, sends the two notifications, and records the client's next line.
 func (f *fakeTakeover) Take(
 	_ context.Context, _ *net.UnixConn, params json.RawMessage, lines *bufio.Scanner,
 	note func(method string, params any) error,
@@ -49,8 +50,8 @@ func (f *fakeTakeover) Take(
 	}
 }
 
-// serveTakeover runs a server with takeover on a Unix socket in a temporary folder and returns
-// a greeted client of it. The server stops when the test ends.
+// serveTakeover runs a server with takeover on a Unix socket in a temporary folder until the test
+// ends, and returns a greeted client of it.
 func serveTakeover(t *testing.T, takeover Takeover) *Client {
 	t.Helper()
 
@@ -78,10 +79,12 @@ func serveTakeover(t *testing.T, takeover Takeover) *Client {
 	return client
 }
 
-// TestTakeOver covers an attach the server's takeover accepts. The takeover gets the params of
-// the attach once the reply is sent. Each side's notifications cross as jsonrpc, method and params
-// in that order, with no params for a notification that has none. TakeOver returns once the
-// server closes the connection. It also covers the attaches refused:
+// TestTakeOver covers an attach the server's takeover accepts.
+//
+// The takeover gets the params of the attach once the reply is sent. Each side's notifications
+// cross as jsonrpc, method, and params in that order, with no params for a notification that has
+// none. TakeOver returns once the server closes the connection. It also covers the attaches
+// refused:
 //   - by the takeover, whose refusal the client gets.
 //   - over a connection that is not a Unix socket, which the client sends nothing on.
 func TestTakeOver(t *testing.T) {
@@ -126,9 +129,9 @@ func TestTakeOver(t *testing.T) {
 	require.ErrorIs(t, pipeClient.TakeOver(t.Context(), nil, nil), errNotUnix)
 }
 
-// TestAttachNotUnix covers a server with a takeover refusing an attach on a connection that is
-// not a Unix socket, which cannot pass the terminal's descriptors. The takeover is not asked,
-// and the connection keeps answering requests.
+// TestAttachNotUnix covers a server with a takeover refusing an attach on a connection that is not
+// a Unix socket, which cannot pass the terminal's descriptors. The takeover is not asked, and the
+// connection keeps answering requests.
 func TestAttachNotUnix(t *testing.T) {
 	t.Parallel()
 

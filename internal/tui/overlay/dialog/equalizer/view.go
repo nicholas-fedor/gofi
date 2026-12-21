@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// sliderLook is how a slider draws: its bar, its knob, its label and its value.
+// sliderLook is how a slider draws: its bar, its knob, its label, and its value.
 type sliderLook struct {
 	// bar is the bar between 0 dB and the knob.
 	bar canvas.Style
@@ -31,8 +31,8 @@ type sliderLook struct {
 	value canvas.Style
 }
 
-// Layout of the Equalizer dialog, from its board. Rows count from the top border, and columns
-// from the inset.
+// Layout of the Equalizer dialog, from its board. Rows count from the top border, and columns from
+// the inset.
 const (
 	// boxHeight is the dialog's height, borders included.
 	boxHeight = buttonRow + form.ButtonsToBottom
@@ -40,8 +40,7 @@ const (
 	presetRow = 2
 	// topRow is the sliders' top row, at the most a slider raises.
 	topRow = presetRow + 2
-	// sliderRows is how many rows each slider takes, from the most it raises to the most it
-	// lowers.
+	// sliderRows is how many rows each slider takes, from the most it raises to the most it lowers.
 	sliderRows = 9
 	// rowGain is the gain in dB a row of a slider stands for.
 	rowGain = eq.MaxGain / (sliderRows / layout.Halves)
@@ -86,9 +85,10 @@ const (
 )
 
 // Draw draws the dialog in the middle of area: the stepper of the preset and the On and Off choice,
-// the scale, the sliders with their names and gains, and the hint beside Cancel and Done. The
-// control in focus has its text underlined, and the slider in focus shows in the accent while the
-// sliders have the focus. The sliders show dim while the equalizer is off.
+// the scale, the sliders with their names and gains, and the hint beside Cancel and Done.
+//
+// The control in focus has its text underlined, and the slider in focus shows in the accent while
+// the sliders have the focus. The sliders show dim while the equalizer is off.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -121,7 +121,7 @@ func (d *equalizerDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.
 	}, pal)
 }
 
-// Gaps returns the dialog's blank rows: the one above the buttons, the one below the preset and
+// Gaps returns the dialog's blank rows: the one above the buttons, the one below the preset, and
 // the one below the top border.
 //
 // Returns:
@@ -170,7 +170,7 @@ func (d *equalizerDialog) drawPreset(cv *canvas.Canvas, col, row int, pal *style
 	}
 }
 
-// drawSwitch draws the On and Off choice ending before a column, the chosen one in the accent
+// drawSwitch draws the On and Off choice ending before a column, the chosen one with the accent
 // fill.
 //
 // Parameters:
@@ -199,7 +199,7 @@ func (d *equalizerDialog) drawSwitch(cv *canvas.Canvas, end, row int, pal *style
 	}
 }
 
-// drawScale draws the gains at the top, the middle and the bottom of the sliders.
+// drawScale draws the gains at the top, the middle, and the bottom of the sliders.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -219,14 +219,16 @@ func drawScale(cv *canvas.Canvas, col, top int, pal *style.Palette) {
 }
 
 // drawSlider draws one slider: its track, the bar from the 0 dB row to its knob, the knob, and its
-// name and gain under it. Each of its cells takes the clicks that set it to the gain of the cell's
-// row, and its name and gain take the clicks that put the focus on it.
+// name and gain under it.
+//
+// Each of its cells takes the clicks that set it to the gain of the cell's row, and its name and
+// gain take the clicks that put the focus on it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - col: the slider's first column.
 //   - top: the row of the top border.
-//   - at: the slider, 0 for the preamp.
+//   - at: the slider, or 0 for the preamp.
 //   - pal: the styles to draw with.
 func (d *equalizerDialog) drawSlider(cv *canvas.Canvas, col, top, at int, pal *style.Palette) {
 	look := d.sliderLook(at, pal)
@@ -255,7 +257,7 @@ func (d *equalizerDialog) drawSlider(cv *canvas.Canvas, col, top, at int, pal *s
 // has the focus, and in the text colors otherwise.
 //
 // Parameters:
-//   - at: the slider, 0 for the preamp.
+//   - at: the slider, or 0 for the preamp.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -286,7 +288,7 @@ func (d *equalizerDialog) sliderLook(at int, pal *style.Palette) sliderLook {
 	}
 }
 
-// sliderCell returns what a slider shows on a row: its knob, its bar or its track.
+// sliderCell returns what a slider shows on a row: its knob, its bar, or its track.
 //
 // Parameters:
 //   - row: the row, counted from the top border.
@@ -330,8 +332,8 @@ func drawCell(cv *canvas.Canvas, col, row int, glyph string, look *sliderLook, t
 	}
 }
 
-// signedGain writes a gain in whole dB with its sign, as the sliders and the scale show it: a
-// plus above zero, the minus sign below it, and 0 bare.
+// signedGain writes a gain in whole dB with its sign: a plus above zero, a minus below it, and none
+// for 0.
 //
 // Parameters:
 //   - gain: the gain in dB.

@@ -12,10 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Null is the [Sink] the end-to-end tests play into, on machines without an audio device. It
-// opens no device. A goroutine, the clock, pulls frames from the source in real time through the
-// same byte stream a device reads. It drops them, so playback advances as it would on a device. A
-// source that follows its tracks' rates switches the null output's rate at once whenever it asks.
+// Null is the [Sink] the end-to-end tests play into, on machines without an audio device.
+//
+// It opens no device. The clock is a goroutine that pulls frames from the source in real time
+// through the same byte stream a device reads and drops them, so playback advances as it would on a
+// device. A source that follows its tracks' rates switches the null output's rate at once whenever
+// it asks.
 type Null struct {
 	// reader turns the frame source into the device byte stream.
 	reader *pcmReader
@@ -75,8 +77,8 @@ func OpenNull(ctx context.Context, opts Options, src FrameSource) (*Null, error)
 
 	out.rate.Store(int64(opts.sampleRate()))
 
-	// The clock runs until the context ends. That context is the output's lifetime, since gofi opens
-	// one output and keeps it for every track.
+	// The clock runs until the context ends. That context is the output's lifetime, since gofi
+	// opens one output and keeps it for every track.
 	go out.run(ctx)
 
 	return out, nil
@@ -100,8 +102,8 @@ func (*Null) Err() error {
 	return nil
 }
 
-// Flush runs a function while no pull is in flight. The null sink buffers no frames, so it has
-// none to discard.
+// Flush runs a function while no pull is in flight. The null sink buffers no frames, so it has none
+// to discard.
 func (s *Null) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -127,8 +129,8 @@ func (s *Null) SampleRate() int {
 // SetVolume does nothing, because the null sink makes no sound.
 func (*Null) SetVolume(float64) {}
 
-// pull reads frames from the source in chunks, holding the lock for one chunk at a time. After
-// each chunk, the output switches to the rate the source requests, if any.
+// pull reads frames from the source in chunks, holding the lock for one chunk at a time. After each
+// chunk, the output switches to the rate the source requests, if any.
 //
 // Parameters:
 //   - frames: how many frames to read.

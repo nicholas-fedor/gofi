@@ -18,7 +18,7 @@ import (
 
 // The waits for the log.
 const (
-	// WatchTimeout covers the watch's debounce, the rescan and the frame that lists its albums.
+	// WatchTimeout covers the watch's debounce, the rescan, and the frame that lists its albums.
 	WatchTimeout = 15 * time.Second
 	// logPoll is how often WaitLog reads the log.
 	logPoll = 50 * time.Millisecond
@@ -40,8 +40,8 @@ func WaitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Durati
 	}
 }
 
-// NoLeaks quits gofi. Then it checks that the screen, the log and the files of the sandbox
-// contain none of the credentials. The database and the caches are among those files.
+// NoLeaks quits gofi. Then it checks that the screen, the log, and the files of the sandbox contain
+// none of the credentials. The database and the caches are among those files.
 func NoLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
 	t.Helper()
 

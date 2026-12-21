@@ -73,9 +73,9 @@ const (
 const DevicePage = "https://www.google.com/device"
 
 var (
-	// errInvalidClient is returned when Google does not accept the OAuth client. That is a
-	// mistyped client ID or secret, or a client of another type that the device flow refuses,
-	// such as Desktop app.
+	// errInvalidClient is returned when Google does not accept the OAuth client. That is a mistyped
+	// client ID or secret, or a client of another type that the device flow refuses, such as
+	// Desktop app.
 	errInvalidClient = signin.Failure(
 		"the OAuth client was refused: check the client ID and secret, and that the client's type is "+
 			"TVs and Limited Input devices", signin.ErrInvalidClient,
@@ -83,7 +83,7 @@ var (
 	// errDenied is returned when the user refused the sign-in in the Google account.
 	errDenied = signin.Failure("the sign-in was refused in the Google account", signin.ErrDenied)
 	// errCodeExpired is returned when the device code expired, or was used, before the user
-	// approved it. It matches [signin.ErrCodeExpired].
+	// approved it, and matches [signin.ErrCodeExpired].
 	errCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
 	// errAPIDisabled is returned when the YouTube Data API v3 is not enabled in the project of
 	// the OAuth client.
@@ -93,8 +93,10 @@ var (
 	// errQuota is returned when the project used up its YouTube Data API quota for the day.
 	errQuota = signin.Failure("the Google Cloud project used up its YouTube Data API quota for today", signin.ErrQuota)
 	// ErrSignedOut is returned when Google no longer accepts the account's sign-in, such as a
-	// refresh token the user revoked, one unused for six months, or one of a client in the
-	// Testing state, which lasts seven days. Signing in again fixes it.
+	// refresh token the user revoked, one unused for six months, or one of a client in the Testing
+	// state.
+	//
+	// A token of the last lasts seven days, and signing in again fixes it.
 	ErrSignedOut = errors.New("the Google account needs signing in again")
 	// errNotFound is returned for a playlist the YouTube Data API does not have.
 	errNotFound = errors.New("not found in the YouTube Data API")
@@ -105,7 +107,7 @@ var (
 	errBadResponse = errors.New("the answer from Google is not one gofi reads")
 	// errUnauthorized is an access token the YouTube Data API refuses, which a new one fixes.
 	errUnauthorized = errors.New("the access token was refused")
-	// reasonErrors are the errors the API's reasons give. An answer gets the error of the first
+	// reasonErrors are the errors the API's reasons give, of which an answer gets that of the first
 	// entry that matches one of its reasons. The entries are for:
 	//   - a project without the API enabled.
 	//   - a project over its quota.
@@ -140,11 +142,10 @@ func (e *apiError) Error() string {
 // oauthAnswer reads an error answer of an OAuth endpoint.
 //
 // Parameters:
-//   - answer: the answer, as x/oauth2 reads it. Its body is never quoted beyond Google's code
-//     and description.
+//   - answer: the answer. Its body is never quoted beyond Google's code and description.
 //
 // Returns:
-//   - *oauthError: the error, whose Code the callers turn into a sentinel.
+//   - *oauthError: the error. The callers turn its Code into a sentinel.
 func oauthAnswer(answer *oauth2.RetrieveError) *oauthError {
 	var own oauthBody
 
@@ -165,7 +166,7 @@ func oauthAnswer(answer *oauth2.RetrieveError) *oauthError {
 // check.
 //
 // Parameters:
-//   - err: the call's failure, as [oauth2.Config] returns it for an answer.
+//   - err: the call's failure.
 //   - grant: what the error invalid_grant becomes. That is the failure for an expired code when a
 //     device code is traded, and [ErrSignedOut] for a refresh token.
 //
@@ -176,8 +177,8 @@ func oauthAnswer(answer *oauth2.RetrieveError) *oauthError {
 func oauthFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
-		// x/oauth2 describes an answer it cannot read in its own words, which may quote the
-		// answer, so none of them is kept.
+		// x/oauth2 describes an answer it cannot read in its own words, which may quote the answer,
+		// so none of them is kept.
 		return errBadResponse
 	}
 
@@ -206,8 +207,8 @@ func oauthFailure(err, grant error) error {
 // Returns:
 //   - error: a refusal a new access token fixes, for 401, [ErrSignedOut] for a token without the
 //     scope, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], errors for an account
-//     without a channel and for a playlist the API does not have, or an error with the API's
-//     reason and message for any other answer.
+//     without a channel and for a playlist the API does not have, or an error with the API's reason
+//     and message for any other answer.
 func apiAnswer(status int, body []byte) error {
 	var answer apiBody
 
@@ -242,8 +243,8 @@ func apiAnswer(status int, body []byte) error {
 	return &apiError{Reason: reason, Message: cut(answer.Error.Message), Status: status}
 }
 
-// answered describes an error answer: what answered with which HTTP status, then each detail
-// it sent.
+// answered describes an error answer: what answered with which HTTP status and then each detail it
+// sent.
 //
 // Parameters:
 //   - who: what answered, such as Google's sign-in.

@@ -54,8 +54,8 @@ const (
 	wheelUp
 )
 
-// TestBoardZonesFull covers each zone of the mouse zones board at 120x36, by clicking or
-// scrolling it on the full layout of the Albums board.
+// TestBoardZonesFull covers each zone of the mouse zones board at 120x36, by clicking or scrolling
+// it on the full layout of the Albums board.
 func TestBoardZonesFull(t *testing.T) {
 	t.Parallel()
 
@@ -199,7 +199,7 @@ func commonZones(player int) []boardZone {
 	}
 }
 
-// onTab returns the check that a view is open and shows, as the header names it.
+// onTab returns the check that a view is open and shows.
 //
 // Parameters:
 //   - want: the view.

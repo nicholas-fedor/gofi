@@ -29,9 +29,9 @@ type failMsg struct {
 // errRefused is the failure a test's mock controller reports.
 var errRefused = errors.New("refused")
 
-// newTestCursor returns a queue cursor driven by a mock controller with no expectations set,
-// whose calls run under the test's context and report failures as the model's call does. The
-// list shows six entries.
+// newTestCursor returns a queue cursor over a list of six entries, driven by a mock controller with
+// no expectations set, whose calls run under the test's context and report failures as the model's
+// call does.
 //
 // Parameters:
 //   - t: the test.
@@ -60,7 +60,7 @@ func newTestCursor(t *testing.T) (*QueueCursor, *mocks.MockQueuePlayer) {
 	return cursor, ctrl
 }
 
-// openAt opens the list while st is the snapshot the cursor reads, as the root's latest is.
+// openAt opens the list while st is the snapshot the cursor reads.
 //
 // Parameters:
 //   - cursor: the cursor.
@@ -71,7 +71,7 @@ func openAt(cursor *QueueCursor, st *playback.State) {
 	cursor.Open()
 }
 
-// keyAt hands a key to the cursor while st is the snapshot it reads, as the root's latest is.
+// keyAt hands a key to the cursor while st is the snapshot it reads.
 //
 // Parameters:
 //   - cursor: the cursor.
@@ -176,9 +176,8 @@ func TestKeysReportFailures(t *testing.T) {
 	assert.Equal(t, failMsg{err: errRefused}, msg)
 }
 
-// TestKeysLeaveOthers covers the keys the queue's list does not own passing through to the
-// caller untouched, including the global playback keys. The mock controller fails the test on
-// any call.
+// TestKeysLeaveOthers covers the keys the queue's list does not own passing through to the caller
+// untouched, including the global playback keys. The mock controller fails the test on any call.
 func TestKeysLeaveOthers(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +232,8 @@ func TestListKeys(t *testing.T) {
 	}
 }
 
-// TestOpen covers the cursor taking the playing entry when the list opens, centered in a
-// list longer than the panel. While nothing plays, the cursor takes the first entry.
+// TestOpen covers the cursor taking the playing entry when the list opens, centered in a list
+// longer than the panel. While nothing plays, the cursor takes the first entry.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -336,8 +335,8 @@ func TestCursorClampsToShorterQueue(t *testing.T) {
 	assert.Equal(t, 3, cursor.Position(&st))
 }
 
-// TestPoint covers a click keeping the entries that show where they are, rather than scrolling
-// the picked entry into the middle.
+// TestPoint covers a click keeping the entries that show where they are, rather than scrolling the
+// picked entry into the middle.
 func TestPoint(t *testing.T) {
 	t.Parallel()
 

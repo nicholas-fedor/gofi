@@ -14,10 +14,11 @@ import (
 )
 
 // Art returns an album's or a playlist's cover image through getCoverArt, scaled to
-// [source.ArtSize] pixels a side. It fetches an album's by its ID. It fetches a playlist's by
-// the cover art ID the playlist listing gave it, or by its ID before a listing. The signature
-// goes in the request's query only, and the error of a request that fails shows its address
-// redacted.
+// [source.ArtSize] pixels a side.
+//
+// It fetches an album's by its ID. It fetches a playlist's by the cover art ID the playlist listing
+// gave it, or by its ID before a listing. The signature goes in the request's query only, and the
+// error of a request that fails shows its address redacted.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

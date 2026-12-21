@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// refreshOnly returns a token with the fake's refresh token alone, as a stored sign-in has.
+// refreshOnly returns a token with the fake's refresh token alone.
 //
 // Returns:
 //   - *oauth.Token: the token.
@@ -24,9 +24,8 @@ func refreshOnly() *oauth.Token {
 	return &oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: secrets.New(googletest.RefreshToken)}
 }
 
-// TestSessionRenews covers the access token. The first call renews it from the refresh token,
-// and later calls reuse it. Calls that the API refuses together renew it once. The renewal ahead
-// of the token's expiry is the work of [oauth.Session].
+// TestSessionRenews covers the access token. The first call renews it from the refresh token, and
+// later calls reuse it. Calls that the API refuses together renew it once.
 func TestSessionRenews(t *testing.T) {
 	t.Parallel()
 
@@ -55,9 +54,9 @@ func TestSessionRenews(t *testing.T) {
 	assert.Equal(t, 2, fake.Issued(), "the refused calls renew once")
 }
 
-// TestSessionSignedOut covers a refresh token Google no longer accepts, such as one a client in
-// the Testing state got seven days ago. It also covers an access token the API refuses even when
-// new. Both need signing in again.
+// TestSessionSignedOut covers a refresh token Google no longer accepts, such as one a client in the
+// Testing state got seven days ago. It also covers an access token the API refuses even when new,
+// both of which need signing in again.
 func TestSessionSignedOut(t *testing.T) {
 	t.Parallel()
 

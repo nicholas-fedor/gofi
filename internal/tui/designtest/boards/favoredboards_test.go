@@ -31,9 +31,9 @@ import (
 //     board with the sort menu open.
 //   - the Albums board listing the local files' twelve favorite albums alone, in the order of the
 //     albums, with the cursor on Blue Lines.
-//   - the Artists board with six favorite artists, two of Massive Attack's albums and two of
-//     Mezzanine's tracks. The sidebar counts Navidrome's artists too, as they were listed once.
-//   - the album detail board of Mezzanine, a favorite with three of its tracks, Man Next Door
+//   - the Artists board with six favorite artists, two of Massive Attack's albums, and two of
+//     Mezzanine's tracks, and Navidrome's artists counted in the sidebar.
+//   - the album detail board of Mezzanine, a favorite, with three of its tracks, and Man Next Door
 //     unmarked under its toast.
 //
 // Parameters:
@@ -143,8 +143,8 @@ func favoriteMarked(build boardBuild) boardBuild {
 	}
 }
 
-// boardFavoriteAlbums returns the local files' twelve favorite albums, each with its track count and
-// length.
+// boardFavoriteAlbums returns the local files' twelve favorite albums, each with its track count
+// and length.
 func boardFavoriteAlbums() []catalog.Album {
 	order := []string{
 		"In Rainbows", "Mezzanine", "Selected Ambient Works 85–92", "Music Has the Right to Children", "Blue Lines",
@@ -164,8 +164,8 @@ func boardFavoriteAlbums() []catalog.Album {
 
 // keepTracks keeps the favorites of the Tracks favorites board.
 //
-// They are Glory Box, Midnight in a Perfect World, Unfinished Sympathy, Svefn-g-englar and Only
-// Shallow, and the track that plays. Reckoner is marked on the board.
+// They are Glory Box, Midnight in a Perfect World, Unfinished Sympathy, Svefn-g-englar, and Only
+// Shallow, and the track that plays, beside Reckoner, which is marked on the board.
 //
 // Parameters:
 //   - t: the test.
@@ -180,7 +180,7 @@ func keepTracks(t *testing.T, cfg *rig.Config) {
 
 // keepDetail keeps the favorites of the album detail favorites board.
 //
-// They are Mezzanine, its tracks Angel, Teardrop, Group Four and Man Next Door, and the track that
+// They are Mezzanine, its tracks Angel, Teardrop, Group Four, and Man Next Door, and the track that
 // plays. Man Next Door is unmarked on the board.
 //
 // Parameters:
@@ -198,9 +198,8 @@ func keepDetail(t *testing.T, cfg *rig.Config) {
 
 // favoriteAlbumsBoard builds the Albums favorites board, with the cursor on Blue Lines.
 //
-// The favorites toggle lists the local files' twelve favorite albums alone. They were marked in
-// the same second, and Recently added lists such ties by title. Each shows its track count and
-// length.
+// The favorites toggle lists the local files' twelve favorite albums alone. They were marked in the
+// same second, and Recently added lists such ties by title, each with its track count and length.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -239,7 +238,7 @@ func favoriteAlbumsBoard(t *testing.T, board string, width, height int) *rig.Rig
 
 // favoriteArtistsBoard builds the Artists favorites board.
 //
-// Its favorites are Aphex Twin, Björk, Boards of Canada, Massive Attack, Radiohead and Sigur Rós,
+// Its favorites are Aphex Twin, Björk, Boards of Canada, Massive Attack, Radiohead, and Sigur Rós,
 // the albums Blue Lines and Mezzanine, and the tracks Teardrop and Group Four. Navidrome's 694
 // artists were listed once before the local files'.
 //

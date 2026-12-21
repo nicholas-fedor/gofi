@@ -38,7 +38,7 @@ type fakePart struct {
 type fakeStream struct {
 	// Codec is the stream's codec.
 	Codec string `json:"codec"`
-	// Gain is the track gain in dB, as text, the way the server's analysis sends its values.
+	// Gain is the track gain in dB, as text.
 	Gain string `json:"gain"`
 	// AlbumGain is the album gain in dB, as text.
 	AlbumGain string `json:"albumGain"`
@@ -46,7 +46,7 @@ type fakeStream struct {
 	Peak string `json:"peak"`
 	// AlbumPeak is the album peak, as text.
 	AlbumPeak string `json:"albumPeak"`
-	// StreamType is the kind of stream, 2 for audio.
+	// StreamType is the kind of stream, where 2 is audio.
 	StreamType int `json:"streamType"`
 	// BitDepth is the number of bits per sample.
 	BitDepth int `json:"bitDepth"`
@@ -59,9 +59,8 @@ type fakeStream struct {
 
 // Parts that tests read by byte ranges, which the server lists for no track.
 const (
-	// DroppingPart is a part whose connection drops a third of the way through when asked for
-	// the whole file, as a server or network that ends a long stream does. Asked for a byte
-	// range, it sends that range. [DroppingFile] is its file.
+	// DroppingPart is the part of [DroppingFile], whose connection drops a third of the way through
+	// when asked for the whole file. Asked for a byte range, it sends that range.
 	DroppingPart = "/library/parts/10/1/file.flac"
 	// WAVPart is a part of a WAV file with 5,000 frames of 8-bit mono audio at 1 kHz.
 	WAVPart = "/library/parts/8/1/file.wav"
@@ -76,7 +75,7 @@ const (
 	droppingCycle = 251
 )
 
-// The WAV file's format, as its header states it.
+// The WAV file's format.
 const (
 	// wavHeaderRest is the size of the header after the RIFF size field.
 	wavHeaderRest = 36
@@ -93,8 +92,9 @@ const (
 )
 
 // The audio stream of every generated track is a 16-bit FLAC at 44.1 kHz and 1,011 kbps. Its
-// loudness analysis gives an album gain of -6.50 dB at a peak of 1. It gives a track gain at a
-// peak of 0.98 that is -7.10 dB for an album's first track, -8.10 dB for its second, and so on.
+// loudness analysis gives an album gain of -6.50 dB at a peak of 1. It gives a track gain at a peak
+// of 0.98 that is -7.10 dB for an album's first track, -8.10 dB for its second, and so on.
+//
 // This gives each track details of its own.
 const (
 	// streamCodec is the stream's codec.
@@ -119,8 +119,8 @@ const (
 	streamAlbumPeak = "1"
 )
 
-// fileMedia returns the encoding of a generated track, with its codec, its bitrate and its file.
-// It leaves out the file's streams, as listings do.
+// fileMedia returns the encoding of a generated track, with its codec, its bitrate, and its file,
+// but without the file's streams.
 //
 // Parameters:
 //   - id: the track's ID.
@@ -142,12 +142,11 @@ func filePart(id string) fakePart {
 	return fakePart{Key: "/library/parts/" + id + "/1/file.flac", Container: "flac", Stream: nil, Size: trackSize}
 }
 
-// withStreams returns a copy of a track's encodings with the audio stream on each file, as the
-// server lists an item's own metadata.
+// withStreams returns a copy of a track's encodings with the audio stream on each file.
 //
 // Parameters:
 //   - media: the encodings.
-//   - number: the track's number on its album, which sets its gain.
+//   - number: the track's number on its album.
 //
 // Returns:
 //   - []fakeMedia: the copy, or nil for a track without encodings.
@@ -187,8 +186,8 @@ func trackGain(number int) string {
 	return "-" + strconv.Itoa(streamGainBase+number) + streamGainFraction
 }
 
-// DroppingFile returns the file of [DroppingPart]: 30,000 bytes that count up modulo 251, so a
-// part out of place shows.
+// DroppingFile returns the file of [DroppingPart], 30,000 bytes that count up modulo 251, so a part
+// out of place shows.
 //
 // Returns:
 //   - []byte: the file.
@@ -201,8 +200,8 @@ func DroppingFile() []byte {
 	return file
 }
 
-// Ranges returns the Range header of each request so far for [DroppingPart] by byte ranges, and
-// of every request for [WAVPart] and [OggPart].
+// Ranges returns the Range header of each request so far for [DroppingPart] by byte ranges, and of
+// every request for [WAVPart] and [OggPart].
 //
 // Returns:
 //   - []string: the headers, in order.
@@ -213,10 +212,11 @@ func (f *Fake) Ranges() []string {
 	return slices.Clone(f.ranges)
 }
 
-// servePart answers a request for a file. [DroppingPart], [WAVPart] and [OggPart] serve byte
-// ranges, and record the request's Range header. The dropping part records a request only when
-// it asks for a byte range. Every other part serves the start of a FLAC file. The caller
-// holds mu.
+// servePart answers a request for a file.
+//
+// [DroppingPart], [WAVPart], and [OggPart] serve byte ranges, and record the request's Range
+// header. The dropping part records a request only when it asks for a byte range. Every other part
+// serves the start of a FLAC file. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
@@ -255,7 +255,7 @@ func (f *Fake) servePart(resp http.ResponseWriter, req *http.Request) {
 	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(file))
 }
 
-// serveDropped sends a third of [DroppingFile] under the whole file's length, then drops the
+// serveDropped sends a third of [DroppingFile] under the whole file's length and then drops the
 // connection.
 //
 // Parameters:
@@ -284,8 +284,7 @@ func serveDropped(resp http.ResponseWriter) {
 	}
 }
 
-// wavFile returns the file of [WAVPart], a WAV file of 8-bit mono audio at 1 kHz whose frames
-// are all silence.
+// wavFile returns the file of [WAVPart], 8-bit mono audio at 1 kHz whose frames are all silence.
 //
 // Returns:
 //   - []byte: the file.

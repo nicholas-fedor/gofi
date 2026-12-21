@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// fileSource serves covers from files, by album ref, as a local source would.
+// fileSource serves covers from files, by album ref.
 type fileSource map[string]string
 
 // Art opens the album's cover file.
@@ -30,7 +30,7 @@ type fileSource map[string]string
 // Returns:
 //   - io.ReadCloser: the cover.
 //   - string: the media type, which is left out.
-//   - error: [source.ErrNoArt] for an album without a file, or the read failure.
+//   - error: [source.ErrNoArt] for an album with no file, or the read failure.
 func (s fileSource) Art(_ context.Context, album string) (io.ReadCloser, string, error) {
 	path, ok := s[album]
 	if !ok {
@@ -45,8 +45,8 @@ func (s fileSource) Art(_ context.Context, album string) (io.ReadCloser, string,
 	return io.NopCloser(bytes.NewReader(data)), "", nil
 }
 
-// TestCacheAcrossRuns covers what a later run of gofi finds in the same directory: the scaled
-// cover and the album without one, so neither asks its source again.
+// TestCacheAcrossRuns covers a later run of gofi finding the scaled cover and the album without one
+// in the same directory, so neither asks its source again.
 func TestCacheAcrossRuns(t *testing.T) {
 	t.Parallel()
 

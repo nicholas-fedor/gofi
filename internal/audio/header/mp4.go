@@ -35,11 +35,11 @@ const (
 	sizeLarge = 1
 	// sizeToEnd is the size field of a box that runs to the end of its parent.
 	sizeToEnd = 0
-	// stsdHeaderSize is the version, flags and entry count before the first sample entry.
+	// stsdHeaderSize is the version, flags, and entry count before the first sample entry.
 	stsdHeaderSize = 8
 )
 
-// Audio sample entries, the boxes in a sample description that name a track's codec.
+// Audio sample entries. Those are the boxes in a sample description that name a track's codec.
 const (
 	// alacType is the sample entry type of ALAC, and the type of the box that holds its
 	// configuration.
@@ -65,8 +65,8 @@ const (
 	soundV1 = 1
 	// soundV2 is the QuickTime sound description version that moves the sample rate.
 	soundV2 = 2
-	// alacConfigSize is the size of an ALAC configuration box's body: version and flags, then the
-	// ALACSpecificConfig.
+	// alacConfigSize is the size of an ALAC configuration box's body: version and flags, and then
+	// the ALACSpecificConfig.
 	alacConfigSize = 28
 	// alacDepthAt is the offset of the 8-bit bit depth in the configuration box's body.
 	alacDepthAt = 9
@@ -79,8 +79,7 @@ const (
 var errNotAudio = fmt.Errorf("%w: not an ALAC or AAC track", ErrUnrecognized)
 
 // mp4 finds the first ALAC or AAC track of an MP4 file. The movie box is often at the end of the
-// file, after the audio data. To reach it, the probe reads box headers and jumps over their
-// bodies.
+// file, after the audio data. To reach it, the probe reads box headers and jumps over their bodies.
 //
 // Parameters:
 //   - off: the offset of the first box.
@@ -124,9 +123,9 @@ func (s *source) mp4(off int64) (Info, error) {
 //
 // Returns:
 //   - Info: the format.
-//   - error: [ErrUnrecognized] for a track without an audio sample entry the probe reads, such
-//     as a cover art or chapter track, and for any other header the probe does not recognize.
-//     Otherwise the read failure.
+//   - error: [ErrUnrecognized] for a track without an audio sample entry the probe reads, such as a
+//     cover art or chapter track, and for any other header the probe does not recognize, or the
+//     read failure.
 func (s *source) track(trak box) (Info, error) {
 	stsd := trak
 
@@ -167,9 +166,9 @@ func (s *source) track(trak box) (Info, error) {
 	return s.alac(entry, version)
 }
 
-// alac reads an ALAC sample entry's configuration box. The bit depth and the sample rate both
-// come from that box, because the entry's own 16.16 sample rate field cannot hold rates above
-// 65,535 Hz. Without the box, the format has only the codec.
+// alac reads an ALAC sample entry's configuration box. The bit depth and the sample rate both come
+// from that box, because the entry's own 16.16 sample rate field cannot hold rates above 65,535 Hz.
+// Without the box, the format has only the codec.
 //
 // Parameters:
 //   - entry: the sample entry.

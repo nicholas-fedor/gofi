@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestStatusOf covers which errors ask the user to sign in again, and every other error
-// counting as offline, wrapped or not.
+// TestStatusOf covers which errors ask the user to sign in again, and every other error counting as
+// offline, wrapped or not.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 
@@ -98,9 +98,9 @@ func (copiedServer) DatedTracks(context.Context, catalog.ListQuery) (catalog.Pag
 	return catalog.Page[catalog.DatedTrack]{}, nil
 }
 
-// TestPlaylistPaging covers how a source's playlists load: as its other listings do, but never
-// from this computer for a server whose album and track listings gofi copies, since such a server
-// still lists its playlists itself.
+// TestPlaylistPaging covers how a source's playlists load: as its other listings do, but never from
+// this computer for a server whose album and track listings gofi copies, since such a server still
+// lists its playlists itself.
 func TestPlaylistPaging(t *testing.T) {
 	t.Parallel()
 

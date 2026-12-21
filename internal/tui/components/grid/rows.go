@@ -25,10 +25,12 @@ type Ends struct {
 
 // Rows returns the visible rows of a listing, such as of albums or of playlists.
 //
-// A loaded row shows as build gives it. A row still loading shows a dim ellipsis. While nothing
-// has loaded, one row says the source is loading. A listing that has loaded ends with the row
-// after its last, when ends gives one. After a failure, the first row that did not load says so,
-// and the rows after it are blank. Rows past the end of the listing are blank too.
+// A loaded row shows as build gives it, and one still loading shows a dim ellipsis. While nothing
+// has loaded, one row says the source is loading.
+//
+// A listing that has loaded ends with the row after its last, when ends gives one. After a failure,
+// the first row that did not load says so, and the rows after it are blank. Rows past the end of
+// the listing are blank too.
 //
 // Parameters:
 //   - rows: the listing.

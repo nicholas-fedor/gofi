@@ -61,8 +61,7 @@ func TestOrder(t *testing.T) {
 }
 
 // TestOrderFallsToFirst covers a source without the order chosen listing in the first order it
-// offers, its default, as a playlist source does. The source's own order does not turn around
-// when it is no reversible order.
+// offers, its default. The source's own order does not turn around when it is no reversible order.
 func TestOrderFallsToFirst(t *testing.T) {
 	t.Parallel()
 
@@ -75,10 +74,11 @@ func TestOrderFallsToFirst(t *testing.T) {
 	assert.True(t, order.Reversed())
 }
 
-// TestOrderReoffer covers a source's orders taken again while its listing shows. The listing is
-// another only when the order in use or its direction changes: an order chosen before comes into
-// use once the source offers it, and an order turned around runs its own way once the source no
-// longer lists it both ways.
+// TestOrderReoffer covers a source's orders taken again while its listing shows.
+//
+// The listing is another only when the order in use or its direction changes. An order chosen
+// before comes into use once the source offers it, and an order turned around runs its own way once
+// the source no longer lists it both ways.
 func TestOrderReoffer(t *testing.T) {
 	t.Parallel()
 

@@ -44,9 +44,9 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// indexerFixture returns an indexer over a fresh database, which records what its hooks hear.
-// It also returns a music folder in the test home holding the fixture tree, removed when the test
-// ends. It is called once per top-level test.
+// indexerFixture returns an indexer over a fresh database, which records what its hooks hear, and a
+// music folder in the test home holding the fixture tree, removed when the test ends. It is called
+// once per top-level test.
 //
 // Parameters:
 //   - t: the test.
@@ -64,8 +64,8 @@ func indexerFixture(t *testing.T, opts func(*IndexerOptions)) (*Indexer, *indexe
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	// The folder is in the test home, unlike t.TempDir, which lets a ~ path refer to it. Each
-	// test gets its own.
+	// The folder is in the test home, unlike t.TempDir, which lets a ~ path refer to it, one for
+	// each test.
 	music := filepath.Join(xdg.Home, "music-"+t.Name())
 	t.Cleanup(func() { _ = os.RemoveAll(music) })
 
@@ -88,7 +88,7 @@ func indexerFixture(t *testing.T, opts func(*IndexerOptions)) (*Indexer, *indexe
 	return NewIndexer(&options), heard, db, tree
 }
 
-// homePath returns path with ~ in place of the test home, as the first run shows a folder.
+// homePath returns path with ~ in place of the test home.
 //
 // Parameters:
 //   - t: the test.
@@ -105,8 +105,8 @@ func homePath(t *testing.T, path string) string {
 	return filepath.Join("~", rest)
 }
 
-// TestIndexerCountFiles covers counting a folder given under ~, as the first run shows it, and
-// a folder that is not there counting as missing.
+// TestIndexerCountFiles covers counting a folder given under ~ and a folder that is not there
+// counting as missing.
 func TestIndexerCountFiles(t *testing.T) {
 	t.Parallel()
 
@@ -125,9 +125,9 @@ func TestIndexerCountFiles(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestIndexerKeepAndScan covers keeping the folders, which the setting stores expanded and
-// Folders reads back. It also covers the first run's scan of them, which indexes their albums
-// for the local files and which no hook hears.
+// TestIndexerKeepAndScan covers keeping the folders, which the setting stores expanded, and Folders
+// reads back. It also covers the first run's scan of them, which indexes their albums for the local
+// files and which no hook hears.
 func TestIndexerKeepAndScan(t *testing.T) {
 	t.Parallel()
 
@@ -167,7 +167,7 @@ func TestIndexerKeepAndScan(t *testing.T) {
 //   - its progress counted against the files the count found. Progress hears it from 0 to 100
 //     percent before Scanned hears the scan changed the index.
 //   - a second scan that finds nothing new.
-//   - a scan refused while one runs, which nothing hears.
+//   - a scan refused while one runs, which goes unheard.
 //   - the first run's scan refused alike.
 //   - no music folders to scan when none are set and the OS music folder is not there.
 func TestIndexerScanLibrary(t *testing.T) {
@@ -221,8 +221,7 @@ func TestIndexerScanLibrary(t *testing.T) {
 	require.ErrorIs(t, err, errNoFolders, "the test's OS music folder is not there")
 }
 
-// TestIndexerQuiet covers an indexer whose hooks and logger are nil, as gofi local scan builds
-// it without a running gofi. It scans all the same.
+// TestIndexerQuiet covers an indexer whose hooks and logger are nil, which scans all the same.
 func TestIndexerQuiet(t *testing.T) {
 	t.Parallel()
 
@@ -270,9 +269,10 @@ func TestMusicRoots(t *testing.T) {
 	require.ErrorContains(t, err, "read local.paths")
 }
 
-// TestIndexerExpand covers turning the paths a command names into the files to queue. A file
-// stays as named, even one no scan would read. A folder stands for the files a scan of it would
-// read. A path that is not there fails, and so do paths that name no audio file.
+// TestIndexerExpand covers turning the paths a command names into the files to queue.
+//
+// A file stays as named, even one no scan would read. A folder stands for the files a scan of it
+// would read. A path that is not there fails, and so do paths that name no audio file.
 func TestIndexerExpand(t *testing.T) {
 	t.Parallel()
 
@@ -293,9 +293,9 @@ func TestIndexerExpand(t *testing.T) {
 	require.ErrorIs(t, err, errNoAudio)
 }
 
-// TestRootsOrMusic covers the music folders. Those are the folders of the settings, or else the
-// OS music folder when it exists. It also covers none when the OS has no music folder or the
-// folder does not exist.
+// TestRootsOrMusic covers the music folders. Those are the folders of the settings, or else the OS
+// music folder when it exists. It also covers none when the OS has no music folder or the folder
+// does not exist.
 func TestRootsOrMusic(t *testing.T) {
 	t.Parallel()
 

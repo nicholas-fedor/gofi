@@ -23,8 +23,8 @@ func (c *Canvas) MoveWith(mover Mover) {
 	c.mover = mover
 }
 
-// Phase returns how far a loop of a period has come, such as the band of a shimmer. Without a
-// mover, motion is off.
+// Phase returns how far a loop of a period has come, such as the band of a shimmer, unless motion
+// is off, as it is without a mover.
 //
 // Parameters:
 //   - period: how long the loop takes.
@@ -41,7 +41,7 @@ func (c *Canvas) Phase(period time.Duration) (float64, bool) {
 }
 
 // Scrolled returns what shows of a text that may scroll in a width of cells, such as the playing
-// title. Without a mover, it is the text cut short with "…", as [Fit] cuts it.
+// title. Without a mover, it is the text cut short with "…".
 //
 // Parameters:
 //   - text: the text.

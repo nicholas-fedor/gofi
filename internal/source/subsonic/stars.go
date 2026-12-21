@@ -16,11 +16,11 @@ import (
 // The server keeps its user's favorites, which it calls stars.
 var _ source.Starrer = (*server)(nil)
 
-// Star marks songs, albums and artists as the user's favorites through one star call.
+// Star marks songs, albums, and artists as the user's favorites through one star call.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
-//   - refs: the IDs of the songs, albums and artists.
+//   - refs: the IDs of the songs, albums, and artists.
 //
 // Returns:
 //   - error: the call failure.
@@ -28,8 +28,8 @@ func (s *server) Star(ctx context.Context, refs source.StarRefs) error {
 	return s.mark(ctx, refs, s.client.Star, "star")
 }
 
-// Starred lists the songs, albums and artists the server keeps as its user's favorites through
-// one getStarred2 call. A song without an ID, which cannot play, is left out.
+// Starred lists the songs, albums, and artists the server keeps as its user's favorites through one
+// getStarred2 call. A song without an ID is left out because it cannot play.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -81,11 +81,11 @@ func (s *server) Stars() source.Starrer { //nolint:ireturn // The source.Server 
 	return s
 }
 
-// Unstar unmarks songs, albums and artists as the user's favorites through one unstar call.
+// Unstar unmarks songs, albums, and artists as the user's favorites through one unstar call.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
-//   - refs: the IDs of the songs, albums and artists.
+//   - refs: the IDs of the songs, albums, and artists.
 //
 // Returns:
 //   - error: the call failure.
@@ -93,12 +93,12 @@ func (s *server) Unstar(ctx context.Context, refs source.StarRefs) error {
 	return s.mark(ctx, refs, s.client.Unstar, "unstar")
 }
 
-// mark sends one star or unstar call, as a form where the server takes one, since a selection
-// can name hundreds of songs.
+// mark sends one star or unstar call, as a form where the server takes one, since a selection can
+// name hundreds of songs.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
-//   - refs: the IDs of the songs, albums and artists.
+//   - refs: the IDs of the songs, albums, and artists.
 //   - call: the client's call.
 //   - name: the call's name, for the error.
 //

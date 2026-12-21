@@ -22,8 +22,10 @@ const (
 )
 
 // Draw draws the dialog in the middle of area, as wide as its widest row and no wider than area
-// allows. Each label is dim, with its value muted after it in a column of their own. A value too
-// long for the dialog ends in an ellipsis. Close sits at the bottom right in focus.
+// allows.
+//
+// Each label is dim, with its value muted after it in a column of their own. A value too long for
+// the dialog ends in an ellipsis. Close sits at the bottom right in focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

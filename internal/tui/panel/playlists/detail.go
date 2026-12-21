@@ -40,9 +40,8 @@ func (s *State) KeepsOwn() bool {
 	return ok
 }
 
-// OpenBuiltin lists gofi's own playlists and opens the detail of one of its built-in lists, as the
-// sidebar's row for it does. While the listing loads, the detail opens once the list's row has
-// loaded.
+// OpenBuiltin lists gofi's own playlists and opens the detail of one of its built-in lists. While
+// the listing loads, the detail opens once the list's row has loaded.
 //
 // Parameters:
 //   - ref: [library.FavoritesRef] or [library.RecentRef].
@@ -145,8 +144,8 @@ func (s *State) openWaiting() tea.Cmd {
 // for a detail of one of gofi's own lists.
 //
 // Parameters:
-//   - ask: the detail's ask, such as [detail.Detail.Reload], which reads where the source keeps
-//     its rows.
+//   - ask: the detail's ask, such as [detail.Detail.Reload], which reads where the source keeps its
+//     rows.
 //
 // Returns:
 //   - tea.Cmd: the command ask returns, or nil while no detail shows.
@@ -163,8 +162,8 @@ func (s *State) askDetail(ask func(*detail.Detail, context.Context, uint64, *det
 	return ask(open, ctx, gen, s.rows(&src))
 }
 
-// rows returns where a source keeps the rows of its playlist details: gofi's built-in lists and
-// its own playlists for gofi's own lists, and the source's playlists.
+// rows returns where a source keeps the rows of its playlist details: gofi's built-in lists and its
+// own playlists for gofi's own lists, and the source's playlists.
 //
 // Parameters:
 //   - src: the source.

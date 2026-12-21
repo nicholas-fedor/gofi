@@ -11,12 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// seedSize is how much of each audio fixture seeds the corpus: the whole header of every
+// seedSize is how much of each audio fixture seeds the corpus, which is the whole header of every
 // container except an MP4 file whose movie box follows its audio.
 const seedSize = 1 << 10
 
-// checkResult fails the run when a probe broke an invariant every probe keeps, whatever the
-// input:
+// checkResult fails the run when a probe broke an invariant every probe keeps, whatever the input:
 //   - it reads at most 8 KiB.
 //   - every failure of an in-memory read is [ErrUnrecognized] and never an end-of-file error.
 //   - a format has a codec and no negative numbers.
@@ -65,8 +64,8 @@ func fuzzParser(t *testing.T, data []byte, parse func(in *source) (Info, error))
 //
 // Parameters:
 //   - f: the fuzz test.
-//   - skip: how many bytes of each fixture to leave out, such as a signature the parser expects
-//     to have been read.
+//   - skip: how many bytes of each fixture to leave out, such as a signature the parser expects to
+//     have been read.
 //   - names: the fixtures.
 func addFixtures(f *testing.F, skip int, names ...string) {
 	f.Helper()
@@ -78,9 +77,10 @@ func addFixtures(f *testing.F, skip int, names ...string) {
 }
 
 // FuzzProbe checks that [Probe] keeps its invariants on any file and that a format it returns is
-// plausible. The corpus has the first KB of every audio fixture and the synthetic WAV, FLAC,
-// Ogg and MP4 files of the unit tests. It also has whole fixtures for AAC in MP4, whose movie
-// box ends the file.
+// plausible.
+//
+// The corpus has the first KB of every audio fixture and the synthetic WAV, FLAC, Ogg, and MP4
+// files of the unit tests, and whole fixtures for AAC in MP4, whose movie box ends the file.
 func FuzzProbe(f *testing.F) {
 	addFixtures(f, 0, "s16-44k-stereo.flac", "s24-96k-stereo.flac", "s16-44k.wav", "s24-44k.wav",
 		"f32-44k.wav", "vbr-art.mp3", "cbr-22k-mono.mp3", "vorbis-44k.ogg", "opus-44k.opus", "not-audio.mp3")
@@ -114,9 +114,9 @@ func FuzzFLAC(f *testing.F) {
 	})
 }
 
-// FuzzWAV checks that the WAV parser keeps the invariants on any chunks after the RIFF WAVE
-// header. The corpus has the chunks of the integer, WAVE_FORMAT_EXTENSIBLE and float WAV
-// fixtures, and a synthetic file whose fmt chunk follows an odd-sized chunk.
+// FuzzWAV checks that the WAV parser keeps the invariants on any chunks after the RIFF WAVE header.
+// The corpus has the chunks of the integer, WAVE_FORMAT_EXTENSIBLE, and float WAV fixtures, and a
+// synthetic file whose fmt chunk follows an odd-sized chunk.
 func FuzzWAV(f *testing.F) {
 	addFixtures(f, sniffSize, "s16-44k.wav", "s24-44k.wav", "f32-44k.wav")
 	f.Add(wavFile(chunk("bext", []byte("x")), chunk(fmtChunk, fmtBody(formatPCM, 48_000, 16)))[sniffSize:])
@@ -126,9 +126,9 @@ func FuzzWAV(f *testing.F) {
 	})
 }
 
-// FuzzMP3 checks that the MP3 frame search keeps the invariants on any data. The corpus has
-// the MPEG-1 and MPEG-2 fixtures, ID3v2 tags and all, and synthetic frames after junk with a
-// false sync word in it.
+// FuzzMP3 checks that the MP3 frame search keeps the invariants on any data. The corpus has the
+// MPEG-1 and MPEG-2 fixtures, ID3v2 tags and all, and synthetic frames after junk with a false sync
+// word in it.
 func FuzzMP3(f *testing.F) {
 	addFixtures(f, 0, "vbr-art.mp3", "cbr-22k-mono.mp3")
 	f.Add(append([]byte{0, 0xff, 0xfb, 0x10, 0x00}, frames(frameHeader(mpeg1, layer3, 9, 0), 417, 2)...))
@@ -138,9 +138,9 @@ func FuzzMP3(f *testing.F) {
 	})
 }
 
-// FuzzOgg checks that the Ogg parser keeps the invariants on any first page. The corpus has
-// the Vorbis and Opus fixtures, and synthetic pages for Opus and for a Vorbis header longer than
-// one segment.
+// FuzzOgg checks that the Ogg parser keeps the invariants on any first page. The corpus has the
+// Vorbis and Opus fixtures, and synthetic pages for Opus and for a Vorbis header longer than one
+// segment.
 func FuzzOgg(f *testing.F) {
 	addFixtures(f, 0, "vorbis-44k.ogg", "opus-44k.opus")
 	f.Add(oggPage(0, opusPacket(1, 44_100)))
@@ -151,9 +151,10 @@ func FuzzOgg(f *testing.F) {
 	})
 }
 
-// FuzzMP4 checks that the MP4 box walk keeps the invariants on any boxes. The corpus has the
-// AAC fixture, whose movie box ends the file. It also has synthetic files with ALAC in version
-// 0 and 1 sound descriptions, AAC after a cover art track and a 64-bit box size.
+// FuzzMP4 checks that the MP4 box walk keeps the invariants on any boxes.
+//
+// The corpus has the AAC fixture, whose movie box ends the file. It also has synthetic files with
+// ALAC in version 0 and 1 sound descriptions, AAC after a cover art track, and a 64-bit box size.
 func FuzzMP4(f *testing.F) {
 	f.Add(fixture(f, "aac-44k.m4a"))
 	f.Add(m4a(track(mp4Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))

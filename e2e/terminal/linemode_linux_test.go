@@ -17,7 +17,7 @@ import (
 
 // TestLineMode covers reading, from the controlling side, the modes the other side's holder sets:
 // line editing with echo as a terminal opens, raw as the TUI sets it, and no echo as a passphrase
-// prompt sets it. A closed terminal says why its mode is unknown.
+// prompt sets it, and a closed terminal says why its mode is unknown.
 func TestLineMode(t *testing.T) {
 	t.Parallel()
 

@@ -20,17 +20,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Title names the Sources view in its panel's top border, the tab strip, the sidebar and the
+// Title names the Sources view in its panel's top border, the tab strip, the sidebar, and the
 // breadcrumb.
 const Title = "Sources"
 
-// Draw draws the Sources panel. Its top border shows the number of sources and the add source
-// button. Its first row shows the view keys. Then it draws one card per source, the focused one
-// in the focus colors, which it keeps while the panel has no focus. Cards that do not fit page
-// with the cursor, unless a scrollbar or the wheel moved them. The bottom border then shows the
-// cards in view, and a scrollbar shows in the last column. While the remove dialog is
-// open, it shows over the cards and the panel loses its focus colors. The open add source menu
-// is drawn under the add source button, over everything else. The panel takes these clicks:
+// Draw draws the Sources panel.
+//
+// Its top border shows the number of sources and the add source button, and its first row shows the
+// view keys.
+//
+// Then it draws one card per source. The focused one has the focus colors and keeps them while the
+// panel has no focus.
+//
+// Cards that do not fit page with the cursor, unless a scrollbar or the wheel moved them. The
+// bottom border then shows the cards in view, and a scrollbar shows in the last column.
+//
+// While the remove dialog is open, it shows over the cards and the panel loses its focus colors.
+// The open add source menu is drawn under the add source button, over everything else.
+//
+// The panel takes these clicks:
 //   - a click on a card focuses it.
 //   - a double-click presses the button enter presses.
 //   - a click on a button presses it.
@@ -39,7 +47,7 @@ const Title = "Sources"
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - frame: unused, as the cards show no playback.
+//   - frame: unused.
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *style.Palette) {
 	state := s
@@ -96,8 +104,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 }
 
 // top returns the first card the panel shows. Cards that fit all show from the first. Otherwise
-// the cards show from where a scrollbar or the wheel moved them, within the cards there are, or
-// from the start of the cursor's page.
+// they show from where a scrollbar or the wheel moved them, within the cards there are, or from the
+// start of the cursor's page.
 //
 // Parameters:
 //   - visible: how many cards fit.
@@ -127,8 +135,8 @@ func cardsIn(area *layout.Rect) int {
 	return (area.Height - style.BorderCells) / card.Stride
 }
 
-// drawRemove draws the remove dialog over the cards while it is open, with the source's details
-// and where its credentials are kept.
+// drawRemove draws the remove dialog over the cards while it is open, with the source's details and
+// where its credentials are kept.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -155,8 +163,8 @@ func drawRemove(cv *canvas.Canvas, area *layout.Rect, state *State, cards []card
 	}, pal)
 }
 
-// drawKeys draws the view keys on the panel's first row in text-dim. They end a cell before the
-// panel's right border, as Browse places its keys. A panel too narrow for them leaves them out.
+// drawKeys draws the view keys on the panel's first row in text-dim, ending a cell before the
+// panel's right border. A panel too narrow for them leaves them out.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

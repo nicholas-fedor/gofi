@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// headBytes is how much of a fixture's start the tests read the index from, as much as the
-// YouTube source reads.
+// headBytes is how much of a fixture's start the tests read the index from, as much as the YouTube
+// source reads.
 const headBytes = 64 << 10
 
 // TestReadWebM covers a WebM file whose Cues come first:
@@ -69,7 +69,7 @@ func TestReadMP4(t *testing.T) {
 	assert.Equal(t, mp4.frags, index.points, "an MP4 file has no Cues to read")
 }
 
-// TestReadCuesLast covers a WebM file whose Cues follow its Clusters. Its start has no points.
+// TestReadCuesLast covers a WebM file whose Cues follow its Clusters, so its start has no points.
 // The index says where the Cues lie, and each point read from there is the start of a Cluster.
 // Bytes where no Cues start leave the points empty.
 func TestReadCuesLast(t *testing.T) {
@@ -146,9 +146,9 @@ func TestFindIndexed(t *testing.T) {
 	assert.Len(t, served.requests(), 1)
 }
 
-// TestFindInsideFile covers an index whose last points lie past the end of the file, as in a
-// file whose server sends less than its index lists. The plan starts at the last point inside the
-// file, not at a range the server refuses.
+// TestFindInsideFile covers an index whose last points lie past the end of the file, as in a file
+// whose server sends less than its index lists. The plan starts at the last point inside the file,
+// not at a range the server refuses.
 func TestFindInsideFile(t *testing.T) {
 	t.Parallel()
 
@@ -170,9 +170,11 @@ func TestFindInsideFile(t *testing.T) {
 	require.NoError(t, err, "the range the plan asks for is one the server sends")
 }
 
-// TestStartAt covers which point a range starts at. It is the last one at or before the offset
-// that lies inside the file, with the file's size known or unknown. A range never starts at a
-// point inside the file's header, which is not the start of a Cluster or fragment.
+// TestStartAt covers which point a range starts at.
+//
+// It is the last one at or before the offset that lies inside the file, with the file's size known
+// or unknown. A range never starts at a point inside the file's header. Such a point is not the
+// start of a Cluster or fragment.
 func TestStartAt(t *testing.T) {
 	t.Parallel()
 

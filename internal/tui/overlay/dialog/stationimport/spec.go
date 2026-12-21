@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Toast copy of an import. No board shows it.
+// Toast copy of an import, which no board shows.
 const (
 	// importedTitle reports the stations the dialog added.
 	importedTitle = "Stations imported"
@@ -20,10 +20,12 @@ const (
 	importedCopy = " added"
 )
 
-// Spec returns the spec of the Import M3U/PLS dialog a view requests, which opens nothing while gofi
-// keeps no stations here, and of its outcome, whether the dialog still shows or not. The stations
-// an import added tell the views the stations changed, and a toast counts them. A failure is
-// logged, and the dialog says why.
+// Spec returns the spec of the Import M3U/PLS dialog a view requests and of its outcome, whether
+// the dialog still shows or not.
+//
+// The dialog opens nothing while gofi keeps no stations here. The stations an import added tell the
+// views the stations changed, and a toast counts them. A failure is logged, and the dialog says
+// why.
 //
 // Parameters:
 //   - importer: reads the playlists and adds their stations, or nil while gofi keeps none here.
@@ -55,7 +57,7 @@ func Spec(importer Importer) dialog.Spec {
 	}
 }
 
-// imported takes in the outcome of an import, as [Spec] describes.
+// imported takes in the outcome of an import.
 //
 // Parameters:
 //   - msg: the outcome.

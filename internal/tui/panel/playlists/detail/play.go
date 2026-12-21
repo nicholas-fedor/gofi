@@ -31,9 +31,9 @@ func (d *Detail) addAlbum() tea.Cmd {
 	return d.call(func(ctx context.Context) error { return view.AddToQueue(ctx, ctrl, items) })
 }
 
-// EnqueueTrack hands the tracks the user picked, or the track under the cursor, to the queue, as a
-// and Play next do. It leaves out an entry of one of gofi's own playlists that can no longer play,
-// and a track its source found cannot play.
+// EnqueueTrack hands the tracks the user picked, or the track under the cursor, to the queue. It
+// leaves out an entry of one of gofi's own playlists that can no longer play, and a track its
+// source found cannot play.
 //
 // Parameters:
 //   - act: how the tracks join the queue.
@@ -56,8 +56,8 @@ func (d *Detail) EnqueueTrack(act view.Enqueue) tea.Cmd {
 	return d.call(func(ctx context.Context) error { return act(ctx, ctrl, items) })
 }
 
-// itemsAt returns the queue items of the rows at places in the list, leaving out an entry of one
-// of gofi's own playlists that can no longer play and a track its source found cannot play.
+// itemsAt returns the queue items of the rows at places in the list, leaving out an entry of one of
+// gofi's own playlists that can no longer play and a track its source found cannot play.
 //
 // Parameters:
 //   - places: the places, in the order the items queue.
@@ -85,14 +85,14 @@ func (d *Detail) itemsAt(places []int) []queue.Item {
 // play replaces the queue with the playlist and plays it from the track under the cursor. With
 // rows picked, it queues those that can play alone and plays the first.
 //
-// A gofi playlist's detail queues the entries that can still play, from the one under the cursor
-// or the first after it that can. Another playlist's detail leaves out the tracks its source
-// found cannot play the same way, so playing it runs nothing for them. Enter on a SoundCloud
-// track that does not play in full plays nothing.
+// A gofi playlist's detail queues the entries that can still play, from the one under the cursor or
+// the first after it that can. Another playlist's detail leaves out the tracks its source found
+// cannot play the same way, so playing it runs nothing for them. Enter on a SoundCloud track that
+// does not play in full plays nothing.
 //
 // Returns:
-//   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the
-//     cursor on can play.
+//   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the cursor
+//     on can play.
 func (d *Detail) play() tea.Cmd {
 	if len(d.list.Tracks) == 0 || d.heldBack() {
 		return nil
@@ -121,9 +121,9 @@ func (d *Detail) play() tea.Cmd {
 
 // queue returns the queue items that play the detail's tracks.
 //
-// For a playlist, they are the tracks its source does not know to be unavailable, as
-// [queue.OfList] makes them. For one of gofi's own playlists, they are the entries that can still
-// play, as they are. For Favorites or Recently played, they are the tracks that can play.
+// For a playlist, they are the tracks its source does not know to be unavailable. For one of gofi's
+// own playlists, they are the entries that can still play. For Favorites or Recently played, they
+// are the tracks that can play.
 //
 // Returns:
 //   - []queue.Item: the items, in order.

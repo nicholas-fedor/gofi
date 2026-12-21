@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// memoryFeeds answers feed requests from memory, without a network, which lets the refresher run
-// in a synctest bubble. It records when each feed was asked for.
+// memoryFeeds answers feed requests from memory, without a network, which lets the refresher run in
+// a synctest bubble, and records when each feed was asked for.
 type memoryFeeds struct {
 	// feeds maps a host to its feed.
 	feeds map[string]string
@@ -180,7 +180,7 @@ func TestRunRefresher(t *testing.T) {
 		require.NoError(t, err)
 		delete(feeds.feeds, "broken.example")
 
-		// Both were refreshed long ago, as before gofi started.
+		// Both were refreshed long ago, such as before gofi started.
 		require.NoError(t, setRefreshed(t, db, time.Now().Add(-48*time.Hour)))
 
 		stored := settings.New(db, settings.Builtin())

@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// listsRig is a rig over a database of its own that keeps gofi's own playlists, the favorites and
-// the plays, with the local files' design albums, at 120x36.
+// listsRig is a rig at 120x36 over a database of its own that keeps gofi's own playlists, the
+// favorites, and the plays, with the local files' design albums listed.
 //
 // The rig holds timers, which leaves a toast on the frame.
 type listsRig struct {
@@ -57,14 +57,14 @@ const (
 	lateNight = "Late Night"
 )
 
-// searchMarkCol is the cell of the Search view's gutter at 120 columns, right against the
-// titles, where the board marks the favorites.
+// searchMarkCol is the cell of the Search view's gutter at 120 columns, right against the titles,
+// where the board marks the favorites.
 const searchMarkCol = 25
 
 // TestSearchFavorite covers the favorite key in the Search view's results.
 //
-// On the artist, it marks the artist with no mark in the results. On an album and on a track, it
-// marks them in their gutter. Pressed again, it unmarks the track.
+// On the artist, it marks the artist with no mark in the results, and on an album and on a track,
+// it marks them in their gutter. Pressed again, it unmarks the track.
 //
 // What is marked shows in the favorites the session keeps.
 func TestSearchFavorite(t *testing.T) {
@@ -130,11 +130,11 @@ func TestSearchFavoriteTyping(t *testing.T) {
 
 // TestSearchAddTo covers the add to playlist key in the Search view's results.
 //
-// The artist opens no menu. An album opens the menu with all its tracks. The menu takes the keys
-// while it shows, and the results' cursor does not move. A track opens the menu with the track.
+// The artist opens no menu, an album opens it with all its tracks, and a track with the track. The
+// menu takes the keys while it shows, and the results' cursor does not move.
 //
-// What each menu would add shows once enter adds it to the one playlist. The album's menu adds the
-// album's tracks, loaded from its source. The track's menu adds the track.
+// What each menu would add shows once enter adds it to the one playlist: the album's tracks, loaded
+// from its source, or the track.
 func TestSearchAddTo(t *testing.T) {
 	t.Parallel()
 
@@ -257,7 +257,7 @@ func newListsRig(t *testing.T) *listsRig {
 
 // favSearchRig returns the lists rig with the results of the search for "boards" loaded.
 //
-// The local files find the Search board's artist, albums and tracks. The results are in focus on
+// The local files find the Search board's artist, albums, and tracks, with the results in focus on
 // the artist. It is called inside a synctest bubble.
 //
 // Parameters:
@@ -282,7 +282,7 @@ func favSearchRig(t *testing.T) (*listsRig, catalog.Results) {
 	return lr, found
 }
 
-// favor marks a favorite, as a command does, which tells the TUI.
+// favor marks a favorite that tells the TUI.
 //
 // Parameters:
 //   - t: the test.
@@ -360,8 +360,7 @@ func searchMark(t *testing.T, r *rig.Rig, title string) string {
 	return ""
 }
 
-// cellStyle returns the style of the cell left of a title on the frame, the Search view's
-// gutter.
+// cellStyle returns the style of the cell left of a title on the frame, the Search view's gutter.
 //
 // Parameters:
 //   - t: the test.

@@ -42,8 +42,8 @@ func (e EndTime) Toggled() EndTime {
 // row's edge, each only when it leaves a blank cell beside the controls.
 //
 // A radio station shows the LIVE badge in the total time's place. While the track opens, the
-// loading mark takes the elapsed time's place, in the accent. Where the text does not fit, the
-// mark shows alone.
+// loading mark takes the elapsed time's place, in the accent. Where the text does not fit, the mark
+// shows alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -76,8 +76,8 @@ func DrawTimes(
 	}
 }
 
-// EndText returns the time at the end of a player's progress: the length, or the time left after
-// a minus sign. An entry of no known length shows its length, 0:00, either way.
+// EndText returns the time at the end of a player's progress: the length, or the time left after a
+// minus sign. An entry of no known length shows 0:00 as its length either way.
 //
 // Parameters:
 //   - st: the playback state.
@@ -93,11 +93,9 @@ func EndText(st *playback.State, shown EndTime) string {
 	return format.Clock(st.Duration)
 }
 
-// ElapsedTexts returns the texts that show how far the current entry has played, longest first,
-// with their style.
+// ElapsedTexts returns the texts that show how far the current entry has played, the longest first.
 //
-// While the entry opens, they are the loading mark in the accent. Otherwise they are the times,
-// muted.
+// While the entry opens, they are the loading mark in the accent, and otherwise the times, muted.
 //
 // Parameters:
 //   - st: the playback state.

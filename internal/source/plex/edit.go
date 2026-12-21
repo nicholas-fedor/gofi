@@ -79,13 +79,13 @@ func (s *server) DeletePlaylist(ctx context.Context, playlist string) error {
 // refuses a smart one.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - playlist: the playlist's rating key.
 //   - tracks: the tracks' rating keys.
 //
 // Returns:
-//   - error: an error matching [source.ErrNotAllowed] for a smart playlist or a refused change,
-//     or the call failure.
+//   - error: an error matching [source.ErrNotAllowed] for a smart playlist or a refused change, or
+//     the call failure.
 func (s *server) AddToPlaylist(ctx context.Context, playlist string, tracks []string) error {
 	return s.change(ctx, "add to playlist", func(ctx context.Context, server *pms.MediaServer) error {
 		list, err := server.Playlist(ctx, playlist)
@@ -102,10 +102,10 @@ func (s *server) AddToPlaylist(ctx context.Context, playlist string, tracks []st
 }
 
 // RemoveFromPlaylist removes entries from a playlist, found among its entries as the server lists
-// them now. It sends a request for each entry.
+// them now, with a request for each entry.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - playlist: the playlist's rating key.
 //   - entries: the entries to remove.
 //
@@ -145,7 +145,7 @@ func (s *server) RemoveFromPlaylist(ctx context.Context, playlist string, entrie
 // MoveInPlaylist moves an entry of a playlist to follow another, or to the start when after is nil.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - playlist: the playlist's rating key.
 //   - entry: the entry to move.
 //   - after: the entry it is to follow, or nil to move it first.
@@ -186,8 +186,8 @@ func (s *server) MoveInPlaylist(
 	})
 }
 
-// change runs calls that change the account's playlists, renewing the token once when the server
-// refuses it. The calls take the API timeout.
+// change runs calls that change the account's playlists, within the API timeout, renewing the token
+// once when the server refuses it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -195,8 +195,8 @@ func (s *server) MoveInPlaylist(
 //   - calls: the calls, given the server with the token in use.
 //
 // Returns:
-//   - error: an error matching [source.ErrNotAllowed] for a request the server refuses, or the
-//     call failure.
+//   - error: an error matching [source.ErrNotAllowed] for a request the server refuses, or the call
+//     failure.
 func (s *server) change(
 	ctx context.Context, what string, calls func(ctx context.Context, server *pms.MediaServer) error,
 ) error {

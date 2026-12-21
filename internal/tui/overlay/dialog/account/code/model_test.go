@@ -71,8 +71,8 @@ func TestWaitStart(t *testing.T) {
 	assert.False(t, flow.closed, "the call that waits closes the sign-in")
 }
 
-// TestWaitNoExpiry covers a code that has no expiry, which shows no countdown and never expires
-// by the clock.
+// TestWaitNoExpiry covers a code that has no expiry, which shows no countdown and never expires by
+// the clock.
 func TestWaitNoExpiry(t *testing.T) {
 	t.Parallel()
 

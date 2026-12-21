@@ -32,9 +32,8 @@ import (
 // TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its videos
 // through PlaylistTracks.
 //
-// The Albums view, which keeps the local files, opens no album's detail on that enter, so the
-// local files are asked for no album's tracks. Enter in the detail plays the playlist from the
-// video under the cursor. Esc goes back to the playlists.
+// The Albums view keeps the local files and opens no album's detail on that enter. Enter in the
+// detail plays the playlist from the video under the cursor, and esc goes back to the playlists.
 func TestPlaylistDetailInModel(t *testing.T) {
 	t.Parallel()
 
@@ -106,9 +105,10 @@ func TestServerPlaylistDetail(t *testing.T) {
 //
 // The Playlists view lists its playlists, titled and counted as Playlists. The sidebar marks
 // YouTube and counts its playlists, while the Albums tab keeps the local files. a adds the videos
-// of the playlist under the cursor, each naming the playlist as where it was queued from. ctrl+r
-// lists the playlists again. The Albums view still lists the local files, which ] and [ do not
-// leave for YouTube.
+// of the playlist under the cursor, each with the playlist as where it was queued from.
+//
+// ctrl+r lists the playlists again. The Albums view still lists the local files. ] and [ do not
+// leave them for YouTube.
 func TestPlaylistsView(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +161,7 @@ func TestPlaylistsView(t *testing.T) {
 
 // TestPlaylistsEmptyAndFailed covers a source with no playlists, which reads No playlists yet.
 //
-// It covers a listing that fails, which reads the failure and marks the source offline. It also
+// It covers a listing that fails, which reads the failure and marks the source offline, and also
 // covers a playlist whose videos do not load, which a toast names.
 func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	t.Parallel()
@@ -199,10 +199,11 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 
 // TestPlaylistSources covers the sources each source menu offers.
 //
-// The Playlists view's menu lists gofi first, then the servers by name, then YouTube. YouTube comes
-// last even where it sorts among the servers in the sidebar. The menu leaves out the local files.
-// The Albums view's menu leaves out YouTube and gofi, which list no albums. Enter in the Playlists
-// view's menu changes its source alone, and so do [ and ], which wrap around the ends.
+// The Playlists view's menu lists gofi first, then the servers by name, then YouTube, even where it
+// sorts among the servers in the sidebar. The menu leaves out the local files.
+//
+// The Albums view's menu leaves out YouTube and gofi, which list playlists alone. Enter in the
+// Playlists view's menu changes its source alone, and so do [ and ], which wrap around the ends.
 func TestPlaylistSources(t *testing.T) {
 	t.Parallel()
 
@@ -411,7 +412,7 @@ func TestOwnPlaylistContext(t *testing.T) {
 // TestPlaylistsChanged covers a command changing gofi's own playlists while the Playlists view
 // lists them.
 //
-// A new playlist shows. A renamed one renames the open detail and its breadcrumb. A deleted one
+// A new playlist shows. A renamed one renames the open detail and its breadcrumb, and a deleted one
 // closes it. The message changes nothing while the view lists another source.
 func TestPlaylistsChanged(t *testing.T) {
 	t.Parallel()

@@ -8,13 +8,13 @@ import (
 	"fmt"
 )
 
-// The FLAC stream header: the fLaC signature, then metadata blocks, the first of which is
+// The FLAC stream header is the fLaC signature and then metadata blocks, the first of which is
 // always STREAMINFO.
 const (
 	// flacMagic starts a FLAC stream.
 	flacMagic = "fLaC"
-	// flacBlockHeaderSize is the size of a metadata block header: the last-block flag and the
-	// block type in one byte, then a 24-bit length.
+	// flacBlockHeaderSize is the size of a metadata block header: the last-block flag and the block
+	// type in one byte, and then a 24-bit length.
 	flacBlockHeaderSize = 4
 	// flacTypeMask selects the block type from the first header byte.
 	flacTypeMask = 0x7f
@@ -45,7 +45,7 @@ const (
 //   - off: the offset of the first byte after the fLaC signature.
 //
 // Returns:
-//   - Info: the codec, bit depth and sample rate.
+//   - Info: the codec, bit depth, and sample rate.
 //   - error: [ErrUnrecognized], or the read failure.
 func (s *source) flac(off int64) (Info, error) {
 	block, err := s.read(off, flacBlockHeaderSize+flacStreamInfoSize)

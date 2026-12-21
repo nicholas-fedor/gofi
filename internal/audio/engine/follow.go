@@ -53,8 +53,8 @@ func (e *Engine) WantRate() int {
 	return e.want
 }
 
-// wantLocked asks for the current track's rate, when the engine follows the tracks' rates and
-// the output runs at another one.
+// wantLocked asks for the current track's rate, when the engine follows the tracks' rates and the
+// output runs at another one.
 func (e *Engine) wantLocked() {
 	e.want = 0
 

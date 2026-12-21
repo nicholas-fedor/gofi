@@ -10,7 +10,7 @@ import (
 
 // To is the window a press or a drag on a scrollbar scrolls its list to.
 type To struct {
-	// ID names the list, as its [Bar] did.
+	// ID names the list.
 	ID any
 	// First is the first row to show.
 	First int
@@ -21,8 +21,8 @@ type To struct {
 	Moving bool
 }
 
-// Y is the pointer's place down the screen, finer than a row where the terminal reports the
-// pointer in pixels.
+// Y is the pointer's place down the screen, finer than a row where the terminal reports the pointer
+// in pixels.
 type Y struct {
 	// Pos is the place, in parts of a row, counted from the top of the screen.
 	Pos int
@@ -31,10 +31,11 @@ type Y struct {
 	Parts int
 }
 
-// Drag follows a press on a scrollbar until its release. A press on the thumb grabs it where it
-// was pressed. A press elsewhere on the track jumps, so the thumb is centered under the pointer and
-// grabbed there. Moving the pointer then keeps the grabbed point under it, as finely as the
-// terminal reports the pointer.
+// Drag follows a press on a scrollbar until its release.
+//
+// A press on the thumb grabs it where it was pressed. A press elsewhere on the track jumps, so the
+// thumb is centered under the pointer and grabbed there. Moving the pointer then keeps the grabbed
+// point under it, as finely as the terminal reports the pointer.
 type Drag struct {
 	// zone is the bar as the press found it.
 	zone Zone
@@ -50,7 +51,7 @@ type Drag struct {
 	on bool
 }
 
-// End ends the drag, as the release of the button does.
+// End ends the drag.
 func (d *Drag) End() {
 	*d = Drag{}
 }

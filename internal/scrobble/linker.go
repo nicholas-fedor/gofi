@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Linker links the scrobbling services while gofi runs and unlinks them, as the gofi scrobble
-// commands do. Credentials go only to the secrets store the holder holds.
+// Linker links the scrobbling services while gofi runs and unlinks them. Credentials go only to the
+// secrets store the holder holds.
 type Linker struct {
 	// db is the open store, which holds the links and the queued plays.
 	db *store.Store
@@ -64,19 +64,20 @@ func (l *Linker) Begin(ctx context.Context, service, method string, in *signin.I
 	return linked.Begin(ctx, method, in, l.client) //nolint:wrapcheck // Each service names its failure.
 }
 
-// Link opens the secrets store, takes the rest of a sign-in's steps, which wait on the service,
-// and stores the sign-in through [Link]. It stores a sign-in only when the service took it. The
-// store runs under a context that the caller's cancellation does not stop, so a sign-in the
-// service took is kept. The flow is closed either way.
+// Link opens the secrets store, takes the rest of a sign-in's steps, and stores the sign-in through
+// [Link].
+//
+// The steps wait on the service. It stores a sign-in only when the service took it, under a context
+// that the caller's cancellation does not stop, and closes the flow either way.
 //
 // Parameters:
-//   - ctx: bounds the wait. The dialog cancels it as it closes.
+//   - ctx: bounds the wait, which the dialog cancels as it closes.
 //   - service: the service's name.
 //   - flow: the flow [Linker.Begin] started, past the steps the user took part in.
 //
 // Returns:
 //   - string: the account the sign-in linked.
-//   - error: [ErrUnknownService], the sign-in's failure, [secrets.ErrNotOpen] or the failure to
+//   - error: [ErrUnknownService], the sign-in's failure, [secrets.ErrNotOpen], or the failure to
 //     open the secrets store, or the secrets or database failure.
 func (l *Linker) Link(ctx context.Context, service string, flow signin.Flow) (string, error) {
 	linked, err := l.services.Named(service)
@@ -109,20 +110,20 @@ func (l *Linker) Link(ctx context.Context, service string, flow signin.Flow) (st
 	return result.User, nil
 }
 
-// ScrobbleStatuses reports each scrobbling service through [Statuses], which reads the
-// database alone.
+// ScrobbleStatuses reports each scrobbling service through [Statuses], which reads the database
+// alone.
 //
 // Parameters:
 //   - ctx: bounds the queries.
 //
 // Returns:
-//   - []Status: each scrobbling service, then the music servers together.
+//   - []Status: each scrobbling service and then the music servers together.
 //   - error: the query failure.
 func (l *Linker) ScrobbleStatuses(ctx context.Context) ([]Status, error) {
 	return Statuses(ctx, l.db, l.services)
 }
 
-// UnlinkScrobble removes a service's credentials, its link and the plays queued for it, through
+// UnlinkScrobble removes a service's credentials, its link, and the plays queued for it, through
 // [Unlink].
 //
 // Parameters:

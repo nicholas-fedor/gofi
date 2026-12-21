@@ -30,7 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
-// fixtureFile serves a fixture's byte ranges from memory, as a server that sends ranges does.
+// fixtureFile serves a fixture's byte ranges from memory.
 type fixtureFile []byte
 
 // testLength is how long the 45-second fixtures last.
@@ -58,8 +58,8 @@ func (f fixtureFile) Fetch(_ context.Context, first, last int64) (*http.Response
 	}, nil
 }
 
-// fallbackSource returns the source a fallback test plays through: one with no account, or one
-// that reads the browser's cookies.
+// fallbackSource returns the source a fallback test plays through: one with no account, or one that
+// reads the browser's cookies.
 //
 // Parameters:
 //   - t: the test.
@@ -95,10 +95,11 @@ func readAll(t *testing.T, body io.ReadCloser, data []byte) {
 	assert.True(t, bytes.Equal(data, got))
 }
 
-// TestOpenWithCookies covers a source with browser cookies playing as one without does. gofi
-// fetches the signed media URL itself in ranges, without a cookie. Playing and seeking then each
-// run yt-dlp once, for the resolve, and never for a download. The resolve reads no cookies for a
-// video that plays without them.
+// TestOpenWithCookies covers a source with browser cookies playing as one without does.
+//
+// gofi fetches the signed media URL itself in ranges, without a cookie. Playing and seeking then
+// each run yt-dlp once, for the resolve, and never for a download. The resolve reads no cookies for
+// a video that plays without them.
 func TestOpenWithCookies(t *testing.T) {
 	t.Parallel()
 
@@ -129,11 +130,14 @@ func TestOpenWithCookies(t *testing.T) {
 	}
 }
 
-// TestOpenFallsBack covers a first range YouTube refuses, as it might a URL that needs cookies.
+// TestOpenFallsBack covers a first range YouTube refuses.
+//
 // With no account and with cookies, yt-dlp downloads the audio from the info the resolve printed.
-// It reads the info on its input, so it does not extract the video again. The download keeps to
-// the resolved format and reads the browser's cookies when the source has them. Its arguments
-// have no link and no media URL. A cookie is in neither its arguments nor its input.
+// It reads the info on its input, so it does not extract the video again.
+//
+// The download keeps to the resolved format and reads the browser's cookies when the source has
+// them, and its arguments have no link and no media URL. A cookie is in neither its arguments nor
+// its input.
 func TestOpenFallsBack(t *testing.T) {
 	t.Parallel()
 
@@ -172,9 +176,9 @@ func TestOpenFallsBack(t *testing.T) {
 	}
 }
 
-// TestOpenLiveStream covers media gofi does not fetch itself, such as a live stream's HLS
-// playlist. gofi makes no media request, and yt-dlp downloads from the info. The info leaves out
-// the cookies yt-dlp keeps with a format and any Cookie header it gave.
+// TestOpenLiveStream covers media gofi does not fetch itself, such as a live stream's HLS playlist.
+// gofi makes no media request, and yt-dlp downloads from the info. The info leaves out the cookies
+// yt-dlp keeps with a format and any Cookie header it gave.
 func TestOpenLiveStream(t *testing.T) {
 	t.Parallel()
 
@@ -230,9 +234,11 @@ func TestOpenPipeWithoutInfo(t *testing.T) {
 	assert.Empty(t, yt.Input(t))
 }
 
-// assertInfo checks the info a download read on its input. The info has the video with its
-// watch page, which yt-dlp extracts again from when the download from the info fails. Its only
-// format is the resolved one, with its media URL and without a cookie.
+// assertInfo checks the info a download read on its input.
+//
+// The info has the video with its watch page. yt-dlp extracts the video again from that page when
+// the download from the info fails. Its only format is the resolved one, with its media URL and
+// without a cookie.
 //
 // Parameters:
 //   - t: the test.
@@ -260,10 +266,9 @@ func assertInfo(t *testing.T, input string) {
 	assert.NotContains(t, headers, "Cookie")
 }
 
-// TestOpenPipeStalls covers a download through yt-dlp that stops sending, as one does whose
-// server keeps the connection open and sends nothing. The read ends with the stall once the
-// stream has sent nothing for its idle limit, where it would otherwise wait on yt-dlp without
-// end.
+// TestOpenPipeStalls covers a download through yt-dlp that stops sending. The read ends with the
+// stall once the stream has sent nothing for its idle limit, where it would otherwise wait on
+// yt-dlp without end.
 func TestOpenPipeStalls(t *testing.T) {
 	t.Parallel()
 
@@ -301,7 +306,7 @@ func TestOpenPipeStalls(t *testing.T) {
 	}
 }
 
-// openAt opens a fixture partway through, as the fake resolves it and the server serves it.
+// openAt opens a fixture partway through.
 //
 // Parameters:
 //   - t: the test.
@@ -329,7 +334,7 @@ func openAt(t *testing.T, name string, offset time.Duration) (*audio.Stream, []b
 }
 
 // planned returns where [seek.Find] opens a fixture at offset, and what a stream opened there
-// holds: the plan's splice of the file from its first byte.
+// holds, the plan's splice of the file from its first byte.
 //
 // Parameters:
 //   - t: the test.
@@ -354,9 +359,9 @@ func planned(t *testing.T, data []byte, offset time.Duration) (*seek.Plan, []byt
 	return cut, want
 }
 
-// TestOpenAtWebM covers starting a WebM file partway through, after one request for the
-// head. The stream is the header, with the Segment's size marked unknown. Then comes the file
-// from the Cluster of the last cue point at or before the offset, which Start names.
+// TestOpenAtWebM covers starting a WebM file partway through, after one request for the head. The
+// stream is the header, with the Segment's size marked unknown. Then comes the file from the
+// Cluster of the last cue point at or before the offset, which Start names.
 func TestOpenAtWebM(t *testing.T) {
 	t.Parallel()
 
@@ -435,9 +440,9 @@ func TestOpenAtNoIndex(t *testing.T) {
 	assert.True(t, bytes.Equal(data, got))
 }
 
-// TestOpenAtFallsBack covers a head YouTube refuses, with no account and with cookies. The
-// stream is yt-dlp's download from the info the resolve printed. It plays from the start and
-// keeps the format.
+// TestOpenAtFallsBack covers a head YouTube refuses, with no account and with cookies. The stream
+// is yt-dlp's download from the info the resolve printed, which plays from the start and keeps the
+// format.
 func TestOpenAtFallsBack(t *testing.T) {
 	t.Parallel()
 
@@ -469,9 +474,8 @@ func TestOpenAtFallsBack(t *testing.T) {
 	}
 }
 
-// TestOpenAtRefusedCut covers a head YouTube serves and a cut it then refuses, as it now and then
-// does. It runs with no account and with cookies. The stream falls back to yt-dlp's download
-// from the start, as opening a video does when YouTube refuses the first range.
+// TestOpenAtRefusedCut covers a head YouTube serves and a cut it then refuses, with no account and
+// with cookies. The stream falls back to yt-dlp's download from the start.
 func TestOpenAtRefusedCut(t *testing.T) {
 	t.Parallel()
 
@@ -508,8 +512,8 @@ func TestOpenAtRefusedCut(t *testing.T) {
 	}
 }
 
-// TestOpenAtDecodes covers what the splice is for. ffmpeg decodes the stream through stdin from
-// the cue point to the end of the file, as the registry decodes it.
+// TestOpenAtDecodes covers what the splice is for. ffmpeg decodes the stream through stdin from the
+// cue point to the end of the file.
 func TestOpenAtDecodes(t *testing.T) {
 	t.Parallel()
 
@@ -560,7 +564,7 @@ func drain(t *testing.T, body io.ReadCloser) {
 	require.NoError(t, body.Close())
 }
 
-// TestOpenUsesCache covers an open, an open again and a seek of the same video running yt-dlp
+// TestOpenUsesCache covers an open, an open again, and a seek of the same video running yt-dlp
 // once.
 func TestOpenUsesCache(t *testing.T) {
 	t.Parallel()
@@ -583,8 +587,8 @@ func TestOpenUsesCache(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 1, "the seek and the second open take the cached format")
 }
 
-// TestOpenRefusedCache covers a cached URL YouTube now refuses. The open drops it and resolves
-// once more. It plays the fresh URL without yt-dlp's download.
+// TestOpenRefusedCache covers a cached URL YouTube now refuses. The open drops it, resolves once
+// more, and plays the fresh URL without yt-dlp's download.
 func TestOpenRefusedCache(t *testing.T) {
 	t.Parallel()
 

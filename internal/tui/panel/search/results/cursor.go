@@ -19,8 +19,8 @@ type RowKey struct {
 	Index int
 }
 
-// AtTop reports whether the cursor is on the first row of the results, or there is no row, so
-// that up leaves the results for the input.
+// AtTop reports whether the cursor is on the first row of the results, or there is no row, so that
+// up leaves the results for the input.
 //
 // Returns:
 //   - bool: whether no row is above the cursor.
@@ -40,8 +40,7 @@ func (l *List) FocusedAlbum() (catalog.Album, bool) {
 	return focusedOf(l, kindAlbum, func(found *catalog.Results) []catalog.Album { return found.Albums })
 }
 
-// FocusedArtist returns the artist under the cursor, whose source Key and Ref list their
-// albums.
+// FocusedArtist returns the artist under the cursor, whose source Key and Ref list their albums.
 //
 // Returns:
 //   - catalog.Artist: the artist.
@@ -50,8 +49,7 @@ func (l *List) FocusedArtist() (catalog.Artist, bool) {
 	return focusedOf(l, kindArtist, func(found *catalog.Results) []catalog.Artist { return found.Artists })
 }
 
-// FocusedPlaylist returns the playlist under the cursor, whose source Key and Ref load its
-// videos.
+// FocusedPlaylist returns the playlist under the cursor, whose source Key and Ref load its videos.
 //
 // Returns:
 //   - catalog.Playlist: the playlist.
@@ -69,10 +67,10 @@ func (l *List) FocusedTrack() (catalog.Track, bool) {
 	return focusedOf(l, kindTrack, func(found *catalog.Results) []catalog.Track { return found.Tracks })
 }
 
-// Move moves the cursor across the rows for a movement key: up, down, home, end, page up and
-// page down.
+// Move moves the cursor across the rows for a movement key: up, down, home, end, page up, and page
+// down.
 //
-// The cursor skips headers, labels and blank lines.
+// The cursor skips headers, labels, and blank lines.
 //
 // Parameters:
 //   - key: the key press.
@@ -88,8 +86,8 @@ func (l *List) Move(key string) {
 	l.pick(lines, items[paging.Moved(current, len(items), max(l.rows-1, 1), key)])
 }
 
-// NextGroup moves the cursor to the first row of the next group that shows rows, or back to
-// the first group after the last one.
+// NextGroup moves the cursor to the first row of the next group that shows rows, or back to the
+// first group after the last one.
 func (l *List) NextGroup() {
 	lines, at := l.frame(l.rows)
 
@@ -141,7 +139,7 @@ func (l *List) Selected() (RowKey, bool) {
 // cursorLine returns the line under the cursor.
 //
 // Returns:
-//   - resultLine: the line, which is a row.
+//   - resultLine: the line, a row.
 //   - bool: whether there is a row under the cursor.
 func (l *List) cursorLine() (resultLine, bool) {
 	lines, at := l.frame(l.rows)
@@ -152,8 +150,7 @@ func (l *List) cursorLine() (resultLine, bool) {
 	return lines[at], true
 }
 
-// firstRow returns the first row of the lines that plays in full, or the first row when none
-// does.
+// firstRow returns the first row of the lines that plays in full, or the first row when none does.
 //
 // Parameters:
 //   - lines: the lines of the results.
@@ -180,9 +177,11 @@ func (l *List) firstRow(lines []resultLine) int {
 	return first
 }
 
-// frame returns the lines of the results for a panel rows lines tall, and the line the cursor
-// is on. When every source is searched, the lines are cut to fit, which limits the cursor to
-// rows that show. When one source is searched, every line is returned and the view scrolls.
+// frame returns the lines of the results for a panel rows lines tall, and the line the cursor is
+// on.
+//
+// When every source is searched, the lines are cut to fit, which limits the cursor to rows that
+// show. When one source is searched, every line is returned and the view scrolls.
 //
 // Parameters:
 //   - rows: how many lines fit inside the panel, or 0 or less for no limit.
@@ -196,8 +195,8 @@ func (l *List) frame(rows int) ([]resultLine, int) {
 	return lines, l.locate(lines)
 }
 
-// heldBack reports whether a line is a track that does not play in full, which the search
-// draws dim.
+// heldBack reports whether a line is a track that does not play in full, which the search draws
+// dim.
 //
 // Parameters:
 //   - line: the line.
@@ -212,10 +211,11 @@ func (l *List) heldBack(line *resultLine) bool {
 	return l.avail(&l.groups[line.group].Results.Tracks[line.index]) != catalog.Available
 }
 
-// locate returns the index of the cursor's line among lines. A cursor whose row no longer shows
-// falls back to the nearest earlier row of the same kind. Failing that, it falls back to the
-// group's first row, and then to the first row of all that plays in full. That last choice
-// starts the cursor on a row that plays in full whenever one shows.
+// locate returns the index of the cursor's line among lines.
+//
+// A cursor whose row no longer shows falls back to the nearest earlier row of the same kind.
+// Failing that, it falls back to the group's first row, and then to the first row of all that plays
+// in full. That last choice starts the cursor on a row that plays in full whenever one shows.
 //
 // Parameters:
 //   - lines: the lines of the results.
@@ -292,8 +292,8 @@ func itemLines(lines []resultLine) []int {
 	return items
 }
 
-// focusedOf returns the match of one kind under the cursor, from the matches of its kind that
-// of picks out of the results of the cursor's group.
+// focusedOf returns the match of one kind under the cursor, from the matches of its kind that of
+// picks out of the results of the cursor's group.
 //
 // Parameters:
 //   - list: the results.

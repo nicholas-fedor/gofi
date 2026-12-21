@@ -28,8 +28,8 @@ func TestBind(t *testing.T) {
 	assert.Equal(t, 5, flags.Limit)
 }
 
-// TestBindAddExportPlay covers the add, export and play flags: off and empty by default, and
-// set when given. The episode is taken in either form.
+// TestBindAddExportPlay covers the add, export, and play flags: off and empty by default, and set
+// when given, with the episode in either form.
 func TestBindAddExportPlay(t *testing.T) {
 	t.Parallel()
 

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestAlbumOrderBy covers each supported order, either way, ending with a stable album order,
-// and the refusal, which includes the name of the order it cannot list in.
+// TestAlbumOrderBy covers each supported order, either way, ending with a stable album order, and
+// the refusal, which includes the name of the order it cannot list in.
 func TestAlbumOrderBy(t *testing.T) {
 	t.Parallel()
 

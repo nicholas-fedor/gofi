@@ -29,8 +29,7 @@ func testAccount() accounts.Account {
 	return acct
 }
 
-// signedIn returns a secrets store holding the fake's app and a refresh token the fake issued,
-// as a source added earlier keeps them.
+// signedIn returns a secrets store holding the fake's app and a refresh token the fake issued.
 //
 // Parameters:
 //   - t: the test.

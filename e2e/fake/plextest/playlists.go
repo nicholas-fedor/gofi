@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// fakePlaylist is one audio playlist of the server, as the playlist listing lists it.
+// fakePlaylist is one audio playlist of the server.
 type fakePlaylist struct {
 	// RatingKey identifies the playlist.
 	RatingKey string `json:"ratingKey"`
@@ -34,7 +34,7 @@ type fakePlaylist struct {
 	AddedAt int64 `json:"addedAt"`
 	// UpdatedAt is when the playlist last changed, in epoch seconds.
 	UpdatedAt int64 `json:"updatedAt"`
-	// Smart reports a playlist the server fills from a filter. The fake's never are.
+	// Smart reports a playlist the server fills from a filter, which the fake's never are.
 	Smart bool `json:"smart"`
 }
 
@@ -54,22 +54,22 @@ const (
 	playlistDigit = "9"
 	// compositeVersion ends the server path of every playlist's composite.
 	compositeVersion = "1700000000"
-	// fileless is the number, after a music library's key and the playlist digit, of the
-	// rating key of the entry without a file that ends every playlist that has entries.
+	// fileless is the number, after a music library's key and the playlist digit, of the rating key
+	// of the entry without a file that ends every playlist that has entries.
 	fileless = "0"
 	// playlistEpoch is when the first music library's playlist was added, and when the last one's
 	// last changed, in epoch seconds.
 	playlistEpoch = 1_700_000_000
-	// playlistDay is a day in seconds, the time between two music libraries' playlists.
+	// playlistDay is a day in seconds, which is the time between two music libraries' playlists.
 	playlistDay = 86_400
 )
 
 // Playlist returns the rating key of the audio playlist of a music library, and the server path of
 // its composite image.
 //
-// The playlist lists the library's tracks newest last, which is the reverse of the order they were
-// made. Each track has its file. After them comes an entry without a file, such as a track whose
-// file was removed. The playlist of a library without tracks is empty.
+// The playlist lists the library's tracks newest last, each with its file, and then an entry
+// without a file, such as a track whose file was removed. The playlist of a library without tracks
+// is empty.
 //
 // Parameters:
 //   - section: the music library's key, 3 or 4.
@@ -129,9 +129,10 @@ func (l *library) playlists() []fakePlaylist {
 }
 
 // servePlaylists answers the playlist requests: a page of the audio playlists, a page of a
-// playlist's entries, and a playlist's composite. It answers 400 to a listing without a page.
-// It also answers 400 to a playlist listing that is not limited to audio playlists, which catches
-// a client that would list video playlists. It answers 404 to anything else.
+// playlist's entries, and a playlist's composite.
+//
+// It answers 400 to a listing without a page. It also answers 400 to a playlist listing that is not
+// limited to audio playlists, and answers 404 to anything else.
 //
 // Parameters:
 //   - resp: the response.
@@ -163,8 +164,8 @@ func (l *library) servePlaylists(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveEntries answers one page of a playlist's entries, with their total, or 400 for a
-// request without a page.
+// serveEntries answers one page of a playlist's entries, with their total, or 400 for a request
+// without a page.
 //
 // Parameters:
 //   - resp: the response.
@@ -217,7 +218,7 @@ func servePlaylistPage(resp http.ResponseWriter, req *http.Request, lists []fake
 
 // sortPlaylists orders the playlists by one of the media query sorts that gofi sends.
 //
-// The sorts are by title, the most recently added first and the most recently changed first, each
+// The sorts are by title, the most recently added first, and the most recently changed first, each
 // either way. Without one the playlists keep the libraries' order.
 //
 // Parameters:

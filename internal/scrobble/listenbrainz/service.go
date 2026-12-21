@@ -16,8 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// Service is ListenBrainz as a scrobbling service, which takes any play with an artist and a
-// title.
+// Service is ListenBrainz as a scrobbling service, which takes any play with an artist and a title.
 type Service struct {
 	// root is the ListenBrainz API root.
 	root string
@@ -53,8 +52,8 @@ func NewService(root string) Service {
 	return Service{root: root}
 }
 
-// Batch returns the most plays one submission takes, which is the 1,000 listens one
-// submit-listens request takes.
+// Batch returns the most plays one submission takes, which is the 1,000 listens one submit-listens
+// request takes.
 //
 // Returns:
 //   - int: the most plays.
@@ -70,8 +69,8 @@ func (Service) Batch() int {
 //   - client: sends the requests.
 //
 // Returns:
-//   - signin.Flow: the flow, whose step is [signin.Done] with the token's account and the token.
-//     Its failure matches [ErrBadToken] for a token ListenBrainz refuses.
+//   - signin.Flow: the flow. Its step is [signin.Done] with the token's account and the token. Its
+//     failure matches [ErrBadToken] for a token ListenBrainz refuses.
 //   - error: [signin.ErrUnknownMethod], or the failure to build the client.
 //
 //nolint:ireturn // The flow is the sign-in contract.
@@ -118,7 +117,7 @@ func (Service) Label() string {
 	return scrobble.LabelOf(scrobble.ListenBrainz)
 }
 
-// Methods lists the one way to sign in: the user token.
+// Methods lists the one way to sign in, the user token.
 //
 // Returns:
 //   - []signin.Method: the method.
@@ -167,8 +166,8 @@ func (Service) Setting() settings.Key[bool] {
 	return settings.ListenBrainz
 }
 
-// Takes reports whether a track has an artist and a title, which is all ListenBrainz asks of a
-// play, a radio stream's title among them.
+// Takes reports whether a track has an artist and a title, which is all ListenBrainz needs of a
+// play, as a radio stream's title does too.
 //
 // Parameters:
 //   - track: the track.
@@ -201,8 +200,8 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 
 // Submit sends plays as one submission, which ListenBrainz takes or refuses whole.
 //
-// A play whose listen breaks the bounds ListenBrainz documents for one listen is dropped alone
-// and never sent, so it cannot get the whole submission refused.
+// A play whose listen breaks the bounds ListenBrainz documents for one listen is dropped alone and
+// never sent, so it cannot get the whole submission refused.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

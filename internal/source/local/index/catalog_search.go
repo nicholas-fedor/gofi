@@ -11,27 +11,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// finder holds the queries that find the local matches of one search, one for each kind of
-// result. Each argument list ends with the most results of its kind, for the last placeholder
-// of its query.
+// finder holds the queries that find the local matches of one search, one for each kind of result.
+// Each argument list ends with the most results of its kind, for the last placeholder of its query.
 type finder struct {
-	// artists selects the artist, as who, and the album of every local track filed under an
-	// artist whose name matches.
+	// artists selects every local track filed under an artist whose name matches. It selects the
+	// artist as who and the track's album.
 	artists string
-	// albums defines the hits table of the best matching local albums, with the columns who,
-	// album and score. A lower score is a better match.
+	// albums defines the hits table of the best matching local albums, with the columns who, album,
+	// and score, where a lower score is a better match.
 	albums string
 	// tracks selects the track row columns of the best matching local tracks, best first.
 	tracks string
-	// artistArgs, albumArgs and trackArgs are the arguments of artists, albums and tracks.
+	// artistArgs, albumArgs, and trackArgs are the arguments of artists, albums, and tracks.
 	artistArgs, albumArgs, trackArgs []any
 }
 
 const (
-	// ftsArtists selects through the full-text index the artist, as who, and the album of every
-	// local track filed under an artist whose name matches. An artist's name is the album artist,
-	// or the track artist on tracks without one. The first half of the union matches the album
-	// artist column, and the second half matches the track artist column.
+	// ftsArtists selects through the full-text index every local track filed under an artist whose
+	// name matches.
+	//
+	// It selects the artist as who and the track's album. An artist's name is the album artist, or
+	// the track artist on tracks without one. The first half of the union matches the album artist
+	// column, and the second half matches the track artist column.
 	ftsArtists = `
 		SELECT t.album_artist AS who, t.album AS album FROM tracks t
 		WHERE t.album_artist != ''
@@ -41,10 +42,11 @@ const (
 		WHERE t.album_artist = ''
 			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)`
 	// ftsAlbums defines through the full-text index the hits table of the best matching local
-	// albums, with the columns who, album and score. The matches table is materialized because
-	// bm25 does not work in a query that groups its rows. A match in an album's title weighs ten
-	// times as much as a match in an artist. Albums named for the query then come before albums by
-	// an artist named for it.
+	// albums, with the columns who, album, and score.
+	//
+	// The matches table is materialized because bm25 does not work in a query that groups its rows.
+	// A match in an album's title weighs ten times as much as a match in an artist. Albums named
+	// for the query then come before albums by an artist named for it.
 	ftsAlbums = `
 		matches AS MATERIALIZED (
 			SELECT ` + albumArtist + ` AS who, t.album AS album,
@@ -69,15 +71,17 @@ const (
 		LIMIT ?`
 )
 
-// searchAll returns up to limit each of the local artists, albums and tracks that match every
-// word of query, best matches first. Each word matches as a prefix, ignoring case and
-// diacritics, so partial words find results while typing. Chinese, Japanese and Korean text
-// matches as substrings instead, because the full-text index does not split it into words.
+// searchAll returns up to limit each of the local artists, albums, and tracks that match every word
+// of query, best matches first.
 //
-// An artist matches by name and comes with its album count, the artists with the most albums
-// first. Artists without albums are left out, because their album listing would be empty. An
-// album matches by its title and artists, and its counts are those of the whole album. A track
-// matches by any of its tags.
+// Each word matches as a prefix, ignoring case and diacritics, so partial words find results while
+// typing. Chinese, Japanese, and Korean text matches as substrings instead, because the full-text
+// index does not split it into words.
+//
+// An artist matches by name and comes with its album count, the artists with the most albums first.
+// Artists without albums are left out, because their album listing would be empty. An album matches
+// by its title and artists, and its counts are those of the whole album. A track matches by any of
+// its tags.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -112,8 +116,7 @@ func (c *Catalog) searchAll(ctx context.Context, query string, limit int) (catal
 }
 
 // Search returns up to limit of the local matches of each kind for query. A search of one kind
-// finds that kind's matches alone, as a search of every kind finds them, through the one query
-// that kind takes.
+// finds that kind's matches alone through the one query that kind takes.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -156,7 +159,7 @@ func (c *Catalog) Search(ctx context.Context, query string, kind catalog.Kind, l
 }
 
 // searchAlbums returns the albums that match a search, best first. Each album's track count,
-// length, year, genre and added time are those of the whole album, including the local tracks that
+// length, year, genre, and added time are those of the whole album, including the local tracks that
 // do not match.
 //
 // Parameters:
@@ -167,8 +170,7 @@ func (c *Catalog) Search(ctx context.Context, query string, kind catalog.Kind, l
 //   - []catalog.Album: the albums.
 //   - error: the query failure.
 func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]catalog.Album, error) {
-	// The join tests the artist with an IN test, as an album's track listing does, so it reads
-	// each album through the album index.
+	// The join tests the artist with an IN test, and reads each album through the album index.
 	rows, err := c.db.Read().QueryContext(ctx, `
 		WITH `+find.albums+`
 		SELECT h.who, h.album, `+albumTotals+`
@@ -189,7 +191,7 @@ func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]catalog.Alb
 	return albums, nil
 }
 
-// searchArtists returns the artists that match a search, the ones with the most albums first.
+// searchArtists returns the artists that match a search, those with the most albums first.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -241,9 +243,9 @@ func (c *Catalog) searchTracks(ctx context.Context, find *finder) ([]catalog.Tra
 	return c.sourceTracks(tracks), nil
 }
 
-// finderFor returns the search for query. It matches every word as a prefix through the
-// full-text index. Chinese, Japanese and Korean text matches as a substring instead, since the
-// index's unicode61 tokenizer does not split it into words.
+// finderFor returns the search for query. It matches every word as a prefix through the full-text
+// index. Chinese, Japanese, and Korean text matches as a substring instead, since the index's
+// unicode61 tokenizer does not split it into words.
 //
 // Parameters:
 //   - query: the words to match.
@@ -287,8 +289,8 @@ func ftsFinder(words []string, limit int) finder {
 	}
 }
 
-// likeFinder returns the search that matches every word as a substring, for text the
-// full-text index does not split into words. It matches the same tags as the full-text search.
+// likeFinder returns the search that matches every word as a substring, for text the full-text
+// index does not split into words. It matches the same tags as the full-text search.
 //
 // Parameters:
 //   - words: the words that must all match.

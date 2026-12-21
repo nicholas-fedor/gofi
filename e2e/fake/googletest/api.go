@@ -28,20 +28,19 @@ const (
 	// PrivateTitle is the title of the first video of every playlist, which the account cannot
 	// watch.
 	PrivateTitle = "Private video"
-	// defaultPage is the size of a page when the request gives none, which is also the API's
-	// default.
+	// defaultPage is the size of a page when the request gives none.
 	defaultPage = 5
 	// smallWidth is the width of the smallest image of a playlist or a video.
 	smallWidth = 120
-	// smallHeight is its height.
+	// smallHeight is the small thumbnail's height in pixels.
 	smallHeight = 90
 	// mediumWidth is the width of the middle image.
 	mediumWidth = 320
-	// mediumHeight is its height.
+	// mediumHeight is the medium thumbnail's height in pixels.
 	mediumHeight = 180
 	// largeWidth is the width of the largest image.
 	largeWidth = 480
-	// largeHeight is its height.
+	// largeHeight is the large thumbnail's height in pixels.
 	largeHeight = 360
 )
 
@@ -200,8 +199,8 @@ func (f *Fake) items(resp http.ResponseWriter, playlist string, from, size int) 
 	reply(resp, http.StatusOK, page(items, from+size, f.opts.Items))
 }
 
-// videos answers videos.list with every video's length, leaving out the videos the options
-// name gone.
+// videos answers videos.list with every video's length, leaving out the videos the options name
+// gone.
 func (f *Fake) videos(resp http.ResponseWriter, ids []string) {
 	items := make([]any, 0, len(ids))
 

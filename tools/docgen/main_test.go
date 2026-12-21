@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRun covers the exit codes of a run: success, a generation failure and bad flags.
+// TestRun covers the exit codes of a run: success, a generation failure, and bad flags.
 func TestRun(t *testing.T) {
 	t.Parallel()
 
-	// tests lists arguments built from a fresh directory, with the exit code and a fragment of
-	// what the run reports.
+	// tests lists arguments built from a fresh directory, with the exit code and a fragment of what
+	// the run reports.
 	tests := []struct {
 		args       func(dir string) []string
 		name       string
@@ -96,11 +96,12 @@ func TestDocument(t *testing.T) {
 	assert.NotContains(t, string(index), "/elsewhere/data")
 }
 
-// TestReferenceIsCurrent fails when the CLI reference in the docs site is stale. The pages
-// gofi's command tree generates now must match the committed pages under
-// docs/content/usage/cli-reference file for file. No page may be missing and none left over. Run task
-// docs to bring the pages up to date. The bootstrap flags' environment variables are set to
-// prove they never reach the pages, so the test does not run in parallel.
+// TestReferenceIsCurrent fails when the CLI reference in the docs site is stale.
+//
+// The pages gofi's command tree generates now must match the committed pages under
+// docs/content/usage/cli-reference file for file, with none missing and none left over. Run task
+// docs to bring the pages up to date. The bootstrap flags' environment variables are set to prove
+// they never reach the pages, so the test does not run in parallel.
 func TestReferenceIsCurrent(t *testing.T) {
 	t.Setenv("GOFI_DATA_DIR", "/elsewhere/data")
 	t.Setenv("GOFI_LOG_LEVEL", "debug")
@@ -123,8 +124,8 @@ func TestReferenceIsCurrent(t *testing.T) {
 	}
 }
 
-// readTree returns the text of every file below a directory, by its slash-separated path
-// relative to the directory.
+// readTree returns the text of every file below a directory, by its slash-separated path relative
+// to the directory.
 //
 // Parameters:
 //   - t: the test.

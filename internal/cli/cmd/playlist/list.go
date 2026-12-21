@@ -24,7 +24,7 @@ import (
 //   - ctx: bounds the query.
 //   - out: where the list goes.
 //   - sess: the session.
-//   - order: the order's name, such as added or tracks, as [playlists.ParseSort] reads it.
+//   - order: the order's name, such as added or tracks.
 //
 // Returns:
 //   - error: [playlists.ErrBadSort], or the query or write failure.

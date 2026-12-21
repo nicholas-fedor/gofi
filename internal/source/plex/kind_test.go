@@ -30,9 +30,9 @@ import (
 // testPoll is how long the tests' waits for approval sleep between checks.
 const testPoll = time.Millisecond
 
-// openManager returns an accounts manager of Plex servers over a fresh database. Its secrets
-// store opens through open, and it signs in at plexTV. It also returns the database and the
-// playback sources the manager registers.
+// openManager returns an accounts manager of Plex servers over a fresh database. Its secrets store
+// opens through open, and it signs in at plexTV. It also returns the database and the playback
+// sources the manager registers.
 //
 // Parameters:
 //   - t: the test.
@@ -67,8 +67,8 @@ func noInputs() *signin.Inputs {
 	return &signin.Inputs{Text: nil, Secrets: nil}
 }
 
-// chosen takes a flow's first two steps, which show the code and offer the servers. Then it
-// picks the first server.
+// chosen takes a flow's first two steps, which show the code and offer the servers, and picks the
+// first server.
 //
 // Parameters:
 //   - t: the test.
@@ -160,8 +160,8 @@ func TestKindLink(t *testing.T) {
 }
 
 // TestKindThroughManager covers the accounts manager signing in to Plex:
-//   - An add of the one server offered, as Plex with its two tokens.
-//   - A sign-in again, which offers the server the source was added with and keeps its ID.
+//   - An add of the one server offered.
+//   - A sign-in again offers the server the source was added with and keeps its ID.
 //   - A sign-in again for a server gone from the account.
 //   - A sign-in that fails before it reaches plex.tv when no secrets store can be opened.
 func TestKindThroughManager(t *testing.T) {
@@ -276,8 +276,8 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, conn.Err, pms.ErrBadResponse)
 }
 
-// storedFor returns a secrets store that holds fields for acct, as an add stores them. It sets
-// the Fields of acct to their names.
+// storedFor returns a secrets store that holds fields for acct, and sets the Fields of acct to
+// their names.
 //
 // Parameters:
 //   - t: the test.
@@ -299,7 +299,7 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 	return creds
 }
 
-// TestKindRevise covers an edit, which changes the account's name alone. Revise leaves the
+// TestKindRevise covers an edit, which changes the account's name alone, while Revise leaves the
 // account as it is.
 func TestKindRevise(t *testing.T) {
 	t.Parallel()
@@ -312,8 +312,8 @@ func TestKindRevise(t *testing.T) {
 	assert.Equal(t, acct, revised)
 }
 
-// TestMethods covers the sign-in methods the kind declares: Begin starts each with the fields it
-// declares, and refuses a method the kind does not declare.
+// TestMethods covers the sign-in methods the kind declares, each started by Begin with the fields
+// it declares, and the refusal of a method the kind does not declare.
 func TestMethods(t *testing.T) {
 	t.Parallel()
 

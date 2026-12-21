@@ -22,7 +22,7 @@ type Target struct {
 type Shown struct {
 	// Row is the item under the cursor of the view that shows, or the zero target.
 	Row Target
-	// Opened is the playlist whose detail shows, as its source and Ref, or the zero target.
+	// Opened is the playlist whose detail shows or the zero target.
 	Opened Target
 	// First is the first entry of that detail, or the zero target while it lists none.
 	First Target
@@ -36,12 +36,12 @@ type Warmers interface {
 	Warmer(key string) (source.Warmer, bool)
 }
 
-// Step is work the warms return, either the wait of a dwell or a warm. It blocks. The caller
-// runs it outside its own loop and passes what it returns to [Warms.Land].
+// Step is blocking work the warms return, either the wait of a dwell or a warm. The caller runs it
+// outside its own loop and passes what it returns to [Warms.Land].
 type Step func() Landed
 
-// Landed is the end of a dwell or of a warm, which [Warms.Land] takes in. The zero Landed ends
-// nothing.
+// Landed is the end of a dwell or of a warm, which [Warms.Land] takes in, or of nothing as its zero
+// value.
 type Landed struct {
 	// due is the end of a dwell, or nil.
 	due *due
@@ -49,10 +49,11 @@ type Landed struct {
 	warmed *warmed
 }
 
-// Warms starts and cancels the warms as what the frame shows changes. A cursor that moves on
-// cancels the dwell and the warm of the row it left, so a burst of moves warms the last row
-// alone. A detail that closes cancels the warm of its first entry. The outcome of a warm only
-// redraws the rows, since an item found unavailable then dims.
+// Warms starts and cancels the warms as what the frame shows changes.
+//
+// A cursor that moves on cancels the dwell and the warm of the row it left, so a burst of moves
+// warms the last row alone. A detail that closes cancels the warm of its first entry. The outcome
+// of a warm only redraws the rows, since an item found unavailable then dims.
 //
 // It holds no lock, so only the caller's loop may use it.
 type Warms struct {
@@ -90,8 +91,8 @@ type due struct {
 
 // warmed ends a warm.
 type warmed struct {
-	// err is why the warm failed, or nil. It changes nothing but what the source knows of the
-	// item, which the rows show, so it is dropped.
+	// err is why the warm failed, or nil. It changes nothing but what the source knows of the item,
+	// which the rows show, so it is dropped.
 	err error
 	// target is what it warmed.
 	target Target
@@ -115,10 +116,11 @@ func New(ctx context.Context, warmers Warmers) *Warms {
 	}
 }
 
-// Follow updates the warms to what the frame shows, after every message. It warms the first
-// entry of a playlist once its detail has loaded and cancels that warm once the detail closes. It
-// starts the dwell of the row under the cursor when it changed, canceling the warm of the row it
-// left.
+// Follow updates the warms to what the frame shows, after every message.
+//
+// It warms the first entry of a playlist once its detail has loaded and cancels that warm once the
+// detail closes. It cancels the warm of the row the cursor left and starts the dwell of the row it
+// moved to.
 //
 // Parameters:
 //   - shown: what the frame shows.
@@ -140,9 +142,10 @@ func (w *Warms) Follow(shown *Shown, now time.Time) []Step {
 	return steps
 }
 
-// Land takes in the end of a dwell or of a warm. The end of a dwell warms its row when the cursor
-// still rests on it and has rested there for 400 ms. Otherwise it waits the rest of the time. The
-// end of a warm frees its context.
+// Land takes in the end of a dwell or of a warm.
+//
+// The end of a dwell warms its row when the cursor has rested on it for 400 ms, or else waits the
+// rest of the time. The end of a warm frees its context.
 //
 // Parameters:
 //   - landed: the end of a dwell or of a warm.
@@ -167,8 +170,8 @@ func (w *Warms) Land(landed Landed, now time.Time) []Step {
 	}
 }
 
-// followFirst warms the first entry of an open playlist's detail once its entries load, and
-// cancels that warm once the detail closes or shows another playlist.
+// followFirst warms the first entry of an open playlist's detail once its entries load, and cancels
+// that warm once the detail closes or shows another playlist.
 //
 // Parameters:
 //   - shown: what the frame shows.
@@ -232,8 +235,8 @@ func (w *Warms) followRow(row Target, now time.Time) Step {
 	return dwell(w.ctx, w.gen, dwellTime)
 }
 
-// landDue takes in the end of a dwell. It warms the row of the dwell when the cursor still rests
-// on it and has rested there for 400 ms, and otherwise waits the rest of the time.
+// landDue takes in the end of a dwell. It warms the row of the dwell when the cursor still rests on
+// it and has rested there for 400 ms, and otherwise waits the rest of the time.
 //
 // Parameters:
 //   - ended: the end of the dwell.
@@ -260,7 +263,7 @@ func (w *Warms) landDue(ended *due, now time.Time) []Step {
 // start warms an item in a slot, unless its source warms nothing or knows it cannot play.
 //
 // Parameters:
-//   - slot: the slot the warm takes, whose warm in flight it cancels.
+//   - slot: the slot the warm takes, canceling that slot's warm in flight.
 //   - target: the item.
 //
 // Returns:

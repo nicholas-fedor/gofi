@@ -29,8 +29,8 @@ import (
 // ctxBrowser is a source's browser that keeps the context of each Albums call.
 //
 // It serves the albums browser's calls. The TUI asks every page of a listing under the context of
-// its generation, and a new generation cancels the one before. That makes the context of an
-// earlier call show whether a new generation has started since.
+// its generation, and a new generation cancels the one before. That makes the context of an earlier
+// call show whether a new generation has started since.
 type ctxBrowser struct {
 	*library.AlbumsBrowser
 
@@ -90,8 +90,8 @@ func (b *ctxBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (cata
 	return b.AlbumsBrowser.Albums(ctx, query)
 }
 
-// generationEnded reports whether the generation of the last Albums call so far has ended, which
-// it does once a new generation starts.
+// generationEnded reports whether the generation of the last Albums call so far has ended, as it
+// has once a new generation starts.
 //
 // Parameters:
 //   - t: the test.
@@ -127,7 +127,7 @@ func newCtxBrowser(albums *library.AlbumsBrowser) *ctxBrowser {
 
 // listCursor returns the row under the cursor of a list panel, counted from the listing's top.
 //
-// The panel's title names it. The cursor's row shows in the selection colors and in bold. The
+// The panel's title names it, the cursor's row shows in the selection colors and in bold, and the
 // panel's bottom border tells the first row it shows.
 //
 // Parameters:
@@ -277,7 +277,7 @@ func cursorLine(t *testing.T, r *rig.Rig) string {
 //   - name: the source's name.
 //
 // Returns:
-//   - string: the source's entry, such as ● Local     30.
+//   - string: the source's entry, such as ● Local 30.
 func sourceLine(t *testing.T, r *rig.Rig, name string) string {
 	t.Helper()
 
@@ -294,8 +294,8 @@ func sourceLine(t *testing.T, r *rig.Rig, name string) string {
 	return ""
 }
 
-// typing reports whether the Search view's field takes the keys, which shows the terminal's
-// cursor on the header row.
+// typing reports whether the Search view's field takes the keys, which shows the terminal's cursor
+// on the header row.
 //
 // Parameters:
 //   - r: the rig.
@@ -308,7 +308,7 @@ func typing(r *rig.Rig) bool {
 	return cursor != nil && cursor.Y == 0
 }
 
-// toneOf returns the escape sequence of a token's foreground color, as statusMark reads it.
+// toneOf returns the escape sequence of a token's foreground color.
 //
 // Parameters:
 //   - t: the test.

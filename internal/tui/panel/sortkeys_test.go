@@ -27,9 +27,9 @@ import (
 
 // sampleBrowser is a server's browser that lists its albums as the albums browser does.
 //
-// It lists the random order as [catalog.SortRandom] describes. The page at offset 0 holds the
-// first sample albums with their count as its total. Every later page is empty with an unknown
-// total. It counts the calls to Refresh, as the cache in front of a server would.
+// It lists the random order as [catalog.SortRandom] describes. The page at offset 0 holds the first
+// sample albums with their count as its total. Every later page is empty with an unknown total, and
+// each call to Refresh is counted.
 type sampleBrowser struct {
 	*ctxBrowser
 
@@ -42,14 +42,14 @@ type sampleBrowser struct {
 // sortMenuOpen is how the sort menu's first order shows while the menu is open.
 const sortMenuOpen = "│ Recently added │"
 
-// Albums records the query and returns its page, as one sample for the random order.
+// Albums records the query and returns its page.
 //
 // The context and the query are kept as the ctxBrowser keeps them, under its locks. A random page
 // ignores the albums browser's answer.
 //
 // Parameters:
 //   - ctx: the context, which is kept.
-//   - q: the page, which is recorded.
+//   - q: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the page.
@@ -103,10 +103,9 @@ func sortModel(t *testing.T) (*rig.Rig, *ctxBrowser, *sampleBrowser) {
 	return r, files, server
 }
 
-// TestSortMenuTakesNewOrders covers the registry listing the active source with other orders, as
-// it does once gofi holds a copy of a server's listings: the server is listed again in place, with
-// its cursor kept, and its sort menu offers the new orders. A listing that changes nothing of the
-// active source's orders asks nothing.
+// TestSortMenuTakesNewOrders covers the registry listing the active source with other orders: the
+// server is listed again in place, with its cursor kept, and its sort menu offers the new orders. A
+// listing that changes nothing of the active source's orders asks nothing.
 func TestSortMenuTakesNewOrders(t *testing.T) {
 	t.Parallel()
 
@@ -224,7 +223,8 @@ func TestSortMenuKeys(t *testing.T) {
 		assert.Contains(t, text, "│ Length         │")
 		assert.NotContains(t, text, "Most played")
 
-		// The cursor goes down to Length, the last order. It stays there, then comes back up to Name.
+		// The cursor goes down to Length, the last order. It stays there and then comes back up to
+		// Name.
 		r.Press("j", "down", "j", "j", "j", "j", "j", "k", "up", "k", "up", "k")
 
 		for _, key := range []string{"]", "v", "?", "3", "a", "ctrl+r"} {
@@ -441,8 +441,8 @@ func TestRandomSample(t *testing.T) {
 	})
 }
 
-// TestSortKeepsOtherTabs covers a new order of the albums leaving the other views' listings as
-// they are: the Tracks view keeps its cursor on its track across the Albums view listing again.
+// TestSortKeepsOtherTabs covers a new order of the albums leaving the other views' listings as they
+// are, even the Tracks view, which keeps its cursor on its track.
 func TestSortKeepsOtherTabs(t *testing.T) {
 	t.Parallel()
 

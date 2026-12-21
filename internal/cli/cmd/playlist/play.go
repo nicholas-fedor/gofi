@@ -15,21 +15,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// playPlaylist replaces the running gofi's queue with the entries of a playlist that can play,
-// and reports what plays. In order, they play from the first entry. Shuffled, shuffle turns on
-// and they play from a random entry. The entries that cannot play, such as those of a removed
-// server, are left out.
+// playPlaylist replaces the running gofi's queue with the entries of a playlist that can play, and
+// reports what plays.
+//
+// In order, they play from the first entry. Shuffled, shuffle turns on and they play from a random
+// entry. The entries that cannot play, such as those of a removed server, are left out.
 //
 // Parameters:
 //   - ctx: bounds connecting and the call.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the playlist's name.
-//   - shuffle: whether the playlist plays shuffled, as --shuffle asks.
+//   - shuffle: whether the playlist plays shuffled.
 //
 // Returns:
-//   - error: [ipc.ErrNotRunning] when no gofi runs, a refusal for a name nothing has or a
-//     playlist with nothing that can play, or the connect, call or write failure.
+//   - error: [ipc.ErrNotRunning] when no gofi runs, the refusal of a name nothing has or a playlist
+//     with nothing that can play, or the connect, call, or write failure.
 func playPlaylist(ctx context.Context, out io.Writer, dataDir, name string, shuffle bool) error {
 	//nolint:wrapcheck // The ipc errors read well as they are, such as "gofi is not running".
 	return session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {

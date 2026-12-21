@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// gateStream decodes frames whose left channel is the frame index, as seqStream does. Past its
-// gate frame it waits until the gate opens, as a decoder waits on a server that stopped sending.
-// Closing it opens the gate.
+// gateStream decodes frames whose left channel is the frame index. Past its gate frame it waits
+// until the gate opens, which closing it does.
 type gateStream struct {
 	seqStream
 
@@ -29,7 +28,7 @@ type gateStream struct {
 	gate int
 }
 
-// Stream waits at the gate frame until the gate opens, then decodes on.
+// Stream waits at the gate frame until the gate opens and then decodes on.
 func (g *gateStream) Stream(samples [][2]float64) (int, bool) {
 	if g.pos >= g.gate {
 		<-g.open
@@ -40,17 +39,18 @@ func (g *gateStream) Stream(samples [][2]float64) (int, bool) {
 	return g.seqStream.Stream(samples)
 }
 
-// Close opens the gate, as closing the read-ahead ends a read that waits on it.
+// Close opens the gate.
 func (g *gateStream) Close() error {
 	g.once.Do(func() { close(g.open) })
 
 	return nil
 }
 
-// TestEngineStallHoldsPosition covers a remote track whose server stalls partway through. The
-// engine plays the silent frames the track gives meanwhile, and the track's position holds where
-// its audio stopped instead of running on through the silence. Once the server sends again, the
-// position runs on from there. A long stall that spans many reads holds the position with one
+// TestEngineStallHoldsPosition covers a remote track whose server stalls partway through.
+//
+// The engine plays the silent frames the track gives meanwhile, and the track's position holds
+// where its audio stopped instead of running on through the silence. Once the server sends again,
+// the position runs on from there. A long stall that spans many reads holds the position with one
 // pair of segments.
 func TestEngineStallHoldsPosition(t *testing.T) {
 	t.Parallel()

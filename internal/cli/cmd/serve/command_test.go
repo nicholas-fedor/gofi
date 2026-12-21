@@ -19,8 +19,7 @@ import (
 // errRun is the failure the service in TestNewCommandFails returns.
 var errRun = errors.New("audio device busy")
 
-// serveCmd returns the serve command under a root command with the root flags bound, as gofi
-// registers it.
+// serveCmd returns the serve command under a root command with the root flags bound.
 //
 // Parameters:
 //   - t: the test.

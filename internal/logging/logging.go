@@ -77,15 +77,15 @@ func rotate(path string) error {
 
 // Start opens the log file at path for appending.
 //
-// The log moves to path.1 and starts anew whenever it grows past 5 MiB, at the start or while gofi
-// runs. The move replaces the path.1 before it.
+// The log moves to path.1, in place of the one before it, and starts anew whenever it grows past 5
+// MiB, at the start or while gofi runs.
 //
 // Start also sends what the standard library's log package prints to the log, a line at a time.
-// This way libraries that print with the standard logger never draw over the TUI. A [Recent]
-// keeps the last entries from info up as well, for the TUI to show.
+// This way libraries that print with the standard logger never draw over the TUI. A [Recent] keeps
+// the last entries from info up as well, for the TUI to show.
 //
 // Parameters:
-//   - ctx: ends the capture when it is canceled, as stop does.
+//   - ctx: ends the capture when it is canceled.
 //   - path: the log file, such as [dirs.Dirs.Log] names it.
 //   - level: the lowest level written, such as "info" or "debug".
 //   - recent: keeps the recent entries, or is nil.

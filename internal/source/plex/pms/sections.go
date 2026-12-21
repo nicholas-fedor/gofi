@@ -24,26 +24,26 @@ const (
 	trackType = "10"
 )
 
-// Albums returns one page of a music library's albums, in an order. A random order is
-// shuffled again on every request. A genre or a decade keeps the page to its albums, in the same
-// order. The library keys each genre with a tag ID of its own, which one more request looks up by
-// the genre's name.
+// Albums returns one page of a music library's albums, in an order.
+//
+// A random order is shuffled again on every request. A genre or a decade keeps the page to its
+// albums, in the same order. The library keys each genre with a tag ID of its own, which one more
+// request looks up by the genre's name.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - sectionKey: the library's key.
-//   - query: the listing's order, and its genre or decade where set. Its artist, offset and limit
+//   - query: the listing's order, and its genre or decade where set. Its artist, offset, and limit
 //     are not read.
 //   - start: how many albums to skip.
 //   - size: the most albums to return, at least 1.
 //
 // Returns:
-//   - []Metadata: the albums, none past the end or for a genre none of the library's albums
-//     has.
+//   - []Metadata: the albums, or none past the end or for a genre none of the library's albums has.
 //   - int: the number of albums the listing holds.
-//   - error: an error for a key that is not all digits or a page that starts before the first
-//     item or has a size below 1, or [catalog.ErrUnsupportedSort] for a value that is not an
-//     album order, all before any request, or the call failure.
+//   - error: an error for a key that is not all digits or a page that starts before the first item
+//     or has a size below 1, or [catalog.ErrUnsupportedSort] for a value that is not an album
+//     order, all before any request, or the call failure.
 func (s *MediaServer) Albums(
 	ctx context.Context, sectionKey string, query *catalog.AlbumQuery, start, size int,
 ) ([]Metadata, int, error) {
@@ -81,18 +81,18 @@ func (s *MediaServer) Albums(
 }
 
 // AllTracks returns one page of a music library's tracks with their files, in a query's order,
-// either way. Each request sorts the whole library, so the server may be slow to return the
-// first page of a large one.
+// either way. Each request sorts the whole library, so the server may be slow to return the first
+// page of a large one.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
-//   - query: the listing's order and direction. Its offset and limit are not read.
+//   - query: the listing's order and direction, without its offset and limit being read.
 //   - start: how many tracks to skip.
 //   - size: the most tracks to return, at least 1.
 //
 // Returns:
-//   - []Metadata: the tracks, none past the end.
+//   - []Metadata: the tracks, or none past the end.
 //   - int: the number of tracks in the library.
 //   - error: an error before any request for a key that is not all digits or a page that starts
 //     before the first item or has a size below 1, [catalog.ErrUnsupportedSort] for a value that
@@ -114,12 +114,12 @@ func (s *MediaServer) AllTracks(
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
-//   - query: the listing's order and direction. Its offset and limit are not read.
+//   - query: the listing's order and direction, without its offset and limit being read.
 //   - start: how many artists to skip.
 //   - size: the most artists to return, at least 1.
 //
 // Returns:
-//   - []Metadata: the artists, none past the end.
+//   - []Metadata: the artists, or none past the end.
 //   - int: the number of artists in the library.
 //   - error: an error before any request for a key that is not all digits or a page that starts
 //     before the first item or has a size below 1, [catalog.ErrUnsupportedSort] for an order the
@@ -135,8 +135,8 @@ func (s *MediaServer) Artists(
 	return s.sectionPage(ctx, sectionKey, url.Values{typeParam: {artistType}, "sort": {order}}, start, size)
 }
 
-// sectionPage returns one page of a music library's items, through one request. A page of none
-// is refused.
+// sectionPage returns one page of a music library's items, through one request, or refuses a page
+// of none.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -146,7 +146,7 @@ func (s *MediaServer) Artists(
 //   - size: the most items to return, at least 1.
 //
 // Returns:
-//   - []Metadata: the items, none past the end.
+//   - []Metadata: the items, or none past the end.
 //   - int: the number of items the query selects in the library.
 //   - error: an error before any request for a key that is not all digits or a page that starts
 //     before the first item or has a size below 1, or the call failure.

@@ -13,8 +13,8 @@ import (
 	"syscall"
 )
 
-// group runs yt-dlp in a process group of its own and kills the whole group when its context
-// ends, so the JavaScript runtime yt-dlp starts to solve YouTube's challenges dies with it.
+// group runs yt-dlp in a process group of its own and kills the whole group when its context ends,
+// so the JavaScript runtime yt-dlp starts to solve YouTube's challenges dies with it.
 //
 // Parameters:
 //   - cmd: the process, not started.

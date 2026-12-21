@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestThumb covers the thumbnail the fake makes for an album: a PNG that decodes, and that
-// differs between albums.
+// TestThumb covers the thumbnail the fake makes for an album: a PNG that decodes, and that differs
+// between albums.
 func TestThumb(t *testing.T) {
 	t.Parallel()
 
@@ -27,8 +27,8 @@ func TestThumb(t *testing.T) {
 	assert.NotEqual(t, first, Thumb("321"), "each album's thumb differs")
 }
 
-// TestServeThumb covers the server's thumbnails: an album's PNG, 404 for a track, an artist and
-// an unknown item, and 406 for a request that accepts only JSON.
+// TestServeThumb covers the server's thumbnails: an album's PNG, 404 for a track, an artist, and an
+// unknown item, and 406 for a request that accepts only JSON.
 func TestServeThumb(t *testing.T) {
 	t.Parallel()
 

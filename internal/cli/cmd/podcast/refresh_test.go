@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 )
 
-// TestRefreshReports covers a refresh of several podcasts. Each is reported, and a failure among
-// them makes the command fail after the report. A data directory without podcasts says so.
+// TestRefreshReports covers a refresh of several podcasts, each of which is reported, and a failure
+// among them, which makes the command fail after the report. A data directory without podcasts says
+// so.
 func TestRefreshReports(t *testing.T) {
 	t.Parallel()
 

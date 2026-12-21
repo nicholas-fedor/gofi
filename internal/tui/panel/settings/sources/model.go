@@ -16,7 +16,7 @@ import (
 type Sources interface {
 	// Sources returns every source the cards show, in display order.
 	Sources() []sourcecard.Source
-	// Badge returns the mark, the word and the color a source's card shows its status with.
+	// Badge returns the mark, the word, and the color a source's card shows its status with.
 	Badge(src *sourcecard.Source) sourcecard.Badge
 	// ToggleSearch puts the source with key in search or leaves it out.
 	ToggleSearch(key string) tea.Cmd

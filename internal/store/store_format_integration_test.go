@@ -17,8 +17,8 @@ import (
 )
 
 // trackFormatVersion returns the schema version of the migration that adds the track format
-// columns, read from its file name. Reading the name lets the test follow the migration wherever
-// it is numbered.
+// columns, read from its file name. Reading the name lets the test follow the migration wherever it
+// is numbered.
 //
 // Parameters:
 //   - t: the test.

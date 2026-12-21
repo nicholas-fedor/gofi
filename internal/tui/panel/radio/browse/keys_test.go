@@ -19,9 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// TestStationBrowsePlay covers enter playing the station under the cursor from its resolved
-// stream, titled with its name and with its codec and bitrate. Enter first notes the station's
-// ID, which lets its start be counted in the directory. Enter on no loaded station does nothing.
+// TestStationBrowsePlay covers enter playing the station under the cursor from its resolved stream,
+// titled with its name and with its codec and bitrate.
+//
+// Enter first notes the station's ID, which lets its start be counted in the directory, and does
+// nothing on no loaded station.
 func TestStationBrowsePlay(t *testing.T) {
 	t.Parallel()
 
@@ -55,8 +57,8 @@ func TestStationBrowsePlay(t *testing.T) {
 	require.ErrorIs(t, failed.err, errPlayer)
 }
 
-// TestStationBrowseAdd covers a adding the station under the cursor with what the directory
-// lists of it: its genre from its first tags, its country, its codec, its bitrate and its ID.
+// TestStationBrowseAdd covers a adding the station under the cursor with what the directory lists
+// of it: its genre from its first tags, its country, its codec, its bitrate, and its ID.
 func TestStationBrowseAdd(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +122,7 @@ func TestStationBrowseKeys(t *testing.T) {
 //   - text keys edit the search and start a pause.
 //   - the pause of the last edit alone starts the search.
 //   - enter starts it at once.
-//   - esc, tab and down give the focus back to the list.
+//   - esc, tab, and down give the focus back to the list.
 func TestStationBrowseTyping(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +171,8 @@ func TestStationBrowseTyping(t *testing.T) {
 	assert.Equal(t, "ntx", r.bs.query.Text())
 }
 
-// TestStationBrowseCountryQuery covers a country picked from its list asking for its code, and
-// the sort by name running up.
+// TestStationBrowseCountryQuery covers a country picked from its list asking for its code, and the
+// sort by name running up.
 func TestStationBrowseCountryQuery(t *testing.T) {
 	t.Parallel()
 

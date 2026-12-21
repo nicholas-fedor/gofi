@@ -14,11 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// declared declares kinds of source by name, as the accounts manager hands them out, and no
-// other kind.
+// declared declares kinds of source by name and no other kind.
 type declared map[string]Declaration
 
-// Declaration returns the declaration of kind, or the tests' refusal for a kind it does not declare.
+// Declaration returns the declaration of kind, or the tests' refusal for a kind it does not
+// declare.
 //
 // Parameters:
 //   - kind: the kind.
@@ -66,8 +66,8 @@ func TestPlaysVideos(t *testing.T) {
 	assert.False(t, DeclarationOf("clips:4", nil).PlaysVideos, "no declarations declare no videos")
 }
 
-// TestUserPosted covers telling a source whose users post its tracks by its key: a source of a
-// kind that declares it, and no library's.
+// TestUserPosted covers telling a source whose users post its tracks by its key: a source of a kind
+// that declares it, and no library's.
 func TestUserPosted(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +106,8 @@ func TestKindOf(t *testing.T) {
 	assert.Empty(t, kindOf(""))
 }
 
-// TestSourceLabel covers naming known, empty and unknown sources by their keys. A kind without a
-// declaration shows capitalized.
+// TestSourceLabel covers naming known, empty, and unknown sources by their keys, with a kind
+// without a declaration capitalized.
 func TestSourceLabel(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,7 @@ func TestSourceLabel(t *testing.T) {
 	}
 }
 
-// TestNames covers naming a source by its listed name, as an account named Navidrome on a
-// Subsonic server is, and an unlisted one by its kind.
+// TestNames covers naming a source by its listed name and an unlisted one by its kind.
 func TestNames(t *testing.T) {
 	t.Parallel()
 

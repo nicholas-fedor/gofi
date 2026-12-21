@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// drawnBrowse draws Browse alone in a panel of a width, as tall as the 120x36 board's.
+// drawnBrowse draws Browse alone in a panel of a width.
 //
 // Parameters:
 //   - t: the test.
@@ -109,8 +109,8 @@ func TestBrowseNarrow(t *testing.T) {
 	assert.NotContains(t, zoneTags(cv), backZone{})
 }
 
-// TestBrowseMenus covers the open picker's menu under it: the tag picker's in the accent, with
-// each tag's count, and the sort picker's under the top border.
+// TestBrowseMenus covers the open picker's menu under it: the tag picker's in the accent, with each
+// tag's count, and the sort picker's under the top border.
 func TestBrowseMenus(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +137,7 @@ func TestBrowseMenus(t *testing.T) {
 	assert.Contains(t, rows[4], form.NameCopy)
 }
 
-// TestBrowseZones covers the zones Browse marks: the search field, the pickers, the back hint and
+// TestBrowseZones covers the zones Browse marks: the search field, the pickers, the back hint, and
 // the stations.
 func TestBrowseZones(t *testing.T) {
 	t.Parallel()

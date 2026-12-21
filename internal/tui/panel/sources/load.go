@@ -22,7 +22,7 @@ import (
 type detailsMsg struct {
 	// err is why the details could not be read, or nil.
 	err error
-	// details are the details.
+	// details are what was read for the cards.
 	details details
 }
 
@@ -32,7 +32,7 @@ type testedMsg struct {
 	err error
 	// key is the key of the source.
 	key string
-	// tested is what the test read of the source's account, the zero Tested on a failure.
+	// tested is what the test read of the source's account, or the zero Tested on a failure.
 	tested source.Tested
 }
 
@@ -58,15 +58,14 @@ type details struct {
 	folders []string
 }
 
-// serverAccount is the address, user and sign-in method of one server's account, as its card shows them
-// and its sign-in and edit dialogs start from.
+// serverAccount is the address, user, and sign-in method of one server's account.
 type serverAccount struct {
 	// URL is the server address.
 	URL string
 	// User is the account name on the server, or "" for an account that logs in with a key.
 	User string
-	// Method is the method the account signs in with, as its kind names it, for a kind whose
-	// accounts record one, such as subsonic. It is "" for the other kinds.
+	// Method is the method the account signs in with for a kind whose accounts record one, such as
+	// subsonic, or "" for the other kinds.
 	Method string
 }
 
@@ -84,11 +83,14 @@ func (s *State) Open() tea.Cmd {
 	})
 }
 
-// Update takes in the outcome of one of the view's calls. A failed call is logged and changes
-// nothing. A test sets the source's status. A change of search or a removal changes the source
-// list, and tells the caller so. Once credentials go to another store, the view reads its details
-// again. An ask to sign in to a source again, as the account dialog's Link again sends it, asks
-// with the source's account. An ask to focus a source's card puts the cursor on it.
+// Update takes in the outcome of one of the view's calls.
+//
+// A failed call is logged and changes nothing. A test sets the source's status, and a change of
+// search or a removal changes the source list, and tells the caller so.
+//
+// Once credentials go to another store, the view reads its details again. An ask to sign in to a
+// source again asks with the source's account. An ask to focus a source's card puts the cursor on
+// it.
 //
 // Parameters:
 //   - msg: the message.
@@ -124,15 +126,15 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// added takes in a server an account dialog added or signed in to again. An added server joins
-// the sources, and one signed in to again takes its old connection's place. A failure is logged
-// unless its dialog stopped the call as it closed.
+// added takes in a server an account dialog added or signed in to again. An added server joins the
+// sources, and one signed in to again takes its old connection's place. A failure is logged unless
+// its dialog stopped the call as it closed.
 //
 // Parameters:
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
+//   - tea.Cmd: the read of the details, the test, and the ask to list the active source again, or
 //     nil after a failure.
 func (s *State) added(msg *ask.ServerAddedMsg) tea.Cmd {
 	what := "could not add the source"
@@ -150,7 +152,7 @@ func (s *State) added(msg *ask.ServerAddedMsg) tea.Cmd {
 	}
 }
 
-// failed logs an account dialog's failed add, sign-in or edit, unless its dialog stopped the call
+// failed logs an account dialog's failed add, sign-in, or edit, unless its dialog stopped the call
 // as it closed.
 //
 // Parameters:
@@ -196,14 +198,14 @@ func (s *State) join(msg *ask.ServerAddedMsg) tea.Cmd {
 //     its name, and a renamed source takes its new name.
 //
 // Each is tested at once, for its card to show whether it works. The cursor stays on the card it
-// was on. A replaced active source asks the TUI to list it again. A failed call is logged unless its
-// dialog stopped it as it closed, and the dialog says why.
+// was on, and a replaced active source asks the TUI to list it again. A failed call is logged
+// unless its dialog stopped it as it closed, and the dialog says why.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
+//   - tea.Cmd: the read of the details, the test, and the ask to list the active source again, or
 //     nil after a failure.
 //   - bool: whether the message was such an outcome.
 func (s *State) landAccount(msg tea.Msg) (tea.Cmd, bool) {
@@ -249,14 +251,14 @@ func (s *State) renamed(msg *ask.SourceRenamedMsg) tea.Cmd {
 	return s.replace(&src)
 }
 
-// replace puts a server signed in to again, edited or renamed in its old connection's place and
+// replace puts a server signed in to again, edited, or renamed in its old connection's place and
 // tests it, with the cursor kept on the card it was on.
 //
 // Parameters:
 //   - src: the server.
 //
 // Returns:
-//   - tea.Cmd: the read of the details, the test and the ask to list the active source again.
+//   - tea.Cmd: the read of the details, the test, and the ask to list the active source again.
 func (s *State) replace(src *source.Connection) tea.Cmd {
 	focused, _ := s.focusedSource()
 
@@ -292,13 +294,12 @@ func keptGoogles(all []accounts.Account) map[string]bool {
 }
 
 // readDetails reads what the cards show beyond the source list. It reads the music folders and
-// where credentials are kept. It reads the address, user and sign-in method of every server and
+// where credentials are kept. It reads the address, user, and sign-in method of every server and
 // how every YouTube source signs in, by key.
 //
 // Parameters:
 //   - ctx: bounds the reads.
-//   - deps: the music folders, the credentials' backend and the accounts, which hold the
-//     details.
+//   - deps: the music folders, the credentials' backend, and the accounts, which hold the details.
 //
 // Returns:
 //   - details: the details.

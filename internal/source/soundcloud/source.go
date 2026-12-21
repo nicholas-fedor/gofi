@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// service plays, searches and lists one SoundCloud account. Every item it lists has its key,
-// and its refs are URNs. Build one service for each account in a process, so one session spends
-// the account's refresh tokens. It is safe for concurrent use.
+// service plays, searches, and lists one SoundCloud account. Every item it lists has its key, and
+// its refs are URNs. Build one service for each account in a process, so one session spends the
+// account's refresh tokens. It is safe for concurrent use.
 type service struct {
 	// api reads the API as the account.
 	api *api
@@ -60,7 +60,7 @@ type noted struct {
 	older *noted
 	// newer is the neighbor listed after it, or nil for the newest.
 	newer *noted
-	// ref is the ref.
+	// ref identifies the track or playlist the note is about.
 	ref string
 	// found is what the listing said of it.
 	found note
@@ -121,14 +121,14 @@ func (s *service) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.P
 	return source.NoAlbums(query)
 }
 
-// Availability returns how much of a track the source plays, as its listings last said.
+// Availability returns how much of a track the source plays.
 //
 // Parameters:
 //   - ref: the track's URN.
 //
 // Returns:
-//   - catalog.Availability: [catalog.PreviewOnly] or [catalog.Unavailable] for a track
-//     SoundCloud serves as a preview or blocks, or [catalog.Available].
+//   - catalog.Availability: [catalog.PreviewOnly] or [catalog.Unavailable] for a track SoundCloud
+//     serves as a preview or blocks, or [catalog.Available].
 func (s *service) Availability(ref string) catalog.Availability {
 	found, _ := s.known.get(ref)
 
@@ -163,7 +163,7 @@ func (s *service) summary(ctx context.Context) (card, error) {
 // String writes the summary as the card and source test show it.
 //
 // Returns:
-//   - string: such as nick, 1 playlist or nick, 5 playlists.
+//   - string: such as nick, 1 playlist, or nick, 5 playlists.
 func (s card) String() string {
 	count := strconv.Itoa(s.Playlists) + " playlists"
 	if s.Playlists == 1 {
@@ -224,8 +224,8 @@ func (n *notes) get(ref string) (note, bool) {
 	return held.found, true
 }
 
-// keep remembers what a listing said of a ref, as the ref listed last. Past 20,000 refs it
-// forgets the ref listed longest ago.
+// keep remembers what a listing said of a ref, as the ref listed last. Past 20,000 refs it forgets
+// the ref listed longest ago.
 //
 // Parameters:
 //   - ref: the ref.
@@ -267,8 +267,8 @@ func (n *notes) push(held *noted) {
 	n.newest = held
 }
 
-// unlink takes a note out of the order, joining the notes on either side of it. The caller
-// holds mu.
+// unlink takes a note out of the order, joining the notes on either side of it. The caller holds
+// mu.
 //
 // Parameters:
 //   - held: the note.
@@ -288,8 +288,7 @@ func (n *notes) unlink(held *noted) {
 	held.older, held.newer = nil, nil
 }
 
-// refused reports whether an error is SoundCloud refusing a track to the account, as a blocked
-// one is.
+// refused reports whether an error is SoundCloud refusing a track to the account.
 //
 // Parameters:
 //   - err: the error.
@@ -301,20 +300,20 @@ func refused(err error) bool {
 }
 
 // connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
-// stored credentials. It sends no request: the first call renews the access token.
+// stored credentials. It sends no request until the first call, which renews the access token.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - creds: the secrets store, which also keeps the refresh tokens renewals give.
 //   - acct: the SoundCloud account.
 //   - client: the HTTP client, such as one from [httpx.NewClient].
-//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
-//     fake, or "" for SoundCloud.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests' fake,
+//     or "" for SoundCloud.
 //
 // Returns:
 //   - *service: the source.
-//   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure. The
-//     read's failure matches [source.ErrSignIn] when signing in again fixes it, as for a missing
+//   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure. The read's
+//     failure matches [source.ErrSignIn] when signing in again fixes it, such as for a missing
 //     credential.
 func connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client, base string,

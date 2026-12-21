@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// youtubeKeys gives the form each key press in order, as its dialog does, and fails the test when
-// one closes the dialog or submits the form.
+// youtubeKeys gives the form each key press in order and fails the test when one closes the dialog
+// or submits the form.
 //
 // Parameters:
 //   - t: the test.
@@ -36,8 +36,8 @@ func youtubeKeys(t *testing.T, f *Form, keys ...string) {
 }
 
 // TestYouTubeFocusKeys covers moving the focus on the form. Tab and down go through each row, the
-// fields of a checked row, Cancel and Add source, then round to the first. Shift+tab and up go
-// back.
+// fields of a checked row, Cancel, and Add source and then round to the first, and shift+tab and up
+// go back.
 func TestYouTubeFocusKeys(t *testing.T) {
 	t.Parallel()
 
@@ -55,9 +55,8 @@ func TestYouTubeFocusKeys(t *testing.T) {
 	assert.Equal(t, cancelControl, f.focus)
 }
 
-// TestYouTubeCheckKeys covers checking the rows by key. Space and enter check or uncheck the row
-// in focus, where the focus stays. Each row checks on its own, so both can be checked. A checked
-// row's fields take focus.
+// TestYouTubeCheckKeys covers checking the rows by key. Space and enter check or uncheck the row in
+// focus, where the focus stays. Each row checks on its own, and a checked row's fields take focus.
 func TestYouTubeCheckKeys(t *testing.T) {
 	t.Parallel()
 
@@ -88,10 +87,11 @@ func TestYouTubeCheckKeys(t *testing.T) {
 	assert.Equal(t, googleControl, f.focus)
 }
 
-// TestYouTubePickerKeys covers the browser picker in focus before the browsers on the computer
-// are known. It lists every browser by name. Right and space move to the next browser and left to
-// the one before, round at either end. Enter opens the menu on the chosen browser. Other keys
-// change nothing.
+// TestYouTubePickerKeys covers the browser picker in focus before the browsers on the computer are
+// known.
+//
+// It lists every browser by name. Right and space move to the next browser and left to the one
+// before, wrapping around at either end, and enter opens the menu on the chosen browser.
 func TestYouTubePickerKeys(t *testing.T) {
 	t.Parallel()
 
@@ -116,8 +116,8 @@ func TestYouTubePickerKeys(t *testing.T) {
 	assert.Equal(t, pickerMenu{control: browserControl, cursor: f.browser, open: true}, f.menu)
 }
 
-// TestYouTubeFieldKeys covers typing into the fields. The keys edit the field in focus and clear
-// a refusal, and a paste goes into it. The client secret shows masked.
+// TestYouTubeFieldKeys covers typing into the fields. The keys and a paste edit the field in focus
+// and clear a refusal, and the client secret shows masked.
 func TestYouTubeFieldKeys(t *testing.T) {
 	t.Parallel()
 
@@ -152,10 +152,11 @@ func TestYouTubeCloseKeys(t *testing.T) {
 	assert.Equal(t, Press{Submit: false, Closed: true}, f.Key(keymap.Enter, ""))
 }
 
-// TestYouTubeClicks covers clicks on the form. A click on a row checks or unchecks it and focuses
-// it. One on a dimmed field checks its row and focuses the field. One on a picker opens its menu,
-// and one on the name focuses it. One elsewhere does nothing. Add source asks for the add, and
-// Cancel closes the dialog.
+// TestYouTubeClicks covers clicks on the form.
+//
+// A click on a row checks or unchecks it and focuses it, and one on a dimmed field checks its row
+// and focuses the field. One on a picker opens its menu, and one on the name focuses it. Add source
+// asks for the add, and Cancel closes the dialog.
 func TestYouTubeClicks(t *testing.T) {
 	t.Parallel()
 

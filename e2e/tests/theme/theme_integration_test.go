@@ -100,7 +100,7 @@ func isRGB(c color.Color, r, g, b uint8) bool {
 // TestImportThemeDialog covers importing a Ghostty theme from Settings:
 //   - a click on Import… opens the Import theme dialog.
 //   - the file's path reads it after a pause.
-//   - the dialog shows its format, its name and its variant. The name takes a number, since a
+//   - the dialog shows its format, its name, and its variant. The name takes a number, since a
 //     built-in theme has it.
 //   - Import & apply keeps it in the themes directory and lists it. It paints the screen with
 //     its background and keeps it in ui.theme for the next start.
@@ -167,11 +167,12 @@ func TestImportThemeDialog(t *testing.T) {
 	assert.Contains(t, out, "rose-pine-moon-2")
 }
 
-// TestThemeImportWhileRunning covers a theme kept with gofi theme import while gofi runs, which
-// reads its user themes at start. Setting ui.theme to the theme's ID with gofi config set makes
-// the running gofi read the themes directory again. The screen repaints with the theme's
-// background. The theme's name keeps its accents, while its ID and file name are ASCII. The
-// Settings view lists the theme.
+// TestThemeImportWhileRunning covers a theme kept with gofi theme import while gofi runs.
+//
+// It reads its user themes at start. Setting ui.theme to the theme's ID with gofi config set makes
+// the running gofi read the themes directory again and repaint with the theme's background. The
+// Settings view lists the theme, whose name keeps its accents, while its ID and file name are
+// ASCII.
 func TestThemeImportWhileRunning(t *testing.T) {
 	t.Parallel()
 

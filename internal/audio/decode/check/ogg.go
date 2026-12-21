@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
-// checkedOgg reads an Ogg stream page by page and checks the Vorbis setup header of each
-// logical stream as it passes, before the Vorbis decoder reads it. A chained stream, as an
-// internet radio station sends, starts a logical stream with headers of its own at each track.
-// Each of those is checked as the first is. Bytes between pages pass as they are.
+// checkedOgg reads an Ogg stream page by page and checks the Vorbis setup header of each logical
+// stream as it passes, before the Vorbis decoder reads it.
+//
+// A chained stream starts a logical stream with headers of its own at each track, which are checked
+// as the first are. Bytes between pages pass as they are.
 type checkedOgg struct {
 	// err ends the stream once what was checked has been read: a header the decoder would read
 	// unsafely, or the source's failure, or a bare [io.EOF].
@@ -33,13 +34,13 @@ type checkedOgg struct {
 	done int
 }
 
-// oggHeaders follows the first three packets of a logical stream, Vorbis's headers.
+// oggHeaders follows the first three packets of a logical stream, which are Vorbis's headers.
 type oggHeaders struct {
 	// packet holds the packet being put together from its segments.
 	packet []byte
 	// seen counts the packets the stream has finished.
 	seen int
-	// vorbis reports whether the stream is Vorbis, as its first packet says.
+	// vorbis reports whether the stream is Vorbis.
 	vorbis bool
 }
 
@@ -77,17 +78,19 @@ var (
 	errBookLookup = errors.New("its lookup table is unusable")
 )
 
-// Ogg checks the Vorbis setup header of each logical stream in an Ogg file or stream before
-// the decoder reads it. A file is checked up to its first stream's setup header. Then it is read
-// again from its start, so the decoder can seek it. A stream is checked as it is read.
+// Ogg checks the Vorbis setup header of each logical stream in an Ogg file or stream before the
+// decoder reads it.
+//
+// A file is checked up to its first stream's setup header. Then it is read again from its start, so
+// the decoder can seek it. A stream is checked as it is read.
 //
 // Parameters:
 //   - src: the Ogg file or stream.
 //
 // Returns:
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes the source.
-//   - error: the malformed header failure of Vorbis headers the decoder would read unsafely,
-//     or the read failure.
+//   - error: the malformed header failure of Vorbis headers the decoder would read unsafely, or the
+//     read failure.
 func Ogg(src io.ReadCloser) (io.ReadCloser, error) {
 	seeker, ok := src.(io.ReadSeeker)
 	if !ok {
@@ -154,7 +157,7 @@ func (c *checkedOgg) Read(dst []byte) (int, error) {
 	return read, nil
 }
 
-// firstChecked reports whether a file's check is done. It is done when one of these holds:
+// firstChecked reports whether a file's check is done, as it is when one of these holds:
 //   - the first logical stream's headers are all through.
 //   - the stream is not Vorbis.
 //   - the check ended.
@@ -177,7 +180,7 @@ func (c *checkedOgg) more() {
 		return
 	}
 
-	// What is left once the source ends passes as it is, a page cut short or not.
+	// What is left once the source ends passes as it is, even a page cut short.
 	c.out, c.in = c.in, nil
 
 	c.err = io.EOF
@@ -186,9 +189,11 @@ func (c *checkedOgg) more() {
 	}
 }
 
-// page takes in a page. A page that begins a logical stream starts following that stream. Each
-// packet the page finishes of a followed stream's headers is checked. A stream is forgotten once
-// its headers are through, so a chained stream of any number of tracks is followed.
+// page takes in a page.
+//
+// A page that begins a logical stream starts following that stream. Each packet the page finishes
+// of a followed stream's headers is checked. A stream is forgotten once its headers are through, so
+// a chained stream of any number of tracks is followed.
 //
 // Parameters:
 //   - page: the whole page.
@@ -283,8 +288,8 @@ func (h *oggHeaders) finish() error {
 //   - page: the whole page.
 //
 // Returns:
-//   - bool: true once the stream's headers are through or it is not Vorbis. It is also true when
-//     a check failed.
+//   - bool: true once the stream's headers are through, when it is not Vorbis, or when a check
+//     failed.
 //   - error: the malformed header failure of Vorbis headers the decoder would read unsafely.
 func (h *oggHeaders) take(page *header.OggPage) (bool, error) {
 	for segment, ends := range page.Segments() {

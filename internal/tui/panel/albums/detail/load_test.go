@@ -135,8 +135,8 @@ func TestDetailUpdateLandsOnTrack(t *testing.T) {
 	}
 }
 
-// TestDetailUpdateLandsFailure covers a failed load, which keeps the detail out of its loaded state with
-// the error and reports it. A new load clears both for the next answer.
+// TestDetailUpdateLandsFailure covers a failed load, which keeps the detail out of its loaded state
+// with the error and reports it. A new load clears both for the next answer.
 func TestDetailUpdateLandsFailure(t *testing.T) {
 	t.Parallel()
 
@@ -175,8 +175,8 @@ func TestDetailUpdateOthers(t *testing.T) {
 		"the tracks of a closed detail are still the detail's")
 }
 
-// TestDetailActionsWaitForTracks covers playing and adding doing nothing while the tracks load, so no
-// controller call is made with an empty album.
+// TestDetailActionsWaitForTracks covers playing and adding doing nothing while the tracks load, so
+// no controller call is made with an empty album.
 func TestDetailActionsWaitForTracks(t *testing.T) {
 	t.Parallel()
 

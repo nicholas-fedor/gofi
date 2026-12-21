@@ -33,8 +33,8 @@ const (
 	startCopy = "Start ▸"
 	// boxWidth is the dialog's width, borders included.
 	boxWidth = 76
-	// chrome is the dialog's height without its folders: the borders, the intro and the
-	// steps with their blank rows, and the buttons with the blank rows around them.
+	// chrome is the dialog's height without its folders: the borders, the intro, and the steps with
+	// their blank rows, and the buttons with the blank rows around them.
 	chrome = 17
 	// indent is how far the steps' contents start from the left border.
 	indent = 7
@@ -73,10 +73,11 @@ const (
 	radioName = "Radio"
 )
 
-// Draw draws the Welcome dialog in the middle of area. It shows the intro, then the music folders
-// with the count of their audio files. The server buttons and the theme picker with its
-// appearances follow. Skip and Start sit at the bottom right. A click on a folder focuses it, and
-// a click on another control presses it.
+// Draw draws the Welcome dialog in the middle of area.
+//
+// It shows the intro, the music folders with the count of their audio files, the server buttons,
+// the theme picker with its appearances, and Skip and Start at the bottom right. A click on a
+// folder focuses it, and a click on another control presses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -143,15 +144,14 @@ func (d *firstRun) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette
 // Gaps returns the dialog's blank rows in the order a short area leaves them out:
 //   - one of the two above Skip and Start.
 //   - the one below the top border.
-//   - the ones after the intro, the count and the server buttons.
+//   - the ones after the intro, the count, and the server buttons.
 //   - the other above Skip and Start.
 //   - the one below them.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
 func (d *firstRun) Gaps() []int {
-	// The rows of the count, the server buttons, the theme row and Skip and Start, as draw lays
-	// them out below the folders.
+	// The rows of the count, the server buttons, the theme row, and Skip and Start.
 	count := foldersRow + 1 + folderStride*len(d.folders)
 	servers := count + stepGap + 1
 	themes := servers + stepGap + 1
@@ -160,8 +160,7 @@ func (d *firstRun) Gaps() []int {
 	return []int{buttons - 1, 1, introRow + 1, count + 1, servers + 1, themes + 1, buttons + 1}
 }
 
-// zoneOf returns the zone of a control that is not a folder, where a click focuses and presses
-// it.
+// zoneOf returns the zone of a control that is not a folder, where a click focuses and presses it.
 //
 // Parameters:
 //   - control: the control.
@@ -172,7 +171,8 @@ func (d *firstRun) zoneOf(control control) dialog.BeneathZone {
 	return dialog.BeneathZone{Index: slices.Index(d.controls(), control)}
 }
 
-// drawFolders draws the folder fields, one under another, each taking the clicks on its fill.
+// drawFolders draws the folder fields, one under another, each of which takes the clicks on its
+// fill.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -189,8 +189,8 @@ func (d *firstRun) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palet
 	}
 }
 
-// drawTheme draws the theme row: the picked theme's name with the menu arrow, then Auto, Dark
-// and Light. The picked appearance shows in the accent fill.
+// drawTheme draws the theme row: the picked theme's name with the menu arrow, then Auto, Dark, and
+// Light. The picked appearance shows in the accent fill.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -231,7 +231,7 @@ func (d *firstRun) drawTheme(cv *canvas.Canvas, col, row int, focus control, pal
 	form.DrawButtons(cv, col, row, buttonGap, segments, pal)
 }
 
-// drawStep draws a step heading: its number in the accent fill, then its title in bold.
+// drawStep draws a step heading: its number in the accent fill and then its title in bold.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -20,8 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 )
 
-// TestArtistsWithoutArtists covers a source that has loaded its artists and has none. The
-// Artists column shows one dim row that says so, in place of a blank column. Every header
+// TestArtistsWithoutArtists covers a source that has loaded its artists and has none.
+//
+// The Artists column shows one dim row that says so, in place of a blank column. Every header
 // counts its column, so the Albums and Tracks headers show 0 as the Artists one does.
 func TestArtistsWithoutArtists(t *testing.T) {
 	t.Parallel()
@@ -54,7 +55,7 @@ func TestArtistsWithoutArtists(t *testing.T) {
 }
 
 // TestArtistsEmptyCountWhileListing covers the Albums and Tracks headers while the artists still
-// load or once some have loaded: they count nothing until a pick fills their column.
+// load or once some have loaded, which count nothing until a pick fills their column.
 func TestArtistsEmptyCountWhileListing(t *testing.T) {
 	t.Parallel()
 

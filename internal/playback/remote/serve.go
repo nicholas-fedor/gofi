@@ -98,8 +98,8 @@ func (d Deps) move(ctx context.Context, params moveParams) (ipc.None, error) {
 	return ipc.None{}, failed("move in queue", d.Ctrl.Move(ctx, params.ID, params.Offset))
 }
 
-// playPaths replaces the queue with the files and folders and plays from the first file. It
-// waits for the file to open, as [Deps.Play] does.
+// playPaths replaces the queue with the files and folders and plays from the first file, waiting
+// for the file to open.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -119,8 +119,8 @@ func (d Deps) playPaths(ctx context.Context, params pathsParams) (ipc.None, erro
 	return ipc.None{}, err
 }
 
-// playStation replaces the queue with a radio station and plays it. It waits for the station to
-// open, as [Deps.Play] does.
+// playStation replaces the queue with a radio station and plays it, waiting for the station to
+// open.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -198,8 +198,8 @@ func (d Deps) repeat(ctx context.Context, params repeatParams) (ipc.None, error)
 	return ipc.None{}, failed("set repeat", d.Ctrl.SetRepeat(ctx, mode))
 }
 
-// resolve turns the files and folders a client named into queue items, each folder into the
-// audio files a scan of it would read.
+// resolve turns the files and folders a client named into queue items, each folder into the audio
+// files a scan of it would read.
 //
 // Parameters:
 //   - ctx: cancellation for the walks and the lookup.
@@ -226,8 +226,8 @@ func (d Deps) resolve(ctx context.Context, paths []string) ([]queue.Item, error)
 	return queue.OfList(tracks, catalog.Origin{Source: "", Ref: ""}), nil
 }
 
-// seek moves the position. A target past the longest Duration, about 292 years, is that
-// Duration, and a negative one is 0, so no client's number wraps.
+// seek moves the position. A target past the longest Duration, about 292 years, is that Duration,
+// and a negative one is 0, so no client's number wraps.
 //
 // Parameters:
 //   - ctx: cancellation for the call.

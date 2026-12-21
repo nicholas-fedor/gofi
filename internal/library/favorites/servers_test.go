@@ -27,8 +27,7 @@ const starServer = "subsonic:3"
 var errStarsDown = errors.New("server down")
 
 // fakeStars is a server that keeps its user's favorites and records each change it takes. It
-// refuses a whole call with a ref it does not know, as Navidrome does, and fails every call
-// while down.
+// refuses a whole call with a ref it does not know and fails every call while down.
 type fakeStars struct {
 	// starred are the favorites the server keeps.
 	starred source.Starred
@@ -107,8 +106,8 @@ func (f *fakeStars) Unstar(_ context.Context, refs source.StarRefs) error {
 	})
 }
 
-// change records one change and makes it, or fails while the server is down or for a ref it
-// does not know.
+// change records one change and makes it, or fails while the server is down or for a ref it does
+// not know.
 func (f *fakeStars) change(verb string, refs source.StarRefs, apply func()) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

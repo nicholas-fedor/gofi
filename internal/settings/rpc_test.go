@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// builtinSettings returns gofi's own settings over a store in a temporary directory. It also
-// returns the store, which is closed when the test ends.
+// builtinSettings returns gofi's own settings over a store in a temporary directory, and the store.
+// The store is closed when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -155,9 +155,9 @@ func TestRPCSettings(t *testing.T) {
 	}
 }
 
-// TestRPCSettingErrors covers an unknown key and an invalid value coming back as the caller's
-// mistake with the settings' own message. Neither changes anything. It also covers a failure inside
-// the instance coming back as a failed call that says what failed.
+// TestRPCSettingErrors covers an unknown key and an invalid value, which change nothing and come
+// back as the caller's mistake with the settings' own message, and a failure inside the instance,
+// which comes back as a failed call that says what failed.
 func TestRPCSettingErrors(t *testing.T) {
 	t.Parallel()
 
@@ -294,7 +294,7 @@ func TestRemoteSendsCanonicalValues(t *testing.T) {
 // TestRemoteReads covers:
 //   - reading the instance's settings with this gofi's definitions, so the restart note and path
 //     lists show as they do without an instance.
-//   - a setting this gofi does not define, left out of the list.
+//   - a setting this gofi does not define is left out of the list.
 //   - an unknown key failing before any call.
 //   - resetting one setting and every setting.
 func TestRemoteReads(t *testing.T) {
@@ -340,8 +340,8 @@ func TestRemoteReads(t *testing.T) {
 	require.ErrorIs(t, cfg.Reset(ctx, "no.such"), ErrUnknownKey)
 }
 
-// TestRemoteFailures covers each call to the instance failing once the connection is gone, with
-// an error that says the running gofi did not answer.
+// TestRemoteFailures covers each call to the instance failing once the connection is gone, with an
+// error that says the running gofi did not answer.
 func TestRemoteFailures(t *testing.T) {
 	t.Parallel()
 

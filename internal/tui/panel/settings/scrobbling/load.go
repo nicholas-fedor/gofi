@@ -21,7 +21,7 @@ type unlinkedMsg struct {
 type LinksMsg struct {
 	// Err is why the links could not be read, or nil.
 	Err error
-	// statuses are ListenBrainz, Last.fm and the music servers.
+	// statuses are ListenBrainz, Last.fm, and the music servers.
 	statuses []scrobble.Status
 }
 
@@ -30,7 +30,7 @@ type LinksMsg struct {
 // The calls read how the scrobbling services are linked, or unlink one, after which the section
 // reads the links again.
 //
-// A change of the links made elsewhere, such as a link the dialog made, reads them again too. A
+// A change of the links made elsewhere, such as a link the dialog made, reads them again too, and a
 // failed read keeps the links shown.
 //
 // Parameters:

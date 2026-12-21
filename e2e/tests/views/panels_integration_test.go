@@ -66,9 +66,9 @@ func TestFindInList(t *testing.T) {
 }
 
 // TestPanelFocus covers tab in the full layout:
-//   - tab moves the focus from the Albums panel to the sidebar, whose border takes the focus
-//     color the panel gives up.
-//   - j, k and enter on the sidebar open the Queue view with the sidebar still in focus.
+//   - tab moves the focus from the Albums panel to the sidebar, whose border takes the focus color
+//     the panel gives up.
+//   - j, k, and enter on the sidebar open the Queue view with the sidebar still in focus.
 //   - tab gives the focus back to the main panel.
 func TestPanelFocus(t *testing.T) {
 	t.Parallel()
@@ -89,7 +89,7 @@ func TestPanelFocus(t *testing.T) {
 	tui.WaitForFunc(t, "the sidebar in focus", sidebarFocused, suite.ScreenTimeout)
 	tui.Snapshot("sidebar-focus")
 
-	// Past Tracks and Playlists to Radio, then back to Queue.
+	// Past Tracks and Playlists to Radio, and then back to Queue.
 	tui.Press("j", "j", "j", "j", "k", "enter")
 	tui.WaitForFunc(t, "the Queue view", suite.ContainsAll("gofi › Queue", "╭─ Queue "), suite.ScreenTimeout)
 	assert.True(t, sidebarFocused(nil), "the sidebar keeps the focus")

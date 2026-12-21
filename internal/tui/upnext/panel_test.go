@@ -26,12 +26,12 @@ import (
 const (
 	// boardPanelWidth is the width of the panel, border included.
 	boardPanelWidth = 40
-	// boardPanelRows is the height of the panel, border included, below the header.
+	// boardPanelRows is the height of the panel, border included, of the rows below the header.
 	boardPanelRows = 43
 )
 
 // upNextCanvas draws the Up next panel alone on a canvas as wide as it. The panel starts from the
-// canvas's second row down, as the full layout places it below the header.
+// canvas's second row down.
 func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
@@ -71,8 +71,8 @@ func TestUpNextPanel(t *testing.T) {
 	}
 }
 
-// longQueue returns a playing queue of entries Track 1 to Track n, three minutes each, with the
-// one at position current playing.
+// longQueue returns a playing queue of entries Track 1 to Track n, three minutes each, with the one
+// at position current playing.
 func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
 	for i := range n {
@@ -184,7 +184,7 @@ func TestUpNextPanelZones(t *testing.T) {
 func TestUpNextFirst(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the current position, the queue length and the rows that fit, with the first
+	// tests lists the current position, the queue length, and the rows that fit, with the first
 	// entry shown.
 	tests := []struct {
 		playing, length, rows, want int
@@ -217,7 +217,7 @@ func TestUpNextColors(t *testing.T) {
 	st := designtest.HistoryState()
 	rows := strings.Split(upNextCanvas(t, 22, &st).Render(), "\n")
 
-	// tests lists a text of the panel, the row it is on and the style it should have.
+	// tests lists a text of the panel, the row it is on, and the style it should have.
 	tests := []struct {
 		text  string
 		style canvas.Style

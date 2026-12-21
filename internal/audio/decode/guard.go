@@ -10,9 +10,8 @@ import (
 	"github.com/gopxl/beep/v2"
 )
 
-// Guarded is a streamer that turns a panic of the streamer it wraps into its failure. A
-// malformed file then ends its track rather than gofi. The engine streams each track through
-// one.
+// Guarded is a streamer that turns a panic of the streamer it wraps into its failure, so that a
+// malformed file ends its track rather than gofi. The engine streams each track through one.
 type Guarded struct {
 	// src is the streamer.
 	src beep.Streamer

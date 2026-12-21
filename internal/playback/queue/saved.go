@@ -40,9 +40,9 @@ const (
 )
 
 var (
-	// ErrQueueEmpty is returned for [PickQueue] with nothing queued. It is the caller's mistake.
+	// ErrQueueEmpty is returned for [PickQueue] with nothing queued, which is the caller's mistake.
 	ErrQueueEmpty = refusal.New("the queue is empty")
-	// ErrBadPick is returned for a pick other than [PickCurrent] and [PickQueue]. It is the
+	// ErrBadPick is returned for a pick other than [PickCurrent] and [PickQueue], which is the
 	// caller's mistake.
 	ErrBadPick = refusal.New("add takes the current item or the queue")
 )

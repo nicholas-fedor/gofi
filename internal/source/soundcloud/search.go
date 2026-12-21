@@ -14,8 +14,8 @@ import (
 )
 
 // searchAll finds the tracks and playlists that match query, asking SoundCloud for both at once.
-// The tracks are those SoundCloud lets the account play or preview, as its search does by
-// default. Each track's [catalog.Availability] is remembered.
+// The tracks are those SoundCloud lets the account play or preview, each with its
+// [catalog.Availability] remembered.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -45,12 +45,12 @@ func (s *service) searchAll(ctx context.Context, query string, limit int) (catal
 		return catalog.Results{}, errors.Join(trackErr, lsErr)
 	}
 
-	// One kind that answered still shows, as a search of one kind would.
+	// One kind that answered still shows.
 	return catalog.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
 }
 
-// Search finds the tracks and playlists that match query, or the matches of one kind alone:
-// tracks or playlists. SoundCloud has neither artists nor albums, so those find nothing.
+// Search finds the tracks and playlists that match query, or the matches of one kind alone: tracks
+// or playlists. SoundCloud has neither artists nor albums, so those find nothing.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -114,8 +114,7 @@ func (s *service) searchTracks(ctx context.Context, query string, limit int) ([]
 	return s.tracksOf(found.Collection[:min(len(found.Collection), limit)]), nil
 }
 
-// searchPlaylists asks SoundCloud's playlist search for one page, without the playlists'
-// tracks.
+// searchPlaylists asks SoundCloud's playlist search for one page, without the playlists' tracks.
 //
 // Parameters:
 //   - ctx: bounds the call.

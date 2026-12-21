@@ -192,7 +192,7 @@ func (*plexFlow) Close() error {
 }
 
 // Next hands out the fake plex.tv's code first. Then it records the wait and waits while held. It
-// offers the fake's Choices, or fails with its Err. It finishes once a server was chosen.
+// offers the fake's Choices, or fails with its Err, and finishes once a server was chosen.
 //
 // Parameters:
 //   - ctx: ends a held wait.

@@ -25,8 +25,8 @@ import (
 
 // sorts is the sort side of the Playlists view's pickers.
 //
-// Its menu offers the orders the listed source offers, its default first. It offers nothing while
-// the playlist detail shows.
+// Its menu offers the orders the listed source offers, its default first, and nothing while the
+// playlist detail shows.
 type sorts struct {
 	// state is the view.
 	state *State
@@ -55,7 +55,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 	return grid.Art(&s.grid, s.playlists, area, playlistCover)
 }
 
-// Crumbs returns the view's place: its title, then the playlist its detail shows.
+// Crumbs returns the view's place: its title and then the playlist its detail shows.
 //
 // Returns:
 //   - []string: the place.
@@ -151,7 +151,7 @@ func (s *State) loaded() bool {
 	return s.detail != nil && s.detail.Loaded()
 }
 
-// opened returns the playlist the detail shows, as the listing gives its row.
+// opened returns the playlist the detail shows.
 //
 // Returns:
 //   - catalog.Playlist: the playlist.
@@ -227,7 +227,7 @@ func (o sorts) Names() []string {
 	return names
 }
 
-// Rule returns the entry a rule shows above, which the Playlists view's sort menu has none of.
+// Rule returns the entry a rule shows above, of which the Playlists view's sort menu has none.
 //
 // Returns:
 //   - int: always 0, for no rule.
@@ -235,12 +235,11 @@ func (o sorts) Rule() int {
 	return 0
 }
 
-// Sort chooses the order of an entry, which stays for the session. Choosing the order in use
-// again runs it the other way, where the source lists it so, and another order runs its own way
-// first.
+// Sort chooses the order of an entry, which stays for the session. Choosing the order in use again
+// runs it the other way, where the source lists it so, and another order runs its own way first.
 //
-// When the order in use or its direction changes, the view lists its source again from the top in
-// a new generation, as a source switch does.
+// When the order in use or its direction changes, the view lists its source again from the top in a
+// new generation.
 //
 // Parameters:
 //   - at: the entry chosen.
@@ -257,15 +256,14 @@ func (o sorts) Sort(at int) tea.Cmd {
 	return o.state.sortBy(offered[at])
 }
 
-// sortBy chooses the order the view lists its source's playlists in, as the sort menu and a click
-// on a column's title do.
+// sortBy chooses the order the view lists its source's playlists in.
 //
 // Parameters:
 //   - chosen: the order chosen.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages in the new order, or nil when the listing stays
-//     the same.
+//   - tea.Cmd: the commands for the first pages in the new order, or nil when the listing stays the
+//     same.
 func (s *State) sortBy(chosen catalog.PlaylistSort) tea.Cmd {
 	src, ok := s.sourceOf(s.key)
 	if !s.order.Choose(chosen) || !ok {
@@ -277,8 +275,8 @@ func (s *State) sortBy(chosen catalog.PlaylistSort) tea.Cmd {
 	return s.load()
 }
 
-// pagerOf returns what asks a source for a page of its playlists in the order the view chose,
-// and takes the orders the source offers.
+// pagerOf returns what asks a source for a page of its playlists in the order the view chose, and
+// takes the orders the source offers.
 //
 // Parameters:
 //   - src: the source.
@@ -320,7 +318,7 @@ func playlistPager(
 	}
 }
 
-// playlistCover returns the key of a playlist's source and its ref, which name its cover there.
+// playlistCover returns the key of a playlist's source and its ref, by which its cover is found.
 //
 // Parameters:
 //   - playlist: the playlist.

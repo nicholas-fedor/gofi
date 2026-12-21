@@ -22,26 +22,30 @@ type Feed struct {
 	// Decoded decodes the connection's audio.
 	Decoded *Decoded
 	// Stop ends the connection from another goroutine, so that a read waiting on the network
-	// returns. It may close the read-ahead the decoder reads. Nil when nothing can wait.
+	// returns, and may close the read-ahead the decoder reads. It is nil when nothing can wait.
 	Stop io.Closer
 }
 
-// Redialer reopens a live stream after its connection ends, such as an internet radio station
-// whose connection dropped.
+// Redialer reopens a live stream after its connection ends, such as an internet radio station whose
+// connection dropped.
 type Redialer interface {
-	// Redial connects to the stream again and returns the new connection's feed. It retries as
-	// its source sees fit. It returns an error once the source gives up or ctx ends.
+	// Redial connects to the stream again and returns the new connection's feed, retrying as its
+	// source sees fit. It returns an error once the source gives up or ctx ends.
 	Redial(ctx context.Context) (Feed, error)
 }
 
-// Live plays a live stream that outlasts its connections. A goroutine of its own decodes the
-// stream into a bounded buffer of frames. The audio thread only copies frames out of it, so the
-// audio thread never waits on the network or on a decoder. The stream plays silence until the
-// buffer holds 250 ms of audio, at the start and again whenever it runs dry, so a connection
-// that delivers in small pieces never plays as fragments broken by silence. Each time the audio
-// starts, it fades in over 10 ms. When a connection ends, the goroutine redials while the buffer
-// plays out. Then the stream plays silence until the new connection's audio arrives. When the
-// [Redialer] gives up, the stream ends with its error once the buffer has played out.
+// Live plays a live stream that outlasts its connections.
+//
+// A goroutine of its own decodes the stream into a bounded buffer of frames. The audio thread only
+// copies frames out of it, so it never waits on the network or on a decoder.
+//
+// The stream plays silence until the buffer holds 250 ms of audio, at the start and again whenever
+// it runs dry, so a connection that delivers in small pieces never plays as fragments broken by
+// silence. Each time the audio starts, it fades in over 10 ms.
+//
+// When a connection ends, the goroutine redials while the buffer plays out. Then the stream plays
+// silence until the new connection's audio arrives. When the [Redialer] gives up, the stream ends
+// with its error once the buffer has played out.
 type Live struct {
 	// frameBuffer holds the decoded frames and plays them to the audio thread.
 	*frameBuffer
@@ -54,7 +58,7 @@ type Live struct {
 	cancel context.CancelFunc
 	// finished is closed when the decode goroutine returns.
 	finished chan struct{}
-	// format is the stream's format. Each new connection is resampled to its rate.
+	// format is the stream's format, to whose rate each new connection is resampled.
 	format beep.Format
 	// closeOnce makes Close safe to call twice.
 	closeOnce sync.Once
@@ -68,7 +72,7 @@ var errLivePanic = errors.New("live stream decoder panicked")
 var _ beep.StreamSeekCloser = (*Live)(nil)
 
 // NewLive starts decoding a live stream from its first connection and returns the stream as a
-// decoder, which the caller closes. It never seeks.
+// decoder that never seeks and that the caller closes.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays, including every redial.
@@ -94,8 +98,8 @@ func NewLive(ctx context.Context, feed Feed, redialer Redialer) *Decoded {
 	}
 }
 
-// Close stops the decode goroutine and ends the connection it decodes. It waits for the
-// goroutine to finish. Call it only once no Stream call is in flight.
+// Close stops the decode goroutine and ends the connection it decodes, and waits for the goroutine
+// to finish. Call it only once no Stream call is in flight.
 //
 // Returns:
 //   - error: always nil. A failure closing a connection leaves nothing to recover.
@@ -172,8 +176,8 @@ func (l *Live) run(ctx context.Context, feed Feed) {
 	for {
 		l.decode(ctx, stream, scratch)
 
-		// The connection has ended, so its decoder is closed here, off the audio thread. The
-		// reason is logged here for the same reason.
+		// The connection has ended, so its decoder is closed here, off the audio thread. The reason
+		// is logged here for the same reason.
 		zerolog.Ctx(ctx).Debug().Err(feed.Decoded.Stream.Err()).Msg("a live stream's connection ended")
 
 		_ = feed.Decoded.Stream.Close()

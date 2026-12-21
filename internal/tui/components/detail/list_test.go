@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestListLand covers landed tracks, which the list copies with the cursor kept on a track. It
-// also covers a failure.
+// TestListLand covers landed tracks, which the list copies with the cursor kept on a track, and a
+// failure.
 func TestListLand(t *testing.T) {
 	t.Parallel()
 
@@ -117,9 +117,12 @@ func TestListResize(t *testing.T) {
 // errDetailGone is the failure the tests give a list's tracks.
 var errDetailGone = errors.New("detail gone")
 
-// TestListScrollTo covers a press or a drag on the detail's scrollbar, which shows the window it
-// scrolls to with the cursor left on its track, and the window of another bar, which the list does
-// not take. The wheel scrolls the window 3 rows, and a key's move brings the cursor back into view.
+// TestListScrollTo covers a press or a drag on the detail's scrollbar and the window of another
+// bar.
+//
+// The first shows the window it scrolls to with the cursor left on its track, and the list does not
+// take the second. The wheel scrolls the window 3 rows, and a key's move brings the cursor back
+// into view.
 func TestListScrollTo(t *testing.T) {
 	t.Parallel()
 
@@ -140,7 +143,7 @@ func TestListScrollTo(t *testing.T) {
 }
 
 // TestListTotals covers these totals:
-//   - an album's own count until its tracks load, then the loaded count.
+//   - an album's own count until its tracks load and then the loaded count.
 //   - its own length, or the sum of its tracks' lengths when the source reports none.
 func TestListTotals(t *testing.T) {
 	t.Parallel()

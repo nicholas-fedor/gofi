@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// flacFile returns the start of a FLAC stream whose first metadata block has blockType and
-// length, holding a STREAMINFO with rate and bits.
+// flacFile returns the start of a FLAC stream whose first metadata block has blockType and length,
+// holding a STREAMINFO with rate and bits.
 func flacFile(blockType byte, length, rate, bits uint32) []byte {
 	out := append([]byte(flacMagic), blockType|0x80)
 	out = append(out, byte(length>>16), byte(length>>8), byte(length))
@@ -29,7 +29,7 @@ func flacFile(blockType byte, length, rate, bits uint32) []byte {
 //   - CD audio.
 //   - 24-bit 192 kHz audio.
 //   - the highest rate and depth the fields hold.
-//   - a stream after an ID3v2 tag, as some taggers write.
+//   - a stream after an ID3v2 tag.
 func TestFLAC(t *testing.T) {
 	t.Parallel()
 

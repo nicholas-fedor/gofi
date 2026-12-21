@@ -68,8 +68,8 @@ func TestSourcesKeyMoves(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestSourcesKeyAdd covers n opening the add source menu, from any card, which then takes the
-// keys: enter asks for the add flow of the kind under its cursor.
+// TestSourcesKeyAdd covers n opening the add source menu, from any card, which then takes the keys,
+// and enter asking for the add flow of the kind under its cursor.
 func TestSourcesKeyAdd(t *testing.T) {
 	t.Parallel()
 
@@ -87,7 +87,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 	assert.Equal(t, ask.AddSourceMsg{Kind: boardKinds()[0].Name}, cmd())
 }
 
-// TestHelp covers the SOURCES group the help overlay names: the view keys in the order of the
+// TestHelp covers the SOURCES group the help overlay names, the view keys in the order of the
 // panel's key line, each standing for its own key press.
 func TestHelp(t *testing.T) {
 	t.Parallel()
@@ -150,8 +150,8 @@ func TestSourcesRemoveDialog(t *testing.T) {
 	assert.False(t, none.removeOpen(), "a view not built yet shows no dialog")
 }
 
-// TestHolds covers the zones the remove dialog keeps the clicks for: its box and its buttons,
-// and no other.
+// TestHolds covers the zones the remove dialog keeps the clicks for: its box and its buttons, and
+// no other.
 func TestHolds(t *testing.T) {
 	t.Parallel()
 
@@ -225,8 +225,8 @@ func TestMenuKeys(t *testing.T) {
 	assert.False(t, s.menuOpen())
 }
 
-// TestDrawAddMenuNarrow covers the add source menu in a panel too narrow for it: the menu stays
-// inside the panel's border with its names cut short, and a closed menu draws nothing.
+// TestDrawAddMenuNarrow covers the add source menu in a panel too narrow for it, which stays inside
+// the panel's border with its names cut short, and a closed menu, which draws nothing.
 func TestDrawAddMenuNarrow(t *testing.T) {
 	t.Parallel()
 

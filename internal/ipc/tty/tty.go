@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// Terminal is the terminal of a gofi that attached to the one running in the background, which
-// runs the TUI on it.
+// Terminal is the terminal of a gofi that attached to the one running in the background, which runs
+// the TUI on it.
 type Terminal struct {
 	// In reads the terminal's keys.
 	In *os.File
@@ -46,22 +46,22 @@ type Attacher interface {
 // ErrReplaced is returned when another terminal took the TUI over.
 var ErrReplaced = errors.New("gofi opened in another terminal")
 
-// envNames are the environment variables that cross the socket when a gofi attaches, which tell
-// what the terminal can draw. No other variable does.
+// envNames are the only environment variables that cross the socket when a gofi attaches, which
+// tell what the terminal can draw.
 var envNames = []string{
 	"TERM", "COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TMUX", "STY", "ZELLIJ", "NO_COLOR",
 	"CLICOLOR", "CLICOLOR_FORCE", "LANG", "LC_ALL", "LC_CTYPE", "WT_SESSION",
 }
 
-// envPrefixes start the names of the variables terminals set to name themselves, which cross
-// the socket too.
+// envPrefixes start the names of the variables terminals set to name themselves, which cross the
+// socket too.
 var envPrefixes = []string{"KITTY_", "GHOSTTY_", "WEZTERM_", "KONSOLE_", "VTE_"}
 
-// TerminalEnv returns the variables of env that tell what the terminal can draw. The attaching
-// gofi sends only these, and gofi serve keeps only these of what it is sent.
+// TerminalEnv returns the variables of env that tell what the terminal can draw. The attaching gofi
+// sends only these, and gofi serve keeps only these of what it is sent.
 //
 // Parameters:
-//   - env: the environment, as [os.Environ] gives it.
+//   - env: the environment.
 //
 // Returns:
 //   - []string: the variables that tell what the terminal can draw, such as TERM or

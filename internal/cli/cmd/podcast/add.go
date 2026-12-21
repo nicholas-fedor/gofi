@@ -32,19 +32,24 @@ const (
 	urlLabel = "Feed URL: "
 )
 
-// errPrivateArg is returned for a private feed's URL given on the command line, where shell
-// history and other users' process lists see it. The error does not repeat it.
+// errPrivateArg is returned for a private feed's URL given on the command line, where shell history
+// and other users' process lists see it, without repeating it.
 var errPrivateArg = errors.New("private feed: add it with gofi podcast add -, which asks for its URL")
 
-// addPodcast subscribes to a podcast. While gofi runs, the running gofi fetches a public feed
-// and adds it. Otherwise the command does, under the instance lock. A private feed is one whose
-// URL has credentials in it or which the user marks private. Only the command adds a private
-// feed, and it keeps the feed's URL in the secrets store. The command prompts for the URL when
-// the argument is "-". A private URL given on the command line is refused. A private feed is
-// refused too while gofi runs, since its URL never crosses gofi's socket.
+// addPodcast subscribes to a podcast.
+//
+// While gofi runs, the running gofi fetches a public feed and adds it. Otherwise the command does,
+// under the instance lock.
+//
+// A private feed is one whose URL has credentials in it or which the user marks private. Only the
+// command adds a private feed, and it keeps the feed's URL in the secrets store.
+//
+// The command prompts for the URL when the argument is "-". A private URL given on the command line
+// is refused. A private feed is refused too while gofi runs, since its URL never crosses gofi's
+// socket.
 //
 // Parameters:
-//   - ctx: bounds asking, connecting, the fetch and the write.
+//   - ctx: bounds asking, connecting, the fetch, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - feed: the feed's URL, or - to ask for it, and whether it is private.
@@ -52,7 +57,7 @@ var errPrivateArg = errors.New("private feed: add it with gofi podcast add -, wh
 //
 // Returns:
 //   - error: a refusal of a private feed's URL, [private.ErrPrivateFeed], a podcasts error such as
-//     [podcasts.ErrExists] or [private.ErrNoSecrets], or the connect, fetch or write failure.
+//     [podcasts.ErrExists] or [private.ErrNoSecrets], or the connect, fetch, or write failure.
 func addPodcast(ctx context.Context, out io.Writer, dataDir string, feed feedArg, opts *options) error {
 	rawURL, marked, err := feedURL(ctx, feed, opts.ask)
 	if err != nil {
@@ -74,8 +79,8 @@ func addPodcast(ctx context.Context, out io.Writer, dataDir string, feed feedArg
 	})
 }
 
-// feedURL returns the feed podcast add subscribes to and whether it is private. It asks for the
-// URL for -. A private feed's URL given on the command line is refused without repeating it.
+// feedURL returns the feed podcast add subscribes to and whether it is private, asking for the URL
+// for -. A private feed's URL given on the command line is refused without repeating it.
 //
 // Parameters:
 //   - ctx: bounds the question.

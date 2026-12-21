@@ -33,8 +33,8 @@ func (e *StatusError) Error() string {
 	return "HTTP " + strconv.Itoa(e.Code)
 }
 
-// kind returns what an error status says went wrong: 401 is [SignIn], 403 [Forbidden], 404 and
-// 410 [NotFound], 429 [RateLimited] and 500 and up [ServerError].
+// kind returns what an error status says went wrong: 401 is [SignIn], 403 [Forbidden], 404 and 410
+// [NotFound], 429 [RateLimited], and 500 and up [ServerError].
 //
 // Returns:
 //   - Kind: what went wrong, or [Unknown] for any other status.

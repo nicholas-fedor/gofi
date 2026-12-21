@@ -17,7 +17,8 @@ import (
 
 // Clock positions.
 const (
-	// clockParts is the most colon-separated parts a clock position has: hours, minutes, seconds.
+	// clockParts is the most colon-separated parts a clock position has: hours, minutes, and
+	// seconds.
 	clockParts = 3
 	// clockBase is the number of seconds in a minute and minutes in an hour.
 	clockBase = 60
@@ -53,7 +54,7 @@ func seek(ctx context.Context, player Player, arg string) error {
 // current position.
 //
 // Parameters:
-//   - arg: the position, as m:ss, h:mm:ss, a Go duration or whole seconds.
+//   - arg: the position, as m:ss, h:mm:ss, a Go duration, or whole seconds.
 //   - current: the current position, for relative seeks.
 //
 // Returns:
@@ -91,7 +92,7 @@ func parseSeek(arg string, current time.Duration) (time.Duration, error) {
 // parsePosition parses an unsigned position.
 //
 // Parameters:
-//   - body: m:ss, h:mm:ss, a Go duration or whole seconds.
+//   - body: m:ss, h:mm:ss, a Go duration, or whole seconds.
 //
 // Returns:
 //   - [time.Duration]: the position.

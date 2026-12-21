@@ -62,7 +62,7 @@ const (
 //
 // Returns:
 //   - *keyboard: the keyboard, whose close restores the terminal.
-//   - error: a failure to open the terminal, to set its read deadlines or to put it in raw mode.
+//   - error: a failure to open the terminal, to set its read deadlines, or to put it in raw mode.
 func openKeyboard(ctx context.Context, keys chan<- key) (*keyboard, error) {
 	tty, err := os.Open("/dev/tty")
 	if err != nil {
@@ -107,7 +107,7 @@ func (b *keyboard) close() {
 	_ = b.tty.Close()
 }
 
-// parseKeys decodes the controls in one read of raw terminal input. Unknown bytes are ignored.
+// parseKeys decodes the controls in one read of raw terminal input, ignoring unknown bytes.
 func parseKeys(input []byte) []key {
 	var keys []key
 

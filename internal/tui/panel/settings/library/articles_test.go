@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 )
 
-// TestArticlesPicker covers the Sort without picker. It reads Default for the default words,
-// None for no words, and the words themselves otherwise. Its menu offers Default, None and
-// Custom words set apart by a rule, with the cursor on the entry that matches the setting.
+// TestArticlesPicker covers the Sort without picker. It reads Default for the default words, None
+// for no words, and the words themselves otherwise. Its menu offers Default, None, and Custom words
+// set apart by a rule, with the cursor on the entry that matches the setting.
 func TestArticlesPicker(t *testing.T) {
 	t.Parallel()
 
@@ -66,7 +66,7 @@ func TestArticlesEdit(t *testing.T) {
 	assert.Equal(t, "The A", host.Edit.Input.Text())
 }
 
-// menuNames returns the names of a picker menu's entries, top down.
+// menuNames returns the names of a picker menu's entries from the top down.
 //
 // Parameters:
 //   - menu: the menu.

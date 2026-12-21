@@ -14,11 +14,14 @@ import (
 // resetKey sets the slider in focus to 0 dB.
 const resetKey = "0"
 
-// Key handles a key press. Esc and Cancel store the setting the dialog opened on again and close
-// the dialog. Enter closes it, keeping what it stored. Tab and shift+tab move the focus. Left and
-// right pick the preset before or after, turn the equalizer on or off, or move between the
-// sliders. Up and down move the slider in focus a dB, and 0 sets it to 0 dB. Up and down move the
-// focus where it is on no slider.
+// Key handles a key press.
+//
+// Esc and Cancel store the setting the dialog opened on again and close the dialog. Enter closes
+// it, and keeps what it stored.
+//
+// Tab and shift+tab move the focus. Left and right pick the preset before or after, turn the
+// equalizer on or off, or move between the sliders. Up and down move the slider in focus a dB, or
+// the focus where it is on no slider, and 0 sets the slider to 0 dB.
 //
 // Parameters:
 //   - key: the key press.
@@ -52,8 +55,8 @@ func (d *equalizerDialog) Scroll(key string) tea.Cmd {
 	return d.sliderKey(key)
 }
 
-// press acts on the control in focus for enter: Cancel cancels, and every other control closes
-// the dialog with what it stored.
+// press acts on the control in focus for enter, which cancels on Cancel and on every other control
+// closes the dialog with what it stored.
 //
 // Returns:
 //   - tea.Cmd: the write, or nil.
@@ -125,7 +128,7 @@ func (d *equalizerDialog) step(by int) tea.Cmd {
 // the last.
 //
 // Parameters:
-//   - by: -1 for the preset before, 1 for the preset after.
+//   - by: -1 for the preset before, or 1 for the preset after.
 //
 // Returns:
 //   - tea.Cmd: the write, or nil when the setting did not change.

@@ -75,8 +75,8 @@ const (
 //   - now: the track, whose At is left out.
 //
 // Returns:
-//   - error: a Last.fm error matching [ErrSignIn], a refusal of the content or an outage, or the
-//     call failure.
+//   - error: a Last.fm error matching [ErrSignIn], a refusal of the content, an outage, or the call
+//     failure.
 func (c *apiClient) nowPlaying(ctx context.Context, session secrets.Secret, now *trackPlay) error {
 	params := url.Values{"sk": {session.Reveal()}, "artist": {now.Artist}, "track": {now.Title}}
 
@@ -99,10 +99,10 @@ func (c *apiClient) nowPlaying(ctx context.Context, session secrets.Secret, now 
 //   - plays: the plays, from 1 to 50.
 //
 // Returns:
-//   - []int: for each play, in order, why Last.fm ignored it, such as 3 for a play too old, or 0 for
-//     accepted.
-//   - error: a Last.fm error matching [ErrSignIn], a refusal of the content or an outage, or the
-//     call failure.
+//   - []int: for each play, in order, why Last.fm ignored it, such as 3 for a play too old, or 0
+//     for accepted.
+//   - error: a Last.fm error matching [ErrSignIn], a refusal of the content, an outage, or the call
+//     failure.
 func (c *apiClient) scrobble(ctx context.Context, session secrets.Secret, plays []trackPlay) ([]int, error) {
 	params := url.Values{"sk": {session.Reveal()}}
 

@@ -33,8 +33,8 @@ func TestStrings(t *testing.T) {
 	assert.Equal(t, "unknown", queue.Repeat(9).String())
 }
 
-// TestCurrentItem covers the current entry's item as the queue holds it, which keeps a
-// station's name in its title, and the zero Item while nothing is current.
+// TestCurrentItem covers the current entry's item as the queue holds it, which keeps a station's
+// name in its title, and the zero Item while nothing is current.
 func TestCurrentItem(t *testing.T) {
 	t.Parallel()
 
@@ -49,9 +49,11 @@ func TestCurrentItem(t *testing.T) {
 	assert.Equal(t, queue.Item{}, item)
 }
 
-// TestNowPlaying covers the item a player shows. The title a live stream sends for what is on air
-// shows as the title, with the station in the artist's place. The queue's item shows while the
-// stream has sent none. The zero Item shows while nothing is current.
+// TestNowPlaying covers the item a player shows.
+//
+// The title a live stream sends for what is on air shows as the title, with the station in the
+// artist's place. The queue's item shows while the stream has sent none. The zero Item shows while
+// nothing is current.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -127,8 +129,8 @@ func TestNext(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestNextRepeat covers the repeat cycle off, all, one, and back to off, with unknown modes
-// falling back to off.
+// TestNextRepeat covers the repeat cycle off, all, one, and back to off, with unknown modes falling
+// back to off.
 func TestNextRepeat(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +167,7 @@ func TestOutputVolume(t *testing.T) {
 	for _, tt := range []struct {
 		// name names the case.
 		name string
-		// volume is the volume.
+		// volume is the level the user set.
 		volume float64
 		// want is the gain.
 		want float64
@@ -187,10 +189,11 @@ func TestOutputVolume(t *testing.T) {
 	}
 }
 
-// TestDescribe covers the trouble each failure is. The failures the user causes or sees, and
-// those a closing controller leaves, are TroubleNone. The audio device's failure and a missing
-// ffmpeg's each have their own. Any other failure is TroubleOther, with the first entry that
-// would not play when the failure has one.
+// TestDescribe covers the trouble each failure is.
+//
+// The failures the user causes or sees, and those a closing controller leaves, are TroubleNone. The
+// audio device's failure and a missing ffmpeg's each have their own. Any other failure is
+// TroubleOther, with the first entry that would not play when the failure has one.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
@@ -237,8 +240,8 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
-// snapshot returns a state of three entries, the second of them current, whose live stream
-// names what is on air.
+// snapshot returns a state of three entries, the second of them current, whose live stream has a
+// title on air.
 func snapshot() State {
 	return State{
 		Queue: []queue.Entry{

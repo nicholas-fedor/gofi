@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// artLinks remembers which station's stream sent each art link, the latest 64 of them.
+// artLinks remembers which station's stream sent each of the latest 64 art links.
 type artLinks struct {
 	// station maps each link to the stream URL of the station that sent it.
 	station map[string]string
@@ -32,20 +32,21 @@ type artLinks struct {
 // keptLinks is the most art links a source remembers.
 const keptLinks = 64
 
-// Art fetches the art of a station: what its stream named with what is on air, such as the
-// album's cover, or its logo. A link a stream sent is fetched from the user's own network only
-// when that station is on it, as the station's stream is. Any other link, such as a logo
-// radio-browser.info lists, is never fetched from that network.
+// Art fetches the art of a station: what its stream named with what is on air, such as the album's
+// cover, or its logo.
+//
+// A link a stream sent is fetched from the user's own network only when that station is on it. Any
+// other link, such as a logo radio-browser.info lists, is never fetched from that network.
 //
 // Parameters:
 //   - ctx: bounds the request and the read.
-//   - link: the art link, as an [audio.OnAir] or a station's logo gives it.
+//   - link: the art link.
 //
 // Returns:
 //   - [io.ReadCloser]: the image.
 //   - string: its media type, such as image/jpeg.
-//   - error: [source.ErrNoArt] for a link that is gone or that leads to no image, or the
-//     request's redacted failure.
+//   - error: [source.ErrNoArt] for a link that is gone or that leads to no image, or the request's
+//     redacted failure.
 func (s *Source) Art(ctx context.Context, link string) (io.ReadCloser, string, error) {
 	guarded := httpx.WithPublicOrigin(ctx)
 	if station, ok := s.links.namedBy(link); ok {
@@ -77,8 +78,8 @@ func (s *Source) Art(ctx context.Context, link string) (io.ReadCloser, string, e
 		return nil, "", fmt.Errorf("fetch station art: %w: %w", errStation, cause.Status(resp.StatusCode))
 	}
 
-	// A link that leads to a page, an empty answer or an image too large has no art to show.
-	// With this error the art cache does not request the link again.
+	// A link that leads to a page, an empty answer, or an image too large has no art to show. With
+	// this error the art cache does not request the link again.
 	image, err := httpx.ReadImage(resp, source.ArtLimit)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)

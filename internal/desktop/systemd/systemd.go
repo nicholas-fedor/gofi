@@ -7,8 +7,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 )
 
-// User is gofi's systemd user service, as the user's systemd manager runs it. It reaches the
-// manager through a session bus connection it shares, and never dials one of its own.
+// User is gofi's systemd user service. It reaches the manager through a session bus connection it
+// shares, and never dials one of its own.
 type User struct {
 	// session is the session bus connection the calls share.
 	session *bus.Session

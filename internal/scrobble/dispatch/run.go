@@ -22,13 +22,13 @@ import (
 
 // Deps is what the scrobbler uses of the world outside it.
 type Deps struct {
-	// Store holds the scrobble queue, the linked services and the music servers.
+	// Store holds the scrobble queue, the linked services, and the music servers.
 	Store *store.Store
 	// Settings holds the scrobble settings, read before each submission.
 	Settings settings.Reader
-	// Secrets holds the credential store of the running gofi. The scrobbler reads the
-	// credentials from that store before each submission, so a store the TUI unlocks or
-	// switches to reaches the scrobbler too.
+	// Secrets holds the credential store of the running gofi. The scrobbler reads the credentials
+	// from that store before each submission, so a store the TUI unlocks or switches to reaches the
+	// scrobbler too.
 	Secrets *secrets.Holder
 	// HTTP sends the requests.
 	HTTP *http.Client
@@ -43,8 +43,8 @@ type Deps struct {
 	Services scrobble.Services
 }
 
-// mailbox hands the watch's events to the dispatcher. Posting never waits: the events gather
-// under the lock, and a one-slot channel wakes the dispatcher.
+// mailbox hands the watch's events to the dispatcher. Posting never waits, since the events gather
+// under the lock and a one-slot channel wakes the dispatcher.
 type mailbox struct {
 	// wake receives a value when events or the end arrive.
 	wake chan struct{}
@@ -66,7 +66,7 @@ const (
 
 // serverBatch is the most plays of a music server one read of the queue takes.
 //
-// A server hears of each play in a call of its own. The batch only bounds the read.
+// A server hears of each play in a call of its own, and the batch only bounds the read.
 const serverBatch = 50
 
 // waitsForSecrets is the log message for a scrobbler that cannot open the secrets store at start.
@@ -78,7 +78,7 @@ const waitsForSecrets = "scrobbling to ListenBrainz and Last.fm waits for the se
 // Parameters:
 //   - ctx: cancellation for the scrobbler.
 //   - ctrl: the controller to watch.
-//   - deps: the database, the settings, the secrets store and the network.
+//   - deps: the database, the settings, the secrets store, and the network.
 //
 // Returns:
 //   - error: the subscription failure.
@@ -102,16 +102,18 @@ func run(ctx context.Context, ctrl playback.Subscriber, deps *Deps) error {
 }
 
 // Start prepares a scrobbler and returns the function that runs it, for the player's wait group.
+//
 // Start itself runs before the TUI takes the terminal. When ListenBrainz or Last.fm is linked and
 // the secrets holder cannot open its store without asking, Start opens the store through openNow,
-// such as on the terminal gofi started on, and the holder keeps it. When that fails too, the
-// scrobbler waits for the store: once the TUI unlocks the secrets file in the same holder, the
-// plays that waited go out.
+// such as on the terminal gofi started on, and the holder keeps it.
+//
+// When that fails too, the scrobbler waits for the store. Once the TUI unlocks the secrets file in
+// the same holder, the plays that waited go out.
 //
 // Parameters:
 //   - ctx: bounds the preparation, and cancels the scrobbler.
 //   - ctrl: the controller to watch.
-//   - deps: the database, the settings, the secrets holder, the network and the feed.
+//   - deps: the database, the settings, the secrets holder, the network, and the feed.
 //   - openNow: opens the secrets store, asking for what it needs.
 //
 // Returns:
@@ -175,8 +177,8 @@ func (d *Deps) setting(name string) settings.Key[bool] {
 	return service.Setting()
 }
 
-// taking returns the names of the scrobbling services that take a track's plays, in the order
-// of [Deps.Services].
+// taking returns the names of the scrobbling services that take a track's plays, in the order of
+// [Deps.Services].
 //
 // Parameters:
 //   - track: the track.
@@ -195,7 +197,7 @@ func (d *Deps) taking(track *scrobble.Track) []string {
 	return names
 }
 
-// targets returns the services that take a track's plays: the scrobbling services that take it,
+// targets returns the services that take a track's plays: the scrobbling services that take it, and
 // then the track's own music server.
 //
 // Parameters:
@@ -268,8 +270,8 @@ func (m *mailbox) take() ([]event, bool) {
 	return events, m.ended
 }
 
-// watch turns snapshots into events until the subscription closes or ctx ends. It does no I/O,
-// so it keeps up with every snapshot it gets.
+// watch turns snapshots into events until the subscription closes or ctx ends. It does no I/O, so
+// it keeps up with every snapshot it gets.
 //
 // Parameters:
 //   - ctx: cancellation for the watch.
@@ -301,7 +303,7 @@ func watch(ctx context.Context, states <-chan playback.State, box *mailbox) {
 //
 // Parameters:
 //   - ctx: bounds the query and the open.
-//   - deps: the database, the secrets holder and the log.
+//   - deps: the database, the secrets holder, and the log.
 //   - openNow: opens the secrets store, asking for what it needs.
 func unlock(ctx context.Context, deps *Deps, openNow secrets.Opener) {
 	linked, err := scrobble.AnyLinked(ctx, deps.Store)

@@ -18,8 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// TestSpec covers the import's ask, which opens nothing while gofi keeps no stations here, and its
-// outcome:
+// TestSpec covers the import's ask, which opens nothing while gofi keeps no stations here.
 //   - the stations it added tell of the change with a toast that counts them.
 //   - a failure is logged.
 //   - an import that added nothing starts nothing more.

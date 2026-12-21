@@ -22,9 +22,9 @@ type Keeper struct {
 
 // Where exported themes go.
 const (
-	// exportDir is the folder of the themes directory that exported themes go to. gofi reads
-	// only the files of the themes directory itself as kept themes, so an exported built-in
-	// theme never collides there with the built-in theme of its ID.
+	// exportDir is the folder of the themes directory that exported themes go to. gofi reads only
+	// the files of the themes directory itself as kept themes, so an exported built-in theme never
+	// collides there with the built-in theme of its ID.
 	exportDir = "exported"
 	// exportDirMode is the mode of the exported folder, which only the user can open.
 	exportDirMode = 0o700
@@ -54,9 +54,9 @@ func (k Keeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) 
 	return SaveDir(k.dir, th)
 }
 
-// ExportTheme writes a theme as gofi TOML to the themes directory's exported folder, as
-// "gofi theme export" writes it. The file is named by the theme's ID. Only the user can read it.
-// The folder is made when it is not there, and a theme exported before is written again.
+// ExportTheme writes a theme as gofi TOML to the themes directory's exported folder, which it makes
+// when it is not there. The file is named by the theme's ID, only the user can read it, and a theme
+// exported before is written again.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.
@@ -97,9 +97,8 @@ func (k Keeper) KeepTheme(_ context.Context, th *theme.Theme) error {
 	return err
 }
 
-// LoadThemes reads the themes kept in the themes directory, as gofi reads them at start. A file
-// that does not load is left out, and so is one whose ID a built-in theme has. Its failure is
-// returned with the themes read.
+// LoadThemes reads the themes kept in the themes directory. A file that does not load is left out,
+// and so is one whose ID a built-in theme has. Its failure is returned with the themes read.
 //
 // Parameters:
 //   - _: the context, which reading the directory does not need.
@@ -116,8 +115,7 @@ func (k Keeper) LoadThemes(_ context.Context) ([]*theme.Theme, error) {
 	return loadDir(k.dir, builtin)
 }
 
-// ReplaceTheme keeps a theme in the themes directory as gofi TOML, over the file named by its
-// ID.
+// ReplaceTheme keeps a theme in the themes directory as gofi TOML, over the file named by its ID.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.

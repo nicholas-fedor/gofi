@@ -32,9 +32,9 @@ func albumItem(ref, album string, track, albumGain float64) queue.Item {
 	}
 }
 
-// TestTracksFor covers the gain an entry plays at. Auto mode plays album gain while an entry of
-// the same album plays beside it, and track gain otherwise. An entry that is not queued plays at
-// the fallback gain.
+// TestTracksFor covers the gain an entry plays at. Auto mode plays album gain while an entry of the
+// same album plays beside it, and track gain otherwise. An entry that is not queued plays at the
+// fallback gain.
 func TestTracksFor(t *testing.T) {
 	t.Parallel()
 
@@ -54,8 +54,8 @@ func TestTracksFor(t *testing.T) {
 	assert.Equal(t, Applied{}, gains.For(queued, ids[0]), "no gain plays with ReplayGain off")
 }
 
-// TestTracksKeep covers the gain kept for a track: it reads back until the track is forgotten,
-// and a track the gains do not know plays at no gain.
+// TestTracksKeep covers the gain kept for a track, which reads back until the track is forgotten,
+// and a track the gains do not know, which plays at no gain.
 func TestTracksKeep(t *testing.T) {
 	t.Parallel()
 

@@ -71,8 +71,8 @@ func TestServeFilterGenreOrder(t *testing.T) {
 	assert.Equal(t, []string{"402 Downtempo", "401 Trip Hop"}, keys)
 }
 
-// TestServeFilterRefusals covers the filter requests the fake refuses: choices of another item
-// type than albums, and a filter it does not list.
+// TestServeFilterRefusals covers the filter requests the fake refuses, which are choices of another
+// item type than albums and a filter it does not list.
 func TestServeFilterRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -90,7 +90,7 @@ func TestServeFilterRefusals(t *testing.T) {
 
 // TestServeListingShelves covers a page of albums kept to one genre or one decade, in the sort
 // asked for, with the kept albums' total. A tag ID the library does not key lists none, and a
-// decade that is no year is refused.
+// decade that is not a year is refused.
 func TestServeListingShelves(t *testing.T) {
 	t.Parallel()
 

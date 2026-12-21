@@ -35,8 +35,8 @@ const cardRowHeight = 13
 // The fake serves the view's marks.
 var _ view.Marks = favoriteRefs{}
 
-// gridBoardPanel is the place of the main panel on the 120x36 grid board, as on every board of
-// the full layout.
+// gridBoardPanel is the place of the main panel on the 120x36 grid board, as on every board of the
+// full layout.
 var gridBoardPanel = layout.Rect{Col: 24, Row: 1, Width: fullWidth, Height: fullHeight}
 
 // Album reports whether the album's Ref is a favorite.
@@ -85,8 +85,8 @@ func listCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 }
 
 // TestDrawMatchesBoard covers the list drawing the Albums panel of the 120x36 board and of the
-// compact board at 80x24, each cell for cell:
-//   - the title and count, the toolbar and the pickers.
+// compact board at 80x24 cell for cell:
+//   - the title and count, the toolbar, and the pickers.
 //   - the columns the panel's width fits.
 //   - the playing marker on Mezzanine and the cursor on Moon Safari.
 //   - the range of the rows in view in the bottom border.
@@ -172,8 +172,8 @@ func TestDrawGrid(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(at, 0), "the Grid button is active")
 }
 
-// TestEnds covers the rows of the Albums view's listing that show no album. The loading row has
-// the source's name.
+// TestEnds covers the rows of the Albums view's listing that show no album, such as the loading row
+// with the source's name.
 func TestEnds(t *testing.T) {
 	t.Parallel()
 
@@ -190,7 +190,7 @@ func TestEnds(t *testing.T) {
 //   - t: the test.
 //   - width: the width of the panel.
 //   - height: the height of the panel.
-//   - s: the view, whose grid shows.
+//   - s: the view, with its grid showing.
 //
 // Returns:
 //   - *canvas.Canvas: the canvas.
@@ -202,7 +202,7 @@ func gridCanvas(t *testing.T, width, height int, s *State) *canvas.Canvas {
 	return listCanvas(t, s, width, height)
 }
 
-// showGrid shows the view's grid fitted to a panel, as a resize and the grid toggle do.
+// showGrid shows the view's grid fitted to a panel.
 //
 // Parameters:
 //   - s: the view.
@@ -216,8 +216,8 @@ func showGrid(s *State, width, height int) {
 	}
 }
 
-// scrollGrid scrolls the grid of a panel so its first visible card row is top. It keeps the
-// cursor where it is, as moving the cursor down past the cards in view and back does.
+// scrollGrid scrolls the grid of a panel so its first visible card row is top, and keeps the cursor
+// where it is.
 //
 // Parameters:
 //   - t: the test.
@@ -237,12 +237,11 @@ func scrollGrid(t *testing.T, s *State, width, height, top int) {
 	s.albums.Point(cursor)
 }
 
-// gridShape returns how many cards across and how many card rows the Albums grid draws in a
-// panel, as its card zones place them.
+// gridShape returns how many cards across and how many card rows the Albums grid draws in a panel.
 //
 // Parameters:
 //   - t: the test.
-//   - s: the view, showing its grid.
+//   - s: the view, with its grid showing.
 //   - width: the width of the panel, including its border.
 //   - height: the height of the panel, including its border.
 //
@@ -263,7 +262,7 @@ func gridShape(t *testing.T, s *State, width, height int) (cols, rows int) {
 	return len(across), len(down)
 }
 
-// smallState returns the Albums view of the local files with albums, the cursor and nothing else.
+// smallState returns the Albums view of the local files with only albums and the cursor set.
 //
 // Parameters:
 //   - t: the test.
@@ -302,7 +301,7 @@ func TestDrawAlbumGridMatchesBoard(t *testing.T) {
 //   - the active grid toggle.
 //   - the focus outline and accent title of the card under the cursor.
 //   - the playing marker and title.
-//   - the muted artist, the dim year and the art placeholder.
+//   - the muted artist, the dim year, and the art placeholder.
 func TestDrawAlbumGridStyles(t *testing.T) {
 	t.Parallel()
 
@@ -408,14 +407,16 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	}
 }
 
-// TestDrawAlbumGridNoteCut covers a failure note wider than the panel, in a panel one card wide
-// and two cards tall. The note takes the place of the first album that did not load, under the
-// last one that did. It is cut before the panel's last column, where the scrollbar runs, which
-// leaves the border whole. The cut falls within a part of the note or where one ends.
+// TestDrawAlbumGridNoteCut covers a failure note wider than the panel, in a panel one card wide and
+// two cards tall.
+//
+// The note takes the place of the first album that did not load, under the last one that did. It is
+// cut before the panel's last column because the scrollbar runs there, and the cut leaves the
+// border whole. The cut falls within a part of the note or where one ends.
 func TestDrawAlbumGridNoteCut(t *testing.T) {
 	t.Parallel()
 
-	// height fits two cards down, 13 rows tall.
+	// height fits two cards down, at 13 rows tall.
 	const height = 28
 
 	// tests list panels one card across with the part of the note each shows.
@@ -452,8 +453,8 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 	}
 }
 
-// TestDrawAlbumGridPlayingCursor covers the playing album under the cursor: the outline and the
-// accent title mark the cursor, and the marker keeps the playing color.
+// TestDrawAlbumGridPlayingCursor covers the playing album under the cursor, where the outline and
+// the accent title mark the cursor and the marker keeps the playing color.
 func TestDrawAlbumGridPlayingCursor(t *testing.T) {
 	t.Parallel()
 
@@ -505,8 +506,8 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 	}
 }
 
-// TestDrawCardsTags covers each card's zone taking the tag the caller gives it, by the card's
-// place in the listing. It also covers the tile of a card's cover.
+// TestDrawCardsTags covers each card's zone taking the tag the caller gives it, by the card's place
+// in the listing, and the tile of a card's cover.
 func TestDrawCardsTags(t *testing.T) {
 	t.Parallel()
 

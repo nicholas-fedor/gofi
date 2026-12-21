@@ -48,8 +48,8 @@ func openFake(t *testing.T, fake *fakeHLS, path string, titles *titleLog) (*Stre
 	return stream, nil
 }
 
-// TestStreamReader covers the stream as an io.Reader, as testing/iotest checks one: reads of
-// every size give the segments' audio, and the end is a bare io.EOF.
+// TestStreamReader covers the stream as an io.Reader, as testing/iotest checks one: reads of every
+// size give the segments' audio, and the end is a bare io.EOF.
 func TestStreamReader(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +96,8 @@ func TestStreamGapsAndRanges(t *testing.T) {
 	assert.Zero(t, fake.requests("/missing.mp3"))
 }
 
-// TestStreamBreaks covers a segment whose connection breaks partway: the read fails with the
-// break, so the stream's owner can open it again.
+// TestStreamBreaks covers a segment whose connection breaks partway, which fails the read with the
+// break so the stream's owner can open it again.
 func TestStreamBreaks(t *testing.T) {
 	t.Parallel()
 

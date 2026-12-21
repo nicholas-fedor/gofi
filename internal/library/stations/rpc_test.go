@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// serveStations serves the station methods of the library of db on a socket until the test
-// ends. It returns a client of it.
+// serveStations serves the station methods of the library of db on a socket until the test ends,
+// and returns a client of it.
 //
 // Parameters:
 //   - t: the test.
@@ -56,7 +56,7 @@ func serveStations(t *testing.T, db *store.Store) *ipc.Client {
 	return client
 }
 
-// TestRPCStations covers radio.add, radio.import and radio.remove crossing the socket:
+// TestRPCStations covers radio.add, radio.import, and radio.remove crossing the socket:
 //   - the library receives the station and every detail the user gave or radio-browser lists.
 //   - the name it was added under comes back.
 //   - the playlist's stations are added, with a name taken left out.
@@ -110,7 +110,7 @@ func TestRPCStations(t *testing.T) {
 }
 
 // TestRPCStationsFail covers a library whose store fails. The failure comes back under what the
-// call was doing. It is the instance's own failure rather than the caller's mistake.
+// call was doing, as the instance's own rather than the caller's mistake.
 func TestRPCStationsFail(t *testing.T) {
 	t.Parallel()
 

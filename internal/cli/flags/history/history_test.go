@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers the history and history clear flags: the default limit and no --yes, and both
-// set in their long and short forms.
+// TestBind covers the history and history clear flags: the default limit and no --yes, and both set
+// in their long and short forms.
 func TestBind(t *testing.T) {
 	t.Parallel()
 

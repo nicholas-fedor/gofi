@@ -29,13 +29,12 @@ type openJob struct {
 	partway bool
 }
 
-// AtResume is the offset of a start that begins an entry where its item resumes, as the
-// controller's [queue.Resumer] says, or from its start when the item does not resume. Every other
-// offset, 0 included, is where the entry starts, as a restart or a restored position asks.
+// AtResume is the offset of a start that begins an entry where its item resumes or from its start
+// when the item does not resume. Every other offset, 0 included, is where the entry starts.
 const AtResume time.Duration = -1
 
-// errPanic is wrapped by the failure of an entry whose source or decoder panicked while it
-// opened, such as on a malformed file.
+// errPanic is wrapped by the failure of an entry whose source or decoder panicked while it opened,
+// such as on a malformed file.
 var errPanic = errors.New("opening the entry panicked")
 
 // openAt opens the job's entry from its start and moves it to offset. A decoder that cannot seek
@@ -75,9 +74,11 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Dec
 	}
 }
 
-// resumeOffset returns where the job's entry starts. For a job that starts its entry where the
-// item resumes, it is the position the controller's [queue.Resumer] gives, or 0 when the item
-// does not resume. For any other job it is the job's offset. It runs on the open's goroutine.
+// resumeOffset returns where the job's entry starts.
+//
+// For a job that starts its entry where the item resumes, it is the position the controller's
+// [queue.Resumer] gives, or 0 when the item does not resume, and for any other the job's offset. It
+// runs on the open's goroutine.
 //
 // Parameters:
 //   - ctx: bounds the lookup.
@@ -97,21 +98,23 @@ func (j *openJob) resumeOffset(ctx context.Context) time.Duration {
 	return at
 }
 
-// run opens the job's entry at its offset, or where its item resumes. It runs on the open's
-// goroutine. An entry that cannot start there plays from its start, since only the offset
-// failed, not the entry. Such an entry is a station, a stream that cannot seek, or a song its
-// server cannot open partway through. A stream its server starts short of the offset is decoded
-// up to it. A source or a decoder that panics, such as on a malformed file, fails the entry
-// rather than gofi.
+// run opens the job's entry at its offset, or where its item resumes, on the open's goroutine.
+//
+// An entry that cannot start there plays from its start, since only the offset failed and not the
+// entry. Such an entry is a station, a stream that cannot seek, or a song its server cannot open
+// partway through.
+//
+// A stream its server starts short of the offset is decoded up to it.
+//
+// A source or a decoder that panics, such as on a malformed file, fails the entry rather than gofi.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the open, and the stream for as long as it plays.
 //
 // Returns:
 //   - *decode.Decoded: the decoder, or nil on failure.
-//   - [time.Duration]: where the decoder starts: the offset, where its stream starts when
-//     that lies too far from the offset to decode up to it, or 0 when the entry cannot start
-//     there.
+//   - [time.Duration]: where the decoder starts: the offset, where its stream starts when that lies
+//     too far from the offset to decode up to it, or 0 when the entry cannot start there.
 //   - error: the open failure as a [*queue.PlayError].
 //
 //nolint:nonamedreturns // The deferred recover sets them.

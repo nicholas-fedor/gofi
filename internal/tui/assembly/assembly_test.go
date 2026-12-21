@@ -75,8 +75,8 @@ func TestSettingsKeepsPicksWithoutStore(t *testing.T) {
 	assert.Nil(t, press(t, none, tea.KeyPressMsg{Code: tea.KeyEnter}), "without a store the keep writes nothing")
 }
 
-// TestSettingsZonesWithoutTheView covers clicks, double-clicks and the wheel on the Settings
-// view's zones once it closed. No view takes them.
+// TestSettingsZonesWithoutTheView covers clicks, double-clicks, and the wheel on the Settings
+// view's zones once it closed, which no view takes.
 //
 // The model has real settings over a fresh database and the mouse on, at the 120x36 board's size.
 // Its Settings view opened with the settings read into it before it closed.
@@ -132,7 +132,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 
 // newParts assembles a TUI over opts as the TUI's New does once it has read the settings.
 //
-// The TUI paints with the built-in themes in gofi dark. It lists no source and shows no first run.
+// The TUI paints with the built-in themes in gofi dark, lists no source, and shows no first run.
 // Pressing q closes it.
 //
 // Its work runs under the test's context.

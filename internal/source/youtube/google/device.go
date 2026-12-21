@@ -22,18 +22,17 @@ type deviceSignIn struct {
 	Expires time.Time
 	// code is the device code, which only the token endpoint sees.
 	code secrets.Secret
-	// UserCode is the code the user enters, as Google gives it, such as GQVQ-JKEC.
+	// UserCode is the code the user enters, such as GQVQ-JKEC.
 	UserCode string
 	// URL is the page where the user enters it, such as https://www.google.com/device.
 	URL string
-	// interval is how long to wait between checks, as Google asks, in whole seconds.
+	// interval is how long Google asks to wait between checks in whole seconds.
 	interval time.Duration
 }
 
 // Device sign-in timing.
 const (
-	// defaultInterval is how long to wait between checks when Google does not say, as RFC 8628
-	// asks.
+	// defaultInterval is how long to wait between checks when Google does not say.
 	defaultInterval = 5 * time.Second
 	// defaultLife is how long a code is valid when Google does not say.
 	defaultLife = 30 * time.Minute
@@ -60,15 +59,15 @@ func (c *Client) startDevice(ctx context.Context) (*deviceSignIn, error) {
 		return nil, fmt.Errorf("start the Google sign-in: %w: no code", errBadResponse)
 	}
 
-	// An expires_in too long for a Duration wraps into a time already past, and one left out
-	// gives none. Both get the default.
+	// An expires_in too long for a Duration wraps into a time already past, and one left out gives
+	// none, so both get the default.
 	expires := answer.Expiry
 	if !expires.After(time.Now()) {
 		expires = time.Now().Add(defaultLife)
 	}
 
-	// x/oauth2 counts the interval in whole seconds. One longer than about 68 years, the range of
-	// an int32, gets the default, so no count wraps once counted as a Duration.
+	// x/oauth2 counts the interval in whole seconds. One longer than about 68 years gets the
+	// default because that is the range of an int32, so no count wraps once counted as a Duration.
 	interval := defaultInterval
 	if answer.Interval > 0 && answer.Interval <= math.MaxInt32 {
 		interval = time.Duration(answer.Interval) * time.Second
@@ -81,8 +80,8 @@ func (c *Client) startDevice(ctx context.Context) (*deviceSignIn, error) {
 }
 
 // waitDevice checks whether the user approved the sign-in until the user approves or refuses it, the
-// code expires or ctx ends. It waits between checks as long as Google asks, and 5 seconds longer
-// each time Google asks to check less often, as RFC 8628 section 3.5 has it.
+// code expires, or ctx ends. It waits between checks as long as Google asks, and 5 seconds longer
+// each time Google asks to check less often.
 //
 // Parameters:
 //   - ctx: bounds the wait.

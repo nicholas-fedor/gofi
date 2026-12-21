@@ -3,7 +3,7 @@
 
 package subsonictest
 
-// Album is one album on the server, as the ID3 browse and search calls describe it.
+// Album is one album on the server.
 type Album struct {
 	// ID identifies the album on the server.
 	ID string `json:"id"`
@@ -28,7 +28,7 @@ type Album struct {
 	PlayCount int `json:"playCount"`
 }
 
-// catalogArtist is one artist on the server, as search3 and getArtists describe it.
+// catalogArtist is one artist on the server.
 type catalogArtist struct {
 	// ID identifies the artist on the server.
 	ID string `json:"id"`
@@ -48,7 +48,7 @@ type Song struct {
 	Title string `json:"title"`
 	// Album is the album title.
 	Album string `json:"album"`
-	// AlbumID identifies the song's album on the server, as the album listings name it, or "".
+	// AlbumID identifies the song's album on the server, or "".
 	AlbumID string `json:"albumId"`
 	// Artist is the track artist.
 	Artist string `json:"artist"`
@@ -80,10 +80,11 @@ type Song struct {
 	BitRate int `json:"bitRate"`
 }
 
-// ReplayGain is a song's loudness data, as OpenSubsonic servers send it. Each value is nil when
-// the server leaves it out. The baseGain field is not read. It is the Opus header's output gain,
-// which the decoder already applies. The fallbackGain field is not read either, because gofi's
-// own audio.replaygain_fallback setting covers songs without gains.
+// ReplayGain is a song's loudness data.
+//
+// Each value is nil when the server leaves it out. The baseGain field is not read, since the
+// decoder already applies the Opus header's output gain it holds. The fallbackGain field is not
+// read either, because gofi's own audio.replaygain_fallback setting covers songs without gains.
 type ReplayGain struct {
 	// TrackGain is the track gain in dB.
 	TrackGain *float64 `json:"trackGain,omitempty"`

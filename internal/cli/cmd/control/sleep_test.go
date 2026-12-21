@@ -18,7 +18,7 @@ import (
 )
 
 // TestSetSleep covers these cases:
-//   - a duration, minutes, end and off, each setting its timer.
+//   - a duration, minutes, end, and off, each of which sets its timer.
 //   - an argument that is none of them.
 //   - no argument printing the timer: off, a time left, and the end of the track.
 //   - a failed status call naming what failed.

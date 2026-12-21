@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestEmpty covers the empty queue: it has no current item to take, and no queue to take either.
+// TestEmpty covers the empty queue, which has no current item or queue to take.
 func TestEmpty(t *testing.T) {
 	t.Parallel()
 

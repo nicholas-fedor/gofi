@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestListNotInSearch covers the source list marking the sources a search of every source
-// leaves out. The mark comes after the user column, with or without a user in it. The list leaves
-// the other sources as they are.
+// TestListNotInSearch covers the source list marking the sources a search of every source leaves
+// out. The mark comes after the user column, with or without a user in it. The list leaves the
+// other sources as they are.
 func TestListNotInSearch(t *testing.T) {
 	t.Parallel()
 

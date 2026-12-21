@@ -17,9 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
-// TestHistoryRecordsPlays covers the running gofi recording a play once a track has been heard
-// for 30 seconds. gofi history then lists the play. It also covers gofi favorite add --current
-// marking the track.
+// TestHistoryRecordsPlays covers the running gofi recording a play once a track has been heard for
+// 30 seconds, which gofi history then lists, and gofi favorite add --current marking the track.
 func TestHistoryRecordsPlays(t *testing.T) {
 	t.Parallel()
 

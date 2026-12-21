@@ -50,14 +50,14 @@ const day = 24 * time.Hour
 const (
 	// AlbumsCount is the number of albums the design boards report for the local files.
 	AlbumsCount = 1046
-	// AlbumsCursor is the album the Albums boards highlight. It is the third, Moon Safari.
+	// AlbumsCursor is the album the Albums boards highlight, Moon Safari, the third album.
 	AlbumsCursor = 2
 	// RowsLoadingTotal is the album count of the board whose second page is still loading.
 	RowsLoadingTotal = 2104
 	// PageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
 	PageFailedLoaded = 500
-	// AlbumsArtist is the artist of the board of one artist's albums, whose name is also its local
-	// Ref. It is Boards of Canada, as the search boards name it.
+	// AlbumsArtist is the artist of the board of one artist's albums. The artist's name is also its
+	// local Ref, Boards of Canada.
 	AlbumsArtist = SearchArtist
 	// BoardRadiohead is Radiohead, an artist of the Albums boards.
 	BoardRadiohead = "Radiohead"
@@ -69,7 +69,7 @@ const (
 	boardDummy = "Dummy"
 )
 
-// BoardAlbums returns the local albums the design boards list, with the track counts, genres and
+// BoardAlbums returns the local albums the design boards list, with the track counts, genres, and
 // added times the 120x36 and 200x50 boards show. Untitled albums pad the list up to the total the
 // boards report.
 //
@@ -165,8 +165,7 @@ func daysAgo(n int) time.Duration {
 	return time.Duration(n)*day + 5*time.Hour
 }
 
-// AlbumListing returns length untitled albums of the source with key, as the filler rows of a
-// board's listing. Each album has its row as its Ref.
+// AlbumListing returns length untitled albums of the source with key, each with its row as its Ref.
 //
 // Parameters:
 //   - key: the key of the source, which every album has.
@@ -197,8 +196,8 @@ func ArtistAlbums() []catalog.Album {
 	return listing(source.LocalKey, len(named), 0, named)
 }
 
-// PageFailedAlbums returns the server's first five pages on the board whose sixth page failed.
-// The board shows their last twelve albums.
+// PageFailedAlbums returns the server's first five pages on the board whose sixth page failed, of
+// which the board shows the last twelve albums.
 //
 // Returns:
 //   - []catalog.Album: the albums.
@@ -222,7 +221,7 @@ func PageFailedAlbums() []catalog.Album {
 }
 
 // RowsLoadingAlbums returns the server's first page on the board whose second page is still
-// loading. The board shows its last six albums.
+// loading, of which the board shows the last six albums.
 //
 // Returns:
 //   - []catalog.Album: the albums.
@@ -241,7 +240,7 @@ func RowsLoadingAlbums() []catalog.Album {
 
 // listing returns a source's listing of albums, with the albums the board names starting at a row,
 // and filler albums in every other row. Each album's ref is its row, and its artist's ref is the
-// artist's name, as the local files' index files it.
+// artist's name.
 //
 // Parameters:
 //   - key: the key of the source, which every album has.
@@ -270,7 +269,7 @@ func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
 }
 
 // fillerAlbum returns the filler album at a row of a source's listing. Its ref is its row, and its
-// artist's ref is the artist's name, as the local files' index files it.
+// artist's ref is the artist's name.
 //
 // Parameters:
 //   - key: the key of the source.

@@ -18,8 +18,8 @@ import (
 )
 
 // TestFailedPlayStopsHeardTrack covers playing an entry that fails to open while another track
-// plays. The track playing stops at once instead of playing on out of sight. Once the open
-// fails, the failed entry is current and stopped, with its failure in the state.
+// plays. The track playing stops at once instead of playing on out of sight. Once the open fails,
+// the failed entry is current and stopped, with its failure in the state.
 func TestFailedPlayStopsHeardTrack(t *testing.T) {
 	t.Parallel()
 
@@ -54,9 +54,9 @@ func TestFailedPlayStopsHeardTrack(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestFailedPlayTriesNext covers the entries after one that fails to open. They are tried in
-// play order until one opens. Playback gives up at the end of the queue, back at the entry it
-// started from, or after 5 entries in a row failed.
+// TestFailedPlayTriesNext covers the entries after one that fails to open, which are tried in play
+// order until one opens. Playback gives up at the end of the queue, back at the entry it started
+// from, or after 5 entries in a row failed.
 func TestFailedPlayTriesNext(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestFailedPlayTriesNext(t *testing.T) {
 }
 
 // TestSkippedFailures covers the entries that playback skips as it advances on its own. Their
-// failure shows once playback reaches the entry after them. The entry is not opened again on
-// every command. The failure clears once playback moves on.
+// failure shows once playback reaches the entry after them and clears once playback moves on. They
+// are not opened again on every command.
 func TestSkippedFailures(t *testing.T) {
 	t.Parallel()
 
@@ -217,10 +217,12 @@ func TestStaleErrorClears(t *testing.T) {
 	}
 }
 
-// TestResumeAtOffsetItCannotReach covers resuming a restored entry that cannot start at its
-// saved position, such as a station, a stream that cannot seek, or a server song its server
-// cannot open partway through. It plays from its start with the length it has, rather than
-// failing, whether entries follow it or not.
+// TestResumeAtOffsetItCannotReach covers resuming a restored entry that cannot start at its saved
+// position, such as a station, a stream that cannot seek, or a server song its server cannot open
+// partway through.
+//
+// It plays from its start with the length it has, rather than failing, whether entries follow it or
+// not.
 func TestResumeAtOffsetItCannotReach(t *testing.T) {
 	t.Parallel()
 
@@ -278,8 +280,8 @@ func TestResumeAtOffsetItCannotReach(t *testing.T) {
 	}
 }
 
-// TestResumeRetriesFailedEntry covers resuming after playback gave up: the failed entry is
-// tried again, so a file whose permissions were fixed plays.
+// TestResumeRetriesFailedEntry covers resuming after playback gave up, which tries the failed entry
+// again, so a file whose permissions were fixed plays.
 func TestResumeRetriesFailedEntry(t *testing.T) {
 	t.Parallel()
 
@@ -301,9 +303,8 @@ func TestResumeRetriesFailedEntry(t *testing.T) {
 	assert.Equal(t, 2, h.opener.tries("gone"))
 }
 
-// TestOpenPanicFailsEntry covers an entry whose open panics, as a decoder of a malformed file
-// may. The entry fails as any open does and is named in the state's error. The entry after it
-// plays.
+// TestOpenPanicFailsEntry covers an entry whose open panics. The entry fails as any open does, with
+// its name in the state's error, and the entry after it plays.
 func TestOpenPanicFailsEntry(t *testing.T) {
 	t.Parallel()
 

@@ -149,8 +149,8 @@ func TestExportRefused(t *testing.T) {
 	assert.Nil(t, undo)
 }
 
-// TestEmit covers a listener on the bus receiving a signal, and a signal a closed connection
-// cannot send, which is logged and dropped.
+// TestEmit covers a listener on the bus receiving a signal, and a signal a closed connection cannot
+// send, which is logged and dropped.
 func TestEmit(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +199,8 @@ func TestUnexport(t *testing.T) {
 	assert.Error(t, obj.CallWithContext(t.Context(), testIface+".Ping", 0).Err, "the interface is gone")
 }
 
-// TestFailed covers the answer to a failed method: the client reads that gofi could not do it,
-// with none of the failure's detail, and the log keeps the detail and the method.
+// TestFailed covers the answer to a failed method: the client reads that gofi could not do it, with
+// none of the failure's detail, and the log keeps the detail and the method.
 func TestFailed(t *testing.T) {
 	t.Parallel()
 

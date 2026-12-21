@@ -43,10 +43,9 @@ func TestDiscoverSRV(t *testing.T) {
 	}, servers)
 }
 
-// TestDiscoverAddresses covers an SRV record that lists no server. The addresses of
-// all.api.radio-browser.info are then each looked up for its name. A server's IPv4 and IPv6
-// addresses give one server. A name outside radio-browser.info and an address without a name are
-// left out.
+// TestDiscoverAddresses covers an SRV record that lists no server, for which the addresses of
+// all.api.radio-browser.info are each looked up for their name. A server's IPv4 and IPv6 addresses
+// give one server. A name outside radio-browser.info and an address without a name are left out.
 func TestDiscoverAddresses(t *testing.T) {
 	t.Parallel()
 

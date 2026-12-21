@@ -58,7 +58,8 @@ func designStatus() remote.Status {
 	}
 }
 
-// designQueue returns the queue of the paused design state: two entries, the second one current.
+// designQueue returns the queue of the paused design state, which is two entries, the second one
+// current.
 //
 // Returns:
 //   - remote.QueuePage: the queue.
@@ -131,8 +132,8 @@ func startInstance(t *testing.T, data string) func() {
 	return stop
 }
 
-// TestNewCommands covers the commands that control the running gofi, under the names users
-// type, and the queue's subcommands.
+// TestNewCommands covers the commands that control the running gofi, under the names users type,
+// and the queue's subcommands.
 func TestNewCommands(t *testing.T) {
 	t.Parallel()
 

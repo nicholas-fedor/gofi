@@ -15,10 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Fake is a fake Jellyfin server that serves fixture albums to [Fake.User], who signs in
-// with [Fake.Password] or through Quick Connect with [Fake.Code]. It accepts only the
-// token it handed out last. A Quick Connect sign-in waits for [Fake.Approve], as a real one
-// waits for a person to approve the code in Jellyfin.
+// Fake is a fake Jellyfin server that serves fixture albums to [Fake.User], who signs in with
+// [Fake.Password] or through Quick Connect with [Fake.Code]. It accepts only the token it handed
+// out last, and a Quick Connect sign-in waits for [Fake.Approve].
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -36,7 +35,7 @@ type Fake struct {
 	albums []fixture.Album
 	// issued counts the tokens handed out.
 	issued int
-	// mu guards token, issued and approved.
+	// mu guards token, issued, and approved.
 	mu sync.Mutex
 	// approved reports whether the Quick Connect sign-in was approved.
 	approved bool
@@ -60,8 +59,7 @@ const (
 	jellyfinTick = 100 * time.Nanosecond
 )
 
-// New starts a fake Jellyfin server that holds albums, newest first. The caller closes
-// it.
+// New starts a fake Jellyfin server that holds albums, newest first. The caller closes it.
 //
 // Parameters:
 //   - albums: the albums, such as [fixture.RemoteLibrary].
@@ -90,7 +88,7 @@ func New(albums []fixture.Album) *Fake {
 	return fake
 }
 
-// Approve approves the Quick Connect sign-in, as the user does in Jellyfin.
+// Approve approves the Quick Connect sign-in.
 func (f *Fake) Approve() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -103,7 +101,7 @@ func (f *Fake) Close() {
 	f.server.Close()
 }
 
-// Revoke refuses every token handed out so far, as after the user signs gofi out in Jellyfin.
+// Revoke refuses every token handed out so far, such as after the user signs gofi out in Jellyfin.
 // The next sign-in hands out a new one.
 func (f *Fake) Revoke() {
 	f.mu.Lock()
@@ -220,8 +218,8 @@ func (f *Fake) issue() map[string]any {
 	return map[string]any{"User": map[string]any{"Id": jellyfinUserID, "Name": f.User}, "AccessToken": f.token}
 }
 
-// items answers a page of the user's albums in the server's own order, whatever order the
-// request sets. It lists no other kind of item.
+// items answers a page of the user's albums in the server's own order, whatever order the request
+// sets, and no other kind of item.
 //
 // Parameters:
 //   - resp: the response.

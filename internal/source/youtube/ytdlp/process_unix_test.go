@@ -20,8 +20,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestGroup covers killing yt-dlp's process group when its context ends. The process it
-// started, as yt-dlp starts a JavaScript runtime, dies with it.
+// TestGroup covers killing yt-dlp's process group when its context ends, with which the process it
+// started dies.
 func TestGroup(t *testing.T) {
 	t.Parallel()
 

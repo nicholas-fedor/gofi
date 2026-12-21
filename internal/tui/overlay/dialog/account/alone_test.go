@@ -28,7 +28,7 @@ import (
 )
 
 // boardPlexElapsed is how long the Link Plex board's clock has run since plex.tv gave its code,
-// which leaves 14:32.
+// which leaves 14:32 on the code.
 const boardPlexElapsed = plextest.LinkExpiresIn*time.Second - accounts.BoardPlexLeft
 
 // errFake is a failure the tests give the dialog.
@@ -39,9 +39,11 @@ func boardPlex() *ask.Source {
 	return &ask.Source{Key: accounts.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
 }
 
-// linking returns Link Plex over the fake Plex as it opened with its code showing. The dialog is
-// for a new server, or for the source passed in to sign in to again. It also returns the time its
-// countdown counts with, which the test moves, and the commands that wait for approval and tick.
+// linking returns Link Plex over the fake Plex as it opened with its code showing.
+//
+// The dialog is for a new server, or for the source passed in to sign in to again. It also returns
+// the time its countdown counts with, which the test moves, and the commands that wait for approval
+// and tick.
 func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *time.Time, []tea.Cmd) {
 	t.Helper()
 
@@ -92,8 +94,8 @@ func drawn(t *testing.T, d *Dialog) *canvas.Canvas {
 	return cv
 }
 
-// TestOpen covers what the dialog starts as it opens. A method with no fields requests its code
-// at once. A method with fields waits for the user, and so does an edit.
+// TestOpen covers what the dialog starts as it opens. A method with no fields requests its code at
+// once. A method with fields waits for the user, and so does an edit.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +110,8 @@ func TestOpen(t *testing.T) {
 	assert.Nil(t, newEdit(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindPlex), boardPlex()).open())
 }
 
-// TestCountdown covers the status line counting down how long the code is valid for. It covers
-// the code expiring, which drops it and says so. It also covers a tick after the wait ended,
+// TestCountdown covers the status line counting down how long the code is valid for, and the code
+// expiring. The dialog drops the code and says so. It also covers a tick after the wait ended,
 // which changes nothing.
 func TestCountdown(t *testing.T) {
 	t.Parallel()
@@ -137,9 +139,11 @@ func TestCountdown(t *testing.T) {
 	assert.Nil(t, d.tick(), "the wait ended")
 }
 
-// TestCopyLink covers Copy link, which is in focus as the dialog opens. It copies the page to
-// enter the code on, by key and by click. Copy code follows it and copies the code as plex.tv gave
-// it. It also covers Cancel, which closes the dialog.
+// TestCopyLink covers Copy link.
+//
+// That button is in focus as the dialog opens. It copies the page to enter the code on, by key and
+// by click. Copy code follows it and copies the code as plex.tv gave it, and Cancel closes the
+// dialog.
 func TestCopyLink(t *testing.T) {
 	t.Parallel()
 

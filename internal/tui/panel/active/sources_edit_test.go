@@ -14,7 +14,7 @@ import (
 )
 
 // TestLineupDropActive covers which source is active after a removal. The active source remains
-// active when another one goes. The first source becomes active, in a new generation, when the
+// active when another one goes, and the first source becomes active, in a new generation, when the
 // active one goes. An unlisted key changes nothing.
 func TestLineupDropActive(t *testing.T) {
 	t.Parallel()
@@ -95,8 +95,8 @@ func TestLineupAddActive(t *testing.T) {
 }
 
 // TestLineupReplaceActive covers whether a server signed in to again or edited is the active
-// source, and the active source remaining active when a renamed server moves among the others. An
-// unlisted key changes nothing.
+// source, the active source remaining active when a renamed server moves among the others, and an
+// unlisted key, which changes nothing.
 func TestLineupReplaceActive(t *testing.T) {
 	t.Parallel()
 

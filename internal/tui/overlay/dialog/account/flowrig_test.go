@@ -87,9 +87,9 @@ func soundcloudAccounts(t *testing.T) *accountstest.Accounts {
 
 // newFlowRig returns the whole TUI at 120x36 with the sign-ins of the fake accounts.
 //
-// The TUI lists the local files and a server named Zed. Both answer every search with nothing.
-// The TUI logs into the rig's log. A source admin that answers nothing lists its sources. It is
-// called inside a synctest bubble.
+// The TUI lists the local files and a server named Zed, both of which answer every search with
+// nothing, and logs into the rig's log. A source admin that answers nothing lists its sources. It
+// is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -133,8 +133,8 @@ func newFlowRig(t *testing.T, accts *accountstest.Accounts, change func(opts *as
 
 // gateRig returns the flow rig over the fake accounts with a keeper of the secrets store.
 //
-// The keeper's checks return the answers passed in, one answer per check and in order. Every later
-// check returns the last answer. The keeper fails the test unless each answer is asked for.
+// The keeper's checks return the answers passed in, one per check and in order, and then the last.
+// The keeper fails the test unless each answer is asked for.
 //
 // Parameters:
 //   - t: the test.
@@ -160,7 +160,7 @@ func gateRig(t *testing.T, accts *accountstest.Accounts, errs ...error) *flowRig
 
 // soundcloudSource returns the SoundCloud source the boards list.
 //
-// The source is connected and in search. It is named after its kind.
+// The source is connected and in search, and named after its kind.
 //
 // Returns:
 //   - source.Connection: the source.
@@ -177,7 +177,7 @@ func soundcloudSource() source.Connection {
 // openFlow gives the TUI the message and delivers the asks its commands make until the frame shows
 // the title.
 //
-// The asks include the secrets gate's. The dialog's own calls are not run.
+// The asks include the secrets gate's, and the dialog's own calls are not run.
 //
 // Parameters:
 //   - t: the test.

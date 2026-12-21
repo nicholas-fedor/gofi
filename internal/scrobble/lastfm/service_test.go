@@ -16,9 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// TestLastfmService covers what Last.fm declares: its names, which are the ones the scrobbler knows
-// it by, its setting, its three credentials in the order its sender reads them, the most plays one
-// submission takes, and the plays it takes, which are those with an artist and a title that are no
+// TestLastfmService covers what Last.fm declares: its names, its setting, its three credentials in
+// the order its sender reads them, the most plays one submission takes, and the plays it takes.
+//
+// The scrobbler knows it by those names. The plays are those with an artist and a title that are no
 // stream title.
 //
 // Its sender needs a root it can call.

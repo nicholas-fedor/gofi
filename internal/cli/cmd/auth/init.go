@@ -23,15 +23,15 @@ type stores struct {
 	file secrets.FileOptions
 }
 
-// chooseBackend chooses where credentials are stored. The keyring must answer before it is
-// chosen. The file is created with a passphrase asked for twice.
+// chooseBackend chooses where credentials are stored. The keyring must answer before it is chosen,
+// and the file is created with a passphrase asked for twice.
 //
 // Parameters:
 //   - ctx: bounds the keyring check and the settings write.
 //   - out: where the result is reported.
 //   - sess: the session whose settings record the choice.
 //   - backend: [secrets.BackendKeyring] or [secrets.BackendFile].
-//   - reach: the keyring, the passphrase prompt and the file's work factor.
+//   - reach: the keyring, the passphrase prompt, and the file's work factor.
 //
 // Returns:
 //   - error: [secrets.ErrUnavailable], [secrets.ErrPassphraseMismatch], [secrets.ErrFileExists], or

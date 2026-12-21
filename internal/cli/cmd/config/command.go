@@ -16,11 +16,11 @@ import (
 
 // NewCommand creates the config command and its subcommands.
 //
-// While gofi runs, they read and change its settings over its socket. gofi applies each change at
+// While gofi runs, they read and change its settings over its socket, and it applies each change at
 // once. Otherwise they read the database without the instance lock and change it under the lock.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the settings.
+//   - rootFlags: the root flags, whose data directory selects the settings.
 //
 // Returns:
 //   - *cobra.Command: the config command.
@@ -109,7 +109,7 @@ func setCommand(run func(cmd *cobra.Command, args []string) error) *cobra.Comman
 // The run function's failure includes the subcommand's name.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the settings.
+//   - rootFlags: the root flags, whose data directory selects the settings.
 //   - reach: hands the settings to the body, such as [session.ReadSettings] for the subcommands
 //     that read them or [session.WriteSettings] for those that change them.
 //

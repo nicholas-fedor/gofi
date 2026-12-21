@@ -22,7 +22,7 @@ import (
 //
 // The sidebar counts the kind each library view lists, and albums in the views that list no one
 // kind. It also counts albums while a view shows in the open one's place. The local files list
-// 1,046 albums, 336 artists and 8,412 tracks, and keep no playlists.
+// 1,046 albums, 336 artists, and 8,412 tracks, and keep no playlists.
 func TestCountKind(t *testing.T) {
 	t.Parallel()
 

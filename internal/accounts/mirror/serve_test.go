@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// live is the listings of a server as the server answers them itself. Each of its rows is titled
-// live, which lets a test tell the server's answer from a copy's.
+// live is the listings of a server as the server answers them itself, with each row titled live.
+// That lets a test tell the server's answer from a copy's.
 type live struct {
 	// asked counts the listings asked of the server.
 	asked int
@@ -79,8 +79,8 @@ func (l *live) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog
 	return catalog.Page[catalog.Track]{Items: []catalog.Track{{Title: liveTitle}}, Total: 1}, nil
 }
 
-// shelf is a server that lists the albums of one genre in the orders every server lists in, a
-// page at a time, and refuses every other order, as a Plex or a Jellyfin server does.
+// shelf is a server that lists the albums of one genre in the orders every server lists in, a page
+// at a time, and refuses every other order.
 type shelf struct {
 	// albums are the genre's albums, in name order.
 	albums []catalog.Album
@@ -118,8 +118,8 @@ func (s *shelf) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Pag
 	return catalog.Page[catalog.Album]{Items: paged(s.albums, query.Offset, query.Limit), Total: len(s.albums)}, nil
 }
 
-// TestServeSortsNarrowed covers the albums of a genre in an order the server does not list them
-// in, which a copied server's menu offers:
+// TestServeSortsNarrowed covers the albums of a genre in an order the server does not list them in,
+// which a copied server's menu offers:
 //   - while the mirror has no copy, the listing fails, since no such order is offered yet.
 //   - with a copy, gofi reads the genre's albums from the server and sorts them itself, either way.
 //   - the pages that follow, and the same listing asked again, cost no request.
@@ -207,7 +207,7 @@ func titles(albums []catalog.Album) []string {
 
 // TestServe covers a server's connection answered from the mirror:
 //   - until a copy is whole, every listing is the server's own.
-//   - then the albums, an album artist's albums, the artists and the tracks come from the copies.
+//   - then the albums, an album artist's albums, the artists, and the tracks come from the copies.
 //   - the server still answers what the copies cannot: a genre, a decade, an artist without an
 //     album filed under it, an order the copies do not keep, and the tracks of an album.
 //   - its pages load as a scrollbar moves, and its Refresh runs the connection's own and asks for

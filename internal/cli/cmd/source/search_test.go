@@ -25,9 +25,11 @@ import (
 )
 
 // TestSearch covers putting a server or the music folders in search and leaving them out in the
-// session's database. The name local and the value may come in any case. An unknown name or a
-// value other than on or off is refused without changing anything. The secrets store is down,
-// which shows the change does not need it.
+// session's database.
+//
+// The name local and the value may come in any case. An unknown name or a value other than on or
+// off is refused without changing anything. The secrets store is down, which shows that the change
+// does not need it.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -126,10 +128,11 @@ func TestSearch(t *testing.T) {
 	}
 }
 
-// TestSearchWithInstance covers source search while gofi runs. The running gofi puts the source
-// in search or leaves it out. The command reports what it calls the source, as without an
-// instance. A value other than on or off fails before the command connects to the running gofi,
-// and a refusal of the running gofi reads as its own message.
+// TestSearchWithInstance covers source search while gofi runs.
+//
+// The running gofi puts the source in search or leaves it out. The command reports what it calls
+// the source, as it does without an instance. A value other than on or off fails before the command
+// connects to the running gofi, and a refusal of the running gofi reads as its own message.
 func TestSearchWithInstance(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +179,8 @@ func TestSearchWithoutInstance(t *testing.T) {
 	assert.False(t, local)
 }
 
-// TestParseOnOff covers the values on and off in any case, and refusing anything else, even
-// words that mean the same.
+// TestParseOnOff covers the values on and off in any case, and refusing anything else, even words
+// that mean the same.
 func TestParseOnOff(t *testing.T) {
 	t.Parallel()
 

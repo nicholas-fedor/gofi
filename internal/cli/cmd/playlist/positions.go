@@ -13,13 +13,15 @@ import (
 // movePositions is how many positions playlist move takes after the name.
 const movePositions = 2
 
-// errBadArgs is returned for a command line without a name before the positions, or with a
-// position that is not a whole number from 1.
+// errBadArgs is returned for a command line without a name before the positions, or with a position
+// that is not a whole number from 1.
 var errBadArgs = errors.New("give the playlist's name, then the positions playlist show numbers the entries by")
 
-// removeArgs reads the command line of playlist remove. The line is the playlist's name, then one
-// or more positions. The name's words are joined. The positions are the whole numbers at the end.
-// A name that ends in a number, such as Top 40, is read whole only when it is quoted.
+// removeArgs reads the command line of playlist remove.
+//
+// The line is the playlist's name, its words joined, and then the whole numbers at the end as one
+// or more positions. A name that ends in a number, such as Top 40, is read whole only when it is
+// quoted.
 //
 // Parameters:
 //   - args: the arguments.
@@ -27,8 +29,8 @@ var errBadArgs = errors.New("give the playlist's name, then the positions playli
 // Returns:
 //   - string: the playlist's name.
 //   - []int: the positions, from 1.
-//   - error: a failure for a line without a name before the positions, or with a position that
-//     is not a whole number from 1.
+//   - error: a failure for a line without a name before the positions, or with a position that is
+//     not a whole number from 1.
 func removeArgs(args []string) (string, []int, error) {
 	split := len(args)
 	for split > 0 && isNumber(args[split-1]) {
@@ -47,8 +49,8 @@ func removeArgs(args []string) (string, []int, error) {
 	return strings.Join(args[:split], " "), positions, nil
 }
 
-// moveArgs reads the command line of playlist move. The line is the playlist's name, then the
-// entry's position and its new one. The name's words are joined.
+// moveArgs reads the command line of playlist move. The line is the playlist's name, its words
+// joined, and then the entry's position and its new one.
 //
 // Parameters:
 //   - args: the arguments.
@@ -57,8 +59,8 @@ func removeArgs(args []string) (string, []int, error) {
 //   - string: the playlist's name.
 //   - int: the entry's position, from 1.
 //   - int: its new position, from 1.
-//   - error: a failure for a line without a name before the two positions, or with a position
-//     that is not a whole number from 1.
+//   - error: a failure for a line without a name before the two positions, or with a position that
+//     is not a whole number from 1.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func moveArgs(args []string) (name string, from, to int, err error) {

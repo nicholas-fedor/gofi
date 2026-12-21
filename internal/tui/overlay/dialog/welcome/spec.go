@@ -22,7 +22,7 @@ const dismissFailedCopy = "could not keep the first run dismissed"
 // dismissal nor keeps the theme.
 //
 // Parameters:
-//   - base: the folders' setup, the folder offered and what previews the theme.
+//   - base: the folders' setup, the folder offered, and what previews the theme.
 //   - kept: the settings that keep the dismissal and the theme, or nil.
 //   - keep: keeps a pick in kept.
 //
@@ -40,10 +40,11 @@ func DepsFor(base Deps, kept *settings.Settings, keep func(pick theme.Pick) tea.
 	return &deps
 }
 
-// Spec returns the spec of the first run's Welcome dialog, which opens as a view asks and counts
-// the audio files of its folder as it opens. It opens nothing while gofi has no setup to keep the
-// folders with. Its spec logs a dismissal that was not recorded, whether the dialog still shows
-// or not.
+// Spec returns the spec of the first run's Welcome dialog.
+//
+// The dialog opens as a view asks and counts the audio files of its folder as it opens. It opens
+// nothing while gofi has no setup to keep the folders with. Its spec logs a dismissal that was not
+// recorded, whether the dialog still shows or not.
 //
 // Parameters:
 //   - deps: the folders' setup, the theme, and what previews and keeps.

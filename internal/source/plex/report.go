@@ -21,8 +21,8 @@ const plexLookup = 100
 // metadata.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - track: the track, whose Ref is its rating key, or its file's part key.
+//   - ctx: bounds each call within the API timeout.
+//   - track: the track. Its Ref is its rating key or its file's part key.
 //
 // Returns:
 //   - catalog.PlayCount: the server's count.
@@ -40,8 +40,8 @@ func (s *server) PlayCount(ctx context.Context, track *catalog.Track) (catalog.P
 // ReportPlaying shows the track as playing now on the server, through a timeline report.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play, whose Ref is the track's rating key, or its file's part key.
+//   - ctx: bounds each call within the API timeout.
+//   - play: the play. Its Ref is the track's rating key or its file's part key.
 //
 // Returns:
 //   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
@@ -50,12 +50,12 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 	return s.timeline(ctx, play, pms.TimelinePlaying)
 }
 
-// ReportPlayed marks the track played once more, which adds one to its play count. Plex records
-// the play at the time of the call.
+// ReportPlayed marks the track played once more, which adds one to its play count. Plex records the
+// play at the time of the call.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play, whose Ref is the track's rating key, or its file's part key.
+//   - ctx: bounds each call within the API timeout.
+//   - play: the play. Its Ref is the track's rating key or its file's part key.
 //
 // Returns:
 //   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
@@ -79,8 +79,8 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 // ReportStopped clears the track from playing now on the server, through a timeline report.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play, whose Ref is the track's rating key, or its file's part key.
+//   - ctx: bounds each call within the API timeout.
+//   - play: the play. Its Ref is the track's rating key or its file's part key.
 //
 // Returns:
 //   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
@@ -92,7 +92,7 @@ func (s *server) ReportStopped(ctx context.Context, play *source.Play) error {
 // timeline sends a timeline report for the play's track.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - play: the play.
 //   - state: the timeline state.
 //
@@ -117,8 +117,8 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 // trackMetadata returns a track's own metadata, which lists the streams of its files.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
-//   - track: the track, whose Ref is its rating key, or its file's part key.
+//   - ctx: bounds each call within the API timeout.
+//   - track: the track. Its Ref is its rating key or its file's part key.
 //
 // Returns:
 //   - pms.Metadata: the track's metadata.
@@ -147,13 +147,14 @@ func (s *server) trackMetadata(ctx context.Context, track *catalog.Track) (pms.M
 	return items[0], nil
 }
 
-// trackKey returns the rating key of a track. A track's Ref is its rating key, as Plex tracks are
-// listed. A Ref saved as the file's part key, as they were listed before, names no track Plex can
-// look up. That track is found by its file among the tracks a search for its title turns up, and
-// its key is kept for the rest of the run.
+// trackKey returns the rating key of a track.
+//
+// A track's Ref is its rating key, as Plex tracks are listed. A Ref saved as the file's part key
+// names no track Plex can look up. That track is found by its file among the tracks a search for
+// its title turns up, and its key is kept for the rest of the run.
 //
 // Parameters:
-//   - ctx: bounds the calls, each within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - ref: the track's Ref.
 //   - title: the track's title, which a part key's track is searched for by.
 //
@@ -203,10 +204,11 @@ func (s *server) trackKey(ctx context.Context, ref, title string) (string, error
 	return "", fmt.Errorf("%w: %s", source.ErrUnknownTrack, title)
 }
 
-// Art returns an album's thumbnail or a playlist's poster or composite, as the server stores
-// it. It renews the token once if the server refuses it. A playlist's image is the one the last
-// playlist listing named, and a playlist not listed yet is asked for its own thumbnail. The
-// token goes in the X-Plex-Token header only.
+// Art returns an album's thumbnail or a playlist's poster or composite.
+//
+// It renews the token once if the server refuses it. A playlist's image is the one the last
+// playlist listing named, and a playlist not listed yet is asked for its own thumbnail. The token
+// goes in the X-Plex-Token header only.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -215,7 +217,7 @@ func (s *server) trackKey(ctx context.Context, ref, title string) (string, error
 // Returns:
 //   - [io.ReadCloser]: the image, read whole.
 //   - string: the media type the server sent.
-//   - error: [source.ErrNoArt] for an item without an image, or the call failure.
+//   - error: [source.ErrNoArt] for an item with no image, or the call failure.
 func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

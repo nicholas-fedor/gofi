@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// TestServerLyrics covers an item's lyrics from the server. Synced lines are moved by the
+// TestServerLyrics covers an item's lyrics from the server, whose synced lines are moved by the
 // server's offset. An item without lyrics has none, which its user data tells from an item the
-// server does not have, and that one is unknown.
+// server does not have, which is unknown.
 func TestServerLyrics(t *testing.T) {
 	t.Parallel()
 

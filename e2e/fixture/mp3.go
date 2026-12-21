@@ -17,11 +17,11 @@ import (
 	"unicode/utf16"
 )
 
-// The covered library's fixtures are MP3 files of silent frames after an ID3v2.3 tag, which has
-// the track's details and the album's front cover. The frames are the ones the fake station
-// streams.
+// The covered library's fixtures are MP3 files of silent frames after an ID3v2.3 tag, which has the
+// track's details and the album's front cover. The frames are the ones the fake station streams.
 const (
-	// ID3Version is the major version of the ID3v2 tags, 2.3, which every tag reader takes.
+	// ID3Version is the major version of the ID3v2 tags, which is 2.3, which every tag reader
+	// takes.
 	ID3Version = 3
 	// id3HeaderSize is the size of an ID3v2 tag's header and of each of its frames' headers.
 	id3HeaderSize = 10
@@ -47,7 +47,7 @@ const (
 
 // A silent MPEG-1 Layer III frame at 128 kbps and 44.1 kHz in mono.
 const (
-	// FrameSize is the size of one frame: 144 * 128,000 / 44,100 bytes, without padding.
+	// FrameSize is the size of one frame, which is 144 * 128,000 / 44,100 bytes, without padding.
 	FrameSize = 417
 	// frameSync is the first byte of a frame header, which starts the sync word.
 	frameSync = 0xFF
@@ -61,9 +61,9 @@ const (
 	MPEGType = "audio/mpeg"
 )
 
-// WriteCoverLibrary writes each track as dir/Artist/Album/NN Title.mp3, which holds silent frames
-// after an ID3v2.3 tag. gofi reads the title, artist, album artist, album, year and track number
-// from the tag. The tag includes a PNG front cover of one color, as a tagger embeds one.
+// WriteCoverLibrary writes each track as dir/Artist/Album/NN Title.mp3, a file of silent frames
+// after an ID3v2.3 tag. gofi reads the title, artist, album artist, album, year, and track number
+// from the tag. The tag includes a PNG front cover of one color.
 //
 // Parameters:
 //   - dir: the library folder.
@@ -209,8 +209,8 @@ func Syncsafe(size int) []byte {
 	return out[:]
 }
 
-// UTF16Text returns the content of an ID3v2.3 text frame: its encoding, then the text in UTF-16
-// with a byte order mark. Any name then reads back as written.
+// UTF16Text returns the content of an ID3v2.3 text frame: its encoding and then the text in UTF-16
+// with a byte order mark, in which any name reads back as written.
 //
 // Parameters:
 //   - text: the text.
@@ -227,8 +227,8 @@ func UTF16Text(text string) []byte {
 	return out
 }
 
-// SilentFrame returns one MPEG-1 Layer III frame of silence: a header for 128 kbps at 44.1 kHz
-// in mono without CRC or padding, then side information and main data of zeros, which decode to
+// SilentFrame returns one MPEG-1 Layer III frame of silence: a header for 128 kbps at 44.1 kHz in
+// mono without CRC or padding, and then side information and main data of zeros, which decode to
 // silence.
 //
 // Returns:

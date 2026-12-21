@@ -8,8 +8,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Key handles a key press while the section has the focus. The list keys move the cursor among
-// the entries, and left and right step the filter. It reads the entries logged since first.
+// Key handles a key press while the section has the focus. The list keys move the cursor among the
+// entries, and left and right step the filter. It reads the entries logged since first.
 //
 // Parameters:
 //   - key: the key press.

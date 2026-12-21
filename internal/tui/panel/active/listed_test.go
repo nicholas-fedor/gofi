@@ -126,8 +126,8 @@ func TestSidebarName(t *testing.T) {
 	})
 }
 
-// TestListedKey covers the source the sidebar marks: the Playlists view's source while that view
-// is open, and the active source in any other view.
+// TestListedKey covers the source the sidebar marks: the Playlists view's source while that view is
+// open, and the active source in any other view.
 func TestListedKey(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +256,7 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// addAccount records a source of a kind in db, named for its kind and with no credentials, as an
-// add records it once the source signed in.
+// addAccount records a source of a kind in db, named for its kind and with no credentials.
 //
 // Parameters:
 //   - t: the test.
@@ -277,8 +276,8 @@ func addAccount(t *testing.T, db *store.Store, kind string) accounts.Account {
 	return acct
 }
 
-// keepEpisode subscribes db to the podcast of a fake podcast host and returns the queue item of
-// its newest episode, which gofi then keeps.
+// keepEpisode subscribes db to the podcast of a fake podcast host and returns the queue item of its
+// newest episode, which gofi then keeps.
 //
 // Parameters:
 //   - t: the test.

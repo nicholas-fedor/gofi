@@ -13,13 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Shuffler turns the running gofi's shuffle on or off, as the playback controller does.
+// Shuffler turns the running gofi's shuffle on or off.
 type Shuffler interface {
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }
 
-// Player plays items in the running gofi, as the playback methods of playback/remote play them.
+// Player plays items in the running gofi.
 type Player interface {
 	// Play replaces the queue with items and plays the one at start. It waits until the entry opens or
 	// nothing does, and returns the state the open ended in.
@@ -44,7 +44,7 @@ type deleteParams struct {
 type renameParams struct {
 	// Name is the playlist's name.
 	Name string `json:"name"`
-	// NewName is its new name.
+	// NewName is what the playlist is called from then on.
 	NewName string `json:"newName"`
 }
 
@@ -108,7 +108,7 @@ type playedResult struct {
 	Name string `json:"name"`
 	// Played is how many entries were queued.
 	Played int `json:"played"`
-	// Skipped is how many entries were left out, as they cannot play.
+	// Skipped is how many entries were left out because they cannot play.
 	Skipped int `json:"skipped"`
 }
 
@@ -172,7 +172,7 @@ func Serve(srv *ipc.Server, lib *Library, shuffler Shuffler, player Player) {
 //
 // Returns:
 //   - addedResult: the playlist after the add, and how many items were added and left out.
-//   - error: a refusal for a bad pick, nothing playing, an empty queue or a name nothing has, or
+//   - error: a refusal for a bad pick, nothing playing, an empty queue, or a name nothing has, or
 //     the read or write failure.
 func addPicked(ctx context.Context, lib *Library, params addParams) (addedResult, error) {
 	pick, err := queue.ParsePick(params.Pick)
@@ -189,8 +189,10 @@ func addPicked(ctx context.Context, lib *Library, params addParams) (addedResult
 }
 
 // play replaces the queue with the entries of a playlist that can play, and plays them once the
-// first opens. A shuffled play turns shuffle on and starts at a random entry. Otherwise the play
-// starts at the first entry, in the shuffle mode the player is in.
+// first opens.
+//
+// A shuffled play turns shuffle on and starts at a random entry. Otherwise the play starts at the
+// first entry, in the shuffle mode the player is in.
 //
 // Parameters:
 //   - ctx: cancellation for the call.

@@ -8,9 +8,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
-// ExtendTo puts the cursor on a track a click picked and picks the tracks from the anchor to it,
-// in place of the tracks picked before, as shift and a click do. While nothing is picked, the range
-// starts at the track under the cursor before the click.
+// ExtendTo puts the cursor on a track a click picked and picks the tracks from the anchor to it, in
+// place of the tracks picked before. While nothing is picked, the range starts at the track under
+// the cursor before the click.
 //
 // Parameters:
 //   - index: the track's place in the list.
@@ -55,8 +55,7 @@ func (l *List) PickedPlaces() []int {
 	return places
 }
 
-// SelectAt puts the cursor on a track a click picked, and picks it, or drops it while it is picked,
-// as ctrl and a click do.
+// SelectAt puts the cursor on a track a click picked, and picks it, or drops it while it is picked.
 //
 // Parameters:
 //   - index: the track's place in the list.

@@ -150,7 +150,7 @@ func TestToastTimers(t *testing.T) {
 	})
 }
 
-// TestToastRepushRestartsTimer covers a toast pushed again before its time is up: the first
+// TestToastRepushRestartsTimer covers a toast pushed again before its time is up, where the first
 // timer finds the later deadline and leaves the toast, and the second timer removes it.
 func TestToastRepushRestartsTimer(t *testing.T) {
 	t.Parallel()

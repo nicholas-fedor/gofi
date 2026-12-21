@@ -37,22 +37,21 @@ type Limits struct {
 	Tracks int
 }
 
-// searchKinds is how many kinds of match a search finds: album artists, albums and tracks.
+// searchKinds is how many kinds of match a search finds: album artists, albums, and tracks.
 const searchKinds = 3
 
-// SearchWithin finds the user's album artists, albums and tracks whose names match query, with a
+// SearchWithin finds the user's album artists, albums, and tracks whose names match query, with a
 // limit for each kind.
 //
 // It sends only the requests of the kinds whose limit is above zero, such as the albums' request
-// alone for a search of albums. It sends those requests at once. The first to fail cancels the
-// others. Its error is the one returned. The cancellations it causes never hide what went
-// wrong.
+// alone for a search of albums. It sends those requests at once, and the first to fail cancels the
+// others and gives the error returned. The cancellations it causes never hide what went wrong.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - userID: the user whose library is searched.
-//   - query: the search text, sent with its spaces trimmed and runs of spaces joined. A blank
-//     query matches nothing and sends no request.
+//   - query: the search text, sent with its spaces trimmed and runs of spaces joined. A blank query
+//     matches nothing and sends no request.
 //   - limits: the most matches of each kind.
 //
 // Returns:
@@ -103,8 +102,8 @@ func (c *Client) SearchWithin(
 	return artists, albums, tracks, nil
 }
 
-// searchAll sends calls at once and fills each call's items. The first call to fail cancels
-// the others. Every call has ended when searchAll returns.
+// searchAll sends calls at once and fills each call's items, canceling the others when one fails,
+// and returns once every call has ended.
 //
 // Parameters:
 //   - ctx: bounds the calls.

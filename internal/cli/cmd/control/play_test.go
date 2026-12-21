@@ -52,9 +52,9 @@ func TestPlayRefusals(t *testing.T) {
 	require.EqualError(t, play(ctx, player, nil), "resume: write refused")
 }
 
-// TestAbsolutePaths covers making the paths absolute, in argument order: a path from the
-// working directory, an absolute path kept as it is, and a leading ~ resolving to the home
-// directory. Whether each path is there is the running gofi's to find.
+// TestAbsolutePaths covers making the paths absolute, in argument order: a path from the working
+// directory, an absolute path kept as it is, and a leading ~ resolving to the home directory.
+// Whether each path is there is the running gofi's to find.
 func TestAbsolutePaths(t *testing.T) {
 	t.Parallel()
 

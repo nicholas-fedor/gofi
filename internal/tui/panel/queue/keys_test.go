@@ -99,8 +99,8 @@ func TestKeySelect(t *testing.T) {
 	assert.False(t, handled)
 }
 
-// TestEntriesBetween covers the run of entries between two IDs in play order, either way, from
-// one alone where the other is no longer queued, and none where neither is.
+// TestEntriesBetween covers the run of entries between two IDs in play order, either way. It is one
+// alone where the other is no longer queued, and none where neither is.
 func TestEntriesBetween(t *testing.T) {
 	t.Parallel()
 

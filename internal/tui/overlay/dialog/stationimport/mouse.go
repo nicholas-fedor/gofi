@@ -5,9 +5,8 @@ package stationimport
 
 import tea "charm.land/bubbletea/v2"
 
-// Click focuses the control at a place in the focus order and presses it when it is a button.
-// A click on a station, counted from Controls, puts the cursor on it and checks or
-// unchecks it.
+// Click focuses the control at a place in the focus order and presses it when it is a button. A
+// click on a station, counted from Controls, puts the cursor on it and checks or unchecks it.
 //
 // Parameters:
 //   - at: the control's place in the focus order, or Controls and up for a station.

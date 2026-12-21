@@ -97,7 +97,7 @@ func landAll(t *testing.T, l *List[int], gen uint64, cmd tea.Cmd) {
 	}
 }
 
-// TestNew covers a list before any reset. It lists nothing and asks for nothing. It drops every
+// TestNew covers a list before any reset, which lists nothing, asks for nothing, and drops every
 // page.
 func TestNew(t *testing.T) {
 	t.Parallel()
@@ -135,9 +135,9 @@ func TestLoad(t *testing.T) {
 	assert.Zero(t, first)
 }
 
-// TestLoadFreeWindow covers the pages a list that loads on demand asks for while a scrollbar or the
-// wheel has moved its window away from the cursor: the pages around the window, the window's own
-// page first, so the rows that show load.
+// TestLoadFreeWindow covers the pages a list that loads on demand gets while a scrollbar or the
+// wheel has moved its window away from the cursor, those around the window, the window's own page
+// first, so the rows that show load.
 func TestLoadFreeWindow(t *testing.T) {
 	t.Parallel()
 
@@ -159,9 +159,9 @@ func TestLoadFreeWindow(t *testing.T) {
 	assert.Zero(t, l.Cursor(), "the cursor stays on its row")
 }
 
-// TestNear covers the rows a view looks up: the loaded rows within one window and 50 rows of
-// the cursor, or of the window once a scrollbar moved it away, in listing order. Rows loaded
-// further away are left out.
+// TestNear covers the rows a view looks up: the loaded rows within one window and 50 rows of the
+// cursor, or of the window once a scrollbar moved it away, in listing order. Rows loaded further
+// away are left out.
 func TestNear(t *testing.T) {
 	t.Parallel()
 
@@ -309,7 +309,7 @@ func TestReset(t *testing.T) {
 //   - following the next generation keeps its rows and its cursor.
 //   - a page asked under the old generation is dropped.
 //   - a clear empties the rows and keeps the cursor.
-//   - the accessors read the loaded rows, the pages in flight and the failure.
+//   - the accessors read the loaded rows, the pages in flight, and the failure.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 
@@ -354,8 +354,9 @@ func TestFollow(t *testing.T) {
 }
 
 // TestTrim covers a listing scrolled from end to end: the list keeps the rows within 5,000 of what
-// shows, the cursor's rows and the rows the user picked, and drops the rest. A dropped row loads
-// again once the list shows it, and the listing keeps its length.
+// shows, along with the cursor's rows and the rows the user picked, and drops the rest.
+//
+// A dropped row loads again once the list shows it, and the listing keeps its length.
 func TestTrim(t *testing.T) {
 	t.Parallel()
 

@@ -52,9 +52,9 @@ func TestNearest256(t *testing.T) {
 	}
 }
 
-// TestNearest256Nearest covers a sweep of colors: none maps to the 16 colors a theme
-// redefines, and none maps to an entry farther than the classic choice of the nearest cube level
-// in each channel or the nearest gray of the channels' mean.
+// TestNearest256Nearest covers a sweep of colors, none of which maps to the 16 colors a theme
+// redefines or to an entry farther than the classic choice of the nearest cube level in each
+// channel or the nearest gray of the channels' mean.
 func TestNearest256Nearest(t *testing.T) {
 	t.Parallel()
 
@@ -91,7 +91,7 @@ func TestPaletteColor(t *testing.T) {
 	}
 }
 
-// nearestLevel returns the cube level nearest to a channel value, as xterm picks it.
+// nearestLevel returns the cube level nearest to a channel value.
 //
 // Parameters:
 //   - value: the channel value.

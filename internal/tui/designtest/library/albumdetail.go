@@ -49,7 +49,7 @@ func DetailPanel() layout.Rect {
 	return layout.Rect{Col: detailPanelCol, Row: detailPanelRow, Width: detailPanelWidth, Height: detailPanelHeight}
 }
 
-// DetailAlbum returns the album of the album detail board, as the local files list it.
+// DetailAlbum returns the album of the album detail board.
 //
 // Returns:
 //   - catalog.Album: Mezzanine.

@@ -14,19 +14,19 @@ import (
 
 // One-line player layout, from the design's layout spec.
 const (
-	// shortControlsRow is the controls row of the windows too low for the queue, below the
-	// top padding, the info line and a blank row.
+	// shortControlsRow is the controls row of the windows too low for the queue, below the top
+	// padding, the info line, and a blank row.
 	shortControlsRow = 3
 )
 
-// DrawLine draws the one-line player below the divider: the info line, a blank row, the controls
+// DrawLine draws the one-line player below the divider: the info line, a blank row, the controls,
 // and the progress row on the last row.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the info row.
 //   - tr: where the controls go, below the info row, with the volume's edge.
-//   - playing: what the player shows: the state, the control icons and what the time at the end of
+//   - playing: what the player shows: the state, the control icons, and what the time at the end of
 //     the progress shows.
 //   - pal: the styles to draw with.
 func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playing, pal *style.Palette) {
@@ -40,13 +40,15 @@ func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playi
 	drawProgress(cv, inset, height-1, width-inset-inset, st, playing.End, pal)
 }
 
-// DrawShort draws the player of windows too low for the queue. From six rows, it draws the info
-// line, then the controls, then the progress row. From seven rows, a blank row goes between
-// them. At five rows, the times show beside the controls instead of the progress row.
+// DrawShort draws the player of windows too low for the queue.
+//
+// From six rows, it draws the info line, then the controls, then the progress row. From seven rows,
+// a blank row goes between them. At five rows, the times show beside the controls instead of the
+// progress row.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - playing: what the player shows: the state, the control icons and what the time at the end
+//   - playing: what the player shows: the state, the control icons, and what the time at the end
 //     shows.
 //   - pal: the styles to draw with.
 func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
@@ -79,8 +81,8 @@ func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	drawProgress(cv, inset, height-1-1, width-inset-inset, st, playing.End, pal)
 }
 
-// drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
-// space runs out. The title scrolls where it is cut.
+// drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when space runs
+// out and scrolling the title where it is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -107,7 +109,7 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 
 	start := col + centered(width, canvas.Width(title)+canvas.Width(artist))
 
-	// A title at rest is drawn whole, which cuts it and lets it unfold under the pointer.
+	// A title at rest is cut and unfolds under the pointer, where this draws it whole.
 	whole := item.Title
 	if title != canvas.Fit(whole, width) {
 		whole = title

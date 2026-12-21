@@ -107,8 +107,8 @@ func TestWatchRateLimit(t *testing.T) {
 	})
 }
 
-// TestWatchPausedInGap covers a track that turns up within the gap and is paused when the gap
-// ends. It shows nothing then, and shows at once when it plays again.
+// TestWatchPausedInGap covers a track that turns up within the gap and is paused when the gap ends.
+// It shows nothing then, and shows at once when it plays again.
 func TestWatchPausedInGap(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +164,8 @@ func TestWatchLoading(t *testing.T) {
 	})
 }
 
-// TestWatchRadioTitles covers a radio station whose title changes every few hundred
-// milliseconds. Notifications stay two seconds apart. The last title shows once the changes
-// stop.
+// TestWatchRadioTitles covers a radio station whose title changes every few hundred milliseconds.
+// Notifications stay two seconds apart, and the last title shows once the changes stop.
 func TestWatchRadioTitles(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +240,8 @@ func TestWatchSetting(t *testing.T) {
 	})
 }
 
-// TestWatchSendFailure covers a desktop that cannot show notifications. The first failure is
-// logged at Info and the rest at Debug, so the log does not fill up.
+// TestWatchSendFailure covers a desktop that cannot show notifications. The first failure is logged
+// at Info and the rest at Debug, so the log does not fill up.
 func TestWatchSendFailure(t *testing.T) {
 	t.Parallel()
 
@@ -273,8 +272,8 @@ func TestWatchSendFailure(t *testing.T) {
 // TestWatchEnds covers the ends of a watch:
 //   - a subscription closed before its first snapshot.
 //   - a context that ends while the subscription is still open.
-//   - a bus connection that closes, which ends the watch with an error so its supervisor
-//     connects again.
+//   - a bus connection that closes, which ends the watch with an error so its supervisor connects
+//     again.
 func TestWatchEnds(t *testing.T) {
 	t.Parallel()
 
@@ -311,9 +310,8 @@ func TestWatchEnds(t *testing.T) {
 	})
 }
 
-// TestMessage covers the notification text. It holds the title and the artist, then the album
-// and the year, and it leaves out what is unknown. A live stream's title comes with the station
-// as the artist.
+// TestMessage covers the notification text. It has the title and the artist, and then the album and
+// the year, without what is unknown. A live stream's title comes with the station as the artist.
 func TestMessage(t *testing.T) {
 	t.Parallel()
 

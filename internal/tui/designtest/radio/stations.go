@@ -10,8 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
-// Stations is a station editor that records what it is asked and answers from memory, as the
-// Radio boards' library does.
+// Stations is a station editor that records what it is asked and answers from memory.
 type Stations struct {
 	// AddErr fails AddStation when set.
 	AddErr error
@@ -63,8 +62,8 @@ func NewStations() *Stations {
 	}
 }
 
-// ImportPlaylist returns the stations of the playlist the Import M3U/PLS board reads, the last
-// two of which the Radio board lists already.
+// ImportPlaylist returns the stations of the playlist the Import M3U/PLS board reads, of which the
+// Radio board lists the last two already.
 //
 // Returns:
 //   - []stations.Entry: the stations, in playlist order.

@@ -14,13 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// equalizerDialog is the Equalizer dialog. It shows the preset the curve is, the On and Off
-// choice, and a slider for the preamp and for each band, then Cancel and Done.
+// equalizerDialog is the Equalizer dialog. It shows the preset the curve is, the On and Off choice,
+// and a slider for the preamp and for each band, then Cancel and Done.
 //
 // Each change is stored at once, and the equalizer turns on with a change of the curve. Cancel
 // stores the setting the dialog opened on again.
 //
-// An equalizerDialog holds no lock, so only the update loop may use it. Its writes run outside
+// An equalizerDialog holds no lock, so only the update loop may use it, and its writes run outside
 // the loop.
 type equalizerDialog struct {
 	// writes stores the setting.
@@ -33,19 +33,19 @@ type equalizerDialog struct {
 	set equalizer.Setting
 	// focus is the control in focus.
 	focus form.Focus
-	// slider is the slider in focus among the sliders: 0 for the preamp, and the band's place
-	// after it for a band.
+	// slider is the slider in focus among the sliders: 0 for the preamp, and the band's place after
+	// it for a band.
 	slider int
 }
 
-// Controls of the Equalizer dialog, in focus order. The zones of the stepper's arrows, the pills
+// Controls of the Equalizer dialog, in focus order. The zones of the stepper's arrows, the pills,
 // and the sliders' cells count from controls up.
 const (
 	// presetControl is the stepper of the preset.
 	presetControl = iota
 	// switchControl is the On and Off choice.
 	switchControl
-	// slidersControl is the sliders.
+	// slidersControl is the band sliders, which have the focus as the dialog opens.
 	slidersControl
 	// cancelControl is the Cancel button.
 	cancelControl
@@ -65,7 +65,7 @@ const (
 	onZone
 	// offZone is the Off pill.
 	offZone
-	// cellZones is the first slider cell's zone. Each slider's cells follow from its top.
+	// cellZones is the first slider cell's zone, from whose top each slider's cells follow.
 	cellZones
 )
 
@@ -144,7 +144,7 @@ func (d *equalizerDialog) change(set equalizer.Setting) tea.Cmd {
 // gain returns a slider's gain in dB.
 //
 // Parameters:
-//   - at: the slider, 0 for the preamp.
+//   - at: the slider, or 0 for the preamp.
 //
 // Returns:
 //   - float64: the gain.
@@ -156,11 +156,11 @@ func (d *equalizerDialog) gain(at int) float64 {
 	return d.set.Curve.Gains[at-1]
 }
 
-// setGain sets a slider's gain within the range a slider takes, turns the equalizer on and stores
+// setGain sets a slider's gain within the range a slider takes, turns the equalizer on, and stores
 // the setting.
 //
 // Parameters:
-//   - at: the slider, 0 for the preamp.
+//   - at: the slider, or 0 for the preamp.
 //   - gain: the gain in dB.
 //
 // Returns:

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
-// TestSettlePartial covers settling a batch that failed partway: the plays before the failure
-// are settled by their outcomes, and those after wait for another try.
+// TestSettlePartial covers settling a batch that failed partway, in which the plays before the
+// failure are settled by their outcomes and those after wait for another try.
 func TestSettlePartial(t *testing.T) {
 	t.Parallel()
 

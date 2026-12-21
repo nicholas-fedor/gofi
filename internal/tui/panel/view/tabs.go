@@ -19,7 +19,7 @@ type TabNumber int
 // Tab is one tab of the strip and the sidebar: what it is called, and what the sidebar counts while
 // it shows.
 type Tab struct {
-	// Title is the tab's name in the strip, the sidebar and the breadcrumb.
+	// Title is the tab's name in the strip, the sidebar, and the breadcrumb.
 	Title string
 	// Icon is the glyph the sidebar shows before the name, or "" for none.
 	Icon string
@@ -36,8 +36,8 @@ type Tab struct {
 	Browses bool
 }
 
-// Scanner scans the music folders of the running gofi, as gofi local scan does over the socket,
-// and tells the TUI how far the scan has come. Its calls run outside the update loop.
+// Scanner scans the music folders of the running gofi and tells the TUI how far the scan has come,
+// with its calls run outside the update loop.
 //
 //nolint:iface // Declared with the tabs for the TUI, which scans through it for the Settings view.
 type Scanner interface {
@@ -45,7 +45,7 @@ type Scanner interface {
 	ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
-// Tabs, in the order of the tab strip and the sidebar. Their number is the key that opens them.
+// Tabs, in the order of the tab strip and the sidebar, numbered by the key that opens them.
 const (
 	// TabArtists browses artists.
 	TabArtists TabNumber = iota + 1

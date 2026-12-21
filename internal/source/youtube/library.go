@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
-// library remembers the account's last listing of playlists, read for its first page, so the
-// later pages of a listing come from the same one. It also remembers which of its playlists the
-// Data API lists.
+// library remembers the account's last listing of playlists, read for its first page, so the later
+// pages of a listing come from the same one. It also remembers which of its playlists the Data API
+// lists.
 type library struct {
 	// api holds the refs of a Google account's last listing, whose videos the Data API reads.
 	api map[string]bool
@@ -40,11 +40,12 @@ var hiddenTitles = []string{"Private video", "Deleted video"}
 
 // Playlists returns one page of the playlists of the account.
 //
-// Liked Music and Liked Videos come first, as YouTube Music lists them. With browser cookies, Watch
-// later and History come next. Then come the playlists the user made or saved, in the query's
-// order. YouTube's own order is the one it lists them in, and gofi sorts them for the others. The
-// first page reads the listing afresh, and the later pages read the same listing. A source with no
-// account lists none.
+// Liked Music and Liked Videos come first. With browser cookies, Watch later and History come next.
+// Then come the playlists the user made or saved, in the query's order.
+//
+// YouTube's own order is the one it lists them in, and gofi sorts them for the others. The first
+// page reads the listing afresh, and the later pages read the same one. A source with no account
+// lists none.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -53,9 +54,8 @@ var hiddenTitles = []string{"Private video", "Deleted video"}
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
-//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before the listing is
-//     read, or the listing's failure, which matches [source.ErrSignIn] when signing in again
-//     fixes it.
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before the listing is read,
+//     or the listing's failure, which matches [source.ErrSignIn] when signing in again fixes it.
 func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	err := catalog.CheckPlaylistQuery(query, s.playlistSorts())
 	if err != nil {
@@ -87,11 +87,13 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 	return catalog.Page[catalog.Playlist]{Items: slices.Clone(all[from:to]), Total: len(all)}, nil
 }
 
-// PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album or the watch
-// history, up to its first thousand. The playlists a Google account's listing read through the
-// Data API are read through it. The rest are read through yt-dlp, with the user's browser
-// cookies when the source reads them. A source with both reads Liked Music through the cookies
-// when the API did not list it, or when the API fails to read it.
+// PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album, or the watch
+// history, up to its first thousand.
+//
+// The playlists a Google account's listing read through the Data API are read through it. The rest
+// are read through yt-dlp, with the user's browser cookies when the source reads them. A source
+// with both reads Liked Music through the cookies when the API did not list it, or when the API
+// fails to read it.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -99,8 +101,8 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: an error for a bad ref, or the listing's failure, which matches [source.ErrSignIn] when
-//     signing in again fixes it.
+//   - error: an error for a bad ref, or the listing's failure, which matches [source.ErrSignIn]
+//     when signing in again fixes it.
 func (s *service) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	if !s.viaAPI(playlist) {
 		return s.feedTracks(ctx, playlist)
@@ -143,14 +145,14 @@ func (s *service) feedTracks(ctx context.Context, playlist string) ([]catalog.Tr
 	return listing.tracks(s.key, s.locked()), nil
 }
 
-// keptListing returns the account's listing of playlists read last, or reads one when none was
-// read yet.
+// keptListing returns the account's listing of playlists read last, or reads one when none was read
+// yet.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls of a new listing.
 //
 // Returns:
-//   - []catalog.Playlist: the listing, which the caller does not change.
+//   - []catalog.Playlist: the listing. The caller does not change it.
 //   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
 func (s *service) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
@@ -161,14 +163,13 @@ func (s *service) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
 	return s.listing(ctx)
 }
 
-// listing reads the account's whole listing of playlists afresh, and keeps it for the later
-// pages.
+// listing reads the account's whole listing of playlists afresh, and keeps it for the later pages.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
 //
 // Returns:
-//   - []catalog.Playlist: the listing, which the caller does not change.
+//   - []catalog.Playlist: the listing. The caller does not change it.
 //   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
 func (s *service) listing(ctx context.Context) ([]catalog.Playlist, error) {
@@ -199,10 +200,10 @@ func (s *service) listing(ctx context.Context) ([]catalog.Playlist, error) {
 
 // playlistSorts returns the orders the account's playlists list in, the default first.
 //
-// They are YouTube's own order, which is the default, then by title. A Google account's list by the
-// most videos too, from each playlist's contentDetails.itemCount. The Data API's playlists.list
-// takes no order, so gofi sorts them itself. Its snippet.publishedAt is when a playlist was
-// created, not when the user saved it, so no order reads it. See
+// The orders are YouTube's own, which is the default, and by title. A Google account's list by the
+// most videos too, from each playlist's contentDetails.itemCount. gofi sorts them itself, since the
+// Data API's playlists.list takes no order. Its snippet.publishedAt is when a playlist was created
+// and not when the user saved it, so no order reads it. See
 // https://developers.google.com/youtube/v3/docs/playlists.
 //
 // Returns:
@@ -215,11 +216,12 @@ func (s *service) playlistSorts() []catalog.PlaylistSort {
 	return []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks}
 }
 
-// viaAPI reports whether a playlist's videos come through the Data API. They do for a playlist
-// the last listing read through it. For a Google account, they also do for its liked playlists
-// before any listing. A source that also reads browser cookies reads the playlists the listing
-// added through them with yt-dlp. Those are Watch later and History, and Liked Music when the
-// API did not list it.
+// viaAPI reports whether a playlist's videos come through the Data API.
+//
+// They do for a playlist the last listing read through it, and for a Google account's liked
+// playlists before any listing. A source that also reads browser cookies reads the playlists the
+// listing added through them with yt-dlp. Those are Watch later and History, and Liked Music when
+// the API did not list it.
 //
 // Parameters:
 //   - playlist: the playlist ID.
@@ -240,9 +242,10 @@ func (s *service) viaAPI(playlist string) bool {
 }
 
 // withCookieLists adds to a Google account's listing the playlists only browser cookies reach.
+//
 // Liked Music, when the API did not list it, goes ahead of Liked Videos. Watch later and History
-// follow the liked playlists, and the playlists the user made come last. An added playlist costs
-// a run of yt-dlp only when it is opened, and the listing is as fast as the API's.
+// follow the liked playlists, and the playlists the user made come last. An added playlist costs a
+// run of yt-dlp only when it is opened, and the listing is as fast as the API's.
 //
 // Parameters:
 //   - found: the playlists the Data API listed, the liked ones first.
@@ -267,8 +270,8 @@ func (s *service) withCookieLists(found []catalog.Playlist) []catalog.Playlist {
 	return slices.Concat(head, feeds, found[liked:])
 }
 
-// byAPI reports whether a Google account's last listing named a playlist, whose videos the Data
-// API then reads.
+// byAPI reports whether a Google account's last listing named a playlist, whose videos the Data API
+// then reads.
 //
 // Parameters:
 //   - ref: the playlist ID.
@@ -315,8 +318,8 @@ func (l *library) channelName() (string, bool) {
 //
 // Parameters:
 //   - all: the listing.
-//   - api: the refs of the playlists whose videos the Data API reads, empty for a listing that
-//     came from yt-dlp.
+//   - api: the refs of the playlists whose videos the Data API reads, empty for a listing that came
+//     from yt-dlp.
 func (l *library) keep(all []catalog.Playlist, api map[string]bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -357,13 +360,12 @@ func newLibrary() *library {
 
 // ordered returns a listing of the account's playlists in an order.
 //
-// The playlists YouTube keeps for every account, Liked Music, Liked Videos, Watch later and
-// History, stay first in YouTube's order, whichever way the order runs. The rest follow in the
-// order.
+// The playlists YouTube keeps for every account come first in YouTube's order, whichever way the
+// order runs: Liked Music, Liked Videos, Watch later, and History. The rest follow in the order.
 //
 // Parameters:
 //   - listing: the listing, in YouTube's order, which ordered does not change.
-//   - query: the order and whether it runs the other way. Its page is not read.
+//   - query: the order and whether it runs the other way, without its page being read.
 //
 // Returns:
 //   - []catalog.Playlist: the playlists, in a new slice.

@@ -26,7 +26,7 @@ import (
 type favoritesFake struct {
 	// err fails every call when set.
 	err error
-	// asked are the kind, the key and the page each call asked for.
+	// asked are the kind, the key, and the page each call asked for.
 	asked []string
 	// page is what every call returns.
 	page catalog.Page[favorites.Favorite]
@@ -78,8 +78,8 @@ func TestUpdate(t *testing.T) {
 	assert.False(t, ok, "other messages are not the view's")
 }
 
-// TestPlayNext covers Play next, which has the track under the cursor play right after what
-// plays. With no track loaded it does nothing.
+// TestPlayNext covers Play next, which has the track under the cursor play right after what plays,
+// and does nothing with no track loaded.
 func TestPlayNext(t *testing.T) {
 	t.Parallel()
 
@@ -102,7 +102,7 @@ func TestPlayNext(t *testing.T) {
 }
 
 // TestFavoriteBrowser covers the listing of a source's favorite tracks:
-//   - every favorite read, then the page cut from them in the order asked, with their count.
+//   - every favorite read and then the page cut from them in the order asked, with their count.
 //   - favorites that cannot be listed.
 func TestFavoriteBrowser(t *testing.T) {
 	t.Parallel()

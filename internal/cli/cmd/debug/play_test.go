@@ -75,7 +75,7 @@ func TestPlayFilesWithoutFiles(t *testing.T) {
 
 // TestStatusLine covers the status line for these tracks:
 //   - a playing track.
-//   - a paused track with repeat, shuffle and an hour-long duration.
+//   - a paused track with repeat, shuffle, and an hour-long duration.
 //   - a track that opens.
 func TestStatusLine(t *testing.T) {
 	t.Parallel()

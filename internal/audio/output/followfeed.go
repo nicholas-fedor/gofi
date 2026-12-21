@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 )
 
-// feed is what the device streams of a [Following] read: the frames pulled and not yet played,
-// the volume and whether the sink plays.
+// feed is what the device streams of a [Following] read: the frames pulled and not yet played, the
+// volume, and whether the sink plays.
 //
 // Each stream's callback reads it on the device's goroutine, and the pump fills its ring. The
 // callback wakes the pump as it takes frames.
@@ -25,9 +25,11 @@ type feed struct {
 	playing atomic.Bool
 }
 
-// frameRing holds the frames a [Following] pulled from its source and the device has not
-// taken yet, as interleaved float32 samples. The pump writes to it and the device's goroutine
-// reads from it. Each does so under the ring's own lock, which neither holds for long.
+// frameRing holds the frames a [Following] pulled from its source and the device has not taken yet,
+// as interleaved float32 samples.
+//
+// The pump writes to it and the device's goroutine reads from it, each under the ring's own lock
+// and never for long.
 type frameRing struct {
 	// samples is the ring's store, two samples a frame.
 	samples []float32
@@ -92,8 +94,8 @@ func (r *frameRing) len() int {
 	return r.size
 }
 
-// reset empties the ring and sets how many frames it holds from now on, which the store's
-// capacity bounds.
+// reset empties the ring and sets how many frames it holds from now on, which the store's capacity
+// bounds.
 //
 // Parameters:
 //   - limit: the most frames to hold.

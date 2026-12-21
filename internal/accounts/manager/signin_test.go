@@ -136,7 +136,7 @@ func (*fakeKind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Acc
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the source, failing with the refusal without connect.
+//   - source.Connection: the source, which fails with the refusal without connect.
 func (k *fakeKind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
@@ -185,8 +185,7 @@ func passwordIn(user string) *signin.Inputs {
 	return &signin.Inputs{Text: map[string]string{signin.FieldUser: user}, Secrets: nil}
 }
 
-// addThrough adds the source a password sign-in as in finds through manager, as the add
-// dialog does.
+// addThrough adds the source a password sign-in as in finds through manager.
 //
 // Parameters:
 //   - t: the test.
@@ -209,8 +208,7 @@ func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs
 	return manager.Add(t.Context(), accounts.KindSubsonic, "", flow)
 }
 
-// signInAgainThrough signs in to the source with key again through manager, as the sign-in
-// dialog does.
+// signInAgainThrough signs in to the source with key again through manager.
 //
 // Parameters:
 //   - t: the test.
@@ -233,11 +231,11 @@ func signInAgainThrough(t *testing.T, manager *Manager, key string, in *signin.I
 }
 
 // TestManagerSignIn covers the manager's sign-ins through a kind:
-//   - a test, which stores nothing.
-//   - an add, which stores the account the sign-in found under a free name with its credentials
-//     and registers it.
+//   - a test that stores nothing.
+//   - an add that stores the account the sign-in found under a free name with its credentials and
+//     registers it.
 //   - a second add of the same name.
-//   - signing in again, which keeps the account's ID and stores the new address and credentials.
+//   - signing in again. It keeps the account's ID and stores the new address and credentials.
 //   - a kind the manager does not know.
 //   - a method the kind does not offer.
 func TestManagerSignIn(t *testing.T) {
@@ -297,8 +295,8 @@ func TestManagerSignIn(t *testing.T) {
 	assert.Equal(t, []string{"nick", "nick", "nick", "nick", "nick"}, kind.users)
 }
 
-// TestManagerAddClosed covers starting an add with no secrets store, which fails before the
-// sign-in begins, so nothing reaches the service.
+// TestManagerAddClosed covers starting an add with no secrets store, which fails before the sign-in
+// begins, so nothing reaches the service.
 func TestManagerAddClosed(t *testing.T) {
 	t.Parallel()
 
@@ -318,7 +316,7 @@ func TestManagerAddClosed(t *testing.T) {
 //   - an edit that gives a password signs in again and needs no secrets store.
 //   - an edit that keeps the credentials checks them at the address and as the user the edit
 //     leaves.
-//   - the refusals of an address that holds credentials, a source whose kind is unknown and a key
+//   - the refusals of an address that holds credentials, a source whose kind is unknown, and a key
 //     that belongs to no source.
 func TestManagerTestEdit(t *testing.T) {
 	t.Parallel()
@@ -433,8 +431,8 @@ func (k *fakeKind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.Ed
 	return plan, nil
 }
 
-// TestApproved covers the step after a sign-in's approval: its result comes with a context that
-// a cancel of the step's context leaves running, and a refused sign-in comes with neither.
+// TestApproved covers the step after a sign-in's approval. Its result comes with a context that a
+// cancel of the step's context leaves running, and a refused sign-in comes with neither.
 func TestApproved(t *testing.T) {
 	t.Parallel()
 
@@ -458,9 +456,10 @@ func TestApproved(t *testing.T) {
 	assert.Nil(t, release)
 }
 
-// TestManagerBeginReady covers a sign-in probing no readiness. Begin leaves it to CheckNew, the
-// first call of an add, so a tool is probed once per add. A sign-in again never asks, so a user
-// can still repair a source the kind is not ready for.
+// TestManagerBeginReady covers a sign-in probing no readiness.
+//
+// Begin leaves it to CheckNew. That is the first call of an add, so a tool is probed once per add.
+// A sign-in again never asks, so a user can still repair a source the kind is not ready for.
 func TestManagerBeginReady(t *testing.T) {
 	t.Parallel()
 
@@ -522,9 +521,9 @@ func TestManagerAddNamed(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrExists)
 }
 
-// TestManagerCheck covers checking a source with its stored credentials: a check of a kind that
-// spends no credential reads the store without changing it, and one that renews its sign-in
-// stores what replaces the credential it spent.
+// TestManagerCheck covers checking a source with its stored credentials. A check that spends no
+// credential reads the store without changing it, and one that renews the sign-in stores what
+// replaces the credential it spent.
 func TestManagerCheck(t *testing.T) {
 	t.Parallel()
 

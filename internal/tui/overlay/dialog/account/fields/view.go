@@ -18,9 +18,9 @@ import (
 // Draw draws a method whose fields sign in at once: the form of its fields, after an edit's Name,
 // with the buttons at the left and at the right.
 //
-// Each field takes a row of its own, as wide as it declares or the rest of the row, unless it
-// shares the row of the field before it. A method with fewer rows of fields than the dialog's box
-// has room for leaves the rest blank.
+// Each field takes a row of its own unless it shares the row of the field before it, and is as wide
+// as it declares or takes the rest of the row. A method with fewer rows of fields than the dialog's
+// box has room for leaves the rest blank.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -37,21 +37,21 @@ func (s *Set) Draw(cv *canvas.Canvas, rect *layout.Rect, look *kind.Look, pal *s
 	form.Draw(cv, rect, shown, &look.Status, look.Left, look.Right, pal)
 }
 
-// Rows returns how many rows of a form fields take, each a row of its own unless it shares the
-// row of the field before it.
+// Rows returns how many rows of a form fields take, each a row of its own unless it shares the row
+// of the field before it.
 //
 // Parameters:
 //   - fields: the fields.
 //
 // Returns:
-//   - int: the rows, as [form.Rows] counts them.
+//   - int: the rows.
 func Rows(fields []kind.Field) int {
 	return form.Rows(formFields(nil, fields, nil, 0, -1))
 }
 
-// DrawNotes draws what reads under the fields away from the focus: unchanged under the empty
-// fields that keep the stored secret, then the warning under a plain http address outside a
-// private network.
+// DrawNotes draws what reads under the fields away from the focus: unchanged under the empty fields
+// that keep the stored secret and then the warning under a plain http address outside a private
+// network.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -77,8 +77,8 @@ func (s *Set) DrawNotes(cv *canvas.Canvas, rect *layout.Rect, look *kind.Look, k
 	}
 }
 
-// shown returns the fields the form shows, as the form draws them: an edit's Name, then the
-// method's fields with their inputs, each tagged with its place in the focus order.
+// shown returns the fields the form shows: an edit's Name and then the method's fields with their
+// inputs, each tagged with its place in the focus order.
 //
 // Parameters:
 //   - look: how the dialog shows.
@@ -94,8 +94,8 @@ func (s *Set) shown(look *kind.Look) []form.Field {
 // Parameters:
 //   - name: an edit's Name field, or nil.
 //   - fields: the method's fields.
-//   - input: returns a field's input, or is nil for fields whose inputs do not matter, such as
-//     for counting their rows.
+//   - input: returns a field's input, or is nil for fields whose inputs do not matter, such as for
+//     counting their rows.
 //   - offset: how many fields come before the method's.
 //   - focus: the control in focus.
 //

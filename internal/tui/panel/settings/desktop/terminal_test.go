@@ -75,8 +75,8 @@ func TestPickerValue(t *testing.T) {
 // TestTerminalMenu covers the Terminal menu.
 //
 // It lists System default with the preferred terminal and the installed terminals. Custom command
-// comes last, set apart by a rule. The cursor starts on the choice held, which is System default,
-// a terminal, or Custom command for a command.
+// comes last, set apart by a rule. The cursor starts on the choice held, which is System default, a
+// terminal, or Custom command for a command.
 func TestTerminalMenu(t *testing.T) {
 	t.Parallel()
 

@@ -20,7 +20,7 @@ import (
 // firstRow returns the frame row of the Albums view's first album, two rows below its header.
 //
 // Parameters:
-//   - r: the TUI, showing the Albums view.
+//   - r: the TUI, which shows the Albums view.
 //
 // Returns:
 //   - int: the row.
@@ -38,7 +38,7 @@ func firstRow(r *rig.Rig) int {
 //   - r: the TUI.
 //
 // Returns:
-//   - []int: the rows, top down.
+//   - []int: the rows from the top down.
 func cursorRows(t *testing.T, r *rig.Rig) []int {
 	t.Helper()
 
@@ -55,7 +55,8 @@ func cursorRows(t *testing.T, r *rig.Rig) []int {
 	return rows
 }
 
-// menuRows returns the entries of the open source menu, top down, as plain text without the menu's borders.
+// menuRows returns the entries of the open source menu from the top down as plain text, without the
+// menu's borders.
 //
 // An entry starts with its source's status mark and then its name.
 //

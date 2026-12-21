@@ -3,8 +3,8 @@
 
 package logs
 
-// Click takes a click on one of the section's zones: a pill chooses its filter, and an entry takes
-// the cursor.
+// Click takes a click on one of the section's zones, choosing the filter of a pill or putting the
+// cursor on an entry.
 //
 // Parameters:
 //   - tag: the zone's tag.
@@ -24,7 +24,7 @@ func (s *State) Click(tag any) bool {
 	return true
 }
 
-// Scroll moves the list a step of the wheel. The cursor stays on its entry.
+// Scroll moves the list a step of the wheel, with the cursor kept on its entry.
 //
 // Parameters:
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.

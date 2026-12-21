@@ -19,8 +19,8 @@ import (
 
 // TestContext covers the detail's own entries of a row's context menu, which a right click of the
 // row gives after it moves the cursor there:
-//   - a track of another source's playlist takes Play, Add to queue and Add playlist.
-//   - a track of one of the user's playlists also takes Move up, Move down and Remove, without
+//   - a track of another source's playlist takes Play, Add to queue, and Add playlist.
+//   - a track of one of the user's playlists also takes Move up, Move down, and Remove, without
 //     Move up on its first entry or Move down on its last.
 //   - an album or an artist of Favorites takes Open, and a station of Favorites or of Recently
 //     played takes Play.
@@ -92,9 +92,12 @@ func smartRig(t *testing.T) *rig {
 	return serverRig(t, true, false, &playliststest.PlaylistEditor{Err: nil, Edits: nil})
 }
 
-// TestPickRows covers clicks with ctrl or shift held on rows, which pick them, the menu of a row
-// picked, titled with their count and with Remove on one of the user's playlists, and a plain
-// click, which drops them. Favorites counts favorites. A zone that is no row is left alone.
+// TestPickRows covers clicks with ctrl or shift held on rows, the menu of a row picked, and a plain
+// click.
+//
+// The first pick the rows. The menu is titled with their count, of favorites in Favorites, and has
+// Remove on one of the user's playlists. The plain click drops them, and a zone that is no row is
+// left alone.
 func TestPickRows(t *testing.T) {
 	t.Parallel()
 
@@ -144,29 +147,29 @@ func TestContextZones(t *testing.T) {
 	assert.False(t, ok, "no loaded row")
 }
 
-// ownRig returns Late Night's detail, as builtinRig does.
+// ownRig returns Late Night's detail.
 func ownRig(t *testing.T) *rig {
 	t.Helper()
 
 	return builtinRig(t, playliststest.OwnCursor)
 }
 
-// favoritesRig returns the Favorites detail, as builtinRig does.
+// favoritesRig returns the Favorites detail.
 func favoritesRig(t *testing.T) *rig {
 	t.Helper()
 
 	return builtinRig(t, 0)
 }
 
-// recentRig returns the Recently played detail, as builtinRig does.
+// recentRig returns the Recently played detail.
 func recentRig(t *testing.T) *rig {
 	t.Helper()
 
 	return builtinRig(t, 1)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor, and none
-// past the loaded rows.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the row under the cursor,
+// or none past the loaded rows.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

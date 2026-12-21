@@ -134,8 +134,8 @@ func TestSignIn(t *testing.T) {
 	assertIdentity(t, sent.requests)
 }
 
-// TestLinkPIN covers a sign-in with a short code to enter at the link page, and how long the
-// code is valid.
+// TestLinkPIN covers a sign-in with a short code to enter at the link page, and how long the code
+// is valid.
 func TestLinkPIN(t *testing.T) {
 	t.Parallel()
 
@@ -204,9 +204,9 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 	}
 }
 
-// TestTokenStaysOffPublicHTTP covers the refusal of a plex.tv request that would send a token
-// over plain http to a public address or a host name. The refusal comes before anything is sent.
-// Requests without a token, such as a new PIN, go anywhere.
+// TestTokenStaysOffPublicHTTP covers the refusal of a plex.tv request that would send a token over
+// plain http to a public address or a host name. The refusal comes before anything is sent, while
+// requests without a token, such as a new PIN, go anywhere.
 func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -301,8 +301,8 @@ func TestChoose(t *testing.T) {
 }
 
 // TestSeveralServersCategory covers the error for an account with several servers matching the
-// category the frontends word it by, with its message unchanged, and a revoked sign-in matching
-// a sign-in failure.
+// category the frontends word it by, with its message unchanged, and a revoked sign-in matching a
+// sign-in failure.
 func TestSeveralServersCategory(t *testing.T) {
 	t.Parallel()
 

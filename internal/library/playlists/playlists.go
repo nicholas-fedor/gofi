@@ -29,7 +29,7 @@ type Playlist struct {
 	Updated time.Time
 	// Name is what the user calls the playlist, unique without case.
 	Name string
-	// ID identifies the playlist. It is never given to another playlist.
+	// ID identifies the playlist, and is never given to another playlist.
 	ID int64
 	// Count is how many entries the playlist holds, available or not.
 	Count int
@@ -49,8 +49,8 @@ type Entry struct {
 	Availability availability.Availability
 }
 
-// Library keeps the playlists of a database. The running gofi holds one, and so does a command
-// that runs without it, under the instance lock.
+// Library keeps the playlists of a database. The running gofi holds one, and so does a command that
+// runs without it, under the instance lock.
 type Library struct {
 	// db is the database.
 	db *store.Store
@@ -117,8 +117,8 @@ func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, e
 	}
 }
 
-// Check tells which of a set of items can still play, as the library tells it of its entries. A
-// list of items kept elsewhere, such as the plays of the history, uses it to show the same.
+// Check tells which of a set of items can still play. A list of items kept elsewhere, such as the
+// plays of the history, uses it to show the same.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -140,7 +140,7 @@ func (l *Library) Check(ctx context.Context, items []queue.Item) ([]availability
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - name: the name, whose words are joined by single spaces as [Library.Create] keeps them.
+//   - name: the name. Its words are joined by single spaces as [Library.Create] keeps them.
 //
 // Returns:
 //   - Playlist: the playlist, with its count and duration.
@@ -176,9 +176,8 @@ func (l *Library) List(ctx context.Context, order catalog.PlaylistSort) ([]Playl
 	return l.query(ctx, ``, `ORDER BY `+by)
 }
 
-// OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
-// playlists again. It is set before the library is used. A library that was never passed one makes
-// its changes without reporting them.
+// OnChange names what hears of each change the library makes, such as the TUI, which lists the
+// playlists again, and is called before the library is used.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -256,8 +255,8 @@ func summaries(ctx context.Context, db store.Querier, where, order string, args 
 // scanPlaylist reads one row of a playlists query.
 //
 // Parameters:
-//   - rows: the rows, at the row to read: a playlist's ID, name, created and updated times,
-//     entry count and duration in milliseconds.
+//   - rows: the rows, at the row to read: a playlist's ID, name, created and updated times, entry
+//     count, and duration in milliseconds.
 //
 // Returns:
 //   - Playlist: the playlist.
@@ -308,14 +307,14 @@ func checkName(name string) error {
 //   - name: the name as given.
 //
 // Returns:
-//   - string: the name without leading, trailing or repeated white space.
+//   - string: the name without leading, trailing, or repeated white space.
 func Clean(name string) string {
 	return strings.Join(strings.Fields(name), " ")
 }
 
-// foldKey returns the form of a name that two names differing only in case share, as
-// [strings.EqualFold] compares them. Each letter becomes the least rune of its case-folding orbit.
-// Ä and ä share a key that way, and so do K and the Kelvin sign.
+// foldKey returns the form of a name that two names differing only in case share. Each letter
+// becomes the least rune of its case-folding orbit. Ä and ä share a key that way, and so do K and
+// the Kelvin sign.
 //
 // Parameters:
 //   - name: the cleaned name.

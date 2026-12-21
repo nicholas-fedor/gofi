@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// TestFLACFile covers the FLAC fixture through gofi's own decoder: it declares its length and
-// rate, and every frame decodes, a short last frame among them. That holds for a length that
-// fills its last frame as well.
+// TestFLACFile covers the FLAC fixture through gofi's own decoder, which finds its length and rate
+// and decodes every frame, the last of them a short one. That holds for a length that fills its
+// last frame as well.
 func TestFLACFile(t *testing.T) {
 	t.Parallel()
 

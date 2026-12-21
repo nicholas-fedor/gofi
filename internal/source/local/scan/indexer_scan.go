@@ -19,8 +19,8 @@ type turn struct {
 	slot chan struct{}
 }
 
-// meter tells how far a whole scan of the music folders has come, in percent. It tells once as
-// the scan starts and each time its percentage changes. It tells once more as the scan ends.
+// meter tells how far a whole scan of the music folders has come, in percent. It tells once as the
+// scan starts, each time its percentage changes, and once more as the scan ends.
 type meter struct {
 	// report hears the percentage, and whether the scan runs.
 	report func(percent int, running bool)
@@ -126,14 +126,13 @@ func (m *meter) step(found, total int) {
 	m.report(percent, true)
 }
 
-// fullScan indexes the folders whole during the scan's turn, and records them as the folders
-// the last whole scan covered.
+// fullScan indexes the folders whole during the scan's turn, and records them as the folders the
+// last whole scan covered.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.
 //   - roots: the folders.
-//   - progress: tells how far the scan has come, or is nil for a scan that counts nothing
-//     first.
+//   - progress: tells how far the scan has come, or is nil for a scan that counts nothing first.
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
@@ -164,10 +163,9 @@ func (ix *Indexer) fullScan(ctx context.Context, roots []string, progress *meter
 	return res, nil
 }
 
-// scanWhole indexes roots whole once its turn comes, as the startup rescan and a change of the
-// music folders do. It skips the scan when a whole scan of the same folders ended while it
-// waited, which leaves nothing for it to find. The first run or gofi local scan may have started
-// such a scan.
+// scanWhole indexes roots whole once its turn comes. It skips the scan when a whole scan of the
+// same folders ended while it waited, which leaves nothing for it to find. The first run or gofi
+// local scan may have started such a scan.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -210,8 +208,7 @@ func (ix *Indexer) scanWholeSince(
 	return ix.fullScan(ctx, roots, progress)
 }
 
-// scanPaths indexes the paths that changed inside a music folder once its turn comes, as a watch
-// of the folder requests.
+// scanPaths indexes the paths that changed inside a music folder once its turn comes.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -237,14 +234,13 @@ func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (
 	return res, nil
 }
 
-// scanOnce indexes roots unless a scan runs already, so the first run's scan and the one gofi
-// local scan asks for never index the same folders at once.
+// scanOnce indexes roots unless a scan runs already, so the first run's scan and the one gofi local
+// scan asks for never index the same folders at once.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.
 //   - roots: the folders.
-//   - progress: tells how far the scan has come, or is nil for a scan that counts nothing
-//     first.
+//   - progress: tells how far the scan has come, or is nil for a scan that counts nothing first.
 //
 // Returns:
 //   - source.ScanResult: what the scan found.

@@ -19,8 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestNew covers a new cache taking its time to live and its limit of rows as they are passed. A
-// time to live of zero or less keeps nothing, and so does a limit below one. Then the cache
+// TestNew covers a new cache taking its time to live and its limit of rows as they are passed.
+//
+// A time to live of zero or less keeps nothing, and so does a limit below one. Then the cache
 // passes each call to the browser behind it.
 func TestNew(t *testing.T) {
 	t.Parallel()
@@ -140,7 +141,7 @@ func TestBrowserEvicts(t *testing.T) {
 	}
 }
 
-// TestBrowserKeysShelves covers one genre's albums, one decade's albums and every album in the
+// TestBrowserKeysShelves covers one genre's albums, one decade's albums, and every album in the
 // order run the other way. Each has an answer of its own beside every album's. A listing never
 // takes the answer of another.
 func TestBrowserKeysShelves(t *testing.T) {
@@ -164,7 +165,7 @@ func TestBrowserKeysShelves(t *testing.T) {
 }
 
 // TestBrowserKeysTrackOrders covers a page of tracks in another order, and in the same order run
-// the other way. Each has an answer of its own. A listing never takes the answer of another.
+// the other way, each with an answer of its own. A listing never takes the answer of another.
 func TestBrowserKeysTrackOrders(t *testing.T) {
 	t.Parallel()
 
@@ -211,9 +212,9 @@ func TestBrowserKeysArtistOrders(t *testing.T) {
 	assert.Equal(t, 1, next.count(reversed), "the order run the other way is asked for once")
 }
 
-// TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged. It
-// also covers a canceled call returning the answer as the browser behind the cache gave it.
-// Neither is kept. The next ask goes to next again, and its answer is kept.
+// TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged. It also
+// covers a canceled call returning the answer as the browser behind the cache gave it. Neither is
+// kept, and the next ask goes to next again, whose answer is kept.
 func TestBrowserDoesNotKeepFailures(t *testing.T) {
 	t.Parallel()
 
@@ -271,10 +272,11 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 	}
 }
 
-// TestBrowserInFlight covers calls still waiting on next. The cache's lock is free while they
-// wait. An answer is kept once next returns. Calls for one request that wait together keep one
-// answer. An answer that waited across a Refresh or a cancel goes back to its caller without
-// being kept.
+// TestBrowserInFlight covers calls still waiting on next.
+//
+// The cache's lock is free while they wait. Calls for one request that wait together keep one
+// answer once next returns. An answer that waited across a Refresh or a cancel goes back to its
+// caller without being kept.
 func TestBrowserInFlight(t *testing.T) {
 	t.Parallel()
 
@@ -360,8 +362,8 @@ func TestBrowserInFlight(t *testing.T) {
 	}
 }
 
-// TestAnswerClone covers clone keeping nil and empty slices as they are, and sharing no slice
-// with the original.
+// TestAnswerClone covers clone keeping nil and empty slices as they are, and sharing no slice with
+// the original.
 func TestAnswerClone(t *testing.T) {
 	t.Parallel()
 
@@ -409,9 +411,9 @@ func TestAnswerClone(t *testing.T) {
 }
 
 // TestBrowserConcurrent drives one small cache and its listings from many goroutines at once.
-// Refresh runs mixed in, and every caller changes what it gets back. The race detector then
-// checks the locking and the copies. Every answer must be right, and the cache must stay within
-// its rows.
+//
+// Refresh runs mixed in, and every caller changes what it gets back. The race detector then checks
+// the locking and the copies. Every answer must be right, and the cache must stay within its rows.
 func TestBrowserConcurrent(t *testing.T) {
 	t.Parallel()
 

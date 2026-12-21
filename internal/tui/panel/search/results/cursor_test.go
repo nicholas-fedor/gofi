@@ -17,8 +17,8 @@ import (
 )
 
 // TestSearchMove covers the cursor moving over rows only, across kinds and groups, with home and
-// end. It skips groups that show no rows. The selected match comes back as its own type for
-// playing, adding or opening.
+// end, and skipping groups that show no rows. The selected match comes back as its own type for
+// playing, adding, or opening.
 func TestSearchMove(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +108,8 @@ func TestSearchNextGroup(t *testing.T) {
 }
 
 // TestSearchCursorFollows covers the cursor staying on its match when another source's answer
-// arrives and moves the rows, and falling back to the nearest earlier row of its kind when its
-// row is cut from a shorter panel.
+// arrives and moves the rows, and falling back to the nearest earlier row of its kind when its row
+// is cut from a shorter panel.
 func TestSearchCursorFollows(t *testing.T) {
 	t.Parallel()
 

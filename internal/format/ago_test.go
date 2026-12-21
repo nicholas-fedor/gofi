@@ -57,10 +57,11 @@ func TestAddedAgo(t *testing.T) {
 	assert.Empty(t, AddedAgo(now, time.Time{}), "no clock where the column does not show")
 }
 
-// TestPlayedAgo covers when a play started, counted in the clock's zone. The first text that
-// fits is now, the minutes, the hours of the same day, yesterday, the weekday of the last week,
-// the day and month of this year, or the date of an earlier year. A play that starts after the
-// clock's time reads "now".
+// TestPlayedAgo covers when a play started, counted in the clock's zone.
+//
+// The first text that fits is now, the minutes, the hours of the same day, yesterday, the weekday
+// of the last week, the day and month of this year, or the date of an earlier year. A play that
+// starts after the clock's time reads "now".
 func TestPlayedAgo(t *testing.T) {
 	t.Parallel()
 

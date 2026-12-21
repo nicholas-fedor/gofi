@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks. A
-// decoder of a malformed file may do the same.
+// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks. A decoder
+// of a malformed file may do the same.
 type brokenDecoder struct {
 	seqStream
 
@@ -19,7 +19,7 @@ type brokenDecoder struct {
 	after int
 }
 
-// Stream gives frames until after, then panics.
+// Stream gives frames until after and then panics.
 //
 // Parameters:
 //   - samples: where the frames go.

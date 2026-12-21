@@ -16,7 +16,7 @@ type Track struct {
 	Title string
 	// User is the uploader's username.
 	User string
-	// Access is the account's access to the track: playable, preview or blocked.
+	// Access is the account's access to the track: playable, preview, or blocked.
 	Access string
 	// Streams are the transcodings /streams names, by the names of their fields.
 	Streams []string
@@ -63,11 +63,11 @@ const (
 	accessBlocked = "blocked"
 )
 
-// The catalog's tracks, by ID, which tests name.
+// The tests use the IDs of the catalog's tracks.
 const (
 	// NightDrive plays through AAC at 160 kbit/s, with AAC at 96 kbit/s beside it.
 	NightDrive = 1
-	// morningLight plays through AAC at 96 kbit/s alone, as LowAAC does.
+	// morningLight plays through AAC at 96 kbit/s alone.
 	morningLight = 2
 	// OnlyAAC plays through AAC at 160 kbit/s alone.
 	OnlyAAC = 3
@@ -133,7 +133,7 @@ func Catalog() []Track {
 
 // playlists returns the account's playlists.
 //
-// Road Trip was made first and changed last. Late Night was made last.
+// Road Trip was made first and changed last, and Late Night was made last.
 //
 // Returns:
 //   - []playlist: the playlists, in the order the API lists them.

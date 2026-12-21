@@ -12,13 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// Marks is which of the rows the views show are favorites, as the favorites answered for them.
-// It also holds whether the current item is one. The views and the player draw their marks from
-// it.
+// Marks is which of the rows the views show are favorites, and whether the current item is one. The
+// views and the player draw their marks from it.
 //
 // It holds no lock, so only the update loop may use it.
 type Marks struct {
-	// known holds the answered keys: true for a favorite, false for a row that is not one.
+	// known holds the answered keys: true for a favorite, or false for a row that is not one.
 	known map[favorites.Key]bool
 	// asked holds the keys asked about in the current generation, answered or not.
 	asked map[favorites.Key]bool
@@ -38,7 +37,7 @@ type playing struct {
 	gen uint64
 	// asking reports whether the question is in flight.
 	asking bool
-	// favorite reports whether the item is a favorite, as last answered.
+	// favorite reports whether the item is a favorite.
 	favorite bool
 }
 
@@ -52,7 +51,7 @@ func New() Marks {
 	}
 }
 
-// Album reports whether an album is a favorite, as last answered.
+// Album reports whether an album is a favorite.
 //
 // Parameters:
 //   - album: the album.
@@ -63,7 +62,7 @@ func (m *Marks) Album(album *catalog.Album) bool {
 	return m.is(favorites.AlbumKey(album))
 }
 
-// Artist reports whether an artist is a favorite, as last answered.
+// Artist reports whether an artist is a favorite.
 //
 // Parameters:
 //   - artist: the artist.
@@ -83,7 +82,7 @@ func (m *Marks) Changed() {
 	m.playing.asking = false
 }
 
-// Playing returns the mark that follows the player's title: the favorite's mark while the
+// Playing returns the mark that follows the player's title, which is the favorite's while the
 // current item of a playback state is a favorite.
 //
 // Parameters:
@@ -100,8 +99,8 @@ func (m *Marks) Playing(st *playback.State) string {
 	return ""
 }
 
-// Queued reports whether a queue entry is a favorite, as last answered. A radio stream counts as
-// its station and anything else as a track.
+// Queued reports whether a queue entry is a favorite. A radio stream counts as its station and
+// anything else as a track.
 //
 // Parameters:
 //   - item: the entry's item.
@@ -116,7 +115,7 @@ func (m *Marks) Queued(item *queue.Item) bool {
 	return m.is(favorites.TrackKey(item.Source, item.Ref))
 }
 
-// Track reports whether a track is a favorite, as last answered.
+// Track reports whether a track is a favorite.
 //
 // Parameters:
 //   - track: the track.
@@ -127,7 +126,7 @@ func (m *Marks) Track(track *catalog.Track) bool {
 	return m.is(favorites.TrackKey(track.Source, track.Ref))
 }
 
-// is reports whether a key is a favorite, as last answered.
+// is reports whether a key is a favorite.
 //
 // Parameters:
 //   - key: the key.
@@ -149,8 +148,7 @@ func (m *Marks) playingIs(item *queue.Item) bool {
 	return m.playing.favorite && m.playing.source == item.Source && m.playing.ref == item.Ref
 }
 
-// set records what a key now is, as a change the TUI made says. It takes effect ahead of the
-// answers that follow the change.
+// set records what a key now is. It takes effect ahead of the answers that follow the change.
 //
 // Parameters:
 //   - key: the key.

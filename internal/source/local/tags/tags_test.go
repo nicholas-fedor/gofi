@@ -68,7 +68,7 @@ func commentsOf(comments ...string) []byte {
 	return list.Bytes()
 }
 
-// flacOf returns a FLAC file of metadata blocks, the last of them flagged as last.
+// flacOf returns a FLAC file of metadata blocks, the last of which is flagged as last.
 //
 // Parameters:
 //   - blocks: each block's type and body.
@@ -140,10 +140,11 @@ func oggOf(comments []byte, perPage int) []byte {
 	return stream
 }
 
-// TestCheckPictures covers the pictures the tag reader would allocate more memory for than the
-// file contains. They are in a FLAC picture block, a FLAC comment and an Ogg comment header across
-// pages. It also covers the same pictures well formed and files that have no picture the reader
-// reaches.
+// TestCheckPictures covers the pictures the tag reader would allocate more memory for than the file
+// contains.
+//
+// They are in a FLAC picture block, a FLAC comment, and an Ogg comment header across pages. It also
+// covers the same pictures well formed and files that have no picture the reader reaches.
 func TestCheckPictures(t *testing.T) {
 	t.Parallel()
 
@@ -183,9 +184,9 @@ func TestCheckPictures(t *testing.T) {
 	}
 }
 
-// TestReadTags covers reading tags through the check. A file with cover art reads whole, from
-// any offset. A FLAC file that declares a picture of 4 GiB is refused before the tag reader
-// allocates it.
+// TestReadTags covers reading tags through the check. A file with cover art reads whole, from any
+// offset. A FLAC file that declares a picture of 4 GiB is refused before the tag reader allocates
+// it.
 func TestReadTags(t *testing.T) {
 	t.Parallel()
 

@@ -15,7 +15,7 @@ import (
 
 // TestAdd covers these cases:
 //   - marking the saved queue's current artist without a running gofi.
-//   - marking it again, which says it is already a favorite.
+//   - marking it again says it is already a favorite.
 //   - a report whose output fails.
 func TestAdd(t *testing.T) {
 	t.Parallel()

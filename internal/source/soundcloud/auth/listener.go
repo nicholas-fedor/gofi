@@ -19,8 +19,8 @@ import (
 )
 
 // Listener waits on the loopback redirect address for the browser that finishes a sign-in. It
-// serves one request on the redirect path and answers any other path with 404. It closes once
-// that request is answered. It is safe to close from another goroutine.
+// serves one request on the redirect path and answers any other path with 404, closing once that
+// request is answered. It is safe to close from another goroutine.
 type Listener struct {
 	// ln is the bound socket.
 	ln net.Listener
@@ -34,15 +34,14 @@ type Listener struct {
 type callback struct {
 	// err is why there is no code, or nil.
 	err error
-	// code is the code.
+	// code is traded for the tokens.
 	code secrets.Secret
 }
 
-// Waiting for the browser.
-// The redirect address gofi signs in through. gofi always listens on the same address, because
-// SoundCloud matches the redirect address a sign-in sends against the one registered with the app
-// exactly, port included. SoundCloud's own sign-in script works the same way, with its fixed
-// 127.0.0.1:8765 callback.
+// Waiting for the browser. The redirect address gofi signs in through. gofi always listens on the
+// same address, because SoundCloud matches the redirect address a sign-in sends against the one
+// registered with the app exactly, port included. SoundCloud's own sign-in script works the same
+// way, with its fixed 127.0.0.1:8765 callback.
 const (
 	// ListenAddress is the loopback address gofi listens on for the browser.
 	ListenAddress = "127.0.0.1:8765"
@@ -68,17 +67,17 @@ const (
 	failedPage = "<!doctype html><title>gofi</title><p>gofi could not sign in. See gofi for why.</p>\n"
 )
 
-// Listen binds a loopback address for the redirect, such as 127.0.0.1:8765, or 127.0.0.1:0 for
-// any free port. It binds before the sign-in link is shown, so the browser always finds it.
+// Listen binds a loopback address for the redirect, such as 127.0.0.1:8765, or 127.0.0.1:0 for any
+// free port. It binds before the sign-in link is shown, so the browser always finds it.
 //
 // Parameters:
 //   - ctx: bounds binding the address.
 //   - address: the host and port, on 127.0.0.1 or ::1.
 //
 // Returns:
-//   - *Listener: the listener, which the caller closes.
-//   - error: an error for an address off 127.0.0.1 and ::1, or the failure to bind, such as a
-//     port another program holds.
+//   - *Listener: the listener. The caller closes it.
+//   - error: an error for an address off 127.0.0.1 and ::1, or the failure to bind, such as a port
+//     another program holds.
 func Listen(ctx context.Context, address string) (*Listener, error) {
 	host, _, err := net.SplitHostPort(address)
 	if err != nil {
@@ -107,7 +106,7 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 }
 
 // RedirectFor returns the redirect address of a loopback listen address, which is plain http with
-// the host, the port and the path /callback.
+// the host, the port, and the path /callback.
 //
 // Parameters:
 //   - address: the host and port, such as 127.0.0.1:8765.
@@ -125,7 +124,7 @@ func RedirectFor(address string) (*url.URL, error) {
 	return redirect, nil
 }
 
-// Close stops listening. Closing it again does nothing.
+// Close stops listening, and does nothing when called again.
 //
 // Returns:
 //   - error: always nil.
@@ -135,7 +134,7 @@ func (l *Listener) Close() error {
 	return nil
 }
 
-// Redirect returns the redirect address the listener answers, with the port it is bound to.
+// Redirect returns the redirect address of the listener with the port it is bound to.
 //
 // Returns:
 //   - *[url.URL]: a copy of the address, such as http://127.0.0.1:8765/callback.
@@ -146,7 +145,7 @@ func (l *Listener) Redirect() *url.URL {
 }
 
 // Wait serves the browser until one request arrives on the redirect path. It checks that the
-// request brings back the sign-in's state and a code, answers it, then closes. It waits at most
+// request brings back the sign-in's state and a code, answers it, then closes, waiting at most
 // [WaitTimeout].
 //
 // Parameters:
@@ -204,11 +203,14 @@ func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, erro
 	return result.code, result.err
 }
 
-// handler answers the browser. It answers the redirect path once and sends the outcome on got.
-// It answers any other path with 404, such as the favicon the browser requests. Only a request
-// that brings the sign-in's state ends the sign-in, because another program on this computer or
-// an old browser tab can also send a request to the address. A request that brings another state
-// or none gets the failure page, and the wait goes on.
+// handler answers the browser.
+//
+// It answers the redirect path once and sends the outcome on got. It answers any other path with
+// 404, such as the favicon the browser requests.
+//
+// Only a request that brings the sign-in's state ends the sign-in, because another program on this
+// computer or an old browser tab can also send a request to the address. A request that brings
+// another state or none gets the failure page, and the wait goes on.
 //
 // Parameters:
 //   - state: the sign-in's state.

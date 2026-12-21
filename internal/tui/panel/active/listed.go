@@ -32,12 +32,11 @@ type Listed struct {
 	open func() view.TabNumber
 	// count returns what the open view counts.
 	count func() sourcelist.CountKind
-	// kinds declares the label of each kind of source. The label is the name shown for a source
-	// the sidebar does not list, such as one removed while its tracks are still queued. It is nil
-	// to declare none.
+	// kinds declares the label of each kind of source, the name shown for a source the sidebar does
+	// not list, such as one removed while its tracks are still queued, or is nil to declare none.
 	kinds accounts.Declarer
-	// listed lists every source as the sidebar shows it, in display order, with its status and
-	// its count of the kind the open view counts.
+	// listed lists every source as the sidebar shows it, in display order, with its status and its
+	// count of the kind the open view counts.
 	listed []sourcelist.Choice
 	// active is the position in listed of the source the sidebar marks, or -1 for gofi's own
 	// playlists, which the sidebar does not list.
@@ -81,9 +80,9 @@ func (l *Listed) ListSources() {
 	l.active = slices.IndexFunc(l.listed, func(entry sourcelist.Choice) bool { return entry.Key == key })
 }
 
-// ListedKey returns the key of the source the open view lists, which the sidebar marks and the
-// source menu opens on: the Playlists view's source while that view is open, or else the active
-// source.
+// ListedKey returns the key of the source the open view lists: the Playlists view's source while
+// that view is open, or else the active source. The sidebar marks it and the source menu opens on
+// it.
 //
 // Returns:
 //   - string: the key, or "" while there is none.
@@ -105,8 +104,8 @@ func (l *Listed) Marked() int {
 	return l.active
 }
 
-// SourceName names a source as the sidebar lists it, without its host, or by its kind for a
-// source the sidebar does not list, such as Podcast.
+// SourceName names a source as the sidebar lists it, without its host, or by its kind for a source
+// the sidebar does not list, such as Podcast.
 //
 // Parameters:
 //   - key: the key of the source.

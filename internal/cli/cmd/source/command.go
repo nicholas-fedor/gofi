@@ -18,7 +18,7 @@ const searchArgs = 2
 // NewCommand returns the source command.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //   - deps: the kinds the commands sign in with, and the yt-dlp they check.
 //
 // Returns:

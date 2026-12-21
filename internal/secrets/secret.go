@@ -10,11 +10,14 @@ import (
 	"log/slog"
 )
 
-// Secret holds a credential. Every way of printing, encoding or logging it shows [Redacted] instead
-// of the value. A secret that is written to a log, an error or a JSON payload by mistake does not
-// show its value. The value is behind a pointer, because fmt and slog's text handler print an
-// unexported field by reflection without calling its methods. A struct that keeps a Secret in an
-// unexported field then shows only an address.
+// Secret holds a credential.
+//
+// Every way of printing, encoding, or logging it shows [Redacted] instead of the value. A secret
+// that is written to a log, an error, or a JSON payload by mistake does not show its value.
+//
+// The value is behind a pointer, because fmt and slog's text handler print an unexported field by
+// reflection without calling its methods. A struct that keeps a Secret in an unexported field then
+// shows only an address.
 type Secret struct {
 	// value is the credential, or nil for the zero Secret.
 	value *string
@@ -23,7 +26,7 @@ type Secret struct {
 // Redacted is what a [Secret] shows in place of its value.
 const Redacted = "[redacted]"
 
-// Every interface through which a value can be printed, encoded or logged.
+// Every interface through which a value can be printed, encoded, or logged.
 var (
 	_ fmt.Stringer           = Secret{}
 	_ fmt.GoStringer         = Secret{}
@@ -56,7 +59,7 @@ func (s Secret) Empty() bool {
 //
 // Parameters:
 //   - f: the formatter state.
-//   - _: the verb, which is ignored.
+//   - _: the verb, ignored.
 func (s Secret) Format(f fmt.State, _ rune) {
 	_, _ = f.Write([]byte(Redacted)) //nolint:errcheck // Format cannot report a failed write.
 }

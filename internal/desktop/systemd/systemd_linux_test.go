@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
-// fakeManager plays the user's systemd manager. It knows gofi's unit file or not, enabled or
-// not. It records what it is asked to do.
+// fakeManager plays the user's systemd manager. It knows gofi's unit file or not, enabled or not,
+// and records what it is asked to do.
 type fakeManager struct {
 	// calls are the calls made of it, such as StartUnit gofi.service replace.
 	calls []string
@@ -34,8 +34,8 @@ type fakeManager struct {
 	enabled bool
 }
 
-// wireProperty is a transient unit's property as the signature of systemd's StartTransientUnit,
-// "(sv)", spells it. With it the fake refuses properties in another order.
+// wireProperty is a transient unit's property in the "(sv)" signature of systemd's
+// StartTransientUnit. With it the fake refuses properties in another order.
 type wireProperty struct {
 	// Name is the property's name.
 	Name string
@@ -43,11 +43,11 @@ type wireProperty struct {
 	Value dbus.Variant
 }
 
-// wireAux is an auxiliary unit as the signature, "(sa(sv))", spells it.
+// wireAux is an auxiliary unit in the "(sa(sv))" signature.
 type wireAux struct {
 	// Name is the unit's name.
 	Name string
-	// Properties are its properties.
+	// Properties are what the unit is set up with.
 	Properties []wireProperty
 }
 
@@ -59,8 +59,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// GetUnitFileState answers enabled or disabled for an installed unit, and a missing file
-// otherwise.
+// GetUnitFileState answers enabled or disabled for an installed unit, and a missing file otherwise.
 func (f *fakeManager) GetUnitFileState(string) (string, *dbus.Error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -75,7 +74,7 @@ func (f *fakeManager) GetUnitFileState(string) (string, *dbus.Error) {
 	}
 }
 
-// StartUnit records the unit and the mode, and answers a job.
+// StartUnit records the unit and the mode, and returns a job.
 func (f *fakeManager) StartUnit(name, mode string) (dbus.ObjectPath, *dbus.Error) {
 	f.record("StartUnit " + name + " " + mode)
 
@@ -104,7 +103,7 @@ func (f *fakeManager) DisableUnitFiles(files []string, runtime bool) ([]unitChan
 	return []unitChange{{Kind: "unlink", File: "/wants/" + unit, Target: ""}}, nil
 }
 
-// StartTransientUnit records the unit's name, its command and its other properties.
+// StartTransientUnit records the unit's name, its command, and its other properties.
 func (f *fakeManager) StartTransientUnit(
 	name, mode string, properties []wireProperty, _ []wireAux,
 ) (dbus.ObjectPath, *dbus.Error) {
@@ -230,8 +229,8 @@ func TestEnable(t *testing.T) {
 	require.Error(t, reload(t.Context(), empty))
 }
 
-// TestStartTransient covers running a command as a transient unit that goes once it ends, and
-// a command with nothing to run.
+// TestStartTransient covers running a command as a transient unit that goes once it ends, and a
+// command with nothing to run.
 func TestStartTransient(t *testing.T) {
 	t.Parallel()
 
@@ -251,8 +250,8 @@ func TestStartTransient(t *testing.T) {
 	))
 }
 
-// TestUser covers the user service on a shared session, whose every call goes over the one
-// connection it dials, and a session without a bus.
+// TestUser covers the user service on a shared session whose every call goes over the one
+// connection it dials.
 func TestUser(t *testing.T) {
 	t.Parallel()
 
@@ -302,8 +301,8 @@ func TestUser(t *testing.T) {
 	require.ErrorIs(t, err, errNoBus)
 }
 
-// TestWireSignatures covers the D-Bus signatures of the manager's structs, which godbus builds
-// from the order of their fields. A reordered field fails here.
+// TestWireSignatures covers the D-Bus signatures of the manager's structs, which godbus builds from
+// the order of their fields. A reordered field fails here.
 func TestWireSignatures(t *testing.T) {
 	t.Parallel()
 

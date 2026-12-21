@@ -18,36 +18,35 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Accounts signs in to the sources of an account dialog and adds them, as the accounts manager
-// does.
+// Accounts signs in to the sources of an account dialog and adds them.
 //
-// It also signs in to them again and edits them. Its calls run outside the update loop.
-// Credentials go only to the secrets store, and a password is kept only until its call ends.
+// It signs in to them again and edits them, with its calls run outside the update loop. Credentials
+// go only to the secrets store, and a password is kept only until its call ends.
 //
 //nolint:interfacebloat // The dialog reaches each account call of the manager it stands for.
 type Accounts interface {
 	accounts.Declarer
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kindName, method string, in *signin.Inputs) (signin.Result, error)
-	// CheckNew refuses a kind that is not ready to add, such as YouTube without yt-dlp, and
-	// returns the name a new source of kind takes, or "" for one named after its sign-in.
+	// CheckNew refuses a kind that is not ready to add, such as YouTube without yt-dlp, and returns
+	// the name a new source of kind takes, or "" for one named after its sign-in.
 	CheckNew(ctx context.Context, kindName, name string) (string, error)
 	// Begin starts signing in to a new source of kind, once CheckNew took the add.
 	Begin(ctx context.Context, kindName, method string, in *signin.Inputs) (signin.Flow, error)
 	// BeginAgain starts signing in to the source with key again.
 	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
 	// Add finishes a sign-in Begin started and adds the source under name, or under a name no
-	// source has for "". It registers the source's player.
+	// source has for "", and registers the source's player.
 	Add(ctx context.Context, kindName, name string, flow signin.Flow) (source.Connection, signin.Result, error)
 	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
 	// source with key.
 	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
-	// Edit gives the source with key its new name and records the edit, signing in again when
-	// the edit gives a secret.
+	// Edit gives the source with key its new name and records the edit, signing in again when the
+	// edit gives a secret.
 	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error)
 	// TestEdit signs in to the source with key as the edit would, storing nothing.
 	TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error)
-	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
+	// EditSignIn finishes a sign-in BeginAgain started and then gives the source with key its new
 	// name and the new credentials.
 	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error)
 	// Rename gives the source with key a new name, keeping its credentials and its player.
@@ -61,7 +60,7 @@ type Accounts interface {
 //
 // Every call delivers an outcome with the dialog and the call's number.
 type Account struct {
-	// Accounts signs in to the sources, adds them and edits them.
+	// Accounts signs in to the sources, adds them, and edits them.
 	Accounts Accounts
 	// Target is what the calls reach for a kind that is no source, or nil for a source.
 	Target *kind.Target
@@ -183,11 +182,11 @@ func (a *Account) Edit(gen uint64, name, method string, in *signin.Inputs) tea.C
 //   - gen: the call's number.
 //   - flow: the sign-in, past its first step.
 //   - method: the sign-in method the dialog shows, which a target's finish is told.
-//   - name: the name the source takes: an edit's new name, or the name the accounts manager gave
-//     a new source as its sign-in started, or "" for one named after its sign-in.
+//   - name: the name the source takes: an edit's new name, or the name the accounts manager gave a
+//     new source as its sign-in started, or "" for one named after its sign-in.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
+//   - tea.Cmd: the wait and then the add or the sign-in again, which deliver an
 //     [ask.ServerAddedMsg], the edit, which delivers an [ask.SourceEditedMsg], or the target's
 //     finish, which delivers the end its target gives.
 func (a *Account) Finish(ctx context.Context, gen uint64, flow signin.Flow, method, name string) tea.Cmd {

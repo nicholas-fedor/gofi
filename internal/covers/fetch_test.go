@@ -22,8 +22,8 @@ import (
 )
 
 // TestLoadSized covers an album's cover asked for a small picture:
-//   - it is fetched from the source, kept as the part at its center that fills the picture, at
-//     the picture's size, under a name of its own and without the whole cover.
+//   - it is fetched from the source, kept as the part at its center that fills the picture, at the
+//     picture's size, under a name of its own and without the whole cover.
 //   - the second load for that picture is read from the disk.
 //   - the whole cover is fetched once more, and is the file the desktop's media controls show.
 //   - a cover for another small picture is then made from the whole cover, with no fetch.
@@ -140,8 +140,7 @@ func TestLoadSizedNoArt(t *testing.T) {
 }
 
 // TestLoadFetchesFewAtOnce covers a screen of covers asked for at once: four are fetched from the
-// source at a time, and the rest wait for a turn without asking it. Every cover loads once the
-// source answers.
+// source at a time, the rest wait for a turn, and every one loads once the source answers.
 func TestLoadFetchesFewAtOnce(t *testing.T) {
 	t.Parallel()
 

@@ -28,7 +28,7 @@ type ExportFlags struct {
 
 // PlayFlags contains the flags of podcast play.
 type PlayFlags struct {
-	// Episode names the episode by its number in podcast episodes or its title. It is "" for the
+	// Episode names the episode by its number in podcast episodes or its title, or is "" for the
 	// one to play next.
 	Episode string
 }

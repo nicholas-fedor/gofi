@@ -62,10 +62,11 @@ func setTheme(t *testing.T, dataDir, theme string) error {
 	})
 }
 
-// TestThroughInstance covers the commands that go through the running gofi. A change is written
-// through the instance's own settings, whose watchers hear of it. A read sees the instance's
-// value rather than the data directory's database, which the instance here does not use. The
-// instance holds the lock, so the commands could not have opened the database themselves.
+// TestThroughInstance covers the commands that go through the running gofi.
+//
+// A change is written through the instance's own settings, whose watchers hear of it. A read sees
+// the instance's value rather than the data directory's database, which the instance here does not
+// use. The instance holds the lock, so the commands could not have opened the database themselves.
 func TestThroughInstance(t *testing.T) {
 	t.Parallel()
 
@@ -92,11 +93,14 @@ func TestThroughInstance(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist, "the commands never opened the database")
 }
 
-// TestWithoutInstance covers the commands while no gofi runs. A read of a data directory without
-// a database sees the defaults and creates nothing. A change opens the database under the
-// instance lock. A read then sees the change from the database without taking the lock, so it
-// works while something else holds the lock. A change then fails, since the lock is held and
-// nothing answers on the socket.
+// TestWithoutInstance covers the commands while no gofi runs.
+//
+// A read of a data directory without a database sees the defaults and creates nothing. A change
+// opens the database under the instance lock.
+//
+// A read then sees the change from the database without taking the lock, so it works while
+// something else holds the lock. A change then fails, since the lock is held and nothing answers on
+// the socket.
 func TestWithoutInstance(t *testing.T) {
 	t.Parallel()
 

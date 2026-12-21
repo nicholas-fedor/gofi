@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// FuzzSplitExec covers splitting any Exec line. It never panics. The arguments of a line that
-// splits, quoted again as the Desktop Entry Specification quotes them, split back to the same
-// arguments. The seeds are the Exec lines of common terminals and the quoting cases.
+// FuzzSplitExec covers splitting any Exec line, which never panics. A line's arguments, quoted
+// again as the Desktop Entry Specification quotes them, split back to the same arguments. The seeds
+// are the Exec lines of common terminals and the quoting cases.
 func FuzzSplitExec(f *testing.F) {
 	for _, seed := range []string{
 		"konsole", "wezterm start --cwd .", "/usr/bin/ghostty --gtk-single-instance=true", "kitty +open %U",

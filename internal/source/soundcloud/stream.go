@@ -26,8 +26,10 @@ import (
 )
 
 // Art returns the artwork of a track or a playlist at 500 pixels a side: its own artwork, or a
-// track's uploader's avatar when it has none. A track or playlist no listing named is looked up
-// first. The artwork comes from SoundCloud's CDN without the account's token.
+// track's uploader's avatar when it has none.
+//
+// A track or playlist no listing named is looked up first. The artwork comes from SoundCloud's CDN
+// without the account's token.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -85,8 +87,8 @@ func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: an error for a ref that is no track's URN, a track SoundCloud serves the account as
-//     a preview alone, a track it does not stream, or a stream protected by DRM. Otherwise an HLS
+//   - error: an error for a ref that is no track's URN, a track SoundCloud serves the account as a
+//     preview alone, a track it does not stream, or a stream protected by DRM. Otherwise an HLS
 //     refusal such as [hlsplaylist.ErrEncrypted], or as the API calls return.
 func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	err := checkTrack(ref)
@@ -202,8 +204,8 @@ func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
 	return found, nil
 }
 
-// openHLS opens an HLS transcoding from the segment that holds offset, its fragmented MP4 with
-// its initialization section first.
+// openHLS opens an HLS transcoding from the segment that holds offset, its fragmented MP4 with its
+// initialization section first.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -271,8 +273,8 @@ func (s *service) openStream(ctx context.Context, links *streamLinks, offset tim
 //   - error: an error saying SoundCloud does not stream the track, for a track the API refuses or
 //     does not have. Otherwise the API call's other failure: an error for a link off the API's
 //     host, [auth.ErrSignedOut] wrapped with [source.ErrSignIn], [auth.ErrRateLimited], an error
-//     with the status and SoundCloud's message, [auth.ErrBadResponse], or the request failure
-//     with its URL redacted.
+//     with the status and SoundCloud's message, [auth.ErrBadResponse], or the request failure with
+//     its URL redacted.
 func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) {
 	var links streamLinks
 
@@ -288,9 +290,9 @@ func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) 
 	}
 }
 
-// media resolves a stream link to the signed CDN address it redirects to. It sends the account's
-// token, which stays on the API's host. A link SoundCloud names off the API's host is already
-// such an address.
+// media resolves a stream link to the signed CDN address it redirects to, sending the account's
+// token to the API's host alone. A link SoundCloud names off the API's host is already such an
+// address.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -298,10 +300,9 @@ func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) 
 //
 // Returns:
 //   - *[url.URL]: the CDN address, which includes its signature and is kept in memory alone.
-//   - error: an error for an address that is not https, an error saying SoundCloud does not
-//     stream the track for a link the API refuses, [auth.ErrBadResponse] for an answer without a
-//     redirect, or the API call's other failure, such as [auth.ErrSignedOut] wrapped with
-//     [source.ErrSignIn].
+//   - error: an error for an address that is not https, an error saying SoundCloud does not stream
+//     the track for a link the API refuses, [auth.ErrBadResponse] for an answer without a redirect,
+//     or the API call's other failure, such as [auth.ErrSignedOut] wrapped with [source.ErrSignIn].
 func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
 	target, err := url.Parse(raw)
 	if err != nil {

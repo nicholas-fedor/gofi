@@ -13,8 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// skippingOpener is the fake opener of a source that knows some of its items cannot play, as the
-// YouTube source knows a removed video.
+// skippingOpener is the fake opener of a source that knows some of its items cannot play.
 type skippingOpener struct {
 	*fakeOpener
 
@@ -37,7 +36,7 @@ func (s *skippingOpener) Unavailable(item *queue.Item) bool {
 }
 
 // TestUnavailablePassedOver covers the entries the opener knows are unavailable. Playback passes
-// over them without opening them and without counting them as failures. The cases are:
+// over them without opening them and without counting them as failures, when:
 //   - after an entry that failed to open.
 //   - more of them in a row than the failures that end playback.
 //   - on next.
@@ -103,7 +102,7 @@ func TestUnavailablePassedOver(t *testing.T) {
 	})
 }
 
-// TestUnavailableToTheEnd covers next with only unavailable entries after the current one. It
+// TestUnavailableToTheEnd covers next with only unavailable entries after the current one, which
 // stops at the end of the queue. With repeat all, it plays the current entry again.
 func TestUnavailableToTheEnd(t *testing.T) {
 	t.Parallel()
@@ -131,7 +130,8 @@ func TestUnavailableToTheEnd(t *testing.T) {
 }
 
 // TestUnavailableWithout covers an opener that knows of nothing unavailable, whose entries are
-// never known to be. It also covers an entry that is not queued, which is not known to be either.
+// never known to be unavailable. It also covers an entry that is not queued, which is not known to
+// be either.
 func TestUnavailableWithout(t *testing.T) {
 	t.Parallel()
 
@@ -169,7 +169,7 @@ func newSkippingHarness(t *testing.T, frames map[string]int, gone ...string) *ha
 	return newHarnessFor(t, opener, fake)
 }
 
-// unavailableRefs returns the refs "u1", "u2" and so on, for entries known to be unavailable.
+// unavailableRefs returns the refs "u1", "u2", and so on, for entries known to be unavailable.
 //
 // Parameters:
 //   - n: how many.

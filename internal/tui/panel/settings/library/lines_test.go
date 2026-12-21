@@ -51,10 +51,12 @@ func boardSection() (*State, *settingstest.Host, *watched) {
 
 // TestLibraryLines covers the Library section.
 //
-// The buttons request the Add folder dialog and a rescan from the caller. Each music folder shows
-// how it is kept current. Its Remove button requests the question about the folder from the
-// caller, and says whether other folders are left. Then come the watch's toggle, the checks'
-// stepper with its range from the setting, the search's toggle and the Sort without picker.
+// The buttons request the Add folder dialog and a rescan from the caller, and each music folder
+// shows how it is kept current. Its Remove button requests the question about the folder from the
+// caller, and says whether other folders are left.
+//
+// Then come the watch's toggle, the checks' stepper with its range from the setting, the search's
+// toggle, and the Sort without picker.
 func TestLibraryLines(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +82,8 @@ func TestLibraryLines(t *testing.T) {
 	assert.Equal(t, "Folders gofi cannot watch, such as shares, from 1 to 1440 min.", lines[14].Label)
 }
 
-// TestLibraryNoFolders covers a library with no music folder: its list says so, and the cursor
-// skips the line.
+// TestLibraryNoFolders covers a library with no music folder, which its list says and whose line
+// the cursor skips.
 func TestLibraryNoFolders(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +97,9 @@ func TestLibraryNoFolders(t *testing.T) {
 		settingstest.Labels(lines))
 }
 
-// TestFolderStatus covers how a music folder reads. It reads watched, checked every so many
-// minutes, or missing. It reads nothing while the watch has not reported it. It reads nothing at
-// all while watching is off or there is no Sources view to read.
+// TestFolderStatus covers how a music folder reads: watched, checked every so many minutes, or
+// missing. It reads nothing while the watch has not reported it, while watching is off, or without
+// a Sources view to read.
 func TestFolderStatus(t *testing.T) {
 	t.Parallel()
 
@@ -128,7 +130,7 @@ func TestFolderStatus(t *testing.T) {
 	assert.Empty(t, state.folderStatus(music))
 }
 
-// TestFolderWrites covers a folder added at the end of the music folders and one removed, each
+// TestFolderWrites covers a folder added at the end of the music folders and one removed, both
 // written through the Settings view.
 func TestFolderWrites(t *testing.T) {
 	t.Parallel()

@@ -43,8 +43,8 @@ func TestAlbumOrderReversed(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
 
-// TestTrackOrder covers each track order either way: each ends with its tiebreak by name, and run
-// the other way only its first field flips. A value that is not an order is refused.
+// TestTrackOrder covers each track order either way, which ends with its tiebreak by name and, run
+// the other way, flips only its first field. A value that is not an order is refused.
 func TestTrackOrder(t *testing.T) {
 	t.Parallel()
 

@@ -33,7 +33,7 @@ import (
 var errFake = errors.New("fake failure")
 
 // sessionOptions returns the options of a TUI over a session: its settings, its store, its
-// directories, an indexer and a stations library over it, and no accounts.
+// directories, an indexer, and a stations library over it, and no accounts.
 //
 // Parameters:
 //   - t: the test.
@@ -68,8 +68,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 	}
 }
 
-// started reads what a TUI over opts starts with, as the TUI's New does, and assembles the TUI
-// over it.
+// started reads what a TUI over opts starts with and assembles the TUI over it.
 //
 // Its work runs under the test's context.
 //
@@ -90,8 +89,10 @@ func started(t *testing.T, opts *Options) (*Start, *Parts) {
 }
 
 // TestNewThemes covers the themes the user imported joining the built-in ones, and one that does
-// not load left out with a warning. The themes directory is in the XDG config directory
-// TestMain sets, which the other tests share, so its files have names of their own.
+// not load left out with a warning.
+//
+// The themes directory is in the XDG config directory TestMain sets. The other tests share it, so
+// its files have names of their own.
 func TestNewThemes(t *testing.T) {
 	t.Parallel()
 
@@ -120,10 +121,11 @@ func TestNewThemes(t *testing.T) {
 	assert.NotNil(t, parts.Options.ThemeFiles)
 }
 
-// TestNewSources covers the sources the TUI lists: the local files first, then the servers by
-// name. The first run shows only while gofi has no server. Each TUI lists the sources as they are
-// when it starts, as each attach of gofi serve starts one from the same options. A later TUI then
-// shows a server added since the first one started, and leaves out a server removed since.
+// TestNewSources covers the sources the TUI lists.
+//
+// Those are the local files first and then the servers by name. The first run shows only while gofi
+// has no server. Each TUI lists the sources as they are when it starts. A later TUI shows a server
+// added since the first one started, and leaves out a server removed since.
 func TestNewSources(t *testing.T) {
 	t.Parallel()
 
@@ -152,9 +154,9 @@ func TestNewSources(t *testing.T) {
 	assert.Len(t, again.Listed, 1, "a server removed since is gone")
 }
 
-// TestNewLocalSearch covers the music folders' place in search as the TUI starts: search.local
-// set off leaves them out. A search.local that cannot be read leaves them in search as listed, with a
-// warning in the log.
+// TestNewLocalSearch covers the music folders' place in search as the TUI starts, which
+// search.local set off leaves them out of. A search.local that cannot be read leaves them in search
+// as listed, with a warning in the log.
 func TestNewLocalSearch(t *testing.T) {
 	t.Parallel()
 

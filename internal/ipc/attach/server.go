@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
-// Host takes over the connections of the terminals that attach to gofi serve, and runs the TUI
-// on each through its [tty.Attacher].
+// Host takes over the connections of the terminals that attach to gofi serve, and runs the TUI on
+// each through its [tty.Attacher].
 type Host struct {
 	// attacher runs the TUI on each terminal that attaches.
 	attacher tty.Attacher
@@ -49,8 +49,8 @@ type sizeNote struct {
 const (
 	// fdTimeout is how long the server waits for the terminal after it accepts an attach.
 	fdTimeout = 5 * time.Second
-	// maxSide is the most columns or rows an attached terminal may have. The TUI draws a cell
-	// of memory per cell of the screen, so a client cannot make it draw a screen of any size.
+	// maxSide is the most columns or rows an attached terminal may have. The TUI draws a cell of
+	// memory per cell of the screen, so a client cannot make it draw a screen of any size.
 	maxSide = 1000
 	// tooBig is the refusal of an attach from a terminal of more than 1,000 columns or rows.
 	tooBig = "attach takes a terminal of at most 1000 columns and 1000 rows"
@@ -81,8 +81,8 @@ func NewHost(attacher tty.Attacher, log *zerolog.Logger) Host {
 	return Host{attacher: attacher, log: log}
 }
 
-// Accept checks an attach request, which needs a terminal of at least one cell and at most
-// 1,000 cells each way.
+// Accept checks an attach request, which needs a terminal of at least one cell and at most 1,000
+// cells each way.
 //
 // Parameters:
 //   - params: the request's params.
@@ -105,15 +105,16 @@ func (h Host) Accept(params json.RawMessage) *ipc.Error {
 	}
 }
 
-// Take takes the terminal an attach hands over and runs the TUI on it. The TUI runs until it
-// closes or the client hangs up. Canceling ctx ends it too. While it runs, the TUI receives the
-// client's resize notifications. When another terminal takes the TUI over, the client hears of it
-// before the connection closes.
+// Take takes the terminal an attach hands over and runs the TUI on it.
+//
+// The TUI runs until it closes, the client hangs up, or ctx is canceled. While it runs, the TUI
+// receives the client's resize notifications. When another terminal takes the TUI over, the client
+// hears of it before the connection closes.
 //
 // Parameters:
 //   - ctx: cancellation for the TUI.
 //   - conn: the connection.
-//   - params: the attach request's params, as [Host.Accept] accepted them.
+//   - params: the attach request's params.
 //   - lines: the scanner reading conn.
 //   - note: sends the client a notification.
 func (h Host) Take(
@@ -166,14 +167,14 @@ func (h Host) Take(
 	wg.Wait()
 }
 
-// followResizes reads the attached client's resize notifications until it hangs up, keeping
-// only the latest size in resized. A size past 1,000 cells either way is cut to 1,000, and a size
-// with no cell is ignored.
+// followResizes reads the attached client's resize notifications until it hangs up, keeping only
+// the latest size in resized. A size past 1,000 cells either way is cut to 1,000, and a size with
+// no cell is ignored.
 //
 // Parameters:
 //   - conn: the connection, whose read deadline is lifted.
 //   - lines: the scanner reading conn.
-//   - resized: holds the latest size, one slot.
+//   - resized: holds the latest size, in its one slot.
 func followResizes(conn net.Conn, lines *bufio.Scanner, resized chan tty.Size) {
 	_ = conn.SetReadDeadline(time.Time{}) //nolint:errcheck // A failed read below ends the loop.
 

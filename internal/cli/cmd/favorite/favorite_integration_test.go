@@ -68,9 +68,9 @@ func angel() queue.Item {
 }
 
 // TestFavoriteCommands covers the favorite commands without a running gofi:
-//   - marking the saved queue's current track, its album and artist, and a station, each once.
-//   - listing them newest first, of every kind and of one. The server gofi has no account for
-//     is marked source removed.
+//   - marking the saved queue's current track, its album and artist, and a station once.
+//   - listing them newest first, of every kind and of one. The server gofi has no account for is
+//     marked source removed.
 //   - unmarking the track, once.
 func TestFavoriteCommands(t *testing.T) {
 	t.Parallel()
@@ -192,7 +192,7 @@ func TestFavoriteArgs(t *testing.T) {
 }
 
 // TestFavoriteCommandsRunning covers the favorite commands while gofi runs. Add and remove go
-// through it and mark its own current item and a station. List reads the database alongside it.
+// through it and mark its own current item and a station, and list reads the database alongside it.
 func TestFavoriteCommandsRunning(t *testing.T) {
 	t.Parallel()
 

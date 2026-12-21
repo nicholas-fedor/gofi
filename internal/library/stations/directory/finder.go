@@ -14,14 +14,13 @@ import (
 	"strings"
 )
 
-// Finder searches radio-browser.info and remembers the station IDs of the last search in a
-// file. A short ID that the search showed then identifies its station later, such as in another
-// command.
+// Finder searches radio-browser.info and remembers the station IDs of the last search in a file. A
+// short ID that the search showed then identifies its station later, such as in another command.
 type Finder struct {
 	// Client asks radio-browser.info.
 	Client *Client
-	// Memory is the file that keeps the IDs of the last search, such as gofi's radio search
-	// file in its cache directory.
+	// Memory is the file that keeps the IDs of the last search, such as gofi's radio search file in
+	// its cache directory.
 	Memory string
 }
 
@@ -33,7 +32,7 @@ type remembered struct {
 
 // Short IDs and the memory file.
 const (
-	// shortLength is the length of a short ID, as a search shows it.
+	// shortLength is the length of a short ID.
 	shortLength = 8
 	// minShort is the shortest ID taken as the start of a station's UUID.
 	minShort = 4
@@ -81,9 +80,9 @@ func (f Finder) Remember(found []Station) error {
 	return nil
 }
 
-// Search returns the working stations of a query: a top list when the query has no criteria
-// and sorts by votes or clicks, or a search otherwise. It does not remember them. The caller
-// calls [Finder.Remember] once it has shown them.
+// Search returns the working stations of a query: a top list when the query has no criteria and
+// sorts by votes or clicks, or a search otherwise. The caller calls [Finder.Remember] once it has
+// shown them.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -108,8 +107,8 @@ func (f Finder) Search(ctx context.Context, query *Query) ([]Station, error) {
 	}
 }
 
-// Station returns the station an ID names: a full UUID names itself, and the start of one, such
-// as a short ID a search showed, names the station of the last search whose UUID it starts.
+// Station returns the station an ID names: a full UUID names itself, and the start of one, such as
+// a short ID a search showed, names the station of the last search whose UUID it starts.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -117,8 +116,8 @@ func (f Finder) Search(ctx context.Context, query *Query) ([]Station, error) {
 //
 // Returns:
 //   - Station: the station.
-//   - error: [ErrUnknownID], [ErrAmbiguousID], the memory file's read failure, or the
-//     directory's failure, such as one for an ID it does not list.
+//   - error: [ErrUnknownID], [ErrAmbiguousID], the memory file's read failure, or the directory's
+//     failure, such as one for an ID it does not list.
 func (f Finder) Station(ctx context.Context, id string) (Station, error) {
 	uuid, err := f.resolve(id)
 	if err != nil {
@@ -151,8 +150,8 @@ func (f Finder) recall() ([]string, error) {
 	return memory.Stations, nil
 }
 
-// resolve returns the UUID an ID names: a full UUID names itself, and the start of one, such as
-// a short ID a search showed, names the station of the last search whose UUID it starts.
+// resolve returns the UUID an ID names: a full UUID names itself, and the start of one, such as a
+// short ID a search showed, names the station of the last search whose UUID it starts.
 //
 // Parameters:
 //   - id: the ID, in any case.
@@ -193,8 +192,8 @@ func (f Finder) resolve(id string) (string, error) {
 	}
 }
 
-// ShortIDs returns the IDs a search shows: the first eight characters of each station's UUID,
-// or more of them while two stations of the search share their start.
+// ShortIDs returns the IDs a search shows: the first eight characters of each station's UUID, or
+// more of them while two stations of the search share their start.
 //
 // Parameters:
 //   - found: the stations.

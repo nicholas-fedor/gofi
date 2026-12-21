@@ -16,10 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// flow is a Last.fm sign-in with the user's own API account. Its first step shows the page
-// where the user allows gofi. Its next step asks Last.fm whether the user did, until Last.fm
-// hands out the session or the request token runs out. The API account stays inside the flow
-// until the flow is done or closed. It is safe for concurrent use.
+// flow is a Last.fm sign-in with the user's own API account.
+//
+// Its first step shows the page where the user allows gofi. Its next step asks Last.fm whether the
+// user did, until Last.fm hands out the session or the request token runs out. The API account
+// stays inside the flow until the flow is done or closed, which is safe for concurrent use.
 type flow struct {
 	// issued is when Last.fm handed out the request token.
 	issued time.Time
@@ -52,8 +53,8 @@ var errFlowClosed = errors.New("the sign-in was dropped")
 
 var _ signin.Flow = (*flow)(nil)
 
-// Begin asks Last.fm for a request token with the user's API account. The flow then shows the
-// page where the user allows gofi and waits for that, for up to an hour.
+// Begin asks Last.fm for a request token with the user's API account. The flow then shows the page
+// where the user allows gofi and waits for that, for up to an hour.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -92,7 +93,7 @@ func (s Service) Begin(
 	}, nil
 }
 
-// Methods lists the one way to sign in: the user's own API account.
+// Methods lists the one way to sign in, the user's own API account.
 //
 // Returns:
 //   - []signin.Method: the method.
@@ -124,15 +125,15 @@ func (f *flow) Close() error {
 	return nil
 }
 
-// Next shows the page where the user allows gofi, as a [signin.Prompt]. The step after asks
-// Last.fm whether the user did at once, and then once every poll, until Last.fm hands out the
-// session or the request token runs out.
+// Next shows the page where the user allows gofi, as a [signin.Prompt]. The step after asks Last.fm
+// whether the user did at once, and then once every poll, until Last.fm hands out the session or
+// the request token runs out.
 //
 // Parameters:
 //   - ctx: bounds the wait.
 //
 // Returns:
-//   - signin.Step: the page, then [signin.Done] with the account and its credentials by item.
+//   - signin.Step: the page and then [signin.Done] with the account and its credentials by item.
 //   - error: the failure of a dropped sign-in, the end of ctx or of the token's life, or a call failure other than
 //     the user not having allowed gofi yet.
 //
@@ -179,8 +180,8 @@ func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 	}}, nil
 }
 
-// wait asks Last.fm whether the user allowed gofi at once, and then once every poll, until
-// Last.fm hands out the session or ctx ends.
+// wait asks Last.fm whether the user allowed gofi at once, and then once every poll, until Last.fm
+// hands out the session or ctx ends.
 //
 // Parameters:
 //   - ctx: bounds the wait.

@@ -51,7 +51,7 @@ func TestCheckKeyring(t *testing.T) {
 }
 
 // TestCheckKeyringTimeout covers a keyring that never answers, such as one waiting on an unlock
-// prompt nobody sees: the check gives up once the keyring timeout passes.
+// prompt nobody sees, which the check gives up on once the keyring timeout passes.
 func TestCheckKeyringTimeout(t *testing.T) {
 	t.Parallel()
 

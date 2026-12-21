@@ -35,8 +35,8 @@ func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
 
-// runTo runs the config command with arguments against a data directory, writing its output to
-// a writer.
+// runTo runs the config command with arguments against a data directory, writing its output to a
+// writer.
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
@@ -68,9 +68,9 @@ func mustRun(t *testing.T, dataDir string, args ...string) string {
 	return out
 }
 
-// TestConfigFlow covers set, get, list, reset of one key and reset of every key against one
-// data directory while no gofi runs. A change that takes effect only after a restart says so, and
-// a reset prints what it changed.
+// TestConfigFlow covers set, get, list, reset of one key, and reset of every key against one data
+// directory while no gofi runs. A change that takes effect only after a restart says so, and a
+// reset prints what it changed.
 func TestConfigFlow(t *testing.T) {
 	t.Parallel()
 
@@ -93,7 +93,7 @@ func TestConfigFlow(t *testing.T) {
 	assert.Empty(t, mustRun(t, data, "get", "local.paths"), "reset restores every key")
 }
 
-// TestConfigExportImport covers exporting to standard output and to a file, then importing the
+// TestConfigExportImport covers exporting to standard output and to a file, and then importing the
 // file into another data directory.
 func TestConfigExportImport(t *testing.T) {
 	t.Parallel()
@@ -128,8 +128,8 @@ func TestConfigErrors(t *testing.T) {
 	blocker := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 
-	// tests lists config invocations that fail, with the sentinel each wraps when there is one
-	// and a fragment of the error.
+	// tests lists config invocations that fail, with the sentinel each wraps when there is one and
+	// a fragment of the error.
 	tests := []struct {
 		wantIs   error
 		name     string
@@ -206,9 +206,9 @@ func TestConfigListWriteError(t *testing.T) {
 	assert.Contains(t, err.Error(), "config list")
 }
 
-// startInstance plays the running gofi of a data directory. It opens the directory's session,
-// which holds the instance lock as the running gofi does. It serves the session's settings on
-// the directory's socket until the test ends.
+// startInstance plays the running gofi of a data directory in the directory's session. It holds the
+// instance lock as the running gofi does. It serves the session's settings on the directory's
+// socket until the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -243,11 +243,12 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 	return sess.Settings
 }
 
-// TestConfigWithInstance covers the config commands while gofi runs. Each reaches the instance
-// over its socket. The instance holds the lock, so none could have opened the database itself. A
-// change is written through the instance's own settings, whose watchers hear of it. A relative
-// path is made absolute against the command's working directory. The output matches the output
-// without an instance.
+// TestConfigWithInstance covers the config commands while gofi runs.
+//
+// Each reaches the instance over its socket. The instance holds the lock, so none could have opened
+// the database itself. A change is written through the instance's own settings, whose watchers hear
+// of it. A relative path is made absolute against the command's working directory. The output
+// matches the output without an instance.
 func TestConfigWithInstance(t *testing.T) {
 	t.Parallel()
 

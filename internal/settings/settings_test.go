@@ -13,9 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// newSettings opens an empty store in a temporary folder. It returns Settings over a small
-// registry with one setting of each kind, along with the store, which is closed when the test
-// ends.
+// newSettings opens an empty store in a temporary folder. It returns Settings over a small registry
+// with one setting of each kind, along with the store, which is closed when the test ends.
 func newSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Helper()
 
@@ -26,9 +25,9 @@ func newSettings(t *testing.T) (*Settings, *store.Store) {
 	return New(st, testRegistry()), st
 }
 
-// TestBool covers [Settings.Bool] reading a boolean setting's default, a stored value and the
-// default again after a reset. It also covers it refusing a setting of another kind or an
-// unknown key.
+// TestBool covers [Settings.Bool] reading a boolean setting's default, a stored value, and the
+// default again after a reset. It also covers it refusing a setting of another kind or an unknown
+// key.
 func TestBool(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +58,8 @@ func TestBool(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownKey)
 }
 
-// TestBuiltinSearchLocal covers the built-in search.local setting, which keeps the music
-// folders in search until it is turned off.
+// TestBuiltinSearchLocal covers the built-in search.local setting, which keeps the music folders in
+// search until it is turned off.
 func TestBuiltinSearchLocal(t *testing.T) {
 	t.Parallel()
 
@@ -85,8 +84,8 @@ func TestBuiltinSearchLocal(t *testing.T) {
 	assert.False(t, on)
 }
 
-// TestBuiltinMouse covers the built-in ui.mouse setting, which keeps the mouse in gofi until it is
-// turned off. It takes effect when gofi starts.
+// TestBuiltinMouse covers the built-in ui.mouse setting. It keeps the mouse in gofi until it is
+// turned off, from the next start of gofi.
 func TestBuiltinMouse(t *testing.T) {
 	t.Parallel()
 
@@ -113,7 +112,7 @@ func TestBuiltinMouse(t *testing.T) {
 }
 
 // TestBuiltinFirstRun covers the built-in ui.first_run setting, which shows the first run until
-// Skip or Start turns it off. A reset brings it back. A change takes effect after a restart,
+// Skip or Start turns it off, and which a reset brings back. A change takes effect after a restart,
 // because gofi reads it only as it starts to decide whether the first run shows.
 func TestBuiltinFirstRun(t *testing.T) {
 	t.Parallel()
@@ -211,8 +210,8 @@ func TestBuiltinLibraryWatch(t *testing.T) {
 	assert.Equal(t, 5, minutes)
 }
 
-// TestBuiltinScrobble covers the built-in scrobbling settings: each is a boolean that starts on
-// and takes effect without a restart, because the scrobbler reads it before each submission.
+// TestBuiltinScrobble covers the built-in scrobbling settings, each a boolean that starts on and
+// takes effect without a restart, because the scrobbler reads it before each submission.
 func TestBuiltinScrobble(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +260,8 @@ func TestDisplay(t *testing.T) {
 	assert.Equal(t, "5", plain.Display())
 }
 
-// TestDefaultValues covers the built-in settings at their defaults, as the Settings view shows
-// them until the settings are read, with each setting's choices and range.
+// TestDefaultValues covers the built-in settings at their defaults with each setting's choices and
+// range.
 func TestDefaultValues(t *testing.T) {
 	t.Parallel()
 
@@ -317,10 +316,11 @@ func TestWithoutFolder(t *testing.T) {
 	assert.Equal(t, folders, WithoutFolder(folders, "/d"))
 }
 
-// TestWriteQueue covers the writes of one setting going one at a time. The first goes at once,
-// and a change made while it is in flight waits in place of the one that waited before it. The
-// change that waited goes once the first is done, and the setting is free once the last is done.
-// Another setting's writes go at once beside it.
+// TestWriteQueue covers the writes of one setting going one at a time.
+//
+// The first goes at once, and a change made while it is in flight waits in place of the one that
+// waited before it. The change that waited goes once the first is done, and the setting is free
+// once the last is done. Another setting's writes go at once beside it.
 func TestWriteQueue(t *testing.T) {
 	t.Parallel()
 

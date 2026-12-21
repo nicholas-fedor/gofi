@@ -92,7 +92,7 @@ func ids(entries []Entry) []string {
 }
 
 // TestDefaultFallback covers a system without a list:
-//   - the current desktop's own terminal first, then the others by name.
+//   - the current desktop's own terminal first and then the others by name.
 //   - a terminal for other desktops alone, or without its program, left out.
 //   - none at all.
 func TestDefaultFallback(t *testing.T) {
@@ -158,8 +158,8 @@ func TestDefaultLists(t *testing.T) {
 	assert.Equal(t, []string{"b.desktop", "c.desktop", "d.desktop", "kitty-open.desktop"}, ids(w.finder().Terminals()))
 }
 
-// TestEntries covers where entries come from: the user's data before the system's for the same
-// ID, and the ID of an entry in a subfolder.
+// TestEntries covers where entries come from: the user's data before the system's for the same ID,
+// and the ID of an entry in a subfolder.
 func TestEntries(t *testing.T) {
 	t.Parallel()
 
@@ -182,7 +182,7 @@ func TestEntries(t *testing.T) {
 
 // TestCommand covers the command lines of terminals:
 //   - the app ID and title in one argument or two.
-//   - an execution argument named, known, defaulted or empty.
+//   - an execution argument named, known, defaulted, or empty.
 //   - a program not installed.
 func TestCommand(t *testing.T) {
 	t.Parallel()

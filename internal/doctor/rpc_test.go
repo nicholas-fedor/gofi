@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// serveDoctor serves the doctor's method over player and no ffmpeg on a socket until the test
-// ends, and returns a client of it.
+// serveDoctor serves the doctor's method over player and no ffmpeg on a socket until the test ends,
+// and returns a client of it.
 //
 // Parameters:
 //   - t: the test.
@@ -58,9 +58,9 @@ func serveDoctor(t *testing.T, player Player) *ipc.Client {
 	return client
 }
 
-// TestRemoteChecks covers the running gofi's audio output and ffmpeg crossing the socket. The
-// check of the audio output describes the device its player plays through now. The ffmpeg check
-// warns when it found none. A failure to read the state fails the call.
+// TestRemoteChecks covers the running gofi's audio output, through the device its player plays
+// through now, and ffmpeg, which warns when it found none, crossing the socket. A failure to read
+// the state fails the call.
 func TestRemoteChecks(t *testing.T) {
 	t.Parallel()
 

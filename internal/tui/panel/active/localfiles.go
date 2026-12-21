@@ -23,7 +23,7 @@ type FoldersView interface {
 	Watch(status *source.WatchStatus)
 }
 
-// localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
+// localCountMsg delivers how many albums, artists, and tracks the local files hold, at startup and
 // after a scan changed the index.
 type localCountMsg struct {
 	// err is why the local files could not be counted, or nil.
@@ -32,7 +32,7 @@ type localCountMsg struct {
 	counts map[sourcelist.CountKind]int
 }
 
-// CountLocal counts the albums, artists and tracks of the local files from their index.
+// CountLocal counts the albums, artists, and tracks of the local files from their index.
 //
 // That way the sidebar and the Local card show the counts a scan left in every view, even when
 // the local files are not the active source.
@@ -41,8 +41,8 @@ type localCountMsg struct {
 //   - run: turns the count into a command that runs outside the update loop.
 //
 // Returns:
-//   - tea.Cmd: the count, whose message [Sources.LandLibrary] takes, or nil when there are no
-//     local files.
+//   - tea.Cmd: the count, whose message [Sources.LandLibrary] takes, or nil when there are no local
+//     files.
 func (s *Sources) CountLocal(run ask.Run) tea.Cmd {
 	src, ok := s.follower.ByKey(source.LocalKey)
 	if !ok || src.Browser == nil {

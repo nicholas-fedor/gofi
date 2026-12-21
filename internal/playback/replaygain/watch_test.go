@@ -64,8 +64,8 @@ func (f *fakePlayer) calls() []Settings {
 	return slices.Clone(f.handed)
 }
 
-// newSettings opens an empty store in a temporary folder and returns gofi's settings over it.
-// The store closes when the test ends.
+// newSettings opens an empty store in a temporary folder until the test ends, and returns gofi's
+// settings over it.
 //
 // Parameters:
 //   - t: the test.
@@ -106,8 +106,8 @@ func TestRead(t *testing.T) {
 	assert.Equal(t, Settings{Mode: ModeAuto, Preamp: -2.5, Fallback: -6, Clip: false}, gain)
 }
 
-// fakeSettings reads gofi's settings from texts, failing a key a set number of times. It hands
-// out one change channel.
+// fakeSettings reads gofi's settings from texts, failing a key a set number of times, and hands out
+// one change channel.
 type fakeSettings struct {
 	// texts are the stored settings by key. A key without one reads as its default.
 	texts map[string]string
@@ -123,8 +123,7 @@ type fakeSettings struct {
 
 var _ settings.Watcher = (*fakeSettings)(nil)
 
-// Get returns key's stored text, or its default, as gofi's registry defines the key, unless the
-// key's reads still fail.
+// Get returns key's stored text, or its default unless the key's reads still fail.
 func (f *fakeSettings) Get(_ context.Context, key string) (settings.Value, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -186,9 +185,10 @@ func TestReadFailures(t *testing.T) {
 }
 
 // TestWatchAppliesLive covers the watch handing the settings to the player when it starts, and
-// again the moment a ReplayGain setting changes, which applies the change without a restart. A
-// change to another setting, or one that sets a value already applied, hands nothing on. The
-// watch ends with its context.
+// again the moment a ReplayGain setting changes.
+//
+// It applies the change without a restart. A change to another setting, or one that sets a value
+// already applied, hands nothing on. The watch ends with its context.
 func TestWatchAppliesLive(t *testing.T) {
 	t.Parallel()
 
@@ -225,8 +225,8 @@ func TestWatchAppliesLive(t *testing.T) {
 	})
 }
 
-// TestWatchFailures covers the watch logging a failed read and a failed apply and going on, so
-// the next change still applies. The watch ends when the settings close their channel.
+// TestWatchFailures covers the watch logging a failed read and a failed apply, and going on for the
+// next change to apply. The watch ends when the settings close their channel.
 func TestWatchFailures(t *testing.T) {
 	t.Parallel()
 

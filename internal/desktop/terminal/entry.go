@@ -34,7 +34,7 @@ type Entry struct {
 	OnlyShowIn []string
 	// NotShowIn names the desktops the entry is not for.
 	NotShowIn []string
-	// Hidden reports whether the entry is deleted, as Hidden=true says.
+	// Hidden reports whether the entry is deleted.
 	Hidden bool
 	// application reports whether the entry is of Type=Application.
 	application bool
@@ -104,10 +104,10 @@ func (e *Entry) isTerminal() bool {
 	return e.application && !e.Hidden && slices.Contains(e.Categories, terminalCategory)
 }
 
-// showsIn reports whether the entry is for one of the desktops, as OnlyShowIn and NotShowIn say.
+// showsIn reports whether the entry is for one of the desktops.
 //
 // Parameters:
-//   - desktops: the current desktops, as XDG_CURRENT_DESKTOP lists them.
+//   - desktops: the current desktops.
 //
 // Returns:
 //   - bool: whether it is for them.
@@ -237,7 +237,7 @@ func list(value string) []string {
 	return items
 }
 
-// unescape expands a string value's escapes: \s, \n, \t, \r and \\.
+// unescape expands a string value's escapes: \s, \n, \t, \r, and \\.
 //
 // Parameters:
 //   - value: the raw value.

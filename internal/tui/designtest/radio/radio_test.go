@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// firstStationRow is the Radio panel's row of its first station, below its border, header and
+// firstStationRow is the Radio panel's row of its first station, below its border, header, and
 // rule.
 const firstStationRow = 3
 
@@ -61,8 +61,8 @@ func TestRadioDecoder(t *testing.T) {
 	}
 }
 
-// TestRadioPlayback covers the Radio board's playback state: Groove Salad streaming as the
-// current entry with its title on air.
+// TestRadioPlayback covers the Radio board's playback state, with Groove Salad streaming as the
+// current entry and its title on air.
 func TestRadioPlayback(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +78,8 @@ func TestRadioPlayback(t *testing.T) {
 
 // TestRadioScreenPlayback covers the whole Radio board's playback state.
 //
-// Groove Salad streams as the last of 18 queue entries. It is an hour and twelve minutes in. It
-// has its MP3 stream's details.
+// Groove Salad streams as the last of 18 queue entries, an hour and twelve minutes in, with its MP3
+// stream's details.
 func TestRadioScreenPlayback(t *testing.T) {
 	t.Parallel()
 

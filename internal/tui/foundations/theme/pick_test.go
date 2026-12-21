@@ -57,7 +57,7 @@ func TestResolverResolve(t *testing.T) {
 
 	builtin := builtins(t)
 
-	// tests lists picks, the terminal's appearance and the theme each paints with.
+	// tests lists picks, the terminal's appearance, and the theme each paints with.
 	tests := []struct {
 		name     string
 		pick     Pick
@@ -90,8 +90,8 @@ func TestResolverResolve(t *testing.T) {
 }
 
 // TestResolverPickFor covers a variant of a family picked by the family. It is picked under the
-// chosen appearance when the family paints with the variant under it, and under the variant's
-// own appearance otherwise. Any other theme is picked by its ID.
+// chosen appearance when the family paints with the variant under it, and under the variant's own
+// appearance otherwise. Any other theme is picked by its ID.
 func TestResolverPickFor(t *testing.T) {
 	t.Parallel()
 
@@ -102,7 +102,7 @@ func TestResolverPickFor(t *testing.T) {
 		byID[each.ID] = each
 	}
 
-	// tests lists themes, the appearance they are picked under on a dark terminal and the pick.
+	// tests lists themes, the appearance they are picked under on a dark terminal, and the pick.
 	tests := []struct {
 		name string
 		id   string
@@ -129,8 +129,8 @@ func TestResolverPickFor(t *testing.T) {
 	}
 }
 
-// TestResolverPickForRoundTrips covers each built-in theme picked under each appearance on a
-// dark and a light terminal. Each pick paints with that same theme.
+// TestResolverPickForRoundTrips covers each built-in theme picked under each appearance on a dark
+// and a light terminal, each of which paints with that same theme.
 func TestResolverPickForRoundTrips(t *testing.T) {
 	t.Parallel()
 

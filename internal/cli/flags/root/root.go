@@ -13,13 +13,13 @@ type Flags struct {
 	dataDirFlag *pflag.Flag
 	// logLevelFlag is the bound --log-level flag, which tells whether the command line gave it.
 	logLevelFlag *pflag.Flag
-	// DataDir is the --data-dir value, or GOFI_DATA_DIR once [Flags.FromEnv] takes it. It
-	// replaces the data directory when not empty.
+	// DataDir is the --data-dir value, or GOFI_DATA_DIR once [Flags.FromEnv] takes it. It replaces
+	// the data directory when not empty.
 	DataDir string
-	// LogLevel is the --log-level value, or GOFI_LOG_LEVEL once [Flags.FromEnv] takes it, or info.
-	// [Flags.Level] resolves it with --debug.
+	// LogLevel is the --log-level value, or GOFI_LOG_LEVEL once [Flags.FromEnv] takes it, or info,
+	// which [Flags.Level] resolves with --debug.
 	LogLevel string
-	// Debug asks for the debug log level, as --log-level debug does.
+	// Debug asks for the debug log level.
 	Debug bool
 }
 
@@ -38,9 +38,9 @@ const (
 	logLevelName = "log-level"
 )
 
-// Bind attaches the root flags to the provided persistent flag set, with their built-in
-// defaults, which the help and the reference show. [Flags.FromEnv] takes the environment once
-// the command line is parsed.
+// Bind attaches the root flags to the provided persistent flag set, with their built-in defaults,
+// which the help and the reference show. [Flags.FromEnv] takes the environment once the command
+// line is parsed.
 //
 // Parameters:
 //   - flags: the root command's persistent flags.
@@ -72,10 +72,10 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 	rf.dataDirFlag, rf.logLevelFlag = flags.Lookup(dataDirName), flags.Lookup(logLevelName)
 }
 
-// FromEnv takes GOFI_DATA_DIR and GOFI_LOG_LEVEL for the flags the command line did not give. A
-// flag comes before the environment, and the environment before the built-in default. A variable
-// that is empty changes nothing. It runs once the command line is parsed and before the command
-// reads the flags.
+// FromEnv takes GOFI_DATA_DIR and GOFI_LOG_LEVEL for the flags the command line did not give.
+//
+// A flag comes before the environment, and the environment, unless empty, before the built-in
+// default. It runs once the command line is parsed and before the command reads the flags.
 //
 // Parameters:
 //   - getenv: reads an environment variable, such as [os.Getenv].
@@ -89,9 +89,8 @@ func (rf *Flags) FromEnv(getenv func(key string) string) {
 	}
 }
 
-// Level returns the lowest level written to the log file. A --log-level on the command line
-// comes first. Otherwise --debug asks for the debug level, ahead of GOFI_LOG_LEVEL, as a flag
-// comes before the environment. Without either flag, it is GOFI_LOG_LEVEL, or info.
+// Level returns the lowest level written to the log file: that of --log-level on the command line,
+// else debug for --debug, else that of GOFI_LOG_LEVEL, else info.
 //
 // Returns:
 //   - string: the log level, such as debug or info.

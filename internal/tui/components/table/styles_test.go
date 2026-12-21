@@ -25,7 +25,7 @@ func TestStylesCell(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), styles.cell(2, 2))
 }
 
-// TestCursorStyles covers the row under the cursor taking the selection colors throughout, its
+// TestCursorStyles covers the row under the cursor taking the selection colors throughout, with its
 // first column in bold.
 func TestCursorStyles(t *testing.T) {
 	t.Parallel()
@@ -41,9 +41,9 @@ func TestCursorStyles(t *testing.T) {
 	}, styles)
 }
 
-// TestPlainStyles covers rows away from the cursor: a playing row brightens its title, a row still
-// loading dims it, and a row the user picked draws every column and its mark in the accent, its
-// title bold while it plays.
+// TestPlainStyles covers rows away from the cursor, of which a playing row brightens its title and
+// a row still loading dims it. A row the user picked draws every column and its mark in the accent,
+// with its title in bold while it plays.
 func TestPlainStyles(t *testing.T) {
 	t.Parallel()
 
@@ -53,9 +53,9 @@ func TestPlainStyles(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// row is the row.
+		// row is what the table draws.
 		row Row
-		// primary, secondary and other are the column styles it takes.
+		// primary, secondary, and other are the column styles it takes.
 		primary, secondary, other canvas.Style
 	}{
 		{
@@ -111,8 +111,8 @@ func TestPlainStyles(t *testing.T) {
 	}
 }
 
-// TestFailedStyles covers a row whose item would not play: every column dim, and the failed mark
-// in error.
+// TestFailedStyles covers a row whose item would not play: every column dim, and the failed mark in
+// error.
 func TestFailedStyles(t *testing.T) {
 	t.Parallel()
 

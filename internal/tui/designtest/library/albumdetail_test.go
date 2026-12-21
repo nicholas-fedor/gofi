@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// TestDetailFixtures covers the album detail board's album, tracks, panel and playback state.
+// TestDetailFixtures covers the album detail board's album, tracks, panel, and playback state.
 func TestDetailFixtures(t *testing.T) {
 	t.Parallel()
 

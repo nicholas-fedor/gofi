@@ -25,8 +25,7 @@ type menuItemZone struct {
 	index int
 }
 
-// menuBoxZone is the box of the Add to playlist menu, so a click on its border keeps the menu
-// open.
+// menuBoxZone is the box of the Add to playlist menu, so a click on its border keeps the menu open.
 type menuBoxZone struct{}
 
 // Copy of the Add to playlist menu's toasts, from the playlist toasts legend.
@@ -34,21 +33,21 @@ const (
 	// toastAddedPrefix starts the title of the toast for tracks added to a playlist, before its
 	// name.
 	toastAddedPrefix = "Added to "
-	// toastAddFailedTitle reports tracks that could not be added. No board shows it.
+	// toastAddFailedTitle reports tracks that could not be added, which no board shows.
 	toastAddFailedTitle = "Could not add to playlist"
-	// toastNoStationTitle reports that a station goes in no playlist. No board shows it.
+	// toastNoStationTitle reports that a station goes in no playlist, which no board shows.
 	toastNoStationTitle = "Not added"
-	// toastNoStationBody says why. No board shows it.
+	// toastNoStationBody says why, which no board shows.
 	toastNoStationBody = "Playlists keep no stations"
 )
 
 // Open opens the menu for rows once the playlists it offers have listed: gofi's own, and those of
 // the rows' server when every row comes from one server that changes its playlists.
 //
-// A track opens it, and so does an album with all its tracks. Several rows, such as the tracks the
-// user picked, add their tracks in their order. A station goes in no playlist, which a toast says.
-// An artist and a station Browse found open nothing, and nothing opens while there is no playlist
-// to add to.
+// A track opens it, an album with all its tracks, and several rows, such as the tracks the user
+// picked, with their tracks in their order. A station goes in no playlist, which a toast says. An
+// artist and a station Browse found open nothing, and nothing opens while there is no playlist to
+// add to.
 //
 // Parameters:
 //   - rows: the row under the cursor of the view that shows, or the rows the user picked.
@@ -140,7 +139,7 @@ func (m *Menu) Holds(tag any) bool {
 	}
 }
 
-// Click chooses the entry of the menu a click hit, as enter does with the cursor on it.
+// Click chooses the entry of the menu a click hit.
 //
 // A click on an entry of a menu that has closed does nothing.
 //
@@ -165,8 +164,8 @@ func (m *Menu) Click(tag any) (tea.Cmd, bool) {
 	return m.Key(keymap.Enter), true
 }
 
-// request returns what the menu adds for a row: its track, or its album with all its tracks,
-// loaded from the album's source.
+// request returns what the menu adds for a row: its track, or its album with all its tracks, loaded
+// from the album's source.
 //
 // Parameters:
 //   - row: the row under the cursor.
@@ -193,9 +192,9 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 	}
 }
 
-// rowsRequest returns what the menu adds for rows. For one row it is the row's request. For
-// several rows it is the tracks of each row, in row order. A station and a station Browse found
-// add nothing among several rows.
+// rowsRequest returns what the menu adds for rows: the row's request for one, or the tracks of each
+// row, in row order, for several. A station and a station Browse found add nothing among several
+// rows.
 //
 // Parameters:
 //   - rows: the rows.
@@ -247,8 +246,7 @@ func (m *Menu) rowsRequest(rows []view.Row) (addRequest, bool) {
 	}, true
 }
 
-// albumRequest returns the request that adds an album with all its tracks, loaded from its
-// source.
+// albumRequest returns the request that adds an album with all its tracks, loaded from its source.
 //
 // Parameters:
 //   - key: the key of the album's source.

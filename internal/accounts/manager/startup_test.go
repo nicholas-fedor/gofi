@@ -37,7 +37,7 @@ type startFixture struct {
 	opens int
 }
 
-// newStartFixture returns a fresh database, a secrets store and a logger that keeps its lines.
+// newStartFixture returns a fresh database, a secrets store, and a logger that keeps its lines.
 //
 // Parameters:
 //   - t: the test.
@@ -65,8 +65,8 @@ func (f *startFixture) open(context.Context) (secrets.Store, error) {
 	return f.creds, nil
 }
 
-// TestStartServers covers registering a server's playback source with the store opened once,
-// and the server that cannot be built, which comes back with its reason and is logged.
+// TestStartServers covers registering a server's playback source with the store opened once, and a
+// server that cannot be built, which comes back with its reason and is logged.
 func TestStartServers(t *testing.T) {
 	t.Parallel()
 
@@ -96,9 +96,9 @@ func TestStartServers(t *testing.T) {
 	assert.Contains(t, f.logged.String(), "some sources are off")
 }
 
-// TestStartWithoutCredentials covers an instance whose only source keeps no credentials, such as
-// a YouTube source without a Google account. The source registers without the secrets store
-// being opened.
+// TestStartWithoutCredentials covers an instance whose only source keeps no credentials, such as a
+// YouTube source without a Google account. The source registers without the secrets store being
+// opened.
 func TestStartWithoutCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,8 @@ func TestStartWithoutCredentials(t *testing.T) {
 	assert.Zero(t, f.opens)
 }
 
-// TestStartLocked covers a secrets store that cannot be opened, which is logged. Every source
-// that keeps credentials fails with the reason. A source that keeps none still registers.
+// TestStartLocked covers a secrets store that cannot be opened, which is logged. Every source that
+// keeps credentials fails with the reason, and one that keeps none still registers.
 func TestStartLocked(t *testing.T) {
 	t.Parallel()
 
@@ -175,10 +175,11 @@ func TestStartListFails(t *testing.T) {
 	assert.Contains(t, f.logged.String(), "music servers are off")
 }
 
-// TestReadOnlySecrets covers the credentials a check reads. A check and a read are passed to the
-// store. A renewed credential is dropped without reaching it, and a delete is refused without
-// reaching it. The mock expects only the check and the read, so a write that got through fails
-// the test.
+// TestReadOnlySecrets covers the credentials a check reads.
+//
+// A check and a read are passed to the store. A renewed credential is dropped without reaching it,
+// and a delete is refused without reaching it. The mock expects only the check and the read, so a
+// write that got through fails the test.
 func TestReadOnlySecrets(t *testing.T) {
 	t.Parallel()
 

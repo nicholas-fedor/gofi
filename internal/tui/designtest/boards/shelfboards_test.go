@@ -29,9 +29,9 @@ var shelfGenres = []string{
 	"Post-rock", "Shoegaze", "Trip hop",
 }
 
-// shelfBoard returns the build of a board of Navidrome's albums, which lists its genres and
-// decades, with the cursor two albums down and then the keys pressed. A key of several steps, such
-// as genreEntry, is split into each.
+// shelfBoard returns the build of a board of the albums of Navidrome, which lists its genres and
+// decades. The cursor goes two albums down and then the keys are pressed. A key of several steps,
+// such as genreEntry, is split into each.
 //
 // Parameters:
 //   - keys: the keys.

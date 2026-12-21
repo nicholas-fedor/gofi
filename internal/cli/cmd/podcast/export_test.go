@@ -19,10 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestExportPrivate covers exporting with a private feed. By default the list is readable by the
-// owner only and has the public feed alone. The command counts the private feed it left out, on
-// the error stream for -. With credentials asked for, the list has the private feed's full URL
-// from the secrets store. A store that is down refuses to give that URL.
+// TestExportPrivate covers exporting with a private feed.
+//
+// By default the list is readable by the owner only and has the public feed alone, and the command
+// counts the private feed it left out, on the error stream for -. With credentials asked for, the
+// list has the private feed's full URL from the secrets store, unless the store is down.
 func TestExportPrivate(t *testing.T) {
 	t.Parallel()
 

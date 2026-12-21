@@ -22,10 +22,10 @@ type signInError struct {
 	Status int
 }
 
-// errorBody is an error answer of SoundCloud's token endpoint in SoundCloud's own format,
-// {"code": 400, "message": "invalid_grant"}, beside OAuth's {"error": "invalid_grant"}.
+// errorBody is an error answer of SoundCloud's token endpoint in SoundCloud's own format, {"code":
+// 400, "message": "invalid_grant"}, beside OAuth's {"error": "invalid_grant"}.
 type errorBody struct {
-	// Message is the message, which is the OAuth error code in SoundCloud's own format.
+	// Message is the message, which in SoundCloud's own format is the OAuth error code.
 	Message string `json:"message"`
 }
 
@@ -42,8 +42,8 @@ const (
 )
 
 var (
-	// errCodeRefused is returned when SoundCloud does not take the sign-in's code, such as one
-	// that expired or was already used, or a redirect address the app does not have.
+	// errCodeRefused is returned when SoundCloud does not take the sign-in's code, such as one that
+	// expired or was already used, or a redirect address the app does not have.
 	errCodeRefused = signin.Failure(
 		"SoundCloud refused the sign-in: sign in again, with the redirect address registered in the app",
 		signin.ErrCodeRefused,
@@ -60,16 +60,15 @@ var (
 	)
 	// errDenied is returned when the user refused the sign-in on SoundCloud.
 	errDenied = signin.Failure("the sign-in was refused on SoundCloud", signin.ErrDenied)
-	// errState is returned for a redirect whose state is not the sign-in's, as one another site
-	// sent would be.
+	// errState is returned for a redirect whose state is not the sign-in's.
 	errState = signin.Failure("the address is not from this sign-in: its state does not match", signin.ErrOtherSignIn)
 	// errNoCode is returned for a redirect without the sign-in's code.
 	errNoCode = signin.Failure("the address holds no sign-in code", signin.ErrOtherSignIn)
 	// errNotRedirect is returned for an address that is not the sign-in's redirect address.
 	errNotRedirect = signin.Failure("the address is not the sign-in's redirect address", signin.ErrBadRedirect)
-	// ErrSignedOut is returned when SoundCloud no longer accepts the account's refresh token,
-	// such as one the user revoked, one already spent, or one of an app that was removed. Signing
-	// in again fixes it.
+	// ErrSignedOut is returned when SoundCloud no longer accepts the account's refresh token, such
+	// as one the user revoked, one already spent, or one of an app that was removed. Signing in
+	// again fixes it.
 	ErrSignedOut = errors.New("the SoundCloud account needs signing in again")
 	// ErrBadResponse is returned for an answer gofi cannot read.
 	ErrBadResponse = errors.New("the answer from SoundCloud is not one gofi reads")
@@ -95,14 +94,13 @@ func (e *signInError) Error() string {
 	return text
 }
 
-// tokenFailure turns the token endpoint's answer to a failed call into the error the callers
-// check. It never quotes the answer beyond SoundCloud's code, since the answer may contain a
-// token.
+// tokenFailure turns the token endpoint's answer to a failed call into the error the callers check.
+// It never quotes the answer beyond SoundCloud's code, since the answer may contain a token.
 //
 // Parameters:
-//   - err: the call's failure, as [oauth2.Config] returns it for an answer.
-//   - grant: the error invalid_grant becomes. That is an error matching [signin.ErrCodeRefused]
-//     for a code, and [ErrSignedOut] for a refresh token.
+//   - err: the call's failure.
+//   - grant: the error invalid_grant becomes. That is an error matching [signin.ErrCodeRefused] for
+//     a code, and [ErrSignedOut] for a refresh token.
 //
 // Returns:
 //   - error: for an error answer, [ErrRateLimited], grant, an error matching
@@ -111,8 +109,8 @@ func (e *signInError) Error() string {
 func tokenFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
-		// x/oauth2 describes an answer it cannot read in its own words, which may quote the
-		// answer, so none of them is kept.
+		// x/oauth2 describes an answer it cannot read in its own words, which may quote the answer,
+		// so none of them is kept.
 		return fmt.Errorf("%w: an answer without an access token", ErrBadResponse)
 	}
 

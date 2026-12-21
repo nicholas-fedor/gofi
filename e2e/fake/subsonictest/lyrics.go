@@ -20,8 +20,8 @@ const (
 	lyricsSong = 1
 )
 
-// CatalogLyrics returns the lines of the lyrics of a song with lyrics, the same for every such
-// song. An OpenSubsonic catalog sings them 0, 2 and 3.5 seconds in, moved by
+// CatalogLyrics returns the lines of the lyrics of a song with lyrics, which are the same for every
+// such song. An OpenSubsonic catalog sings them 0, 2, and 3.5 seconds in, moved by
 // [CatalogLyricsOffset], and getLyrics sends them as plain text.
 //
 // Returns:
@@ -50,10 +50,11 @@ func (c Catalog) extensions(resp http.ResponseWriter, _ url.Values) {
 	WriteReply(resp, "openSubsonicExtensions", []extension{{Name: "songLyrics", Versions: []int{1}}})
 }
 
-// lyricsByID answers getLyricsBySongId for an OpenSubsonic catalog. A song with lyrics has a set
-// that is not synced followed by a synced set with an offset of [CatalogLyricsOffset], and a song
-// without lyrics has no set. It answers error 70 for any other song, and an unknown method's
-// failure from a catalog that is not OpenSubsonic.
+// lyricsByID answers getLyricsBySongId for an OpenSubsonic catalog.
+//
+// A song with lyrics has a set that is not synced followed by a synced set with an offset of
+// [CatalogLyricsOffset], and a song without lyrics has no set. It answers error 70 for any other
+// song, and an unknown method's failure from a catalog that is not OpenSubsonic.
 //
 // Parameters:
 //   - resp: the response.
@@ -92,8 +93,8 @@ func (c Catalog) lyricsByID(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "lyricsList", map[string]any{"structuredLyrics": sets})
 }
 
-// plainLyrics answers getLyrics with the lyrics of the song with lyrics whose artist and title the
-// request names, as plain text, and with no text for any other song.
+// plainLyrics answers getLyrics with the plain lyrics of the song whose artist and title the
+// request has, and no text for any other song.
 //
 // Parameters:
 //   - resp: the response.

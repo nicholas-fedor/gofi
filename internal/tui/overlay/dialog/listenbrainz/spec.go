@@ -13,8 +13,7 @@ import (
 )
 
 // Spec returns the spec of the Link ListenBrainz dialog, which opens for a view's ask to link
-// ListenBrainz and opens nothing while gofi has nothing to link with. Its outcome is the dialog's
-// own.
+// ListenBrainz, or nothing while gofi has nothing to link with, and whose outcome is its own.
 //
 // Parameters:
 //   - linker: checks the token and stores it, or nil.

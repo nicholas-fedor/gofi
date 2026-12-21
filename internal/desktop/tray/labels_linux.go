@@ -38,7 +38,7 @@ type menuItem struct {
 
 // What choosing a menu item does.
 const (
-	// actNone does nothing, as the header does.
+	// actNone does nothing.
 	actNone action = iota
 	// actToggle plays or pauses.
 	actToggle
@@ -103,14 +103,14 @@ const (
 )
 
 // menuOf returns the tray menu for a snapshot: a header of what plays, the playback controls,
-// shuffle and the repeat submenu, then Open gofi and Quit gofi. With nothing queued, the header
-// says so and the playback controls are off.
+// shuffle, the repeat submenu, Open gofi, and Quit gofi. With nothing queued, the header says so
+// and the playback controls are off.
 //
 // Parameters:
 //   - st: the snapshot.
 //
 // Returns:
-//   - []menuItem: the items, top down.
+//   - []menuItem: the items from the top down.
 func menuOf(st *playback.State) []menuItem {
 	item, playing := st.NowPlaying()
 
@@ -156,14 +156,14 @@ func menuOf(st *playback.State) []menuItem {
 	)
 }
 
-// tooltipOf returns the tooltip's text for a snapshot. The first line is what plays, after
-// Paused while paused. The second is the artist and the album.
+// tooltipOf returns the tooltip's text for a snapshot. The first line is what plays, after Paused
+// while paused, and the second is the artist and the album.
 //
 // Parameters:
 //   - st: the snapshot.
 //
 // Returns:
-//   - string: the tooltip's text, its lines joined with line breaks.
+//   - string: the tooltip's lines joined with line breaks.
 func tooltipOf(st *playback.State) string {
 	item, playing := st.NowPlaying()
 	if !playing {
@@ -200,7 +200,7 @@ func command(id int32, text string, act action, enabled bool) menuItem {
 	}
 }
 
-// label returns an item that shows text and cannot be chosen, as the header does.
+// label returns an item that shows text and cannot be chosen.
 //
 // Parameters:
 //   - id: the item's id.

@@ -77,8 +77,8 @@ func TestWithPublicOrigin(t *testing.T) {
 }
 
 // TestOriginControl covers the check on each address dialed. The origin's own host is reached
-// whatever it resolves to. Resolving to a private address marks the origin local, and then its
-// requests to the local network are allowed too. A proxy is always reached.
+// whatever it resolves to, and when it resolves to a private address, its requests to the local
+// network are allowed too. A proxy is always reached.
 func TestOriginControl(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +93,9 @@ func TestOriginControl(t *testing.T) {
 	require.NoError(t, from.control(false, false)("tcp", "10.0.0.7:80", nil))
 }
 
-// TestPublicAddr covers the addresses taken as public. It also covers those that are not: the
-// local network, the loopback, a link-local network or the shared address space, and
-// unspecified or multicast addresses.
+// TestPublicAddr covers the addresses taken as public. It also covers those that are not: the local
+// network, the loopback, a link-local network, or the shared address space, and unspecified or
+// multicast addresses.
 func TestPublicAddr(t *testing.T) {
 	t.Parallel()
 
@@ -122,7 +122,7 @@ func TestPublicAddr(t *testing.T) {
 	}
 }
 
-// TestProxyHosts covers the proxy hosts the environment names, with or without a scheme. It sets
+// TestProxyHosts covers the proxy hosts the environment names, with or without a scheme, and sets
 // variables, so it runs alone.
 func TestProxyHosts(t *testing.T) {
 	t.Setenv("HTTP_PROXY", "proxy.example:3128")
@@ -144,15 +144,15 @@ func TestOriginKeepsCanceling(t *testing.T) {
 	require.ErrorIs(t, ctx.Err(), context.Canceled)
 }
 
-// TestPrivateIP covers the private, loopback and link-local ranges of IPv4 and IPv6 counting as
+// TestPrivateIP covers the private, loopback, and link-local ranges of IPv4 and IPv6 counting as
 // private. Tailscale's addresses in 100.64.0.0/10 and fd7a:115c:a1e0::/48 count too. Public
-// addresses next to those ranges, host names and garbage do not count.
+// addresses next to those ranges, host names, and garbage do not count.
 func TestPrivateIP(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each host and whether it is private.
 	tests := []struct {
-		// host is the host.
+		// host is a host name or an IP address.
 		host string
 		// want is whether it is private.
 		want bool
@@ -194,8 +194,8 @@ func TestPrivateIP(t *testing.T) {
 }
 
 // TestPlainPublic covers http to public addresses and public names counting. Addresses with the
-// https scheme, private addresses, Tailscale addresses, local names and addresses that do not parse
-// do not count.
+// https scheme, private addresses, Tailscale addresses, local names, and addresses that do not
+// parse do not count.
 func TestPlainPublic(t *testing.T) {
 	t.Parallel()
 

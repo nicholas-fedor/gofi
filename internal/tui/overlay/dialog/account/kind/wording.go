@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Header is the lines a kind's add form shows above its fields, from its board: a note at the
-// top, then a value the user needs, such as an address to register, after its label.
+// Header is the lines a kind's add form shows above its fields, from its board: a note at the top
+// and then a value the user needs, such as an address to register, after its label.
 type Header struct {
 	// Note is the line at the top, in text-dim.
 	Note string
@@ -27,17 +27,19 @@ type Header struct {
 type Intro struct {
 	// Lead comes before the page.
 	Lead string
-	// Page is the page, as the line names it.
+	// Page is the address the line shows.
 	Page string
 	// After follows the page, or is "".
 	After string
 }
 
-// Paste is how a method whose sign-in waits for the browser to come back shows its wait, from
-// its board: the page the user approves the sign-in on, then the field the address the browser
-// ended on is pasted in, which approves it too.
+// Paste is how a method whose sign-in waits for the browser to come back shows its wait, from its
+// board: the page the user approves the sign-in on and then the field the address the browser ended
+// on is pasted in.
+//
+// That field approves it too.
 type Paste struct {
-	// Page is the page the user approves the sign-in on, as the wait names it.
+	// Page is the page the user approves the sign-in on.
 	Page string
 	// After follows the page on its line.
 	After string
@@ -46,14 +48,14 @@ type Paste struct {
 }
 
 // Page is how a method whose sign-in waits for the user to allow gofi on a page shows its wait,
-// from its board: the page, then the status line, with Copy link and Cancel.
+// from its board: the page and then the status line, with Copy link and Cancel.
 type Page struct {
-	// Page is the page where the user allows gofi, as the wait names it.
+	// Page is the page where the user allows gofi.
 	Page string
 	// After follows the page on its line.
 	After string
-	// Failures are the failures of the wait the dialog words in its own copy, in the order they
-	// are matched. Any other failure reads as [status.Failed] words it.
+	// Failures are the failures of the wait the dialog words in its own copy, in the order they are
+	// matched. Any other failure reads as [status.Failed] words it.
 	Failures Failures
 }
 
@@ -66,13 +68,12 @@ type Failure struct {
 	Is error
 	// Text is the status line.
 	Text string
-	// Keeps reports whether a pasted address that fails so keeps the wait, as one from another
-	// sign-in does. A pasted address that fails any other way stops the sign-in.
+	// Keeps reports whether a pasted address that fails so keeps the wait. A pasted address that
+	// fails any other way stops the sign-in.
 	Keeps bool
 }
 
-// Keeps reports whether a pasted address that fails with err keeps the wait, as one from another
-// sign-in does.
+// Keeps reports whether a pasted address that fails with err keeps the wait.
 //
 // Parameters:
 //   - err: the failure.

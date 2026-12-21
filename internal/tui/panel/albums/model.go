@@ -29,19 +29,22 @@ type listedArtist struct {
 }
 
 // State is the state of the Albums view: the albums of the active source that have loaded, the
-// cursor and the scroll position, the cover grid, the order of the listing and the artist filter.
-// The pages load under the lineup's generation, so a source switch, a refresh or a new order
+// cursor and the scroll position, the cover grid, the order of the listing, and the artist filter.
+//
+// The pages load under the lineup's generation, so a source switch, a refresh, or a new order
 // cancels the requests made before it.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// rt is the view's access to the sources, the player and the TUI.
+	// rt is the view's access to the sources, the player, and the TUI.
 	rt *view.Runtime
 	// detail is the album detail, which shows in place of the list while it is open.
 	detail *detail.Detail
-	// albums lists the albums of the active source in the order in use. Otherwise it lists the
-	// favorite albums alone, or the albums of one artist while the filter is set. It follows the
-	// current generation as it loads and keeps its rows until the view lists again.
+	// albums lists the albums of the active source in the order in use.
+	//
+	// Otherwise it lists the favorite albums alone, or the albums of one artist while the filter is
+	// set. It follows the current generation as it loads and keeps its rows until the view lists
+	// again.
 	albums *list.List[catalog.Album]
 	// artist is the artist whose albums the view lists, or the zero filter for every album.
 	artist listedArtist
@@ -57,10 +60,10 @@ type State struct {
 	grid grid.State
 }
 
-// order is the order of the Albums view's listing, as its sort menu chooses it, and the orders the
-// active source offers. The orders chosen stay for the session: one for every album of a source,
-// and one for an artist's albums. Favorites only lists the source's favorite albums alone, while
-// gofi keeps favorites.
+// order is the order of the Albums view's listing and the orders the active source offers.
+//
+// The orders chosen stay for the session: one for every album of a source, and one for an artist's
+// albums. Favorites only lists the source's favorite albums alone, while gofi keeps favorites.
 type order struct {
 	// all is the order of every album of a source, with the orders the source offers.
 	all menu.Order[catalog.AlbumSort]
@@ -73,12 +76,13 @@ type order struct {
 // The Albums view is a tab's view.
 var _ view.View = (*State)(nil)
 
-// New returns the Albums view with nothing listed, in the session's default orders: recently
-// added for every album, and year for an artist's albums, as the Albums boards show them.
+// New returns the Albums view with nothing listed, in the session's default orders: recently added
+// for every album, and year for an artist's albums.
 //
 // Parameters:
-//   - rt: the lineup, whose active source the view lists, the player "a", "A" and the detail
-//     drive, the favorites that Favorites only lists, the clock, and how the view's loads run.
+//   - rt: the lineup, the player that "a", "A", and the detail drive, the favorites that Favorites
+//     only lists, the clock, and how the view's loads run. The view lists the lineup's active
+//     source.
 //
 // Returns:
 //   - *State: the view.
@@ -121,9 +125,9 @@ func (s *State) Help() keymap.Group {
 	return keymap.Group{Title: "", Entries: nil}
 }
 
-// Resize takes the panel the view draws in: the list's rows, the grid's size and the album
+// Resize takes the panel the view draws in: the list's rows, the grid's size, and the album
 // detail's height. It keeps the cursor in view and asks for the albums the larger list may now
-// show. An empty panel closes the menus.
+// show, and closes the menus for an empty panel.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -143,9 +147,8 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	return s.load()
 }
 
-// Show lists the active source from its first album. It takes the source's name and offers its
-// album orders in the sort menu. It empties the albums, the cursor and the scroll position. The
-// caller loads.
+// Show lists the active source from its first album, offers its album orders in the sort menu, and
+// empties the albums, the cursor, and the scroll position. The caller loads.
 func (s *State) Show() {
 	src, _ := s.rt.Lineup.Active()
 
@@ -154,8 +157,8 @@ func (s *State) Show() {
 	s.albums.Reset(src.Key, 0, nil, s.paging(&src))
 }
 
-// filter sets the artist whose albums the view lists, or the zero filter for every album, in
-// place of a genre or a decade. The caller lists the source again with Show and load.
+// filter sets the artist whose albums the view lists, or the zero filter for every album, in place
+// of a genre or a decade. The caller lists the source again with Show and load.
 //
 // Parameters:
 //   - artist: the artist.
@@ -182,12 +185,12 @@ func (s *State) listsFavorites() bool {
 	return s.order.favoritesOnly(s.artist, s.rt.Favorites != nil) && !s.shelf.filtered()
 }
 
-// rescan lists the active source again with the cursor and the scroll position kept, as after a
-// scan listed the local files again or gofi copied a server's listings anew. The cursor goes back
-// to its album once the album's row loads. It takes the orders the source offers now, as a
-// server offers more once gofi holds a copy of its listings. When that changes the order in use,
-// the listing starts from the top, as after a choice in the sort menu. The caller loads in the
-// new generation.
+// rescan lists the active source again with the cursor and the scroll position kept, such as after
+// a scan listed the local files again or gofi copied a server's listings anew.
+//
+// The cursor goes back to its album once the album's row loads, and takes the orders the source
+// offers now. When that changes the order in use, the listing starts from the top, such as after a
+// choice in the sort menu. The caller loads in the new generation.
 func (s *State) rescan() {
 	src, _ := s.rt.Lineup.Active()
 
@@ -202,8 +205,7 @@ func (s *State) rescan() {
 	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
 }
 
-// favoritesOnly reports whether a listing has the active source's favorite albums alone, as
-// Favorites only lists every album of a source.
+// favoritesOnly reports whether a listing has the active source's favorite albums alone.
 //
 // Parameters:
 //   - filter: the listing's artist filter. One artist's albums list in an order alone.
@@ -216,12 +218,12 @@ func (o *order) favoritesOnly(filter listedArtist, liked bool) bool {
 }
 
 // inUse returns the order a listing uses: the order chosen for it when the active source offers
-// that order, and recently added otherwise. The choice is kept, so it comes back once a source
-// that offers it is active.
+// that order, and recently added otherwise. The choice is kept, so it comes back once a source that
+// offers it is active.
 //
 // Parameters:
-//   - filter: the listing's artist filter, which picks the order of one artist's albums while it
-//     is set.
+//   - filter: the listing's artist filter, which picks the order of one artist's albums while it is
+//     set.
 //
 // Returns:
 //   - catalog.AlbumSort: the order.
@@ -245,8 +247,8 @@ func (o *order) of(filter listedArtist) *menu.Order[catalog.AlbumSort] {
 	return &o.all
 }
 
-// offer takes the orders the active source lists albums in, and those it also lists the other
-// way. A source that names none offers recently added alone, which every source supports.
+// offer takes the orders the active source lists albums in, and those it also lists the other way.
+// A source that names none offers recently added alone, which every source supports.
 //
 // Parameters:
 //   - orders: the source's orders, in menu order, which offer copies.
@@ -256,8 +258,7 @@ func (o *order) offer(orders, reversible []catalog.AlbumSort) {
 	o.artist.Offer(orders, reversible)
 }
 
-// reoffer takes the orders the active source lists albums in now, as offer does, while one of its
-// listings shows.
+// reoffer takes the orders the active source lists albums in now while one of its listings shows.
 //
 // Parameters:
 //   - orders: the source's orders, in menu order, which are copied.
@@ -277,12 +278,12 @@ func (o *order) reoffer(orders, reversible []catalog.AlbumSort, filter listedArt
 	return all
 }
 
-// reversed reports whether a listing runs its order the other way: the order chosen for it was
-// turned around, and the active source lists the order in use the other way.
+// reversed reports whether a listing runs its order the other way, because the order chosen for it
+// was turned around and the active source lists the order in use the other way.
 //
 // Parameters:
-//   - filter: the listing's artist filter, which picks the order of one artist's albums while it
-//     is set.
+//   - filter: the listing's artist filter, which picks the order of one artist's albums while it is
+//     set.
 //
 // Returns:
 //   - bool: whether the listing runs the other way.
@@ -290,8 +291,8 @@ func (o *order) reversed(filter listedArtist) bool {
 	return o.of(filter).Reversed()
 }
 
-// newOrder returns the session's orders at their defaults, with no orders offered yet. The
-// defaults are recently added for every album and year for an artist's albums.
+// newOrder returns the session's orders at their defaults, with no orders offered yet. The defaults
+// are recently added for every album and year for an artist's albums.
 //
 // Returns:
 //   - order: the orders.

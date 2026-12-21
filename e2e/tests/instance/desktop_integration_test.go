@@ -74,8 +74,8 @@ func (n *notifications) Notify(
 //   - it takes the MPRIS name and shows the track it plays.
 //   - MPRIS commands drive it.
 //   - each new track shows a desktop notification.
-//   - gofi's own name reaches the player, whose extension lists what plays next, as the Plasma
-//     widget reads them, and drives it.
+//   - gofi's own name reaches the player and drives it, and the player's extension lists what plays
+//     next.
 //   - quitting gives the names back.
 func TestDesktopIntegrations(t *testing.T) {
 	t.Parallel()

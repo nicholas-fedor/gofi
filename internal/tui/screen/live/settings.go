@@ -17,13 +17,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// forwardSettings hands the program a [SettingsMsg], an [ask.LocalSearchMsg], an
-// [artwork.ModeMsg], a [motion.SettingMsg] and a [QuitsMsg] after each change of the settings. It
-// stops once ctx ends, or once changes closes as its own context ends. Changes made while the
-// program is busy are forwarded as one. Each message gives the settings as they are when it is
-// sent, which is always their latest state. A failed read is logged and sends nothing, while the
-// other reads still send their messages. The next change reads again. The TUI writes no settings
-// in answer: it follows them, as it follows the playback state.
+// forwardSettings hands the program a [SettingsMsg], an [ask.LocalSearchMsg], an [artwork.ModeMsg],
+// a [motion.SettingMsg], and a [QuitsMsg] after each change of the settings. It stops once ctx
+// ends, or once changes closes as its own context ends.
+//
+// Changes made while the program is busy are forwarded as one. Each message gives the settings as
+// they are when it is sent.
+//
+// A failed read is logged and sends nothing until the next change reads again, while the other
+// reads still send their messages.
+//
+// The TUI follows the settings, and writes none in answer.
 //
 // Parameters:
 //   - ctx: bounds the forwarding and the reads.

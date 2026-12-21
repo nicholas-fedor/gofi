@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// TestSearchTracks covers the videos of a flat search. Each plays by its ID and is by its
-// channel without " - Topic". An upcoming premiere, a members-only video and a channel are left
-// out.
+// TestSearchTracks covers the videos of a flat search. Each plays by its ID and is by its channel
+// without " - Topic". An upcoming premiere, a members-only video, and a channel are left out.
 func TestSearchTracks(t *testing.T) {
 	t.Parallel()
 
@@ -80,7 +79,7 @@ func TestPlaylistListing(t *testing.T) {
 }
 
 // TestVideoTrack covers a YouTube Music song's own fields: its track title, every artist, its
-// album and its release year.
+// album, and its release year.
 func TestVideoTrack(t *testing.T) {
 	t.Parallel()
 

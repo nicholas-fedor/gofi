@@ -24,12 +24,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
-// addingRig builds the TUI over the local files and a server with five albums each, as wide as
-// the full player.
+// addingRig builds the TUI over the local files and a server with five albums each, as wide as the
+// full player.
 //
-// The sidebar shows at that width. Once the local files' first page loads, they are built again
-// in the registry, as an edit builds a source again. That leaves their status unchecked before an
-// album is added.
+// The sidebar shows at that width. Once the local files' first page loads, they are built again in
+// the registry. That leaves their status unchecked before an album is added.
 //
 // Parameters:
 //   - t: the test.
@@ -52,7 +51,7 @@ func addingRig(t *testing.T) (*rig.Rig, *library.AlbumsBrowser) {
 
 // shownStatus returns the status the sidebar shows for a source other than the active one.
 //
-// It reads the mark before the source's name, the mark's color and the word after the name. It
+// It reads the mark before the source's name, the mark's color, and the word after the name, and
 // fails the test when they show no status.
 //
 // Parameters:
@@ -89,9 +88,11 @@ func shownStatus(t *testing.T, r *rig.Rig, name string) source.Status {
 //
 // The a key adds the album under the cursor of the local files, whose status starts unchecked. A
 // failure of the controller call after a good load still marks the source connected. A canceled
-// load or one from an old generation sets no status. Each failure but the canceled load shows an
-// error toast. Refused credentials warn that the source needs signing in to. The warning's timer
-// comes back from the update that takes the outcome in, and no other outcome starts a command.
+// load or one from an old generation sets no status.
+//
+// Each failure but the canceled load shows an error toast. Refused credentials warn that the source
+// needs signing in to. The warning's timer comes back from the update that takes the outcome in,
+// and no other outcome starts a command.
 func TestTrackReports(t *testing.T) {
 	t.Parallel()
 
@@ -147,8 +148,8 @@ func TestTrackReports(t *testing.T) {
 					r.Press(keymap.NextSource)
 				}
 
-				// The load runs after the switch of the stale case. Its outcome lands through Update,
-				// which returns the command the outcome starts.
+				// The load runs after the switch of the stale case, and its outcome lands through
+				// Update, which returns the command it starts.
 				landed := r.Update(add())
 				assert.Equal(t, tt.want == source.StatusSignIn, landed != nil, "only the warning has a timer")
 				r.Run(landed)
@@ -163,8 +164,8 @@ func TestTrackReports(t *testing.T) {
 				assert.Equal(t, tt.toasts, titles)
 
 				// The sidebar draws the active source's row in the selection colors, which hide the
-				// mark's color. Every case switches to the server once before the status is read, to
-				// show the mark's color.
+				// mark's color. Every case switches to the server once before the status is read,
+				// to show the mark's color.
 				if !tt.stale {
 					r.Press(keymap.NextSource)
 				}

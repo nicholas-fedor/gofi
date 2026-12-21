@@ -17,10 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Fake is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
-// album lists in every order gofi requests, the artist index, search, streams, transcodes from a
-// time offset, scrobbles, and one playlist of every song. It accepts token logins as
-// [Fake.User] with [Fake.Password], and logins with [Fake.APIKey].
+// Fake is a fake Subsonic server, such as Navidrome, that serves fixture albums: their album lists
+// in every order gofi requests, the artist index, search, streams, transcodes from a time offset,
+// scrobbles, and one playlist of every song.
+//
+// It accepts token logins as [Fake.User] with [Fake.Password], and logins with [Fake.APIKey].
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -34,19 +35,18 @@ type Fake struct {
 	albums []fixture.Album
 	// ranges lists the Range headers of the stream calls that asked for part of a song.
 	ranges []string
-	// transcodes lists the time offsets, in seconds, of the stream calls that asked for a
-	// transcode from one.
+	// transcodes lists the time offsets, in seconds, of the stream calls that asked for a transcode
+	// from one.
 	transcodes []int
 	// scrobbles lists the scrobble calls, in order.
 	scrobbles []Scrobble
 	// calls lists the API calls the server answered, in order: each call's method, and the list
 	// type of a getAlbumList2 call after a space.
 	calls []string
-	// mu guards the recorded ranges, transcodes, scrobbles and calls, and whether the songs are
+	// mu guards the recorded ranges, transcodes, scrobbles, and calls, and whether the songs are
 	// FLAC files.
 	mu sync.Mutex
-	// flac reports whether every song is a FLAC file without a seek table, rather than a WAV
-	// file.
+	// flac reports whether every song is a FLAC file without a seek table instead of a WAV file.
 	flac bool
 }
 
@@ -66,7 +66,8 @@ type subsonicAlbum struct {
 	SongCount int `json:"songCount"`
 	// Duration is the album's length in seconds.
 	Duration int `json:"duration"`
-	// PlayCount is how many times the album was played, left out for an album never played.
+	// PlayCount is how many times the album was played, which is left out for an album never
+	// played.
 	PlayCount int `json:"playCount,omitempty"`
 }
 
@@ -116,15 +117,14 @@ const (
 	codeWrongCredentials = 40
 	// codeNotFound is the Subsonic error code for a missing item.
 	codeNotFound = 70
-	// codeGeneric is the Subsonic error code for any other failure, such as a list type the
-	// server does not know.
+	// codeGeneric is the Subsonic error code for any other failure, such as a list type the server
+	// does not know.
 	codeGeneric = 0
 	// wavType is the media type of the streamed songs.
 	wavType = "audio/wav"
 )
 
-// New starts a fake Subsonic server that holds albums, newest first. The caller closes
-// it.
+// New starts a fake Subsonic server that holds albums, newest first. The caller closes it.
 //
 // Parameters:
 //   - albums: the albums, such as [fixture.DefaultLibrary].
@@ -145,8 +145,8 @@ func New(albums []fixture.Album) *Fake {
 	return fake
 }
 
-// Calls returns the API calls the server answered, such as getScanStatus, which only a copy of
-// the server's listings starts with.
+// Calls returns the API calls the server answered, such as getScanStatus, which only a copy of the
+// server's listings starts with.
 //
 // Returns:
 //   - []string: each call's method, in order. A getAlbumList2 call names its list type after a
@@ -163,8 +163,7 @@ func (s *Fake) Close() {
 	s.server.Close()
 }
 
-// Ranges returns the Range headers of the stream calls that asked for part of a song, as the
-// calls of a seek do.
+// Ranges returns the Range headers of the stream calls that asked for part of a song.
 //
 // Returns:
 //   - []string: the headers, in order.
@@ -184,7 +183,7 @@ func (s *Fake) URL() string {
 }
 
 // authorized reports whether a request has the token of the server's account, or its API key
-// without a user name, as OpenSubsonic requires.
+// without a user name.
 //
 // Parameters:
 //   - query: the request's query.
@@ -203,7 +202,7 @@ func (s *Fake) authorized(query url.Values) bool {
 //
 // Parameters:
 //   - resp: the response.
-//   - req: the request, whose path names the method.
+//   - req: the request, whose path has the method's name.
 func (s *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	query := req.URL.Query()
 
@@ -242,8 +241,8 @@ func (s *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// servePlay answers the calls about playing a song: its stream, the transcodes the server
-// starts, and its scrobbles. It hands any other call to the playlists.
+// servePlay answers the calls about playing a song: its stream, the transcodes the server starts,
+// and its scrobbles, and hands any other call to the playlists.
 //
 // Parameters:
 //   - resp: the response.

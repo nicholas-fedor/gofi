@@ -22,7 +22,7 @@ var pngHead = []byte("\x89PNG\r\n\x1a\n")
 
 // artServer returns a server that answers as a station's art host:
 //   - /logo.png is a PNG.
-//   - /page is an HTML page, as a station's home page in StreamUrl is.
+//   - /page is an HTML page.
 //   - /gone is not found.
 //   - /broken fails.
 //
@@ -57,7 +57,7 @@ func artServer(t *testing.T) *httptest.Server {
 //   - an image, with its media type.
 //   - a page and an image that is gone, which have no art.
 //   - a server failure, which is not a lack of art. The art cache may try the link again later.
-//   - a public station's link to the user's own network, which is refused.
+//   - a public station's link to the user's own network is refused.
 //   - a link to the user's own network that came from no stream, such as a logo the directory
 //     lists, which is refused too.
 func TestArt(t *testing.T) {

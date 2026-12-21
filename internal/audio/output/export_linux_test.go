@@ -13,7 +13,7 @@ import (
 
 // The fakes and helpers the integration tests run the outputs with.
 type (
-	// FakeDevice opens fake device streams, as the integration tests drive them.
+	// FakeDevice opens fake device streams.
 	FakeDevice = fakeDevice
 	// FakeStream is a fake device stream.
 	FakeStream = fakeStream
@@ -98,7 +98,7 @@ func (d *fakeDevice) Released() bool {
 	return d.released
 }
 
-// Fail fails the stream, as the device would.
+// Fail fails the stream.
 //
 // Parameters:
 //   - err: the failure.

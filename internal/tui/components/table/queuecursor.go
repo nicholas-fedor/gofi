@@ -31,9 +31,8 @@ type QueuePlayer interface {
 	Reshuffle(ctx context.Context) error
 }
 
-// QueueCursor is a cursor over the queue's entries and the keys that act on the entry under it,
-// as the Queue view and the Up next panel share them. It keeps no copy of the queue. Each key
-// press takes the latest snapshot.
+// QueueCursor is a cursor over the queue's entries and the keys that act on the entry under it. It
+// keeps no copy of the queue, and each key press takes the latest snapshot.
 type QueueCursor struct {
 	// player receives the controller calls of the keys.
 	player QueuePlayer
@@ -72,7 +71,7 @@ func NewQueueCursor(player QueuePlayer, call ask.Call, state func() *playback.St
 // Fit takes how many entries the list shows at once.
 //
 // Parameters:
-//   - rows: how many entries the list shows. A negative count is taken as 0.
+//   - rows: how many entries the list shows, with a negative count taken as 0.
 func (c *QueueCursor) Fit(rows int) {
 	c.rows = max(rows, 0)
 }
@@ -88,7 +87,7 @@ func (c *QueueCursor) Fit(rows int) {
 // Every other key is left to the caller, such as the global playback keys.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the controller command the key starts, or nil.
@@ -131,7 +130,7 @@ func (c *QueueCursor) Open() {
 	c.offset, c.free = min(max(at-c.rows/layout.Halves, 0), max(len(st.Queue)-c.rows, 0)), false
 }
 
-// Point puts the cursor on an entry a click picked. The entries that show do not move.
+// Point puts the cursor on an entry a click picked, without moving the entries that show.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
@@ -142,8 +141,8 @@ func (c *QueueCursor) Point(st *playback.State, at int) {
 	c.keep(st, func(pos *paging.Position) { pos.Show(c.rows, len(st.Queue)) })
 }
 
-// Position returns where the cursor is in the queue: at its entry while the entry is queued,
-// or else at the position it last had, kept within the queue.
+// Position returns where the cursor is in the queue: at its entry while the entry is queued, or
+// else at the position it last had, kept within the queue.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
@@ -159,8 +158,8 @@ func (c *QueueCursor) Position(st *playback.State) int {
 	return max(min(c.at, len(st.Queue)-1), 0)
 }
 
-// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor stays on its
-// entry, which may then lie outside the window.
+// ScrollTo shows the window that starts at first, with the cursor kept on its entry, which may then
+// lie outside the window.
 //
 // Parameters:
 //   - first: the first entry to show.
@@ -171,9 +170,8 @@ func (c *QueueCursor) ScrollTo(first, visible int) {
 	c.keep(st, func(pos *paging.Position) { pos.ScrollTo(first, visible, len(st.Queue)) })
 }
 
-// Top returns the first entry the list shows: the one that keeps the cursor in view, with no
-// blank rows below the last entry, unless a scrollbar or the wheel moved the window away from the
-// cursor.
+// Top returns the first entry the list shows: the one that keeps the cursor in view, with no blank
+// rows below the last entry, unless a scrollbar or the wheel moved the window away from the cursor.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
@@ -226,7 +224,7 @@ func (c *QueueCursor) move(st *playback.State, key string) {
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
-//   - at: the position, which an empty queue leaves without an entry.
+//   - at: the position. An empty queue leaves it without an entry.
 func (c *QueueCursor) place(st *playback.State, at int) {
 	c.at, c.cursor = at, 0
 
@@ -235,8 +233,8 @@ func (c *QueueCursor) place(st *playback.State, at int) {
 	}
 }
 
-// shift moves the entry under the cursor by offset places in the play order. The cursor keeps
-// to the entry, so it moves with it once the controller has moved it.
+// shift moves the entry under the cursor by offset places in the play order. The cursor keeps to
+// the entry, so it moves with it once the controller has moved it.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.

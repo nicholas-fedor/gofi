@@ -109,7 +109,7 @@ func TestTopAndLookups(t *testing.T) {
 	assert.Equal(t, Silent, found[1]["stationuuid"])
 }
 
-// TestCounts covers the tags, countries and languages with their counts as strings, sorted and
+// TestCounts covers the tags, countries, and languages with their counts as strings, sorted, and
 // limited as asked.
 func TestCounts(t *testing.T) {
 	t.Parallel()

@@ -48,8 +48,8 @@ const badKey = "not a Plex key"
 // The formats and gain data of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz and
 // 1,011 kbps.
 var (
-	// plexListed is a track's format as listings give it: the codec and the bitrate, without the
-	// streams that give the bit depth and sample rate.
+	// plexListed is a track's format as listings give it, which is the codec and the bitrate,
+	// without the streams that give the bit depth and sample rate.
 	plexListed = audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
 	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
 	plexStreamed = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
@@ -59,16 +59,16 @@ var (
 		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}
-	// plexAnalyzedSecond is the gain data of an album's second track. The fake sets its track
-	// gain 1 dB lower than the first's, so each track's details are its own.
+	// plexAnalyzedSecond is the gain data of an album's second track. The fake sets its track gain
+	// 1 dB lower than the first's, so each track's details are its own.
 	plexAnalyzedSecond = audio.Gain{
 		TrackGain: -8.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}
 )
 
-// countedServer starts a fake Plex whose two music libraries hold sizes albums and connects to
-// it, through a client that counts requests.
+// countedServer starts a fake Plex whose two music libraries hold sizes albums and connects to it,
+// through a client that counts requests.
 //
 // Parameters:
 //   - t: the test.
@@ -121,9 +121,9 @@ func pageAt(t *testing.T, count *counter, path string) [][2]string {
 	return pages
 }
 
-// counter is an HTTP transport that counts requests by path before sending them on, so tests
-// can check what an operation costs the server. It fails the requests to the paths it is told
-// to refuse, as a server that stopped accepting connections mid-operation would.
+// counter is an HTTP transport that counts requests by path before sending them on, so tests can
+// check what an operation costs the server. It fails the requests to the paths it is told to
+// refuse.
 type counter struct {
 	// next sends the requests.
 	next http.RoundTripper
@@ -133,11 +133,11 @@ type counter struct {
 	queries map[string][]string
 	// refused holds the URL paths whose requests fail.
 	refused map[string]bool
-	// mu guards paths, queries and refused.
+	// mu guards paths, queries, and refused.
 	mu sync.Mutex
 }
 
-// RoundTrip counts a request, then fails it when its path is refused or sends it on.
+// RoundTrip counts a request and then fails it when its path is refused or sends it on.
 //
 // Parameters:
 //   - req: the request.
@@ -332,8 +332,7 @@ func playlistTracks(ctx context.Context, server source.Server, playlist string) 
 	return lists.PlaylistTracks(ctx, playlist)
 }
 
-// connect opens the server of an account from its stored credential fields, as gofi does at
-// startup.
+// connect opens the server of an account from its stored credential fields.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -370,7 +369,7 @@ func connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, c
 //   - albums: the albums.
 //
 // Returns:
-//   - []string: the refs, empty when there are no albums.
+//   - []string: the refs, which are empty when there are no albums.
 func refs(albums []catalog.Album) []string {
 	out := make([]string, 0, len(albums))
 
@@ -387,7 +386,7 @@ func refs(albums []catalog.Album) []string {
 //   - artists: the artists.
 //
 // Returns:
-//   - []string: the refs, empty when there are no artists.
+//   - []string: the refs, which are empty when there are no artists.
 func artistRefs(artists []catalog.Artist) []string {
 	out := make([]string, 0, len(artists))
 
@@ -404,7 +403,7 @@ func artistRefs(artists []catalog.Artist) []string {
 //   - tracks: the tracks.
 //
 // Returns:
-//   - []string: the refs, empty when there are no tracks.
+//   - []string: the refs, which are empty when there are no tracks.
 func trackRefs(tracks []catalog.Track) []string {
 	out := make([]string, 0, len(tracks))
 
@@ -476,8 +475,8 @@ var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 // never answers.
 var errUnreachable = errors.New("no route to the server")
 
-// statusServer starts a server that returns one HTTP status for every request, closed when the
-// test ends.
+// statusServer starts a server that returns one HTTP status for every request, closed when the test
+// ends.
 //
 // Parameters:
 //   - t: the test.
@@ -500,7 +499,7 @@ func statusServer(t *testing.T, status int) string {
 // sending it.
 //
 // Returns:
-//   - *http.Client: the client, failing every request as having no route to the server.
+//   - *http.Client: the client. It fails every request as having no route to the server.
 func unreachableClient() *http.Client {
 	client := httpx.NewClient()
 	client.Transport = unreachable{}
@@ -508,7 +507,7 @@ func unreachableClient() *http.Client {
 	return client
 }
 
-// unreachable is an HTTP transport for a server that never answers, as when it or the network
+// unreachable is an HTTP transport for a server that never answers, such as when it or the network
 // is down.
 type unreachable struct{}
 

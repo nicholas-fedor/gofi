@@ -159,10 +159,11 @@ func testPickers() (*Pickers, *[]int) {
 	return &pickers, &sorted
 }
 
-// TestPickersKeys covers the pickers' keys. [ and ] step through the sources. ctrl+s and ctrl+o
-// open their menus on the entry in use, and switch between them while one shows. A menu takes
-// every key but the quit keys, and enter chooses the entry under its cursor. Other keys are the
-// tab's while no menu shows.
+// TestPickersKeys covers the pickers' keys.
+//
+// [ and ] step through the sources. ctrl+s and ctrl+o open their menus on the entry in use, and
+// switch between them while one shows. A menu takes every key but the quit keys, and enter chooses
+// the entry under its cursor. Other keys are the tab's while no menu shows.
 func TestPickersKeys(t *testing.T) {
 	t.Parallel()
 
@@ -250,8 +251,8 @@ func TestPickersOpenSort(t *testing.T) {
 	assert.False(t, alone.Menu())
 }
 
-// TestPickersSortsEmpty covers a sort menu with nothing to offer: it does not open, and its picker
-// takes no click mark.
+// TestPickersSortsEmpty covers a sort menu with nothing to offer, which does not open and whose
+// picker takes no click mark.
 func TestPickersSortsEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -275,9 +276,9 @@ func TestPickersSortsEmpty(t *testing.T) {
 	}
 }
 
-// TestPickersDraw covers the open menu over a panel: the source menu lists each source with its
-// status mark and label in their colors, and the sort menu its orders below a rule. Both pickers
-// take clicks.
+// TestPickersDraw covers the open menu over a panel. The source menu lists each source with its
+// status mark and label in their colors, and the sort menu its orders below a rule, and both
+// pickers take clicks.
 func TestPickersDraw(t *testing.T) {
 	t.Parallel()
 
@@ -320,9 +321,9 @@ func TestPickersDraw(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(plain, "│──────│"))
 }
 
-// TestPickersFavorites covers the toggle through the pickers: it shows while the tab offers the
-// filter, and F or a click on it turns it on or off. A tab that does not offer it shows no toggle
-// and leaves F and the click to others.
+// TestPickersFavorites covers the toggle through the pickers, which shows while the tab offers the
+// filter and which F or a click turns on or off. A tab that does not offer it shows no toggle and
+// leaves F and the click to others.
 func TestPickersFavorites(t *testing.T) {
 	t.Parallel()
 

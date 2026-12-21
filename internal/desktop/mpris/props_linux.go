@@ -23,8 +23,8 @@ import (
 
 // Property names that need more than a lookup.
 const (
-	// propPosition is the player position, which clients read when they need it rather than
-	// hearing of every change.
+	// propPosition is the player position, which clients read when they need it rather than hearing
+	// of every change.
 	propPosition = "Position"
 	// propVolume is the player volume.
 	propVolume = "Volume"
@@ -52,10 +52,10 @@ const (
 const (
 	// identity is the player's name for people.
 	identity = build.Name
-	// desktopEntry is the basename of gofi's desktop file, gofi.desktop, which MPRIS clients use
-	// to find gofi's icon and name.
+	// desktopEntry is the basename of gofi's desktop file, gofi.desktop, which MPRIS clients use to
+	// find gofi's icon and name.
 	desktopEntry = build.Name
-	// trackPrefix starts every track ID. The /org/mpris namespace is reserved for the spec.
+	// trackPrefix starts every track ID, since the /org/mpris namespace is reserved for the spec.
 	trackPrefix = "/org/gofi/track/"
 	// normalRate is the only playback rate.
 	normalRate = 1.0
@@ -111,14 +111,14 @@ func playerProps(st *playback.State) map[string]dbus.Variant {
 	}
 }
 
-// metadata describes the current entry of st. A live stream's title is the title and the
-// station is the artist, as the TUI shows it.
+// metadata describes the current entry of st. A live stream's title is the title and the station is
+// the artist.
 //
 // Parameters:
 //   - st: the snapshot.
 //
 // Returns:
-//   - map[string]dbus.Variant: the metadata, empty when no entry is current.
+//   - map[string]dbus.Variant: the metadata, which is empty when no entry is current.
 func metadata(st *playback.State) map[string]dbus.Variant {
 	idx := st.Index()
 	if idx < 0 {
@@ -164,8 +164,8 @@ func metadata(st *playback.State) map[string]dbus.Variant {
 	return meta
 }
 
-// changes returns the player properties that differ between two sets, leaving out the
-// position, which the spec keeps out of PropertiesChanged.
+// changes returns the player properties that differ between two sets, leaving out the position,
+// which the spec keeps out of PropertiesChanged.
 //
 // Parameters:
 //   - before: the properties of the earlier snapshot.
@@ -186,9 +186,9 @@ func changes(before, after map[string]dbus.Variant) map[string]dbus.Variant {
 	return changed
 }
 
-// seeked reports whether the position moved other than by playing, such as by a seek or a
-// restart of the same entry, as the controller counts those moves. A change of entry or a stop is
-// not a seek, and a stall that holds the position is not one either.
+// seeked reports whether the position moved other than by playing, such as by a seek or a restart
+// of the same entry. A change of entry or a stop is not a seek, and a stall that holds the position
+// is not one either.
 //
 // Parameters:
 //   - before: the earlier snapshot.
@@ -201,8 +201,8 @@ func seeked(before, after *playback.State) bool {
 		after.Seeks != before.Seeks
 }
 
-// canGoNext reports whether Next changes the entry. It does when some entry follows the current
-// one or the queue repeats. It also does when nothing is current, because Next starts the queue.
+// canGoNext reports whether Next changes the entry. It does when some entry follows the current one
+// or the queue repeats. It also does when nothing is current, because Next starts the queue.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -214,8 +214,8 @@ func canGoNext(st *playback.State, idx int) bool {
 	return len(st.Queue) > 0 && (idx < 0 || idx+1 < len(st.Queue) || st.Repeat != queue.RepeatOff)
 }
 
-// canSeek reports whether the current entry can move. It can when it is loaded and its length
-// is known. A live stream's length is never known.
+// canSeek reports whether the current entry can move, as it can when it is loaded and its length is
+// known, which a live stream's never is.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -234,7 +234,7 @@ func canSeek(st *playback.State, idx int) bool {
 //
 // Returns:
 //   - string: the file URL.
-//   - bool: whether the item is a local file. Remote items have no URL to show.
+//   - bool: whether the item is a local file, since remote items have no URL to show.
 func fileURL(item *queue.Item) (string, bool) {
 	if item.Source != source.LocalKey || !filepath.IsAbs(item.Ref) {
 		return "", false
@@ -333,7 +333,7 @@ func repeatMode(value any) (queue.Repeat, bool) {
 //   - status: the transport status.
 //
 // Returns:
-//   - string: Playing, Paused or Stopped.
+//   - string: Playing, Paused, or Stopped.
 func statusName(status playback.Status) string {
 	switch status {
 	case playback.StatusPlaying:
@@ -358,8 +358,8 @@ func trackID(id uint64) dbus.ObjectPath {
 	return dbus.ObjectPath(trackPrefix + strconv.FormatUint(id, 10))
 }
 
-// volumeLevel returns the volume of st as MPRIS reads it: the level the listener sets, as gofi
-// shows it, or 0 while muted, since MPRIS has no mute.
+// volumeLevel returns the volume of st as MPRIS reads it: the level the listener sets, or 0 while
+// muted, since MPRIS has no mute.
 //
 // Parameters:
 //   - st: the snapshot.

@@ -24,30 +24,32 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Dialog adds a source of its kind. It also signs in to one again or edits one. It holds the shown
-// method's fields, with the name first in an edit. It also holds the code a method's sign-in waits
-// on, the outcome of the last call and the control in focus. A secret stays in its field only
-// until a call takes it. The wait for a code's approval stops when the dialog closes, or when the
-// method or an address changes.
+// Dialog adds a source of its kind.
+//
+// It also signs in to one again or edits one. It holds the shown method's fields, with the name
+// first in an edit. It also holds the code a method's sign-in waits on, the outcome of the last
+// call, and the control in focus.
+//
+// A secret stays in its field only until a call takes it. The wait for a code's approval stops when
+// the dialog closes, or when the method or an address changes.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
 type Dialog struct {
-	// deps signs in, adds and edits.
+	// deps signs in, adds, and edits.
 	deps Deps
-	// own is the kind's own form, which an add or an edit shows in place of the fields, or nil.
+	// own is the kind's own form, which an add or an edit shows in place of the fields.
 	own *youtube.Form
-	// src is the source the dialog signs in to again or edits, as it opened on it, or nil for an
-	// add.
+	// src is the source the dialog signs in to again or edits, or nil for an add.
 	src *ask.Source
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
-	// added is the name of the source that the code or browser sign-in of an add adds, as the
-	// accounts manager gave it when the sign-in started, or "" for one named after its sign-in.
+	// added is the name of the source that the code or browser sign-in of an add adds, or "" for
+	// one named after its sign-in.
 	added string
 	// title is the dialog's title.
 	title string
-	// action names the button that adds, signs in or saves.
+	// action names the button that adds, signs in, or saves.
 	action string
 	// stored is the user the edited source signs in as, or "" outside an edit.
 	stored string
@@ -78,7 +80,7 @@ type Dialog struct {
 	signsIn int
 	// mode is what the dialog does.
 	mode mode
-	// busy reports whether an add, a sign-in, a start or a save is in flight.
+	// busy reports whether an add, a sign-in, a start, or a save is in flight.
 	busy bool
 	// linked reports whether the dialog shows the account a link linked, with Done.
 	linked bool
@@ -98,7 +100,7 @@ const (
 )
 
 // The dialog is an open dialog that lists its blank rows, draws its own form's menus over itself,
-// moves through them with the wheel and has them follow the pointer.
+// moves through them with the wheel, and has them follow the pointer.
 var (
 	_ dialog.Dialog   = (*Dialog)(nil)
 	_ box.GapLister   = (*Dialog)(nil)
@@ -123,15 +125,16 @@ func New(deps Deps, sourceKind kind.Kind) *Dialog {
 	return dlg
 }
 
-// newEdit returns the dialog that edits a source of kind. It opens on the method the source signs
-// in with, when the kind has it. Its name, address and user are filled in, and its secrets are
-// empty to keep the stored ones. The focus is on the name. A kind with a form of its own shows
-// that form instead, filled in from the source.
+// newEdit returns the dialog that edits a source of kind.
+//
+// It opens on the method the source signs in with, when the kind has it, with the focus on the
+// name. Its name, address, and user are filled in, and its secrets are empty to keep the stored
+// ones. A kind with a form of its own shows that form instead, filled in from the source.
 //
 // Parameters:
 //   - deps: the accounts that test and save the edit, and how their calls run.
 //   - sourceKind: the kind.
-//   - src: the source, by key and name, with its address, user and sign-in method.
+//   - src: the source, by key and name, with its address, user, and sign-in method.
 //
 // Returns:
 //   - *Dialog: the dialog.
@@ -157,7 +160,7 @@ func newEdit(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 // Parameters:
 //   - deps: the accounts that sign in, and how their calls run.
 //   - sourceKind: the kind.
-//   - src: the source, by key and name, with its address, user and sign-in method.
+//   - src: the source, by key and name, with its address, user, and sign-in method.
 //
 // Returns:
 //   - *Dialog: the dialog.
@@ -169,8 +172,8 @@ func newSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	dlg.openOn(src.Method)
 	dlg.inputs.Fill(src)
 
-	// A code that shows alone keeps the kind's title, as its board does, unless the kind puts
-	// the source's name in the title.
+	// A code that shows alone keeps the kind's title unless the kind puts the source's name in the
+	// title.
 	if !dlg.alone() || sourceKind.TitlesSignIn {
 		dlg.title = signindialog.Title(src.Name)
 	}
@@ -196,9 +199,9 @@ func newSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	return dlg
 }
 
-// newDialog returns the dialog that adds a source of kind, with its fields empty, the focus on
-// the first, and no form of the kind's own. A kind that is no source takes its fields' rules from
-// its target's methods.
+// newDialog returns the dialog that adds a source of kind, with its fields empty, the focus on the
+// first, and no form of the kind's own. A kind that is no source takes its fields' rules from its
+// target's methods.
 //
 // Parameters:
 //   - deps: the accounts the dialog calls, and how their calls run.
@@ -225,22 +228,22 @@ func newDialog(deps Deps, sourceKind kind.Kind) *Dialog {
 	return dlg
 }
 
-// Land takes in the outcome of the dialog's test, add, sign-in or save, or of its target's call.
+// Land takes in the outcome of the dialog's test, add, sign-in, or save, or of its target's call.
 // An outcome the dialog stopped waiting for is dropped.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the sign-in's next call, such as the wait for approval, the countdown's tick or
-//     the add of the option chosen, the ask a target's call that succeeded makes, or nil.
-//   - bool: whether the dialog closed, because its add, sign-in or save succeeded.
+//   - tea.Cmd: the sign-in's next call, such as the wait for approval, the countdown's tick, or the
+//     add of the option chosen, the ask a target's call that succeeded makes, or nil.
+//   - bool: whether the dialog closed, because its add, sign-in, or save succeeded.
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	// The kind's own form takes the outcome of a call it started itself, such as its lookups as
-	// it opened.
+	// The kind's own form takes the outcome of a call it started itself, such as its lookups as it
+	// opened.
 	if d.own != nil && d.own.Land(msg) {
 		return nil, false, true
 	}
@@ -270,8 +273,8 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Release runs as the dialog closes. It stops the wait for a code's approval and drops a sign-in
-// the dialog still holds. It wipes the secrets.
+// Release runs as the dialog closes. It stops the wait for a code's approval, drops a sign-in the
+// dialog still holds, and wipes the secrets.
 func (d *Dialog) Release() {
 	d.closeFlow()
 	d.pending.Stop()
@@ -287,7 +290,7 @@ func (d *Dialog) Release() {
 // source of its kind, or its target.
 //
 // Returns:
-//   - *call.Account: the account, as the dialog shows now.
+//   - *call.Account: the account.
 func (d *Dialog) account() *call.Account {
 	return &call.Account{
 		Accounts: d.deps.Accounts, Target: d.deps.Target, Run: d.deps.Run, Owner: d, Key: d.key, Kind: d.kind.Name,
@@ -313,14 +316,14 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 
 // open starts what the dialog starts as it opens, which is one of these:
 //   - what the kind's own form starts.
-//   - the sign-in of a method that waits on a code and needs nothing typed, which shows the code
-//     as soon as the service gives it.
-//   - the sign-in again of a method that waits for the browser, which signs in with what the
-//     source keeps.
+//   - the sign-in of a method that waits on a code and needs nothing typed, which shows the code as
+//     soon as the service gives it.
+//   - the sign-in again of a method that waits for the browser, which signs in with what the source
+//     keeps.
 //
 // Returns:
-//   - tea.Cmd: the own form's lookups, or the start, which delivers a [call.StartedMsg], or nil for a
-//     dialog that starts nothing.
+//   - tea.Cmd: the own form's lookups, or the start, which delivers a [call.StartedMsg], or nil for
+//     a dialog that starts nothing.
 func (d *Dialog) open() tea.Cmd {
 	if d.own != nil {
 		return d.own.Open()

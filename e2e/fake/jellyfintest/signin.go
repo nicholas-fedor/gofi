@@ -13,7 +13,7 @@ import (
 )
 
 // signIn is a Jellyfin server that takes nick's password or a Quick Connect, which it approves
-// after a set count of checks. It also serves its own name and version.
+// after a set count of checks, and that serves its own name and version.
 type signIn struct {
 	// checksLeft is how many Quick Connect checks stay pending before approval.
 	checksLeft int
@@ -42,9 +42,9 @@ const (
 )
 
 // NewServer starts a server that answers like Jellyfin. Logins as [ServerUser] with
-// [ServerPassword] get [ServerToken] and the user ID [CatalogUserID]. Every other request needs
-// the token in the Authorization header, never in the URL, and goes to handle. Every request
-// names [ServerDevice].
+// [ServerPassword] get [ServerToken] and the user ID [CatalogUserID]. Every other request names
+// [ServerDevice], needs the token in the Authorization header, never in the URL, and goes to
+// handle.
 //
 // Parameters:
 //   - t: the test.
@@ -89,6 +89,7 @@ func NewServer(t *testing.T, handle func(resp http.ResponseWriter, req *http.Req
 }
 
 // NewSignIn starts a server that takes [ServerPassword], or a Quick Connect with [SignInCode].
+//
 // It approves the Quick Connect once the count of checks the caller sets have found it pending.
 // Each sign-in brings [SignInToken] for the user user-9, named nick. The server names itself den,
 // on Jellyfin 10.11.0.

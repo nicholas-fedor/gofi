@@ -23,10 +23,10 @@ type Sink interface {
 	Play()
 	// Pause stops output at once and keeps buffered frames for the next Play.
 	Pause()
-	// SetVolume sets the output gain, where 1 is unity. The device ramps to it.
+	// SetVolume sets the output gain, where 1 is unity, to which the device ramps.
 	SetVolume(volume float64)
-	// Flush discards buffered frames, then runs a function while no Stream call is in flight. A
-	// playing sink keeps playing afterwards.
+	// Flush discards buffered frames and then runs a function while no Stream call is in flight,
+	// after which a playing sink keeps playing.
 	Flush(fn func())
 	// Buffered returns the number of frames pulled from the source but not yet sent to the
 	// device.
@@ -62,8 +62,8 @@ type Options struct {
 // Device says what an output plays through, as far as gofi can tell. It has no address or
 // credential, so it is safe to show.
 type Device struct {
-	// Backend names the sound system the output plays through and its device, such as null, or
-	// "" when the output cannot determine which one it uses.
+	// Backend names the sound system the output plays through and its device, such as null, or ""
+	// when the output cannot determine which one it uses.
 	Backend string
 	// Format names the sample format the output sends, such as float32.
 	Format string
@@ -71,11 +71,12 @@ type Device struct {
 	SampleRate int
 }
 
-// RateFollower is a [FrameSource] whose output rate follows what it plays, such as an engine
-// that plays each track at its own rate. A sink that can change its rate checks after each Stream
-// call whether the source requests another rate. When it does, the sink plays out what it holds.
-// It opens the output at that rate, or at the nearest one it can, and reports it with SetRate. The
-// source streams silence until then.
+// RateFollower is a [FrameSource] whose output rate follows what it plays, such as an engine that
+// plays each track at its own rate.
+//
+// A sink that can change its rate checks after each Stream call whether the source requests another
+// rate. When it does, the sink plays out what it holds, opens the output at that rate or the
+// nearest one it can, and reports it with SetRate, while the source streams silence.
 type RateFollower interface {
 	FrameSource
 
@@ -89,7 +90,8 @@ const (
 	// DefaultSampleRate is the output sample rate used when none is configured. Most music is
 	// mastered at 44.1 kHz, so this avoids resampling in the common case.
 	DefaultSampleRate = 44100
-	// sampleFormat names the sample format every output sends: 32-bit float, little-endian.
+	// sampleFormat names the sample format every output sends, which is 32-bit float,
+	// little-endian.
 	sampleFormat = "float32"
 )
 
@@ -97,13 +99,13 @@ const (
 const (
 	// minFollowRate is the lowest rate a track plays at on its own.
 	minFollowRate = 8000
-	// maxFollowRate is the highest rate a track plays at on its own, the highest PulseAudio
-	// takes.
+	// maxFollowRate is the highest rate a track plays at on its own, which is the highest
+	// PulseAudio takes.
 	maxFollowRate = 384_000
 )
 
-// ErrDevice is wrapped by the error a sink's Err reports when the audio device fails, such as
-// when it is unplugged or another program holds it.
+// ErrDevice is wrapped by the error a sink's Err reports when the audio device fails, such as when
+// it is unplugged or another program holds it.
 var ErrDevice = errors.New("audio device failed")
 
 // The output of every build says what it plays through.

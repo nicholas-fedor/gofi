@@ -21,8 +21,8 @@ func TestAppearanceLabel(t *testing.T) {
 	assert.Equal(t, "Auto", AppearanceLabel("sepia"))
 }
 
-// TestSelected covers the count of the rows the user picked: none shows nothing, and the count
-// takes thousands separators.
+// TestSelected covers the count of the rows the user picked, which shows nothing for none and takes
+// thousands separators.
 func TestSelected(t *testing.T) {
 	t.Parallel()
 

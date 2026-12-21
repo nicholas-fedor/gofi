@@ -7,8 +7,8 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// TargetFlags contains the flags of favorite add and favorite remove, which name the current
-// item, its album or its artist, or a station.
+// TargetFlags contains the flags of favorite add and favorite remove, which name the current item,
+// its album, or its artist, or a station.
 type TargetFlags struct {
 	// Station names a station the user added.
 	Station string

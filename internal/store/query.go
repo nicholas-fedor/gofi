@@ -8,15 +8,15 @@ import (
 	"database/sql"
 )
 
-// Querier runs queries, as the read pool and a write transaction do.
+// Querier runs queries.
 type Querier interface {
-	// QueryContext runs a query, as [sql.DB.QueryContext] does.
+	// QueryContext runs a query.
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// Rows runs a query and reads each of its rows with scan, in order. It closes the rows and
-// reports a failure of the iteration as well as of the query. The caller says what it queried
-// in its own wrap.
+// Rows runs a query and reads each of its rows with scan, in order. It closes the rows and reports
+// a failure of the iteration as well as of the query. The caller says what it queried in its own
+// wrap.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -27,7 +27,7 @@ type Querier interface {
 //
 // Returns:
 //   - []T: the rows read, or nil when there are none.
-//   - error: the query, scan or iteration failure.
+//   - error: the query, scan, or iteration failure.
 func Rows[T any](
 	ctx context.Context, db Querier, scan func(rows *sql.Rows) (T, error), query string, args ...any,
 ) ([]T, error) {

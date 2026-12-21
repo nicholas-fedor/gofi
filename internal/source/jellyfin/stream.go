@@ -29,10 +29,11 @@ var (
 	_ seek.Fetcher  = itemFile{client: nil, id: ""}
 )
 
-// OpenAt opens an item partway through. MP3, FLAC and WAV files are read from the byte where
-// the offset lies, as they are. WebM and fragmented MP4 files are read from the last cluster or
-// fragment their index names at or before the offset. Other formats are transcoded to MP3 from
-// the offset.
+// OpenAt opens an item partway through.
+//
+// MP3, FLAC, and WAV files are read from the byte where the offset lies. WebM and fragmented MP4
+// files are read from the last cluster or fragment their index names at or before the offset. Other
+// formats are transcoded to MP3 from the offset.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -66,9 +67,10 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.client.FileRange(ctx, f.id, first, last)
 }
 
-// transcodeAt opens an item that is not an MP3 transcoded from offset. When the connection drops
-// or sends nothing for 20 seconds, the stream requests the rest of the transcode from the first
-// byte it has not read. A server that cannot send it fails the read.
+// transcodeAt opens an item that is not an MP3 transcoded from offset.
+//
+// When the connection drops or sends nothing for 20 seconds, the stream requests the rest of the
+// transcode from the first byte it has not read. A server that cannot send it fails the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

@@ -75,7 +75,7 @@ type sent struct {
 	at time.Time
 	// summary is the title line.
 	summary string
-	// body is the body.
+	// body is the text under the title.
 	body string
 }
 
@@ -183,7 +183,7 @@ func (s *fakeService) next(t *testing.T) notification {
 // send records a send.
 //
 // Parameters:
-//   - _: the context, unused.
+//   - _: the unused context.
 //   - summary: the title line.
 //   - body: the body.
 //

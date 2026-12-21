@@ -17,9 +17,10 @@ import (
 // pngMagic is the start of every PNG file, which the fake server sends as an album's cover.
 const pngMagic = "\x89PNG\r\n\x1a\n"
 
-// TestCoverArt covers downloading an album's cover at a size and at the stored size. It also
-// covers the ways a server says it has none: an error body sent with status 200, and a 404. A
-// body that is not an image, a server error and an error body without an error are failures.
+// TestCoverArt covers downloading an album's cover at a size and at the stored size.
+//
+// It also covers the ways a server says it has none: an error body sent with status 200, and a 404.
+// A body that is not an image, a server error, and an error body without an error are failures.
 func TestCoverArt(t *testing.T) {
 	t.Parallel()
 

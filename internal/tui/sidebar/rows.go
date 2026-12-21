@@ -21,10 +21,10 @@ type View struct {
 	Title string
 	// Note follows the title, such as the length of the queue, or is "".
 	Note string
-	// Number is the view's number, the key that opens it, which the row shows at its right.
+	// Number is the view's number, which is the key that opens it, which the row shows at its
+	// right.
 	Number int
-	// Header reports whether the view shows as the SOURCES header, as the Sources view does,
-	// after a blank row.
+	// Header reports whether the view shows as the SOURCES header after a blank row.
 	Header bool
 }
 
@@ -38,7 +38,7 @@ type List struct {
 	Ref string
 }
 
-// ListZone is a built-in list's row of the sidebar, which a click opens the detail of.
+// ListZone is a built-in list's row of the sidebar, which a click opens the detail.
 type ListZone struct {
 	// Ref is the list's Ref.
 	Ref string
@@ -72,13 +72,13 @@ type item struct {
 	note string
 	// label sits at the right, such as a view's key or a source's count, or is "".
 	label string
-	// iconStyle is the style of the icon.
+	// iconStyle draws the icon before the name.
 	iconStyle canvas.Style
-	// nameStyle is the style of the name.
+	// nameStyle draws the row's name.
 	nameStyle canvas.Style
-	// noteStyle is the style of the note.
+	// noteStyle draws the word after the name.
 	noteStyle canvas.Style
-	// labelStyle is the style of the label.
+	// labelStyle draws the count at the right.
 	labelStyle canvas.Style
 }
 
@@ -104,8 +104,7 @@ const (
 	sidebarEndInset = 1
 )
 
-// item returns how the view's row shows: its icon, its title and note, and its number at the
-// right.
+// item returns how the view's row shows: its icon, its title and note, and its number at the right.
 //
 // The Sources view shows as the SOURCES header with its number.
 //
@@ -144,7 +143,7 @@ func (l *List) item(pal *style.Palette) *item {
 	}
 }
 
-// item returns how the source's row shows: its status mark, its name and its label at the right.
+// item returns how the source's row shows: its status mark, its name, and its label at the right.
 //
 // Parameters:
 //   - pal: the styles on the sidebar's surface.
@@ -159,14 +158,15 @@ func (s *Source) item(pal *style.Palette) *item {
 	}
 }
 
-// drawRow draws one row of the sidebar as it looks: the icon, the name and its note, and
-// the label at the right.
+// drawRow draws one row of the sidebar as it looks: the icon, the name and its note, and the label
+// at the right.
 //
-// A selected row and the row under the cursor take the selection colors
-// across the inside of the sidebar, with every text in them and the name in bold, and a selected
-// row the accent marker at its left edge. A row without an icon, such as the SOURCES header,
-// starts its name where the icons do. A name too long for the row is cut short, and its note is
-// left out when it does not fit.
+// A selected row and the row under the cursor take the selection colors across the inside of the
+// sidebar, with every text in them and the name in bold, and a selected row the accent marker at
+// its left edge. A row without an icon, such as the SOURCES header, starts its name where the icons
+// do.
+//
+// A name too long for the row is cut short, and its note is left out when it does not fit.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

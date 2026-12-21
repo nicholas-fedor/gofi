@@ -17,14 +17,17 @@ import (
 // Key handles a key press while the section's controls have focus.
 //
 // Enter keeps the pick. Esc puts back the kept pick, and is left to the caller when there is
-// nothing to put back. From either control, "i" requests the Import theme dialog. The "n" key
-// requests the theme editor with a copy of the theme under the cursor, and "e" requests the theme
-// editor on it. In the theme list the movement keys move the cursor and preview the theme under
-// it. Down past the last theme moves to the Auto, Dark and Light choice. There, left and right
-// preview another appearance and up goes back to the list.
+// nothing to put back.
+//
+// From either control, "i" requests the Import theme dialog. The "n" key requests the theme editor
+// with a copy of the theme under the cursor, and "e" requests the theme editor on it.
+//
+// In the theme list the movement keys move the cursor and preview the theme under it. Down past the
+// last theme moves to the Auto, Dark, and Light choice. There, left and right preview another
+// appearance and up goes back to the list.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command that keeps the pick, the terminal background request when auto is
@@ -54,7 +57,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// choiceKey handles a key press while the Auto, Dark and Light choice has focus.
+// choiceKey handles a key press while the Auto, Dark, and Light choice has focus.
 //
 // Parameters:
 //   - key: the key press.
@@ -111,8 +114,9 @@ func (s *State) editAsk() tea.Cmd {
 
 // themeAsk returns the command that requests the dialog of one of the Appearance section's keys
 // from the caller: "i" for the Import theme dialog, "n" for the theme editor with a copy of the
-// theme under the cursor, and "e" for the theme editor on it. The editor changes a theme the user
-// saved itself, and a built-in theme only as a copy.
+// theme under the cursor, and "e" for the theme editor on it.
+//
+// The editor changes a theme the user saved itself, and a built-in theme only as a copy.
 //
 // Parameters:
 //   - key: the key press.

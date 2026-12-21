@@ -30,7 +30,7 @@ import (
 )
 
 // boardLook returns what the Playlists boards draw the listing with: no covers, and the pickers of
-// a source in its own order, with their labels, as the 120x36 boards show them.
+// a source in its own order, with their labels.
 func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
@@ -73,7 +73,7 @@ func zoneTags(cv *canvas.Canvas) map[any]bool {
 	return found
 }
 
-// rowText returns the text of a table row: its first cell, then its note.
+// rowText returns the text of a table row: its first cell and then its note.
 func rowText(row *table.Row) string {
 	var text strings.Builder
 
@@ -88,9 +88,9 @@ func rowText(row *table.Row) string {
 	return text.String()
 }
 
-// TestDrawMatchesBoard covers the list drawing the Playlists panel of the 120x36 YouTube board
-// cell for cell: its title and count, the toolbar where the Albums title keeps it, the pickers,
-// the columns, the playing marker on Liked Music and the range of the rows in view.
+// TestDrawMatchesBoard covers the list drawing the Playlists panel of the 120x36 YouTube board cell
+// for cell: its title and count, the toolbar where the Albums title keeps it, the pickers, the
+// columns, the playing marker on Liked Music, and the range of the rows in view.
 func TestDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -148,9 +148,9 @@ func TestDrawZones(t *testing.T) {
 	assert.Contains(t, open.Plain(), widget.BackHint)
 }
 
-// TestEnds covers the rows of the listing that show no playlist: the loading row, which includes
-// the source's name, the row of a listing that has none, and the row that creates a playlist after
-// the last of gofi's own.
+// TestEnds covers the rows of the listing that show no playlist: the loading row with the source's
+// name, the row of a listing that has none, and the row that creates a playlist after the last of
+// gofi's own.
 func TestEnds(t *testing.T) {
 	t.Parallel()
 
@@ -183,8 +183,8 @@ func TestEnds(t *testing.T) {
 	assert.Equal(t, newPlaylistRow(), *ends(r.s).Last)
 }
 
-// TestHead covers the top border of the Playlists panel: its title, the room its count keeps,
-// the pickers and the button that shows.
+// TestHead covers the top border of the Playlists panel: its title, the room its count keeps, the
+// pickers, and the button that shows.
 func TestHead(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +256,8 @@ func TestColumns(t *testing.T) {
 // length in hours.
 //
 // The row shows nothing where the count or the length is unknown. The test also covers the
-// playlist's card in the grid, which counts its videos with their noun, the playing marker of
-// both, and the mark of a playlist the user cannot change.
+// playlist's card in the grid, which counts its videos with their noun, the playing marker of both,
+// and the mark of a playlist the user cannot change.
 func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
@@ -292,7 +292,7 @@ func TestPlaylistRows(t *testing.T) {
 }
 
 // TestCountsAndLengths covers the counts missing from the boards: an unknown count, and the count
-// column's title for each kind of source, as the kind declares whether it plays videos.
+// column's title for each kind of source.
 func TestCountsAndLengths(t *testing.T) {
 	t.Parallel()
 
@@ -307,7 +307,7 @@ func TestCountsAndLengths(t *testing.T) {
 }
 
 // TestSoundCloudRepostsRow covers the Reposts row of a SoundCloud account, whose track count and
-// length SoundCloud does not give: its Tracks and Length cells stay blank, while Likes shows the
+// length SoundCloud does not give, so its Tracks and Length cells stay blank, while Likes shows the
 // count SoundCloud gives.
 func TestSoundCloudRepostsRow(t *testing.T) {
 	t.Parallel()

@@ -31,7 +31,7 @@ type beside struct {
 	device output.Device
 }
 
-// Now playing board geometry: the main panel of the full layout at 120x36.
+// Now playing board geometry, that of the main panel of the full layout at 120x36.
 const (
 	// nowViewBoardWidth is the width of the board's main panel.
 	nowViewBoardWidth = 96
@@ -43,9 +43,9 @@ const (
 	nowViewBoardRow = 1
 	// nowViewTextCol is the column of the track info in the board's main panel.
 	nowViewTextCol = 39
-	// lastfmName names Last.fm, as the caller names it.
+	// lastfmName names Last.fm.
 	lastfmName = "Last.fm"
-	// listenBrainzName names ListenBrainz, as the caller names it.
+	// listenBrainzName names ListenBrainz.
 	listenBrainzName = "ListenBrainz"
 )
 
@@ -58,9 +58,8 @@ func serviceName(service string) string {
 	return listenBrainzName
 }
 
-// boardSource names a source as the board's sidebar names it, the way the caller names the
-// current track's source. A server it lists shows with the server's host, and any other source
-// by its kind.
+// boardSource names a source as the board's sidebar names it, for the caller to name the current
+// track's source. A server it lists shows with the server's host, and any other source by its kind.
 func boardSource(key string) string {
 	switch key {
 	case designtest.ServerKey:
@@ -84,9 +83,9 @@ func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 	return &beside{report: report, device: device}
 }
 
-// nowViewCanvasFrom draws the view alone on a canvas the size of its panel, with the panel at
-// the canvas's origin. It reads from beside the current track. The current track's source is
-// named as the board's sidebar names it.
+// nowViewCanvasFrom draws the view alone on a canvas the size of its panel, with the panel at the
+// canvas's origin, reading from beside the current track. The current track's source is named as
+// the board's sidebar names it.
 func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from *beside) *canvas.Canvas {
 	t.Helper()
 
@@ -127,8 +126,8 @@ func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 	return strings.Split(nowViewCanvas(t, width, height, st).Plain(), "\n")
 }
 
-// nowViewBoard returns the main panel of the now playing board: its rows below the header and
-// above the Now playing panel, from the column right of the sidebar.
+// nowViewBoard returns the main panel of the now playing board: its rows below the header and above
+// the Now playing panel, from the column right of the sidebar.
 func nowViewBoard(t *testing.T) []string {
 	t.Helper()
 
@@ -137,8 +136,8 @@ func nowViewBoard(t *testing.T) []string {
 	})
 }
 
-// nowViewWords returns the words of a plain row from the info column to the right border, one
-// space apart. A check can then compare a row's text without its exact spacing.
+// nowViewWords returns the words of a plain row from the info column to the right border, one space
+// apart. A check can then compare a row's text without its exact spacing.
 func nowViewWords(row string) string {
 	runes := []rune(row)
 
@@ -222,8 +221,8 @@ func TestNowPlayingViewColors(t *testing.T) {
 //   - a short up next list.
 //   - long titles cut before the panel's end.
 //
-// TestTrackPlace and TestGainText cover the other texts of the rows. TestNowPlayingViewGain
-// covers the ReplayGain row's.
+// TestTrackPlace and TestGainText cover the other texts of the rows, and TestNowPlayingViewGain the
+// ReplayGain row's.
 func TestNowPlayingViewStates(t *testing.T) {
 	t.Parallel()
 
@@ -366,10 +365,11 @@ func TestNowPlayingViewArt(t *testing.T) {
 	assert.Equal(t, " ", string([]rune(nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st)[9])[18]), "no note")
 }
 
-// TestNowPlayingViewFits covers the view in the other main panels it may fill: the full layout
-// at 120x28, the full layout at 200x50 beside the Up next panel, and the compact layout at
-// 80x24. The art and the up next list stop short of the bottom border. The text stops short of
-// the right border, and no row inside loses its border.
+// TestNowPlayingViewFits covers the view in the other main panels it may fill: the full layout at
+// 120x28, the full layout at 200x50 beside the Up next panel, and the compact layout at 80x24.
+//
+// The art and the up next list stop short of the bottom border. The text stops short of the right
+// border, and no row inside loses its border.
 func TestNowPlayingViewFits(t *testing.T) {
 	t.Parallel()
 
@@ -423,8 +423,8 @@ func TestNowPlayingViewFits(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewTiny covers panels too small for the view, whose whole border is drawn
-// below the title:
+// TestNowPlayingViewTiny covers panels too small for the view, whose whole border is drawn below
+// the title:
 //   - one with room for part of the art and none for the text.
 //   - one with no room for the art either.
 //   - one too narrow for the up next list beside its rows.

@@ -26,8 +26,8 @@ const (
 	plainText = "Oh, can't anybody see\nWe've got a war to fight"
 )
 
-// mp3WithLyrics writes an MP3 file whose ID3v2.3 tag holds text in a USLT frame, in Latin-1
-// with no description, followed by bytes in place of the audio.
+// mp3WithLyrics writes an MP3 file whose ID3v2.3 tag holds text in a USLT frame, in Latin-1 with no
+// description, followed by bytes in place of the audio.
 //
 // Parameters:
 //   - t: the test.
@@ -81,9 +81,11 @@ func writeFile(t *testing.T, dir, name, text string) string {
 	return path
 }
 
-// TestLyrics covers a local track's lyrics from its sidecar and its tags. Synced lyrics are
-// chosen over plain ones, and of two alike the sidecar's are chosen. ID3v2 USLT frames and Vorbis
-// LYRICS comments both hold them, and a file without readable tags or a sidecar has none.
+// TestLyrics covers a local track's lyrics from its sidecar and its tags.
+//
+// Synced lyrics are chosen over plain ones, and of two alike the sidecar's are chosen. ID3v2 USLT
+// frames and Vorbis LYRICS comments both hold them, and a file without readable tags or a sidecar
+// has none.
 func TestLyrics(t *testing.T) {
 	t.Parallel()
 

@@ -17,9 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter
-// presses the button in focus or moves on from a field. The last field's enter starts the
-// dialog's action or the shown method's wait on a code. Esc closes the dialog, as Cancel does.
+// Key handles a key press.
+//
+// Tab, shift+tab, and the up and down arrows move the focus. Enter presses the button in focus or
+// moves on from a field. The last field's enter starts the dialog's action or the shown method's
+// wait on a code. Esc closes the dialog.
+//
 // Every other key edits the field in focus, and an address that changes stops the wait for its
 // code.
 //
@@ -79,8 +82,8 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 	return nil
 }
 
-// Scroll moves the cursor of the YouTube form's open picker menu a step. Every other step does
-// nothing.
+// Scroll moves the cursor of the YouTube form's open picker menu a step, or does nothing without
+// one.
 //
 // Parameters:
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
@@ -95,7 +98,7 @@ func (d *Dialog) Scroll(key string) tea.Cmd {
 	return nil
 }
 
-// answer adds the option chosen or closes the dialog, as a key or a click on the options asks.
+// answer adds the option chosen or closes the dialog.
 //
 // Parameters:
 //   - asked: what the key or the click asks.
@@ -114,9 +117,11 @@ func (d *Dialog) answer(asked choose.Answer) (tea.Cmd, bool) {
 	}
 }
 
-// edited takes in a change of the field in focus: a changed address of a kind that waits on a
-// code stops the wait for it, and any change clears the status line. In the wait for the
-// browser, a change clears only a failure, back to the wait's own line.
+// edited takes in a change of the field in focus.
+//
+// A changed address of a kind that waits on a code stops the wait for it, and any change clears the
+// status line. In the wait for the browser, a change clears only a failure, back to the wait's own
+// line.
 func (d *Dialog) edited() {
 	if d.paste.Shown() {
 		if d.status.Tone == form.ToneFailed {
@@ -199,9 +204,9 @@ func (d *Dialog) ownPress(press youtube.Press) (tea.Cmd, bool) {
 	return d.account().Add(d.gen, req.Method, req.In), closed
 }
 
-// press presses the control in focus. Enter in a field moves to the next control, but the last
-// field's enter does one of these, as does enter in any field after the first of a kind whose
-// enter acts there:
+// press presses the control in focus. Enter in a field moves to the next control. The last field's
+// enter does one of these instead. So does enter in any field after the first of a kind whose enter
+// acts there:
 //   - in the wait for the browser, it pastes the browser's address.
 //   - for a method that waits on a code, it starts the wait.
 //   - otherwise it does what the action button does.
@@ -209,7 +214,7 @@ func (d *Dialog) ownPress(press youtube.Press) (tea.Cmd, bool) {
 // A button presses as its name says.
 //
 // Returns:
-//   - tea.Cmd: the test, the paste, the start or the dialog's action, or nil.
+//   - tea.Cmd: the test, the paste, the start, or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) press() (tea.Cmd, bool) {
 	at, fields := d.focus.At, d.fields()
@@ -235,8 +240,8 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// pressButton presses a button by its place after the fields: Cancel and Done close the dialog,
-// and the action and the button at the left do what their names say.
+// pressButton presses a button by its place after the fields: Cancel and Done close the dialog, and
+// the action and the button at the left do what their names say.
 //
 // Parameters:
 //   - button: the button's place after the fields.
@@ -260,7 +265,7 @@ func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
 	}
 }
 
-// pressAction presses the action. It does one of these:
+// pressAction presses the action, which does one of these:
 //   - in the edit that renames, it renames the source.
 //   - for a method that waits on a code, it saves an edit.
 //   - for a method that waits for the browser or for the user on a page, it starts the sign-in.
@@ -282,17 +287,20 @@ func (d *Dialog) pressAction() (tea.Cmd, bool) {
 	}
 }
 
-// pressLeft presses a button at the left. Link again hands the source over to the dialog that
-// signs in to it again. Copy link copies the page a code is entered on, or the page the browser
-// opens once the sign-in started. Copy code copies the code as the service gave it, without the
-// spacing the code's box adds. The switch opens the next method. Remove asks the target to
-// remove what the dialog edits. Test tests the login.
+// pressLeft presses a button at the left.
+//
+// Link again hands the source over to the dialog that signs in to it again. Copy link copies the
+// page a code is entered on, or the page the browser opens once the sign-in started. Copy code
+// copies the code as the service gave it, without the spacing the code's box adds.
+//
+// The switch opens the next method, Remove asks the target to remove what the dialog edits, and
+// Test tests the login.
 //
 // Parameters:
 //   - name: the button, by the name the dialog finds its place by.
 //
 // Returns:
-//   - tea.Cmd: the hand-over, the copy or the test, or nil.
+//   - tea.Cmd: the hand-over, the copy, or the test, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 	switch name {

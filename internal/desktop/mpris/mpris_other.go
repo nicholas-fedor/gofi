@@ -14,8 +14,8 @@ import (
 // Run returns at once, because MPRIS is a Linux desktop interface.
 //
 // Parameters:
-//   - _: the context, unused.
-//   - _: the snapshots, unused.
+//   - _: the unused context.
+//   - _: the unused snapshots.
 //
 // Returns:
 //   - error: always nil.

@@ -7,9 +7,9 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// AddFlags holds the flags of the source add subcommands, each of which binds its own. None
-// carries a secret. Passwords, API keys and a client's ID and secret are asked for on the
-// terminal. The browser and profile only name where yt-dlp reads cookies.
+// AddFlags holds the flags of the source add subcommands, each of which binds its own. None carries
+// a secret, since passwords, API keys, and a client's ID and secret are asked for on the terminal.
+// The browser and profile only name where yt-dlp reads cookies.
 type AddFlags struct {
 	// User is the account name on a server, for a password login.
 	User string
@@ -45,7 +45,7 @@ func (af *AddFlags) BindJellyfin(flags *pflag.FlagSet) {
 		"Sign in with a code you approve in Jellyfin's Quick Connect instead of a password")
 }
 
-// BindPlex registers the flag of source add plex: the server to add.
+// BindPlex registers the flag of source add plex, which gives the server to add.
 //
 // Parameters:
 //   - flags: the command's flag set.

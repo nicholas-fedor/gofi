@@ -13,7 +13,8 @@ import (
 )
 
 // TestAlbumOrderReversed covers each album order's sort parameter run the other way: the first
-// field takes the other direction and the tiebreaks stay. The random order is refused that way.
+// field takes the other direction and the tiebreaks stay, except for the random order, which is
+// refused.
 func TestAlbumOrderReversed(t *testing.T) {
 	t.Parallel()
 
@@ -106,7 +107,7 @@ func TestArtistOrder(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
 
-// TestPlaylistOrder covers the playlist orders the server sorts, by when it added each, by title
+// TestPlaylistOrder covers the playlist orders the server sorts, by when it added each, by title,
 // and by its latest change, either way, and the count order it cannot sort playlists in.
 func TestPlaylistOrder(t *testing.T) {
 	t.Parallel()

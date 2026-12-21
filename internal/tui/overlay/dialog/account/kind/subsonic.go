@@ -11,8 +11,7 @@ import (
 // Copy of the Navidrome / Subsonic dialogs, from their boards and in their voice.
 const (
 	// subsonicLabelCopy names Navidrome and the other Subsonic servers in the add source menu and
-	// the title of the dialog that adds one, as the first run's buttons name Jellyfin and Plex
-	// servers.
+	// the title of the dialog that adds one.
 	subsonicLabelCopy = "Navidrome / Subsonic"
 	// useAPIKeyCopy switches to the API key method.
 	useAPIKeyCopy = "Use API key"
@@ -25,7 +24,7 @@ const (
 const subsonicRows = 3
 
 // subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its
-// address, user and password, or its address and an API key. Both methods keep Test, with the
+// address, user, and password, or its address and an API key. Both methods keep Test, with the
 // switch to the other after it.
 //
 // Returns:

@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// listedStation is one row of the Radio view. Only the name and the URL are always known. The rest is
-// blank until something reports it.
+// listedStation is one row of the Radio view. Only the name and the URL are always known, and the
+// rest is blank until something reports it.
 type listedStation struct {
 	// Name is what the user calls the station.
 	Name string
@@ -34,11 +34,12 @@ type listedStation struct {
 	URL string
 	// Genre is the station's genre, or "".
 	Genre string
-	// Codec labels the stream's codec as [audio.Codec.String] does, such as "MP3" or "VORBIS", or "".
+	// Codec labels the stream's codec as [audio.Codec.String] does, such as "MP3" or "VORBIS", or
+	// "".
 	Codec string
 	// Country is the station's country code, such as "US", or "".
 	Country string
-	// Logo is the link to the station's logo, which shows in the cover's place, or "".
+	// Logo is the link to the station's logo, which shows in the cover's place.
 	Logo string
 	// Kbps is the stream's bitrate in kilobits per second, or 0 when unknown.
 	Kbps int
@@ -52,13 +53,13 @@ type listedStation struct {
 	Favorite bool
 }
 
-// StationLister lists the stations the user keeps. Its calls run outside the update loop.
+// StationLister lists the stations the user keeps, with its calls run outside the update loop.
 type StationLister interface {
 	// Stations returns every station the user added.
 	Stations(ctx context.Context) ([]stations.Station, error)
 }
 
-// StationFavorites tells which stations are favorites. Its calls run outside the update loop.
+// StationFavorites tells which stations are favorites, with its calls run outside the update loop.
 type StationFavorites interface {
 	// FavoriteStations reports which of the stations with ids are favorites.
 	FavoriteStations(ctx context.Context, ids []int64) (map[int64]bool, error)
@@ -68,13 +69,13 @@ type StationFavorites interface {
 type Deps struct {
 	// Stations lists the stations the user keeps.
 	Stations StationLister
-	// Favorites marks the favorite stations, which the list shows first, or is nil while gofi
-	// keeps no favorites.
+	// Favorites marks the favorite stations, which the list shows first, or is nil while gofi keeps
+	// no favorites.
 	Favorites StationFavorites
-	// Decoder tells what decodes a stream of a codec, labeled as the stations keep it, such as
-	// gofi itself or ffmpeg.
+	// Decoder tells what decodes a stream of a codec, labeled as the stations keep it, such as gofi
+	// itself or ffmpeg.
 	Decoder func(codec string) ffmpeg.Support
-	// Directory is radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
+	// Directory is radio-browser.info or nil to offer no Browse that Browse finds stations in.
 	Directory browse.Directory
 	// Noter remembers the stations played from Browse, or is nil.
 	Noter browse.Noter
@@ -93,7 +94,7 @@ type State struct {
 	browse *browse.Browser
 	// since is when the stream title last changed.
 	since time.Time
-	// seen is when the latest playback snapshot arrived. The title's age counts up to it.
+	// seen is when the latest playback snapshot arrived, up to which the title's age counts.
 	seen time.Time
 	// deps is what the view lists from.
 	deps Deps
@@ -106,8 +107,8 @@ type State struct {
 	// failed holds the stream addresses of the stations that would not play since gofi started,
 	// until each plays.
 	failed map[string]bool
-	// stream is what the current station's stream last said about itself. The stations load
-	// again when it changes, because the report fills the station's unknown details.
+	// stream is what the current station's stream last said about itself. The stations load again
+	// when it changes, because the report fills the station's unknown details.
 	stream audio.Live
 	// pos is the cursor and the first visible row.
 	pos paging.Position
@@ -115,8 +116,8 @@ type State struct {
 	rows int
 	// loaded reports whether the stations have arrived, or failed to.
 	loaded bool
-	// streaming reports whether the current entry is a radio station, which shows the NOW
-	// STREAMING block below the list.
+	// streaming reports whether the current entry is a radio station, which shows the NOW STREAMING
+	// block below the list.
 	streaming bool
 }
 
@@ -131,7 +132,7 @@ type streamKey struct {
 
 // Radio view layout.
 const (
-	// streamRows is the height of the NOW STREAMING block: the label, the title and the station
+	// streamRows is the height of the NOW STREAMING block: the label, the title, and the station
 	// line.
 	streamRows = 3
 	// streamGap is the blank space between the list and the NOW STREAMING block.
@@ -154,7 +155,7 @@ var (
 // Parameters:
 //   - lister: the stations the user keeps.
 //   - favs: marks the favorite stations, or nil while gofi keeps no favorites.
-//   - dir: radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
+//   - dir: radio-browser.info or nil to offer no Browse that Browse finds stations in.
 //   - noter: remembers the stations played from Browse, or nil.
 //   - adder: adds the stations Browse finds, or nil.
 //   - decoder: tells what decodes a stream of a codec, such as gofi itself or ffmpeg.
@@ -173,9 +174,9 @@ func NewDeps(
 // New returns the Radio view with no stations loaded and Browse closed.
 //
 // Parameters:
-//   - rt: the player the play and add keys drive, how the view's calls and listings run, the
-//     clock that dates title changes and the lineup its failures go to.
-//   - deps: what lists the stations, marks the favorites and tells what decodes them, and the
+//   - rt: the player the play and add keys drive, how the view's calls and listings run, the clock
+//     that dates title changes, and the lineup its failures go to.
+//   - deps: what lists the stations, marks the favorites, and tells what decodes them, and the
 //     directory Browse finds stations in with what notes and adds them.
 //
 // Returns:
@@ -202,8 +203,8 @@ func Tab() view.Tab {
 	}
 }
 
-// Help returns the keys that add and find stations, which the help overlay names after the
-// global groups while the stations show. While Browse shows in their place, it names Browse's own.
+// Help returns the keys that add and find stations, which the help overlay names after the global
+// groups while the stations show. While Browse shows in their place, it names Browse's own.
 //
 // Returns:
 //   - keymap.Group: the RADIO group, or Browse's BROWSE group while Browse shows.
@@ -261,7 +262,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 }
 
 // listRows returns how many stations fit below the list header. While a station is current, it
-// leaves room for the NOW STREAMING block, as Draw does.
+// leaves room for the NOW STREAMING block.
 //
 // Returns:
 //   - int: the number of visible rows, at least 0.
@@ -277,8 +278,8 @@ func (s *State) listRows() int {
 // move moves the cursor for a list key and keeps it in view.
 //
 // Parameters:
-//   - key: the list key, or "" to only keep the cursor in range and the window within the
-//     stations, where a scrollbar or the wheel may have moved it away from the cursor.
+//   - key: the list key, or "" to only keep the cursor in range and the window within the stations,
+//     where a scrollbar or the wheel may have moved it away from the cursor.
 func (s *State) move(key string) {
 	visible := s.listRows()
 
@@ -293,11 +294,13 @@ func (s *State) move(key string) {
 	s.pos.Show(visible, len(s.stations))
 }
 
-// observe takes in a playback snapshot. It notes whether a radio station is current. It also
-// notes when its stream title last changed, since the snapshot has no time for it. When the
-// current stream says something new about itself, the loaded stations load again, which shows in
-// the list the details the report filled in. The stations the snapshot's error names are marked
-// as failing to play, until each plays.
+// observe takes in a playback snapshot.
+//
+// It notes whether a radio station is current, and when its stream title last changed, since the
+// snapshot has no time for it. When the current stream says something new about itself, the loaded
+// stations load again to show it.
+//
+// The stations the snapshot's error names are marked as failing to play, until each plays.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -337,8 +340,8 @@ func (s *State) observe(st *playback.State) tea.Cmd {
 	return reload
 }
 
-// reload lists the stations again once the view has listed them, such as after a gofi radio
-// command changed them. A view that has not listed them yet lists them when it opens.
+// reload lists the stations again once the view has listed them, such as after a gofi radio command
+// changed them. A view that has not listed them yet lists them when it opens.
 //
 // Returns:
 //   - tea.Cmd: the command that lists the stations, or nil.

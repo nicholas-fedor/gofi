@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
-// imagePool hands out the IDs of the kitty graphics images gofi uploads, and gathers the ones
-// the terminal can delete. Only the update loop may use it.
+// imagePool hands out the IDs of the kitty graphics images gofi uploads, and gathers the ones the
+// terminal can delete. Only the update loop may use it.
 type imagePool struct {
 	// live holds the IDs in use: loading, or uploaded and kept by the memo.
 	live map[graphics.ID]bool
@@ -36,8 +36,8 @@ type imagePool struct {
 const (
 	// wideFloor is the lowest first 24-bit ID, above every 8-bit one.
 	wideFloor = 1 << 20
-	// wideSpan is how far above the lowest first 24-bit ID, 0x100000, the first 24-bit ID may
-	// start. That bound keeps the IDs after it within 24 bits.
+	// wideSpan is how far above 0x100000, the first 24-bit ID may start, so 0x100000 itself is the
+	// lowest. That bound keeps the IDs after it within 24 bits.
 	wideSpan = 0xE00000
 	// wideRun is how many 24-bit IDs the pool tries before it starts again from its first.
 	wideRun = 1 << 16
@@ -48,8 +48,8 @@ const (
 	narrowLast = 255
 )
 
-// The cell size assumed for a kitty graphics or sixel image when the terminal gave none, that of
-// a common monospace font at its usual size.
+// The cell size assumed for a kitty graphics or sixel image when the terminal gave none, that of a
+// common monospace font at its usual size.
 const (
 	// defaultCellWidth is the cell's width in pixels.
 	defaultCellWidth = 10
@@ -61,9 +61,8 @@ const (
 // none.
 var defaultCell = graphics.Size{Width: defaultCellWidth, Height: defaultCellHeight}
 
-// newImagePool returns a pool whose 24-bit IDs start at a random place, which keeps them apart
-// from those of another program that shows kitty graphics in the same terminal, as in another
-// tmux pane.
+// newImagePool returns a pool whose 24-bit IDs start at a random place, which keeps them apart from
+// those of another program that shows kitty graphics in the same terminal, as in another tmux pane.
 //
 // Returns:
 //   - *imagePool: the pool, with no IDs in use.
@@ -129,7 +128,7 @@ func (p *imagePool) free(id graphics.ID) {
 	delete(p.live, id)
 }
 
-// step advances the pool to its next 24-bit ID. It starts again from the first after 65,536 IDs.
+// step advances the pool to its next 24-bit ID, starting again from the first after 65,536 IDs.
 func (p *imagePool) step() {
 	p.next++
 	if p.next >= p.first+wideRun {
@@ -137,8 +136,8 @@ func (p *imagePool) step() {
 	}
 }
 
-// take hands out an ID no image in use has. A screen of 256 colors gets an 8-bit one, since it
-// draws a 24-bit color as its nearest palette color. Other screens get a 24-bit one.
+// take hands out an ID no image in use has: an 8-bit one for a screen of 256 colors, which draws a
+// 24-bit color as its nearest palette color, and a 24-bit one for any other.
 //
 // Parameters:
 //   - profile: the screen's color depth.
@@ -153,8 +152,8 @@ func (p *imagePool) take(profile render.Profile) graphics.ID {
 	return p.takeWide()
 }
 
-// takeNarrow hands out an 8-bit ID no image in use has. It serves a screen of 256 colors, which
-// draws a 24-bit color as its nearest palette color.
+// takeNarrow hands out an 8-bit ID no image in use has, for a screen of 256 colors. It draws a
+// 24-bit color as its nearest palette color.
 //
 // Returns:
 //   - graphics.ID: the ID, or 0 when every 8-bit ID is in use.
@@ -170,8 +169,8 @@ func (p *imagePool) takeNarrow() graphics.ID {
 	return 0
 }
 
-// takeWide hands out a 24-bit ID no image in use has, for a truecolor screen. It tries each ID
-// of the run once.
+// takeWide hands out a 24-bit ID no image in use has, for a truecolor screen, trying each ID of the
+// run once.
 //
 // Returns:
 //   - graphics.ID: the ID, or 0 when every ID of the run is in use.
@@ -220,10 +219,11 @@ func (a *Artwork) release() tea.Cmd {
 	return tea.Raw(deletes)
 }
 
-// loadCover loads a tile's cover and draws it into the tile. A tile that shows a kitty graphics
-// image sends the PNG file the art cache keeps of its cover as it is, when that file is the
-// tile's own picture. The cover of such a tile is sent without being decoded or drawn. Any other
-// cover is loaded as pixels and drawn.
+// loadCover loads a tile's cover and draws it into the tile.
+//
+// A tile that shows a kitty graphics image sends the PNG file the art cache keeps of its cover as
+// it is, when that file is the tile's own picture. The cover of such a tile is sent without being
+// decoded or drawn. Any other cover is loaded as pixels and drawn.
 //
 // Parameters:
 //   - ctx: bounds the load.
@@ -263,10 +263,11 @@ func loadCover(
 	return paintCover(img, key, id, term)
 }
 
-// paintCover draws a loaded cover into its tile. For blocks it draws half-block cells. Otherwise
-// it draws a picture of the tile's size in pixels. Kitty graphics upload the picture under the
-// tile's image ID. Sixel encodes it a whole number of sixel bands tall, to draw over the tile's
-// cells.
+// paintCover draws a loaded cover into its tile.
+//
+// For blocks it draws half-block cells, and otherwise a picture of the tile's size in pixels. Kitty
+// graphics upload the picture under the tile's image ID. Sixel encodes it a whole number of sixel
+// bands tall, to draw over the tile's cells.
 //
 // Parameters:
 //   - img: the cover.
@@ -310,8 +311,8 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 	}
 }
 
-// inkOf returns the foreground color the placeholders of an image name it by: the ID as a
-// 24-bit color on a truecolor screen, or as a palette color on a screen of 256 colors.
+// inkOf returns the foreground color the placeholders of an image name it by: the ID as a 24-bit
+// color on a truecolor screen, or as a palette color on a screen of 256 colors.
 //
 // Parameters:
 //   - id: the image's ID.

@@ -53,8 +53,8 @@ func TestLastfm(t *testing.T) {
 	assert.Equal(t, BoardUser, LastfmAccount().User)
 }
 
-// TestScrobbler covers the linker reporting the links it was given, unlinking a service and signing
-// in to Last.fm as the boards' account.
+// TestScrobbler covers the linker reporting the links it was given, unlinking a service, and
+// signing in to Last.fm as the boards' account.
 func TestScrobbler(t *testing.T) {
 	t.Parallel()
 

@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestListing covers what the caller reads of the view: its albums, the album under the cursor,
-// the listing's length, the source's name and orders, and the orders in use.
+// TestListing covers what the caller reads of the view: its albums, the album under the cursor, the
+// listing's length, the source's name and orders, and the orders in use.
 func TestListing(t *testing.T) {
 	t.Parallel()
 
@@ -66,7 +66,7 @@ func openedDetail(t *testing.T) *State {
 	return s
 }
 
-// TestMarked covers the keys the view looks up among the favorites: those of its albums and, while
+// TestMarked covers the keys the view looks up among the favorites, which are its albums and, while
 // the album detail shows, those of the detail's album and its tracks.
 func TestMarked(t *testing.T) {
 	t.Parallel()

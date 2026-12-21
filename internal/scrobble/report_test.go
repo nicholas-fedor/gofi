@@ -38,9 +38,9 @@ func TestNotices(t *testing.T) {
 	assert.Len(t, n.take(reportOf(0, false, true)), 1, "a refusal after a new link tells again")
 }
 
-// TestReports covers keeping the scrobbler's reports: the zero report before the first one, then
-// a copy of the latest, which a change to the report handed over leaves alone, and what each tells
-// the user of.
+// TestReports covers keeping the scrobbler's reports and what each tells the user of. It gives the
+// zero report before the first one and then a copy of the latest, which a change to the report
+// handed over leaves alone.
 func TestReports(t *testing.T) {
 	t.Parallel()
 

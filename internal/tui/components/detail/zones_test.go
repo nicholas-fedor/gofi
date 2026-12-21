@@ -57,7 +57,8 @@ func (f *fakePlayer) Play(_ context.Context, items []string, _ int) error {
 	return f.err
 }
 
-// callsIn returns what runs a controller call under a test's context, its failure the message.
+// callsIn returns what runs a controller call under a test's context, with its failure as the
+// message.
 //
 // Parameters:
 //   - t: the test.

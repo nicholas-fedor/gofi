@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// contextOpener opens the fake's tracks with streams that note, as each one closes, whether the
-// context it was opened under had ended yet.
+// contextOpener opens the fake's tracks with streams that note whether the context it was opened
+// under had ended yet.
 type contextOpener struct {
 	*fakeOpener
 
@@ -31,8 +31,7 @@ type contextOpener struct {
 	mu sync.Mutex
 }
 
-// contextStream is a seqStream that notes on its opener, as it closes, whether its context had
-// ended.
+// contextStream is a seqStream that notes on its opener whether its context had ended.
 type contextStream struct {
 	*seqStream
 
@@ -57,7 +56,8 @@ func TestRetiredTrackHoldsThroughTail(t *testing.T) {
 	st := h.settle(t)
 	first := st.Queue[0].ID
 
-	// The device has played 70 frames of a and has its last 30 buffered, while the engine decodes b.
+	// The device has played 70 frames of a and has its last 30 buffered, while the engine decodes
+	// b.
 	h.sink.Advance(70)
 
 	st = h.settle(t)
@@ -103,7 +103,7 @@ func (c *contextOpener) Open(ctx context.Context, item *queue.Item) (*decode.Dec
 	return dec, nil
 }
 
-// Close notes whether the stream's context was still live, then closes the stream.
+// Close notes whether the stream's context was still live and then closes the stream.
 func (s *contextStream) Close() error {
 	s.notes.mu.Lock()
 	s.notes.live[s.ref] = s.ctx.Err() == nil
@@ -113,8 +113,8 @@ func (s *contextStream) Close() error {
 }
 
 // TestCloseBeforeStreamContextEnds covers a finished track's close. The decoder closes while the
-// context its stream was opened under is still live, which lets the stream end its own way. That
-// context ends once the close returns.
+// context its stream was opened under is still live, which lets the stream end its own way, and
+// that context ends once the close returns.
 func TestCloseBeforeStreamContextEnds(t *testing.T) {
 	t.Parallel()
 

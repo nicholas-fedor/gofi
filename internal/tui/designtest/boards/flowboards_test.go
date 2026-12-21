@@ -12,7 +12,7 @@ import (
 )
 
 // designFrame returns the frame a design board expects the TUI to draw, one line per row. A flow
-// board draws its dialog over the board it shows over, as the TUI does.
+// board draws its dialog over the board it shows over.
 //
 // Parameters:
 //   - t: the test.

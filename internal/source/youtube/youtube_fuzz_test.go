@@ -24,16 +24,15 @@ const (
 )
 
 // FuzzDecodeListing feeds arbitrary bytes to the listing decoder as the last line of yt-dlp's
-// output, as a listing or a video prints it. It turns the entries into tracks and playlists as
-// the source does. It checks that:
+// output. It turns the entries into tracks and playlists as the source does, and checks that:
 //   - a failure wraps [ytdlp.ErrBadOutput].
-//   - every track has a video ID as its ref and album ref, trimmed text and no negative length.
+//   - every track has a video ID as its ref and album ref, trimmed text, and no negative length.
 //   - every playlist and feed playlist has a playlist ID.
 //   - a remembered thumbnail is a link.
 //
-// The seed corpus has the yt-dlp listings of the unit tests: a video, a search, a playlist
-// search, a playlist, the feed of the user's playlists, watch later and history. It also has
-// output with lines before the JSON, and entries that are hidden, upcoming or of other kinds.
+// The seed corpus has the yt-dlp listings of the unit tests: a video, a search, a playlist search,
+// a playlist, the feed of the user's playlists, watch later, and history. It also has output with
+// lines before the JSON, and entries that are hidden, upcoming, or of other kinds.
 func FuzzDecodeListing(f *testing.F) {
 	for _, name := range []string{
 		"video.json", "search.json", "playlist-search.json", "playlist.json", "feed.json", "watch-later.json",
@@ -77,8 +76,8 @@ func FuzzDecodeListing(f *testing.F) {
 	})
 }
 
-// checkListing fails the test for a track, playlist, feed playlist or thumbnail of a listing
-// that breaks what the converters promise.
+// checkListing fails the test for a track, playlist, feed playlist, or thumbnail of a listing that
+// breaks what the converters promise.
 //
 // Parameters:
 //   - t: the test.

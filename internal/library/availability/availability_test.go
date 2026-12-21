@@ -30,7 +30,7 @@ func TestAvailabilityString(t *testing.T) {
 // TestCheck covers telling which tracks can still play from the database and the local files:
 //   - a server's song while its account is there and after it is removed.
 //   - a podcast episode that gofi keeps and one that it does not keep anymore.
-//   - a local file, a moved one, a folder and a relative path.
+//   - a local file, a moved one, a folder, and a relative path.
 //   - an entry of a source gofi does not know.
 //   - a station's play while the user keeps the station, after it is removed, and with no station.
 func TestCheck(t *testing.T) {
@@ -64,7 +64,7 @@ func TestCheck(t *testing.T) {
 	cases := []struct {
 		// source is the entry's source key.
 		source string
-		// ref is its ref.
+		// ref identifies the entry in its source.
 		ref string
 		// want is its availability.
 		want Availability
@@ -103,7 +103,7 @@ func TestCheck(t *testing.T) {
 	assert.Empty(t, found)
 }
 
-// TestCheckFails covers checks whose database is closed, which fail.
+// TestCheckFails covers checks whose database is closed.
 func TestCheckFails(t *testing.T) {
 	t.Parallel()
 

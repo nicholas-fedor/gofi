@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Mode is the ReplayGain mode: which gain plays, if any.
+// Mode is the ReplayGain mode, which says which gain plays, if any.
 type Mode int
 
 // Settings configure ReplayGain.
@@ -20,7 +20,7 @@ type Settings struct {
 	Mode Mode
 	// Preamp is added to every gain a track has, in dB.
 	Preamp float64
-	// Fallback is the gain in dB of a track that has none. It replaces the gain and the preamp.
+	// Fallback is the gain in dB of a track that has none, in place of the gain and the preamp.
 	Fallback float64
 	// Clip reports whether the gain is limited so that the peak stays at or under full scale.
 	Clip bool
@@ -41,8 +41,7 @@ type Applied struct {
 	Limited bool
 }
 
-// candidate is one of a track's two gains, the track gain or the album gain, as they are weighed
-// to work out the gain a track plays at.
+// candidate is one of a track's two gains, the track gain or the album gain.
 type candidate struct {
 	// db is the gain in dB.
 	db float64
@@ -64,8 +63,8 @@ const (
 	ModeTrack
 	// ModeAlbum plays each album's gain, which preserves the album's dynamics.
 	ModeAlbum
-	// ModeAuto plays album gain while the queue plays tracks of one album in a row, and track
-	// gain otherwise.
+	// ModeAuto plays album gain while the queue plays tracks of one album in a row, and track gain
+	// otherwise.
 	ModeAuto
 )
 
@@ -95,7 +94,7 @@ var errUnknownMode = errors.New("unknown ReplayGain mode")
 // parseMode returns the mode a name names.
 //
 // Parameters:
-//   - name: off, track, album or auto.
+//   - name: off, track, album, or auto.
 //
 // Returns:
 //   - Mode: the mode.
@@ -122,7 +121,7 @@ func (a Applied) Multiplier() float64 {
 	return math.Pow(10, a.DB/decibelsPerDecade)
 }
 
-// String returns the mode's name, as the audio.replaygain setting spells it.
+// String returns the mode's name.
 //
 // Returns:
 //   - string: off, track, album, auto, or unknown.
@@ -160,10 +159,11 @@ func (s Source) String() string {
 	}
 }
 
-// applied works out the gain a track plays at. The preferred gain plays when the track has it,
-// and otherwise the other one. A track with neither plays at the fallback gain. The clip limit
-// then lowers the gain until the peak of the chosen gain, or else the other peak, stays at or
-// under full scale.
+// applied works out the gain a track plays at.
+//
+// The preferred gain plays when the track has it, and otherwise the other one. A track with neither
+// plays at the fallback gain. The clip limit then lowers the gain until the peak of the chosen
+// gain, or else the other peak, stays at or under full scale.
 //
 // Parameters:
 //   - gain: the track's gain data.
@@ -198,8 +198,8 @@ func (s *Settings) applied(gain *audio.Gain, prefer Mode) Applied {
 	return s.limited(out)
 }
 
-// limited applies the clip limit, when it is on, to a gain whose peak is known: it lowers the
-// gain to where the peak plays at full scale.
+// limited applies the clip limit, when it is on, to a gain whose peak is known, lowering it to
+// where the peak plays at full scale.
 //
 // Parameters:
 //   - gain: the gain.
@@ -219,8 +219,8 @@ func (s *Settings) limited(gain Applied) Applied {
 	return gain
 }
 
-// sanitized returns the settings with a preamp or fallback that is not finite set to 0 dB, so
-// that no gain turns to NaN.
+// sanitized returns the settings with a preamp or fallback that is not finite set to 0 dB, so that
+// no gain turns to NaN.
 //
 // Returns:
 //   - Settings: the settings.
@@ -238,8 +238,8 @@ func (s *Settings) sanitized() Settings {
 	return out
 }
 
-// candidates returns a track's two gains in the order a mode weighs them: the album gain first
-// for [ModeAlbum], and the track gain first otherwise.
+// candidates returns a track's two gains in the order a mode weighs them: the album gain first for
+// [ModeAlbum], and the track gain first otherwise.
 //
 // Parameters:
 //   - gain: the track's gain data.

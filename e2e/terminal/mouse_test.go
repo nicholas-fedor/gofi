@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestMouseSequence covers the SGR bytes sent for each mouse event, which count cells from 1.
+// TestMouseSequence covers the SGR bytes sent for each mouse event, whose cells count from 1.
 func TestMouseSequence(t *testing.T) {
 	t.Parallel()
 

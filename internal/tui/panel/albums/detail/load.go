@@ -15,8 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// tracksMsg delivers the tracks of the album the detail asked for, or why they could not
-// be loaded.
+// tracksMsg delivers the tracks of the album the detail asked for, or why they could not be loaded.
 type tracksMsg struct {
 	// err is why the tracks could not be loaded, or nil.
 	err error
@@ -30,8 +29,8 @@ type tracksMsg struct {
 	gen uint64
 }
 
-// Load asks the active source for the tracks of the open album under the current
-// generation, unless they were asked for in it already.
+// Load asks the active source for the tracks of the open album under the current generation, unless
+// they were asked for in it already.
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks. It is nil while the detail is closed, while
@@ -61,9 +60,10 @@ func (d *Detail) Load() tea.Cmd {
 	}
 }
 
-// Update takes in the tracks of the open album and reports how they loaded to the lineup. The
-// cursor goes to the track the detail opened on, where the album holds it. An answer for another
-// album, from an older generation, or for a detail that has closed is dropped.
+// Update takes in the tracks of the open album and reports how they loaded to the lineup.
+//
+// The cursor goes to the track the detail opened on, where the album holds it. An answer for
+// another album, from an older generation, or for a detail that has closed is dropped.
 //
 // Parameters:
 //   - msg: the message.
@@ -95,8 +95,7 @@ func (d *Detail) Update(msg tea.Msg) bool {
 	return true
 }
 
-// EnqueueTrack hands the tracks the user picked, or the track under the cursor, to the queue, as a
-// and Play next do.
+// EnqueueTrack hands the tracks the user picked, or the track under the cursor, to the queue.
 //
 // Parameters:
 //   - act: how the tracks join the queue.

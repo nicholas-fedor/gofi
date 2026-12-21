@@ -14,11 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// Session is the process's one connection to the session bus, which every desktop integration
-// shares. It dials the bus when an integration first requests the connection, and again once the
-// connection closed, such as after the bus daemon restarted. Each integration exports its own
-// objects, takes its own names and registers its own signal channels on it, and undoes all three
-// when it stops. The composition root closes it once every integration has stopped.
+// Session is the process's one connection to the session bus.
+//
+// Every desktop integration shares it. It dials the bus when an integration first requests the
+// connection, and again once the connection closed, such as after the bus daemon restarted.
+//
+// Each integration exports its own objects, takes its own names, and registers its own signal
+// channels on it, and undoes all three when it stops. The composition root closes it once every
+// integration has stopped.
 //
 // A Session is safe for concurrent use.
 type Session struct {
@@ -37,8 +40,8 @@ var (
 	//
 	// gofi runs on without the desktop integrations then, so it wraps [followers.ErrUnavailable].
 	errUnreachable = fmt.Errorf("no session bus: %w", followers.ErrUnavailable)
-	// ErrLost is returned by an integration whose bus connection closed, such as when the bus daemon
-	// stopped.
+	// ErrLost is returned by an integration whose bus connection closed, such as when the bus
+	// daemon stopped.
 	//
 	// Its supervisor then connects again.
 	ErrLost = errors.New("the session bus connection closed")
@@ -84,14 +87,14 @@ func (s *Session) Close() error {
 
 // Conn returns the open connection, or dials one when there is none or it closed.
 //
-// The connection belongs to the session: an integration never closes it.
+// The connection belongs to the session, which closes it.
 //
 // Parameters:
 //   - ctx: bounds a dial. The connection is still open after the context ends.
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.
-//   - error: the dial's failure, or a failure once the session is closed. Both wrap
+//   - error: the dial's failure, or a failure once the session is closed, both of which wrap
 //     [followers.ErrUnavailable].
 func (s *Session) Conn(ctx context.Context) (*dbus.Conn, error) {
 	s.mu.Lock()

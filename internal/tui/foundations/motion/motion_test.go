@@ -82,7 +82,7 @@ func TestFocus(t *testing.T) {
 	})
 }
 
-// TestOff covers motion turned off: no frames come, every animation is at its end and runs for no
+// TestOff covers motion turned off: no frames come, every animation is at its end, and runs for no
 // time, and a pending frame returns no command for the next.
 func TestOff(t *testing.T) {
 	t.Parallel()
@@ -138,8 +138,8 @@ func TestProgress(t *testing.T) {
 	}
 }
 
-// TestNil covers a nil clock, which a stack built without one holds: nothing animates and it
-// tells the time.
+// TestNil covers a nil clock, which a stack built without one holds: nothing animates and it tells
+// the time.
 func TestNil(t *testing.T) {
 	t.Parallel()
 
@@ -151,7 +151,7 @@ func TestNil(t *testing.T) {
 	assert.WithinDuration(t, time.Now(), clock.Now(), time.Minute)
 }
 
-// TestEase covers the curves: both start at rest at 0 and end at 1, and ease out runs ahead of
+// TestEase covers the curves, which both start at rest at 0 and end at 1, with ease out ahead of
 // ease in.
 func TestEase(t *testing.T) {
 	t.Parallel()

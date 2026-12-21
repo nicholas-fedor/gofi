@@ -30,13 +30,13 @@ const (
 )
 
 // favoritesList returns Favorites as its board lists its first rows: Reckoner, In Rainbows,
-// Dissolved Girl, Groove Salad, Massive Attack, Teardrop from the removed server, Mezzanine and
+// Dissolved Girl, Groove Salad, Massive Attack, Teardrop from the removed server, Mezzanine, and
 // Hyperballad.
 //
 // Returns:
 //   - OpenList: the list.
 func favoritesList() OpenList {
-	// rows lists each favorite's title, source, kind and whether it can still play.
+	// rows lists each favorite's title, source, kind, and whether it can still play.
 	rows := []struct {
 		title, source string
 		kind          favorites.Kind
@@ -71,13 +71,13 @@ func favoritesList() OpenList {
 }
 
 // recentList returns Recently played as its board lists its first rows: Dissolved Girl, Teardrop,
-// two plays of Groove Salad, and the plays after them, the last of Teardrop from the removed
-// server.
+// two plays of Groove Salad, and the plays after them, the last of which is Teardrop from the
+// removed server.
 //
 // Returns:
 //   - OpenList: the list.
 func recentList() OpenList {
-	// rows lists each play's title, source and whether it can still play.
+	// rows lists each play's title, source, and whether it can still play.
 	rows := []struct {
 		title, source string
 		found         availability.Availability
@@ -113,8 +113,8 @@ func recentList() OpenList {
 	return list
 }
 
-// lateNightEntries returns the 27 entries of the Late Night playlist, one per track, as its
-// board lists them. The entries at 4 and 19 are Glory Box, from the removed server.
+// lateNightEntries returns the 27 entries of the Late Night playlist, one per track. The entries at
+// 4 and 19 are Glory Box, from the removed server.
 //
 // Returns:
 //   - []playlists.Entry: the entries, in playlist order.
@@ -135,10 +135,11 @@ func lateNightEntries() []playlists.Entry {
 	return entries
 }
 
-// TestBuiltinQueue covers what Favorites and Recently played queue. They queue their tracks that
-// can still play, from the row under the cursor or the first after it that can. Each item records
-// the list as where it was queued from. A station or a row past the end queues no item. Another
-// playlist's row is queued from that playlist's own origin.
+// TestBuiltinQueue covers what Favorites and Recently played queue.
+//
+// They queue their tracks that can still play, from the row under the cursor or the first after it
+// that can, each with the list as where it was queued from. A station or a row past the end queues
+// no item. Another playlist's row is queued from that playlist's own origin.
 func TestBuiltinQueue(t *testing.T) {
 	t.Parallel()
 
@@ -184,9 +185,8 @@ func TestBuiltinQueue(t *testing.T) {
 	assert.Equal(t, liked.Origin, item.From, "another playlist is no list of gofi's own")
 }
 
-// TestEntryQueueFrom covers the queue items of a gofi playlist's entries that can still play.
-// They start from the one at an entry or the first after it that can, or past the end when none
-// can.
+// TestEntryQueueFrom covers the queue items of a gofi playlist's entries that can still play. They
+// start from the one at an entry or the first after it that can, or past the end when none can.
 func TestEntryQueueFrom(t *testing.T) {
 	t.Parallel()
 

@@ -45,14 +45,14 @@ type noMarks struct{}
 // The view reads its marks through view.Marks.
 var _ view.Marks = noMarks{}
 
-// tracksBoardArea is the area of the Tracks panel on the 120x36 board. It is the full layout's
-// main panel, right of the sidebar and below the header.
+// tracksBoardArea is the area of the Tracks panel on the 120x36 board, the full layout's main
+// panel. That is right of the sidebar and below the header.
 var tracksBoardArea = layout.Rect{
 	Col: sidebarWidth, Row: 1, Width: layout.FullMinWidth - sidebarWidth, Height: boardHeight,
 }
 
-// boardTrackView returns the Tracks view the 120x36 board shows. It lists the local files with
-// the board's first page loaded, the total of 8,412 tracks and the cursor on Reckoner. gofi keeps
+// boardTrackView returns the Tracks view the 120x36 board shows. It lists the local files with the
+// board's first page loaded, of a total of 8,412 tracks, and the cursor on Reckoner. gofi keeps
 // favorites, and the top border offers their toggle.
 func boardTrackView(t *testing.T) *State {
 	t.Helper()
@@ -98,8 +98,8 @@ func (noMarks) Track(*catalog.Track) bool { return false }
 // Queued reports that no queue entry is a favorite.
 func (noMarks) Queued(*queue.Item) bool { return false }
 
-// emptyTracks returns a browser of a server that lists no tracks yet, for the views that take
-// in their pages as a test says.
+// emptyTracks returns a browser of a server that lists no tracks yet, for the views that take in
+// their pages as a test says.
 func emptyTracks(t *testing.T) source.Browser {
 	t.Helper()
 
@@ -131,7 +131,7 @@ func TestTracksMatchesDesign(t *testing.T) {
 //   - the dim picker names, and the muted pickers and separator.
 //   - the muted header.
 //   - the playing title in the playing color.
-//   - the title, artist and album in the body text, with a muted length.
+//   - the title, artist, and album in the body text, with a muted length.
 //   - the cursor row in the selection colors.
 func TestTracksColors(t *testing.T) {
 	t.Parallel()
@@ -140,7 +140,7 @@ func TestTracksColors(t *testing.T) {
 	st := library.TracksPlayback()
 	rows := strings.Split(tracksCanvas(t, tracksBoardArea, &st, boardTrackView(t)).Render(), "\n")
 
-	// tests lists a text of the panel, the panel row it is on and the style it should have.
+	// tests lists a text of the panel, the panel row it is on, and the style it should have.
 	tests := []struct {
 		text  string
 		style canvas.Style
@@ -195,7 +195,7 @@ func TestTracksPickedColors(t *testing.T) {
 	rows := strings.Split(tracksCanvas(t, tracksBoardArea, &st, state).Render(), "\n")
 	accent := pal.Style(theme.Accent, theme.Background, false)
 
-	// tests lists a text of the panel, the panel row it is on and the style it should have.
+	// tests lists a text of the panel, the panel row it is on, and the style it should have.
 	tests := []struct {
 		text  string
 		style canvas.Style
@@ -220,8 +220,8 @@ func TestTracksPickedColors(t *testing.T) {
 	}
 }
 
-// TestTrackPlayingMarker covers the playing marker showing only on the track that plays, from
-// the source it plays from. It never shows on the same song in another source's list.
+// TestTrackPlayingMarker covers the playing marker showing only on the track that plays, from the
+// source it plays from. It never shows on the same song in another source's list.
 func TestTrackPlayingMarker(t *testing.T) {
 	t.Parallel()
 
@@ -237,7 +237,7 @@ func TestTrackPlayingMarker(t *testing.T) {
 	assert.False(t, trackRow(&library.BoardTracks()[1], &playing).Playing, "Glory Box is not playing")
 }
 
-// TestTrackColumns covers the columns at the widths of the compact layout, the 120x36 board and
+// TestTrackColumns covers the columns at the widths of the compact layout, the 120x36 board, and
 // the 200x50 board's main panel:
 //   - the 120x36 board's places.
 //   - the length ending one cell before the border.
@@ -310,9 +310,9 @@ func TestTracksNotes(t *testing.T) {
 
 	page := catalog.Page[catalog.Track]{Items: library.TrackListing(designtest.ServerKey, catalog.DefaultPageSize), Total: catalog.TotalUnknown}
 
-	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
-	// with no source. Each case also gives the page the view takes in and the cursor. It gives
-	// the panel rows to check with their text.
+	// tests lists the browser of the Navidrome server the view lists, or none for a lineup with no
+	// source. Each case also gives the page the view takes in and the cursor. It gives the panel
+	// rows to check with their text.
 	tests := []struct {
 		browser func(t *testing.T) source.Browser
 		land    *pageMsg

@@ -31,12 +31,12 @@ type Kind struct {
 const (
 	// fallbackName is the source name of a Subsonic server that does not report its software.
 	fallbackName = "Subsonic"
-	// apiCopy is the label of a server that does not report its software. Its API version follows.
+	// apiCopy is the label of a server that does not report its software, before its API version.
 	apiCopy = "Subsonic API "
 )
 
 var (
-	// errNoUser is returned for a Subsonic password with no user name. It matches
+	// errNoUser is returned for a Subsonic password with no user name, and matches
 	// [signin.ErrNoUser].
 	errNoUser = signin.Failure("a user name is needed with a password", signin.ErrNoUser)
 	// errKeyHasNoUser is returned for a user name given to a Subsonic source that logs in with an
@@ -138,8 +138,8 @@ func (Kind) Check(
 	return result(acct.URL, &auth, &login), nil
 }
 
-// CheckEdit takes every edit of a Subsonic server, whose address and user are signed in at with
-// the stored credentials before the edit is recorded.
+// CheckEdit takes every edit of a Subsonic server, whose address and user are signed in at with the
+// stored credentials before the edit is recorded.
 //
 // Returns:
 //   - error: nil.
@@ -147,8 +147,8 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 	return nil
 }
 
-// Connect builds a Subsonic server from an account's stored credentials as [accounts.Serve]
-// lists it. It does not contact the server.
+// Connect builds a Subsonic server from an account's stored credentials, without contacting the
+// server.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -178,8 +178,8 @@ func (k Kind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
-// Declaration tells the frontends of Subsonic servers: a server is named by the user, signs in
-// with a password or an API key, and an edit changes its address, its user or its password.
+// Declaration tells the frontends of Subsonic servers: a server is named by the user, signs in with
+// a password or an API key, and an edit changes its address, its user, or its password.
 //
 // Returns:
 //   - accounts.Declaration: the declaration.
@@ -223,7 +223,7 @@ func (Kind) MethodOf(acct *accounts.Account) string {
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
 //
 // Returns:
-//   - []signin.Method: a password, then an API key.
+//   - []signin.Method: a password and then an API key.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
 		{Name: signin.MethodPassword, Label: "Password", Page: "", Redirect: "", Fields: []signin.Field{
@@ -277,8 +277,7 @@ func (Kind) Ready(context.Context) error {
 	return nil
 }
 
-// Revise returns the account at the address and as the user the edit gives, as
-// [accounts.Readdress] works it out.
+// Revise returns the account at the address and as the user the edit gives.
 //
 // Parameters:
 //   - acct: the account.
@@ -303,9 +302,9 @@ func (Kind) Summary(acct *accounts.Account) (string, error) {
 	return acct.Summary(), nil
 }
 
-// result returns what a login found, to store and to show. It has the account's credential
-// fields, never the password they came from. It gives the account the name of the server's
-// software and adds a summary such as Navidrome 0.58.
+// result returns what a login found, to store and to show. It has the account's credential fields,
+// never the password they came from. It gives the account the name of the server's software and
+// adds a summary, such as Navidrome 0.58.
 //
 // Parameters:
 //   - rawURL: the server's address.
@@ -340,9 +339,10 @@ func softwareLabel(software *api.Software) string {
 	return strings.TrimSpace(label + " " + software.Version)
 }
 
-// serverName returns the source name for a server that reports its software. It is the
-// software's name with its first letter in capitals, such as Navidrome. It keeps only the
-// letters and digits and the dot, dash and underscore characters a source name allows. When
+// serverName returns the source name for a server that reports its software.
+//
+// It is the software's name with its first letter in capitals, such as Navidrome. It keeps only the
+// letters, the digits, and the dot, dash, and underscore characters a source name allows. When
 // nothing of the name is left, it returns the fallback name.
 //
 // Parameters:

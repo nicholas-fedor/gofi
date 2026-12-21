@@ -51,7 +51,7 @@ type watcher struct {
 const (
 	// minGap is the least time between two notifications.
 	minGap = 2 * time.Second
-	// separator joins the parts of a line, as the TUI does.
+	// separator joins the parts of a line.
 	separator = " · "
 )
 
@@ -68,9 +68,11 @@ func newWatcher(out sender, cfg settings.Reader, log *zerolog.Logger) *watcher {
 	return &watcher{sentAt: time.Time{}, out: out, cfg: cfg, log: log, shown: track{title: "", id: 0}, failed: false}
 }
 
-// offer shows the current track of st at once when it plays a track not yet shown and the
-// 2-second gap since the last notification has passed. When the gap has not passed, it returns
-// when the gap ends, for the watch to look at the latest snapshot again then.
+// offer shows the current track of st at once when it plays a track not yet shown and the 2-second
+// gap since the last notification has passed.
+//
+// When the gap has not passed, it returns when the gap ends, for the watch to look at the latest
+// snapshot again then.
 //
 // Parameters:
 //   - ctx: bounds the setting read and the send.
@@ -146,10 +148,11 @@ func (w *watcher) wanted(st *playback.State) bool {
 	return st.Heard() && st.Index() >= 0 && trackOf(st) != w.shown
 }
 
-// watch shows notifications for the snapshots of states until it closes or ctx ends. It also
-// stops once the bus connection closes. The first snapshot only sets what is on. A track that
-// turns up within 2 seconds after a notification waits for that gap to end. Then it shows only
-// if it is still playing.
+// watch shows notifications for the snapshots of states until it closes or ctx ends.
+//
+// It also stops once the bus connection closes. The first snapshot only sets what is on. A track
+// that turns up within 2 seconds after a notification shows once that gap ends, if it is still
+// playing.
 //
 // Parameters:
 //   - ctx: cancellation for the watch.
@@ -199,7 +202,7 @@ func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost 
 
 // message returns the notification for the current entry of st: the title and the artist as the
 // summary, and the album and the year as the body. A live stream's title is the title and the
-// station is the artist, as the TUI shows it.
+// station is the artist.
 //
 // Parameters:
 //   - st: a snapshot with a current entry.
@@ -248,8 +251,7 @@ func join(parts ...string) string {
 //   - st: the snapshot.
 //
 // Returns:
-//   - track: the current entry and its live stream title, or the zero track when none is
-//     current.
+//   - track: the current entry and its live stream title, or the zero track when none is current.
 func trackOf(st *playback.State) track {
 	if st.Index() < 0 {
 		return track{title: "", id: 0}

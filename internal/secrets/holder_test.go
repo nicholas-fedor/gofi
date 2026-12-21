@@ -77,8 +77,8 @@ func TestHolderHeld(t *testing.T) {
 	assert.Same(t, creds, holder.Held())
 }
 
-// TestHolderCheckSecrets covers the check opening the store once and keeping it, and a holder
-// with no way to open the store.
+// TestHolderCheckSecrets covers the check opening the store once and keeping it, and a holder with
+// no way to open the store.
 func TestHolderCheckSecrets(t *testing.T) {
 	t.Parallel()
 

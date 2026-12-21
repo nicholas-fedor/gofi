@@ -14,9 +14,10 @@ import (
 // scopeZone is the scope at the right of the open search box, which a click moves on.
 type scopeZone struct{}
 
-// Click acts on a click of one of the Search view's zones. A row moves the focus to the results
-// and selects its result. A group's header searches its source alone, as its see all does, or
-// every source again while one source is searched. The scope searches the next scope, as ] does.
+// Click acts on a click of one of the Search view's zones.
+//
+// A row moves the focus to the results and selects its result. A group's header searches its source
+// alone, or every source again while one is searched, and the scope searches the next scope.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -45,16 +46,15 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a track the search found: it selects the track, as a click
-// does, and gives the entries of its context menu that are the view's own: Play and Add to queue.
-// The other results give none.
+// Context selects a track the search found on a right click of it, and gives the entries of its
+// context menu that are the view's own, Play and Add to queue, or none for any other result.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
 //   - view.ContextMenu: the track's title and the detail's own entries of its menu.
-//   - tea.Cmd: nil, as selecting a result loads nothing.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is a track's row.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	zone, ok := tag.(results.RowZone)
@@ -88,8 +88,7 @@ func (s *State) CursorZone() any {
 	return results.RowZone{Row: row}
 }
 
-// DoubleClick acts on a double-click of a row: it selects the result and plays or opens it, as
-// enter does.
+// DoubleClick selects a result on a double-click of its row, and plays or opens it.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -128,8 +127,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// ScrollTo shows the window that a press or a drag on the results' scrollbar selects. The cursor
-// stays on its result.
+// ScrollTo shows the window that a press or a drag on the results' scrollbar selects, with the
+// cursor kept on its result.
 //
 // Parameters:
 //   - to: the window.

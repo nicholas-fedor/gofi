@@ -24,9 +24,9 @@ import (
 
 // TestListKeys covers the keys of the list.
 //
-// The list keys move the cursor and load the pages it moves to. Enter opens the detail of the
-// playlist under the cursor. The view toggle key shows the grid, whose keys move between its cards.
-// The detail takes the keys while it shows, and esc closes it.
+// The list keys move the cursor and load the pages it moves to, and enter opens the detail of the
+// playlist under it. The view toggle key shows the grid, whose keys move between its cards. The
+// detail takes the keys while it shows, and esc closes it.
 func TestListKeys(t *testing.T) {
 	t.Parallel()
 
@@ -124,7 +124,7 @@ func TestAddFromList(t *testing.T) {
 // TestLoadFrom covers loading a playlist's tracks for any view.
 //
 // A source with no playlists loads nothing. gofi's own playlists load the entries that can still
-// play. Their built-in lists load through the source like any other playlist.
+// play, and their built-in lists load through the source like any other playlist.
 func TestLoadFrom(t *testing.T) {
 	t.Parallel()
 
@@ -157,8 +157,7 @@ func TestLoadFrom(t *testing.T) {
 	assert.Equal(t, queue.OfList(lister.Tracks, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
 }
 
-// TestOwn covers gofi's own playlists found for their source alone, and none while gofi keeps
-// none.
+// TestOwn covers gofi's own playlists found for their source alone, and none while gofi keeps none.
 func TestOwn(t *testing.T) {
 	t.Parallel()
 
@@ -171,8 +170,8 @@ func TestOwn(t *testing.T) {
 	assert.Nil(t, newRig(t, nil).s.own(&gofiSource), "gofi keeps no playlists")
 }
 
-// TestPlaylistOrigin covers a playlist's videos queued as list items naming the playlist, and
-// the playing marker those items give it.
+// TestPlaylistOrigin covers a playlist's videos queued as list items naming the playlist, and the
+// playing marker those items give it.
 func TestPlaylistOrigin(t *testing.T) {
 	t.Parallel()
 

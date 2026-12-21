@@ -33,7 +33,7 @@ func EntryAt(tracks []Track, at int) PlaylistEntry {
 	return entry
 }
 
-// FindEntry returns the position of an entry among a playlist's items, as its source lists them.
+// FindEntry returns the position of an entry among a playlist's items.
 //
 // Parameters:
 //   - items: the playlist's items, in playlist order.

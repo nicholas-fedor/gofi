@@ -15,7 +15,7 @@ import (
 // Parameters:
 //   - ctx: bounds the call.
 //   - player: the running gofi.
-//   - arg: off, all or one.
+//   - arg: off, all, or one.
 //
 // Returns:
 //   - error: the mode or call failure.

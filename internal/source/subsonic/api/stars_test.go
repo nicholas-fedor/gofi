@@ -17,7 +17,7 @@ import (
 )
 
 // TestStarCalls covers the parameters star and unstar send: each song as an id, each album as an
-// albumId and each artist as an artistId, and none of a kind the refs leave empty. It also covers
+// albumId, and each artist as an artistId, and none of a kind the refs leave empty. It also covers
 // a refused call.
 func TestStarCalls(t *testing.T) {
 	t.Parallel()
@@ -63,8 +63,8 @@ func TestStarCalls(t *testing.T) {
 	<-queries
 }
 
-// TestStarred covers getStarred2: its songs, albums and artists with when each was starred, a
-// date that does not parse, and an answer without the list.
+// TestStarred covers getStarred2: its songs, albums, and artists with when each was starred, a date
+// that does not parse, and an answer without the list.
 func TestStarred(t *testing.T) {
 	t.Parallel()
 

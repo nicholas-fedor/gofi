@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRecent covers the entries kept: from info up, each with its time, level, message, failure
+// TestRecent covers the entries kept: from info up, each with its time, level, message, failure,
 // and other values in the order they were logged, and a count that changes with each entry kept.
 func TestRecent(t *testing.T) {
 	t.Parallel()
@@ -39,7 +39,7 @@ func TestRecent(t *testing.T) {
 	assert.WithinDuration(t, time.Now(), entry.Time, time.Minute)
 }
 
-// TestRecentBound covers the 500 entries a keeper keeps, the oldest dropped first.
+// TestRecentBound covers the 500 entries a keeper keeps, which drops the oldest first.
 func TestRecentBound(t *testing.T) {
 	t.Parallel()
 

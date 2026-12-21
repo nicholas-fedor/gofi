@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
-// Encoding text, from the album detail, Now playing and Radio boards.
+// Encoding text, from the album detail, Now playing, and Radio boards.
 const (
 	// bitDepthSuffix follows the bits per sample, as in 16-bit.
 	bitDepthSuffix = "-bit"
@@ -43,16 +43,15 @@ func Output(device output.Device) string {
 	return format.Join(device.Backend, format.Rate(device.SampleRate), device.Format)
 }
 
-// StreamEncoding describes how a live stream is encoded, as the radio player's format line
-// shows it, such as "MP3 · 128 kbps · ICY". A variable bitrate shows as approximate, as in
-// ~900 kbps.
+// StreamEncoding describes how a live stream is encoded, such as "MP3 · 128 kbps · ICY". A variable
+// bitrate shows as approximate, as in ~900 kbps.
 //
 // Parameters:
 //   - stream: what the stream said about itself.
 //
 // Returns:
-//   - string: the known parts joined by [format.Separator] with ICY last when the stream sends
-//     ICY metadata, or "" when none is known.
+//   - string: the known parts joined by [format.Separator] with ICY last when the stream sends ICY
+//     metadata, or "" when none is known.
 func StreamEncoding(stream *audio.Live) string {
 	mark := ""
 	if stream.Variable {
@@ -67,8 +66,8 @@ func StreamEncoding(stream *audio.Live) string {
 	return strings.Join(parts, format.Separator)
 }
 
-// formatParts returns the known parts of a format, in display order: the codec, the bit depth,
-// the sample rate and the bitrate.
+// formatParts returns the known parts of a format, in display order: the codec, the bit depth, the
+// sample rate, and the bitrate.
 //
 // Parameters:
 //   - encoding: the format, with unknown fields at their zero values.

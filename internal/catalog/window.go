@@ -11,28 +11,28 @@ import (
 	"slices"
 )
 
-// Window holds a listing a frontend loads on demand, one page at a time, such as the albums of
-// a source.
+// Window holds a listing a frontend loads on demand, one page at a time, such as the albums of a
+// source.
 //
 // It is pure data. The caller fetches the pages Missing names and reports each one back through
-// Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
-// through Missing, and Store and Fail drop any other arrival.
+// Store or Fail, which drop the arrivals of an older generation. Pages go in flight only through
+// Missing, and Store and Fail drop any other arrival.
 type Window[T any] struct {
 	// pages holds the loaded pages by index. Each page has the rows that start at its index times
 	// the page size.
 	pages map[int][]T
 	// loading holds the indexes of the pages requested but neither stored nor failed yet.
 	loading map[int]struct{}
-	// err is the last failure to load a page since the last reset, or nil. While it is set,
-	// Missing requests nothing.
+	// err is the last failure to load a page since the last reset, or nil. Missing requests nothing
+	// while it is set.
 	err error
 	// size is how many rows a page holds.
 	size int
-	// total is how many rows the listing holds, or [TotalUnknown] until a page reports
-	// it or a short page ends the listing.
+	// total is how many rows the listing holds, or [TotalUnknown] until a page reports it or a
+	// short page ends the listing.
 	total int
-	// reached is the end of the furthest page that has loaded since the last reset, which a
-	// listing of unknown length holds at least, also once Trim dropped that page.
+	// reached is the end of the furthest page that has loaded since the last reset, which a listing
+	// of unknown length holds at least, also once Trim dropped that page.
 	reached int
 }
 
@@ -69,7 +69,7 @@ func (p Paging) PageRows() int {
 // NewWindow returns an empty window whose total is unknown.
 //
 // Parameters:
-//   - size: how many rows a page holds. A size below 1 selects DefaultPageSize.
+//   - size: how many rows a page holds, or DefaultPageSize below 1.
 //
 // Returns:
 //   - *Window[T]: the window.
@@ -88,23 +88,24 @@ func NewWindow[T any](size int) *Window[T] {
 	}
 }
 
-// Missing returns the pages to fetch so the rows around the cursor are loaded, and marks them
-// in flight.
+// Missing returns the pages to fetch so the rows around the cursor are loaded, and marks them in
+// flight.
 //
-// The rows it covers are the visible rows plus 50 more on each side of the cursor, up to the
-// last row once the total is known. Pages that are loaded or in flight are left out. At most 2
-// pages are in flight at once, the nearest the cursor first. The caller asks again as each one
-// arrives. After a failure it returns nothing until a reset, so an unreachable source is not asked
-// again on every key press.
+// The rows it covers are the visible rows plus 50 more on each side of the cursor, up to the last
+// row once the total is known. Pages that are loaded or in flight are left out. At most 2 pages are
+// in flight at once, the nearest the cursor first.
+//
+// The caller asks again as each one arrives. After a failure it returns nothing until a reset, so
+// an unreachable source is not asked again on every key press.
 //
 // Parameters:
 //   - cursor: the row under the cursor.
 //   - visible: how many rows the list shows at once.
 //
 // Returns:
-//   - []int: the indexes of the pages to fetch, the nearest the cursor first and the one after the
-//     cursor before the one before it at the same distance, or nil when none are missing or 2 are
-//     in flight already.
+//   - []int: the indexes of the pages to fetch, the nearest the cursor first. At the same distance,
+//     the one after the cursor comes before the one before it. It is nil when none are missing or 2
+//     are in flight already.
 func (w *Window[T]) Missing(cursor, visible int) []int {
 	if w.err != nil {
 		return nil
@@ -124,9 +125,11 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 	return w.nearest(min(max(cursor, first), last)/w.size, first/w.size, last/w.size)
 }
 
-// nearest marks in flight, and returns, the pages from low to high that are neither loaded nor in
-// flight, the nearest a page first, until 2 pages are in flight. At the same distance, the page
-// after comes before the page before.
+// nearest marks pages in flight and returns them.
+//
+// It takes the pages from low to high that are neither loaded nor in flight. It starts with the
+// page nearest a page and stops at 2 pages in flight. At the same distance, the page after comes
+// before the page before.
 //
 // Parameters:
 //   - at: the page to start from.
@@ -157,11 +160,12 @@ func (w *Window[T]) nearest(at, low, high int) []int {
 
 // Store records the arrival of a page that Missing asked for.
 //
-// It keeps a copy of at most size rows of the page. The total becomes the smallest of the
-// totals the pages report and the ends they imply: a page shorter than the page size ends the
-// listing at its last row. Taking the smallest keeps an empty page that arrives first from
-// moving the end past a short page before it. A page that is not in flight, such as one
-// requested before a reset, is ignored.
+// It keeps a copy of at most size rows of the page.
+//
+// The total becomes the smallest of the totals the pages report and the ends they imply. A page
+// shorter than the page size ends the listing at its last row. Taking the smallest keeps an empty
+// page that arrives first from moving the end past a short page before it. A page that is not in
+// flight, such as one requested before a reset, is ignored.
 //
 // Parameters:
 //   - index: the index of the page.
@@ -185,9 +189,10 @@ func (w *Window[T]) Store(index int, page Page[T]) {
 	}
 }
 
-// Fail records that a page Missing asked for could not be loaded. The page leaves flight, and
-// the error stops Missing from requesting more until a reset. A failure for a page
-// that is not in flight, such as one requested before a reset, is ignored.
+// Fail records that a page Missing asked for could not be loaded.
+//
+// The page leaves flight, and the error stops Missing from requesting more until a reset. A failure
+// for a page that is not in flight, such as one requested before a reset, is ignored.
 //
 // Parameters:
 //   - index: the index of the page.
@@ -275,8 +280,8 @@ func (w *Window[T]) All() iter.Seq[T] {
 // Length returns how many rows the list holds, as far as the window knows.
 //
 // Returns:
-//   - int: the total once it is known, or else the rows up to the end of the furthest page that
-//     has loaded.
+//   - int: the total once it is known, or else the rows up to the end of the furthest page that has
+//     loaded.
 //   - bool: whether more rows may follow, which holds while the total is unknown.
 func (w *Window[T]) Length() (int, bool) {
 	if w.total != TotalUnknown {
@@ -286,9 +291,10 @@ func (w *Window[T]) Length() (int, bool) {
 	return w.reached, true
 }
 
-// Bound returns how many rows a list of the listing scrolls through. Once the total is known,
-// that is how many rows the listing has. While more may follow there is no bound, since the rows
-// past those that loaded show that they are loading or failed to.
+// Bound returns how many rows a list of the listing scrolls through.
+//
+// Once the total is known, that is how many rows the listing has. While more may follow there is no
+// bound, since the rows past those that loaded show that they are loading or failed to.
 //
 // Returns:
 //   - int: the rows, or [math.MaxInt] for no bound.
@@ -302,11 +308,11 @@ func (w *Window[T]) Bound() int {
 }
 
 // Reset empties the window for a source switch or a refresh. It drops the loaded pages, the
-// in-flight marks, the total and the error. It keeps the page size.
+// in-flight marks, the total, and the error, and keeps the page size.
 //
 // Store and Fail ignore the late arrivals of pages that Missing has not asked for again. A page
-// asked for again is in flight once more, so the caller must still drop arrivals from before
-// the reset by their generation.
+// asked for again is in flight once more, so the caller must still drop arrivals from before the
+// reset by their generation.
 func (w *Window[T]) Reset() {
 	clear(w.pages)
 	clear(w.loading)
@@ -323,9 +329,9 @@ func (w *Window[T]) Loaded() int {
 	return len(w.pages)
 }
 
-// Trim drops the loaded pages its caller does not keep, so a listing scrolled from end to end
-// has only the rows its frontend still shows or acts on. A dropped page loads again once Missing
-// names it. The listing's length stays as it is.
+// Trim drops the loaded pages its caller does not keep, so a listing scrolled from end to end has
+// only the rows its frontend still shows or acts on. A dropped page loads again once Missing names
+// it, and the listing's length stays as it is.
 //
 // Parameters:
 //   - keep: reports whether the page with an index stays.

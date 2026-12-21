@@ -98,9 +98,10 @@ func (*listLineup) Tallied(string, int) {}
 // settingsBoardState returns the Settings view a settings section board shows.
 //
 // The view opens on the board's section with its controls in focus and the cursor on the board's
-// row. It holds the board's settings, links and desktop check. It holds what the rest of the TUI
-// keeps as the boards show it, such as the sources of the Sources board. Each change edits what the
-// view reads, writes and drives before it is built.
+// row. It holds the board's settings, links, and desktop check. It holds what the rest of the TUI
+// keeps as the boards show it, such as the sources of the Sources board.
+//
+// Each change edits what the view reads, writes, and drives before it is built.
 func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps)) *State {
 	t.Helper()
 
@@ -142,10 +143,11 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 // TUI keeps.
 //
 // The sources are those of the Sources board, with Jellyfin not checked yet. The music folders are
-// kept current as the Library board says. ListenBrainz is linked as nick and Last.fm is not, except
-// on the board that links ListenBrainz. The scrobbler has reported nothing, and the output is a
-// device with an empty backend. gofi's directories are under the home directory, and the log level
-// is info.
+// kept current as the Library board says.
+//
+// ListenBrainz is linked as nick and Last.fm is not, except on the board that links ListenBrainz.
+// The scrobbler has reported nothing, and the output is a device with an empty backend. gofi's
+// directories are under the home directory, and the log level is info.
 func boardLive(t *testing.T, deps *Deps, board string) {
 	t.Helper()
 
@@ -176,9 +178,9 @@ func boardLive(t *testing.T, deps *Deps, board string) {
 		settingstest.BoardLogLevel
 }
 
-// boardSources returns the sources that the Sources board lists, as the Settings view's Sources
-// section shows them. The local files and Navidrome are connected and in search. Jellyfin is in
-// search and not checked yet. Plex is out of search with its credentials missing.
+// boardSources returns the sources that the Sources board lists. The local files and Navidrome are
+// connected and in search, Jellyfin is in search and not checked yet, and Plex is out of search
+// with its credentials missing.
 func boardSources() []sourcecard.Source {
 	return []sourcecard.Source{
 		{
@@ -213,7 +215,7 @@ func serviceName(service string) string {
 	}
 }
 
-// statusLabel labels the Desktop section's Status row, as its board shows it.
+// statusLabel labels the Desktop section's Status row.
 const statusLabel = "Status"
 
 // labelOf returns the first line with a label, and panics when there is none.
@@ -227,10 +229,11 @@ func labelOf(lines []pane.Line, label string) pane.Line {
 	panic("no line labeled " + label)
 }
 
-// TestDesktopLinesPerPlatform covers the Desktop section on the other systems. macOS keeps what q
-// does and the reopen. The cursor moves between them and they take clicks. A cursor kept from
-// Linux's longer list is clamped to them. Windows reads that it has none and takes every key
-// without a row to act on. It does not read the desktop or the terminals.
+// TestDesktopLinesPerPlatform covers the Desktop section on the other systems.
+//
+// macOS keeps what q does and the reopen, which the cursor moves between and clicks reach. A cursor
+// kept from Linux's longer list is clamped to them. Windows reads that it has none and takes every
+// key without a row to act on, but does not read the desktop or the terminals.
 func TestDesktopLinesPerPlatform(t *testing.T) {
 	t.Parallel()
 
@@ -270,10 +273,11 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestSourcesLines covers the Sources section. The button requests the Sources view from the
-// caller. Each source shows its kind and its status as its card shows it, the local files' scan
-// among them. Each also shows whether it is in search, which a flip changes through the Sources
-// view's admin.
+// TestSourcesLines covers the Sources section.
+//
+// The button requests the Sources view from the caller. Each source shows its kind and its status
+// as its card shows it. The local files' scan is among them, and each shows whether it is in
+// search. A flip changes it through the Sources view's admin.
 func TestSourcesLines(t *testing.T) {
 	t.Parallel()
 
@@ -299,8 +303,8 @@ func TestSourcesLines(t *testing.T) {
 	assert.Equal(t, panelview.SourceSearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
 }
 
-// TestSourcesLinesWithoutView covers a view that has no Sources view to read: the section lists
-// no source.
+// TestSourcesLinesWithoutView covers a view that has no Sources view to read, for which the section
+// lists no source.
 func TestSourcesLinesWithoutView(t *testing.T) {
 	t.Parallel()
 
@@ -309,8 +313,8 @@ func TestSourcesLinesWithoutView(t *testing.T) {
 	assert.Equal(t, []string{"Sources"}, settingstest.Labels(state.lines()))
 }
 
-// TestScrobbleReportClicks covers radio-browser.info's toggle under the cursor: right writes Off
-// through the settings writer at once, and enter writes On again.
+// TestScrobbleReportClicks covers radio-browser.info's toggle under the cursor, where right writes
+// Off through the settings writer at once, and enter writes On again.
 func TestScrobbleReportClicks(t *testing.T) {
 	t.Parallel()
 

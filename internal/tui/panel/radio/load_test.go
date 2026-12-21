@@ -61,8 +61,7 @@ func TestRadioLoad(t *testing.T) {
 }
 
 // TestRadioLandKeepsCursor covers the cursor staying on its station when the stations arrive in a
-// new order, as a change to the favorites moves them. When its station is gone, the cursor
-// stays in range.
+// new order. When its station is gone, the cursor stays in range.
 func TestRadioLandKeepsCursor(t *testing.T) {
 	t.Parallel()
 
@@ -96,7 +95,8 @@ func TestRadioUpdate(t *testing.T) {
 }
 
 // TestRadioChanged covers the view following a change to the stations or the favorites, which list
-// the stations again once the view has listed them, and leaving the other libraries' changes.
+// the stations again once the view has listed them, and the other libraries' changes are left
+// alone.
 func TestRadioChanged(t *testing.T) {
 	t.Parallel()
 
@@ -116,8 +116,8 @@ func TestRadioChanged(t *testing.T) {
 
 // TestRadioUpdateRoutes covers the messages the view takes besides its stations:
 //   - a playback snapshot, which it follows whether it shows or not.
-//   - pasted text, which goes into Browse's search field and only while the field has the focus.
-//   - Browse's own messages, which a view without a directory leaves.
+//   - pasted text goes into Browse's search field and only while the field has the focus.
+//   - Browse's own messages, which a view without a directory leaves alone.
 func TestRadioUpdateRoutes(t *testing.T) {
 	t.Parallel()
 
@@ -158,8 +158,8 @@ func TestRadioUpdateRoutes(t *testing.T) {
 	assert.True(t, ok, "Browse takes its own messages")
 }
 
-// TestRadioActions covers playing a station in place of the queue, from its start, and adding
-// one to the queue. Each one's error is wrapped with what failed.
+// TestRadioActions covers playing a station in place of the queue, from its start, and adding one
+// to the queue, with each one's error wrapped with what failed.
 func TestRadioActions(t *testing.T) {
 	t.Parallel()
 
@@ -184,8 +184,8 @@ func TestRadioActions(t *testing.T) {
 	assert.Contains(t, err.Error(), "add station")
 }
 
-// failedPlayback returns a snapshot whose error names a station that failed to open, queued
-// after the snapshot's own entries.
+// failedPlayback returns a snapshot whose error names a station that failed to open, queued after
+// the snapshot's own entries.
 //
 // Parameters:
 //   - st: the snapshot it builds on.
@@ -236,8 +236,8 @@ func TestRadioNoteFailures(t *testing.T) {
 	assert.Empty(t, s.failedStreams(), "a station heard is no longer marked")
 }
 
-// TestDrawRadioFailedStation covers a listed station that would not play: the failed mark in
-// the error color, and the rest of its row dimmed.
+// TestDrawRadioFailedStation covers a listed station that would not play: the failed mark in the
+// error color, and the rest of its row dimmed.
 func TestDrawRadioFailedStation(t *testing.T) {
 	t.Parallel()
 

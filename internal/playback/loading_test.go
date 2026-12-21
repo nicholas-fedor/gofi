@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// TestSlowOpenAnswers covers a source that takes long to open the entry to play. Every command
-// answers at once while it opens. The snapshot shows the entry as current and loading with its
-// queue item's length and the gain it plays at. A pause made meanwhile opens the entry paused.
+// TestSlowOpenAnswers covers a source that takes long to open the entry to play.
+//
+// Every command answers at once while it opens. The snapshot shows the entry as current and
+// loading, with its queue item's length and the gain it plays at. A pause made meanwhile opens the
+// entry paused.
 func TestSlowOpenAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -83,9 +85,9 @@ func TestSlowOpenAnswers(t *testing.T) {
 	assert.True(t, h.sink.Playing())
 }
 
-// TestSeekWhileOpening covers a seek made while the entry to play opens. It answers at once and
-// the position shows its target. The entry starts there once it opens, in place for a local
-// track and by reopening for a remote one.
+// TestSeekWhileOpening covers a seek made while the entry to play opens. It answers at once and the
+// position shows its target. The entry starts there once it opens, in place for a local track and
+// by reopening for a remote one.
 func TestSeekWhileOpening(t *testing.T) {
 	t.Parallel()
 
@@ -156,9 +158,10 @@ func TestSeekWhileOpening(t *testing.T) {
 	})
 }
 
-// TestSkipForwardWhileOpening covers entries that fail to open one after another, each taking
-// long to answer. Each one shows as current and loading while it opens, with the failures before
-// it in the state. The entry that opens plays with every failure in the state, the chosen
+// TestSkipForwardWhileOpening covers entries that fail to open one after another.
+//
+// Each takes long to answer, and shows as current and loading while it opens, with the failures
+// before it in the state. The entry that opens plays with every failure in the state, the chosen
 // entry's first.
 func TestSkipForwardWhileOpening(t *testing.T) {
 	t.Parallel()
@@ -195,8 +198,8 @@ func TestSkipForwardWhileOpening(t *testing.T) {
 }
 
 // TestPromotedOpenClosesLate covers an open that a command abandons after it became the current
-// entry's, once the track before it was heard to its end. The decoder it brings late is closed,
-// and what the command chose plays.
+// entry's, once the track before it was heard to its end. The decoder it brings late is closed, and
+// what the command chose plays.
 func TestPromotedOpenClosesLate(t *testing.T) {
 	t.Parallel()
 

@@ -81,7 +81,7 @@ func (connectKind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Ac
 	return *acct, nil
 }
 
-// Connect builds the server with the kind's function, as [accounts.Serve] lists it.
+// Connect builds the server with the kind's function.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -101,8 +101,8 @@ func (k connectKind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, nil, creds, build)
 }
 
-// stubOpener returns a kind that hands out a server with its own playback source, and records
-// the details it was called with.
+// stubOpener returns a kind that hands out a server with its own playback source, and records the
+// details it was called with.
 //
 // Parameters:
 //   - t: the test.
@@ -135,8 +135,8 @@ func refusingOpener(*accounts.Account, map[string]secrets.Secret, secrets.Store,
 	return nil, errRefused
 }
 
-// TestConnect covers building a server with its kind's opener from the stored credentials. It
-// covers these failures:
+// TestConnect covers building a server with its kind's opener from the stored credentials, and
+// these failures:
 //   - a kind with no opener.
 //   - a credential missing from the store, which signing in again fixes.
 //   - the opener's own refusal.
@@ -286,8 +286,8 @@ func TestConnectorKind(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownKind)
 }
 
-// TestConnectorDeclaration covers what a connector hands out of a kind it was given, as that kind
-// declares it, and the refusal of a kind it was not given.
+// TestConnectorDeclaration covers what a connector hands out of a kind it was given and the refusal
+// of a kind it was not given.
 func TestConnectorDeclaration(t *testing.T) {
 	t.Parallel()
 

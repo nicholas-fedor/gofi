@@ -5,8 +5,8 @@ package sourcelist
 
 import "github.com/nicholas-fedor/gofi/internal/source"
 
-// TakeUnchecked returns the servers whose status no call has told yet, each once for each time
-// the registry built it. The caller checks them and reports each outcome, as any other call's.
+// TakeUnchecked returns the servers whose status no call has told yet, once for each time the
+// registry built one. The caller checks them and reports each outcome.
 //
 // Returns:
 //   - []source.Connection: the servers, in display order, or nil when none is due.

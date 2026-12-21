@@ -13,13 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// BenchmarkDecode measures decoding each codec gofi decodes itself. It decodes the whole of a
-// short fixture, a device read of 4,096 frames at a time. It reports the cost per second of audio.
+// BenchmarkDecode measures decoding each codec gofi decodes itself. It decodes the whole of a short
+// fixture in device reads of 4,096 frames, and reports the cost per second of audio.
 func BenchmarkDecode(b *testing.B) {
 	for _, tc := range []struct {
 		// file is the fixture.
 		file string
-		// codec is its codec.
+		// codec picks the decoder.
 		codec audio.Codec
 	}{
 		{file: "s16-44k-stereo.flac", codec: audio.CodecFLAC},

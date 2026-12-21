@@ -18,8 +18,8 @@ import (
 
 // Artists view layout, from the 120x36 design board.
 const (
-	// artistsShare is the Artists column's share of the width the columns split. The board
-	// splits 91 cells into 26, 30 and 35.
+	// artistsShare is the Artists column's share of the width the columns split. The board splits
+	// 91 cells into 26, 30, and 35.
 	artistsShare = 26
 	// albumsShare is the Albums column's share.
 	albumsShare = 30
@@ -31,7 +31,7 @@ const (
 
 // Titles of the Artists view and of its columns, from the 120x36 design board.
 const (
-	// title names the Artists view, its panel and its first column.
+	// title names the Artists view, its panel, and its first column.
 	title = "Artists"
 	// albumsTitle heads the Albums column.
 	albumsTitle = "Albums"
@@ -47,9 +47,9 @@ const (
 	loadingAlbums = " loading albums"
 )
 
-// columnOf describes one column for drawing, with its lines scrolled to show the cursor. The
-// column in focus selects its cursor row. The columns left of it keep theirs as the way to the
-// focus. The columns right of it show none.
+// columnOf describes one column for drawing, with its lines scrolled to show the cursor. The column
+// in focus selects its cursor row, the columns left of it keep theirs as the way to the focus, and
+// the columns right of it show none.
 //
 // Parameters:
 //   - pane: the column.
@@ -118,15 +118,22 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 	return col
 }
 
-// Draw draws the Artists panel. Side by side, it shows the artists of the source, the albums of
-// the artist under the artist cursor and the tracks of the album under the album cursor. The top
-// border shows the source picker once the view lists a source. While an artist's add runs, its
-// progress comes before the picker. The column in focus has the accent header and rule and the
-// selection on its cursor row. The columns left of it keep their cursor row on the alternate
-// surface, and the columns right of it show no cursor. Drawing changes nothing in the state. It
-// only makes sure each cursor row shows. A click on a row selects it in its column, a double-click
-// acts on it as enter does, and a click on the source picker opens the source menu, which hangs
-// over the panel.
+// Draw draws the Artists panel.
+//
+// Side by side, it shows the artists of the source, the albums of the artist under the artist
+// cursor, and the tracks of the album under the album cursor.
+//
+// The top border shows the source picker once the view lists a source. While an artist's add runs,
+// its progress comes before the picker.
+//
+// The column in focus has the accent header and rule and the selection on its cursor row. The
+// columns left of it keep their cursor row on the alternate surface, and the columns right of it
+// show no cursor.
+//
+// Drawing changes nothing in the state, and only makes sure each cursor row shows.
+//
+// A click on a row selects it in its column, a double-click acts on it as enter does, and a click
+// on the source picker opens the source menu, which hangs over the panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -170,8 +177,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
-// artistsTitle returns the Artists column's title, with an arrow while the artists list by name:
-// up while they run from A to Z, down while they run from Z to A.
+// artistsTitle returns the Artists column's title, with an arrow while the artists list by name: up
+// while they run from A to Z, down while they run from Z to A.
 //
 // Returns:
 //   - string: the title.
@@ -195,7 +202,7 @@ func (s *State) artistsTitle() string {
 //     source.
 //
 // Returns:
-//   - style.Panel: the panel's title, count and menus.
+//   - style.Panel: the panel's title, count, and menus.
 func panelOf(state *State, menus []style.Segment) style.Panel {
 	return style.Panel{
 		Title: title, Count: state.artists.Count(), Picked: "", Footer: "", Background: theme.Background,
@@ -203,15 +210,14 @@ func panelOf(state *State, menus []style.Segment) style.Panel {
 	}
 }
 
-// panesOf splits the inside of the Artists panel into its columns, with a divider between
-// each two. The columns leave the last inside cell free, as the rule below a table header does.
-// They leave the last inside row free, as the board does.
+// panesOf splits the inside of the Artists panel into its columns, with a divider between each two.
+// The columns leave the last inside cell and the last inside row free.
 //
 // Parameters:
 //   - inside: the inside of the panel.
 //
 // Returns:
-//   - [3]layout.Rect: the three columns, left to right, each from its header down.
+//   - [3]layout.Rect: the three columns from left to right, each from its header down.
 func panesOf(inside *layout.Rect) [columnCount]layout.Rect {
 	shares := [columnCount]int{artistsShare, albumsShare, tracksShare}
 	total := artistsShare + albumsShare + tracksShare

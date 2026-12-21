@@ -19,16 +19,17 @@ import (
 	"strings"
 )
 
-// Sandbox is an isolated home for one gofi run. HOME, every XDG directory and the gofi data
-// directory are temporary. The address of the session bus is a socket path in the sandbox that
-// nothing listens on. Of the caller's environment, gofi gets only PATH. It cannot open the real
-// keyring, audio server or settings.
+// Sandbox is an isolated home for one gofi run.
+//
+// HOME, every XDG directory, and the gofi data directory are temporary. The address of the session
+// bus is a socket path in the sandbox that nothing listens on. Of the caller's environment, gofi
+// gets only PATH, so it cannot open the real keyring, audio server, or settings.
 type Sandbox struct {
 	// Binary is the gofi binary.
 	Binary string
 	// Root is the parent of every other directory and is removed by [Sandbox.Remove].
 	Root string
-	// Home is HOME.
+	// Home is the directory gofi sees as HOME.
 	Home string
 	// Data is the gofi data directory, with the database and the secrets file.
 	Data string
@@ -50,15 +51,15 @@ const (
 	fileMode = 0o600
 )
 
-// NewSandbox creates the directories of a sandbox under a new temporary root. Its path is short,
-// so the IPC socket path stays within the Unix socket limit.
+// NewSandbox creates the directories of a sandbox under a new temporary root. Its path is short, so
+// the IPC socket path stays within the Unix socket limit.
 //
 // Parameters:
 //   - binary: the gofi binary.
 //   - extra: environment variables, such as GOFI_LOG_LEVEL=info, that override the defaults.
 //
 // Returns:
-//   - *Sandbox: the sandbox, which the caller removes.
+//   - *Sandbox: the sandbox. The caller removes it.
 //   - error: the directory failure.
 func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 	root, err := os.MkdirTemp("", "gofi-e2e-")
@@ -89,8 +90,8 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 		"XDG_MUSIC_DIR":   sb.Music,
 	}
 
-	// The keyring library finds the desktop's session bus by the user's ID when no address is
-	// set, whatever XDG_RUNTIME_DIR says. The address of a bus that is not there prevents that.
+	// The keyring library finds the desktop's session bus by the user's ID when no address is set,
+	// whatever XDG_RUNTIME_DIR says. The address of a bus that is not there prevents that.
 	sb.env = []string{
 		"PATH=" + os.Getenv("PATH"), "TERM=xterm-256color", "COLORTERM=truecolor",
 		"LANG=C.UTF-8", "GOFI_DATA_DIR=" + sb.Data, "GOFI_LOG_LEVEL=debug",
@@ -179,8 +180,8 @@ func (sb *Sandbox) Remove() error {
 	return nil
 }
 
-// Run runs a gofi command line, such as local scan, in the sandbox without a terminal. It
-// answers the command's questions from stdin, one line each.
+// Run runs a gofi command line, such as local scan, in the sandbox without a terminal. It answers
+// the command's questions from stdin, one line each.
 //
 // Parameters:
 //   - ctx: bounds the command.

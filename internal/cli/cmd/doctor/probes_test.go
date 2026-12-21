@@ -14,7 +14,7 @@ import (
 )
 
 // TestReadSettings covers the doctor reading the settings of a data directory that gofi does not
-// run on and that has no database yet. Those settings are the defaults.
+// run on and that has no database yet, which are the defaults.
 func TestReadSettings(t *testing.T) {
 	t.Parallel()
 

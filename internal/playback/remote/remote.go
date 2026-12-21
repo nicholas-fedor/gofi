@@ -12,9 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// Remote is the running gofi's playback and queue over the socket, as the commands drive them.
-// It embeds the client it calls through, which makes the client's own methods, such as Quit, its
-// methods too.
+// Remote is the running gofi's playback and queue over the socket. It embeds the client it calls
+// through, and so has the client's own methods too, such as Quit.
 type Remote struct {
 	*ipc.Client
 }
@@ -50,12 +49,13 @@ func (r Remote) Clear(ctx context.Context) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
-// Follow calls a function with the playback state now and after every change. It runs until the
-// context is canceled or the function fails. It also stops when the instance hangs up. A change
-// of position alone arrives at most once a second. The connection serves nothing else afterwards.
+// Follow calls a function with the playback state now and after every change.
+//
+// It runs until the context is canceled, the function fails, or the instance hangs up, after which
+// the connection serves nothing else. A change of position alone arrives at most once a second.
 //
 // Parameters:
-//   - ctx: bounds the stream. Canceling it closes the connection.
+//   - ctx: bounds the stream, and closes the connection when canceled.
 //   - fn: receives each state.
 //
 // Returns:
@@ -135,8 +135,8 @@ func (r Remote) Play(ctx context.Context, paths []string) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
-// PlayLinks replaces the queue with what the links name, such as a YouTube video or playlist,
-// and plays it. The instance resolves the links.
+// PlayLinks replaces the queue with what the links name, such as a YouTube video or playlist, which
+// the instance resolves, and plays it.
 //
 // Parameters:
 //   - ctx: bounds the call.

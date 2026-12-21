@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestTextFieldEdits covers typing, pasting and deleting at the cursor, which the arrows, home
+// TestTextFieldEdits covers typing, pasting, and deleting at the cursor, which the arrows, home,
 // and end move. It also covers the keys that change nothing.
 func TestTextFieldEdits(t *testing.T) {
 	t.Parallel()
@@ -85,8 +85,8 @@ func TestMaskedField(t *testing.T) {
 // TestDrawFields covers how fields draw:
 //   - a field without focus shows the end of text too long for its fill.
 //   - the field in focus holds the caret at its cursor, with its line on the row below.
-//   - the field in focus shows the text that ends at the cursor when it is too long, with the
-//     caret past it.
+//   - the field in focus shows the text that ends at the cursor when it is too long, with the caret
+//     past it.
 func TestDrawFields(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +117,8 @@ func TestDrawFields(t *testing.T) {
 	assert.Equal(t, canvas.Caret{Col: 11, Row: 0}, caret, "the caret is past the text")
 }
 
-// TestOneLine covers line breaks, tabs and other control characters becoming spaces, with the
-// rest of the text kept as it is.
+// TestOneLine covers line breaks, tabs, and other control characters becoming spaces, with the rest
+// of the text kept as it is.
 func TestOneLine(t *testing.T) {
 	t.Parallel()
 

@@ -21,9 +21,9 @@ import (
 // errRefused is a failure with no fixed toast copy of its own, such as a refused controller call.
 var errRefused = errors.New("refused")
 
-// TestFail covers pushing the toast of a failure. It pushes an error toast with the failure's
-// copy, which has no timer and keeps the failure's text for the log. It pushes nothing for a
-// failure that needs no toast.
+// TestFail covers pushing the toast of a failure, an error toast with the failure's copy. The toast
+// has no timer and keeps the failure's text for the log. It pushes nothing for a failure that needs
+// no toast.
 func TestFail(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +42,10 @@ func TestFail(t *testing.T) {
 }
 
 // TestFailBrief covers the toast of a failure the user moves past at once, such as a station that
-// would not play. It pushes an error toast with the failure's copy that leaves after a warning's
-// time. It pushes nothing for a failure that needs no toast.
+// would not play.
+//
+// It pushes an error toast with the failure's copy that leaves after a warning's time. It pushes
+// nothing for a failure that needs no toast.
 func TestFailBrief(t *testing.T) {
 	t.Parallel()
 

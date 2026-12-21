@@ -53,9 +53,11 @@ func TestSeekRemote(t *testing.T) {
 }
 
 // TestSeekRemoteTranscode covers seeking in a song from a Subsonic server whose file cannot be
-// opened partway through by byte ranges: a FLAC file without a seek table. shift+right asks the
-// server for an MP3 transcode from 30 seconds on, which it lists as the transcodeOffset
-// extension. The position jumps there, and the song plays on from it.
+// opened partway through by byte ranges.
+//
+// That is a FLAC file without a seek table. shift+right asks the server for an MP3 transcode from
+// 30 seconds on, which it supports through the transcodeOffset extension, and the song plays on
+// from there.
 func TestSeekRemoteTranscode(t *testing.T) {
 	t.Parallel()
 

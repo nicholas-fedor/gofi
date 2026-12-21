@@ -20,7 +20,7 @@ import (
 )
 
 // Row is the row under a view's cursor, which the TUI's shared keys act on, such as the favorite
-// key and the add-to key. Kind says what the row is. Exactly one of the other fields holds it.
+// key and the add-to key. Kind says what the row is, and exactly one of the other fields holds it.
 type Row struct {
 	// Favorite is the row's favorite, for a row of Favorites.
 	Favorite *favorites.Favorite
@@ -122,7 +122,7 @@ func PlayingRow(st *playback.State) (Row, bool) {
 //   - a track's or an album's artist and title, as Artist - Title, or its title alone without an
 //     artist.
 //   - an artist's name.
-//   - as Copy address, the stream address of a station the user added, one Browse found or a
+//   - as Copy address, the stream address of a station the user added, one Browse found, or a
 //     queued one.
 //
 // A favorite or a play of a station keeps no address, so it has no entry.
@@ -154,8 +154,8 @@ func (r *Row) CopyEntry() (menu.ContextItem, bool) {
 	return CopyAddressEntry(address), address != ""
 }
 
-// Song returns the track a track's row holds: its track, or its queue item as a track of the
-// item's source.
+// Song returns the track a track's row holds: its track, or its queue item as a track of the item's
+// source.
 //
 // Returns:
 //   - catalog.Track: the track.
@@ -169,9 +169,10 @@ func (r *Row) Song() (catalog.Track, bool) {
 	return track, r.Kind == favorites.KindTrack && track.Ref != ""
 }
 
-// Subject returns what the row's favorite is made of. A play becomes its queue item, which keeps
-// the play's Ref. For a station's play, that Ref is the station's ID. A station that Browse found
-// is left out, and its row's subject has the row's kind alone.
+// Subject returns what the row's favorite is made of.
+//
+// A play becomes its queue item with the play's Ref, which for a station's play is the station's
+// ID. A station that Browse found is left out, and its row's subject has the row's kind alone.
 //
 // Returns:
 //   - favorites.Subject: the subject.
@@ -190,9 +191,8 @@ func (r *Row) Subject() favorites.Subject {
 	}
 }
 
-// Title returns what the row names, as its context menu's title shows it: a track's or an
-// album's title, an artist's name, a station's name, or a queue item's, a favorite's or a play's
-// title.
+// Title returns what the row names: a track's or an album's title, an artist's name, a station's
+// name, or a queue item's, a favorite's, or a play's title.
 //
 // Returns:
 //   - string: the title, or "" for a row that holds nothing.

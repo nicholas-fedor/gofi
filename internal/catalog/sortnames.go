@@ -8,8 +8,8 @@ import (
 	"unicode"
 )
 
-// SortNames are the names a source gives a track for sorting, such as a file's sort tags. Each is
-// "" when the source gives none.
+// SortNames are the names a source gives a track for sorting, such as a file's sort tags, each ""
+// when the source gives none.
 type SortNames struct {
 	// Title sorts the track's title.
 	Title string
@@ -24,8 +24,8 @@ type SortNames struct {
 // Articles are the leading words a name sorts without when it has no sort name, such as "The".
 type Articles []string
 
-// DefaultArticles returns the articles names sort without by default, the list Navidrome uses:
-// The, El, La, Los, Las, Le, Les, Os, As, O and A.
+// DefaultArticles returns the articles names sort without by default, the list Navidrome uses: The,
+// El, La, Los, Las, Le, Les, Os, As, O, and A.
 //
 // Returns:
 //   - Articles: the articles, in a new slice.
@@ -33,21 +33,22 @@ func DefaultArticles() Articles {
 	return Articles{"The", "El", "La", "Los", "Las", "Le", "Les", "Os", "As", "O", "A"}
 }
 
-// ParseArticles reads articles from text that lists them apart by spaces, as the library.articles
-// setting holds them, such as "The A An".
+// ParseArticles reads articles from text that lists them apart by spaces, such as "The A An".
 //
 // Parameters:
 //   - text: the articles.
 //
 // Returns:
-//   - Articles: the articles, none for empty text.
+//   - Articles: the articles, or none for empty text.
 func ParseArticles(text string) Articles {
 	return strings.Fields(text)
 }
 
 // SortKey returns the text a name sorts under: its sort name when it has one, or else the name
-// without a leading article. An article counts in any case, and only when more of the name follows
-// it after a space, so "The Beatles" sorts as "Beatles" and "Them" stays as it is.
+// without a leading article.
+//
+// An article counts in any case, and only when more of the name follows it after a space, so "The
+// Beatles" sorts as "Beatles" and "Them" stays as it is.
 //
 // Parameters:
 //   - name: the name, such as an artist's.
@@ -78,7 +79,7 @@ func (a Articles) SortKey(name, sortName string) string {
 	return name
 }
 
-// String returns the articles apart by spaces, as [ParseArticles] reads them.
+// String returns the articles apart by spaces.
 //
 // Returns:
 //   - string: the text.

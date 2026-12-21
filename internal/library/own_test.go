@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// goneTitles answers that the items with the titles it holds cannot play, as their source is
+// goneTitles answers that the items with the titles it holds cannot play because their source is
 // gone.
 type goneTitles map[string]bool
 
@@ -67,8 +67,8 @@ func songItem(title string) queue.Item {
 	}
 }
 
-// sourceOf returns a source of a fresh database with playlists named by names, in that order.
-// Each playlist has the songs A, B and C, and B's source is gone.
+// sourceOf returns a source of a fresh database with playlists named by names, in that order. Each
+// playlist has the songs A, B, and C, and B's source is gone.
 //
 // Parameters:
 //   - t: the test.
@@ -98,9 +98,9 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 	return newOwnPlaylists(lib), lib
 }
 
-// TestPlaylists covers listing the playlists by name in pages. Each is owned by gofi, under the
-// source's name and its ref. Each has its count and length from all its entries. The total is
-// every playlist. An order gofi does not offer is refused.
+// TestPlaylists covers listing the playlists by name in pages, each owned by gofi, under the
+// source's name and its ref, and with its count and length from all its entries. The total is every
+// playlist. An order gofi does not offer is refused.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestPlaylists(t *testing.T) {
 
 // TestPlaylistTracks covers a playlist's tracks:
 //   - each under its own source and ref, with the metadata it was added with, in playlist order.
-//   - the entry whose source is gone, left out.
-//   - a ref that is no playlist's, refused.
+//   - the entry whose source is gone is left out.
+//   - a ref that is no playlist's is refused.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

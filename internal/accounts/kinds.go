@@ -14,25 +14,27 @@ import (
 )
 
 // Declaration is what a kind of source tells the frontends of itself: its names, its sign-in
-// methods and the rules its add and edit follow. Both frontends read it, so neither declares a
+// methods, and the rules its add and edit follow. Both frontends read it, so neither declares a
 // kind's rules of its own.
 type Declaration struct {
-	// Name is the kind, as the accounts name it, such as [KindSubsonic].
+	// Name is the kind, such as [KindSubsonic].
 	Name string
 	// Label names the kind, such as Jellyfin.
 	Label string
 	// Home is the address a source of the kind records when it reaches a service rather than a
 	// server of the user's, such as https://soundcloud.com, or "".
 	Home string
-	// DefaultName is the name a new source gets when the user names none, or "" when the user
-	// names every source of the kind.
+	// DefaultName is the name a new source gets when the user names none, or "" when the user names
+	// every source of the kind.
 	DefaultName string
 	// Methods are the kind's sign-in methods, each with the fields its Begin reads, in the order a
 	// form offers them.
 	Methods []signin.Method
 	// EditFields names what an edit of a source changes beside its name, in the order the kind
 	// takes them: the fields it takes, such as "url", and the sign-in methods it signs in again
-	// with, such as "quick-connect". A kind with none takes a new name alone.
+	// with, such as "quick-connect".
+	//
+	// A kind with none takes a new name alone.
 	EditFields []string
 	// StoreOnSignIn reports whether the kind's add and edit reach the secrets store only for a
 	// sign-in that keeps credentials, such as a YouTube source's Google account.
@@ -49,23 +51,22 @@ type Declaration struct {
 	UserSignsIn bool
 	// Relink reports whether an edit that renames also offers to sign in to the source again.
 	Relink bool
-	// PlaysVideos reports whether the kind's tracks are videos, as YouTube's are.
+	// PlaysVideos reports whether the kind's tracks are videos.
 	PlaysVideos bool
-	// UserPosted reports whether the kind's tracks are posted by its users, as YouTube's videos
-	// and SoundCloud's tracks are.
+	// UserPosted reports whether the kind's tracks are posted by its users.
 	//
-	// The user who posted a track is the track's artist, and can stand where another source's
-	// track names its album.
+	// The user who posted a track is the track's artist, and can stand where another source's track
+	// names its album.
 	UserPosted bool
 }
 
-// EditPlan is how an edit changes a source, as its kind plans it.
+// EditPlan is how an edit changes a source.
 type EditPlan struct {
 	// SignIn is the sign-in method the edit signs in again with, through a flow whose prompts the
 	// user is shown, or "" for an edit that signs in with nothing the user approves.
 	SignIn string
-	// Method is the sign-in method an edit that gives a secret signs in again with, and the one
-	// the edit revises the source with otherwise.
+	// Method is the sign-in method an edit that gives a secret signs in again with, and the one the
+	// edit revises the source with otherwise.
 	Method string
 	// Forget are the credential fields the edit deletes from the secrets store, when the edit
 	// leaves a sign-in, such as a Google account. It is empty for one that leaves a sign-in with no
@@ -73,7 +74,7 @@ type EditPlan struct {
 	Forget []string
 }
 
-// Declarer hands out what each kind of source declares of itself, as the accounts manager does.
+// Declarer hands out what each kind of source declares of itself.
 type Declarer interface {
 	// Declaration returns what a kind declares of itself, or fails for a kind without a
 	// declaration.
@@ -81,8 +82,8 @@ type Declarer interface {
 }
 
 // Names gives each source the name gofi shows outside the TUI, such as on the desktop. A listed
-// source has its own name, such as Navidrome. Any other has the name [SourceLabel] returns, such
-// as Internet radio.
+// source has its own name, such as Navidrome. Any other has the name [SourceLabel] returns, such as
+// Internet radio.
 type Names struct {
 	// Registry lists the sources.
 	Registry *source.Registry
@@ -93,9 +94,8 @@ type Names struct {
 
 // DeclarationOf returns what the kind of a source declares of itself.
 //
-// The kind is the part of the key before its colon, as [Account.Key] makes it. A kind alone names
-// itself. A source whose kind has no declaration, such as the local files, gets the zero
-// declaration.
+// The kind is the part of the key before its colon, or the whole of a key without one. A source
+// whose kind has no declaration, such as the local files, gets the zero declaration.
 //
 // Parameters:
 //   - key: the source's key, such as "youtube:4", or its kind, such as "youtube".
@@ -116,8 +116,8 @@ func DeclarationOf(key string, kinds Declarer) Declaration {
 	return decl
 }
 
-// SourceLabel returns the display name of a source by its key: Local, Internet radio, or the
-// label the kind its key starts with declares, such as Subsonic for subsonic:3.
+// SourceLabel returns the display name of a source by its key: Local, Internet radio, or the label
+// the kind its key starts with declares, such as Subsonic for subsonic:3.
 //
 // Parameters:
 //   - key: the source's key.
@@ -155,8 +155,8 @@ func (n Names) Name(key string) string {
 }
 
 // AddOpensStore reports whether the secrets store opens before the kind's add does. Opening it
-// first means the user gives no secret that has nowhere to go. It does for every add but one that
-// uses the store only for a sign-in the user chooses.
+// first means the user gives no secret that has nowhere to go. The store opens first for every add
+// but one that uses it only for a sign-in the user chooses.
 //
 // Returns:
 //   - bool: whether the store opens first.
@@ -164,10 +164,10 @@ func (d *Declaration) AddOpensStore() bool {
 	return !d.StoreOnSignIn
 }
 
-// EditOpensStore reports whether the secrets store opens before the kind's edit does, as an edit
-// that can change the credentials it keeps needs. It does not for an edit that renames alone and
-// offers no sign-in again. Nor does it for an edit that uses the store only for a sign-in the
-// user chooses. It does for every other edit.
+// EditOpensStore reports whether the secrets store opens before the kind's edit does.
+//
+// It does for every edit but one that renames alone and offers no sign-in again, and one that uses
+// the store only for a sign-in the user chooses.
 //
 // Returns:
 //   - bool: whether the store opens first.
@@ -175,7 +175,7 @@ func (d *Declaration) EditOpensStore() bool {
 	return !d.StoreOnSignIn && (!d.Renames || d.Relink)
 }
 
-// Links reports whether the kind signs in by linking, as Plex does.
+// Links reports whether the kind signs in by linking.
 //
 // Such a kind declares the [signin.MethodLink] method, through which the user approves gofi. A
 // source of such a kind that needs signing in again is no longer linked.
@@ -201,7 +201,7 @@ func StoreClosed(err error) bool {
 		errors.Is(err, secrets.ErrNoFile)
 }
 
-// kindOf returns the kind a source's key starts with, the part before its colon.
+// kindOf returns the kind in a source's key, which is the part before its colon.
 //
 // Parameters:
 //   - key: the source's key.

@@ -17,7 +17,7 @@ import (
 // NewCommand returns the scrobble command.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //   - services: the scrobbling services the commands link and list, on the API roots they call.
 //
 // Returns:
@@ -59,8 +59,8 @@ func serviceCommand(rootFlags *root.Flags, services scrobble.Services, service s
 	return cmd
 }
 
-// loginCommand returns scrobble <service> login, which holds the instance lock while it links
-// the service.
+// loginCommand returns scrobble <service> login, which holds the instance lock while it links the
+// service.
 //
 // Parameters:
 //   - rootFlags: the root flags.

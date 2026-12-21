@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestPlaylistEdits covers the method, path, query and body of each call that changes a
-// playlist, and the ID the server gives a new playlist.
+// TestPlaylistEdits covers the method, path, query, and body of each call that changes a playlist,
+// and the ID the server gives a new playlist.
 func TestPlaylistEdits(t *testing.T) {
 	t.Parallel()
 
@@ -62,8 +62,8 @@ func TestPlaylistEdits(t *testing.T) {
 	assert.Equal(t, "POST /Playlists/pl/Items/b/Move/0 ", <-sent)
 }
 
-// TestPlaylistEditChunks covers adds and removals of more IDs than fit in one request, which
-// take a request for each 100.
+// TestPlaylistEditChunks covers adds and removals of more IDs than fit in one request, which take
+// one request for each 100 IDs.
 func TestPlaylistEditChunks(t *testing.T) {
 	t.Parallel()
 
@@ -88,9 +88,9 @@ func TestPlaylistEditChunks(t *testing.T) {
 	assert.Equal(t, []int{100, 50}, []int{<-counts, <-counts})
 }
 
-// TestPlaylistEditRefusals covers the refusals of a change the user may not make: HTTP 403 for
-// any change, and HTTP 401 for a delete. HTTP 401 for any other change still refuses the
-// credentials, and a playlist the server does not have is not found.
+// TestPlaylistEditRefusals covers the refusals of a change the user may not make: HTTP 403 for any
+// change, and HTTP 401 for a delete. HTTP 401 for any other change still refuses the credentials,
+// and a playlist the server does not have is not found.
 func TestPlaylistEditRefusals(t *testing.T) {
 	t.Parallel()
 

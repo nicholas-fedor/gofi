@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestGridWindow covers the board's grid over its 1,046 albums, 210 card rows of five:
+// TestGridWindow covers the board's grid over its 1,046 albums, which make 210 card rows of five:
 //   - the wheel scrolls a card row a step, within the card rows there are, and leaves the cursor.
 //   - the grid's scrollbar shows the card rows from the one nearest the row it scrolls to.
 //   - either one scrolls the rows' own window to the first card shown, which makes the rows load

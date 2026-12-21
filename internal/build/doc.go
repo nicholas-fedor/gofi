@@ -1,11 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package build describes the running gofi binary: its name, version, commit and build time.
+// Package build describes the running gofi binary: its name, version, commit, and build time.
 //
 // The version comes from the linker when the release build sets it, and from the module's build
 // information otherwise, which is where a go install build gets its module version. Every reader
-// goes through [Version], [Read] or [UserAgent], which resolve it once.
+// goes through [Version], [Read], or [UserAgent], which resolve it once.
 //
 // # Build-Time Injection
 //

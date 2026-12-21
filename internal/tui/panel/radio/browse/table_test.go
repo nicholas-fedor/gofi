@@ -28,8 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// drawnBrowseRows draws Browse's visible stations alone on a canvas the width of the board's
-// panel, with the zero item playing unless playing names one.
+// drawnBrowseRows draws Browse's visible stations alone on a canvas the width of the board's panel,
+// with the zero item playing unless playing names one.
 //
 // Parameters:
 //   - t: the test.
@@ -141,9 +141,9 @@ func TestBrowseRowLooks(t *testing.T) {
 	assert.Len(t, rows, rigRows())
 }
 
-// TestBrowseRowFailed covers stations that would not play. They show the failed mark in the
-// error color, with the row in text-dim. The playing station keeps its marker and colors,
-// though it failed before it played.
+// TestBrowseRowFailed covers stations that would not play. They show the failed mark in the error
+// color, with the row in text-dim. The playing station keeps its marker and colors, though it
+// failed before it played.
 func TestBrowseRowFailed(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +176,8 @@ func TestBrowseRowFailed(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
 }
 
-// asking starts an empty listing of Browse's stations under a new query number. Its first page
-// is requested and not yet delivered, as a new query's is.
+// asking starts an empty listing of Browse's stations under a new query number, with its first page
+// requested and not yet delivered.
 //
 // Parameters:
 //   - t: the test.
@@ -277,7 +277,7 @@ func TestBrowseLayout(t *testing.T) {
 	assert.Zero(t, narrow.tags.Width)
 }
 
-// TestBrowseCellTexts covers the codec, bitrate and tags as the list shows them:
+// TestBrowseCellTexts covers the codec, bitrate, and tags as the list shows them:
 //   - HLS for a stream over HLS.
 //   - nothing for a codec or a bitrate the directory does not know.
 //   - the tags cut short, without the comma a cut ends on.
@@ -291,7 +291,7 @@ func TestBrowseCellTexts(t *testing.T) {
 	assert.Empty(t, kbpsText(&directory.Station{Bitrate: 0}))
 	assert.Equal(t, "1441", kbpsText(&directory.Station{Bitrate: 1441}))
 
-	// tests lists tags, a width and what the list shows.
+	// tests lists tags, a width, and what the list shows.
 	tests := []struct {
 		want  string
 		tags  []string

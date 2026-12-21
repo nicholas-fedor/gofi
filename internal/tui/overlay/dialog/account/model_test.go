@@ -33,8 +33,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestNew covers Add Navidrome / Subsonic as it opens. It is titled for an add, with its fields
-// empty and Add source as its action. The focus is on the Server URL.
+// TestNew covers Add Navidrome / Subsonic as it opens, titled for an add, with its fields empty,
+// Add source as its action, and the focus on the Server URL.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -48,8 +48,8 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
 
-// TestNewSignIn covers the dialog that signs in to a server again. It is titled for the server,
-// with its address and user filled in and Sign in as its action. The focus is on the password.
+// TestNewSignIn covers the dialog that signs in to a server again, titled for the server, with its
+// address and user filled in, Sign in as its action, and the focus on the password.
 func TestNewSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -96,7 +96,7 @@ func TestReleasePaste(t *testing.T) {
 }
 
 // TestNewEdit covers the dialog as it opens. It is titled Edit and the server's name, with its
-// name, address and user filled in. The password is empty and the focus is on the name.
+// name, address, and user filled in. The password is empty and the focus is on the name.
 func TestNewEdit(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +112,9 @@ func TestNewEdit(t *testing.T) {
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }
 
-// TestEditLand covers the outcomes the dialog takes in. An earlier save it stopped waiting for is
-// its own but changes nothing. Another dialog's outcome is not its own. A saved edit closes the
-// dialog.
+// TestEditLand covers the outcomes the dialog takes in. A saved edit closes the dialog. An earlier
+// save it stopped waiting for is its own but changes nothing, and another dialog's outcome is not
+// its own.
 func TestEditLand(t *testing.T) {
 	t.Parallel()
 

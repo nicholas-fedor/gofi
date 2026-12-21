@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Confirm is a dialog that asks before an action is taken. It is drawn as the flow dialogs are:
+// Confirm is a dialog that asks before an action is taken, drawn as the flow dialogs are:
 //   - a box in the focus color on the surface.
 //   - the title in its top border.
 //   - its lines of text.
@@ -28,9 +28,11 @@ type Confirm struct {
 	Lines []style.Segment
 }
 
-// DrawConfirm draws a confirm dialog in the middle of area, over whatever is there. It is as wide
-// as its widest line needs and at least MinWidth. Lines too long for area are cut short. Its
-// buttons take clicks with their tags, and its box keeps the clicks on it from what is under it.
+// DrawConfirm draws a confirm dialog in the middle of area, over whatever is there.
+//
+// It is as wide as its widest line needs and at least MinWidth. Lines too long for area are cut
+// short. Its buttons take clicks with their tags, and its box keeps the clicks on it from what is
+// under it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

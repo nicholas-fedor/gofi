@@ -25,8 +25,8 @@ import (
 // errBusy is the failure of the fake service.
 var errBusy = errors.New("bus busy")
 
-// fakeService plays gofi's systemd service. It may be installed or not, and failing or not. On
-// Start it runs serve, as systemd would run gofi serve.
+// fakeService plays gofi's systemd service, installed or not, and failing or not. On Start it runs
+// serve.
 type fakeService struct {
 	// checkErr is what Installed fails with, or nil.
 	checkErr error
@@ -89,9 +89,8 @@ func (a *fakeAttacher) terminal() tty.Terminal {
 	return a.got
 }
 
-// serveOn returns a function that runs an IPC server on the socket of the data directory,
-// stopped when the test ends. The server hosts terminals with the [tty.Attacher], or none when
-// it is nil.
+// serveOn returns a function that runs an IPC server on the socket of the data directory, stopped
+// when the test ends. The server hosts terminals with the [tty.Attacher], or none when it is nil.
 func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	t.Helper()
 
@@ -127,8 +126,7 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	}
 }
 
-// ptyFiles returns the terminal side of a new pseudo-terminal of 100x30, closed when the test
-// ends.
+// ptyFiles returns the terminal side of a new pseudo-terminal of 100x30, closed when the test ends.
 func ptyFiles(t *testing.T) *os.File {
 	t.Helper()
 
@@ -224,9 +222,10 @@ func TestOpenRunning(t *testing.T) {
 }
 
 // TestOpenStartsService covers gofi serve not running on the default data directory with its
-// service installed. gofi starts the service and waits for gofi serve to answer, then opens its
-// TUI. A service that fails to start fails gofi. The tests share the default data directory, so
-// they run one after the other.
+// service installed.
+//
+// gofi starts the service, waits for gofi serve to answer, and opens its TUI. A service that fails
+// to start fails gofi. The tests share the default data directory, so they run one after the other.
 func TestOpenStartsService(t *testing.T) {
 	terminal := ptyFiles(t)
 

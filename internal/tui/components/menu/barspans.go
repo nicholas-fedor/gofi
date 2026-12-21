@@ -74,9 +74,8 @@ func sortCol(area *layout.Rect, menus []style.Segment) int {
 	return col
 }
 
-// sourceCol returns the column the source menu's names start at, 6 cells before the source
-// picker's arrow. That puts the names under the picker's name when it is five cells wide, such as
-// Local, as the source menu boards show.
+// sourceCol returns the column the source menu's names start at, 6 cells before the source picker's
+// arrow. That puts the names under the picker's name when it is five cells wide, such as Local.
 //
 // Parameters:
 //   - area: the panel, including its border.
@@ -99,10 +98,11 @@ func sourceCol(area *layout.Rect, menus []style.Segment) int {
 	return col
 }
 
-// spans returns where the pickers are in a panel's top border. The source picker runs from the
-// start of the menus to the first separator, the sort picker from after it to the next separator
-// or the end, and the favorites toggle from after the second separator to the end. Menus without
-// a separator are the source picker whole.
+// spans returns where the pickers are in a panel's top border.
+//
+// The source picker runs from the start of the menus to the first separator, the sort picker from
+// after it to the next separator or the end, and the favorites toggle from after the second
+// separator to the end. Menus without a separator are the source picker whole.
 //
 // Parameters:
 //   - area: the panel, including its border.

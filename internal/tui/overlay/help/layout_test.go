@@ -18,7 +18,7 @@ func boardBox() layout.Rect {
 	return layout.Rect{Col: 14, Row: 5, Width: 92, Height: 20}
 }
 
-// boardArea returns the area the overlay centers in on the board: the window above the player.
+// boardArea returns the area the overlay centers in on the board, the window above the player.
 func boardArea() layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 }
@@ -85,8 +85,8 @@ func TestFit(t *testing.T) {
 	}
 }
 
-// TestWrapFooter covers the mouse line wrapping between its parts, and the close hint taking
-// a line of its own when the last line has no room for it.
+// TestWrapFooter covers the mouse line wrapping between its parts, and the close hint taking a line
+// of its own when the last line has no room for it.
 func TestWrapFooter(t *testing.T) {
 	t.Parallel()
 
@@ -102,8 +102,8 @@ func TestWrapFooter(t *testing.T) {
 	}, wrapFooter(60))
 }
 
-// TestFitFourGroups covers a view's own group after the global table: at the board's width,
-// four groups take four columns.
+// TestFitFourGroups covers a view's own group after the global table, where four groups take four
+// columns at the board's width.
 func TestFitFourGroups(t *testing.T) {
 	t.Parallel()
 

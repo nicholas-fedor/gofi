@@ -19,10 +19,12 @@ import (
 
 // TestListEditKeys covers the keys that edit gofi's own playlists on the list.
 //
-// n, and enter on the row that creates a playlist, ask for the New playlist dialog. e asks for the
+// n, and enter on the row that creates a playlist, request the New playlist dialog. e asks for the
 // Rename playlist dialog of the playlist under the cursor, and x for the dialog that asks before it
-// is deleted. Favorites keeps its name and stays. The keys are left alone on another source, while
-// a detail shows, and while gofi keeps no playlists.
+// is deleted.
+//
+// Favorites keeps its name and stays. The keys are left alone on another source, while a detail
+// shows, and while gofi keeps no playlists.
 func TestListEditKeys(t *testing.T) {
 	t.Parallel()
 
@@ -68,10 +70,11 @@ func TestListEditKeys(t *testing.T) {
 	assert.False(t, ok, "YouTube's playlists are not gofi's to edit")
 }
 
-// TestListServerEdits covers the list's keys on a source whose playlists gofi changes. n, and enter
-// on the row that ends the list, ask for the New playlist dialog with the source's create. e asks
-// for the Rename playlist dialog with the source's rename, and x for the dialog that asks before
-// the playlist is deleted. A read-only playlist keeps its name and stays.
+// TestListServerEdits covers the list's keys on a source whose playlists gofi changes.
+//
+// n, or enter on the row that ends the list, opens the New playlist dialog with the source's
+// create. e asks for the Rename playlist dialog with the source's rename, and x for the dialog that
+// asks before the playlist is deleted. A read-only playlist keeps its name and stays.
 func TestListServerEdits(t *testing.T) {
 	t.Parallel()
 
@@ -165,8 +168,8 @@ func TestDelete(t *testing.T) {
 }
 
 // TestDeleteServer covers deleting a server playlist through its source's editor as the dialog that
-// asks first confirms, after which the view lists the server's playlists again. A refused delete
-// raises a toast.
+// asks first confirms, after which the view lists the server's playlists again, and a refused
+// delete, which raises a toast.
 func TestDeleteServer(t *testing.T) {
 	t.Parallel()
 
@@ -194,7 +197,7 @@ func TestDeleteServer(t *testing.T) {
 }
 
 // assertDeleteAsk checks that the messages are the one ask before a playlist is deleted, with the
-// playlist's title, track count and length.
+// playlist's title, track count, and length.
 //
 // Parameters:
 //   - t: the test.

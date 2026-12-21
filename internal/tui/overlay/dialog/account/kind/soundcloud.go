@@ -9,8 +9,8 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Copy of the SoundCloud dialogs. The boards show the title, the form's lines and the wait's.
-// The status lines of a failure show on no board.
+// Copy of the SoundCloud dialogs. The boards show the title, the form's lines, and the wait's, but
+// not the status lines of a failure.
 const (
 	// soundCloudTitle is the dialog's title.
 	soundCloudTitle = "Add SoundCloud"
@@ -18,7 +18,7 @@ const (
 	appCopy = "Your own app from soundcloud.com/you/apps."
 	// redirectLabelCopy comes before the redirect address to register with the app.
 	redirectLabelCopy = "Redirect URI "
-	// authorizeCopy is the page where the user allows gofi, as the wait shows it.
+	// authorizeCopy is the page where the user allows gofi.
 	authorizeCopy = "secure.soundcloud.com/authorize"
 	// allowCopy follows the page where the user allows gofi.
 	allowCopy = " and allow gofi."
@@ -38,15 +38,19 @@ const (
 	limitedCopy = "SoundCloud is limiting this app for now"
 )
 
-// soundCloudWidth is the width of the dialog that adds or signs in to a SoundCloud source,
-// borders included.
+// soundCloudWidth is the width of the dialog that adds or signs in to a SoundCloud source, borders
+// included.
 const soundCloudWidth = 64
 
-// soundCloud returns the declaration of the dialogs of a SoundCloud source. Its form takes the
-// user's own app, its client ID and its client secret, below the redirect address SoundCloud
-// declares, to register with it. Then it waits for the user to allow gofi on SoundCloud. The
-// browser coming back approves the sign-in, as does the address it ended on, pasted by hand. Its
-// edit renames the source, which keeps its sign-in.
+// soundCloud returns the declaration of the dialogs of a SoundCloud source.
+//
+// Its form takes the client ID and the client secret of the user's own app. They are below the
+// redirect address SoundCloud declares, to register with it.
+//
+// Then it waits for the user to allow gofi on SoundCloud. The browser coming back approves the
+// sign-in, and so does the address it ended on, pasted by hand.
+//
+// Its edit renames the source, which keeps its sign-in.
 //
 // Returns:
 //   - Kind: the declaration.

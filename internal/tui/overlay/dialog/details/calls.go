@@ -33,8 +33,8 @@ type Sources interface {
 type Deps struct {
 	// History counts the plays gofi heard, or is nil while gofi keeps none.
 	History History
-	// Sources finds the track's source, whose server counts its plays where it keeps counts, or
-	// is nil.
+	// Sources finds the track's source, whose server counts the track's plays where it keeps
+	// counts. It is nil without sources.
 	Sources Sources
 }
 
@@ -54,7 +54,7 @@ type countedMsg struct {
 const (
 	// playsLabel heads the row of a track's play counts.
 	playsLabel = "Plays"
-	// lastPlayed comes before when a track last played, as in last played yesterday.
+	// lastPlayed comes before when a track last played.
 	lastPlayed = "last played "
 	// onSource joins a server's count and its name, as in 48 on Navidrome.
 	onSource = " on "
@@ -133,8 +133,9 @@ func tally(
 
 // playRows returns the row that tells of a track's plays: how often, gofi's count first and then
 // the server's on its source, each where it is above 0, and when it last played, the later of the
-// two where either knows, such as 12 · 48 on Navidrome · last played yesterday. A track never
-// played has no row.
+// two where either knows, such as 12 · 48 on Navidrome · last played yesterday.
+//
+// A track never played has no row.
 //
 // Parameters:
 //   - counted: the counts.

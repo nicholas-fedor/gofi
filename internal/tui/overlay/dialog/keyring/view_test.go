@@ -36,9 +36,9 @@ func drawnKeyring(t *testing.T, d *noKeyring[string]) (*canvas.Canvas, []string)
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestDialogDraw covers the dialog as its board shows it, with the status line, the choices and
-// the buttons. The choice picked is on the selection fill, and the others' notes are dimmed.
-// Picking another choice moves the fill.
+// TestDialogDraw covers the dialog as its board shows it, with the status line, the choices, and
+// the buttons. The choice picked is on the selection fill, which picking another moves, and the
+// others' notes are dimmed.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +86,7 @@ func TestDialogGaps(t *testing.T) {
 }
 
 // TestDialogGapsAreBlank covers each row the dialog lists among its gaps being blank inside its
-// border, as its board shows it and with the focus on Continue and the encrypted file still
-// chosen, as shift+tab leaves it.
+// border.
 //
 // Leaving such a row out of a short area then loses nothing.
 func TestDialogGapsAreBlank(t *testing.T) {

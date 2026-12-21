@@ -18,8 +18,8 @@ import (
 
 // Expected panels.
 const (
-	// sourcesPanel is rows 1 to 29 and columns 24 to 119 of the Sources board at 120x36, the
-	// Sources panel, as testdata/design/sources-120x36.txt holds them.
+	// sourcesPanel is the Sources panel, rows 1 to 29 and columns 24 to 119 of the Sources board at
+	// 120x36.
 	sourcesPanel = `╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
 │                                             n add · e edit · t test · i in search · x remove │
 │╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
@@ -95,11 +95,12 @@ func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	return cv
 }
 
-// TestDrawSourcesMatchesBoard covers the Sources panel reproducing the 120x36 board. The top
-// border shows the count and the add source button. Then each source has a card with its name,
-// kind and status in its top border. The card shows its details, where its credentials are kept
-// and its button. The focused card, Navidrome, takes the focus colors while the sidebar keeps
-// Local active.
+// TestDrawSourcesMatchesBoard covers the Sources panel reproducing the 120x36 board.
+//
+// The top border shows the count and the add source button. Each source has a card with its name,
+// kind, and status in its top border, and its details, where its credentials are kept, and its
+// button inside. The focused card, Navidrome, takes the focus colors while the sidebar keeps Local
+// active.
 func TestDrawSourcesMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -125,9 +126,9 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 
 	// tests lists text on the board and the style it is drawn in.
 	tests := []struct {
-		// text is the text.
+		// text is what the board shows.
 		text string
-		// style is its style.
+		// style is what the text is drawn in.
 		style canvas.Style
 		// row is the canvas row.
 		row int
@@ -160,9 +161,9 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 	}
 }
 
-// TestDrawSourcesDialog covers the remove dialog showing over the cards in the middle of the
-// panel. It shows the source's details, the Cancel button and the primary Remove button. The
-// panel loses its focus colors while it shows.
+// TestDrawSourcesDialog covers the remove dialog showing over the cards in the middle of the panel.
+// It shows the source's details, the Cancel button, and the primary Remove button. The panel loses
+// its focus colors while it shows.
 func TestDrawSourcesDialog(t *testing.T) {
 	t.Parallel()
 
@@ -213,8 +214,8 @@ func TestDrawSourcesPages(t *testing.T) {
 			state := *s
 			state.cursor = tt.cursor
 
-			// The panel fits three cards. It has a blank row, then three cards of four rows with a
-			// blank row between them.
+			// The panel fits three cards. It has a blank row and then three cards of four rows with
+			// a blank row between them.
 			text := panelCanvas(t, &state, 60, 17).Plain()
 
 			assert.Contains(t, text, "╭─ "+tt.first+" ─")

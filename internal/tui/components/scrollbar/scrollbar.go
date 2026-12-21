@@ -10,12 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Bar is the scrollbar of a list: the window of the list's rows that shows, and where the bar
-// runs.
+// Bar is the scrollbar of a list: the window of the list's rows that shows, and where the bar runs.
 type Bar struct {
 	// ID names the list the bar scrolls, which its owner tells apart in [To].
 	ID any
-	// Track is the cells the bar runs along: one column, beside the rows of the list.
+	// Track is the cells the bar runs along, one column beside the rows of the list.
 	Track layout.Rect
 	// First is the first row of the list that shows.
 	First int
@@ -27,8 +26,8 @@ type Bar struct {
 	Focused bool
 }
 
-// Zone is the zone of a scrollbar, which a press or a drag on it reads. Its cells are the bar's
-// track.
+// Zone is the zone of a scrollbar, which a press or a drag on it reads, and whose cells are the
+// bar's track.
 type Zone struct {
 	// ID names the list the bar scrolls.
 	ID any
@@ -55,10 +54,11 @@ func Column(area *layout.Rect) layout.Rect {
 	return layout.Rect{Col: area.Col + area.Width - 1, Row: area.Row, Width: 1, Height: area.Height}
 }
 
-// Draw draws a list's scrollbar and marks it as a [Zone], while the list has more rows than
-// show. The track is the right half of each cell in surface-alt. The thumb covers the cells of the
-// rows that show, at least 2, in the accent while the list's panel has the focus and dim
-// otherwise. It moves a whole cell at a time.
+// Draw draws a list's scrollbar and marks it as a [Zone], while the list has more rows than show.
+//
+// The track is the right half of each cell in surface-alt. The thumb covers the cells of the rows
+// that show, at least 2, in the accent while the list's panel has the focus and dim otherwise. It
+// moves a whole cell at a time.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -101,7 +101,7 @@ func Draw(cv *canvas.Canvas, bar *Bar, pal *style.Palette) {
 //   - height: the track's cells.
 //   - first: the first row that shows.
 //   - visible: how many rows show.
-//   - total: how many rows the list holds, more than visible.
+//   - total: how many rows the list holds, which is more than visible for a list with a bar.
 //
 // Returns:
 //   - top: the thumb's first cell, counted from the track's top.

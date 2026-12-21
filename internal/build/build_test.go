@@ -129,9 +129,8 @@ func TestLocalTime(t *testing.T) {
 	}
 }
 
-// TestLinkerTargets keeps the ldflags of the install and release builds on the variables the
-// linker must set, since the linker reports no error for a wrong -X target and leaves the
-// version at dev.
+// TestLinkerTargets keeps the ldflags of the install and release builds on the variables the linker
+// must set, since the linker reports no error for a wrong -X target and leaves the version at dev.
 func TestLinkerTargets(t *testing.T) {
 	t.Parallel()
 

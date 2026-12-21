@@ -15,14 +15,14 @@ import (
 
 // Status is the playback state as it is sent over the socket.
 type Status struct {
-	// Entry is the entry being heard, or nil when none is. queue.list lists the rest.
+	// Entry is the entry being heard, or nil when none is, while queue.list lists the rest.
 	Entry *Entry `json:"entry,omitempty"`
 	// Sleep is the sleep timer, or nil while it is off.
 	Sleep *Sleep `json:"sleep,omitempty"`
-	// Status is stopped, playing or paused. While the current entry opens, it is what the entry
+	// Status is stopped, playing, or paused. While the current entry opens, it is what the entry
 	// does once it opens.
 	Status string `json:"status"`
-	// Repeat is off, all or one.
+	// Repeat is off, all, or one.
 	Repeat string `json:"repeat"`
 	// Error is the most recent playback error, or "".
 	Error string `json:"error,omitempty"`
@@ -71,8 +71,8 @@ type Entry struct {
 	Year int `json:"year"`
 }
 
-// Sleep is the sleep timer on the wire: when it runs out, or that it waits for the end of the
-// track. The zero Sleep is off.
+// Sleep is the sleep timer on the wire: when it runs out, that it waits for the end of the track,
+// or the zero value for off.
 type Sleep struct {
 	// AtMs is when the timer runs out, in milliseconds since the Unix epoch, or 0.
 	AtMs int64 `json:"atMs,omitempty"`
@@ -80,8 +80,7 @@ type Sleep struct {
 	TrackEnd bool `json:"trackEnd,omitempty"`
 }
 
-// QueuePage is part of the queue, as queue.list returns it, or the whole queue, as
-// [Remote.Queue] returns it.
+// QueuePage is part of the queue or the whole queue.
 type QueuePage struct {
 	// Entries are the entries, in play order.
 	Entries []Entry `json:"entries"`
@@ -93,11 +92,11 @@ type QueuePage struct {
 	Total int `json:"total"`
 }
 
-// errUnknownRepeat is returned for a repeat mode other than off, all or one.
+// errUnknownRepeat is returned for a repeat mode other than off, all, or one.
 var errUnknownRepeat = errors.New("unknown repeat mode")
 
-// statusOf converts a playback snapshot to its wire form, which carries the current entry of
-// the queue alone.
+// statusOf converts a playback snapshot to its wire form, which carries the current entry of the
+// queue alone.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -146,7 +145,7 @@ func statusOf(st *playback.State) Status {
 // Timer returns the sleep timer the wire form carries.
 //
 // Returns:
-//   - sleep.Timer: the timer, the zero timer for the zero Sleep.
+//   - sleep.Timer: the timer, or the zero one for the zero Sleep.
 func (s Sleep) Timer() sleep.Timer {
 	timer := sleep.Timer{At: time.Time{}, TrackEnd: s.TrackEnd}
 	if s.AtMs != 0 {
@@ -211,7 +210,7 @@ func entryOf(entry *queue.Entry) Entry {
 // ParseRepeat returns the repeat mode a name stands for.
 //
 // Parameters:
-//   - name: off, all or one.
+//   - name: off, all, or one.
 //
 // Returns:
 //   - queue.Repeat: the mode.

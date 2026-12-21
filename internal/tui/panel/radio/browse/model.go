@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Directory finds stations in radio-browser.info. Its calls run outside the update loop.
+// Directory finds stations in radio-browser.info, with its calls run outside the update loop.
 type Directory interface {
 	filters.Lister
 
@@ -27,8 +27,8 @@ type Directory interface {
 	Search(ctx context.Context, query *directory.Query) ([]directory.Station, error)
 }
 
-// Noter remembers the radio-browser.info ID of a station played straight from Browse. Its start
-// is then counted in the directory, as the start of a station added from there is.
+// Noter remembers the radio-browser.info ID of a station played straight from Browse, so that its
+// start is counted in the directory.
 type Noter interface {
 	// Note remembers the ID of the station a stream URL plays.
 	Note(rawURL, id string)
@@ -42,7 +42,7 @@ type Adder interface {
 
 // Deps is what Browse finds and keeps stations with outside the view's runtime.
 type Deps struct {
-	// Directory is radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
+	// Directory is radio-browser.info or nil to offer no Browse that Browse finds stations in.
 	Directory Directory
 	// Noter remembers the stations played from Browse, or is nil.
 	Noter Noter
@@ -62,8 +62,8 @@ type Streams struct {
 // Browser is the state of Browse: the search, the filters, the stations found, the cursor, the open
 // picker, and whether Browse shows.
 //
-// It holds no lock, so only the update loop may use it. Its requests run outside the loop and
-// hand their answers back as messages for Update.
+// It holds no lock, so only the update loop may use it. Its requests run outside the loop and hand
+// their answers back as messages for Update.
 type Browser struct {
 	// ctx bounds the requests of the current query, or is nil before the first query.
 	ctx context.Context //nolint:containedctx // The next query cancels the requests of this one.
@@ -102,12 +102,11 @@ var (
 	_ Noter     = (*stations.Picks)(nil)
 )
 
-// New returns Browse closed, with an empty search and nothing loaded. Its filters match every
-// station and its sort puts the most popular stations first. Without a directory there is no
-// Browse.
+// New returns Browse closed, with an empty search and nothing loaded, or nothing without a
+// directory. Its filters match every station and its sort puts the most popular stations first.
 //
 // Parameters:
-//   - rt: the player that plays the stations Browse finds, the context its requests derive from
+//   - rt: the player that plays the stations Browse finds, the context its requests derive from,
 //     and how its work and calls run.
 //   - deps: the directory, with what notes and adds the stations it finds.
 //
@@ -134,7 +133,7 @@ func (s *Browser) Close() {
 	s.filters.Close()
 }
 
-// ClosePicker closes the open picker's menu, if any. A nil Browse has none.
+// ClosePicker closes the open picker's menu, if any.
 func (s *Browser) ClosePicker() {
 	if s.Picking() {
 		s.filters.Close()
@@ -143,7 +142,7 @@ func (s *Browser) ClosePicker() {
 
 // Help returns the keys Browse takes in its own way, which the help overlay names after the global
 // groups while Browse shows:
-//   - / for the search field, f for the first filter and ctrl+o for the sort.
+//   - / for the search field, f for the first filter, and ctrl+o for the sort.
 //   - a to add the station under the cursor to the user's own.
 //   - ctrl+r to ask radio-browser.info again.
 //
@@ -170,8 +169,8 @@ func (s *Browser) Open() tea.Cmd {
 	return tea.Batch(s.fetch(), s.start())
 }
 
-// Resize takes how many rows the inside of the Radio panel has. Browse shows its search field,
-// its filters and as many stations as fit below them in those rows.
+// Resize takes how many rows the inside of the Radio panel has. Browse shows its search field, its
+// filters, and as many stations as fit below them in those rows.
 //
 // Parameters:
 //   - rows: the rows inside the panel's border.
@@ -184,8 +183,8 @@ func (s *Browser) Resize(rows int) tea.Cmd {
 	return s.fetch()
 }
 
-// fetch asks for the pages of the stations around the cursor that are neither loaded nor in
-// flight, under the current query's context.
+// fetch asks for the pages of the stations around the cursor that are neither loaded nor in flight,
+// under the current query's context.
 //
 // Returns:
 //   - tea.Cmd: one command per page, each delivering a pageMsg, or nil when none is missing or no
@@ -252,7 +251,7 @@ func (s *Browser) restart() tea.Cmd {
 	return s.fetch()
 }
 
-// start asks for the first stations, unless a query has started already, as when Browse opens
+// start asks for the first stations, unless a query has started already, such as when Browse opens
 // again.
 //
 // Returns:

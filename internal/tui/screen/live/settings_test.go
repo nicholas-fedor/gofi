@@ -39,9 +39,11 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 }
 
 // TestForwardSettings covers the program receiving, for each change signal, the theme and
-// appearance stored in the settings then. Whether search asks the music folders and how covers
-// draw follow it, then whether the TUI animates and what q does. A failed read is logged and
-// skipped. The forwarding ends once the signal closes.
+// appearance stored in the settings then.
+//
+// Whether search asks the music folders and how covers draw follow it, then whether the TUI
+// animates and what q does. A failed read is logged and skipped, and the forwarding ends once the
+// signal closes.
 func TestForwardSettings(t *testing.T) {
 	t.Parallel()
 

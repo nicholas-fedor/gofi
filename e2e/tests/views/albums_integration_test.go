@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// TestAlbumsPanel covers the first screen at 80x24: the Albums panel lists every seeded album,
-// newest first, with its artist and year.
+// TestAlbumsPanel covers the first screen at 80x24, where the Albums panel lists every seeded album
+// with its artist and year, the newest first.
 func TestAlbumsPanel(t *testing.T) {
 	t.Parallel()
 
@@ -33,8 +33,8 @@ func TestAlbumsPanel(t *testing.T) {
 	assert.Contains(t, screen[20], "Nothing playing")
 }
 
-// TestSearchLocal covers the Search view: / opens it from the Albums tab, and typing a query
-// lists the matching album and tracks in the Local group.
+// TestSearchLocal covers the Search view. / opens it from the Albums tab, and typing a query lists
+// the matching album and tracks in the Local group.
 func TestSearchLocal(t *testing.T) {
 	t.Parallel()
 
@@ -101,7 +101,7 @@ func TestMiniPlayer(t *testing.T) {
 	tui.WaitFor(t, "gofi › Albums", suite.ScreenTimeout)
 }
 
-// TestQuit covers that q quits cleanly. gofi leaves the alternate screen and exits with status 0.
+// TestQuit covers q quitting cleanly. gofi leaves the alternate screen and exits with status 0.
 func TestQuit(t *testing.T) {
 	t.Parallel()
 

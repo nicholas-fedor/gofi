@@ -35,8 +35,8 @@ func (p *fakePlayer) PlayStation(_ context.Context, name string) error {
 	return p.err
 }
 
-// TestPlayStation covers a station played by its name. A failure of the running gofi passes
-// through as it is. Another failure names what failed.
+// TestPlayStation covers a station played by its name. A failure of the running gofi passes through
+// as it is, and another failure names what failed.
 func TestPlayStation(t *testing.T) {
 	t.Parallel()
 

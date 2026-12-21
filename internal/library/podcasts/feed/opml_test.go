@@ -15,9 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// exportedOPML is a subscription list as another podcast app exports it. It holds feeds at the
-// top and in a folder. One feed is named twice. One has no address, and one is of another
-// scheme.
+// exportedOPML is a subscription list as another podcast app exports it, with feeds at the top and
+// in a folder. One feed is named twice, one has no address, and one is of another scheme.
 const exportedOPML = `<?xml version="1.0" encoding="utf-8"?>
 <opml version="1.0">
   <head><title>Podcasts</title></head>
@@ -32,9 +31,9 @@ const exportedOPML = `<?xml version="1.0" encoding="utf-8"?>
   </body>
 </opml>`
 
-// TestReadOPML covers reading another app's subscription list. It reads the feeds of every
-// folder, each once, titled by their title or else their text. The outlines that name no feed
-// gofi fetches are left out.
+// TestReadOPML covers reading another app's subscription list. It reads the feeds of every folder,
+// each once, titled by their title, or else their text. The outlines that name no feed gofi fetches
+// are left out.
 func TestReadOPML(t *testing.T) {
 	t.Parallel()
 

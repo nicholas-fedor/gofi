@@ -13,12 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TracksMsg reports how loading an album's tracks for play or add went, and how the controller
-// call that followed went.
+// TracksMsg reports how loading an album's tracks for play or add went, and how the controller call
+// that followed went.
 type TracksMsg struct {
 	// LoadErr is why the tracks could not be loaded, or nil.
 	LoadErr error
-	// PlayErr is why the controller refused the tracks, or nil. It says nothing about the source.
+	// PlayErr is why the controller refused the tracks, or nil, which says nothing about the
+	// source.
 	PlayErr error
 	// Key is the key of the source the tracks were asked of.
 	Key string
@@ -28,8 +29,8 @@ type TracksMsg struct {
 	Playlist bool
 }
 
-// tracksLoader loads the tracks of what a key acts on outside the update loop, as the load of an
-// album's tracks does, and reports the outcome as a [TracksMsg].
+// tracksLoader loads the tracks of what a key acts on outside the update loop and reports the
+// outcome as a [TracksMsg].
 type tracksLoader struct {
 	// run turns the load into a command that runs outside the update loop.
 	run ask.Run
@@ -37,8 +38,7 @@ type tracksLoader struct {
 	playlist bool
 }
 
-// LoadPlaylistItems returns the load of a playlist's tracks, which runs outside the update loop,
-// as the tracks of an album load.
+// LoadPlaylistItems returns the load of a playlist's tracks, outside the update loop.
 //
 // The load's outcome comes back as a [TracksMsg] for the source and the generation the loader is
 // called with. The message marks the tracks as a playlist's, so that a failure to load them is
@@ -54,10 +54,10 @@ func LoadPlaylistItems(run ask.Run) view.Loader {
 }
 
 // loadItems returns the load of the tracks of what a key acts on, which runs outside the update
-// loop, as the load of an album's tracks does.
+// loop.
 //
 // The load's outcome comes back as a [TracksMsg] for the source and the generation the loader is
-// called with. The source's status is set from it.
+// called with, from which the source's status is set.
 //
 // Parameters:
 //   - run: turns the load into a command that runs outside the update loop.

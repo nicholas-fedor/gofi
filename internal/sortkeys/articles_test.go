@@ -79,7 +79,7 @@ func newSettings(t *testing.T) *settings.Settings {
 	return settings.New(st, settings.Builtin())
 }
 
-// TestRun covers following the setting: the default list until the run reads it, then each value
+// TestRun covers following the setting: the default list until the run reads it and then each value
 // the setting takes, with every store keyed again under it. A store that fails is logged and the
 // others are still keyed.
 func TestRun(t *testing.T) {
@@ -119,8 +119,8 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestLoad covers reading the setting once, and a failed read, which leaves the articles as
-// they were.
+// TestLoad covers reading the setting once, and a failed read, which leaves the articles as they
+// were.
 func TestLoad(t *testing.T) {
 	t.Parallel()
 

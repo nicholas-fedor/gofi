@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestMirrorTrackAddedMigration covers migrating a database from the version before a copied
-// track keeps when its server added it. The track copies made before have no such time. They
-// are deleted with what the mirror said of them, and each server's tracks are copied again. The
-// album copies stay.
+// TestMirrorTrackAddedMigration covers migrating a database from the version before a copied track
+// keeps when its server added it.
+//
+// The track copies made before have no such time, so they are deleted with what the mirror said of
+// them, and each server's tracks are copied again. The album copies stay.
 func TestMirrorTrackAddedMigration(t *testing.T) {
 	t.Parallel()
 

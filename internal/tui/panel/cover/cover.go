@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Toasts is the stack of toasts as the cover uses it: esc dismisses them, and the log key shows
-// the entry of the newest failure they report.
+// Toasts is the stack of toasts as the cover uses it, where esc dismisses them, and the log key
+// shows the entry of the newest failure they report.
 type Toasts interface {
 	// Key dismisses the toasts on esc while any show, and reports whether it took the key.
 	Key(key string) bool
@@ -56,7 +56,7 @@ type Deps struct {
 	Search view.Search
 	// NowPlaying is the Now playing view.
 	NowPlaying view.NowPlaying
-	// NewSettings builds the Settings view over the settings, the themes and the terminal's
+	// NewSettings builds the Settings view over the settings, the themes, and the terminal's
 	// appearance as they are when it opens.
 	NewSettings func() view.Settings
 	// SettingsNoted takes a message the Settings view reads or writes, logging its failure to log,
@@ -83,7 +83,7 @@ type Deps struct {
 	Key func(key string) tea.Cmd
 }
 
-// Cover holds what shows in the open tab's place: the Search, the Now playing and the Settings
+// Cover holds what shows in the open tab's place: the Search, the Now playing, and the Settings
 // views, and the first run's empty panel.
 type Cover struct {
 	// search is the Search view. It keeps its query and results while an artist opened from them
@@ -126,7 +126,7 @@ type Cover struct {
 // New returns the cover with the Search and Now playing views hidden and the Settings view closed.
 //
 // Parameters:
-//   - deps: the views, the tabs and what the cover reaches outside itself through.
+//   - deps: the views, the tabs, and what the cover reaches outside itself through.
 //
 // Returns:
 //   - *Cover: the cover.
@@ -150,7 +150,7 @@ func (c *Cover) CloseCovers() {
 // CountKind returns what the sidebar counts for each source while the main panel shows.
 //
 // The sidebar counts what the open tab counts, or albums while a view shows in its place, such as
-// Search, Now playing and Settings.
+// Search, Now playing, and Settings.
 //
 // Returns:
 //   - sourcelist.CountKind: what to count.
@@ -162,8 +162,8 @@ func (c *Cover) CountKind() sourcelist.CountKind {
 	return c.tabs.CountKind()
 }
 
-// Draw draws the view that shows in place of the open tab: the empty Library panel the first
-// run's Welcome dialog shows over, or the Search, the Now playing or the Settings view.
+// Draw draws the view that shows in place of the open tab: the empty Library panel the first run's
+// Welcome dialog shows over, or the Search, the Now playing, or the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -223,8 +223,8 @@ func (c *Cover) Menu() view.View { //nolint:ireturn // The views are of many typ
 
 // MenuOpen reports whether a menu is open, which takes every key press while it shows.
 //
-// That is a menu of the open tab's view, such as the add source menu, the Add to playlist menu or
-// the context menu. No two show together.
+// That is a menu of the open tab's view, such as the add source menu, the Add to playlist menu, or
+// the context menu, of which no two show together.
 //
 // Returns:
 //   - bool: whether a menu is open.
@@ -258,8 +258,8 @@ func (c *Cover) Settings() view.Settings { //nolint:ireturn // The cover holds t
 
 // ShownPart returns the view the main panel shows.
 //
-// That is the Search, the Now playing or the Settings view while it shows in the open tab's place,
-// or else the open tab's view. The first run shows none.
+// That is the Search, the Now playing, or the Settings view while it shows in the open tab's place,
+// or else the open tab's view, or none for the first run.
 //
 // Returns:
 //   - view.View: the view, or nil while the first run shows.
@@ -278,7 +278,7 @@ func (c *Cover) ShownPart() view.View { //nolint:ireturn // The views are of man
 	}
 }
 
-// TabHidden reports whether the Search, the Now playing or the Settings view or the first run
+// TabHidden reports whether the Search, the Now playing, or the Settings view or the first run
 // shows in place of the open tab.
 //
 // The tab strip and the sidebar then select no tab, and the keys the TUI handles skip the hidden
@@ -290,8 +290,8 @@ func (c *Cover) TabHidden() bool {
 	return c.search.Showing() || c.nowPlaying.Showing() || c.settings != nil || c.beneath()
 }
 
-// ToggleNowPlaying opens the Now playing view in place of the open view, the search or the
-// Settings view, or closes it while it shows, as its key does.
+// ToggleNowPlaying opens the Now playing view in place of the open view, the search, or the
+// Settings view, or closes it while it shows.
 func (c *Cover) ToggleNowPlaying() {
 	if c.nowPlaying.Showing() {
 		c.nowPlaying.Close()

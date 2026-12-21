@@ -22,21 +22,21 @@ const (
 	// foldStart is the first code point of the range, U+00A0. It is the no-break space, where the
 	// printable half of Latin-1 Supplement starts.
 	foldStart = 0xA0
-	// foldEnd is the code point after the range. Its last one is ſ, U+017F, where Latin
-	// Extended-A ends.
+	// foldEnd is the code point after the last of the range, ſ (U+017F), where Latin Extended-A
+	// ends.
 	foldEnd = 0x180
 )
 
-// latinFolds spells each letter of Latin-1 Supplement and Latin Extended-A, U+00A0 to U+017F, in
-// lower-case ASCII:
+// latinFolds spells each letter of Latin-1 Supplement and Latin Extended-A in lower-case ASCII,
+// from U+00A0 to U+017F:
 //   - a letter with a diacritic as its base letter.
 //   - an ordinal indicator or the micro sign as the letter it is written as.
-//   - a ligature or a letter of its own as the letters it is written with, such as ß as "ss"
-//     and Þ as "th".
+//   - a ligature or a letter of its own as the letters it is written with, such as ß as "ss" and Þ
+//     as "th".
 //
-// The symbols and signs of the range, which are not letters, spell nothing. A theme ID made of
-// these letters reads the same on every file system, which an accented letter does not. macOS
-// hands back file names with é split into e and a combining accent.
+// The symbols and signs of the range spell nothing because they are not letters. A theme ID made of
+// these letters reads the same on every file system, which an accented letter does not. macOS hands
+// back file names with é split into e and a combining accent.
 var latinFolds = [foldEnd - foldStart]string{
 	// From U+00A0: symbols and signs, with the feminine ordinal ª at U+00AA.
 	"", "", "", "", "", "", "", "", "", "", "a", "", "", "", "", "",
@@ -69,16 +69,15 @@ var latinFolds = [foldEnd - foldStart]string{
 	"u", "u", "u", "u", "w", "w", "y", "y", "y", "z", "z", "z", "z", "z", "z", "s",
 }
 
-// Slug returns the ID a theme name gives, as an imported theme takes it.
+// Slug returns the ID a theme name gives.
 //
-// The ID is made only of a to z, 0 to 9 and dashes, so that it reads the same on every file
-// system. It is the name in lower case, where:
-//   - each letter of Latin-1 Supplement or Latin Extended-A that has a diacritic or is a
-//     ligature is spelled in ASCII, such as é as "e" and ß as "ss".
+// The ID is made only of a to z, 0 to 9, and dashes, so that it reads the same on every file
+// system, from the name in lower case, where:
+//   - each letter of Latin-1 Supplement or Latin Extended-A that has a diacritic or is a ligature
+//     is spelled in ASCII, such as é as "e" and ß as "ss".
 //   - a dash takes the place of each run of what is neither a letter nor a digit, and none is
 //     left at either end.
-//   - a combining mark, as a decomposed é carries after its e, is dropped with the letter before
-//     it kept.
+//   - a combining mark is dropped with the letter before it kept.
 //   - any other letter or digit is dropped, such as one of another script.
 //
 // Parameters:
@@ -120,7 +119,7 @@ func Slug(name string) string {
 	return id.String()
 }
 
-// Taken reports whether a theme of themes, a family or the Terminal theme has id, or a theme of
+// Taken reports whether a theme of themes, a family, or the Terminal theme has id, or a theme of
 // themes or a family has name.
 //
 // The name matches in any case. An import checks the ID and the name of its theme the same way.
@@ -156,7 +155,7 @@ func IsBuiltin(id string) bool {
 	}
 
 	return slices.ContainsFunc(names, func(name string) bool {
-		// Files are named NN-id.toml, as Builtin reads them.
+		// Files are named NN-id.toml.
 		_, builtin, _ := strings.Cut(strings.TrimSuffix(path.Base(name), FileExt), "-")
 
 		return builtin == id
@@ -174,17 +173,17 @@ func (t *Theme) Value(tok Token) string {
 	return formatColor(t.colors[tok])
 }
 
-// Shortfall describes a pair of the contrast policy that a theme does not meet, such as
-// "accent on bg 1.8 < 4.5:1". The ratio is cut to one decimal. Rounding could show such a pair
-// as passing.
+// Shortfall describes a pair of the contrast policy that a theme does not meet, such as the accent
+// on bg at 1.8 where 4.5:1 is due. The ratio is cut to one decimal, since rounding could show such
+// a pair as passing.
 //
 // Parameters:
 //   - t: the theme.
 //   - rule: the pair.
 //
 // Returns:
-//   - string: the pair, its ratio and its least ratio, or the pair alone when a color of it is
-//     one the terminal sets.
+//   - string: the pair, its ratio, and its least ratio, or the pair alone when a color of it is one
+//     the terminal sets.
 func Shortfall(t *Theme, rule Rule) string {
 	pair := string(rule.FG) + " on " + string(rule.BG)
 
@@ -197,7 +196,7 @@ func Shortfall(t *Theme, rule Rule) string {
 }
 
 // takenSets returns the IDs and the names that a new theme must not take. The IDs are those of
-// themes, of the families and of the Terminal theme. The names are those of themes and of the
+// themes, of the families, and of the Terminal theme. The names are those of themes and of the
 // families, in lower case.
 //
 // Parameters:

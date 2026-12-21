@@ -16,12 +16,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// pausePlayback implements Pause on the controller goroutine. A live stream closes, and its
-// entry is still current, paused at the position heard. Its connection would otherwise fill its
-// buffers with audio that is old by the time it plays, and the station drops a listener that
-// stops reading. An open of a live stream is abandoned the same way. When a track plays its last
-// frames and the live stream after it already decodes, the stream becomes the paused entry and
-// those frames are dropped.
+// pausePlayback implements Pause on the controller goroutine.
+//
+// A live stream closes, and its entry is still current, paused at the position heard. Its
+// connection would otherwise fill its buffers with audio that is old by the time it plays, and the
+// station drops a listener that stops reading.
+//
+// An open of a live stream is abandoned the same way. When a track plays its last frames and the
+// live stream after it already decodes, the stream becomes the paused entry and those frames are
+// dropped.
 //
 // Parameters:
 //   - ctx: the controller's context.
@@ -54,9 +57,9 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 	return c.begin(ctx, id, pos, StatusPaused)
 }
 
-// resumePlayback implements Resume on the controller goroutine. An entry that is opening plays
-// once it opens, and a paused live stream connects again. Once stopped, the current entry starts
-// at the position a Restore gave, or where its item resumes.
+// resumePlayback implements Resume on the controller goroutine. An entry that is opening plays once
+// it opens, and a paused live stream connects again. Once stopped, the current entry starts at the
+// position a Restore gave, or where its item resumes.
 func (c *Controller) resumePlayback(ctx context.Context) error {
 	switch c.state.Status {
 	case StatusPaused:
@@ -91,8 +94,8 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	}
 }
 
-// countedSeek moves the track being heard to pos for a seek or a restart the listener asked
-// for, as seekHeard does, and counts it in the state's Seeks once it is taken.
+// countedSeek moves the track being heard to pos for a seek or a restart the listener asked for and
+// counts it in the state's Seeks once it is taken.
 //
 // Parameters:
 //   - ctx: the controller's context.
@@ -110,9 +113,11 @@ func (c *Controller) countedSeek(ctx context.Context, pos time.Duration, reply c
 	return err
 }
 
-// seekHeard moves the track being heard to pos. A track that cannot seek in place reopens at
-// pos on a goroutine of its own when its source can open it there. While the current entry
-// opens, the seek waits for it to open and is answered at once.
+// seekHeard moves the track being heard to pos.
+//
+// A track that cannot seek in place reopens at pos on a goroutine of its own when its source can
+// open it there. While the current entry opens, the seek waits for it to open and is answered at
+// once.
 //
 // Parameters:
 //   - ctx: the controller's context.
@@ -155,8 +160,8 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 
 		return nil
 	case errors.Is(err, engine.ErrNotCurrent):
-		// The engine already moved on to the next track, so reopen the heard one at pos. A pos
-		// of 0 restarts it rather than starting it where its item resumes.
+		// The engine already moved on to the next track, so reopen the heard one at pos. A pos of 0
+		// restarts it rather than starting it where its item resumes.
 		if c.state.Status == StatusPlaying {
 			return c.begin(ctx, c.tracks.ID(heard), pos, StatusPlaying)
 		}
@@ -182,10 +187,12 @@ func (c *Controller) stopPlayback() {
 	c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
 }
 
-// finishReopen swaps in the track a seek reopened, at a frame boundary. The next track is still
-// queued. A result for a seek that was replaced or abandoned is closed and dropped. A failed
-// reopen leaves the track playing where it was. When the engine had moved on to the next track,
-// the reopened one replaces everything. Its entry is then current again with no error.
+// finishReopen swaps in the track a seek reopened, at a frame boundary.
+//
+// The next track is still queued. A result for a seek that was replaced or abandoned is closed and
+// dropped. A failed reopen leaves the track playing where it was. When the engine had moved on to
+// the next track, the reopened one replaces everything, and its entry is then current again with no
+// error.
 //
 // Parameters:
 //   - ctx: bounds syncing the next track when the engine had moved on.
@@ -218,8 +225,8 @@ func (c *Controller) finishReopen(ctx context.Context, res *open.Result) {
 	c.sink.Flush(func() { err = c.engine.Swap(pending.Heard, track, res.Start) })
 
 	if errors.Is(err, engine.ErrNotCurrent) {
-		// The engine moved on while the heard track's tail played. The reopened track then
-		// replaces everything, as a seek in a local track does. Its entry is current again.
+		// The engine moved on while the heard track's tail played. The reopened track then replaces
+		// everything, and its entry is current again.
 		c.sink.Flush(func() { c.engine.Load(track, res.Start) })
 
 		c.ended = nil
@@ -237,9 +244,10 @@ func (c *Controller) finishReopen(ctx context.Context, res *open.Result) {
 	pending.Answer(nil)
 }
 
-// startReopen starts opening the heard track at a position on a goroutine of its own. The
-// controller goes on handling commands while the server answers. A seek already waiting is
-// replaced. Its request is canceled, and the track swapped in is that of the latest seek. The
+// startReopen starts opening the heard track at a position on a goroutine of its own.
+//
+// The controller goes on handling commands while the server answers. A seek already waiting is
+// replaced, with its request canceled, and the track swapped in is that of the latest seek. The
 // state shows the new position at once, and the next relative seek counts from it.
 //
 // Parameters:

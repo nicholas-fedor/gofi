@@ -38,7 +38,7 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// TestAuthorization covers the header naming gofi, the build's version and the device, with the
+// TestAuthorization covers the header naming gofi, the build's version, and the device, with the
 // token only after login.
 func TestAuthorization(t *testing.T) {
 	t.Parallel()
@@ -53,8 +53,8 @@ func TestAuthorization(t *testing.T) {
 	assert.True(t, strings.HasSuffix(client.authorization(), `, Token="tok-abc123"`))
 }
 
-// TestStatusErrors covers the statuses gofi tells apart and a body that is not JSON. It also
-// covers a dead server, whose error leaves the token out.
+// TestStatusErrors covers the statuses gofi tells apart and a body that is not JSON. It also covers
+// a dead server, whose error leaves the token out.
 func TestStatusErrors(t *testing.T) {
 	t.Parallel()
 
@@ -94,11 +94,12 @@ func TestStatusErrors(t *testing.T) {
 // redirectRefusal is how a guarded client words a redirect it refuses to follow.
 const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
 
-// TestRedirectsKeepTheCredentials covers a server that redirects every request to another
-// server, query and body included. The redirect goes over plain http or from https to plain
-// http. A call with the token, a login with the password and a Quick Connect check with its
-// secret each fail with a refusal that gives both addresses. The other server hears nothing, and
-// no error holds a credential.
+// TestRedirectsKeepTheCredentials covers a server that redirects every request to another server.
+//
+// The redirect goes over plain http or from https to plain http, and the query and the body go
+// along. A call with the token, a login with the password, and a Quick Connect check with its
+// secret each fail with a refusal that gives both addresses. The other server hears nothing, and no
+// error holds a credential.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +153,8 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 	}
 }
 
-// TestErrorsSignIn covers which of the server's failures a new sign-in fixes: refused
-// credentials, but not a missing item or a response that is not the server's.
+// TestErrorsSignIn covers which of the server's failures a new sign-in fixes: refused credentials,
+// but not a missing item or a response that is not the server's.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 

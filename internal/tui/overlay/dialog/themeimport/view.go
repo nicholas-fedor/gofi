@@ -51,10 +51,11 @@ const (
 	variantLabel = "Variant"
 )
 
-// Draw draws the dialog in the middle of area. It shows the File field. Once the file is read, it
-// shows the file's format, name and variant and its colors. It also shows whether the theme reads
-// well, with the colors the contrast policy changed. Before then, it shows the status line. Keep
-// original, Cancel and Import & apply come last.
+// Draw draws the dialog in the middle of area.
+//
+// It shows the File field and then the status line until the file is read, or its format, name,
+// variant, and colors, and whether the theme reads well, with the colors the contrast policy
+// changed. Keep original, Cancel, and Import & apply come last.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -119,8 +120,8 @@ func (d *importTheme) Gaps() []int {
 	}
 }
 
-// drawDetails draws the file's format, name and variant and its colors. Below the status line,
-// it draws the colors the contrast policy changed.
+// drawDetails draws the file's format, name, variant, and colors. Below the status line, it draws
+// the colors the contrast policy changed.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -167,9 +168,9 @@ func (d *importTheme) drawDetails(cv *canvas.Canvas, inside *layout.Rect, pal *s
 		pal.Style(theme.TextDim, theme.Surface, false), room)
 }
 
-// swatchColors returns the colors the dialog shows a theme by, from left to right as its
-// board shows them: the background, the surface and surface-alt, the accent and the second
-// accent, success, warning and the text. A color the terminal sets shows as the terminal's.
+// swatchColors returns the colors the dialog shows a theme by, from left to right as its board
+// shows them: the background, the surface, surface-alt, the accent, the second accent, success,
+// warning, and the text. A color the terminal sets shows as the terminal's.
 //
 // Parameters:
 //   - th: the theme.

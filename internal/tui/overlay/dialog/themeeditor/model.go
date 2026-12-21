@@ -18,7 +18,7 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 )
 
-// Keeper keeps the themes the editor saves in the themes directory. Its calls run outside the
+// Keeper keeps the themes the editor saves in the themes directory, with its calls run outside the
 // update loop.
 type Keeper interface {
 	// CreateTheme keeps a theme the editor made, in a new file, and returns the file's path.
@@ -40,30 +40,35 @@ type editorDeps struct {
 
 // editor is the theme editor, a dialog over the Settings view.
 //
-// It makes a new theme from a copy of another, or changes a theme the user saved. It edits the theme's
-// name, Dark or Light, and the color of each of the 20 tokens. A hex field and R, G and B steppers set
-// each color. The whole screen paints in the theme as it is edited, and the contrast policy is checked
-// as it changes. Save keeps the theme in the themes directory. Cancel asks first when anything
-// changed, then puts back the theme that painted the screen before.
+// It makes a new theme from a copy of another, or changes a theme the user saved.
+//
+// It edits the theme's name, its Dark or Light choice, and the color of each of the 20 tokens. A hex
+// field and R, G, and B steppers set each color.
+//
+// The whole screen paints in the theme as it is edited, and the contrast policy is checked as it
+// changes.
+//
+// Save keeps the theme in the themes directory. Cancel asks first when anything changed and then puts
+// back the theme that painted the screen before.
 //
 // The editor is wider than the compact layout, so it shows only in the full layout. In a smaller
 // window it keeps its edits and shows them again once the window grows back.
 //
-// A editor holds no lock, so only the update loop may use it. Its save runs outside the loop and
+// An editor holds no lock, so only the update loop may use it. Its save runs outside the loop and
 // hands its outcome back as a message for Land.
 type editor struct {
-	// deps keeps the theme saved, runs the save and repaints the screen.
+	// deps keeps the theme saved, runs the save, and repaints the screen.
 	deps editorDeps
 	// draft is the theme as edited.
 	draft *theme.Theme
 	// confirm is the Discard changes dialog over the editor, or nil.
 	confirm *confirmdialog.Dialog
-	// start maps each token to its color as the editor opened, as a theme file gives it.
+	// start maps each token to its color as the editor opened.
 	start map[theme.Token]string
-	// values maps each token to its color as edited, as a theme file gives it.
+	// values maps each token to its color as edited.
 	values map[theme.Token]string
-	// status is the status line of a refused or failed save, which shows in place of the
-	// contrast check until the next edit.
+	// status is the status line of a refused or failed save, which shows in place of the contrast
+	// check until the next edit.
 	status form.Status
 	// title is the title, New theme or Edit theme.
 	title string
@@ -116,9 +121,9 @@ const (
 	greenControl
 	// blueControl is the B stepper.
 	blueControl
-	// cancelControl is Cancel.
+	// cancelControl closes the editor without saving.
 	cancelControl
-	// saveControl is Save.
+	// saveControl keeps the theme and closes the editor.
 	saveControl
 	// controls is how many controls take focus.
 	controls
@@ -178,8 +183,8 @@ func newCopy(deps editorDeps, from *theme.Theme, themes []*theme.Theme) *editor 
 	return newDialog(deps, from, slices.Clone(themes), newThemeTitle, "", from.Name+copySuffix)
 }
 
-// newEdit returns the editor of a theme the user saved, as it is. A save writes over the theme
-// in its own file. The token list has focus with the cursor on the first token.
+// newEdit returns the editor of a theme the user saved. A save writes over the theme in its own
+// file. The token list has focus with the cursor on the first token.
 //
 // Parameters:
 //   - deps: the keeper, how its save runs, and how the screen repaints.
@@ -195,7 +200,7 @@ func newEdit(deps editorDeps, from *theme.Theme, themes []*theme.Theme) *editor 
 	return newDialog(deps, from, taken, editThemeTitle, from.ID, from.Name)
 }
 
-// Changed reports whether anything changed since the editor opened: a color, the name or the
+// Changed reports whether anything changed since the editor opened: a color, the name, or the
 // appearance.
 //
 // Returns:
@@ -257,14 +262,14 @@ func (d *editor) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Release repaints the screen. It paints again in the theme it painted in before the editor
-// opened, unless a save put another in use.
+// Release repaints the screen. It paints again in the theme it painted in before the editor opened,
+// unless a save put another in use.
 func (d *editor) Release() {
 	d.deps.Paint()
 }
 
-// newDialog returns the editor of a theme, with the token list in focus and the cursor on the
-// first token. The Terminal theme's copy offers Auto too.
+// newDialog returns the editor of a theme, with the token list in focus and the cursor on the first
+// token, and with Auto offered too for the Terminal theme's copy.
 //
 // Parameters:
 //   - deps: the keeper, how its save runs, and how the screen repaints.

@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// TestBufferedPlaysWholeTrack covers a remote track decoded ahead with nothing stalling. Every
-// frame plays in order from the first, without a fade, and the track ends on its last frame with
-// no silence after it, so it joins the next track gaplessly. It keeps the decoder's length,
-// counts what played and refuses to seek.
+// TestBufferedPlaysWholeTrack covers a remote track decoded ahead with nothing stalling.
+//
+// Every frame plays in order from the first, without a fade, and the track ends on its last frame
+// with no silence after it, so it joins the next track gaplessly. It keeps the decoder's length,
+// counts what played, and refuses to seek.
 func TestBufferedPlaysWholeTrack(t *testing.T) {
 	t.Parallel()
 
@@ -36,7 +37,7 @@ func TestBufferedPlaysWholeTrack(t *testing.T) {
 
 		var out [][2]float64
 
-		// Each read finds the buffer refilled, as the device's reads do in real time.
+		// Each read finds the buffer refilled.
 		for more := true; more; {
 			synctest.Wait()
 
@@ -68,9 +69,10 @@ func TestBufferedPlaysWholeTrack(t *testing.T) {
 	})
 }
 
-// TestBufferedStallPlaysSilence covers a remote track whose server stalls. The track plays what
-// it holds, then silence, which it counts. A read never waits for the server. Once 250 ms has
-// arrived again, the track fades back in over 10 ms. The silence does not count as played.
+// TestBufferedStallPlaysSilence covers a remote track whose server stalls.
+//
+// The track plays what it holds and then silence, which it counts but not as played. A read never
+// waits for the server. Once 250 ms has arrived again, the track fades back in over 10 ms.
 func TestBufferedStallPlaysSilence(t *testing.T) {
 	t.Parallel()
 
@@ -130,8 +132,8 @@ func TestBufferedStallPlaysSilence(t *testing.T) {
 	})
 }
 
-// TestBufferedCloseStopsBlockedRead covers closing a track whose decoder waits on a stalled
-// server: Close stops the read, so the decode goroutine ends and closes the decoder instead of
+// TestBufferedCloseStopsBlockedRead covers closing a track whose decoder waits on a stalled server,
+// where Close stops the read so that the decode goroutine ends and closes the decoder instead of
 // waiting on.
 func TestBufferedCloseStopsBlockedRead(t *testing.T) {
 	t.Parallel()
@@ -153,8 +155,8 @@ func TestBufferedCloseStopsBlockedRead(t *testing.T) {
 	})
 }
 
-// TestBufferedOpenEndsWithContext covers a server that sends nothing before the open gives up:
-// the open fails with its context's error and closes the decoder.
+// TestBufferedOpenEndsWithContext covers a server that sends nothing before the open gives up,
+// which fails with its context's error and closes the decoder.
 func TestBufferedOpenEndsWithContext(t *testing.T) {
 	t.Parallel()
 
@@ -176,7 +178,7 @@ func TestBufferedOpenEndsWithContext(t *testing.T) {
 	})
 }
 
-// TestBufferedPanicEnds covers a decoder that panics: the track ends with an error instead of
+// TestBufferedPanicEnds covers a decoder that panics, which ends the track with an error instead of
 // taking gofi down.
 func TestBufferedPanicEnds(t *testing.T) {
 	t.Parallel()
@@ -193,8 +195,8 @@ func TestBufferedPanicEnds(t *testing.T) {
 	})
 }
 
-// TestBufferedFailureEnds covers a decoder that fails partway: the frames before the failure
-// play, then the track ends with the decoder's error, which the engine reports as the track's
+// TestBufferedFailureEnds covers a decoder that fails partway: the frames before the failure play
+// and then the track ends with the decoder's error, which the engine reports as the track's
 // failure.
 func TestBufferedFailureEnds(t *testing.T) {
 	t.Parallel()

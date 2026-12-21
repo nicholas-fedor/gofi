@@ -25,10 +25,12 @@ const (
 	protocolVersion = "1.16.1"
 )
 
-// NewServer starts a server that answers like a Subsonic server. It checks the protocol
-// parameters and the credentials the way real servers do, in the query or in a POST form: a
-// salted token made from [ServerPassword] for [ServerUser], or [CatalogKey]. It hands each
-// authenticated request to handle, and fails the test for a password sent in the clear.
+// NewServer starts a server that answers like a Subsonic server.
+//
+// It checks the protocol parameters and the credentials the way real servers do, in the query or in
+// a POST form. That is a salted token made from [ServerPassword] for [ServerUser], or [CatalogKey].
+// It hands each authenticated request to handle, and fails the test for a password sent in the
+// clear.
 //
 // Parameters:
 //   - t: the test.
@@ -73,9 +75,9 @@ func NewServer(t *testing.T, handle func(resp http.ResponseWriter, req *http.Req
 	return server
 }
 
-// NewTokenServer starts a fake Navidrome that takes a salted token made from [ServerPassword]
-// for [ServerUser] and answers pings. It counts its albums in the header Navidrome sends the
-// total in, unless total is empty.
+// NewTokenServer starts a fake Navidrome that takes a salted token made from [ServerPassword] for
+// [ServerUser] and answers pings. It counts its albums in the header Navidrome sends the total in,
+// unless total is empty.
 //
 // Parameters:
 //   - t: the test.
@@ -119,7 +121,7 @@ func WriteJSON(resp http.ResponseWriter, body string) {
 	_, _ = resp.Write([]byte(body)) //nolint:errcheck // A client that hung up needs no answer.
 }
 
-// signedIn reports whether a request's u, s and t parameters sign in as a user with a password.
+// signedIn reports whether a request's u, s, and t parameters sign in as a user with a password.
 // The token is the hex MD5 of the password followed by the salt.
 //
 // Parameters:

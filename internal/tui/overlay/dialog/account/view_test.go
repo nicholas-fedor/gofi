@@ -46,7 +46,7 @@ func board(t *testing.T) *Dialog {
 }
 
 // TestDraw covers the dialog drawn alone in the middle of the rows above the player, matching its
-// board cell for cell. The password is masked and the Password field is in the focus colors. Add
+// board cell for cell. The password is masked, the Password field is in the focus colors, and Add
 // source is in the accent fill.
 func TestDraw(t *testing.T) {
 	t.Parallel()
@@ -76,9 +76,11 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }
 
-// TestDrawAPIKey covers the API key boards' dialogs, cell for cell: the add on the API key method
-// with a 20-character key typed in and the focus on it, and the edit of an API-key source with the
-// key reading unchanged. Both keep the password method's height and show Use password after Test.
+// TestDrawAPIKey covers the API key boards' dialogs, cell for cell.
+//
+// One is the add on the API key method with a 20-character key typed in and the focus on it. The
+// other is the edit of an API-key source with the key reading unchanged. Both keep the password
+// method's height and show Use password after Test.
 func TestDrawAPIKey(t *testing.T) {
 	t.Parallel()
 
@@ -168,9 +170,9 @@ func TestPlainWarning(t *testing.T) {
 	}
 }
 
-// TestEditDraw covers what the dialog draws besides its board: a password typed in shows masked
-// in place of unchanged, and a plain http address outside a private network gets its warning
-// under the Server URL once the field loses focus.
+// TestEditDraw covers what the dialog draws besides its board: a password typed in shows masked in
+// place of unchanged, and a plain http address outside a private network gets its warning under the
+// Server URL once the field loses focus.
 func TestEditDraw(t *testing.T) {
 	t.Parallel()
 
@@ -189,8 +191,8 @@ func TestEditDraw(t *testing.T) {
 	assert.Contains(t, plain, plainWarning)
 }
 
-// TestEditDrawUnchanged covers an edit's empty password away from the focus, which reads
-// unchanged, and the same password in focus, which does not.
+// TestEditDrawUnchanged covers an edit's empty password away from the focus and the same password
+// in focus, which does not.
 func TestEditDrawUnchanged(t *testing.T) {
 	t.Parallel()
 
@@ -208,8 +210,8 @@ func TestEditDrawUnchanged(t *testing.T) {
 	assert.NotContains(t, cv.Plain(), form.UnchangedCopy)
 }
 
-// TestRenameDraw covers SoundCloud's Edit dialog. It is titled Edit and the source's name, with
-// its Name field alone. Cancel and Save show at the right with nothing at the left.
+// TestRenameDraw covers SoundCloud's Edit dialog. It is titled Edit and the source's name, with its
+// Name field alone. Cancel and Save show at the right with nothing at the left.
 func TestRenameDraw(t *testing.T) {
 	t.Parallel()
 

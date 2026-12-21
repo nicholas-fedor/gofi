@@ -20,12 +20,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// streamingBoards returns how the rig builds the search boards of the streaming services, each
-// over the Playlists view of the service after a search for "teardrop" of every source:
-//   - the YouTube board, which YouTube answered in 2.8 s with ten videos and ten playlists, with
-//     the results in focus.
-//   - the SoundCloud board, which SoundCloud answered in 1.4 s with ten tracks and ten playlists,
-//     with the cursor on SoundCloud's first track. A preview and a blocked track do not play in
+// streamingBoards returns how the rig builds the search boards of the streaming services, each over
+// the Playlists view of the service after a search for "teardrop" of every source:
+//   - the YouTube board with the results in focus, after YouTube answered in 2.8 s with ten videos
+//     and ten playlists.
+//   - the SoundCloud board with the cursor on SoundCloud's first track, after SoundCloud answered
+//     in 1.4 s with ten tracks and ten playlists. A preview and a blocked track do not play in
 //     full, and Dub Teardrop is a favorite.
 //
 // On both, Local answered in 18 ms with Mezzanine's Teardrop, and Jellyfin is still searching.

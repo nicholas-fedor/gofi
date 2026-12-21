@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// Service is gofi's background service, as systemd runs it.
+// Service is gofi's background service.
 type Service interface {
 	// Installed reports whether the service is installed.
 	Installed(ctx context.Context) (bool, error)
@@ -38,9 +38,9 @@ const (
 // errNoStart is returned when the service started but gofi serve never answered.
 var errNoStart = errors.New("the gofi service did not start, see journalctl --user -u gofi")
 
-// Open opens the TUI of gofi serve on the terminal of in and out, and returns once the TUI
-// closes. When gofi serve does not run on the default data directory but service is installed,
-// Open starts it first.
+// Open opens the TUI of gofi serve on the terminal of in and out, and returns once the TUI closes.
+// When gofi serve does not run on the default data directory but service is installed, Open starts
+// it first.
 //
 // Parameters:
 //   - ctx: cancellation for the wait.
@@ -50,10 +50,10 @@ var errNoStart = errors.New("the gofi service did not start, see journalctl --us
 //   - out: the terminal's output, such as [os.Stdout].
 //
 // Returns:
-//   - bool: whether the TUI opened. It is false when gofi should run its own. That is the case
-//     on a system that cannot pass a terminal over the socket, and when the input or the output
-//     is not a terminal. It is also the case when there is no gofi serve to attach to. It is
-//     false too next to a gofi that runs its own TUI, which then reports that it runs already.
+//   - bool: whether the TUI opened. It is false when gofi should run its own, because the system
+//     cannot pass a terminal over the socket, the input or the output is not a terminal, or there
+//     is no gofi serve to attach to. It is false too next to a gofi that runs its own TUI, which
+//     then reports that it runs already.
 //   - error: the failure, such as [tty.ErrReplaced] after another terminal took the TUI over.
 func Open(ctx context.Context, dataDir string, service Service, in, out *os.File) (bool, error) {
 	if !ipcattach.CanAttach() || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
@@ -80,8 +80,8 @@ func Open(ctx context.Context, dataDir string, service Service, in, out *os.File
 	return true, attach(ctx, client, in, out)
 }
 
-// attach hands the terminal to gofi serve and waits while its TUI runs on it. The terminal's
-// modes are put back afterwards, even when gofi serve stopped before it could.
+// attach hands the terminal to gofi serve and waits while its TUI runs on it. The terminal's modes
+// are put back afterwards, even when gofi serve stopped before it could.
 //
 // Parameters:
 //   - ctx: cancellation for the wait.

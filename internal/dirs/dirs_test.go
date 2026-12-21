@@ -20,8 +20,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// setXDG points the XDG base directories at root and reloads the xdg package. It sets
-// environment variables and package globals, so tests using it cannot run in parallel.
+// setXDG points the XDG base directories at root and reloads the xdg package. It sets environment
+// variables and package globals, so tests using it cannot run in parallel.
 func setXDG(t *testing.T, root string) {
 	t.Helper()
 
@@ -34,10 +34,11 @@ func setXDG(t *testing.T, root string) {
 	t.Cleanup(xdg.Reload)
 }
 
-// TestResolve covers the default directories. They are gofi folders under the XDG base
-// directories. The database and lock are in the data directory. The cover art cache is in the
-// cache directory. The test points the XDG variables at a temporary directory and reloads the xdg
-// package, so it does not run in parallel.
+// TestResolve covers the default directories.
+//
+// They are gofi folders under the XDG base directories, with the database and lock in the data
+// directory and the cover art cache in the cache directory. The test points the XDG variables at a
+// temporary directory and reloads the xdg package, so it does not run in parallel.
 func TestResolve(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -63,8 +64,8 @@ func TestResolve(t *testing.T) {
 }
 
 // TestResolveDataOverride covers that a relative data override is made absolute and leaves the
-// other directories alone. It sets the environment and working directory, so it does not run
-// in parallel.
+// other directories alone. It sets the environment and working directory, so it does not run in
+// parallel.
 func TestResolveDataOverride(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -77,9 +78,9 @@ func TestResolveDataOverride(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "config", "gofi"), d.Config, "only data is overridden")
 }
 
-// TestEnsure covers that Ensure creates every directory with private permissions and can run
-// twice. It points the XDG variables at a temporary directory and reloads the xdg package, so it
-// does not run in parallel.
+// TestEnsure covers that Ensure creates every directory with private permissions and can run twice.
+// It points the XDG variables at a temporary directory and reloads the xdg package, so it does not
+// run in parallel.
 func TestEnsure(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)

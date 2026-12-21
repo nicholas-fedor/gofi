@@ -16,7 +16,7 @@ import (
 // testClient is the client identifier the tests send.
 const testClient = "client-1"
 
-// send sends a request to the fake with a client identifier and, when given, a token.
+// send sends a request to the fake with a client identifier and a token when given.
 //
 // Parameters:
 //   - t: the test.
@@ -109,8 +109,8 @@ func TestFakeRefusesBadRequests(t *testing.T) {
 	assert.Equal(t, statusExpired, status, "an unknown token")
 }
 
-// TestFakeServerToken covers the stored token working and counting as a stored use, until
-// Expire gives the server a new one.
+// TestFakeServerToken covers the stored token working and counting as a stored use, until Expire
+// gives the server a new one.
 func TestFakeServerToken(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +156,8 @@ func TestFakeTransient(t *testing.T) {
 	assert.Equal(t, 2, fake.TradeAttempts())
 }
 
-// TestFakeServerRoutes covers the server's other answers: its libraries, a file, a library or
-// path it does not have, and a library listing of an item type it does not list.
+// TestFakeServerRoutes covers the server's other answers: its libraries, a file, a library or path
+// it does not have, and a library listing of an item type it does not list.
 func TestFakeServerRoutes(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +192,8 @@ func TestFakeServerRoutes(t *testing.T) {
 	}
 }
 
-// TestFakeMove covers moving a track's file: the track's own metadata lists the new part key,
-// which streams, and the old part key answers 404.
+// TestFakeMove covers moving a track's file, after which the track's own metadata lists the new
+// part key, which streams, while the old one answers 404.
 func TestFakeMove(t *testing.T) {
 	t.Parallel()
 

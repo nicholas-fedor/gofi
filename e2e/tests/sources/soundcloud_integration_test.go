@@ -26,12 +26,15 @@ import (
 // redirectURI is the redirect address gofi asks the user to register with their SoundCloud app.
 const redirectURI = "http://127.0.0.1:8765/callback"
 
-// TestSoundCloud covers SoundCloud added headless with "gofi source add soundcloud" against a
-// fake SoundCloud that GOFI_E2E_SOUNDCLOUD names. It signs in by pasting the address the browser
-// ended on. The command prints the redirect URI and the link and adds the account. In the TUI,
-// the search finds a track in the SoundCloud group. The command's output and the log contain no
-// secret. With ffmpeg installed, enter plays it through AAC over HLS from the fake's CDN, which
-// never sees the token.
+// TestSoundCloud covers SoundCloud added headless with "gofi source add soundcloud" against a fake
+// SoundCloud that GOFI_E2E_SOUNDCLOUD names.
+//
+// It signs in by pasting the address the browser ended on. The command prints the redirect URI and
+// the link and adds the account.
+//
+// In the TUI, the search finds a track in the SoundCloud group. The command's output and the log
+// contain no secret. With ffmpeg installed, enter plays it through AAC over HLS from the fake's
+// CDN, without ever giving it the token.
 func TestSoundCloud(t *testing.T) {
 	t.Parallel()
 
@@ -94,15 +97,14 @@ func TestSoundCloud(t *testing.T) {
 //     opens Add SoundCloud with the redirect URI to register.
 //   - Add source shows the wait.
 //   - Copy link copies the sign-in link.
-//   - pasting in the address its redirect names adds the source, whose card counts its
-//     playlists.
-//   - the Playlists view lists Likes, Reposts and the account's playlists. Likes dims its
-//     preview and its blocked track.
-//   - with ffmpeg installed, enter plays its first track from the fake's CDN, which never sees
-//     the token.
+//   - pasting in the address its redirect names adds the source, whose card counts its playlists.
+//   - the Playlists view lists Likes, Reposts, and the account's playlists. Likes dims its preview
+//     and its blocked track.
+//   - with ffmpeg installed, enter plays its first track from the fake's CDN, which never sees the
+//     token.
 //
-// The screen, the log and the files of the sandbox contain no secret. The pasted address, which
-// holds the one-time code, shows masked.
+// The screen, the log, and the files of the sandbox contain no secret. The pasted address shows
+// masked because it has the one-time code.
 func TestSoundCloudAddInTUI(t *testing.T) {
 	t.Parallel()
 
@@ -161,8 +163,8 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 		suite.NoLeaks(t, tui, soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
 			soundcloudtest.Signature, suite.Passphrase)
 
-		// The one-time code is too short for the scan of the sandbox's files, so the screen and
-		// the log are checked for it alone.
+		// The one-time code is too short for the scan of the sandbox's files, so the screen and the
+		// log are checked for it alone.
 		for _, text := range []string{tui.Term().Output(), tui.Term().Sandbox().Log()} {
 			assert.NotContains(t, text, soundcloudtest.CodePrefix, "the pasted code never shows")
 		}

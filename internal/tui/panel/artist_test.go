@@ -43,7 +43,7 @@ const artistCrumb = "gofi › Albums › " + library.AlbumsArtist
 //   - Navidrome, in search.
 //   - Plex, out of search.
 //
-// Each source lists 30 albums in every order a server offers. It finds nothing until a test sets
+// Each source lists 30 albums in every order a server offers, and finds nothing until a test sets
 // its searcher's reply. It is called inside a synctest bubble.
 //
 // Parameters:
@@ -101,8 +101,8 @@ func searchModel(t *testing.T) (*rig.Rig, searchFakes) {
 
 // searched opens the Search view and types query, one key at a time.
 //
-// It runs the debounce of the full query that the last key starts. Every source's answer then
-// arrives.
+// It runs the debounce of the full query that the last key starts, after which every source's
+// answer arrives.
 //
 // Parameters:
 //   - t: the test.
@@ -117,9 +117,9 @@ func searched(t *testing.T, r *rig.Rig, query string) {
 
 // artistModel builds an 80x24 TUI over the local files and one server, open on a local artist.
 //
-// The artist is library.AlbumsArtist, who holds count albums. Its albums open as enter on the
-// artist asks. The local files list 40 albums, which load before the artist opens. It is called
-// inside a synctest bubble.
+// The artist is library.AlbumsArtist, who holds count albums, opened as enter on the artist asks.
+// The local files list 40 albums, which load before the artist opens them. It is called inside a
+// synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -166,8 +166,8 @@ func artistOffsets(browser *library.AlbumsBrowser) []int {
 
 // TestArtistViewPaging covers an artist's albums paging through the window as the full list does.
 //
-// The first window loads. G with the total known loads only the page with the last album. Every
-// request is for the artist. The artist's total leaves the source's album count alone.
+// The first window loads, and G with the total known loads only the page with the last album. Every
+// request is for the artist, whose total leaves the source's album count alone.
 func TestArtistViewPaging(t *testing.T) {
 	t.Parallel()
 
@@ -193,8 +193,8 @@ func TestArtistViewPaging(t *testing.T) {
 // TestArtistViewBack covers esc on an artist's albums when no search holds results to go back to.
 //
 // The filter goes, and every album of the source loads again in a new generation. A search opened
-// from the artist's albums goes back to them on esc and stops. A second esc then goes to the full
-// list. Esc on the full list does nothing.
+// from the artist's albums goes back to them on esc, and a second esc goes to the full list, where
+// esc does nothing.
 func TestArtistViewBack(t *testing.T) {
 	t.Parallel()
 
@@ -317,8 +317,10 @@ func TestCrumbsOf(t *testing.T) {
 //
 // The Albums tab opens on the artist's source with only that artist's albums, under the breadcrumb
 // Albums › artist. They are asked for and named in the Year order, while the search keeps its
-// results. The artist's total does not become the source's count. Esc goes back to the results with
-// the cursor on the artist. Closing the Search view then lists every album of the artist's source.
+// results. The artist's total does not become the source's count.
+//
+// Esc goes back to the results with the cursor on the artist. Closing the Search view then lists
+// every album of the artist's source.
 func TestSearchOpensArtist(t *testing.T) {
 	t.Parallel()
 

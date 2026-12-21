@@ -11,24 +11,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Stations adds, saves and removes the stations the dialogs change.
+// Stations adds, saves, and removes the stations the dialogs change.
 type Stations interface {
 	adder
 	editor
 	remover
 }
 
-// removeFailedTitle reports a station that could not be removed. No board shows it.
+// removeFailedTitle reports a station that could not be removed, which no board shows.
 const removeFailedTitle = "Could not remove station"
 
 // Spec returns the spec of the station dialogs a view requests, and of their outcomes, whether the
 // dialog still shows or not:
 //   - the Add station and Edit station dialogs, and the question before a station is removed, which
 //     opens from the Edit station dialog. They open nothing while gofi keeps no stations here.
-//   - an add or a save that went through, and a removal either way, which tell the views the
+//   - an add or a save that went through, and a removal either way, all of which tell the views the
 //     stations changed.
-//   - a failed add or save, which is logged while the dialog says why, and a failed removal,
-//     which is logged and which a toast reports.
+//   - a failed add or save, for which the dialog says why, and a failed removal, which a toast
+//     reports, both logged.
 //
 // Parameters:
 //   - kept: the stations, or nil while gofi keeps none here.
@@ -82,7 +82,7 @@ func opened(kept Stations, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 	}
 }
 
-// landed takes in an outcome of the station dialogs, as [Spec] describes.
+// landed takes in an outcome of the station dialogs.
 //
 // Parameters:
 //   - _: unused, since the outcomes start no call.

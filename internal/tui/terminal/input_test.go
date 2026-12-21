@@ -34,12 +34,11 @@ func piped(t *testing.T) (*input, *os.File) {
 	return newInput(reader), writer
 }
 
-// readParts writes each part to the input's file and reads it back through the input, as a
-// terminal's bytes arrive over several reads.
+// readParts writes each part to the input's file and reads it back through the input.
 //
 // Parameters:
 //   - t: the test.
-//   - parts: what the terminal sends, a part to a read. An empty part is skipped.
+//   - parts: what the terminal sends, one part to a read, skipping an empty one.
 //
 // Returns:
 //   - string: what the input handed on, joined.
@@ -70,7 +69,7 @@ func readParts(t *testing.T, parts ...string) string {
 
 // TestInputRead covers what the input hands on of a terminal's bytes. A mouse report in pixels
 // keeps its numbers, but for a negative one, which reads as 0. Everything else passes as it came,
-// a minus sign outside a mouse report among it.
+// such as a minus sign outside a mouse report.
 func TestInputRead(t *testing.T) {
 	t.Parallel()
 
@@ -107,9 +106,11 @@ func TestInputRead(t *testing.T) {
 	}
 }
 
-// TestInputDecodes covers what the fix is for: the program's decoder reads the reports of a drag
-// that left the window as a motion and a release, and as no typed key. Without the input, it reads
-// the release's last byte as the m key, which mutes.
+// TestInputDecodes covers what the fix is for.
+//
+// The program's decoder reads the reports of a drag that left the window as a motion and a release,
+// and as no typed key. Without the input, it reads the release's last byte as the m key, which
+// mutes.
 func TestInputDecodes(t *testing.T) {
 	t.Parallel()
 
@@ -151,8 +152,8 @@ func TestInputDecodes(t *testing.T) {
 	assert.IsType(t, uv.MouseReleaseEvent{}, events[1])
 }
 
-// TestInputFile covers the input used in place of its file. It returns the file's descriptor and
-// name. It writes to the file and closes it. Its read returns a bare end of input.
+// TestInputFile covers the input used in place of its file, which gives the file's descriptor and
+// name, writes to the file, closes it, and returns a bare end of input from a read.
 func TestInputFile(t *testing.T) {
 	t.Parallel()
 

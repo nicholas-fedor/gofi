@@ -16,8 +16,7 @@ import (
 type Head struct {
 	// Title is the panel's title, such as Albums.
 	Title string
-	// Menus are the source and sort pickers, as the caller draws them in the top border, with the
-	// sort picker last.
+	// Menus are the source and sort pickers with the sort picker last.
 	Menus []style.Segment
 	// CountCells is how many cells the title reserves for the count, which fixes the toolbar's
 	// place.
@@ -26,8 +25,7 @@ type Head struct {
 	Grid bool
 }
 
-// The List and Grid buttons and the rule of a panel that lists album rows, from the design
-// boards.
+// The List and Grid buttons and the rule of a panel that lists album rows, from the design boards.
 const (
 	// listIcon is the icon of the button that shows the list.
 	listIcon = "≡"
@@ -39,14 +37,17 @@ const (
 	wideDashes = 1
 )
 
-// Panel describes the borders of a panel that lists album rows, the Albums panel or the Playlists
-// panel. The top border has the title with the count of the rows and the pickers the caller
-// gives. It also has the List and Grid buttons, with the one that shows active. The bottom
-// border has the range of the rows that show. A wide panel brings the toolbar a cell closer to
-// the count.
+// Panel describes the borders of a panel that lists album rows.
+//
+// That is the Albums panel or the Playlists panel. The top border has the title with the count of
+// the rows and the pickers the caller gives. It also has the List and Grid buttons, with the one
+// that shows active.
+//
+// The bottom border has the range of the rows that show. A wide panel brings the toolbar a cell
+// closer to the count.
 //
 // Parameters:
-//   - head: the title, the room the count keeps, the pickers and the button that is active.
+//   - head: the title, the room the count keeps, the pickers, and the button that is active.
 //   - rows: the listing.
 //   - width: the width of the panel, including its border.
 //   - first: the first visible row, from zero.
@@ -54,7 +55,7 @@ const (
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - style.Panel: the panel's title, count, toolbar, menus and footer.
+//   - style.Panel: the panel's title, count, toolbar, menus, and footer.
 func Panel(
 	head *Head, rows Listing, width, first, visible int, pal *style.Palette,
 ) style.Panel {

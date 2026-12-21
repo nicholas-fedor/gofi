@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// scopeTag is the tag the tests give the open box for its scope, as the Search view gives its own.
+// scopeTag is the tag the tests give the open box for its scope.
 type scopeTag struct{}
 
 // Where the compact header at 80 columns places the search box.
@@ -44,15 +44,16 @@ func cells(row string, col int) string {
 	return string([]rune(row)[col:boxEnd])
 }
 
-// input returns the open box with the input in focus, showing a query, a scope and a find's kind.
+// input returns the open box with the input in focus, showing a query, a scope, and a find's kind.
 func input(query, scope, kind string) Box {
 	return Box{Query: query, Scope: scope, Kind: kind, ScopeTag: scopeTag{}, Open: true, Typing: true}
 }
 
-// TestDrawBox covers the search box at 80 columns. Closed, it shows the full placeholder, or the
-// short one when the box is narrow. Open, it shows the query with the caret after it and the
-// scope at its right, with a find's kind after it. It keeps the end of a long query and cuts a
-// long scope name before the kind.
+// TestDrawBox covers the search box at 80 columns.
+//
+// Closed, it shows the full placeholder, or the short one when the box is narrow. Open, it shows
+// the query with the caret after it and the scope at its right, with a find's kind after it. It
+// keeps the end of a long query and cuts a long scope name before the kind.
 func TestDrawBox(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +124,8 @@ func TestDrawBoxScopeZone(t *testing.T) {
 	assert.Empty(t, closed.Zones())
 }
 
-// TestSearchBoxCaret covers the caret after the query while the input has focus, and none
-// while the results have it.
+// TestSearchBoxCaret covers the caret after the query while the input has focus, and none while the
+// results have it.
 func TestSearchBoxCaret(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +144,8 @@ func TestSearchBoxCaret(t *testing.T) {
 	assert.False(t, ok, "the box shows no caret while the results have the focus")
 }
 
-// TestPlaceholderFor covers the hint of an empty box: the full placeholder where it fits, and
-// the short one, cut to the room, where it does not.
+// TestPlaceholderFor covers the hint of an empty box: the full placeholder where it fits, and the
+// short one, cut to the room, where it does not.
 func TestPlaceholderFor(t *testing.T) {
 	t.Parallel()
 

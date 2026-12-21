@@ -27,16 +27,19 @@ import (
 // renews the sign-in, which spends the refresh token the running gofi has.
 var errTestWhileRunning = errors.New("already running: a SoundCloud test renews its sign-in, so quit gofi first")
 
-// testSource opens the session that "source test" needs and tests the source, logging in with its
-// stored credentials. For a source whose check writes nothing, the session is read-only, which
-// works alongside a running gofi. A source whose check renews its sign-in, as a SoundCloud
-// source's does, stores the new credential. Its session holds the instance lock for that write,
-// and the test is refused while gofi runs, since the running gofi could spend the same credential.
+// testSource opens the session that "source test" needs and tests the source.
+//
+// It logs in with its stored credentials. For a source whose check writes nothing, the session is
+// read-only, and works alongside a running gofi.
+//
+// A source whose check renews its sign-in stores the new credential. Its session holds the instance
+// lock for that write, and the test is refused while gofi runs, since the running gofi could spend
+// the same credential.
 //
 // Parameters:
-//   - cmd: the running command, whose context bounds the sessions and the calls and whose output
+//   - cmd: the running command, whose context bounds the sessions and the calls, and whose output
 //     takes the result.
-//   - rootFlags: the root flags, whose data directory names the sessions.
+//   - rootFlags: the root flags, whose data directory selects the sessions.
 //   - name: the source name.
 //   - optsFor: builds the options for a session.
 //
@@ -71,19 +74,23 @@ func testSource(
 	)(cmd, nil)
 }
 
-// testAccount logs in to a source with its stored credentials through the accounts manager. A
-// check that renews a credential writes nothing, unless the kind's check spends the credential it
-// signs in with. When the sign-in of a server of a kind that signs in by linking, such as Plex, is
-// refused, the failure gives the commands that link it again. When a source of a kind that signs
-// in again with --sign-in, such as YouTube or SoundCloud, needs a new sign-in, the failure gives
-// the command that signs it in again.
+// testAccount logs in to a source with its stored credentials through the accounts manager.
+//
+// A check that renews a credential writes nothing, unless the kind's check spends the credential it
+// signs in with.
+//
+// The sign-in of a server whose kind signs in by linking, such as Plex, can be refused. The failure
+// then gives the commands that link it again.
+//
+// A source whose kind signs in again with --sign-in, such as YouTube or SoundCloud, can need a new
+// sign-in. The failure then gives the command that signs it in again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - out: where the result is reported.
 //   - sess: the session, read-only or not, and holding the instance lock for a renewing check.
 //   - name: the source name.
-//   - opts: the kinds, the secrets store and the HTTP client.
+//   - opts: the kinds, the secrets store, and the HTTP client.
 //
 // Returns:
 //   - error: [accounts.ErrNoAccount], the store's failure, or the check's failure, worded for the
@@ -109,9 +116,8 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 	return tested(out, &acct, new(accounts.DeclarationOf(acct.Kind, accts)), &found, err)
 }
 
-// tested reports the check of a source, as its kind's declaration words it. A kind whose edit
-// takes --sign-in reports what the check read of the account. Any other kind reports the
-// server's software.
+// tested reports the check of a source: what it read of the account for a kind whose edit takes
+// --sign-in, or else the server's software.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -132,9 +138,9 @@ func tested(
 	return testedServer(out, acct, decl, found, err)
 }
 
-// testedServer reports the check of a server, by the software it runs. When the sign-in of a
-// server of a kind that signs in by linking, such as Plex, is refused, the failure gives the
-// commands that link it again.
+// testedServer reports the check of a server, by the software it runs. The sign-in of a server
+// whose kind signs in by linking, such as Plex, can be refused. The failure then gives the commands
+// that link it again.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -159,8 +165,8 @@ func testedServer(
 	}
 }
 
-// testedSignIn reports the check of a source of a kind that signs in again with --sign-in, such
-// as YouTube, whose yt-dlp runs, or SoundCloud, which renewed its sign-in. The report includes
+// testedSignIn reports the check of a source of a kind that signs in again with --sign-in, such as
+// YouTube, through its yt-dlp runs, or SoundCloud through its renewed sign-in. The report includes
 // what the check read of the account.
 //
 // Parameters:
@@ -190,8 +196,8 @@ func testedSignIn(
 
 // signInAgainHint says how to sign a source in again once its sign-in is refused.
 //
-// A source whose test runs beside a running gofi signs in again on its card in gofi's Sources
-// view too. A source whose test renews its sign-in was tested with gofi quit. Its hint gives
+// A source whose test runs beside a running gofi signs in again on its card in gofi's Sources view
+// too. A source whose test renews its sign-in was tested with gofi quit. The hint for it gives
 // "gofi source edit NAME --sign-in" alone.
 //
 // Parameters:
@@ -199,7 +205,7 @@ func testedSignIn(
 //   - decl: the declaration of the source's kind, which says whether its test renews the sign-in.
 //
 // Returns:
-//   - string: the hint, naming the source.
+//   - string: the hint, which includes the source.
 func signInAgainHint(acct *accounts.Account, decl *accounts.Declaration) string {
 	if decl.RenewsOnCheck {
 		return fmt.Sprintf("sign in again with gofi source edit %s --sign-in", acct.Name)

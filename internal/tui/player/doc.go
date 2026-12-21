@@ -9,8 +9,8 @@
 //   - the next track beside them.
 //   - the divider of the mini layout, with its Next label.
 //
-// It draws from the playback state, the palette, the area and the control icon pictures it is
-// handed. The button row comes from the transport package. It marks its parts with its own zone
+// It draws from the playback state, the palette, the area, and the control icon pictures it is
+// handed, with the button row from the transport package. It marks its parts with its own zone
 // tags, and the caller acts on a click on each. A [SeekDrag] follows a drag of the progress bar.
 //
 // The screen hands each player a [Playing] value, which says what the player shows.

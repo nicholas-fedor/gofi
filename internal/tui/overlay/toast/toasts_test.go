@@ -83,7 +83,7 @@ func dotted(width, height int, pal *style.Palette) *canvas.Canvas {
 	return cv
 }
 
-// cut returns the cells of a row from col on, width cells long.
+// cut returns width cells of a row from col on.
 //
 // Parameters:
 //   - row: the row.
@@ -129,7 +129,7 @@ func TestToastsPanelRegion(t *testing.T) {
 	panel := layout.Rect{Col: 0, Row: 0, Width: boardMainPanel.Width, Height: boardMainPanel.Height}
 	cv := dotted(panel.Width, panel.Height, pal)
 
-	// The stack the notifications board shows: the audio device error, the Plex warning and the
+	// The stack the notifications board shows: the audio device error, the Plex warning, and the
 	// scrobble info, oldest first.
 	var stack toast.Stack
 
@@ -163,9 +163,9 @@ func TestToastsPanelRegion(t *testing.T) {
 
 // TestToastsInModel covers the failures the TUI shows as toasts.
 //
-// A refused controller call shows a toast. A new playback error shows once, even when a second
-// snapshot has the same error. The test also covers the toast's timer leaving an info toast. Last,
-// esc dismisses the stack before it reaches the view under it.
+// A refused controller call shows a toast, and a new playback error shows one once, even when a
+// second snapshot has the same error. The test also covers the toast's timer leaving an info toast,
+// and esc dismissing the stack before it reaches the view under it.
 func TestToastsInModel(t *testing.T) {
 	t.Parallel()
 
@@ -203,8 +203,7 @@ func TestToastsInModel(t *testing.T) {
 
 // TestToastSlidesInModel covers a toast sliding in once ui.motion turns on. Each frame returns the
 // command for the next while the toast slides, and none once it is in, whether the terminal has
-// focus or not.
-// Turning motion off shows the next toast at once.
+// focus or not. Turning motion off shows the next toast at once.
 func TestToastSlidesInModel(t *testing.T) {
 	t.Parallel()
 
@@ -240,7 +239,7 @@ func TestToastSlidesInModel(t *testing.T) {
 
 // TestPlayFailureToastNamesEntry covers the toast of an entry that would not play.
 //
-// The title has the entry's name from its queue item, cut to the toast's width. The body still
+// The title has the entry's name from its queue item, cut to the toast's width, and the body still
 // points at the log.
 func TestPlayFailureToastNamesEntry(t *testing.T) {
 	t.Parallel()
@@ -264,9 +263,9 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 
 // TestPlayFailureToastWhileSkipping covers a play whose entries fail to open one after another.
 //
-// The controller reports these failures in the state rather than in the play's answer. The
-// toast's title has the name of the chosen entry, which failed first. The toast shows once while
-// the error grows with the entries tried after it.
+// The controller reports these failures in the state rather than in the play's answer. The toast's
+// title has the name of the chosen entry, which failed first. The toast shows once while the error
+// grows with the entries tried after it.
 func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	t.Parallel()
 
@@ -289,9 +288,10 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	})
 }
 
-// TestSignInToasts covers the warnings for the servers that need signing in to. Init warns of those
-// that need it from the start, a Plex server as not linked, as its kind's declaration of linking
-// says, and any other by its name. A server that comes to need it later is warned of once.
+// TestSignInToasts covers the warnings for the servers that need signing in to.
+//
+// Init warns of the sources that need it from the start. A Plex server reads as not linked, and any
+// other reads as its name. A server that comes to need it later is warned of once.
 func TestSignInToasts(t *testing.T) {
 	t.Parallel()
 

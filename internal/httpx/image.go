@@ -30,10 +30,10 @@ var (
 	errImageTooLarge = errors.New("the image is too large")
 )
 
-// ReadImage reads a picture response whole and closes its body. The picture can then be used
-// after the request's context ends. A response whose media type is neither an image type nor
-// application/octet-stream is refused, because servers answer with such documents when
-// something went wrong.
+// ReadImage reads a picture response whole and closes its body. The picture can then be used after
+// the request's context ends. A response whose media type is neither an image type nor
+// application/octet-stream is refused, because servers answer with such documents when something
+// went wrong.
 //
 // Parameters:
 //   - resp: the response, with a 2xx status.
@@ -75,7 +75,7 @@ func ReadImage(resp *http.Response, limit int64) (Image, error) {
 // application/octet-stream, or none at all.
 //
 // Parameters:
-//   - contentType: the Content-Type header, parameters allowed.
+//   - contentType: the Content-Type header, with or without parameters.
 //
 // Returns:
 //   - bool: whether the body may be a picture.

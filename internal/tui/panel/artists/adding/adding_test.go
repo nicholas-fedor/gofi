@@ -27,8 +27,8 @@ import (
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
-// fakeLineup is a lineup an add runs in, which keeps the outcome each source last reported in
-// the current generation.
+// fakeLineup is a lineup an add runs in, which keeps the outcome each source last reported in the
+// current generation.
 type fakeLineup struct {
 	// ctx is the current generation's context.
 	ctx context.Context //nolint:containedctx // The generation's requests stop together when the next one starts.
@@ -67,8 +67,8 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
-// Report keeps the outcome of a call made in the current generation, as the lineup keeps a
-// status. It drops one from another generation or one the generation canceled.
+// Report keeps the outcome of a call made in the current generation. It drops one from another
+// generation or one the generation canceled.
 //
 // Parameters:
 //   - gen: the generation the call was made in.
@@ -82,8 +82,7 @@ func (l *fakeLineup) Report(gen uint64, key string, err error) {
 	l.reports[key] = err
 }
 
-// next starts a new generation, as a refresh or a source switch does. The new generation
-// cancels the requests of the one before it.
+// next starts a new generation. The new generation cancels the requests of the one before it.
 func (l *fakeLineup) next() {
 	l.cancel()
 	//nolint:fatcontext // Each generation derives from the test's context, never from the one before it.
@@ -141,9 +140,8 @@ func albumItems(files *library.ArtistsBrowser, album int) []queue.Item {
 	return queue.Of(files.TrackLists["album-"+strconv.Itoa(album)])
 }
 
-// pressKey starts adding the artist at a row of the board's listing, as a or A on it does, in the
-// year order the local files offer an artist's albums in. It returns what the add starts without
-// running it.
+// pressKey starts adding the artist at a row of the board's listing in the year order the local
+// files offer an artist's albums in, and returns what the add starts without running it.
 //
 // Parameters:
 //   - t: the test.
@@ -161,7 +159,7 @@ func pressKey(t *testing.T, a *State, files *library.ArtistsBrowser, row int) te
 	return a.StartAdd(&files.ArtistList[row], source.LocalKey, files, catalog.SortYear)
 }
 
-// step runs a command, which must be one command, and returns its message without passing it on.
+// step runs one command, and returns its message without passing it on.
 //
 // Parameters:
 //   - t: the test.
@@ -201,8 +199,8 @@ func land(t *testing.T, a *State, msg tea.Msg) tea.Cmd {
 	}
 }
 
-// progress returns the text the board panel's top border shows before the source picker, or ""
-// for none.
+// progress returns the text the board panel's top border shows before the source picker, or "" for
+// none.
 //
 // Parameters:
 //   - t: the test.
@@ -233,9 +231,10 @@ func progress(t *testing.T, a *State, width int) string {
 	return menus[0].Text
 }
 
-// TestArtistAddSteps covers an artist's albums joining the queue one at a time, each once its
-// tracks load, in the order the Albums column lists them. The progress shows which album is
-// being added. It clears once the last has joined, with no message of its end.
+// TestArtistAddSteps covers an artist's albums joining the queue one at a time.
+//
+// Each joins once its tracks load, in the order the Albums column lists them. The progress shows
+// which album is being added. It clears once the last has joined, with no message of its end.
 func TestArtistAddSteps(t *testing.T) {
 	t.Parallel()
 
@@ -324,8 +323,9 @@ func TestArtistAddStops(t *testing.T) {
 	})
 }
 
-// TestArtistAddFailures covers an add that cannot go on: albums that cannot be listed or loaded,
-// which set the source's status, and the controller refusing an album, which does not.
+// TestArtistAddFailures covers an add that cannot go on: albums that cannot be listed or loaded and
+// the controller refusing an album, of which the first two set the source's status, while the last
+// does not.
 func TestArtistAddFailures(t *testing.T) {
 	t.Parallel()
 
@@ -381,8 +381,8 @@ func TestArtistAddFailures(t *testing.T) {
 }
 
 // TestArtistAddProgressFits covers the progress the border has room for beside the title and the
-// source picker: the whole text, then the count alone, then the glyph alone, then none. An artist
-// with one album reads album.
+// source picker: the whole text, then the count alone, then the glyph alone, and then none. An
+// artist with one album reads album.
 func TestArtistAddProgressFits(t *testing.T) {
 	t.Parallel()
 

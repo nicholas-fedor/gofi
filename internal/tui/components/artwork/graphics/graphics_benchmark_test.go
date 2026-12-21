@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// BenchmarkEncodeSixel encodes the Now playing view's 32x16 tile at a 10x20 pixel cell, 320 by
-// 318 pixels, as sixel draws it.
+// BenchmarkEncodeSixel encodes the Now playing view's 32x16 tile at a 10x20 pixel cell of 320 by
+// 318 pixels.
 func BenchmarkEncodeSixel(b *testing.B) {
 	img := picture(320, 318)
 

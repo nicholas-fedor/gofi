@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestList covers listing the playlists in the default order, the most recently created first,
-// each with its count and the length of its entries whose length is known.
+// TestList covers listing the playlists in the default order, the most recently created first, each
+// with its count and the length of its entries whose length is known.
 func TestList(t *testing.T) {
 	t.Parallel()
 
@@ -61,7 +61,7 @@ func TestListOrders(t *testing.T) {
 	ctx := t.Context()
 	lib := testLibrary(t, queuetest.Empty)
 
-	// Late Night and Bristol Sound are created in the same second, Bristol Sound after it.
+	// Late Night and Bristol Sound are created in the same second, and Bristol Sound comes after.
 	created := []struct {
 		// name is the playlist's name.
 		name string
@@ -97,7 +97,7 @@ func TestListOrders(t *testing.T) {
 		name string
 		// want are the playlists' names in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{
@@ -141,8 +141,7 @@ func TestListOrders(t *testing.T) {
 }
 
 // TestListOverlong covers a playlist whose entries add up past the longest Duration, about 292
-// years, as two entries a server gave such lengths do. Its length is the longest Duration rather
-// than one that wraps.
+// years. Its length is the longest Duration rather than one that wraps.
 func TestListOverlong(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +191,8 @@ func TestFind(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestCheck covers the library telling which of a set of items can still play, as its checker tells
-// it of its entries. It also covers passing on the checker's failure.
+// TestCheck covers the library telling which of a set of items can still play, and passing on the
+// checker's failure.
 func TestCheck(t *testing.T) {
 	t.Parallel()
 
@@ -261,7 +260,7 @@ func TestOnChange(t *testing.T) {
 	assert.Equal(t, 6, sent, "a refused change tells nothing")
 }
 
-// TestClean covers joining a name's words by single spaces, as the CLI joins them.
+// TestClean covers joining a name's words by single spaces.
 func TestClean(t *testing.T) {
 	t.Parallel()
 
@@ -306,8 +305,8 @@ func TestCheckName(t *testing.T) {
 	}
 }
 
-// TestFoldKey covers the key two names share when they differ only in case, beyond ASCII: the
-// same pairs [strings.EqualFold] matches share a key, and different names do not.
+// TestFoldKey covers the key two names share when they differ only in case, beyond ASCII, for the
+// same pairs [strings.EqualFold] matches and no others.
 func TestFoldKey(t *testing.T) {
 	t.Parallel()
 

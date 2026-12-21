@@ -19,26 +19,28 @@ const (
 	lrcMinuteDigits = 5
 	// lrcSecondDigits is the most digits the seconds of a time stamp may have.
 	lrcSecondDigits = 2
-	// lrcFractionDigits is how many digits of a stamp's fraction of a second count. Further
-	// digits are dropped.
+	// lrcFractionDigits is how many digits of a stamp's fraction of a second count, the rest being
+	// dropped.
 	lrcFractionDigits = 3
-	// lrcMaxOffset is the largest offset tag that counts, in milliseconds either way. A larger
-	// one is no real offset.
+	// lrcMaxOffset is the largest offset tag that counts, in milliseconds either way, since a
+	// larger one is no real offset.
 	lrcMaxOffset = int(24 * time.Hour / time.Millisecond)
 )
 
 // ParseLyrics reads lyrics from text in the LRC format, or from plain text.
 //
-// A line that starts with one or more time stamps, such as [01:02.50], is sung at each of them.
-// A stamp counts minutes and seconds, with an optional fraction of a second after a dot or a
-// colon. The word stamps of enhanced LRC, such as <01:02.50>, are dropped from the words. The
-// offset tag moves every line, earlier for a positive number of milliseconds, and the other tags,
-// such as [ar:Portishead], are left out. Text without a time stamp is plain lyrics, kept line by
+// A line that starts with one or more time stamps, such as [01:02.50], is sung at each of them. A
+// stamp counts minutes and seconds, with an optional fraction of a second after a dot or a colon.
+// The word stamps of enhanced LRC, such as <01:02.50>, are dropped from the words.
+//
+// The offset tag moves every line, earlier for a positive number of milliseconds, and the other
+// tags, such as [ar:Portishead], are left out. Text without a time stamp is plain lyrics, kept line
+// by
 // line without the tags and the blank lines at either end. A line in brackets that is no tag,
-// such as [Chorus], stays.
+// such as [Chorus] stays.
 //
 // Parameters:
-//   - text: the lyrics, as an LRC file or a tag holds them.
+//   - text: the lyrics.
 //
 // Returns:
 //   - Lyrics: the lyrics, synced in time order when any line has a time stamp, or the zero Lyrics
@@ -150,7 +152,7 @@ func lrcStamps(line string) ([]time.Duration, string) {
 	return stamps, rest
 }
 
-// lrcTime reads one time stamp, such as 01:02.50, 1:02, 01:02:50 or 01:02.503.
+// lrcTime reads one time stamp, such as 01:02.50, 1:02, 01:02:50, or 01:02.503.
 //
 // Parameters:
 //   - stamp: the stamp, without its brackets.

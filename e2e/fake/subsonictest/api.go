@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// subsonicAlbumSongs is an album with its songs, as getAlbum describes it.
+// subsonicAlbumSongs is an album with its songs.
 type subsonicAlbumSongs struct { // betteralign:ignore // The embedded album comes first, for lint.
 	subsonicAlbum
 
@@ -62,8 +62,8 @@ func (s *Fake) album(resp http.ResponseWriter, id string) {
 }
 
 // albumList answers getAlbumList2 with one page of a list in the list's order. The list's total
-// goes in the header Navidrome sends it in. The lists follow Navidrome:
-//   - the newest albums, which is the server's own order.
+// goes in the header Navidrome sends it in, and the lists follow Navidrome:
+//   - the newest albums, in the server's own order.
 //   - by name, or by artist and name, ignoring case.
 //   - by year from fromYear to toYear.
 //   - the albums played at least once, by play count.
@@ -132,9 +132,8 @@ func (s *Fake) listOrder(query url.Values) ([]int, bool) {
 	return order, true
 }
 
-// yearOrder returns the indexes of the albums released from the fromYear to the toYear of a
-// byYear list. They run oldest first, or newest first when fromYear is the later. Within a year
-// they run by title.
+// yearOrder returns the indexes of the albums released from the fromYear to the toYear of a byYear
+// list, oldest first, or newest first when fromYear is the later, and within a year by title.
 //
 // Parameters:
 //   - order: the indexes of every album.
@@ -193,8 +192,8 @@ func (s *Fake) artist(resp http.ResponseWriter, id string) {
 	}}))
 }
 
-// stream answers stream with the song's audio, or with the part of it a Range header selects, as
-// Navidrome serves a raw file or a transcode. Each Range header is recorded.
+// stream answers stream with the song's audio, or with the part of it a Range header selects, and
+// records each Range header.
 //
 // Parameters:
 //   - resp: the response.
@@ -353,14 +352,14 @@ func (s *Fake) song(index, track int) subsonicSong {
 	}
 }
 
-// foldCompare compares two names ignoring case, and then exactly, as the name lists sort.
+// foldCompare compares two names ignoring case, and then exactly.
 //
 // Parameters:
 //   - a: the first name.
 //   - b: the second name.
 //
 // Returns:
-//   - int: negative when a comes first, positive when b does, 0 for the same name.
+//   - int: negative when a comes first, positive when b does, or 0 for the same name.
 func foldCompare(a, b string) int {
 	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }

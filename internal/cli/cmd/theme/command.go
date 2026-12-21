@@ -13,8 +13,8 @@ import (
 // exportArgs is the most arguments theme export takes: the theme and the file.
 const exportArgs = 2
 
-// NewCommand returns the theme command. Its subcommands read and write the themes directory
-// only, so they open no session and take no lock.
+// NewCommand returns the theme command. Its subcommands read and write the themes directory only,
+// so they open no session and take no lock.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory resolves gofi's directories.

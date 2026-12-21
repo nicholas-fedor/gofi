@@ -27,8 +27,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestRunError covers the program's exit errors: a clean quit and a kill are the normal end,
-// and a kill after a panic or any other error fails the run.
+// TestRunError covers the program's exit errors: a clean quit and a kill are the normal end, and a
+// kill after a panic or any other error fails the run.
 func TestRunError(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +103,8 @@ func TestEndOnDone(t *testing.T) {
 	})
 }
 
-// TestForwardResizes covers an attached terminal's sizes reaching the program, and the
-// forwarding ending with its context.
+// TestForwardResizes covers an attached terminal's sizes reaching the program, and the forwarding
+// ending with its context.
 func TestForwardResizes(t *testing.T) {
 	t.Parallel()
 

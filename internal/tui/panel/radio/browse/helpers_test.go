@@ -85,8 +85,8 @@ func (f *fakeLineup) Report(_ uint64, key string, err error) {
 	f.errs = append(f.errs, err)
 }
 
-// runtimeOf returns the runtime of Browse that drives player, reads the time from now and
-// reports to lineup. Its calls turn a failure into a failMsg.
+// runtimeOf returns the runtime of Browse that drives player, reads the time from now, reports to
+// lineup, and turns a failure of its calls into a failMsg.
 func runtimeOf(t *testing.T, player view.Player, now func() time.Time, lineup view.Catalog) *view.Runtime {
 	t.Helper()
 

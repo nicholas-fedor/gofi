@@ -19,8 +19,8 @@ import (
 // listBar names the scrollbar of the Tracks view in its [scrollbar.Zone].
 type listBar struct{}
 
-// rowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
-// The wheel scrolls the list.
+// rowZone is a row of the Tracks view. A click selects the track, a double-click plays it, and the
+// wheel scrolls the list.
 type rowZone struct {
 	// Index is the track's place in the listing.
 	Index int
@@ -33,11 +33,14 @@ type columnZone struct {
 	Order catalog.TrackSort
 }
 
-// Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
-// enter does with the cursor on it, and one outside the menu closes it. Otherwise a click on a row
-// puts the cursor on the track and drops the tracks the user picked, one on a picker opens its
-// menu, as ctrl+s and ctrl+o do, and one on a column's title lists in its order, or runs the order
-// in use the other way.
+// Click acts on a click.
+//
+// While a menu shows, it takes every click. One on an entry chooses it, and one outside the menu
+// closes it.
+//
+// Otherwise a click on a row puts the cursor on the track and drops the tracks the user picked, one
+// on a picker opens its menu, and one on a column's title lists in its order, or runs the order in
+// use the other way.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -71,10 +74,12 @@ func (s *State) Hover(tag any) {
 	s.pickers.Hover(tag)
 }
 
-// Context acts on a right click of a row. On a track the user picked it returns the menu of every
-// track picked, titled with their count: Play, Play next and Add to queue. On any other track it
-// drops the tracks picked, puts the cursor on the track, as a click does, and returns the entries
-// of its context menu that are the view's own: Play, Play next, Add to queue and Add album.
+// Context acts on a right click of a row.
+//
+// On a track the user picked it returns the menu of every track picked, titled with their count:
+// Play, Play next, and Add to queue. On any other track it drops the tracks picked, puts the cursor
+// on the track, and returns the entries of its context menu that are the view's own: Play, Play
+// next, Add to queue, and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -121,7 +126,7 @@ func (s *State) CursorZone() any {
 	return rowZone{Index: s.list.Cursor()}
 }
 
-// DoubleClick acts on a double-click of a row: it plays the track, as enter does.
+// DoubleClick plays a track on a double-click of its row.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -141,8 +146,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return tea.Batch(load, play), true
 }
 
-// Pick acts on a click with ctrl or shift held on a row: ctrl picks the track, or drops it while
-// it is picked, and shift picks the tracks from the anchor to it. The cursor moves to the track.
+// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves: ctrl picks the
+// track, or drops it while it is picked, and shift picks the tracks from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -170,8 +175,8 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 }
 
 // Scroll acts on a step of the wheel. Over a row it scrolls the list 3 rows and leaves the cursor
-// on its track. Over the open menu it moves the menu's cursor, as the arrow keys do. While a menu
-// shows, the wheel elsewhere does nothing.
+// on its track. While a menu shows, it moves the menu's cursor over the menu and does nothing
+// elsewhere.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil for no zone.
@@ -201,7 +206,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the tracks the view may now show, or nil while a drag moves the thumb.
+//   - tea.Cmd: the commands for the tracks the view may now show, or nil while a drag moves the
+//     thumb.
 //   - bool: whether the window is of the view's scrollbar.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if _, ok := to.ID.(listBar); !ok {
@@ -213,8 +219,8 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	return s.list.LoadFor(to, s.load), true
 }
 
-// point puts the cursor on a track a click picked and leaves the rows that show where they are.
-// It requests the tracks the list may now show.
+// point puts the cursor on a track a click picked and leaves the rows that show where they are, and
+// requests the tracks the list may now show.
 //
 // Parameters:
 //   - index: the track's place in the listing.
@@ -228,7 +234,7 @@ func (s *State) point(index int) tea.Cmd {
 }
 
 // background returns the Tracks view's own menu, for a right click where no row lies: Sort…,
-// Source…, Find… and Refresh.
+// Source…, Find…, and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.
@@ -258,8 +264,10 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, listed *men
 }
 
 // arrowed returns the Tracks table's columns with an arrow on the title of the column the listing
-// is ordered by: up while its lowest value comes first, down while its highest does. The arrow
-// follows a title aligned left and comes before one aligned right.
+// is ordered by.
+//
+// That is up while its lowest value comes first, down while its highest does. The arrow follows a
+// title aligned left and comes before one aligned right.
 //
 // Parameters:
 //   - columns: the table's columns, in the order of a row's cells.

@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// stateFeed hands each subscriber one playback snapshot, and closes its channel as the
-// subscription ends.
+// stateFeed hands each subscriber one playback snapshot, and closes its channel as the subscription
+// ends.
 type stateFeed struct {
 	// st is the snapshot.
 	st playback.State
@@ -71,7 +71,7 @@ func (f stateFeed) Subscribe(ctx context.Context) (<-chan playback.State, error)
 // TestAttach covers a TUI running in a program on a pseudo-terminal.
 //
 // A key typed there quits it, and so does a detach. Either way the program ends cleanly and closes
-// the terminal. The rig can then run it again.
+// the terminal, and the rig can run it again.
 func TestAttach(t *testing.T) {
 	t.Parallel()
 

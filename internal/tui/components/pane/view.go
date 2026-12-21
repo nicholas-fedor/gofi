@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Look is where the cursor of a section's pane is, as it is drawn.
+// Look is where the cursor of a section's pane is.
 type Look struct {
 	// Cursor is the line under the cursor, or -1 while the section list has focus.
 	Cursor int
@@ -32,7 +32,7 @@ type paneSpot struct {
 // Draw draws the lines of a section's pane, one per row.
 //
 // It scrolls them so the line under the cursor and the line below it show. Each line the cursor
-// stops on takes clicks, and so do its pills, arrows and buttons.
+// stops on takes clicks, and so do its pills, arrows, and buttons.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -76,7 +76,7 @@ func Draw(cv *canvas.Canvas, pane *layout.Rect, lines []Line, look *Look, pal *s
 }
 
 // drawPaneLine draws one line of a section's pane. The cursor's line takes the selection colors
-// across the pane, with its label in bold. Its pills, arrows and buttons are drawn on the fills
+// across the pane, with its label in bold. Its pills, arrows, and buttons are drawn on the fills
 // they have on any line.
 //
 // Parameters:
@@ -183,8 +183,7 @@ func drawPaneItem(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - int: the first column the value takes, or the column after the row when it shows
-//     nothing.
+//   - int: the first column the value takes, or the column after the row when it shows nothing.
 func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *paneSpot, pal *style.Palette) int {
 	end := line.Col + line.Width
 
@@ -208,8 +207,8 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *pan
 	}
 }
 
-// drawButtonsValue draws a value of buttons at the right of a row: the buttons, a status and
-// its button, or one button on the cursor's row alone.
+// drawButtonsValue draws a value of buttons at the right of a row: the buttons, a status and its
+// button, or one button on the cursor's row alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -219,8 +218,7 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *pan
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - int: the first column the value takes, or the column after the row when it shows
-//     nothing.
+//   - int: the first column the value takes, or the column after the row when it shows nothing.
 func drawButtonsValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *paneSpot, pal *style.Palette) int {
 	end := line.Col + line.Width
 
@@ -236,9 +234,9 @@ func drawButtonsValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *
 	}
 }
 
-// drawPaneButtons draws buttons ending before a column, with 2 blank cells between them.
-// Each takes clicks. While the cursor is on a line of several buttons, the one in focus
-// underlines its label.
+// drawPaneButtons draws buttons ending before a column, with 2 blank cells between them, each of
+// which takes clicks. While the cursor is on a line of several buttons, the one in focus underlines
+// its label.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -283,8 +281,8 @@ func drawPaneButtons(cv *canvas.Canvas, end, row int, labels []string, spot *pan
 	return start
 }
 
-// drawPills draws the pills of a choice ending before a column, the chosen one on the accent.
-// Each takes clicks.
+// drawPills draws the pills of a choice ending before a column, the chosen one on the accent, each
+// of which takes clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -321,8 +319,8 @@ func drawPills(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *sty
 	return cols[0]
 }
 
-// drawStatusText draws a status ending before a column: its mark in its color, then its text.
-// On the cursor's line both take the selection colors.
+// drawStatusText draws a status ending before a column: its mark in its color and then its text. On
+// the cursor's line both take the selection colors.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -353,8 +351,8 @@ func drawStatusText(cv *canvas.Canvas, end, row int, value *Value, spot *paneSpo
 	return start
 }
 
-// drawStepper draws a stepper ending before a column: its value between the arrows that change
-// it, on the alternate surface. Each arrow takes clicks.
+// drawStepper draws a stepper ending before a column: its value between the arrows that change it,
+// on the alternate surface, each of which takes clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

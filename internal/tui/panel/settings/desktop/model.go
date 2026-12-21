@@ -29,7 +29,7 @@ type Deps struct {
 type State struct {
 	// rt is how the section's work runs.
 	rt *view.Runtime
-	// host is the Settings view, which holds the settings, the open menu and the edited field.
+	// host is the Settings view, which holds the settings, the open menu, and the edited field.
 	host pane.Host
 	// deps is what the section reads.
 	deps Deps
@@ -53,7 +53,7 @@ type desktopCheck struct {
 //
 // Parameters:
 //   - rt: how the section's work runs.
-//   - host: the Settings view, which holds the settings, the open menu and the edited field.
+//   - host: the Settings view, which holds the settings, the open menu, and the edited field.
 //   - deps: what the section reads.
 //
 // Returns:

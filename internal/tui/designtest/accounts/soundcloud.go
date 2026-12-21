@@ -22,9 +22,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
 
-// SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a loopback port of
-// its own. It finishes them as the accounts manager does. It records its calls and the prompts the
-// sign-ins hand out. Its adds and sign-ins return the source in its Source field.
+// SoundCloud starts real sign-ins against a fake SoundCloud.
+//
+// Each listens on a loopback port of its own, and is finished as the accounts manager does. It
+// records its calls and the prompts the sign-ins hand out. Its adds and sign-ins return the source
+// in its Source field.
 type SoundCloud struct {
 	// StartErr fails the starts.
 	StartErr error
@@ -43,7 +45,7 @@ type SoundCloud struct {
 	flows []signin.Flow
 	// Source is the source the adds and sign-ins hand back.
 	Source source.Connection
-	// mu guards calls, prompts and flows.
+	// mu guards calls, prompts, and flows.
 	mu sync.Mutex
 }
 
@@ -151,8 +153,7 @@ func (f *SoundCloud) begin(ctx context.Context, _, method string, in *signin.Inp
 	return f.started(ctx, method, in)
 }
 
-// beginAgain records the start and starts a sign-in with the fake's own app, as a source keeps
-// it.
+// beginAgain records the start and starts a sign-in with the fake's own app.
 //
 // Parameters:
 //   - ctx: bounds the start.
@@ -210,8 +211,7 @@ func (r recordedFlow) Next(ctx context.Context) (signin.Step, error) {
 	return step, nil
 }
 
-// approveInBrowser opens a sign-in's page and follows its redirect to gofi's listener, as the
-// browser does on the same computer.
+// approveInBrowser opens a sign-in's page and follows its redirect to gofi's listener.
 //
 // Parameters:
 //   - t: the test.
@@ -228,9 +228,8 @@ func approveInBrowser(t *testing.T, fake *soundcloudtest.Fake, page string) {
 	require.NoError(t, resp.Body.Close())
 }
 
-// ApprovedWait runs a sign-in's wait while the browser opens its link and follows its redirect
-// to gofi's listener. The listener serves the browser only while the wait runs. ApprovedWait
-// returns what the wait delivers.
+// ApprovedWait runs a sign-in's wait while the browser opens its link and follows its redirect to
+// gofi's listener, which serves only while the wait runs, and returns what the wait delivers.
 //
 // Parameters:
 //   - t: the test.

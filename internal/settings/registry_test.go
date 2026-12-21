@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBuiltinDefaultsAreValid covers the default of each built-in setting. It must decode and,
-// when choices exist, be one of them.
+// TestBuiltinDefaultsAreValid covers the default of each built-in setting, which must decode. When
+// choices exist, it must be one of them.
 func TestBuiltinDefaultsAreValid(t *testing.T) {
 	t.Parallel()
 
@@ -26,10 +26,11 @@ func TestBuiltinDefaultsAreValid(t *testing.T) {
 	}
 }
 
-// TestBuiltinHoldsNoSecrets covers the keys of the built-in settings, which must not contain a
-// word for a credential. A credential belongs in the secrets store and never in a setting. gofi
-// config list prints the settings, and export writes them to a file. The running gofi sends them
-// to commands over its socket. A new setting with such a key fails here.
+// TestBuiltinHoldsNoSecrets covers the keys of the built-in settings.
+//
+// They must not contain a word for a credential, which belongs in the secrets store and never in a
+// setting. gofi config list prints the settings, export writes them to a file, and the running gofi
+// sends them to commands over its socket.
 func TestBuiltinHoldsNoSecrets(t *testing.T) {
 	t.Parallel()
 

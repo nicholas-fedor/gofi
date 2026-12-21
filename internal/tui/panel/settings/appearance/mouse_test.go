@@ -20,10 +20,12 @@ import (
 
 // TestClick covers the Appearance section under the mouse.
 //
-// A click on a theme previews it with the focus on the theme list. The wheel moves the cursor and
-// previews the theme under it. A double-click keeps the theme. A click on an appearance choice
-// previews that appearance with the focus on the choice. The buttons request the theme editor on a
-// copy and the Import theme dialog, and a zone of no section is left to the caller.
+// A click on a theme previews it with the focus on the theme list, a double-click keeps it, and the
+// wheel moves the cursor and previews the theme under it.
+//
+// A click on an appearance choice previews that appearance with the focus on the choice. The
+// buttons request the theme editor on a copy and the Import theme dialog, and a zone of no section
+// is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -72,9 +74,8 @@ func TestClick(t *testing.T) {
 	assert.False(t, ok, "a zone of no section")
 }
 
-// TestContext covers a right click on a theme row moving the cursor there, as a click does, and
-// giving the theme's name with Use theme, New from this…, Edit… and Export…. Another zone has no
-// menu.
+// TestContext covers a right click on a theme row moving the cursor there and giving the theme's
+// name with Use theme, New from this…, Edit…, and Export…, while another zone has no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +96,8 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the theme row under the cursor while
-// the theme list has focus, and none while the appearance choice has it.
+// TestCursorZone covers the zone the menu key opens a menu at, which is the theme row under the
+// cursor while the theme list has focus, or none while the appearance choice has it.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

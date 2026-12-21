@@ -94,9 +94,9 @@ func seqTrack(id float64, frames, rate int) (*engine.Track, *seqStream) {
 	return engine.NewTrack(dec, 1), stream
 }
 
-// TestFollowingOutputPlays covers the device receiving the frames in order while the output
-// plays. It covers silence while the output is paused, with the frames kept. It also covers the
-// ring's frames counted as buffered.
+// TestFollowingOutputPlays covers the device receiving the frames in order while the output plays.
+// It covers silence while the output is paused, with the frames kept, and the ring's frames counted
+// as buffered.
 func TestFollowingOutputPlays(t *testing.T) {
 	t.Parallel()
 
@@ -199,7 +199,7 @@ func TestFollowingOutputRefusedRate(t *testing.T) {
 }
 
 // TestFollowingOutputFlushAndFailure covers:
-//   - a flush, which empties the ring.
+//   - a flush that empties the ring.
 //   - a device that fails, which the output reports as a device failure.
 //   - the end of the output's lifetime, which closes the stream and the connection.
 func TestFollowingOutputFlushAndFailure(t *testing.T) {
@@ -240,8 +240,8 @@ func TestFollowingOutputFlushAndFailure(t *testing.T) {
 	})
 }
 
-// TestNullOutputFollowsRates covers a source that follows its tracks' rates. The null sink
-// switches to the rate a track requests. The track then plays, and the clock pulls at that rate.
+// TestNullOutputFollowsRates covers a source that follows its tracks' rates. The null sink switches
+// to the rate a track requests. The track then plays, and the clock pulls at that rate.
 func TestNullOutputFollowsRates(t *testing.T) {
 	t.Parallel()
 
@@ -272,8 +272,7 @@ func TestNullOutputFollowsRates(t *testing.T) {
 	})
 }
 
-// openFollowing opens an engine in auto that plays into a following output on device, as the
-// player opens one where a sound server lets the rate change.
+// openFollowing opens an engine in auto that plays into a following output on device.
 //
 // Parameters:
 //   - ctx: the output's lifetime.

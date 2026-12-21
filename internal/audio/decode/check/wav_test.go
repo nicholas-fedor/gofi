@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fileBody is a file's body, which can seek, as a local file can.
+// fileBody is a file's body, which can seek.
 type fileBody struct {
 	*bytes.Reader
 }
 
-// streamBody is a stream's body, which cannot seek, as a station's connection cannot.
+// streamBody is a stream's body, which cannot seek.
 type streamBody struct {
 	io.Reader
 }
@@ -50,7 +50,7 @@ func (streamBody) Close() error {
 	return nil
 }
 
-// wavChunk returns a chunk with its ID, a declared size and a body.
+// wavChunk returns a chunk with its ID, a declared size, and a body.
 //
 // Parameters:
 //   - id: the chunk's ID.
@@ -127,7 +127,7 @@ func TestCheckWAVPasses(t *testing.T) {
 
 // TestCheckWAVRefuses covers the headers the decoder would read unsafely:
 //   - a chunk that declares more than the file holds or more than tags take.
-//   - a fmt chunk of a size, channels, rate, sample size or block it cannot play.
+//   - a fmt chunk of a size, channels, rate, sample size, or block it cannot play.
 //   - samples before the fmt chunk.
 //   - samples that start too far into a stream.
 //   - a file that is not WAV.

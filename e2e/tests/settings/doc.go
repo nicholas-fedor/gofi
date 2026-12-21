@@ -2,5 +2,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package settings holds the end-to-end tests of the Settings view and the scrobbling services it
-// links. They drive the real gofi binary through package harness.
+// links.
 package settings

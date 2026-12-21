@@ -76,7 +76,7 @@ func TestDrawRadioStyles(t *testing.T) {
 	area := radio.Panel()
 	rows := strings.Split(drawnRadio(t, area.Width, area.Height, &st, s).Render(), "\n")
 
-	// tests lists a piece of text, the row it is on and the style it starts with.
+	// tests lists a piece of text, the row it is on, and the style it starts with.
 	tests := []struct {
 		name  string
 		text  string
@@ -112,8 +112,8 @@ func TestDrawRadioStyles(t *testing.T) {
 	}
 }
 
-// TestDrawRadioNeedsFFmpeg covers the decoder cell of an AAC station on a computer without
-// ffmpeg, which reads × needs ffmpeg in the error color.
+// TestDrawRadioNeedsFFmpeg covers the decoder cell of an AAC station on a computer without ffmpeg,
+// which reads × needs ffmpeg in the error color.
 func TestDrawRadioNeedsFFmpeg(t *testing.T) {
 	t.Parallel()
 
@@ -205,8 +205,8 @@ func TestDrawRadioStates(t *testing.T) {
 	assert.Equal(t, "╭─ Radio 1 station ──────────╮", tiny[0], "no button fits beside the title")
 }
 
-// TestDrawRadioNoStations covers a Radio view whose stations have loaded and hold none: one row
-// in text-dim says so, in place of a blank list.
+// TestDrawRadioNoStations covers a Radio view whose stations have loaded and hold none, which says
+// so on one row in text-dim in place of a blank list.
 func TestDrawRadioNoStations(t *testing.T) {
 	t.Parallel()
 

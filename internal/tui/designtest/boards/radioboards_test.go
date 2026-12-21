@@ -38,12 +38,12 @@ const (
 // radioBoards returns how the rig builds the Radio boards that list the user's stations, each with
 // NTS Radio 1 under the cursor:
 //   - the Radio board.
-//   - the favorites board, with FIP, NTS Radio 1 and SomaFM Groove Salad as favorites.
-//   - the Add station board, with NTS Radio 2 typed in with its stream, genre and country.
+//   - the favorites board, with FIP, NTS Radio 1, and SomaFM Groove Salad as favorites.
+//   - the Add station board, with NTS Radio 2 typed in with its stream, genre, and country.
 //   - the Edit station board, open on NTS Radio 1.
 //   - the Import board, with the playlist read and its six stations listed.
 //   - the help overlay over the Radio board.
-//   - the Radio board with a right click on FIP, which opens its context menu.
+//   - the Radio board with a right click on FIP to open its context menu.
 //
 // Parameters:
 //   - board: the board's name.
@@ -74,10 +74,11 @@ func radioBoards(board string) (boardBuild, bool) {
 
 // radioBoard returns the build of a Radio board.
 //
-// The user keeps the board's stations with the favorites given, and gofi has ffmpeg. The Radio
-// view opens, and a click puts the cursor on NTS Radio 1. Then open gives the keys of the board's
-// dialog. The board's playback snapshot comes again 42 seconds after the TUI first heard it, so the
-// stream title has been on air for 0:42.
+// The user keeps the board's stations with the favorites given, and gofi has ffmpeg. The Radio view
+// opens, and a click puts the cursor on NTS Radio 1.
+//
+// Then open gives the keys of the board's dialog. The board's playback snapshot comes again 42
+// seconds after the TUI first heard it, so the stream title has been on air for 0:42.
 //
 // Parameters:
 //   - favored: the names of the favorite stations.
@@ -116,7 +117,7 @@ func radioBoard(favored []string, open func(t *testing.T, r *rig.Rig)) boardBuil
 
 // keepStations adds the Radio board's stations to the user's stations before the TUI is built.
 //
-// It adds them in the order the user added them. Then it makes the favored ones favorites.
+// It adds them in the order the user added them, and makes the favored ones favorites.
 //
 // Parameters:
 //   - t: the test.
@@ -148,8 +149,8 @@ func keepStations(t *testing.T, cfg *rig.Config, favored []string) {
 	}
 }
 
-// addStation opens the Add station dialog and types NTS Radio 2 in with its stream, the genre
-// and the country, which keeps the focus.
+// addStation opens the Add station dialog and types NTS Radio 2 in with its stream, the genre, and
+// the country, which keeps the focus.
 //
 // Parameters:
 //   - t: the test.
@@ -167,8 +168,8 @@ func addStation(t *testing.T, r *rig.Rig) {
 	paste(r, "GB")
 }
 
-// importStations writes the Import board's playlist to the file the board names, then opens the
-// Import dialog, types the file in and reads it.
+// importStations writes the Import board's playlist to the file the board names and then opens the
+// Import dialog, types the file in, and reads it.
 //
 // Parameters:
 //   - t: the test.

@@ -18,11 +18,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Audio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it lives in
-// memory only. It lives in the open that uses it, and in the resolve cache until ten minutes
-// before it expires. It is never written to disk, logged, sent over IPC or passed in argv. Only
-// the yt-dlp download that takes over from gofi's fetch reads it back, on its stdin. No one
-// changes it once it is resolved, so the opens of a video share it.
+// Audio is a video's chosen audio format as yt-dlp resolved it.
+//
+// Its URL is signed, so it lives in memory only, in the open that uses it and in the resolve cache
+// until ten minutes before it expires. It is never written to disk, logged, sent over IPC, or
+// passed in argv. Only the yt-dlp download that takes over from gofi's fetch reads it back, on its
+// stdin.
+//
+// No one changes it once it is resolved, so the opens of a video share it.
 type Audio struct {
 	// Header holds the request headers yt-dlp gives for the URL, which the requests repeat.
 	Header http.Header
@@ -36,9 +39,9 @@ type Audio struct {
 	ext string
 	// protocol is how the format is fetched, such as https or m3u8_native.
 	protocol string
-	// Info is the video with the format alone, as yt-dlp's --load-info-json reads it. It serves
-	// a download that skips extracting the video again. It is nil when yt-dlp printed too little
-	// to build it. It holds the signed URL, so it lives in memory as the URL does.
+	// Info is the video with the format alone, for a download that skips extracting the video
+	// again, or nil when yt-dlp printed too little to build it. It holds the signed URL, so it
+	// lives in memory as the URL does.
 	Info []byte
 	// Size is the file's size in bytes, or -1 when yt-dlp does not give it.
 	Size int64
@@ -50,9 +53,9 @@ type Audio struct {
 
 // resolved is what the media template prints.
 type resolved struct {
-	// Video is the video's own details that a download from them needs, as yt-dlp prints them.
+	// Video is the video's own details that a download from them needs.
 	Video json.RawMessage `json:"video"`
-	// Format is the chosen format, as yt-dlp prints it.
+	// Format is the chosen format.
 	Format json.RawMessage `json:"format"`
 }
 
@@ -129,11 +132,12 @@ func (a *Audio) Codec() audio.Codec {
 	return audio.CodecForExtension("." + ext)
 }
 
-// Fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an
-// address the resolver trusts, such as an https address on one of YouTube's media hosts. Its URL
-// is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host. A URL
-// YouTube refuses without them goes to yt-dlp's download instead. Media anywhere else goes there
-// too, since gofi does not fetch it on yt-dlp's word.
+// Fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an address
+// the resolver trusts, such as an https address on one of YouTube's media hosts.
+//
+// Its URL is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host.
+// A URL YouTube refuses without them goes to yt-dlp's download instead. Media anywhere else goes
+// there too, since gofi does not fetch it on yt-dlp's word.
 //
 // Returns:
 //   - bool: whether the direct path plays it.
@@ -147,8 +151,8 @@ func (a *Audio) Fetchable() bool {
 	return err == nil && target.User == nil && a.trusts(target)
 }
 
-// resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with
-// the arguments' cookie pair or none.
+// resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with the
+// arguments' cookie pair or none.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -165,8 +169,8 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 		return nil, err
 	}
 
-	// The controller opens a track on its own goroutine, so a slow resolve must not hold it
-	// for long. The bound applies to the resolve alone. The stream that follows may last longer.
+	// The controller opens a track on its own goroutine, so a slow resolve must not hold it for
+	// long. The bound applies to the resolve alone, and not to the stream that follows.
 	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
@@ -216,10 +220,12 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 	}, nil
 }
 
-// downloadInfo builds the info dictionary yt-dlp's --load-info-json reads for a download that
-// skips extracting the video again. It holds the video's own details, with the chosen format as
-// its only one. The format's headers are the ones gofi requests the media with, so no Cookie
-// header and no cookies pass back to yt-dlp. yt-dlp reads the browser's cookies itself.
+// downloadInfo builds the info dictionary yt-dlp's --load-info-json reads for a download that skips
+// extracting the video again.
+//
+// It holds the video's own details, with the chosen format as its only one. The format's headers
+// are the ones gofi requests the media with, so no Cookie header and no cookies pass back to
+// yt-dlp, which reads the browser's cookies itself.
 //
 // Parameters:
 //   - found: what the resolve printed.

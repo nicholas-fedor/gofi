@@ -17,8 +17,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestLabelOf covers the services' labels, which the services' own Label gives too, and a name
-// gofi does not know, which names itself.
+// TestLabelOf covers the services' labels, which the services' own Label gives too, and a name gofi
+// does not know, which is its own label.
 func TestLabelOf(t *testing.T) {
 	t.Parallel()
 

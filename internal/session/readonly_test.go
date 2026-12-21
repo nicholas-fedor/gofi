@@ -132,8 +132,8 @@ func listDir(t *testing.T, dir string) []string {
 	return names
 }
 
-// TestOpenReadOnlyBadDatabase covers a database path taken by something that is not a
-// database, which the read reports.
+// TestOpenReadOnlyBadDatabase covers a database path taken by something that is not a database,
+// which the read reports.
 func TestOpenReadOnlyBadDatabase(t *testing.T) {
 	t.Parallel()
 

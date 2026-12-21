@@ -16,8 +16,9 @@ import (
 )
 
 // TestRunIsolated covers the tests running with every directory variable under a fresh home.
-// The bus address is cleared and xdg is reloaded. The tests' exit code is passed back, and the
-// home is removed after. It sets process variables, so it does not run in parallel.
+//
+// The bus address is cleared and xdg is reloaded. The tests' exit code is passed back, and the home
+// is removed after. It sets process variables, so it does not run in parallel.
 func TestRunIsolated(t *testing.T) {
 	keep(t)
 	t.Setenv(busAddress, "unix:path=/run/user/1000/bus")
@@ -66,8 +67,8 @@ func TestRunIsolatedNoTempDir(t *testing.T) {
 func keep(t *testing.T) {
 	t.Helper()
 
-	// Cleanups run last first, so registering the reload before the variables makes it read
-	// them once they are restored.
+	// Cleanups run last first, so registering the reload before the variables makes it read them
+	// once they are restored.
 	t.Cleanup(xdg.Reload)
 
 	for key := range variables("") {

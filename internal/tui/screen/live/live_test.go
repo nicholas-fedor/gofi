@@ -57,8 +57,8 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 }
 
 // TestForwardListings covers the program receiving each listing of the registry as an
-// [ask.ListedMsg]. The forwarding ends once the registry closes the channel or the context ends.
-// A model without a registry forwards nothing.
+// [ask.ListedMsg], until the registry closes the channel or the context ends. A model without a
+// registry forwards nothing.
 func TestForwardListings(t *testing.T) {
 	t.Parallel()
 
@@ -87,9 +87,9 @@ func TestForwardListings(t *testing.T) {
 	forwardListings(t.Context(), nil, func(tea.Msg) { t.Error("no registry sends nothing") })
 }
 
-// TestBridge covers the program receiving the playback state as a StateMsg. It covers the
-// forwarding ending with its context. A controller that has stopped forwards nothing, and so does a
-// TUI that hears no snapshots.
+// TestBridge covers the program receiving the playback state as a StateMsg, and the forwarding
+// ending with its context. A controller that has stopped forwards nothing, and so does a TUI that
+// hears no snapshots.
 func TestBridge(t *testing.T) {
 	t.Parallel()
 
@@ -124,14 +124,14 @@ func TestBridge(t *testing.T) {
 }
 
 // TestForwardChanges covers the message each change the bus delivers hands the program:
-//   - the stations, gofi's own playlists, the favorites and the plays a command changed.
+//   - the stations, gofi's own playlists, the favorites, and the plays a command changed.
 //   - how far a scan came, and that it changed the index.
 //   - a source a command put in search.
 //   - how the folders are watched.
 //   - how scrobbling stands.
 //   - a new copy of a music server's listings.
 //
-// A change of no kind the TUI knows hands nothing. The forwarding ends with its context or the
+// A change of no kind the TUI knows hands nothing on. The forwarding ends with its context or the
 // subscription, or at once without a subscription.
 func TestForwardChanges(t *testing.T) {
 	t.Parallel()

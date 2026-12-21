@@ -86,7 +86,7 @@ func entryAt(st *playback.State, id uint64) int {
 	return slices.IndexFunc(st.Queue, func(e queue.Entry) bool { return e.ID == id })
 }
 
-// panelRows returns how many entries the Up next panel shows, its rows inside the border.
+// panelRows returns how many entries the Up next panel shows inside its border.
 //
 // Parameters:
 //   - height: the window height.
@@ -269,7 +269,7 @@ func (p *Panel) ScrollTo(to scrollbar.To, st *playback.State) bool {
 	return true
 }
 
-// SetCursor highlights a row of the Mini player's queue, as a click on it does.
+// SetCursor highlights a row of the Mini player's queue.
 //
 // Parameters:
 //   - at: the position of the entry among the entries up next.

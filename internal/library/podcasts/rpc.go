@@ -15,11 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Service adds, imports, refreshes and removes the podcasts as the gofi podcast commands ask. It
-// is the local [Library] of a command that runs without gofi, or [Remote] through the running
-// gofi. [Remote] refuses a private feed, since its address never crosses gofi's socket. Service
-// has no mock, since a mock of it would import this package back. The tests use the library
-// itself.
+// Service adds, imports, refreshes, and removes the podcasts as the gofi podcast commands ask.
+//
+// It is the local [Library] of a command that runs without gofi, or [Remote] through the running
+// gofi, which refuses a private feed, since its address never crosses gofi's socket. Service has no
+// mock, since a mock of it would import this package back.
 //
 //mockery:generate: false
 type Service interface {
@@ -35,10 +35,9 @@ type Service interface {
 	Remove(ctx context.Context, name string) (Podcast, error)
 }
 
-// Player plays items in the running gofi, as the playback methods of playback/remote play them.
+// Player plays items in the running gofi.
 type Player interface {
-	// Play replaces the queue with items and plays them from start. It waits until the entry
-	// opens.
+	// Play replaces the queue with items and plays them from start, waiting until the entry opens.
 	Play(ctx context.Context, items []queue.Item, start int) (playback.State, error)
 }
 
@@ -60,7 +59,7 @@ type urlParams struct {
 
 // nameParams names a podcast.
 type nameParams struct {
-	// Name is the podcast's title, part of it or its feed's address, or "" for every podcast.
+	// Name is the podcast's title, part of it, or its feed's address, or "" for every podcast.
 	Name string `json:"name"`
 }
 
@@ -72,7 +71,7 @@ type playParams struct {
 	Episode string `json:"episode"`
 }
 
-// listedFeed is a feed of a subscription list, as the client read it.
+// listedFeed is a feed of a subscription list.
 type listedFeed struct {
 	// Title is the list's title for the feed.
 	Title string `json:"title"`
@@ -117,7 +116,7 @@ type refreshResult struct {
 
 // tallyResult counts what adding the feeds of a subscription list did.
 type tallyResult struct {
-	// Failed are the failures, each naming its feed without its address's query.
+	// Failed are the failures, each with its feed's address less the query.
 	Failed []string `json:"failed"`
 	// Added is how many podcasts were added.
 	Added int `json:"added"`
@@ -155,10 +154,11 @@ var (
 	_ Service = Remote{Client: nil}
 )
 
-// Serve registers the podcast methods of the running gofi. They keep the podcasts of lib and play
-// an episode through player. A private feed's address that arrives is refused with
-// [private.ErrPrivateFeed], which does not repeat it. The methods return results without a feed's
-// or an episode's address.
+// Serve registers the podcast methods of the running gofi.
+//
+// They keep the podcasts of lib and play an episode through player. A private feed's address that
+// arrives is refused with [private.ErrPrivateFeed], without repeating it. The methods return
+// results without a feed's or an episode's address.
 //
 // Parameters:
 //   - srv: the server.
@@ -306,7 +306,7 @@ func resultOf(podcast *Podcast) podcastResult {
 
 // resumedAt returns where an episode a play started resumed. It returns the position in the state
 // the episode's open ended in, once that position is at or past where the user stopped it. These
-// started from their start, which is 0:
+// started from offset 0:
 //   - an episode never started.
 //   - an episode finished.
 //   - an episode that cannot start partway through.

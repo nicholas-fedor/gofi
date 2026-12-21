@@ -14,11 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// CloseZone covers the window while the help overlay shows. Any click then closes the overlay.
+// CloseZone covers the window while the help overlay shows, so that any click closes the overlay.
 type CloseZone struct{}
 
-// overlay is the help overlay's box, drawn as [box.DrawFitted] fits a dialog to its area. It keeps
-// the arrangement it drew last, which lists its blank rows.
+// overlay is the help overlay's box, drawn as [box.DrawFitted] fits a dialog to its area, with the
+// arrangement it drew last, which lists its blank rows.
 type overlay struct {
 	// groups are the groups of keys the overlay lists.
 	groups []keymap.Group
@@ -34,12 +34,16 @@ var (
 )
 
 // Draw dims everything on the canvas and draws the help overlay over it, centered in area.
-// The groups fill as many columns as fit the area's width. They are spaced as on the 120x36
-// board when there is room and packed closer when there is not. When even that is too wide, they
-// stack in fewer columns. The footer wraps between the parts of its mouse line. An area too short
-// for every row leaves out the overlay's blank rows first, then the footer's lines, then its
-// lowest keys. Once the close hint's line is left out, the hint shows at the right of the bottom
-// border, where a panel shows its footer.
+//
+// The groups fill as many columns as fit the area's width. They are spaced as on the 120x36 board
+// when there is room and packed closer when there is not. When even that is too wide, they stack in
+// fewer columns.
+//
+// The footer wraps between the parts of its mouse line.
+//
+// An area too short for every row leaves out the overlay's blank rows first, then the footer's
+// lines, then its lowest keys. Once the close hint's line is left out, the hint shows at the right
+// of the bottom border, where a panel shows its footer.
 //
 // Parameters:
 //   - cv: the canvas to draw on, holding the screen under the overlay.
@@ -52,8 +56,8 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, groups []keymap.Group, pal *styl
 	box.DrawFitted(cv, area, &overlay{groups: groups, placed: arrangement{}}, pal)
 }
 
-// Draw draws the overlay's box centered in area, as [Draw] describes it. It marks the box as a
-// dialog's box.
+// Draw draws the overlay's box centered in area, as [Draw] describes it, and marks it as a dialog's
+// box.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -98,9 +102,11 @@ func (h *overlay) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	drawFooter(cv, placed, footerTop, pal)
 }
 
-// DrawOver draws the close hint at the right of the bottom border when the box as it shows has
-// left out the footer's last line. The hint keeps a rule cell and the corner clear on either side,
-// and a box too narrow for that leaves it out.
+// DrawOver draws the close hint at the right of the bottom border when the box as it shows has left
+// out the footer's last line.
+//
+// The hint keeps a rule cell and the corner clear on either side, and a box too narrow for that
+// leaves it out.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -177,8 +183,8 @@ func drawColumn(cv *canvas.Canvas, column *keyColumn, area *layout.Rect, pal *st
 	}
 }
 
-// drawFooter draws the mouse line from row top down, and the close hint at the right of its
-// last line.
+// drawFooter draws the mouse line from row top down, and the close hint at the right of its last
+// line.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

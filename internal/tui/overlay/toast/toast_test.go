@@ -33,13 +33,13 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// stackOf returns the toasts a stack shows, oldest first, without their deadlines.
+// stackOf returns the toasts a stack shows, the oldest first and without deadlines.
 //
 // Parameters:
 //   - state: the stack.
 //
 // Returns:
-//   - []pushed: the kind, title and body of each toast.
+//   - []pushed: the kind, title, and body of each toast.
 func stackOf(state *Stack) []pushed {
 	out := make([]pushed, 0, len(state.shown))
 	for _, shown := range state.shown {
@@ -49,8 +49,8 @@ func stackOf(state *Stack) []pushed {
 	return out
 }
 
-// TestToastKey covers esc clearing every toast, and the keys left for the rest of
-// the TUI: esc over an empty stack and any other key over toasts.
+// TestToastKey covers esc clearing every toast, and the keys left for the rest of the TUI: esc over
+// an empty stack and any other key over toasts.
 func TestToastKey(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +58,7 @@ func TestToastKey(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// key is the key press, as [tea.KeyPressMsg.String] names it.
+		// key is the key press.
 		key string
 		// toasts says whether the stack holds toasts before the key.
 		toasts bool
@@ -90,8 +90,8 @@ func TestToastKey(t *testing.T) {
 }
 
 // TestStackDismiss covers these cases:
-//   - dismissing one toast by its place, which leaves the others in order.
-//   - a place outside the stack, which changes nothing.
+//   - dismissing one toast by its place leaves the others in order.
+//   - a place outside the stack changes nothing.
 func TestStackDismiss(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +120,7 @@ func TestToastLook(t *testing.T) {
 		mark string
 		// tone is the color of the mark and border.
 		tone theme.Token
-		// kind is the kind.
+		// kind is what the toast is pushed as.
 		kind ask.Kind
 		// timeout is how long the toast shows.
 		timeout time.Duration

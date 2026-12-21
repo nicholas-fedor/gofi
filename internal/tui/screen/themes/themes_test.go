@@ -68,7 +68,7 @@ type listedTheme struct {
 	cursor bool
 }
 
-// logLine is a line the TUI logged, as zerolog writes it.
+// logLine is a line the TUI logged.
 type logLine struct {
 	// Message is the line's message.
 	Message string `json:"message"`
@@ -94,8 +94,8 @@ var (
 	// listPattern matches a row of the Settings view's theme list and captures its mark and the
 	// theme's name.
 	listPattern = regexp.MustCompile(`│  ([ ●]) (\S.*?) +(?:dark|light|auto) `)
-	// namePattern matches the theme editor's row of the name and the appearance. It captures the
-	// whole name, which the field's blank cells part from Appearance.
+	// namePattern matches the theme editor's row of the name and the appearance, capturing the
+	// whole name. The field's blank cells part it from Appearance.
 	namePattern = regexp.MustCompile(`│  Name   (\S(?:.*?\S)?)  +Appearance `)
 )
 
@@ -222,12 +222,11 @@ func editorTitled(t *testing.T, r *rig.Rig, title string) {
 	assert.Contains(t, r.Frame(), "╭─ "+title+" ─")
 }
 
-// readThemesFor changes the settings to a pick and hands the TUI the change, as the program
-// would.
+// readThemesFor changes the settings to a pick and hands the TUI the change.
 //
-// It runs the commands the change starts one at a time, as [rig.Rig.Run] does, and hands the TUI
-// every message they deliver but one. The message held back is the one delivered by the command
-// that read the themes directory.
+// It runs the commands the change starts one at a time and hands the TUI every message they deliver
+// but one. The message held back is the one delivered by the command that read the themes
+// directory.
 //
 // Parameters:
 //   - t: the test.
@@ -280,8 +279,7 @@ func readThemesFor(t *testing.T, r *rig.Rig, keeper *settings.ThemeFiles, pick t
 	return read[0]
 }
 
-// changeSettings keeps a pick in the session's settings and hands the TUI the change, as the
-// program would.
+// changeSettings keeps a pick in the session's settings and hands the TUI the change.
 //
 // Parameters:
 //   - t: the test.
@@ -374,7 +372,7 @@ func shownToasts(t *testing.T, r *rig.Rig, th *theme.Theme) []shownToast {
 	return shown
 }
 
-// themeList returns the rows of the Settings view's theme list the frame shows, top down.
+// themeList returns the rows of the Settings view's theme list the frame shows from the top down.
 //
 // Parameters:
 //   - t: the test.
@@ -434,7 +432,7 @@ func listedNamed(listed []listedTheme, name string) []listedTheme {
 //   - tok: the token.
 //
 // Returns:
-//   - string: the color, as the list shows it.
+//   - string: the color.
 func listedValue(t *testing.T, r *rig.Rig, tok theme.Token) string {
 	t.Helper()
 
@@ -515,7 +513,7 @@ func stepper(t *testing.T, r *rig.Rig) (minus, plus, row int) {
 //   - logged: what the TUI logged, one JSON object a line.
 //
 // Returns:
-//   - []string: the errors, each naming the theme the TUI did not know.
+//   - []string: the errors, each with the theme the TUI did not know.
 func fallbacks(t *testing.T, logged string) []string {
 	t.Helper()
 
@@ -596,9 +594,11 @@ func withValue(t *testing.T, th *theme.Theme, tok theme.Token, hex string) *them
 }
 
 // TestThemeEditorOpens covers n and New theme… opening the editor on a copy of the theme under the
-// cursor. The editor paints the screen and takes the keys the player binds. It puts the screen back
-// as esc closes it. e on a built-in theme opens a copy too. e on a theme the user saved opens Edit
-// theme on it. A TUI with nothing to keep themes with opens nothing.
+// cursor.
+//
+// The editor paints the screen, takes the keys the player binds, and puts the screen back as esc
+// closes it. e on a built-in theme opens a copy too, and on a theme the user saved opens Edit theme
+// on it. A TUI with nothing to keep themes with opens nothing.
 func TestThemeEditorOpens(t *testing.T) {
 	t.Parallel()
 
@@ -675,7 +675,7 @@ func TestThemeEditorRefused(t *testing.T) {
 }
 
 // TestThemeEditorShrinks covers a window shrunk below the full layout keeping the editor and its
-// edits while it neither draws it nor takes clicks or keys. The window grown back shows it again.
+// edits while it neither draws it nor takes clicks or keys, until the window grows back.
 func TestThemeEditorShrinks(t *testing.T) {
 	t.Parallel()
 
@@ -700,10 +700,11 @@ func TestThemeEditorShrinks(t *testing.T) {
 	})
 }
 
-// TestThemeEditorSaved covers a new theme saved. The editor closes. The theme joins the TUI's
-// themes and the Settings view's list with the cursor on it, in use and kept. The screen paints in
-// it, and an info toast gives the file's path. The theme has the board's accent. A frame painted
-// with it differs from one painted with gofi Dark.
+// TestThemeEditorSaved covers a new theme saved.
+//
+// The editor closes. The theme joins the TUI's themes and the Settings view's list with the cursor
+// on it, in use and kept. The screen paints in it, with the board's accent, and an info toast gives
+// the file's path.
 func TestThemeEditorSaved(t *testing.T) {
 	t.Parallel()
 
@@ -741,8 +742,8 @@ func TestThemeEditorSaved(t *testing.T) {
 	})
 }
 
-// TestThemeEditorReplaced covers a theme the user saved, changed and saved again. It goes over
-// its own file and takes its old place in the TUI's themes and the Settings view's list.
+// TestThemeEditorReplaced covers a theme the user saved, changed, and saved again. It goes over its
+// own file and takes its old place in the TUI's themes and the Settings view's list.
 func TestThemeEditorReplaced(t *testing.T) {
 	t.Parallel()
 
@@ -777,10 +778,11 @@ func TestThemeEditorReplaced(t *testing.T) {
 	})
 }
 
-// TestThemeEditorSaveFails covers a failed save keeping the editor open with its edits. The failure
-// is logged. An error toast over the open editor reports it and points at the log. A theme saved
-// while the Settings view is closed paints the screen and is the theme in use. A name taken
-// meanwhile raises no toast.
+// TestThemeEditorSaveFails covers a failed save keeping the editor open with its edits.
+//
+// The failure is logged, and an error toast over the open editor reports it and points at the log.
+// A theme saved while the Settings view is closed paints the screen and is the theme in use, and a
+// name taken meanwhile raises no toast.
 func TestThemeEditorSaveFails(t *testing.T) {
 	t.Parallel()
 
@@ -843,8 +845,8 @@ func TestToastOverEditor(t *testing.T) {
 	})
 }
 
-// TestThemeEditorZones covers the editor's controls taking clicks. A token row moves the cursor,
-// and an arrow nudges. Cancel closes an editor with no changes. Another zone is not the editor's.
+// TestThemeEditorZones covers the editor's controls taking clicks. A token row moves the cursor, an
+// arrow nudges, Cancel closes an editor with no changes, and another zone is not the editor's.
 func TestThemeEditorZones(t *testing.T) {
 	t.Parallel()
 
@@ -874,6 +876,7 @@ func TestThemeEditorZones(t *testing.T) {
 
 // TestEditorHeldWithoutEdits covers the flows a theme editor lets open: one asked while the editor
 // shows in the full layout, and one asked while a smaller window hides an editor without edits.
+//
 // Neither raises a toast. The flow dialog replaces the editor, which does not show again in the
 // full layout.
 //
@@ -915,8 +918,10 @@ func TestEditorHeldWithoutEdits(t *testing.T) {
 }
 
 // TestEditorHeldRefusesFlows covers a flow dialog asked for while a hidden theme editor holds
-// unsaved edits. The dialog does not open, and the editor keeps its place and its edits. A warning
-// toast says why. The editor shows again with its edits once the window grows back.
+// unsaved edits.
+//
+// The dialog does not open, which a warning toast explains, and the editor keeps its place and its
+// edits, and shows again once the window grows back.
 //
 // The secrets store is a mock that expects no call. The test fails if a flow that cannot open
 // calls the store.
@@ -978,9 +983,11 @@ func TestThemeEditorClosedZone(t *testing.T) {
 }
 
 // TestSettingsChangedReadsThemes covers ui.theme changing to a theme the TUI does not know, such as
-// one gofi theme import kept while the TUI runs. The screen waits while the TUI reads the themes
-// directory again, then paints with the theme. A theme still unknown after the read paints with the
-// gofi theme, as at start, with no second read. A theme that did not load is logged.
+// one gofi theme import kept while the TUI runs.
+//
+// The screen waits while the TUI reads the themes directory again and then paints with the theme. A
+// theme still unknown after the read paints with the gofi theme, such as at start, with no second
+// read. A theme that did not load is logged.
 func TestSettingsChangedReadsThemes(t *testing.T) {
 	t.Parallel()
 

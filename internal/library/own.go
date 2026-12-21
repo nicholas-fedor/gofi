@@ -42,8 +42,8 @@ func newOwnPlaylists(lib *playlists.Library) *ownPlaylists {
 	return &ownPlaylists{lib: lib}
 }
 
-// PlaylistTracks returns the tracks of the playlist whose ref is playlist, in playlist order,
-// each under its own source and ref. Entries that cannot play anymore are left out.
+// PlaylistTracks returns the tracks of the playlist whose ref is playlist, in playlist order, each
+// under its own source and ref. Entries that cannot play anymore are left out.
 //
 // Parameters:
 //   - ctx: bounds the query and the check.
@@ -81,8 +81,7 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]c
 //     returns every playlist from the offset.
 //
 // Returns:
-//   - catalog.Page[catalog.Playlist]: the playlists, with the count of every playlist as the
-//     total.
+//   - catalog.Page[catalog.Playlist]: the playlists, with the count of every playlist as the total.
 //   - error: [catalog.ErrUnsupportedSort] for an order gofi does not offer, or the query failure.
 func (s *ownPlaylists) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
@@ -126,7 +125,7 @@ func ParseRef(ref string) (int64, error) {
 	return id, nil
 }
 
-// Ref returns the ref of a playlist: its ID in decimal.
+// Ref returns the ref of a playlist, its ID in decimal.
 //
 // Parameters:
 //   - id: the playlist's ID.
@@ -152,7 +151,7 @@ func playlistOf(playlist *playlists.Playlist) catalog.Playlist {
 	}
 }
 
-// Track lists an entry's item as a track of its own source, as a playlist's detail shows it.
+// Track lists an entry's item as a track of its own source.
 //
 // Parameters:
 //   - item: the item.

@@ -21,16 +21,15 @@ import (
 type Hosted interface {
 	tea.Model
 
-	// Follow hands send what the model follows from outside it, as its messages, until ctx ends.
+	// Follow hands send what the model follows from outside it until ctx ends.
 	Follow(ctx context.Context, send func(tea.Msg))
-	// Filter is the program's filter of every message, such as one that acts as the program
-	// quits.
+	// Filter is the program's filter of every message, such as one that acts as the program quits.
 	Filter(msg tea.Msg) tea.Msg
 	// Detach returns the message that quits the program as its context ends. A program that
 	// quits on it is not killed.
 	Detach() tea.Msg
-	// Farewell returns what the program writes to its terminal on the way out, such as the
-	// deletes of the pictures it uploaded.
+	// Farewell returns what the program writes to its terminal on the way out, such as the deletes
+	// of the pictures it uploaded.
 	Farewell() string
 	// Reattach readies a model kept between terminals for the next one.
 	Reattach()
@@ -39,17 +38,19 @@ type Hosted interface {
 // Program settings.
 const (
 	// optionCount is the most options a program takes: its context and filter, and an attached
-	// terminal's input, output, environment, size and signal handling.
+	// terminal's input, output, environment, size, and signal handling.
 	optionCount = 7
 	// detachGrace is how long a program has to quit on its model's detach message before it is
 	// killed.
 	detachGrace = 2 * time.Second
 )
 
-// Run runs a model in a bubbletea program until it quits or ctx is canceled, which quits the
-// program as the model's detach message does. The program hears what the model follows from
-// outside it. It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi
-// serve. It hears that terminal's resizes. On the way out it writes the model's farewell.
+// Run runs a model in a bubbletea program until it quits or ctx is canceled.
+//
+// A cancellation quits the program as the model's detach message does. The program hears what the
+// model follows from outside it. It runs on gofi's own terminal or on the terminal of a gofi that
+// attached to gofi serve, and hears that terminal's resizes. On the way out it writes the model's
+// farewell.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -62,9 +63,11 @@ func Run(ctx context.Context, model Hosted, term *tty.Terminal) error {
 	return runProgram(ctx, model, term, nil)
 }
 
-// runProgram runs the model as [Run] does. With a router, the model's commands and what the
-// program follows go through it. The router delivers what arrives after the program ends to the
-// next program that runs the model. The program first takes what arrived while none ran.
+// runProgram runs the model as [Run] does.
+//
+// With a router, the model's commands and what the program follows go through it. The router
+// delivers what arrives after the program ends to the next program that runs the model. The program
+// first takes what arrived while none ran.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -118,9 +121,9 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 	return runError(err)
 }
 
-// programOptions returns the options of the program that runs the model: its context, the
-// model's filter and, on an attached terminal, that terminal with its environment and size. The
-// program reads a terminal through an input that makes every mouse report readable.
+// programOptions returns the options of the program that runs the model: its context, the model's
+// filter, and, on an attached terminal, that terminal with its environment and size. The program
+// reads a terminal through an input that makes every mouse report readable.
 //
 // Parameters:
 //   - running: the program's context.
@@ -186,7 +189,8 @@ func farewell(model Hosted, out io.Writer) {
 //
 // Parameters:
 //   - ctx: cancellation for the forwarding.
-//   - resized: the sizes, or nil for gofi's own terminal, whose size the program follows itself.
+//   - resized: the sizes. It is nil for gofi's own terminal because the program follows that size
+//     itself.
 //   - send: hands a message to the program, such as [tea.Program.Send].
 func forwardResizes(ctx context.Context, resized <-chan tty.Size, send func(tea.Msg)) {
 	for {
@@ -199,9 +203,9 @@ func forwardResizes(ctx context.Context, resized <-chan tty.Size, send func(tea.
 	}
 }
 
-// endOnDone quits the program once the context is canceled, by sending the model's detach
-// message. It kills the program when it has not quit after 2 seconds. It returns once the
-// program has ended.
+// endOnDone quits the program once the context is canceled, by sending the model's detach message.
+// It kills the program when it has not quit after 2 seconds, and returns once the program has
+// ended.
 //
 // Parameters:
 //   - ctx: the cancellation the program follows.

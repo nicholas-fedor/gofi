@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// TestMain runs the tests away from the real home directory, where a follow finds the socket of
-// the gofi running on a data directory.
+// TestMain runs the tests away from the real home directory, where a follow finds the socket of the
+// gofi running on a data directory.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -82,9 +82,9 @@ func TestClientDrivesTheController(t *testing.T) {
 	require.Error(t, client.PlayStation(ctx, "Nope"))
 }
 
-// TestServerSeekBounds covers a seek any client of the socket sends, in milliseconds. One past
-// the longest Duration, about 292 years, reaches the controller as that Duration, and a negative
-// one as 0. Neither wraps into a position on the other side.
+// TestServerSeekBounds covers a seek any client of the socket sends, in milliseconds. One past the
+// longest Duration, about 292 years, reaches the controller as that Duration, and a negative one as
+// 0. Neither wraps into a position on the other side.
 func TestServerSeekBounds(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +101,9 @@ func TestServerSeekBounds(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestClientPlayAndAdd covers the files and folders a client names being turned into files and
-// then into items on the server before they are played from the first or queued. The server
-// rejects no paths, and passes on a failure to expand or resolve them.
+// TestClientPlayAndAdd covers the files and folders a client names being turned into files and then
+// into items on the server before they are played from the first or queued. The server takes any
+// path and passes on a failure to expand or resolve it.
 func TestClientPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +167,8 @@ func TestClientAddLibrary(t *testing.T) {
 	require.NoError(t, client.Add(t.Context(), paths))
 }
 
-// TestClientStatus covers the state crossing the socket, and a controller failure arriving as
-// a failed call.
+// TestClientStatus covers the state crossing the socket, and a controller failure arriving as a
+// failed call.
 func TestClientStatus(t *testing.T) {
 	t.Parallel()
 

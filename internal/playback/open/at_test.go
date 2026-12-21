@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// seekRate is the sample rate of the test WAV streams: one frame per millisecond.
+// seekRate is the sample rate of the test WAV streams, one frame per millisecond.
 const seekRate = 1000
 
 // Test redial failures.
@@ -34,8 +34,7 @@ var (
 )
 
 // seekingSource serves 8-bit mono WAV streams whose samples count up from where they start. It
-// opens them partway through from a chosen point before the offset, as a server's whole-second
-// offset or a FLAC seek point does.
+// opens them partway through from a chosen point before the offset.
 type seekingSource struct {
 	// lead is how far before the offset the stream starts.
 	lead time.Duration
@@ -54,8 +53,8 @@ type primedBody struct {
 	primed *atomic.Int32
 }
 
-// liveSource serves a live stream whose first connection holds firstFrames frames and whose
-// redials hand out the bodies the test queues, or fail once the queue is empty.
+// liveSource serves a live stream whose first connection holds firstFrames frames and whose redials
+// hand out the bodies the test queues, or fail once the queue is empty.
 type liveSource struct {
 	// redials receives the body of each new connection.
 	redials chan []byte
@@ -65,10 +64,9 @@ type liveSource struct {
 	feed *audio.LiveFeed
 }
 
-// eventSource serves a live stream, such as an HLS event, whose first connection drops and
-// redials to a second one. The second connection ends the stream when it ends, as an event whose
-// playlist has ended does. Another redial by the first connection's rule would play the event
-// again from its start.
+// eventSource serves a live stream, such as an HLS event, whose first connection drops and redials
+// to a second one, which ends the stream when it ends. Another redial by the first connection's
+// rule would play the event again from its start.
 type eventSource struct {
 	// dials counts the redials by the first connection's rule.
 	dials atomic.Int32
@@ -164,7 +162,7 @@ func (e *eventSource) again(context.Context) (*audio.Stream, error) {
 }
 
 // TestOpenerOpenAt covers opening partway through. A stream that starts before the offset is
-// decoded up to it, so it starts at the offset exactly. Its length is the track's. An offset of
+// decoded up to it, so it starts at the offset exactly, and its length is the track's. An offset of
 // zero opens the track from its start.
 func TestOpenerOpenAt(t *testing.T) {
 	t.Parallel()
@@ -199,13 +197,13 @@ func TestOpenerOpenAt(t *testing.T) {
 	assert.Equal(t, 3000, whole.Frames)
 }
 
-// TestOpenerOpenAtBetweenFrames covers an offset between two frames: the stream starts at the
-// offset itself rather than a fraction of a frame short, so a caller that compares the start
-// with the offset it asked for finds them equal.
+// TestOpenerOpenAtBetweenFrames covers an offset between two frames, at which the stream starts
+// itself rather than a fraction of a frame short, so a caller that compares the two finds them
+// equal.
 func TestOpenerOpenAtBetweenFrames(t *testing.T) {
 	t.Parallel()
 
-	// The stream starts on a frame, as at a cue point, and the offset falls 0.4 ms past one.
+	// The stream starts on a frame, such as at a cue point, and the offset falls 0.4 ms past one.
 	lead := 300*time.Millisecond + 400*time.Microsecond
 	reg := source.NewRegistry()
 	server := &seekingSource{lead: lead, length: 3 * time.Second}
@@ -257,8 +255,8 @@ func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration)
 	return &audio.Stream{Body: body, Codec: audio.CodecWAV, Start: offset}, nil
 }
 
-// TestOpenerOpenAtRefuses covers items that cannot open partway through: a source that is not
-// a seeker, and an unknown source.
+// TestOpenerOpenAtRefuses covers items that cannot open partway through: a source that is not a
+// seeker, and an unknown source.
 func TestOpenerOpenAtRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -278,7 +276,7 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	require.EqualError(t, err, "unknown source: \"nowhere\"")
 }
 
-// TestOpenerOpenLive covers a live stream. It plays its first connection, then plays the next
+// TestOpenerOpenLive covers a live stream. It plays its first connection and then plays the next
 // one after it redials. It ends with the redial's error once the source gives up.
 func TestOpenerOpenLive(t *testing.T) {
 	t.Parallel()
@@ -342,9 +340,9 @@ func TestOpenerOpenLiveRedialsByLatest(t *testing.T) {
 	})
 }
 
-// TestOpenerOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes
-// no decoder takes. That connection is dropped for another one, which plays. A stream whose
-// connections never decode ends after a few tries.
+// TestOpenerOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes no
+// decoder takes, which is dropped for another one that plays. A stream whose connections never
+// decode ends after a few tries.
 func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 	t.Parallel()
 
@@ -383,8 +381,8 @@ func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 	require.Error(t, err, "a stream that never decodes ends")
 }
 
-// TestRedialerLastConnection covers a connection that says it cannot be redialed: it plays, and
-// the stream ends when it does.
+// TestRedialerLastConnection covers a connection that says it cannot be redialed, which plays until
+// its stream ends.
 func TestRedialerLastConnection(t *testing.T) {
 	t.Parallel()
 

@@ -78,9 +78,9 @@ func TestDrawHeader(t *testing.T) {
 	}
 }
 
-// TestDrawHeaderZones covers the zones of the header: the search box 20 cells in from each side
-// in the compact layout and 44 cells wide in the middle of the full one, and the help hint near
-// the right edge.
+// TestDrawHeaderZones covers the zones of the header: the search box 20 cells in from each side in
+// the compact layout and 44 cells wide in the middle of the full one, and the help hint near the
+// right edge.
 func TestDrawHeaderZones(t *testing.T) {
 	t.Parallel()
 
@@ -96,15 +96,16 @@ func TestDrawHeaderZones(t *testing.T) {
 	assert.Equal(t, [2]int{38, 44}, [2]int{place.Cells.Col, place.Cells.Width})
 }
 
-// TestDrawCrumbZones covers the parts of the breadcrumb a click goes back to: each part before the
-// current place takes the clicks on its own cells, naming how many places back it is. The current
-// place takes no clicks, and the app name takes none either.
+// TestDrawCrumbZones covers the parts of the breadcrumb a click goes back to.
+//
+// Each part before the current place takes the clicks on its own cells, and names how many places
+// back it is. The current place takes no clicks, and the app name takes none either.
 func TestDrawCrumbZones(t *testing.T) {
 	t.Parallel()
 
 	cv := header(t, 120, []string{"Albums", "Massive Attack", "Mezzanine"}, layout.Full)
 
-	// "  gofi › " is 9 cells, so Albums takes columns 9 to 14 and the artist starts at 18.
+	// " gofi › " is 9 cells, so Albums takes columns 9 to 14 and the artist starts at 18.
 	albums := zoneOf(t, cv, CrumbZone{Up: 2})
 	assert.Equal(t, layout.Rect{Col: 9, Row: 0, Width: 6, Height: 1}, albums.Cells)
 

@@ -14,13 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// NewCommand returns the podcast command. While gofi runs, podcast add, import, refresh and
-// remove go through it over its socket. The running gofi then fetches the feeds and keeps the
-// change. Podcast play plays in it too. A private feed's URL never crosses the socket, so a
-// private feed is added while gofi is closed.
+// NewCommand returns the podcast command.
+//
+// While gofi runs, podcast add, import, refresh, remove, and play go through it over its socket,
+// and it fetches the feeds and keeps the change. A private feed's URL never crosses the socket, so
+// a private feed is added while gofi is closed.
 //
 // Parameters:
-//   - rootFlags: the root flags, whose data directory names the session.
+//   - rootFlags: the root flags, whose data directory selects the session.
 //
 // Returns:
 //   - *cobra.Command: the command.

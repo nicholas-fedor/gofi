@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// TestItems covers a playlist's videos, 50 to a page, with the private video the API lists. It
-// also covers the lengths of videos and a playlist the API does not have.
+// TestItems covers a playlist's videos, 50 to a page, a private one that the API lists among them.
+// It also covers the lengths of videos and a playlist the API does not have.
 func TestItems(t *testing.T) {
 	t.Parallel()
 
@@ -59,9 +59,9 @@ func TestItems(t *testing.T) {
 	require.ErrorIs(t, err, errNotFound)
 }
 
-// TestParseDuration covers the lengths ISO 8601 writes, and text that is none. A length past
-// the longest Duration, about 292 years, is none on every platform, rather than a wrapped or
-// saturated number.
+// TestParseDuration covers the lengths ISO 8601 writes, and text that is none. A length past the
+// longest Duration, about 292 years, is none on every platform, rather than a wrapped or saturated
+// number.
 func TestParseDuration(t *testing.T) {
 	t.Parallel()
 

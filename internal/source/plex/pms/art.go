@@ -19,8 +19,9 @@ import (
 // server paths [MediaServer.Image] accepts.
 const anyKey = "{key}"
 
-// Thumb downloads an item's thumbnail, such as an album's cover, as the server stores it. It
-// reads the whole image before it returns, and the image is usable after the context ends. It
+// Thumb downloads an item's thumbnail, such as an album's cover.
+//
+// It reads the whole image before it returns, and the image is usable after the context ends. It
 // requests the item's own thumb path, which needs no timestamp. The token goes in a header like
 // every other call.
 //
@@ -42,16 +43,17 @@ func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image,
 }
 
 // Image downloads the image at a server path a listing gave, such as a playlist's composite
-// /playlists/12/composite/1700000000 or its poster /library/metadata/12/thumb/1700000000. It
-// reads the whole image before it returns, and the image is usable after the context ends. Only
+// /playlists/12/composite/1700000000 or its poster /library/metadata/12/thumb/1700000000.
+//
+// It reads the whole image before it returns, and the image is usable after the context ends. Only
 // three forms are accepted: /playlists/<key>/composite/<version>,
-// /library/metadata/<key>/thumb/<version> and /library/metadata/<key>/composite/<version>, where
+// /library/metadata/<key>/thumb/<version>, and /library/metadata/<key>/composite/<version>, where
 // the key and the version are digits. With that limit, a listing's path cannot make gofi request
 // anything else on the server. The token goes in a header like every other call.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - path: the image's server path, as [Metadata.Composite] or [Metadata.Thumb] gives it.
+//   - path: the image's server path.
 //
 // Returns:
 //   - httpx.Image: the image, of at most [source.ArtLimit] bytes.
@@ -101,8 +103,8 @@ func (s *MediaServer) download(ctx context.Context, target *url.URL) (httpx.Imag
 
 // imageSegments splits an image's server path into its segments, when it is one of the forms
 // [MediaServer.Image] accepts. The forms are /playlists/<key>/composite/<version>,
-// /library/metadata/<key>/thumb/<version> and /library/metadata/<key>/composite/<version>. The
-// key and the version are digits.
+// /library/metadata/<key>/thumb/<version>, and /library/metadata/<key>/composite/<version>, where
+// the key and the version are digits.
 //
 // Parameters:
 //   - path: the image's server path.
@@ -125,8 +127,8 @@ func imageSegments(path string) ([]string, error) {
 	return segments, nil
 }
 
-// fits reports whether one segment of a server path is the one a form of path asks for: the
-// same text, or digits where the form stands for a key or a version.
+// fits reports whether one segment of a server path is the one a form of path asks for: the same
+// text, or digits where the form stands for a key or a version.
 //
 // Parameters:
 //   - segment: the segment of the path.

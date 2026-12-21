@@ -23,10 +23,11 @@ type Request struct {
 	Token string
 }
 
-// Recorder is a transport that records every request and answers it in memory. This lets tests
-// list addresses anywhere, public ones included, and check which of them received a token. Every
-// host answers /identity as the server with [Machine], except the hosts it was made with, which
-// fail to connect.
+// Recorder is a transport that records every request and answers it in memory.
+//
+// This lets tests list addresses anywhere, public ones included, and check which of them received a
+// token. Every host answers /identity as the server with [Machine], except the hosts it was made
+// with, which fail to connect.
 type Recorder struct {
 	// down lists the hosts that fail to connect.
 	down map[string]bool

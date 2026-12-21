@@ -12,14 +12,15 @@ import (
 )
 
 // Sources holds which of the TUI's sources is active and the generation of the requests made for
-// it, over the [sourcelist.Follower] that holds the sources. A source switch, a refresh or a
-// listing that changed behind the views starts a new generation, which cancels the requests of
-// the one before it. Answers that come back for an old generation are stale. A view that lists
-// the active source again on its own, as in another order, stays in the generation.
+// it, over the [sourcelist.Follower] that holds the sources.
 //
-// Sources holds no lock, so only the update loop may use it. Work that runs outside the
-// loop takes the generation's context and number with it, and hands its outcome back to the
-// loop as a message.
+// A source switch, a refresh, or a listing that changed behind the views starts a new generation,
+// which cancels the requests of the one before it. Answers that come back for an old generation are
+// stale. A view that lists the active source again on its own, such as in another order, stays in
+// the generation.
+//
+// Sources holds no lock, so only the update loop may use it. Work that runs outside the loop takes
+// the generation's context and number with it, and hands its outcome back to the loop as a message.
 type Sources struct {
 	// parent is the context every generation's context derives from, such as the TUI's root
 	// context.
@@ -36,13 +37,12 @@ type Sources struct {
 	gen uint64
 }
 
-// NewSources returns the sources, with the first one active and its first generation
-// started.
+// NewSources returns the sources, with the first one active and its first generation started.
 //
 // Parameters:
-//   - ctx: the context every generation derives from. Canceling it ends them all.
-//   - follower: the sources in display order. Sources changes their order only through its
-//     own Add, Take, Replace and Drop, which keep the active source active.
+//   - ctx: the context every generation derives from, which ends them all when canceled.
+//   - follower: the sources in display order. Sources changes their order only through its own Add,
+//     Take, Replace, and Drop, which keep the active source active.
 //
 // Returns:
 //   - *Sources: the sources.
@@ -52,15 +52,17 @@ func NewSources(ctx context.Context, follower *sourcelist.Follower) *Sources {
 	return &Sources{parent: ctx, ctx: genCtx, cancel: cancel, follower: follower, index: 0, gen: 1}
 }
 
-// Activate makes the source with key active. Another source than the active one starts a new
-// generation. The active one stays in its generation, so a new listing of it in one view, such as
-// one artist's albums, leaves the other views' listings as they are.
+// Activate makes the source with key active.
+//
+// Another source than the active one starts a new generation. The active one stays in its
+// generation, so a new listing of it in one view, such as one artist's albums, leaves the other
+// views' listings as they are.
 //
 // Parameters:
 //   - key: the key of the source.
 //
 // Returns:
-//   - bool: false, changing nothing, when no listed source has key.
+//   - bool: false, with nothing changed, when no listed source has key.
 func (s *Sources) Activate(key string) bool {
 	index := s.follower.IndexOf(key)
 	if index < 0 {
@@ -124,9 +126,9 @@ func (s *Sources) Choose(key string) bool {
 // FollowLocalSearch puts the music folders in search or leaves them out as search.local says after
 // a change of the settings.
 //
-// The search includes the new members from its next query, as after "i" in the Sources view, and
-// the Local card shows the change. Music folders already in search that way stay as they are. That
-// happens after "i" or "gofi source search local", which also deliver the change.
+// The search includes the new members from its next query, such as after "i" in the Sources view,
+// and the Local card shows the change. Music folders already in search that way stay as they are,
+// as after "i" or "gofi source search local". Either one also delivers the change.
 //
 // Parameters:
 //   - msg: whether a search of every source includes the music folders.
@@ -142,14 +144,13 @@ func (s *Sources) FollowLocalSearch(msg *ask.LocalSearchMsg) {
 // Generation returns the current Generation, for the requests made for the active source.
 //
 // Returns:
-//   - [context.Context]: bounds the Generation's requests. It ends at the next bump.
-//   - uint64: the Generation, which each answer includes so that stale ones can be dropped.
+//   - [context.Context]: bounds the Generation's requests, and ends at the next bump.
+//   - uint64: the Generation. Each answer includes it so that stale ones can be dropped.
 func (s *Sources) Generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
 
-// Lists reports whether the TUI lists the source with a key, so that it can make it the active
-// one.
+// Lists reports whether the TUI lists the source with a key, so that it can make it the active one.
 //
 // Parameters:
 //   - key: the source's key.
@@ -160,8 +161,8 @@ func (s *Sources) Lists(key string) bool {
 	return s.follower.IndexOf(key) >= 0
 }
 
-// Refresh drops what the active source's browser keeps, when it keeps anything, and starts a
-// new generation, so the listing is asked for again.
+// Refresh drops what the active source's browser keeps, when it keeps anything, and starts a new
+// generation, so the listing is asked for again.
 func (s *Sources) Refresh() {
 	src, ok := s.Active()
 	if ok && src.Refresh != nil {
@@ -171,9 +172,8 @@ func (s *Sources) Refresh() {
 	s.Bump()
 }
 
-// Report sets the status of a source from the outcome of a call made for it, as
-// [sourcelist.Follower.Report] does. The outcome of a call from an old generation says nothing
-// about the source and is dropped.
+// Report sets the status of a source from the outcome of a call made for it. The outcome of a call
+// from an old generation says nothing about the source and is dropped.
 //
 // Parameters:
 //   - gen: the generation the call was made in.
@@ -214,9 +214,8 @@ func (s *Sources) Step(by int) bool {
 	return false
 }
 
-// Take lists the sources as the registry lists them now, as [sourcelist.Follower.Take] does. The
-// active source remains active while it is listed. Otherwise the first source becomes active and
-// a new generation starts.
+// Take lists the sources as the registry lists them now. The active source remains active while it
+// is listed. Otherwise the first source becomes active and a new generation starts.
 //
 // Parameters:
 //   - listing: what the registry lists.
@@ -258,11 +257,10 @@ func (s *Sources) activeKey() string {
 	return ""
 }
 
-// add puts a server the user added among the sources, as [sourcelist.Follower.Add] does. The
-// active source remains active.
+// add puts a server the user added among the sources, with the active source left active.
 //
 // Parameters:
-//   - src: the server. A key already listed changes nothing.
+//   - src: the server, where a key already listed changes nothing.
 func (s *Sources) add(src *source.Connection) {
 	activeKey := s.activeKey()
 
@@ -271,13 +269,13 @@ func (s *Sources) add(src *source.Connection) {
 	s.index = max(s.follower.IndexOf(activeKey), 0)
 }
 
-// drop removes the source with key, as when the user removes a server.
+// drop removes the source with key, such as when the user removes a server.
 //
 // When the source was active, the first source becomes active and a new generation starts, which
 // cancels the requests made for the removed one.
 //
 // Parameters:
-//   - key: the key of the source. An unlisted key changes nothing.
+//   - key: the key of the source, where an unlisted one changes nothing.
 //
 // Returns:
 //   - bool: whether the active source changed.
@@ -300,13 +298,12 @@ func (s *Sources) drop(key string) bool {
 	return false
 }
 
-// replace puts a server the user signed in to again or edited in place of its old connection, as
-// [sourcelist.Follower.Replace] does.
+// replace puts a server the user signed in to again or edited in place of its old connection.
 //
 // The active source remains active.
 //
 // Parameters:
-//   - src: the server. An unlisted key changes nothing.
+//   - src: the server, where an unlisted key changes nothing.
 //
 // Returns:
 //   - bool: whether the server is the active source.

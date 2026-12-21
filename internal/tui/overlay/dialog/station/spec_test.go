@@ -56,9 +56,9 @@ func TestSpecOpen(t *testing.T) {
 }
 
 // TestSpecLand covers the outcomes of the station dialogs:
-//   - an add, a save and a removal that went through tell of the change.
+//   - an add, a save, and a removal that went through tell of the change.
 //   - a failed add or save is logged.
-//   - a failed removal is logged, raises its toast and tells of the change.
+//   - a failed removal is logged, raises its toast, and tells of the change.
 //   - any other message is left.
 func TestSpecLand(t *testing.T) {
 	t.Parallel()
@@ -97,7 +97,7 @@ func TestSpecLand(t *testing.T) {
 }
 
 // TestDialogGapsAreBlank covers each row the Add station dialog lists among its gaps being blank
-// inside its border, as its spec opens it for the Radio view's ask.
+// inside its border.
 //
 // Leaving such a row out of a short area then loses nothing.
 func TestDialogGapsAreBlank(t *testing.T) {

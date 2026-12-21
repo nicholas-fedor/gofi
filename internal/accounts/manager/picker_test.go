@@ -15,8 +15,9 @@ import (
 )
 
 // TestSearchPicker covers putting the music folders and a server in search or leaving them out.
-// The music folders are named local in any case, and the server by its name. Each change is told
-// with the source's key. A name that belongs to no source changes and tells nothing.
+//
+// The music folders are named local in any case, and the server by its name, and each change is
+// told with the source's key. A name that belongs to no source changes and tells nothing.
 func TestSearchPicker(t *testing.T) {
 	t.Parallel()
 
@@ -56,9 +57,9 @@ func TestSearchPicker(t *testing.T) {
 	assert.Equal(t, []string{source.LocalKey + " out", f.navidrome + " out"}, told)
 }
 
-// TestStorePicker covers putting the music folders and a server in search or leaving them out in
-// a database. The music folders are named local in any case, and the server by its name. A name
-// that belongs to no source changes nothing.
+// TestStorePicker covers putting the music folders and a server in search or leaving them out in a
+// database. The music folders are named local in any case, and the server by its name. A name that
+// belongs to no source changes nothing.
 func TestStorePicker(t *testing.T) {
 	t.Parallel()
 

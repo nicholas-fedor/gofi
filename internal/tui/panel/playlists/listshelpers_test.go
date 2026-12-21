@@ -30,7 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// fakeLister is a source that lists no albums and serves playlists from memory, as YouTube's does.
+// fakeLister is a source that lists no albums and serves playlists from memory.
 //
 // Both of its fakes record what they are asked.
 type fakeLister struct {
@@ -63,7 +63,7 @@ const (
 var errPlaylists = errors.New("fake: playlists unavailable")
 
 // newFakeLister returns a source that lists no albums and the first three of the YouTube board's
-// playlists, each holding Liked Music's first twenty videos.
+// playlists, each with Liked Music's first twenty videos.
 //
 // Returns:
 //   - *fakeLister: the source's fakes.
@@ -79,8 +79,8 @@ func newFakeLister() *fakeLister {
 // playlistsRig builds a 120x36 rig over the board's local albums and a YouTube source that lists
 // playlists alone.
 //
-// The local files are active, with their first page loaded. Both search through a searcher that
-// finds nothing. It is called inside a synctest bubble.
+// The local files are active, with their first page loaded, and both sources search through a
+// searcher that finds nothing. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -94,7 +94,7 @@ func playlistsRig(t *testing.T, lister *fakeLister) *rig.Rig {
 	return playlistsRigWith(t, boardFiles(), nil, youtubeSource(lister))
 }
 
-// playlistsRigWith builds a 120x36 rig over the local files, more sources and gofi's own
+// playlistsRigWith builds a 120x36 rig over the local files, more sources, and gofi's own
 // playlists, with the kinds of source the drivers declare.
 //
 // The local files are active, with their first page loaded. It is called inside a synctest bubble.
@@ -223,7 +223,7 @@ func ownEntries() []queue.Item {
 	}
 }
 
-// playlistItems returns the queue items that play a playlist's tracks, each naming the playlist as
+// playlistItems returns the queue items that play a playlist's tracks, each with the playlist as
 // where it was queued from.
 //
 // Parameters:
@@ -310,7 +310,7 @@ func markedSources(r *rig.Rig) []string {
 	return marked
 }
 
-// menuNames returns the names of the sources the open source menu lists, top down.
+// menuNames returns the names of the sources the open source menu lists from the top down.
 //
 // The menu is the first box that opens inside the main panel.
 //
@@ -387,8 +387,7 @@ func selected(t *testing.T, r *rig.Rig, texts ...string) []string {
 	return under
 }
 
-// drawnIn reports whether a cell of the frame shows in a foreground color, whatever its
-// background.
+// drawnIn reports whether a cell of the frame shows in a foreground color, whatever its background.
 //
 // Parameters:
 //   - t: the test.

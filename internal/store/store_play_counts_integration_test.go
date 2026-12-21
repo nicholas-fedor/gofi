@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestPlayCountsMigration covers migrating a version 35 database. Each item's count starts from the
-// plays the history kept of it, with the start of its newest play as its last. Plays that keep no
-// ref, such as those of a station the user did not add, count for no item. The plays stay as they
-// were.
+// TestPlayCountsMigration covers migrating a version 35 database.
+//
+// Each item's count starts from the plays the history kept of it, with the start of its newest play
+// as its last. Plays that keep no ref, such as those of a station the user did not add, count for
+// no item. The plays stay as they were.
 func TestPlayCountsMigration(t *testing.T) {
 	t.Parallel()
 
@@ -40,7 +41,7 @@ func TestPlayCountsMigration(t *testing.T) {
 
 	defer db.Close()
 
-	// count is one item's count, as the migration seeds it.
+	// count is one item's count.
 	type count struct {
 		// source and ref name the item.
 		source, ref string

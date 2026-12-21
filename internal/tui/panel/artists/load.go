@@ -23,8 +23,8 @@ type pageMsg struct {
 	list.PageMsg[catalog.Artist]
 }
 
-// albumsMsg delivers one page of the picked artist's albums, or why it could not be loaded. Its
-// key includes the artist pick the page was requested for.
+// albumsMsg delivers one page of the picked artist's albums, or why it could not be loaded. Its key
+// includes the artist pick the page was requested for.
 type albumsMsg struct {
 	list.PageMsg[catalog.Album]
 }
@@ -43,9 +43,11 @@ type tracksMsg struct {
 	seq uint64
 }
 
-// Update handles the messages of the Artists view: the pages of artists and albums, the tracks,
-// and the steps of an artist's add, which arrive whether the view shows or not, and Play next,
-// which has the album or the track under the cursor play right after what plays.
+// Update handles the messages of the Artists view: the pages of artists and albums, the tracks, and
+// the steps of an artist's add.
+//
+// These arrive whether the view shows or not. It also handles Play next, which has the album or the
+// track under the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -99,9 +101,11 @@ func (s *State) askTracks() tea.Cmd {
 	}
 }
 
-// landAlbums takes in a page of the picked artist's albums, then asks for the pages still
-// missing and picks the album under the cursor. A page for an older pick, generation or source
-// is dropped. A failure stops the column asking for more until the next pick.
+// landAlbums takes in a page of the picked artist's albums and then asks for the pages still
+// missing and picks the album under the cursor.
+//
+// A page for an older pick, generation, or source is dropped. A failure stops the column asking for
+// more until the next pick.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -124,10 +128,12 @@ func (s *State) landAlbums(msg *albumsMsg) tea.Cmd {
 	return tea.Batch(s.loadAlbums(), s.pickAlbum())
 }
 
-// landArtists takes in a page of artists, then asks for the pages still missing and picks the
-// artist under the cursor. A page for an older generation or another source is dropped. The
-// outcome sets the source's status, and a failure stops the column asking for more until the
-// listing is dropped. Once the listing's total is known, it is the source's artist count.
+// landArtists takes in a page of artists and then asks for the pages still missing and picks the
+// artist under the cursor.
+//
+// A page for an older generation or another source is dropped. The outcome sets the source's
+// status, and a failure stops the column asking for more until the listing is dropped. Once the
+// listing's total is known, it is the source's artist count.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -152,8 +158,8 @@ func (s *State) landArtists(msg *pageMsg) tea.Cmd {
 	return tea.Batch(s.loadArtists(), s.pickArtist())
 }
 
-// landTracks takes in the picked album's tracks. Tracks for an older pick, generation or
-// source are dropped.
+// landTracks takes in the picked album's tracks. Tracks for an older pick, generation, or source
+// are dropped.
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.
@@ -180,7 +186,7 @@ func (s *State) landTracks(msg *tracksMsg) {
 }
 
 // listAlbums lists the picked artist's albums from the top, in the order the Albums tab keeps for
-// one artist's albums. It picks no album and empties the Tracks column.
+// one artist's albums, picking no album and emptying the Tracks column.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages of albums, or nil when no artist is picked.
@@ -221,8 +227,8 @@ func (s *State) loadAlbums() tea.Cmd {
 	return s.albums.Load(s.artist.ctx, gen)
 }
 
-// loadArtists asks for the pages of artists missing around the artist cursor, under the
-// generation the listing belongs to.
+// loadArtists asks for the pages of artists missing around the artist cursor, under the generation
+// the listing belongs to.
 //
 // Returns:
 //   - tea.Cmd: one command per missing page. It is nil when the source cannot list its artists
@@ -233,9 +239,10 @@ func (s *State) loadArtists() tea.Cmd {
 	return s.artists.Load(ctx, gen)
 }
 
-// pickAlbum picks the album under the album cursor once it has loaded, and asks for its
-// tracks. A new pick empties the Tracks column and cancels the requests of the one before it.
-// A new artist cancels them too, since the pick's context derives from the artist pick's.
+// pickAlbum picks the album under the album cursor once it has loaded, and asks for its tracks.
+//
+// A new pick empties the Tracks column and cancels the requests of the one before it. A new artist
+// cancels them too, since the pick's context derives from the artist pick's.
 //
 // Returns:
 //   - tea.Cmd: the command for the tracks, or nil when the pick stays or nothing is picked.
@@ -264,9 +271,9 @@ func (s *State) pickAlbum() tea.Cmd {
 	return s.askTracks()
 }
 
-// pickArtist picks the artist under the artist cursor once it has loaded, and asks for the
-// first pages of its albums. A new pick empties the Albums and Tracks columns and cancels the
-// requests of the one before it.
+// pickArtist picks the artist under the artist cursor once it has loaded, and asks for the first
+// pages of its albums. A new pick empties the Albums and Tracks columns and cancels the requests of
+// the one before it.
 //
 // Returns:
 //   - tea.Cmd: the commands for the albums, or nil when the pick stays or nothing is picked.
@@ -293,11 +300,14 @@ func (s *State) pickArtist() tea.Cmd {
 }
 
 // renew lists the source again in place under the current generation, after its listing changed
-// behind the view as a scan of the local files or a new copy of a server's listings changes it.
+// behind the view, such as after a scan of the local files or a new copy of a server's listings.
+//
 // Each column keeps its cursor and its scroll position. The artist cursor goes back to its artist
 // and the album cursor to its album once their rows load, and the picked album's tracks are asked
-// for again. The artists load as the view opens. A view that lists another source starts over as
-// it opens instead.
+// for again.
+//
+// The artists load as the view opens. A view that lists another source starts over as it opens
+// instead.
 //
 // Returns:
 //   - tea.Cmd: the commands for the picked artist's albums and the picked album's tracks, or nil.
@@ -310,7 +320,7 @@ func (s *State) renew() tea.Cmd {
 	}
 
 	// A server offers more orders once gofi holds a copy of its listings. When that changes the
-	// order in use, the listing starts from the top, as after a choice in the sort menu.
+	// order in use, the listing starts from the top, such as after a choice in the sort menu.
 	if s.order.Reoffer(src.ArtistSorts, src.ArtistSorts) {
 		s.reset(&src, gen)
 
@@ -323,7 +333,7 @@ func (s *State) renew() tea.Cmd {
 		return nil
 	}
 
-	// The picks' requests ended with the generation before. Each pick makes its requests under
+	// The picks' requests ended with the generation before, and each pick makes its requests under
 	// this one.
 	s.artist.renew(ctx)
 	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
@@ -363,8 +373,8 @@ func artistPager(lister source.ArtistBrowser, sort catalog.ArtistSort, reversed 
 	}
 }
 
-// pickKey returns the key of the Albums column's listing, which is made of the source's key and
-// the artist pick. A page requested for an earlier pick is dropped, even one of the same artist.
+// pickKey returns the key of the Albums column's listing, which is made of the source's key and the
+// artist pick. A page requested for an earlier pick is dropped, even one of the same artist.
 //
 // Parameters:
 //   - key: the key of the listed source.

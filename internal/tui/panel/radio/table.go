@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// rowStyles are the styles of one station row: the table's, with the country and decoder
-// columns of the Radio list.
+// rowStyles are the styles of one station row: the table's, with the country and decoder columns of
+// the Radio list.
 type rowStyles struct { // betteralign:ignore // The lint rule for embedded fields puts the table's styles first.
 	table.Styles
 
@@ -30,7 +30,7 @@ type rowStyles struct { // betteralign:ignore // The lint rule for embedded fiel
 	decoder canvas.Style
 }
 
-// columns are the columns of the station list, left to right.
+// columns are the columns of the station list from left to right.
 type columns struct {
 	// station is the station's name.
 	station table.Column
@@ -54,8 +54,8 @@ const (
 	stationShare = 29
 	// genreShare is the genre column's share.
 	genreShare = 23
-	// codecWidth is the width of the codec column, which fits a label of up to seven cells, such
-	// as Vorbis or FLAC. A longer label is cut to fit.
+	// codecWidth is the width of the codec column, which fits a label of up to seven cells, such as
+	// Vorbis or FLAC, and cuts a longer one.
 	codecWidth = 7
 	// kbpsWidth is the width of the bitrate column, which fits ~900.
 	kbpsWidth = 4
@@ -79,8 +79,8 @@ func cursorStyles(pal *style.Palette) rowStyles {
 	return rowStyles{Styles: selected, country: selected.Other, decoder: selected.Other}
 }
 
-// failedStyles returns the styles of a station that would not play: dim throughout, with the
-// failed mark in error.
+// failedStyles returns the styles of a station that would not play, dim throughout, with the failed
+// mark in error.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -93,8 +93,8 @@ func failedStyles(pal *style.Palette) rowStyles {
 	return rowStyles{Styles: failed, country: failed.Other, decoder: failed.Other}
 }
 
-// kbpsText returns a station's bitrate as the list shows it, in a column too narrow for a
-// thousands separator.
+// kbpsText returns a station's bitrate as the list shows it, in a column too narrow for a thousands
+// separator.
 //
 // Parameters:
 //   - station: the station.
@@ -134,15 +134,15 @@ func decoderText(decoder ffmpeg.Support) string {
 	}
 }
 
-// streamFormat returns a stream's codec and bitrate as the NOW STREAMING block shows them, such
-// as MP3 128 kbps, or FLAC ~900 kbps for a variable bitrate.
+// streamFormat returns a stream's codec and bitrate as the NOW STREAMING block shows them, such as
+// MP3 128 kbps, or FLAC ~900 kbps for a variable bitrate.
 //
 // Parameters:
 //   - stream: what the stream said about itself, or the station's details in its place.
 //
 // Returns:
-//   - string: the codec and the bitrate, either one alone when the other is not known, or ""
-//     when neither is.
+//   - string: the codec and the bitrate, either one alone when the other is not known, or "" when
+//     neither is.
 func streamFormat(stream *audio.Live) string {
 	var parts []string
 
@@ -162,14 +162,14 @@ func streamFormat(stream *audio.Live) string {
 	return strings.Join(parts, " ")
 }
 
-// stationStream returns a station's stored details as its stream would report them, for a
-// station whose stream has said nothing yet.
+// stationStream returns a station's stored details as its stream would report them, for a station
+// whose stream has said nothing yet.
 //
 // Parameters:
 //   - station: the station.
 //
 // Returns:
-//   - audio.Live: the station's genre, codec, bitrate and whether its bitrate varies.
+//   - audio.Live: the station's genre, codec, bitrate, and whether its bitrate varies.
 func stationStream(station *listedStation) audio.Live {
 	return audio.Live{
 		Name: station.Name, Genre: station.Genre, Description: "",
@@ -178,9 +178,8 @@ func stationStream(station *listedStation) audio.Live {
 	}
 }
 
-// plainStyles returns the styles of a station row away from the cursor. The playing station's
-// name takes the playing color, as a playing album's does. The decoder label is colored by
-// whether the stream plays.
+// plainStyles returns the styles of a station row away from the cursor. The playing station's name
+// takes the playing color. The decoder label is colored by whether the stream plays.
 //
 // Parameters:
 //   - station: the station.
@@ -202,8 +201,8 @@ func plainStyles(station *listedStation, playing *queue.Item, pal *style.Palette
 	}
 }
 
-// rowLook returns what a station row of the list marks, and the styles it draws with away from
-// the cursor. A station that would not play shows the failed mark and dims, unless it plays.
+// rowLook returns what a station row of the list marks, and the styles it draws with away from the
+// cursor. A station that would not play shows the failed mark and dims, unless it plays.
 //
 // Parameters:
 //   - station: the station.
@@ -236,8 +235,8 @@ func rowLook(
 //   - decoder: what decodes the stream.
 //
 // Returns:
-//   - theme.Token: success when gofi decodes the stream, and warning when ffmpeg does. It is
-//     error when ffmpeg is needed and missing, and muted text otherwise.
+//   - theme.Token: success when gofi decodes the stream, and warning when ffmpeg does. It is error
+//     when ffmpeg is needed and missing, and muted text otherwise.
 func decoderToken(decoder ffmpeg.Support) theme.Token {
 	switch decoder {
 	case ffmpeg.SupportNative:
@@ -259,15 +258,15 @@ func decoderToken(decoder ffmpeg.Support) theme.Token {
 // Returns:
 //   - columns: the columns.
 func layoutColumns(inside *layout.Rect) columns {
-	// The decoder ends one cell before the border, as the rule below the header does.
+	// The decoder ends one cell before the border.
 	decoderCol := inside.Col + inside.Width - 1 - decoderWidth
 	countryCol := decoderCol - table.StationGap - countryWidth
 	kbpsCol := countryCol - table.StationGap - kbpsWidth
 	codecCol := kbpsCol - table.StationGap - codecWidth
 	stationCol := inside.Col + layout.Margin
 
-	// The station and the genre split what the columns at the right leave, by the board's
-	// shares, which makes the station the wider at every width.
+	// The station and the genre split what the columns at the right leave by the board's shares, so
+	// the station is the wider at every width.
 	shared := max(codecCol-table.StationGap-table.StationGap-stationCol, 0)
 	genreWidth := shared * genreShare / (stationShare + genreShare)
 	stationWidth := shared - genreWidth

@@ -35,8 +35,7 @@ func askWith(passphrase string, asked *int) Prompter {
 
 // TestFileRoundTrip covers:
 //   - creating a file.
-//   - storing several items in one write, and deleting several, with both in effect after a
-//     reopen.
+//   - storing several items in one write, and deleting several, with both in effect after a reopen.
 //   - asking for the passphrase once per process.
 //   - the file never holding a value in the clear.
 func TestFileRoundTrip(t *testing.T) {
@@ -82,7 +81,7 @@ func TestFileRoundTrip(t *testing.T) {
 }
 
 // TestFileFailures covers a missing file, a wrong or empty passphrase, a prompt that fails, a
-// corrupt file and bad item names. A write with one bad name among good ones stores none.
+// corrupt file, and bad item names. A write with one bad name among good ones stores none.
 func TestFileFailures(t *testing.T) {
 	t.Parallel()
 
@@ -124,9 +123,8 @@ func TestFileFailures(t *testing.T) {
 	require.ErrorIs(t, locked.Delete(ctx, "a"), errFake)
 }
 
-// TestFileFailedWrite covers a write the file cannot take, here because its directory is gone.
-// The store keeps what is in the file. A later read does not find the item that was not
-// written.
+// TestFileFailedWrite covers a write the file cannot take, whose directory is gone here. The store
+// keeps what is in the file. A later read does not find the item that was not written.
 func TestFileFailedWrite(t *testing.T) {
 	t.Parallel()
 

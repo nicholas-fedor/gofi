@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// listSettings prints every setting as a table of key, value and notes.
+// listSettings prints every setting as a table of key, value, and notes.
 //
 // Parameters:
 //   - ctx: bounds the read.

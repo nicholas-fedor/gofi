@@ -54,7 +54,7 @@ func messages(s *State) []string {
 	return out
 }
 
-// opened returns the section over a log with an info, a warning and an error, read and fitted to a
+// opened returns the section over a log with an info, a warning, and an error, read and fitted to a
 // panel with room for five entries.
 //
 // Returns:
@@ -73,8 +73,9 @@ func opened() (*State, *growing) {
 	return s, log
 }
 
-// TestRead covers reading the entries newest first, the filters, and entries logged since the last
-// read going on top while the cursor stays on its entry. A section without a log lists nothing.
+// TestRead covers reading the entries newest first, the filters, entries logged since the last read
+// going on top while the cursor stays on its entry, and a section without a log, which lists
+// nothing.
 func TestRead(t *testing.T) {
 	t.Parallel()
 

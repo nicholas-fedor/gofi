@@ -30,8 +30,7 @@ const (
 	topBit = 0x80
 )
 
-// children reads the elements of a master element's data, stopping at the first that does not
-// fit.
+// children reads the elements of a master element's data, stopping at the first that does not fit.
 //
 // Parameters:
 //   - data: the master element's data.
@@ -85,8 +84,8 @@ func readElement(data []byte, at int) (ebml, bool) {
 	return ebml{id: id, start: at, data: at + idLen + sizeLen, size: size}, true
 }
 
-// readVint reads one of EBML's variable-length integers with its length marker, as element IDs
-// keep it. A size drops the marker, the bit 7 times its length up.
+// readVint reads one of EBML's variable-length integers with its length marker. A size drops the
+// marker, the bit 7 times its length up.
 //
 // Parameters:
 //   - data: the bytes.

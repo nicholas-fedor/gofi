@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// TestUnknownTrack covers a report the server refused for a track it does not have, which is
-// marked unknown. Another failure and no failure pass as they are.
+// TestUnknownTrack covers a report the server refused for a track it does not have, which is marked
+// unknown. Another failure and no failure pass as they are.
 func TestUnknownTrack(t *testing.T) {
 	t.Parallel()
 
@@ -65,7 +65,7 @@ func TestCover(t *testing.T) {
 	require.NotErrorIs(t, err, ErrNoArt, "a page in place of an image is worth asking for again")
 }
 
-// TestNoAlbums covers a source that keeps playlists alone: it lists no albums by when they were
+// TestNoAlbums covers a source that keeps playlists alone, which lists no albums by when they were
 // added, and refuses every other order.
 func TestNoAlbums(t *testing.T) {
 	t.Parallel()

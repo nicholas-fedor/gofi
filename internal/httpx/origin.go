@@ -20,7 +20,8 @@ import (
 // feed. The addresses it leads to may reach the user's own network only when it does itself. It
 // leads to them through redirects or by naming them.
 type startPoint struct {
-	// host is the origin's host. A request to it is always allowed, whatever address it resolves to.
+	// host is the origin's host. A request to it is always allowed, whatever address it resolves
+	// to.
 	host string
 	// local reports whether the origin is on the user's own network: a private address, a local
 	// name, or a name that resolved to a private address when the origin was reached.
@@ -34,8 +35,8 @@ type originKey struct{}
 // address on the user's own network, such as a station's redirect to a router's admin page.
 var errPrivateAddress = errors.New("refused an address on the local network that a public address led to")
 
-// proxyEnv names the variables that name the proxies [http.ProxyFromEnvironment] sends
-// requests through, which a request may always reach.
+// proxyEnv names the variables that name the proxies [http.ProxyFromEnvironment] sends requests
+// through, which a request may always reach.
 var proxyEnv = []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"}
 
 var (
@@ -50,14 +51,15 @@ var (
 )
 
 // WithOrigin returns a context whose requests may reach the user's own network only when the
-// address they start from is on it: an address on a private network or the loopback, a local name
+// address they start from is on it: an address on a private network or the loopback, a local name,
 // such as nas.local, or a host that resolves to such an address.
 //
 // Requests to the starting address's own host are always allowed. A request that the starting
 // address leads to elsewhere is refused when it reaches such an address from a public origin. It
-// leads elsewhere by a redirect or because a playlist or feed names the address. The check is made
-// on each address dialed, so a name that resolves to a private address is caught too. A connection
-// the client already has open to a host is reused unchecked.
+// leads elsewhere by a redirect or because a playlist or feed names the address.
+//
+// The check is made on each address dialed, so a name that resolves to a private address is caught
+// too. A connection the client already has open to a host is reused unchecked.
 //
 // Parameters:
 //   - ctx: the requests' context.
@@ -92,8 +94,8 @@ func WithPublicOrigin(ctx context.Context) context.Context {
 	return context.WithValue(ctx, originKey{}, &startPoint{host: "", local: atomic.Bool{}})
 }
 
-// originDialer returns a dial function that keeps the requests of a context with an origin to
-// the addresses [WithOrigin] allows, and dials as dialer does otherwise.
+// originDialer returns a dial function that keeps the requests of a context with an origin to the
+// addresses [WithOrigin] allows, and dials as dialer does otherwise.
 //
 // Parameters:
 //   - dialer: the dialer.
@@ -162,9 +164,9 @@ func (o *startPoint) control(toOrigin, toProxy bool) func(network, address strin
 	}
 }
 
-// publicAddr reports whether an address may be on the public internet: not on a private
-// network, the loopback, a link-local network or the shared address space, and neither
-// unspecified nor multicast.
+// publicAddr reports whether an address may be on the public internet: not on a private network,
+// the loopback, a link-local network, or the shared address space, and neither unspecified nor
+// multicast.
 //
 // Parameters:
 //   - addr: the address.
@@ -204,15 +206,15 @@ func proxyHosts() map[string]bool {
 	return hosts
 }
 
-// PrivateIP reports whether host is an IP address on a private network (RFC 1918 or RFC 4193),
-// a loopback address, a link-local one, or one in the shared address space 100.64.0.0/10
-// (RFC 6598). Tailscale gives its devices addresses there and in RFC 4193's fd7a:115c:a1e0::/48.
-// Its WireGuard tunnels encrypt the traffic between them, so plain http to such an address does
-// not cross the network in the clear. A host name is never private here, because it could
-// resolve to any address.
+// PrivateIP reports whether host is an IP address on a private network (RFC 1918 or RFC 4193), a
+// loopback address, a link-local one, or one in the shared address space 100.64.0.0/10 (RFC 6598).
+//
+// Tailscale gives its devices addresses there and in RFC 4193's fd7a:115c:a1e0::/48. Its WireGuard
+// tunnels encrypt the traffic between them, so plain http to such an address does not cross the
+// network in the clear. A host name is never private here, because it could resolve to any address.
 //
 // Parameters:
-//   - host: the host, as [url.URL.Hostname] returns it, such as 192.168.1.5 or fe80::1%eth0.
+//   - host: the host, such as 192.168.1.5 or fe80::1%eth0.
 //
 // Returns:
 //   - bool: whether host is such an address.
@@ -228,10 +230,12 @@ func PrivateIP(host string) bool {
 }
 
 // PlainPublic reports whether rawURL is plain http to an address that may be public, where
-// credentials would cross networks the user does not control unencrypted. It is false for an
-// http URL whose host is an address [PrivateIP] accepts, a Tailscale address included. It is
-// false too for a host that resolves on the user's own network by convention, such as nas.local,
-// music.home.lan or a name without a dot. Neither is an https URL, or one that does not parse.
+// credentials would cross networks the user does not control unencrypted.
+//
+// It is false for an http URL whose host is an address [PrivateIP] accepts, such as a Tailscale
+// address. It is false too for a host that resolves on the user's own network by convention, such
+// as nas.local, music.home.lan, or a name without a dot. It is also false for an https URL and for
+// one that does not parse.
 //
 // Parameters:
 //   - rawURL: the server address, such as http://music.example.com:4533.
@@ -254,9 +258,9 @@ func PlainPublic(rawURL string) bool {
 	return !localName(host)
 }
 
-// localName reports whether a host name resolves on the user's own network by convention. One
-// such name has no dot, so only a local resolver answers it. Another is one of "localhost",
-// "local", "lan", "home.arpa", "internal" and "localdomain", or a name inside one of them.
+// localName reports whether a host name resolves on the user's own network by convention. One such
+// name has no dot, so only a local resolver answers it. Another is one of "localhost", "local",
+// "lan", "home.arpa", "internal", and "localdomain", or a name inside one of them.
 //
 // Parameters:
 //   - host: the host name, not an IP address.

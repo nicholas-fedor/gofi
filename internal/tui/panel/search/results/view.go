@@ -21,8 +21,7 @@ type columns struct {
 	first int
 	// second is the column of details, such as an album's artist and year.
 	second int
-	// end is the column right of the last text. It is the last inside cell, which the text leaves
-	// free.
+	// end is the column right of the last text, the last inside cell, which the text leaves free.
 	end int
 	// firstWidth is the width of names and titles.
 	firstWidth int
@@ -44,7 +43,7 @@ type itemStyles struct {
 
 // RowZone is a result row of the Search view.
 //
-// A click selects the result and a double-click plays or opens it. The wheel scrolls the results.
+// A click selects the result, a double-click plays or opens it, and the wheel scrolls the results.
 type RowZone struct {
 	// Row is the result the row shows.
 	Row RowKey
@@ -75,14 +74,14 @@ const (
 	seeAll = "see all › · "
 	// errorPrefix leads the status of a group whose search failed.
 	errorPrefix = "error: "
-	// noResultsCopy is the row below the groups of a search that found nothing. No board shows
-	// it.
+	// noResultsCopy is the row below the groups of a search that found nothing, which no board
+	// shows.
 	noResultsCopy = "No results"
 )
 
 // Draw draws the results inside the Search panel, scrolled to keep the cursor in view.
 //
-// The favorite albums and tracks are marked. One dim row shows below the groups once the search
+// The favorite albums and tracks are marked, and one dim row shows below the groups once the search
 // has found nothing. Each result is marked with its [RowZone] and each group's header with its
 // [GroupZone]. The cursor row marks where its title shows, for the Add to playlist menu.
 //
@@ -174,7 +173,7 @@ func (l *List) Footer(rows int) string {
 
 // drawCursor draws the match under the cursor in the selection colors across the panel, with its
 // favorite's mark. It marks where its title shows, for the Add to playlist menu, under the row's
-// own zone. That zone takes the clicks on the title.
+// own zone, which takes the clicks on the title.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -221,8 +220,8 @@ func markLine(cv *canvas.Canvas, inside *layout.Rect, row int, list *List, line 
 	}
 }
 
-// columnsFor returns the columns of the results inside a panel. The details start a little
-// left of the middle, as the boards at 80 and 120 columns place them.
+// columnsFor returns the columns of the results inside a panel. The details start a little left of
+// the middle.
 //
 // Parameters:
 //   - inside: the inside of the panel.
@@ -243,14 +242,14 @@ func columnsFor(inside *layout.Rect) columns {
 	}
 }
 
-// drawHeader draws a group's header: the source's name and count, a rule and the status
-// at the right.
+// drawHeader draws a group's header: the source's name and count, a rule, and the status at the
+// right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - row: the canvas row.
 //   - cols: the columns of the results.
-//   - list: the results, whose scope decides whether the status offers to see all.
+//   - list: the results. The status offers to see all only for some scopes.
 //   - group: the group.
 //   - pal: the styles to draw with.
 func drawHeader(cv *canvas.Canvas, row int, cols *columns, list *List, group *Group,
@@ -286,8 +285,8 @@ func drawHeader(cv *canvas.Canvas, row int, cols *columns, list *List, group *Gr
 	}
 }
 
-// drawMark draws the favorite's mark in the one-cell gutter left of a match's title, on a
-// favorite album or track.
+// drawMark draws the favorite's mark in the one-cell gutter left of a match's title, on a favorite
+// album or track.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -305,8 +304,8 @@ func drawMark(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 	}
 }
 
-// drawLabel draws the label of a kind of match and how many matches of it the group
-// found, such as "ARTISTS 1", or "VIDEOS 10" for a YouTube group's tracks.
+// drawLabel draws the label of a kind of match and how many matches of it the group found, such as
+// "ARTISTS 1", or "VIDEOS 10" for a YouTube group's tracks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -334,7 +333,7 @@ func drawLabel(cv *canvas.Canvas, row int, cols *columns, list *List, line *resu
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []style.Segment: the status, left to right.
+//   - []style.Segment: the status from left to right.
 func statusSegments(group *Group, lead string, room int, pal *style.Palette) []style.Segment {
 	switch group.status {
 	case statusSearching:
@@ -359,8 +358,7 @@ func statusSegments(group *Group, lead string, room int, pal *style.Palette) []s
 	}
 }
 
-// favorite reports whether a match is a favorite the view marks: an album or a track, as the
-// look's predicates answer.
+// favorite reports whether a match is a favorite the view marks: an album or a track.
 //
 // Parameters:
 //   - list: the results the match belongs to.

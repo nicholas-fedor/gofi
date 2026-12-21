@@ -13,14 +13,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// errRemoveWhileRunning is returned by source remove while gofi runs. Credentials never cross
+// errRemoveWhileRunning is returned by source remove while gofi runs, since credentials never cross
 // gofi's socket. The running gofi's Sources view removes its sources instead.
 var errRemoveWhileRunning = errors.New("already running: remove sources from its Sources view, or quit it first")
 
-// removeSource deletes a source and its credentials through the accounts manager, which drops its
-// songs from the saved queue. A source whose credentials cannot be deleted stays, and so do its
-// queued songs. A source with no credentials, such as YouTube with no account or with browser
-// cookies, never opens the secrets store.
+// removeSource deletes a source and its credentials through the accounts manager.
+//
+// It drops its songs from the saved queue. A source whose credentials cannot be deleted stays, and
+// so do its queued songs. A source with no credentials, such as YouTube with no account or with
+// browser cookies, never opens the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -30,7 +31,7 @@ var errRemoveWhileRunning = errors.New("already running: remove sources from its
 //   - opts: the kinds and the secrets store.
 //
 // Returns:
-//   - error: [accounts.ErrNoAccount], or the secrets, database or queue failure.
+//   - error: [accounts.ErrNoAccount], or the secrets, database, or queue failure.
 func removeSource(ctx context.Context, out io.Writer, sess *session.Session, name string, opts *options) error {
 	acct, err := accounts.Find(ctx, sess.Store, name)
 	if err != nil {

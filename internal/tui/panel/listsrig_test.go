@@ -32,14 +32,15 @@ import (
 
 // listsRig is a 120x36 TUI over a database of its own.
 //
-// The database keeps gofi's own playlists, the favorites and the plays. The local files list the
+// The database keeps gofi's own playlists, the favorites, and the plays. The local files list the
 // design albums and tracks.
 type listsRig struct {
 	*rig.Rig
 
 	// db is the database.
 	db *store.Store
-	// own keeps gofi's own playlists, which tell their entries apart as [playliststest.RefChecker] does.
+	// own keeps gofi's own playlists, which tell their entries apart as [playliststest.RefChecker]
+	// does.
 	own *playlists.Library
 	// favs keeps the favorites, every one of which can play.
 	favs *favorites.Library
@@ -95,7 +96,7 @@ func newListsRig(t *testing.T) *listsRig {
 	return &listsRig{Rig: r, db: db, own: own, favs: favs, plays: plays, files: files}
 }
 
-// favor marks a favorite and tells the TUI, as a command does.
+// favor marks a favorite and tells the TUI.
 //
 // The clock moves a second first, which keeps the favorites in the order they are marked in.
 //
@@ -160,7 +161,7 @@ func noFavorites(t *testing.T) *rig.Rig {
 
 // favoritesRig returns a rig with Favorites' detail open from the Playlists view.
 //
-// Newest first, its favorites are an artist, an album, a station and a track. It is called inside
+// Newest first, its favorites are an artist, an album, a station, and a track. It is called inside
 // a synctest bubble.
 //
 // Parameters:

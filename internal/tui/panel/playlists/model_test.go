@@ -48,7 +48,7 @@ type report struct {
 	gen uint64
 }
 
-// fakeLineup is a lineup whose generation the test sets. It records the outcomes, the counts and
+// fakeLineup is a lineup whose generation the test sets. It records the outcomes, the counts, and
 // the refreshes it is told about.
 type fakeLineup struct {
 	// ctx is the generation's context.
@@ -84,7 +84,7 @@ type calledMsg struct {
 // favoriteRefs marks the tracks whose Refs it holds as favorites.
 type favoriteRefs map[string]bool
 
-// rig is the Playlists view with the lineup, the controller and the sources it lists from.
+// rig is the Playlists view with the lineup, the controller, and the sources it lists from.
 type rig struct {
 	// s is the view.
 	s *State
@@ -190,8 +190,8 @@ func (r *rig) open(t *testing.T) []tea.Msg {
 	return settle(t, r.s, r.s.Open())
 }
 
-// openAt puts the list's cursor on a row and opens its detail with enter. Then it delivers the
-// detail's tracks.
+// openAt puts the list's cursor on a row, opens its detail with enter, and delivers the detail's
+// tracks.
 func (r *rig) openAt(t *testing.T, row int) {
 	t.Helper()
 
@@ -204,7 +204,7 @@ func (r *rig) openAt(t *testing.T, row int) {
 	require.True(t, r.s.loaded())
 }
 
-// listedSources lists the sources a test lists, as the view's lineup does.
+// listedSources lists the sources a test lists.
 type listedSources func() []listedSource
 
 // PlaylistSources returns the sources as connections, in the listed order.
@@ -244,9 +244,11 @@ func (f listedSources) PlaylistTotal(key string) (int, bool) {
 	return 0, false
 }
 
-// newRig returns the Playlists view over the sources listed, fitted to the full layout's main
-// panel and listing nothing yet. gofi's own playlists are in lib, or there are none when lib is
-// nil. The built-in lists are those of the listed source of gofi's own playlists, if any.
+// newRig returns the Playlists view over the sources listed, fitted to the full layout's main panel
+// and listing nothing yet.
+//
+// gofi's own playlists are in lib, or there are none when lib is nil. The built-in lists are those
+// of the listed source of gofi's own playlists, if any.
 func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSource) *rig {
 	t.Helper()
 
@@ -256,8 +258,7 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSo
 		listed: listed,
 	}
 
-	// Each source records its refreshes with the lineup, as the lineup's sources drop what they
-	// keep.
+	// Each source records its refreshes with the lineup.
 	for i := range r.listed {
 		key := r.listed[i].Key
 		r.listed[i].Refresh = func() { r.lineup.refreshed = append(r.lineup.refreshed, key) }
@@ -287,7 +288,7 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSo
 	return r
 }
 
-// youtubeLister returns the YouTube board's playlists, each holding Liked Music's videos.
+// youtubeLister returns the YouTube board's playlists, each with Liked Music's videos.
 func youtubeLister() *playliststest.PlaylistLister {
 	return &playliststest.PlaylistLister{Listing: playliststest.YouTubePlaylistRows(), Tracks: playliststest.LikedTracks()}
 }
@@ -349,8 +350,8 @@ func sourceName(key string) string {
 	}
 }
 
-// testCall runs a controller call at once under the test's context. It delivers a calledMsg when
-// the call fails.
+// testCall runs a controller call at once under the test's context, delivering a calledMsg when the
+// call fails.
 func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -366,8 +367,8 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// testLoad loads the items and acts on them at once under the test's context. It delivers how
-// both went as a loadedMsg.
+// testLoad loads the items and acts on them at once under the test's context, delivering how both
+// went as a loadedMsg.
 func testLoad(t *testing.T) func(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -499,7 +500,7 @@ func TestHelp(t *testing.T) {
 
 // TestWarms covers what the warms follow in the Playlists view:
 //   - nothing while the listing shows.
-//   - the row under the detail's cursor, the playlist the detail shows, its first track and that
+//   - the row under the detail's cursor, the playlist the detail shows, its first track, and that
 //     its tracks loaded, once they have.
 func TestWarms(t *testing.T) {
 	t.Parallel()
@@ -523,9 +524,9 @@ func TestWarms(t *testing.T) {
 	}, r.s.Warms())
 }
 
-// TestShow covers the view's own generation. show lists another source from its first playlist.
-// It empties the listing and closes the detail. It starts a generation that cancels the requests
-// of the one before it. gofi's own playlists end with the row that creates one.
+// TestShow covers the view's own generation. show lists another source from its first playlist,
+// emptying the listing, closing the detail, and starting a generation that cancels the requests of
+// the one before it. gofi's own playlists end with the row that creates one.
 func TestShow(t *testing.T) {
 	t.Parallel()
 
@@ -557,8 +558,8 @@ func TestShow(t *testing.T) {
 	assert.True(t, r.s.creates, "gofi's own playlists end with the row that creates one")
 }
 
-// TestNoted covers the outcome of the view's call reported under the lineup's generation,
-// which is apart from the view's own.
+// TestNoted covers the outcome of the view's call reported under the lineup's generation, which is
+// apart from the view's own.
 func TestNoted(t *testing.T) {
 	t.Parallel()
 
@@ -588,8 +589,8 @@ func TestSourceOf(t *testing.T) {
 	assert.False(t, ok, "a source removed since is gone")
 }
 
-// twoSourcesRig returns the view open on the Navidrome server, with YouTube after it in its
-// source menu.
+// twoSourcesRig returns the view open on the Navidrome server, with YouTube after it in its source
+// menu.
 func twoSourcesRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -599,9 +600,11 @@ func twoSourcesRig(t *testing.T) *rig {
 	return r
 }
 
-// TestSources covers the source side of the view's pickers. It offers the sources that keep
-// playlists, each with its status mark and its count or status word as the source menu draws them.
-// It reports which one is listed, and a pick or a step lists another in the view alone.
+// TestSources covers the source side of the view's pickers.
+//
+// It offers the sources that keep playlists. Each has its status mark and its count or status word
+// as the source menu draws them. It reports which one is listed, and a pick or a step lists another
+// in the view alone.
 func TestSources(t *testing.T) {
 	t.Parallel()
 
@@ -629,10 +632,11 @@ func TestSources(t *testing.T) {
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
 }
 
-// TestSourceMenu covers the view's source menu. ctrl+s opens it while the listing shows, and enter
-// or a click on an entry lists that source. ] steps to the next source. While the detail shows, ctrl+s
-// is left to the TUI. The menu hangs over the panel, and an empty panel or the view opening
-// again closes it.
+// TestSourceMenu covers the view's source menu.
+//
+// ctrl+s opens it while the listing shows, and enter or a click on an entry lists that source. ] steps
+// to the next source. While the detail shows, ctrl+s is left to the TUI. The menu hangs over the
+// panel, and an empty panel or the view opening again closes it.
 func TestSourceMenu(t *testing.T) {
 	t.Parallel()
 
@@ -692,8 +696,8 @@ func TestSourceMenu(t *testing.T) {
 	assert.False(t, took, "the detail has no source picker")
 }
 
-// TestFocusedRow covers the row the shared keys act on: a favorite of Favorites, which takes the
-// favorite's kind, and none while the listing shows.
+// TestFocusedRow covers the row the shared keys act on: a favorite of Favorites with the favorite's
+// kind, and none while the listing shows.
 func TestFocusedRow(t *testing.T) {
 	t.Parallel()
 

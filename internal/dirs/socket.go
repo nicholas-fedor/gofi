@@ -24,16 +24,17 @@ const (
 	othersMode = 0o077
 )
 
-// errUnsafeDir is returned by [Dirs.Ensure] when the socket's directory in the temporary
-// directory is not a private directory of this user's own, such as one another user created
-// first or a symbolic link.
+// errUnsafeDir is returned by [Dirs.Ensure] when the socket's directory in the temporary directory
+// is not a private directory of this user's own, such as one another user created first or a
+// symbolic link.
 var errUnsafeDir = errors.New("the socket directory is not a private directory of this user")
 
-// Socket returns the control socket path of the data directory. Each data directory gets its
-// own socket named after a hash of its path, so instances with different data directories do
-// not collide. The socket is in the runtime directory unless that path is longer than
-// [MaxSocketPath], as under a deep XDG_RUNTIME_DIR. Then it is in Temp, so the instance and the
-// commands that look for it still agree on a path that binds.
+// Socket returns the control socket path of the data directory.
+//
+// Each data directory gets its own socket named after a hash of its path, so instances with
+// different data directories do not collide. The socket is in the runtime directory unless that
+// path is longer than [MaxSocketPath]. Then it is in Temp, so the instance and the commands that
+// look for it still agree on a path that binds.
 //
 // Returns:
 //   - string: the socket path.
@@ -49,12 +50,12 @@ func (d *Dirs) Socket() string {
 	return filepath.Join(d.Temp, name)
 }
 
-// ensureSocketDir creates the socket's directory in Temp when the socket is there. It checks
-// that the directory is this user's own and closed to everyone else, because the temporary
-// directory is shared with every user.
+// ensureSocketDir creates the socket's directory in Temp when the socket is there. It checks that
+// the directory is this user's own and closed to everyone else, because the temporary directory is
+// shared with every user.
 //
 // Returns:
-//   - error: a refusal of a directory that is not private, or the failure to create, check or
+//   - error: a refusal of a directory that is not private, or the failure to create, check, or
 //     protect it.
 func (d *Dirs) ensureSocketDir() error {
 	dir := filepath.Dir(d.Socket())
@@ -74,7 +75,7 @@ func (d *Dirs) ensureSocketDir() error {
 //   - uid: the user the directory must belong to.
 //
 // Returns:
-//   - error: a refusal of a directory that is not private, or the failure to create, check or
+//   - error: a refusal of a directory that is not private, or the failure to create, check, or
 //     protect it.
 func privateDir(dir string, uid int) error {
 	err := os.Mkdir(dir, privateMode)

@@ -40,9 +40,9 @@ func listingTarget(section, itemType, sort string, start, size int) string {
 	return "/library/sections/" + section + "/all?" + query.Encode()
 }
 
-// TestServeListing covers a page of each of a music library's listings with the listing's
-// total: artists by title, albums newest first, and tracks by artist, album and track number.
-// It also covers a page past the end and an empty library.
+// TestServeListing covers a page of each of a music library's listings with the listing's total:
+// artists by title, albums newest first, and tracks by artist, album, and track number. It also
+// covers a page past the end and an empty library.
 func TestServeListing(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +83,8 @@ func TestServeListing(t *testing.T) {
 	}
 }
 
-// TestServeListingTracks covers a listed track's file and its own album, artist and year, which
-// a page spanning albums cannot hoist.
+// TestServeListingTracks covers a listed track's file and its own album, artist, and year, which a
+// page spanning albums cannot hoist.
 func TestServeListingTracks(t *testing.T) {
 	t.Parallel()
 
@@ -132,11 +132,11 @@ func albumKeys(numbers ...int) []string {
 	return keys
 }
 
-// TestServeListingAlbumSorts covers albums listing in each of the album sorts that gofi
-// requests. Titles compare as bytes, so Album 3-10 lists before Album 3-2. With eleven artists,
-// Artist 3-10 lists before Artist 3-2. Every album has the same year, and the year sort then
-// orders them by title. Play counts cycle through 0, 1 and 2, and ties keep the newest first. A
-// random listing has every album once.
+// TestServeListingAlbumSorts covers albums listing in each of the album sorts that gofi requests.
+//
+// Titles compare as bytes, so Album 3-10 lists before Album 3-2 and Artist 3-10 before Artist 3-2.
+// Every album has the same year, and the year sort then orders them by title. Play counts cycle
+// through 0, 1, and 2, and ties keep the newest first, while a random listing has every album once.
 func TestServeListingAlbumSorts(t *testing.T) {
 	t.Parallel()
 
@@ -191,9 +191,10 @@ func TestServeListingAlbumSorts(t *testing.T) {
 }
 
 // TestServeListingArtistAndTrackSorts covers the artist sorts, by title and by when the server
-// added each, either way, and every track sort the client asks for, each listing every item once
-// with the listing's total. Run the other way, a sort lists the items it lists the same as before
-// in the other order.
+// added each, either way, and every track sort the client asks for.
+//
+// Each lists every item once with the listing's total. Run the other way, a sort lists the same
+// items in the opposite order.
 func TestServeListingArtistAndTrackSorts(t *testing.T) {
 	t.Parallel()
 
@@ -252,8 +253,8 @@ func TestServeListingRefusals(t *testing.T) {
 	}
 }
 
-// TestPaging covers reading a listing's page. It also covers refusing a page that is missing or
-// not a number, or that starts before the first item or has no items.
+// TestPaging covers reading a listing's page. It also covers refusing a page that is missing or not
+// a number, or that starts before the first item or has no items.
 func TestPaging(t *testing.T) {
 	t.Parallel()
 

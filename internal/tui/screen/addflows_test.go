@@ -51,8 +51,8 @@ func (*gateKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
 // YouTube fake that finds the boards' yt-dlp with Deno and a SoundCloud fake that adds the boards'
 // SoundCloud source.
 //
-// A test builds them outside its synctest bubble, because the fakes of SoundCloud and YouTube
-// serve over the network.
+// A test builds them outside its synctest bubble, because the fakes of SoundCloud and YouTube serve
+// over the network.
 //
 // Parameters:
 //   - t: the test, outside any bubble.
@@ -78,8 +78,8 @@ func fullAccounts(t *testing.T) *accountstest.Accounts {
 }
 
 // signingIn returns the options and settings of a mouse rig that signs in through the sign-ins
-// passed in. The rig checks yt-dlp and finds the browsers through their YouTube fake, and opens
-// the secrets store through the keeper when one is passed.
+// passed in. The rig checks yt-dlp and finds the browsers through their YouTube fake, and opens the
+// secrets store through the keeper when one is passed.
 //
 // Parameters:
 //   - accts: the sign-ins.
@@ -103,8 +103,8 @@ func signingIn(accts *accountstest.Accounts, keeper *gateKeeper) *rig.Config {
 }
 
 // TestAddMenuSecretsGate covers an entry of the add source menu opening its flow through the
-// secrets store's check, which opens the No keyring available dialog for the flow while no
-// keyring answers.
+// secrets store's check, which opens the No keyring available dialog for the flow while no keyring
+// answers.
 //
 // Once a keyring answers, the dialog's retry opens the flow the dialog opened for, which is
 // Jellyfin's.
@@ -131,7 +131,7 @@ func TestAddMenuSecretsGate(t *testing.T) {
 // TestAddMenuYouTubeSkipsGate covers YouTube in the add source menu while no keyring answers.
 //
 // Its dialog opens at once, without the secrets store's check, since no account and the browser
-// cookies keep no credentials. It checks yt-dlp as it opens.
+// cookies keep no credentials, and checks yt-dlp as it opens.
 func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +159,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 //   - r: the rig.
 //
 // Returns:
-//   - accountstest.Ways: the ways, none for neither.
+//   - accountstest.Ways: the ways, or none for neither.
 func youTubeMode(r *rig.Rig) accountstest.Ways {
 	var login youtubelogin.Login
 

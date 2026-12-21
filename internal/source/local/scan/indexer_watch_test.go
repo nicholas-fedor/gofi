@@ -100,14 +100,15 @@ func TestIndexerRescans(t *testing.T) {
 	assert.True(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Removed: 1}))
 }
 
-// TestIndexerWatched covers a watch of the music folders over the indexer, whether the folder
-// is in the settings or is the OS music folder used when they are empty. The watch reports that
-// it watches the folder and rescans it once. It sees an album copied in, and stops with its
-// context.
+// TestIndexerWatched covers a watch of the music folders over the indexer, whether the folder is in
+// the settings or is the OS music folder used when they are empty.
+//
+// The watch reports that it watches the folder and rescans it once. It sees an album copied in, and
+// stops with its context.
 func TestIndexerWatched(t *testing.T) {
 	t.Parallel()
 
-	// tests maps each case to whether the folder is in the settings. Otherwise it is the OS music
+	// tests maps each case to whether the folder is in the settings rather than the OS music
 	// folder.
 	tests := map[string]bool{"set": true, "os music folder": false}
 
@@ -162,8 +163,8 @@ func TestIndexerWatched(t *testing.T) {
 	}
 }
 
-// watchedIndexer returns an indexer of the fixture's folder, with no music folder kept, and a
-// wait for the changes of the index its Scanned hears of.
+// watchedIndexer returns an indexer of the fixture's folder, with no music folder kept, and a wait
+// for the changes of the index its Scanned hears of.
 //
 // Returns:
 //   - *Indexer: the indexer.

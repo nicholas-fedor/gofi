@@ -5,8 +5,8 @@ package themeimport
 
 import tea "charm.land/bubbletea/v2"
 
-// Click focuses the control at a place in the focus order and presses a button, as enter does.
-// A click on the field only focuses it.
+// Click focuses the control at a place in the focus order and presses a button. A click on the
+// field only focuses it.
 //
 // Parameters:
 //   - at: the control's place in the focus order.

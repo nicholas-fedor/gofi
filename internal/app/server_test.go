@@ -40,7 +40,7 @@ type counter struct {
 //
 // Returns:
 //   - *http.Response: nil.
-//   - error: [http.ErrUseLastResponse], as no request should be sent.
+//   - error: [http.ErrUseLastResponse].
 func (c *counter) RoundTrip(req *http.Request) (*http.Response, error) {
 	c.sent.Add(1)
 
@@ -51,10 +51,11 @@ func (c *counter) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, http.ErrUseLastResponse
 }
 
-// TestServers covers the opener of every music server kind. An account of each kind comes back
-// in name order with its server. A Jellyfin account without its user comes back with the missing
-// details rather than an unknown kind. The servers that build play under their keys, and no
-// server is contacted.
+// TestServers covers the opener of every music server kind.
+//
+// An account of each kind comes back in name order with its server. A Jellyfin account without its
+// user comes back with the missing details rather than an unknown kind. The servers that build play
+// under their keys, and no server is contacted.
 func TestServers(t *testing.T) {
 	t.Parallel()
 

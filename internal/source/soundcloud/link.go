@@ -19,12 +19,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// appSignIn is a sign-in to a SoundCloud account with the user's own app. It holds the link to
-// SoundCloud's sign-in page and the loopback listener that waits for the browser. Once approved,
-// it holds the refresh token and the username, which only the link holds until a source is added
-// or signed in again. Its wait and its paste may run at once. The first to approve the
-// sign-in wins, and the code is traded once. The other returns nil from then on, and a wait still
-// waiting ends at once. It is safe for concurrent use.
+// appSignIn is a sign-in to a SoundCloud account with the user's own app.
+//
+// It holds the link to SoundCloud's sign-in page and the loopback listener that waits for the
+// browser. Once approved, it holds the refresh token and the username. Only the link holds it until
+// a source is added or signed in again.
+//
+// Its wait and its paste may run at once. The first to approve the sign-in wins, and the code is
+// traded once. The other returns nil from then on, and a wait still waiting ends at once.
 type appSignIn struct {
 	// app is the user's app.
 	app *auth.Client
@@ -61,22 +63,23 @@ var (
 	errNotApproved = errors.New("the SoundCloud sign-in was not approved")
 )
 
-// startAt starts a sign-in to a SoundCloud account with the user's app, listening on a loopback
-// address for the browser, such as [auth.ListenAddress] or 127.0.0.1:0 for a free port. The
-// redirect address then has the port bound. A redirect address another program holds leaves the
-// sign-in to a pasted address alone, as the sign-in says. It sends no request.
+// startAt starts a sign-in to a SoundCloud account with the user's app.
+//
+// It listens on a loopback address for the browser, such as [auth.ListenAddress] or 127.0.0.1:0 for
+// a free port. The redirect address then has the port bound. A redirect address another program
+// holds leaves the sign-in to a pasted address alone, without sending a request.
 //
 // Parameters:
 //   - ctx: bounds binding the address.
 //   - client: the HTTP client.
-//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
-//     fake, or "" for SoundCloud.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests' fake,
+//     or "" for SoundCloud.
 //   - id: the client ID.
 //   - secret: the client secret.
 //   - listen: the loopback address to listen on.
 //
 // Returns:
-//   - *appSignIn: the sign-in, which the caller closes.
+//   - *appSignIn: the sign-in. The caller closes it.
 //   - error: a refusal of an empty client ID or secret.
 func startAt(
 	ctx context.Context, client *http.Client, base string, id, secret secrets.Secret, listen string,
@@ -110,7 +113,7 @@ func startAt(
 	return link, nil
 }
 
-// Close stops listening for the browser. Closing it again does nothing.
+// Close stops listening for the browser, and does nothing when called again.
 //
 // Returns:
 //   - error: always nil.
@@ -170,7 +173,7 @@ func (l *appSignIn) approve(ctx context.Context, code secrets.Secret) error {
 //   - ctx: bounds reading the refresh token from memory.
 //
 // Returns:
-//   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
+//   - map[string]secrets.Secret: the client ID, the client secret, and the refresh token.
 //   - string: the username.
 //   - error: an error saying the sign-in was not approved, before approval.
 func (l *appSignIn) credentials(ctx context.Context) (map[string]secrets.Secret, string, error) {
@@ -198,8 +201,8 @@ func (l *appSignIn) done() bool {
 	}
 }
 
-// listening reports why the sign-in does not listen for the browser, such as a redirect
-// address another program holds, which leaves it to a pasted address.
+// listening reports why the sign-in does not listen for the browser, such as a redirect address
+// another program holds, which leaves it to a pasted address.
 //
 // Returns:
 //   - error: the failure to bind the redirect address, or nil while gofi listens.
@@ -210,22 +213,22 @@ func (l *appSignIn) listening() error {
 // pageURL returns the link to SoundCloud's sign-in page that the user opens.
 //
 // Returns:
-//   - string: the link, which includes the client ID, the challenge and the state, and no secret.
+//   - string: the link. The link includes the client ID, the challenge, and the state, and no
+//     secret.
 func (l *appSignIn) pageURL() string {
 	return l.app.AuthorizeURL(l.pkce)
 }
 
-// paste takes the address the browser ended on, as the user pastes it when the browser runs on
-// another machine. It checks the address as the listener checks the browser's request, and
-// trades its code.
+// paste takes the address the browser ended on. It checks the address as the listener checks the
+// browser's request, and trades its code.
 //
 // Parameters:
 //   - ctx: bounds the trade and the account's read.
 //   - address: the address, such as "http://127.0.0.1:8765/callback?code=abc&state=xyz".
 //
 // Returns:
-//   - error: nil once approved, by this paste or a wait before it, or as [auth.Pasted]
-//     and the trade return.
+//   - error: nil once approved, by this paste or a wait before it, or as [auth.Pasted] and the
+//     trade return.
 func (l *appSignIn) paste(ctx context.Context, address string) error {
 	if l.done() {
 		return nil
@@ -258,16 +261,15 @@ func (l *appSignIn) username() string {
 	return l.user
 }
 
-// wait waits for the browser's request to the redirect address. It checks that request and trades
-// its code. A paste that approves the sign-in first ends the wait. Without a listener, it waits
-// for a paste alone.
+// wait waits for the browser's request to the redirect address, checks that request, and trades its
+// code. A paste that approves the sign-in first ends the wait. Without a listener, it waits for a
+// paste alone.
 //
 // Parameters:
-//   - ctx: bounds the wait, the trade and the account's read.
+//   - ctx: bounds the wait, the trade, and the account's read.
 //
 // Returns:
-//   - error: nil once approved, as [auth.Listener.Wait] and the trade return, or the cause of
-//     ctx.
+//   - error: nil once approved or the cause of ctx.
 func (l *appSignIn) wait(ctx context.Context) error {
 	if l.listener == nil {
 		select {
@@ -305,22 +307,22 @@ func (l *appSignIn) wait(ctx context.Context) error {
 	}
 }
 
-// startAgain starts a new sign-in for an account whose sign-in SoundCloud no longer accepts. It
-// uses the app the account keeps. It listens on the loopback address of the redirect address the
-// account signed in with.
+// startAgain starts a new sign-in for an account whose sign-in SoundCloud no longer accepts, using
+// the app the account keeps. It listens on the loopback address of the redirect address the account
+// signed in with.
 //
 // Parameters:
 //   - ctx: bounds the reads and binding the address.
 //   - client: the HTTP client.
-//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
-//     fake, or "" for SoundCloud.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests' fake,
+//     or "" for SoundCloud.
 //   - creds: the secrets store with the account's app.
 //   - acct: the account.
 //
 // Returns:
-//   - *appSignIn: the sign-in, which the caller closes.
-//   - error: [secrets.ErrNotFound] for an app that is not in the store, or as starting the
-//     sign-in returns.
+//   - *appSignIn: the sign-in. The caller closes it.
+//   - error: [secrets.ErrNotFound] for an app that is not in the store, or as starting the sign-in
+//     returns.
 func startAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*appSignIn, error) {

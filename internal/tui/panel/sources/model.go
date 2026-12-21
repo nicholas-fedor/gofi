@@ -24,43 +24,42 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Accounts changes the servers the Sources view lists. Its calls run outside the update loop. The
-// running gofi holds the instance lock, so it changes the sources in-process rather than through
-// the source commands.
+// Accounts changes the servers the Sources view lists, with its calls run outside the update loop.
+// The running gofi holds the instance lock, so it changes the sources in-process rather than
+// through the source commands.
 type Accounts interface {
 	// Accounts lists the servers the user added.
 	Accounts(ctx context.Context) ([]accounts.Account, error)
-	// SetInSearch records whether a search of every source includes the source with a key, which
-	// is the local files' key for the music folders.
+	// SetInSearch records whether a search of every source includes the source with a key, which is
+	// the local files' key for the music folders.
 	SetInSearch(ctx context.Context, key string, on bool) error
-	// Remove deletes the server with key, its credentials and its songs in the queue.
+	// Remove deletes the server with key, its credentials, and its songs in the queue.
 	Remove(ctx context.Context, key string) error
-	// MethodOf returns the sign-in method an account signs in with, as its kind reads it, or ""
-	// for a kind that does not tell its methods apart.
+	// MethodOf returns the sign-in method an account signs in with, or "" for a kind that does not
+	// tell its methods apart.
 	MethodOf(acct *accounts.Account) string
 }
 
-// Backend reads where credentials are kept. Its calls run outside the update loop.
+// Backend reads where credentials are kept, with its calls run outside the update loop.
 type Backend interface {
 	// Backend reads the secrets.backend setting: keyring or file.
 	Backend(ctx context.Context) (string, error)
 }
 
-// Folders reads the music folders the local files' card shows. Its calls run outside the update
-// loop.
+// Folders reads the music folders the local files' card shows, with its calls run outside the
+// update loop.
 type Folders interface {
 	// Folders reads the music folders.
 	Folders(ctx context.Context) ([]string, error)
 }
 
-// Lineup is the part of the lineup the Sources view counts from and changes: what the
-// listings of a source have counted, and the sources a removal, a change of search and a test
-// change.
+// Lineup is the part of the lineup the Sources view counts from and changes: what the listings of a
+// source have counted, and the sources a removal, a change of search, and a test change.
 type Lineup interface {
 	// Albums returns how many albums the source with key lists, once a listing has counted them.
 	Albums(key string) (int, bool)
-	// Playlists returns how many playlists the source with key keeps, as its own listing counts
-	// them. It reports them once a listing has counted them.
+	// Playlists returns how many playlists the source with key keeps, once a listing has counted
+	// them.
 	Playlists(key string) (int, bool)
 	// Drop removes the source with key and reports whether the active source changed.
 	Drop(key string) bool
@@ -81,7 +80,7 @@ type Lineup interface {
 	Tallied(key string, total int)
 }
 
-// Deps is what the Sources view lists, counts and changes outside its runtime.
+// Deps is what the Sources view lists, counts, and changes outside its runtime.
 type Deps struct {
 	// Lineup lists and counts the sources and takes in their changes.
 	Lineup Lineup
@@ -92,7 +91,7 @@ type Deps struct {
 	// Folders reads the music folders.
 	Folders Folders
 	// Declarer declares each kind of source, whose declaration says which servers sign in by
-	// linking. It is nil to declare none.
+	// linking, or is nil to declare none.
 	Declarer accounts.Declarer
 	// Log receives the failures of the calls that set no source's status.
 	Log *zerolog.Logger
@@ -108,7 +107,7 @@ type Deps struct {
 type State struct {
 	// rt is how the view's calls run.
 	rt *view.Runtime
-	// deps is what the view lists, counts and changes.
+	// deps is what the view lists, counts, and changes.
 	deps Deps
 	// testing holds the keys of the sources being tested.
 	testing map[string]struct{}
@@ -147,13 +146,13 @@ var (
 	_ Accounts = (*manager.Manager)(nil)
 )
 
-// New returns the Sources view with the first card focused, the add source menu closed and the
+// New returns the Sources view with the first card focused, the add source menu closed, and the
 // details still to read.
 //
 // Parameters:
 //   - rt: how the view's calls run.
-//   - deps: the lineup the view lists, counts and changes, the accounts, the credentials'
-//     backend, the music folders, and where the failures go that set no source's status.
+//   - deps: the lineup the view lists, counts, and changes, the accounts, the credentials' backend,
+//     the music folders, and where the failures go that set no source's status.
 //
 // Returns:
 //   - *State: the view, which reads nothing until Open is called.
@@ -186,8 +185,8 @@ func Tab() view.Tab {
 	}
 }
 
-// Help returns the view keys, which the help overlay names after the global groups in the order
-// the key line names them.
+// Help returns the view keys, which the help overlay names after the global groups in the order the
+// key line names them.
 //
 // Returns:
 //   - keymap.Group: the SOURCES group.
@@ -202,7 +201,7 @@ func (s *State) Help() keymap.Group {
 //   - area: the panel, border included.
 //
 // Returns:
-//   - tea.Cmd: nil, as fitting asks nothing.
+//   - tea.Cmd: nil.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
 	if area.Height == 0 {
 		s.closeMenu()
@@ -232,7 +231,7 @@ func (s *State) byKey(key string) (sourcecard.Source, bool) {
 	return list[index], true
 }
 
-// follow puts the cursor on the card of the source with key, as after a rename moved it.
+// follow puts the cursor on the card of the source with key, such as after a rename moved it.
 //
 // Parameters:
 //   - key: the source's key. A key the sources do not hold leaves the cursor where it is.

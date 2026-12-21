@@ -65,8 +65,8 @@ func inputs() *signin.Inputs {
 	return &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://music.example"}}
 }
 
-// TestTest covers a test of a login. An edit tests the edited source, and an add tests a new
-// source of the kind.
+// TestTest covers a test of a login. An edit tests the edited source, and an add tests a new source
+// of the kind.
 func TestTest(t *testing.T) {
 	t.Parallel()
 
@@ -98,8 +98,8 @@ func TestTest(t *testing.T) {
 	})
 }
 
-// TestAdd covers an add. It checks the kind, then begins and adds under the name the check gave.
-// A check that refuses adds nothing. Over a target it makes the target's call.
+// TestAdd covers an add, which checks the kind and then begins and adds under the name the check
+// gave. A check that refuses adds nothing. Over a target it makes the target's call.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +152,8 @@ func TestAdd(t *testing.T) {
 	})
 }
 
-// TestSignInAgain covers a sign-in again. It begins again with the source's key and stores the
-// new credentials. A start that fails stores nothing.
+// TestSignInAgain covers a sign-in again, which begins again with the source's key and stores the
+// new credentials, or nothing when the start fails.
 func TestSignInAgain(t *testing.T) {
 	t.Parallel()
 
@@ -196,7 +196,7 @@ func TestEdit(t *testing.T) {
 }
 
 // TestRename covers a rename. One that worked returns the source's name as it shows, which is the
-// kind's label for an account named after its kind. One that failed returns no name.
+// kind's label for an account named after its kind, and one that failed none.
 func TestRename(t *testing.T) {
 	t.Parallel()
 

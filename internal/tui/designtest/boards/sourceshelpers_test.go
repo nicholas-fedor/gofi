@@ -9,8 +9,7 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// boardSource is a source that joins the Sources board's, with the account its details come
-// from.
+// boardSource is a source that joins the Sources board's, with the account its details come from.
 type boardSource struct {
 	// src is the source.
 	src source.Connection

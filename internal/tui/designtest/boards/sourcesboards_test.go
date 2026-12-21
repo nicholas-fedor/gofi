@@ -26,11 +26,11 @@ import (
 //   - the Sources board, with Navidrome focused.
 //   - the Sources board with the add menu open on Jellyfin.
 //   - the Sources board with the help overlay over it.
-//   - the Sources board with a right click on Navidrome's card, which opens its context menu.
+//   - the Sources board with a right click on Navidrome's card to open its context menu.
 //   - the Sources board with a YouTube card after Plex, of a Google account that is on and counts
 //     its 14 playlists, or that is off with no playlists counted in this run.
-//   - the Sources board with a SoundCloud card after Plex, whose test read nick's account and
-//     its six playlists.
+//   - the Sources board with a SoundCloud card after Plex, whose test read nick's account and its
+//     six playlists.
 //
 // Parameters:
 //   - board: the board's name.
@@ -60,7 +60,7 @@ func sourcesBoards(board string) (boardBuild, bool) {
 	}
 }
 
-// sourcesContextBoard builds the Sources board with a right click on Navidrome's card, the card in
+// sourcesContextBoard builds the Sources board with a right click on Navidrome's card, the one in
 // focus, which opens its context menu below the pointer.
 //
 // Parameters:
@@ -82,8 +82,8 @@ func sourcesContextBoard(t *testing.T, board string, width, height int) *rig.Rig
 
 // sourcesTabBoard returns the build of the Sources board, after which the keys are pressed.
 //
-// Its sources count their albums, as each was listed once. The music folders ~/Music and
-// /mnt/nas/music are being scanned and watched. Navidrome is focused.
+// Its sources count their albums, with Navidrome focused, and the music folders ~/Music and
+// /mnt/nas/music are being scanned and watched.
 //
 // Parameters:
 //   - keys: the keys, such as n to open the add menu.
@@ -174,8 +174,8 @@ func soundcloudCard() boardSource {
 	return boardSource{src: src, acct: accountstest.SoundCloudAccount()}
 }
 
-// showSources builds the TUI over a config, whose sources are the Sources board's, and shows the
-// Sources board, on which Navidrome is focused.
+// showSources builds the TUI over a config with the Sources board's sources, and shows it with
+// Navidrome focused.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -195,10 +195,10 @@ func showSources(t *testing.T, board string, width, height int, cfg *rig.Config)
 	return r
 }
 
-// openSources builds the TUI over a config, whose sources are the Sources board's, with the music
-// folders ~/Music and /mnt/nas/music.
+// openSources builds the TUI over a config with the Sources board's sources and the music folders
+// ~/Music and /mnt/nas/music.
 //
-// Each of the board's own four sources counts its albums. Any source after them is not listed.
+// Each of the board's own four sources counts its albums, and any after them is not listed.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -221,8 +221,8 @@ func openSources(t *testing.T, board string, width, height int, cfg *rig.Config)
 	return r
 }
 
-// showSourcesTab opens the Sources view while the music folders are being scanned and watched,
-// and focuses Navidrome.
+// showSourcesTab opens the Sources view while the music folders are being scanned and watched, and
+// focuses Navidrome.
 //
 // Parameters:
 //   - r: the TUI.
@@ -235,7 +235,7 @@ func showSourcesTab(r *rig.Rig) {
 
 // sourcesLineup returns the sources that the Sources board lists.
 //
-// The local files, Jellyfin and Navidrome are connected and in search, and list 1,046, 498 and
+// The local files, Jellyfin, and Navidrome are connected and in search, and list 1,046, 498, and
 // 2,104 albums. Plex is out of search with its credentials missing. Jellyfin and Navidrome answer
 // their tests.
 //

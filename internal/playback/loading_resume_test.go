@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// fakeResumer resumes each ref in its map at the position mapped to it, as the podcasts library
-// resumes the episodes stopped partway through. It counts the lookups by ref.
+// fakeResumer resumes each ref in its map at the position mapped to it, and counts the lookups by
+// ref.
 type fakeResumer struct {
 	// at holds where each ref resumes. Refs it does not hold do not resume.
 	at map[string]time.Duration
@@ -69,8 +69,8 @@ func (f *fakeResumer) ResumeAt(ctx context.Context, item *queue.Item) (time.Dura
 	return at, ok
 }
 
-// TestResumeCountsJump covers an entry that opens where its item resumes after the state showed
-// it at its start, which counts as a move other than playing, from either kind of source.
+// TestResumeCountsJump covers an entry that opens where its item resumes after the state showed it
+// at its start, which counts as a move other than playing, from either kind of source.
 func TestResumeCountsJump(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +88,8 @@ func TestResumeCountsJump(t *testing.T) {
 	}
 }
 
-// TestStartsWhereItemResumes covers each way an entry starts without an offset of its own: it
-// starts where its item resumes, for a local file and a server's stream alike.
+// TestStartsWhereItemResumes covers each way an entry starts without an offset of its own, which is
+// where its item resumes, for a local file and a server's stream alike.
 func TestStartsWhereItemResumes(t *testing.T) {
 	t.Parallel()
 
@@ -175,10 +175,11 @@ func TestStartsWhereItemResumes(t *testing.T) {
 	}
 }
 
-// TestRestartsFromStart covers the starts that ignore where an item resumes. Pressing p past the
-// first few seconds restarts the entry. It does so even while the engine has moved on to the next
-// track and only the entry's tail is heard. Repeat plays an entry again from its start once it
-// was heard to its end.
+// TestRestartsFromStart covers the starts that ignore where an item resumes.
+//
+// Pressing p past the first few seconds restarts the entry. It does so even while the engine has
+// moved on to the next track and only the entry's tail is heard. Repeat plays an entry again from
+// its start once it was heard to its end.
 func TestRestartsFromStart(t *testing.T) {
 	t.Parallel()
 
@@ -237,7 +238,7 @@ func TestRestartsFromStart(t *testing.T) {
 	})
 }
 
-// TestSlowResumer covers a resume point that takes long to look up, as a busy database does:
+// TestSlowResumer covers a resume point that takes long to look up:
 //   - the lookup runs off the controller goroutine, and each command returns meanwhile with the
 //     entry current and loading.
 //   - a pause made meanwhile holds once it opens.
@@ -381,8 +382,8 @@ func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 	assert.InDelta(t, float64(at/time.Millisecond), out[0][0], 0, "the audio starts where the position says")
 }
 
-// reopened waits until no seek waits for its track to reopen, since the state shows the target
-// of a seek before its track plays there.
+// reopened waits until no seek waits for its track to reopen, since the state shows the target of a
+// seek before its track plays there.
 func (h *harness) reopened(t *testing.T) {
 	t.Helper()
 

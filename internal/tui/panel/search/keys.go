@@ -17,21 +17,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Key handles a key press while the view shows. While the input has focus, it takes every key.
-// Printable keys and backspace edit the query. Down, tab and enter move the focus to the results
-// once there is a row to select. Esc closes the view. While the results have focus, it takes the
-// keys of the keymap board's Search entry, the movement keys and the scope keys. Esc, the search
-// key and up on the first row move the focus back to the input. Enter and a play or add the
-// result under the cursor.
+// Key handles a key press while the view shows.
+//
+// While the input has focus, it takes every key. Printable keys and backspace edit the query, and
+// down, tab, and enter move the focus to the results once there is a row to select. Esc closes the
+// view.
+//
+// While the results have focus, it takes the keys of the keymap board's Search entry, the movement
+// keys, and the scope keys. Esc, the search key, and up on the first row move the focus back to the
+// input. Enter and a play or add the result under the cursor.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - text: the text the key types, or "".
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the view handled the key. The caller handles the rest, such as the favorite
-//     and playback keys, while the results have focus.
+//   - bool: whether the view handled the key. The caller handles the rest, such as the favorite and
+//     playback keys, while the results have focus.
 func (s *State) Key(key, text string) (tea.Cmd, bool) {
 	if s.typing {
 		return s.typeKey(key, text), true
@@ -67,11 +70,11 @@ func (s *State) backspace() tea.Cmd {
 	return s.setQuery(s.query[:len(s.query)-size])
 }
 
-// cycleScope moves the scope step places along the scopes: every source in search, then each
-// source on its own. Then it restarts the search.
+// cycleScope moves the scope step places along the scopes, every source in search and then each
+// source on its own, and restarts the search.
 //
 // Parameters:
-//   - step: how far to move, 1 for the next scope and -1 for the previous one.
+//   - step: how far to move, or 1 for the next scope and -1 for the previous one.
 //
 // Returns:
 //   - tea.Cmd: the command that starts the search at once, or nil when there is no query.
@@ -218,8 +221,8 @@ func (s *State) setScope(scope string) tea.Cmd {
 
 // stop ends the search and keeps scope for the next one.
 //
-// It cancels the requests in flight and clears the query. Answers that arrive later are then
-// dropped, and the view opens empty next time. A find's kind stays.
+// It cancels the requests in flight, whose later answers are dropped, and clears the query for the
+// view to open empty next time. A find's kind stays.
 //
 // Parameters:
 //   - scope: the Key of the one source the next search asks, or "" for every source in search.
@@ -228,12 +231,12 @@ func (s *State) stop(scope string) {
 	s.restart(scope)
 }
 
-// typeKey handles a key press while the search input has focus. Printable keys and backspace
-// edit the query. Down, tab and enter move focus to the results once there is a row to select.
-// Esc closes the view.
+// typeKey handles a key press while the search input has focus. Printable keys and backspace edit
+// the query, and down, tab, and enter move focus to the results once there is a row to select. Esc
+// closes the view.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - text: the text the key types, or "".
 //
 // Returns:

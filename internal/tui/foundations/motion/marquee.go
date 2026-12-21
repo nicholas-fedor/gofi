@@ -48,9 +48,11 @@ func (m *Motion) Drawn() tea.Cmd {
 	return m.schedule(due)
 }
 
-// Phase returns how far a loop of a period has come, from 0 to 1, by the clock, such as the sweep of
-// a shimmer. It asks for the frame after this one, for the next step of the loop. With motion
-// off, the loop has no phase.
+// Phase returns how far a loop of a period has come, from 0 to 1, by the clock, such as the sweep
+// of a shimmer.
+//
+// It asks for the frame after this one, for the next step of the loop. With motion off, the loop
+// has no phase.
 //
 // Parameters:
 //   - period: how long the loop takes.
@@ -70,10 +72,11 @@ func (m *Motion) Phase(period time.Duration) (float64, bool) {
 	return float64(now.UnixNano()%int64(period)) / float64(period), true
 }
 
-// Scroll returns what shows of a text in a width of cells, as a marquee. A text that fits shows
-// whole. One that does not rests cut short with "…" for 0.9 s from when it first shows, then
-// scrolls once around, a cell each 125 ms, with three spaces between its end and its start, and
-// rests again. With motion off, it rests.
+// Scroll returns what shows of a text in a width of cells, as a marquee.
+//
+// A text that fits shows whole. One that does not rests cut short with "…" for 0.9 s from when it
+// first shows, and with motion on scrolls once around, a cell each 125 ms, with three spaces
+// between its end and its start, and rests again.
 //
 // Parameters:
 //   - text: the text.
@@ -114,7 +117,7 @@ func (m *Motion) Scroll(text string, width int) string {
 	return canvas.Loop(loop, int(moving/marqueeStep), width)
 }
 
-// wake notes when a marquee next moves. The frame keeps the earliest such time.
+// wake notes when a marquee next moves, of which the frame keeps the earliest time.
 //
 // Parameters:
 //   - at: when the marquee moves.

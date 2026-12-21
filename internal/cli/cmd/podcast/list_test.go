@@ -21,8 +21,8 @@ type failingWriter struct{}
 // errFull is what a full disk fails a write with.
 var errFull = errors.New("disk full")
 
-// TestList covers the list of a data directory without podcasts, then with one. A list that
-// cannot be written fails.
+// TestList covers the list of a data directory without podcasts and then with one, and a list that
+// cannot be written, which fails.
 func TestList(t *testing.T) {
 	t.Parallel()
 

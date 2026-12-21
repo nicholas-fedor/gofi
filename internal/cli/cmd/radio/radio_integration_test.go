@@ -48,9 +48,8 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestRadioCommands covers adding stations with a genre and a country, then importing, listing
-// and removing them. The stations have names of several words. It also covers playing one when
-// gofi is not running.
+// TestRadioCommands covers adding stations with names of several words, a genre, and a country,
+// then importing, listing, and removing them. It also covers playing one when gofi is not running.
 func TestRadioCommands(t *testing.T) {
 	t.Parallel()
 
@@ -87,7 +86,7 @@ func TestRadioCommands(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 }
 
-// TestRadioBrowserRefusals covers what radio search, browse and add --from-browser refuse before
+// TestRadioBrowserRefusals covers what radio search, browse, and add --from-browser refuse before
 // they ask radio-browser.info anything:
 //   - a sort and limits they do not take.
 //   - a list the directory does not keep.
@@ -165,7 +164,7 @@ func TestRadioListReads(t *testing.T) {
 }
 
 // TestRadioListOutdated covers radio list on a database an older gofi wrote. The list refuses and
-// says how to upgrade the database. It migrates nothing.
+// says how to upgrade the database, migrating nothing.
 func TestRadioListOutdated(t *testing.T) {
 	t.Parallel()
 

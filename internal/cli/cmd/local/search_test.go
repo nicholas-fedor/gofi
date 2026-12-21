@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
-// TestSearch covers printing matches, a search without matches and a failed search or write.
+// TestSearch covers printing matches, a search without matches, and a failed search or write.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 

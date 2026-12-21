@@ -24,52 +24,55 @@ type Status int
 
 // State is an immutable snapshot of playback.
 type State struct {
-	// Err is what failed in playback since the current entry changed last: the entries that
-	// failed to open on the way to it, a stream that failed while it played, or why nothing
-	// opened. A [*queue.PlayError] names each entry that failed. Err clears whenever the current entry
+	// Err is what failed in playback since the current entry changed last: the entries that failed to
+	// open on the way to it, a stream that failed while it played, or why nothing opened.
+	//
+	// A [*queue.PlayError] names each entry that failed. Err clears whenever the current entry
 	// changes, unless the change itself skipped a failure.
 	Err error
 	// Sleep is when playback pauses on its own, or the zero timer while it plays on.
 	Sleep sleep.Timer
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
 	StreamTitle string
-	// StreamArt is the http or https link to the art a live stream names with what is on air,
-	// such as the album's cover or the station's logo, or "".
+	// StreamArt is the http or https link to the art a live stream names with what is on air, such
+	// as the album's cover or the station's logo, or "".
 	StreamArt string
-	// Output is what the audio output plays through now: its sound system, its sample format and
+	// Output is what the audio output plays through now: its sound system, its sample format, and
 	// its rate. The rate follows the track being heard when the output follows the tracks' rates.
 	Output output.Device
-	// Queue lists the entries in play order. Snapshots share it until the queue changes, so
-	// callers must not change it.
+	// Queue lists the entries in play order. Snapshots share it until the queue changes, so callers
+	// must not change it.
 	Queue []queue.Entry
-	// Stream is what the current entry's live stream said about itself when it opened, or the
-	// zero Live when the current entry is not a live stream or its stream has not said.
+	// Stream is what the current entry's live stream said about itself when it opened, or the zero
+	// Live when the current entry is not a live stream or its stream has not said.
 	Stream audio.Live
-	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays.
-	// While the entry opens, it is the gain the entry plays at once it opens.
+	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays. While
+	// the entry opens, it is the gain the entry plays at once it opens.
 	Gain replaygain.Applied
 	// Version increases with every published snapshot.
 	Version uint64
-	// QueueVersion changes whenever the queue's entries or play order do, so that a subscriber
-	// can tell the queue is unchanged without comparing it.
+	// QueueVersion changes whenever the queue's entries or play order do, so that a subscriber can
+	// tell the queue is unchanged without comparing it.
 	QueueVersion uint64
 	// Seeks counts the times the position moved other than by playing: each seek or restart the
 	// listener asked for, and each entry that opened at another position than the state showed,
-	// such as an episode that resumes. A subscriber tells a seek from playing on by it, even
-	// across snapshots it missed.
+	// such as an episode that resumes.
+	//
+	// A subscriber tells a seek from playing on by it, even across snapshots it missed.
 	Seeks uint64
 	// Current is the ID of the entry being heard, or the entry opening while Loading is true, or 0
 	// when none.
 	Current uint64
-	// Position is the elapsed time of the current entry. While the entry opens, it is where the
-	// entry was asked to start. It is 0 while the entry is to start where its item resumes, such
-	// as a podcast episode. That position shows once the entry opens.
+	// Position is the elapsed time of the current entry.
+	//
+	// While the entry opens, it is where the entry was asked to start, or 0 while the entry is to
+	// start where its item resumes, such as a podcast episode, whose position shows once it opens.
 	Position time.Duration
-	// Duration is the length of the current entry, or 0 when unknown. While the entry opens, it
-	// is the length its queue item gives.
+	// Duration is the length of the current entry, or 0 when unknown. While the entry opens, it is
+	// the length its queue item gives.
 	Duration time.Duration
-	// Volume is the volume level from 0 to 1, as the listener sets it and sees it as a percentage,
-	// or while Muted, the level the output returns to. The output plays at [State.OutputVolume].
+	// Volume is the volume level from 0 to 1, or, while Muted, the level the output returns to. The
+	// output plays at [State.OutputVolume].
 	Volume float64
 	// Status is the transport status. While the current entry opens, it is what the entry does
 	// once it opens: [StatusPlaying] or [StatusPaused].
@@ -80,8 +83,8 @@ type State struct {
 	Shuffle bool
 	// Muted reports whether the output is silent while Volume keeps its level.
 	Muted bool
-	// Reconnecting reports whether the current entry's live stream lost its connection and is
-	// being redialed, while it plays silence.
+	// Reconnecting reports whether the current entry's live stream lost its connection and is being
+	// redialed, while it plays silence.
 	Reconnecting bool
 	// Loading reports whether the current entry is opening, so nothing of it plays yet. A source
 	// can take seconds to open an entry, such as a media server waking up or yt-dlp finding a
@@ -108,7 +111,7 @@ const WheelStep = 0.01
 // The kinds of trouble.
 const (
 	// TroubleNone is a failure that needs no word, because the user caused it or sees it without
-	// one. It covers:
+	// one:
 	//   - seeking with nothing playing or in a track that cannot seek.
 	//   - a seek the next track overtook.
 	//   - an entry that left the queue before the call ran.
@@ -118,7 +121,7 @@ const (
 	TroubleNone Trouble = iota
 	// TroubleDevice is the audio device failing.
 	TroubleDevice
-	// TroubleFFmpeg is a track or a stream that needs ffmpeg, which is not installed.
+	// TroubleFFmpeg is a track or a stream that needs ffmpeg when it is not installed.
 	TroubleFFmpeg
 	// TroubleOther is any other failure, such as an entry that would not play.
 	TroubleOther
@@ -158,8 +161,8 @@ func (s *State) Cover() (key, ref string) { //nolint:nonamedreturns // Same-type
 	return item.Source, item.AlbumRef
 }
 
-// CurrentItem returns the current entry's item as the queue holds it, with a station's name in
-// its title rather than what its stream says is on air.
+// CurrentItem returns the current entry's item as the queue holds it, with a station's name in its
+// title rather than what its stream says is on air.
 //
 // Returns:
 //   - Item: the item, or the zero Item while nothing is current.
@@ -173,8 +176,8 @@ func (s *State) CurrentItem() (queue.Item, bool) {
 	return s.Queue[idx].Item, true
 }
 
-// Heard reports whether the current entry is being heard: it plays and has opened. While it
-// opens, its status is already [StatusPlaying], yet nothing of it plays.
+// Heard reports whether the current entry is being heard, which means it plays and has opened.
+// While it opens, its status is already [StatusPlaying], yet nothing of it plays.
 //
 // Returns:
 //   - bool: whether the status is [StatusPlaying] and the entry is not loading.
@@ -223,10 +226,9 @@ func (s *State) NowPlaying() (queue.Item, bool) {
 // OutputVolume returns the gain the output plays at, which is the cube of the volume, or 0 while
 // muted.
 //
-// Loudness follows the logarithm of the gain, so a level applied as the gain itself changes
-// little over the top half of its range: half volume would be only 6 dB below full. The cube
-// spreads loudness over the whole range, as PulseAudio's cubic volume does. Half volume is about
-// 18 dB below full, and a tenth is 60 dB below.
+// Loudness follows the logarithm of the gain, so a level applied as the gain itself changes little
+// over the top half of its range, with half volume only 6 dB below full. The cube spreads loudness
+// over the whole range. Half volume is about 18 dB below full, and a tenth is 60 dB below.
 //
 // Returns:
 //   - float64: the gain, from 0 to 1.
@@ -273,7 +275,7 @@ func (s *State) Saved() queue.Saved {
 // UpNext returns the entries after the current one, or the whole queue while nothing is current.
 //
 // Returns:
-//   - []Entry: the entries, sharing the queue's backing array, which callers must not change.
+//   - []Entry: the entries, which share the queue's backing array and must not be changed.
 func (s *State) UpNext() []queue.Entry {
 	idx := s.Index()
 	if idx < 0 {
@@ -283,8 +285,8 @@ func (s *State) UpNext() []queue.Entry {
 	return s.Queue[idx+1:]
 }
 
-// NextRepeat returns the repeat mode a press of the repeat control moves to, cycling off, all,
-// one. An unknown mode moves to off.
+// NextRepeat returns the repeat mode a press of the repeat control moves to, cycling off, all, and
+// one, or off from an unknown mode.
 //
 // Parameters:
 //   - mode: the current repeat mode.
@@ -317,7 +319,7 @@ func SeekTarget(pos, step time.Duration) time.Duration {
 	return max(pos+step, 0)
 }
 
-// VolumeTarget returns the volume a relative change gives: step added to volume, clamped to the
+// VolumeTarget returns the volume a relative change gives, step added to volume and clamped to the
 // range 0 to 1.
 //
 // Parameters:
@@ -357,8 +359,8 @@ func Describe(err error) (Trouble, *queue.PlayError) {
 	}
 }
 
-// startState returns the state of a controller that has played nothing yet: stopped, at full
-// volume, with an empty queue.
+// startState returns the state of a controller that has played nothing yet, stopped, at full
+// volume, and with an empty queue.
 //
 // Returns:
 //   - State: the state.

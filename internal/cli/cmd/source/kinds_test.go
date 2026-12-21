@@ -106,8 +106,8 @@ func fakeJellyfin(t *testing.T, approve bool) *httptest.Server {
 	return server
 }
 
-// TestJellyfinLifecycle covers adding a Jellyfin server, then testing it. The add stores only the
-// token and keeps the user and device IDs as details.
+// TestJellyfinLifecycle covers adding a Jellyfin server and then testing it. The add stores only
+// the token and keeps the user and device IDs as details.
 func TestJellyfinLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +137,8 @@ func TestJellyfinLifecycle(t *testing.T) {
 	assert.Equal(t, "den works (jellyfin).\n", out.String())
 }
 
-// TestAddJellyfinRefusals covers no user, a wrong password, a bad URL and an unavailable
-// secrets store, none of which add anything.
+// TestAddJellyfinRefusals covers no user, a wrong password, a bad URL, and an unavailable secrets
+// store, each of which leaves the sources unchanged.
 func TestAddJellyfinRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -175,8 +175,8 @@ func nickLogin() sourceflags.AddFlags {
 	return sourceflags.AddFlags{User: "nick"}
 }
 
-// TestAddJellyfinQuickConnect covers adding a server through Quick Connect. The code to approve
-// is shown, and no password is asked. Only the token is stored. A code nobody approves in time
+// TestAddJellyfinQuickConnect covers adding a server through Quick Connect. The code to approve is
+// shown, no password is asked for, and the token alone is stored. A code nobody approves in time
 // adds nothing.
 func TestAddJellyfinQuickConnect(t *testing.T) {
 	t.Parallel()
@@ -206,7 +206,7 @@ func TestAddJellyfinQuickConnect(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
-// fastPlex readies opts to sign in against the fake, polling fast. It returns the flags that
+// fastPlex readies opts to sign in against the fake, polling fast, and returns the flags that
 // choose server.
 //
 // Parameters:
@@ -225,7 +225,7 @@ func fastPlex(opts *options, fake *plextest.Fake, server string) sourceflags.Add
 
 // TestPlexLifecycle covers a Plex server from its sign-in to its tests:
 //   - signing in through a PIN approved after two polls.
-//   - adding the only server, with its tokens kept in the secrets store, then testing it.
+//   - adding the only server, with its tokens kept in the secrets store and then testing it.
 //   - a test after the server gave gofi a new token. plex.tv renews it for the test alone, and
 //     the secrets store does not keep it.
 //   - a test once plex.tv refuses the sign-in, whose failure gives the commands that link the
@@ -357,7 +357,7 @@ func TestAdditions(t *testing.T) {
 
 // TestAdditionFill covers the fields an addition fills from the arguments and the flags:
 //   - the arguments fill the fields the addition names, and the flags the user and the server.
-//   - a field the method needs that they leave empty is refused, as the addition words it.
+//   - a field the method needs that they leave empty is refused.
 //   - a field the method takes without, left empty, is no refusal, though the addition words one.
 func TestAdditionFill(t *testing.T) {
 	t.Parallel()
@@ -380,13 +380,17 @@ func TestAdditionFill(t *testing.T) {
 	}, values)
 }
 
-// TestAddSoundCloud covers adding a SoundCloud account with a pasted address. The command prints
-// the redirect URI to register and the link. A pasted address from elsewhere is reported, and
-// another is asked for. The right one finishes the sign-in, and the secrets store keeps the app
-// and the refresh token. Then source test renews the sign-in and stores the new refresh token. It
-// reports the account and its playlists. Then "source edit --sign-in" signs in again through the
-// loopback listener. Last, a sign-in that SoundCloud has stopped accepting fails, and the failure
-// gives the command that fixes it.
+// TestAddSoundCloud covers adding a SoundCloud account with a pasted address.
+//
+// The command prints the redirect URI to register and the link. A pasted address from elsewhere is
+// reported, and another is asked for. The right one finishes the sign-in, and the secrets store
+// keeps the app and the refresh token.
+//
+// Then source test renews the sign-in and stores the new refresh token, and reports the account and
+// its playlists. Then "source edit --sign-in" signs in again through the loopback listener.
+//
+// Last, a sign-in that SoundCloud has stopped accepting fails, and the failure gives the command
+// that fixes it.
 func TestAddSoundCloud(t *testing.T) {
 	t.Parallel()
 
@@ -484,8 +488,8 @@ func TestAddSoundCloudRefusals(t *testing.T) {
 // signInLink finds the sign-in link the command printed.
 var signInLink = regexp.MustCompile(`(?m)^  (https://secure\.soundcloud\.com/authorize\?\S+)$`)
 
-// soundCloudUser plays the user of a SoundCloud sign-in on the terminal. It gives the app's
-// client ID and secret. At each address prompt, it gives the answer the next step gives.
+// soundCloudUser plays the user of a SoundCloud sign-in on the terminal, who gives the app's client
+// ID and secret. At each address prompt, it gives the answer the next step gives.
 type soundCloudUser struct {
 	// t is the test.
 	t *testing.T
@@ -548,7 +552,8 @@ func paste(user *soundCloudUser) string {
 	return user.approved()
 }
 
-// arrive is a step that sends the browser's request to the loopback listener, then presses enter.
+// arrive is a step that sends the browser's request to the loopback listener and then presses
+// enter.
 func arrive(user *soundCloudUser) string {
 	req, err := http.NewRequestWithContext(user.t.Context(), http.MethodGet, user.approved(), http.NoBody)
 	require.NoError(user.t, err)

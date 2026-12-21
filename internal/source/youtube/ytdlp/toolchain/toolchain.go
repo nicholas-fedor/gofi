@@ -14,8 +14,8 @@ import (
 type Toolchain struct {
 	// Ytdlp is yt-dlp itself.
 	Ytdlp Tool
-	// EJS is the version of the yt-dlp-ejs challenge scripts yt-dlp loads, or "" when it loads
-	// none or yt-dlp is not installed.
+	// EJS is the version of the yt-dlp-ejs challenge scripts yt-dlp loads, or "" when it loads none
+	// or yt-dlp is not installed.
 	EJS string
 	// Runtimes are the supported runtimes on the PATH, in the order yt-dlp prefers them.
 	Runtimes []Runtime
@@ -39,7 +39,7 @@ type Runtime struct {
 	Name string
 	// Path is where it was found.
 	Path string
-	// Version is its version, or "" for one gofi does not ask. QuickJS, for one, has no
+	// Version is its version, or "" for one gofi does not ask, such as QuickJS, which has no
 	// --version.
 	Version string
 	// Min is the oldest version yt-dlp supports.
@@ -51,7 +51,7 @@ type Runtime struct {
 // ErrNoYtdlp is returned when yt-dlp is not installed.
 var ErrNoYtdlp = errors.New("yt-dlp is not installed")
 
-// TooNew reports whether the runtime is newer than yt-dlp supports, as Bun past 1.3.14 is.
+// TooNew reports whether the runtime is newer than yt-dlp supports.
 //
 // Returns:
 //   - bool: whether its version is known and above Max.

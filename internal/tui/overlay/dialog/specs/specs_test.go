@@ -39,7 +39,7 @@ func listHost(t *testing.T, deps *Deps) *dialog.Host {
 	})
 }
 
-// TestDialogAsk covers the dialog specs taking only the asks they answer. They leave any other
+// TestDialogAsk covers the dialog specs taking only the asks they answer, and leaving any other
 // message to the other parts.
 func TestDialogAsk(t *testing.T) {
 	t.Parallel()
@@ -63,8 +63,8 @@ func TestDialogLandLeavesOtherMessages(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestWelcomeAskWithoutSetup covers the ask for the first run being taken by a TUI with nothing
-// to keep what it picks with, which opens nothing.
+// TestWelcomeAskWithoutSetup covers the ask for the first run being taken by a TUI with nothing to
+// keep what it picks with, which opens nothing.
 func TestWelcomeAskWithoutSetup(t *testing.T) {
 	t.Parallel()
 

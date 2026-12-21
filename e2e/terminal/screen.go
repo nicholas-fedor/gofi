@@ -90,8 +90,8 @@ func (t *Term) Output() string {
 	return ansi.Strip(string(t.output))
 }
 
-// Screen returns the rows of the screen as plain text, without trailing spaces. A wide
-// character takes one rune in its row and two columns on the screen.
+// Screen returns the rows of the screen as plain text, without trailing spaces. A wide character
+// takes one rune in its row and two columns on the screen.
 //
 // Returns:
 //   - []string: one string per row.
@@ -171,7 +171,7 @@ func (t *Term) Text() string {
 //
 // Parameters:
 //   - ctx: bounds the wait.
-//   - cond: reports whether the screen is as wanted. It must not keep the slice.
+//   - cond: reports whether the screen is as wanted, and must not keep the slice.
 //
 // Returns:
 //   - error: ctx's error, or [ErrExited] with the exit error when gofi exits first.
@@ -225,8 +225,7 @@ func Contains(screen []string, text string) bool {
 	return false
 }
 
-// lastWait checks the final screen of a gofi that has exited, once its last frames have
-// arrived.
+// lastWait checks the final screen of a gofi that has exited, once its last frames have arrived.
 //
 // Parameters:
 //   - cond: reports whether the screen is as wanted.
@@ -264,7 +263,7 @@ func containsPanic(output string) bool {
 // screenLines reads the rows of the emulator's screen as plain text.
 //
 // Parameters:
-//   - emu: the emulator, which the caller has locked.
+//   - emu: the emulator. The caller has locked it.
 //
 // Returns:
 //   - []string: one string per row, without trailing spaces.

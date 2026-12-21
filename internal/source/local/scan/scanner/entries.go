@@ -13,16 +13,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// entries reads the index's entries for the tracks of one tree in path order, 500 at a time. A
-// scan that walks the tree in the same order compares each file with its entry as it goes. It has
-// one page of the index in memory at a time, whatever the size of the index.
+// entries reads the index's entries for the tracks of one tree in path order.
+//
+// It reads 500 at a time. A scan that walks the tree in the same order compares each file with its
+// entry as it goes. It has one page of the index in memory at a time, whatever the size of the
+// index.
 type entries struct {
 	// db is the store that contains the index.
 	db *store.Store
 	// root is the music folder, whose tracks alone are read.
 	root string
-	// exact is the path of the tree's start, whose entry is read first when the start is a file.
-	// It is nil for a whole music folder and once the entry was read.
+	// exact is the path of the tree's start, whose entry is read first when the start is a file. It
+	// is nil for a whole music folder and once the entry was read.
 	exact []byte
 	// after is the path the next page starts after.
 	after []byte
@@ -50,6 +52,7 @@ type entry struct {
 const entryPage = 500
 
 // entriesUnder returns the index's entries for the tracks under a start inside a music folder.
+//
 // Those are the track at the start itself and every track whose path begins with the start and a
 // separator. The separator stops a folder named Music2 from being taken for one inside Music. It
 // reads nothing until the first entry is requested.
@@ -86,8 +89,8 @@ func (s *Scanner) entriesUnder(root, start string) *entries {
 	return held
 }
 
-// peek returns the entry the scan has come to, and reads the next page of the index when the
-// scan has passed the last one.
+// peek returns the entry the scan has come to, and reads the next page of the index when the scan
+// has passed the last one.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -119,8 +122,8 @@ func (e *entries) peek(ctx context.Context) (*entry, error) {
 // Returns:
 //   - error: the read failure.
 func (e *entries) read(ctx context.Context) error {
-	// The unary plus keeps SQLite from reading every track of root through the index of the
-	// roots, so it reads the paths in order from theirs.
+	// The unary plus keeps SQLite from reading every track of root through the index of the roots,
+	// so it reads the paths in order from theirs.
 	query, args := `
 		SELECT path, size, mtime, probed, tags_read FROM tracks
 		WHERE +root = ? AND path > ? AND path < ? ORDER BY path LIMIT ?`,
@@ -176,7 +179,7 @@ func (e *entries) read(ctx context.Context) error {
 	return nil
 }
 
-// rest lists every entry the scan has not come to yet as gone, as when the walk has ended and
+// rest lists every entry the scan has not come to yet as gone, such as when the walk has ended and
 // the files of those entries were not found.
 //
 // Parameters:
@@ -197,8 +200,8 @@ func (e *entries) rest(ctx context.Context) error {
 	}
 }
 
-// take returns the index's entry for the file at a path. It first lists as gone every entry of
-// the index that sorts before the path, since a walk in path order did not find their files.
+// take returns the index's entry for the file at a path. It first lists as gone every entry of the
+// index that sorts before the path, since a walk in path order did not find their files.
 //
 // Parameters:
 //   - ctx: bounds the reads.

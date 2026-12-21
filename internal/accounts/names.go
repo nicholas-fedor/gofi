@@ -22,8 +22,8 @@ const (
 	playlistsName = source.PlaylistsKey
 )
 
-// ErrReservedName is returned for [LocalName], which means the local music folders, and for
-// gofi, which means gofi's own playlists.
+// ErrReservedName is returned for [LocalName], which means the local music folders, and for gofi,
+// which means gofi's own playlists.
 var ErrReservedName = errors.New("the names local and gofi are kept for gofi's own sources")
 
 // sourceName is the form of a source name.
@@ -50,9 +50,9 @@ func CheckName(name string) error {
 	return nil
 }
 
-// DisplayName returns what the sidebar calls the account's source. A source named after its kind
-// in any case, as "gofi source add youtube" names it, shows the label of its kind, such as
-// YouTube. Any other source shows the name the user chose.
+// DisplayName returns what the sidebar calls the account's source. A source named after its kind in
+// any case shows the label of its kind, such as YouTube. Any other source shows the name the user
+// chose.
 //
 // Parameters:
 //   - label: the label the account's kind declares, such as YouTube, or "" for a kind without a
@@ -68,9 +68,8 @@ func (a *Account) DisplayName(label string) string {
 	return a.Name
 }
 
-// Key names the account's source in queue items and the interface, such as "subsonic:3": its
-// kind, a colon and its ID. Since account IDs are never reused, a key never identifies another
-// account.
+// Key names the account's source in queue items and the interface, such as "subsonic:3": its kind,
+// a colon, and its ID. Since account IDs are never reused, a key never identifies another account.
 //
 // Returns:
 //   - string: the key.

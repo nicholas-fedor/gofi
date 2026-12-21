@@ -7,9 +7,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// Click focuses the control at a place in the focus order. It presses the control when it is not
-// a folder, as enter does. The controls mark [dialog.BeneathZone] zones, since another dialog can
-// show over this one and take its own controls' clicks.
+// Click focuses the control at a place in the focus order. It presses the control when it is not a
+// folder. The controls mark [dialog.BeneathZone] zones, since another dialog can show over this one
+// and take its own controls' clicks.
 //
 // Parameters:
 //   - at: the control's place in the focus order.

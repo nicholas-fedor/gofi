@@ -23,7 +23,7 @@ const (
 )
 
 // SearchResults returns the matches the Local group of the search boards shows for "boards": the
-// artist, six albums and 36 tracks.
+// artist, six albums, and 36 tracks.
 //
 // Returns:
 //   - catalog.Results: the matches.
@@ -92,7 +92,7 @@ func SearchResults() catalog.Results {
 }
 
 // NavidromeSearchResults returns what the Navidrome server finds for "boards": the artist, one
-// album and two tracks.
+// album, and two tracks.
 //
 // Returns:
 //   - catalog.Results: the matches.
@@ -121,8 +121,8 @@ func NavidromeSearchResults() catalog.Results {
 	}
 }
 
-// YouTubeSearchResults returns what YouTube finds for "teardrop" on the search board: ten videos
-// by their channels and ten playlists. The board shows the first five playlists.
+// YouTubeSearchResults returns what YouTube finds for "teardrop" on the search board: ten videos by
+// their channels and ten playlists, of which the board shows the first five.
 //
 // Returns:
 //   - catalog.Results: the matches.

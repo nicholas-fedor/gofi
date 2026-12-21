@@ -22,25 +22,25 @@ const (
 	queueMinHeight = 8
 	// titleBarMinHeight is the lowest window that shows the title bar.
 	titleBarMinHeight = 14
-	// lineRows is the height of the one-line player below the queue: the divider, a blank row,
-	// the info line, a blank row, the controls and the progress row.
+	// lineRows is the height of the one-line player below the queue: the divider, a blank row, the
+	// info line, a blank row, the controls, and the progress row.
 	lineRows = 6
-	// boxRows is the height the bordered box adds to the one-line player, one row above the
-	// controls and one below.
+	// boxRows is the height the bordered box adds to the one-line player, one above the controls
+	// and one below.
 	boxRows = 2
-	// boxMinHeight is the lowest window whose one-line player has the bordered box, which
-	// keeps one queue row above the taller player.
+	// boxMinHeight is the lowest window whose one-line player has the bordered box, which keeps one
+	// queue row above the taller player.
 	boxMinHeight = queueMinHeight + boxRows
 	// blockPlayerRows is the height of the block player below the queue: the divider, the info
-	// block, the progress row and a blank row.
+	// block, the progress row, and a blank row.
 	blockPlayerRows = 1 + layout.BlockRows + 1 + 1
 )
 
 // Draw draws the bottom-anchored player, and the title bar on the top row when there is room.
 //
-// The block player shows a playing station's description on the right of its last info row,
-// which no next track takes there. The queue shows above the divider when the window has room for
-// it, and the caller draws it there.
+// The block player shows a playing station's description on the right of its last info row, which
+// no next track takes there. The queue shows above the divider when the window has room for it, and
+// the caller draws it there.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

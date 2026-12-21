@@ -10,10 +10,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// editor changes a source's playlists through the editor behind a cache. After each change it
-// drops the cache's playlist listings and playlist tracks, which the change can make stale. It
-// drops them after a failed change too, since a change that failed partway may still have changed
-// the playlist.
+// editor changes a source's playlists through the editor behind a cache.
+//
+// After each change it drops the cache's playlist listings and playlist tracks, which the change
+// can make stale. It drops them after a failed change too, since a change that failed partway may
+// still have changed the playlist.
 type editor struct {
 	// next changes the playlists.
 	next source.PlaylistEditor
@@ -24,7 +25,7 @@ type editor struct {
 // The cache's editor changes the playlists behind it.
 var _ source.PlaylistEditor = (*editor)(nil)
 
-// AddToPlaylist adds tracks to a playlist, as [source.PlaylistEditor.AddToPlaylist] does.
+// AddToPlaylist adds tracks to a playlist.
 //
 // Parameters:
 //   - ctx: bounds the change.
@@ -39,7 +40,7 @@ func (e *editor) AddToPlaylist(ctx context.Context, playlist string, tracks []st
 	return e.next.AddToPlaylist(ctx, playlist, tracks) //nolint:wrapcheck // The editor says what failed.
 }
 
-// CreatePlaylist creates a playlist, as [source.PlaylistEditor.CreatePlaylist] does.
+// CreatePlaylist creates a playlist.
 //
 // Parameters:
 //   - ctx: bounds the change.
@@ -55,7 +56,7 @@ func (e *editor) CreatePlaylist(ctx context.Context, name string, tracks []strin
 	return e.next.CreatePlaylist(ctx, name, tracks) //nolint:wrapcheck // The editor says what failed.
 }
 
-// DeletePlaylist deletes a playlist, as [source.PlaylistEditor.DeletePlaylist] does.
+// DeletePlaylist deletes a playlist.
 //
 // Parameters:
 //   - ctx: bounds the change.
@@ -69,7 +70,7 @@ func (e *editor) DeletePlaylist(ctx context.Context, playlist string) error {
 	return e.next.DeletePlaylist(ctx, playlist) //nolint:wrapcheck // The editor says what failed.
 }
 
-// MoveInPlaylist moves an entry, as [source.PlaylistEditor.MoveInPlaylist] does.
+// MoveInPlaylist moves an entry.
 //
 // Parameters:
 //   - ctx: bounds the change.
@@ -87,7 +88,7 @@ func (e *editor) MoveInPlaylist(
 	return e.next.MoveInPlaylist(ctx, playlist, entry, after) //nolint:wrapcheck // The editor says what failed.
 }
 
-// RemoveFromPlaylist removes entries, as [source.PlaylistEditor.RemoveFromPlaylist] does.
+// RemoveFromPlaylist removes entries.
 //
 // Parameters:
 //   - ctx: bounds the change.
@@ -102,7 +103,7 @@ func (e *editor) RemoveFromPlaylist(ctx context.Context, playlist string, entrie
 	return e.next.RemoveFromPlaylist(ctx, playlist, entries) //nolint:wrapcheck // The editor says what failed.
 }
 
-// RenamePlaylist renames a playlist, as [source.PlaylistEditor.RenamePlaylist] does.
+// RenamePlaylist renames a playlist.
 //
 // Parameters:
 //   - ctx: bounds the change.
@@ -118,7 +119,7 @@ func (e *editor) RenamePlaylist(ctx context.Context, playlist, name string) erro
 }
 
 // forgetPlaylists drops the kept playlist listings and playlist tracks. A call that is waiting on
-// the browser behind the cache as it runs keeps nothing once it answers, as after a refresh.
+// the browser behind the cache as it runs keeps nothing once it answers, just as after a refresh.
 func (b *browser) forgetPlaylists() {
 	b.mu.Lock()
 	defer b.mu.Unlock()

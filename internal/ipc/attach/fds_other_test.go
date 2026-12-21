@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCanAttach covers the systems that cannot pass a terminal over the socket, which neither
-// send nor receive one.
+// TestCanAttach covers the systems that cannot pass a terminal over the socket, which neither send
+// nor receive one.
 func TestCanAttach(t *testing.T) {
 	t.Parallel()
 

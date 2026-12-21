@@ -27,8 +27,7 @@ import (
 // detachGrace is how long a program has to quit on a detach before it is killed.
 const detachGrace = 2 * time.Second
 
-// stopRecorder returns options that hand the TUI a stop of gofi serve, as an attached TUI has,
-// and the flag the stop sets.
+// stopRecorder returns options that hand the TUI a stop of gofi serve and the flag the stop sets.
 //
 // Returns:
 //   - func(*assembly.Options): the change to the options.
@@ -74,9 +73,11 @@ func keyPress(code rune, text string, mod tea.KeyMod) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: code, Text: text, Mod: mod, ShiftedCode: 0, BaseCode: 0, IsRepeat: false}
 }
 
-// TestQuitFilter covers what an attached TUI's quit stops. Q, shift+q and ctrl+c stop gofi serve. q
-// stops it only while ui.q says quit. A detach and any other way out stop nothing. A TUI that is
-// gofi itself has nothing to stop. Every message but the quit passes untouched.
+// TestQuitFilter covers what an attached TUI's quit stops.
+//
+// Q, shift+q, and ctrl+c stop gofi serve, and q only while ui.q says quit. A detach and any other
+// way out stop nothing. A TUI that is gofi itself has nothing to stop. Every message but the quit
+// passes untouched.
 func TestQuitFilter(t *testing.T) {
 	t.Parallel()
 
@@ -134,8 +135,8 @@ func TestQuitFilter(t *testing.T) {
 // TestCloseQuitsHeld covers what q does once the TUI runs.
 //
 // ui.q is read as the TUI starts and followed after each change of it. The quit itself reads no
-// database. A store that cannot be read by then still quits as ui.q said. A change to close takes
-// it back.
+// database, a store that cannot be read by then still quits as ui.q said, and a change to close
+// takes it back.
 func TestCloseQuitsHeld(t *testing.T) {
 	t.Parallel()
 

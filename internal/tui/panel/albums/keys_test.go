@@ -19,7 +19,7 @@ import (
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
-// TestKeyMoves covers the movement keys moving the cursor within the listing, page keys included.
+// TestKeyMoves covers the movement keys moving the cursor within the listing, even the page keys.
 // The end key moves the cursor to the last album of the total.
 func TestKeyMoves(t *testing.T) {
 	t.Parallel()
@@ -67,9 +67,9 @@ func TestKeyDropsHeldAlbum(t *testing.T) {
 	assert.False(t, s.albums.Holding())
 }
 
-// TestKeyOpens covers enter opening the album detail of the album under the cursor, which asks
-// for its tracks, and esc closing it. Enter opens nothing while the cursor is on no loaded album
-// or there is no source.
+// TestKeyOpens covers enter opening the album detail of the album under the cursor, which requests
+// its tracks as it opens, and esc closing it. Enter opens nothing while the cursor is on no loaded
+// album or there is no source.
 func TestKeyOpens(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +101,8 @@ func TestKeyOpens(t *testing.T) {
 }
 
 // TestKeyAdds covers adding the album under the cursor to the queue:
-//   - a and A add it through the caller's load, which reports for the active source in the
-//     current generation.
+//   - a and A add it through the caller's load, which reports for the active source in the current
+//     generation.
 //   - a refused add.
 //   - nothing while the cursor is on no loaded album or there is no source.
 func TestKeyAdds(t *testing.T) {
@@ -147,9 +147,9 @@ func TestKeyAdds(t *testing.T) {
 	assert.Nil(t, s.add())
 }
 
-// TestPlayAsk covers the ask of the Play and Shuffle entries of an album's context menu: each plays
-// the album under the cursor from its first track through the caller's load, and Shuffle turns
-// shuffle on first.
+// TestPlayAsk covers the ask of the Play and Shuffle entries of an album's context menu, which play
+// the album under the cursor from its first track through the caller's load, once shuffle is on for
+// Shuffle.
 func TestPlayAsk(t *testing.T) {
 	t.Parallel()
 
@@ -207,8 +207,8 @@ func TestGridKey(t *testing.T) {
 	assert.False(t, ok, "space is the TUI's")
 }
 
-// TestDetailSourceKeys covers [ and ] asking for another source while the album detail shows,
-// which the view's source picker answers.
+// TestDetailSourceKeys covers [ and ] asking for another source while the album detail shows, which
+// the view's source picker answers.
 func TestDetailSourceKeys(t *testing.T) {
 	t.Parallel()
 
@@ -260,8 +260,8 @@ func TestSortBy(t *testing.T) {
 }
 
 // TestSortByFlips covers choosing the order in use again, which runs it the other way where the
-// source lists it so, and back again. Another order runs its own way first. A source that lists
-// the order one way only keeps it as it is.
+// source lists it so. Another order runs its own way first, and a source that lists the order one
+// way only keeps it as it is.
 func TestSortByFlips(t *testing.T) {
 	t.Parallel()
 
@@ -322,6 +322,7 @@ func TestToggleFavorites(t *testing.T) {
 
 // TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers,
 // the entry in use, and the listing each entry chooses, and the Favorites only toggle beside it.
+//
 // While the album detail shows, the sort menu has nothing to offer and the toggle shows no more.
 func TestSortsSide(t *testing.T) {
 	t.Parallel()

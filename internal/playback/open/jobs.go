@@ -13,16 +13,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Opening is an entry opening on a goroutine of its own, which lets the controller handle
-// commands while a slow source answers. It is either the current entry, which the state shows
-// as loading, or the entry to follow the decoding track for gapless playback.
+// Opening is an entry opening on a goroutine of its own.
+//
+// That lets the controller handle commands while a slow source answers. It is either the current
+// entry or the entry to follow the decoding track for gapless playback. The state shows the current
+// one as loading.
 type Opening struct {
 	// Cancel ends the open. Once the entry opened, it also ends the stream it opened.
 	Cancel context.CancelFunc
 	// Failures are why the entries tried in a row before this one failed to open, the earliest
 	// first.
 	Failures []error
-	// Entry is the entry, as it was queued when the open started.
+	// Entry is the queue entry whose item opens.
 	Entry queue.Entry
 	// gen tells this open's result from those of the opens before it.
 	gen uint64
@@ -55,7 +57,7 @@ type Reopen struct {
 type Result struct {
 	// Dec is the decoder, or nil on failure.
 	Dec *decode.Decoded
-	// Err is the failure. An open's failure is a [*queue.PlayError].
+	// Err is the failure, which for an open is a [*queue.PlayError].
 	Err error
 	// gen names the open or the seek the result is for.
 	gen uint64
@@ -63,9 +65,11 @@ type Result struct {
 	Start time.Duration
 }
 
-// Jobs runs the opens of the current entry and of the entry to follow it, and the reopen of a
-// seek, each on a goroutine of its own. It holds no lock, so only the playback controller's
-// goroutine may use it. The goroutines read none of its state.
+// Jobs runs the opens of the current entry and of the entry to follow it, and the reopen of a seek,
+// each on a goroutine of its own.
+//
+// It holds no lock, so only the playback controller's goroutine may use it, and the goroutines read
+// none of its state.
 type Jobs struct {
 	// opener opens the items.
 	opener ItemOpener
@@ -114,7 +118,7 @@ func (j *Jobs) Ahead() *Opening {
 	return j.ahead
 }
 
-// CancelAhead abandons the open of the entry to follow the decoding track, if any. Its result is
+// CancelAhead abandons the open of the entry to follow the decoding track, if any, whose result is
 // closed when it comes.
 func (j *Jobs) CancelAhead() {
 	if j.ahead != nil {
@@ -124,8 +128,8 @@ func (j *Jobs) CancelAhead() {
 	}
 }
 
-// CancelOpens abandons the opens of the current entry and of the entry to follow it. Their
-// results are closed when they come.
+// CancelOpens abandons the opens of the current entry and of the entry to follow it, whose results
+// are closed when they come.
 func (j *Jobs) CancelOpens() {
 	if j.loading != nil {
 		j.loading.Cancel()
@@ -139,7 +143,7 @@ func (j *Jobs) CancelOpens() {
 // CancelReopen abandons the seek waiting for its track to reopen, if any, and answers it.
 //
 // Parameters:
-//   - err: the answer, nil for a seek a later seek replaced.
+//   - err: the answer, or nil for a seek a later seek replaced.
 func (j *Jobs) CancelReopen(err error) {
 	pending := j.reopening
 	if pending == nil {
@@ -160,7 +164,7 @@ func (j *Jobs) Loading() *Opening {
 	return j.loading
 }
 
-// Opened returns the channel each open's result comes on. Hand each result to [Jobs.Take].
+// Opened returns the channel each open's result comes on, to be handed to [Jobs.Take].
 //
 // Returns:
 //   - <-chan Result: the results.
@@ -168,11 +172,11 @@ func (j *Jobs) Opened() <-chan Result {
 	return j.opened
 }
 
-// Promote makes the open of the entry to follow the decoding track the open of the current
-// entry, once the decoding track has been heard to its end before that entry opened.
+// Promote makes the open of the entry to follow the decoding track the open of the current entry,
+// once the decoding track has been heard to its end before that entry opened.
 //
 // Returns:
-//   - *Opening: the open, which the caller fills in as the current entry's.
+//   - *Opening: the open. The caller fills it in as the current entry's.
 func (j *Jobs) Promote() *Opening {
 	pending := j.ahead
 
@@ -182,7 +186,7 @@ func (j *Jobs) Promote() *Opening {
 	return pending
 }
 
-// Reopened returns the channel the result of each reopen comes on. Pass each result to
+// Reopened returns the channel the result of each reopen comes on, to be passed to
 // [Jobs.TakeReopen].
 //
 // Returns:
@@ -199,7 +203,7 @@ func (j *Jobs) Reopening() *Reopen {
 	return j.reopening
 }
 
-// StartAhead starts opening entry, to follow the decoding track, as [Jobs.StartLoading] does.
+// StartAhead starts opening entry, to follow the decoding track.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open and the stream it opens.
@@ -210,16 +214,17 @@ func (j *Jobs) StartAhead(ctx context.Context, entry *queue.Entry, offset time.D
 	j.ahead = j.start(ctx, entry, offset, failures)
 }
 
-// StartLoading starts opening entry as the current one at offset, on a goroutine of its own. Its
-// result comes on [Jobs.Opened]. When the open is abandoned first, the goroutine closes what it
-// opened instead. A track that cannot seek in place opens partway through when its source can
-// open it there, such as a remote song resumed after a restore.
+// StartLoading starts opening entry as the current one at offset, on a goroutine of its own.
+//
+// Its result comes on [Jobs.Opened]. When the open is abandoned first, the goroutine closes what it
+// opened instead. A track that cannot seek in place opens partway through when its source can open
+// it there, such as a remote song resumed after a restore.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open and the stream it opens.
 //   - entry: the entry.
-//   - offset: where to start, or [AtResume] for where its item resumes, which the goroutine
-//     looks up through the [queue.Resumer].
+//   - offset: where to start, or [AtResume] for where its item resumes, which the goroutine looks
+//     up through the [queue.Resumer].
 //   - failures: why the entries tried in a row before this one failed to open.
 //   - chosen: the entry playback was asked to start.
 func (j *Jobs) StartLoading(
@@ -230,7 +235,7 @@ func (j *Jobs) StartLoading(
 }
 
 // StartReopen starts opening the heard track's item at pos on a goroutine of its own, and its
-// result comes on [Jobs.Reopened]. A seek already waiting is replaced. Its request is canceled
+// result comes on [Jobs.Reopened]. A seek already waiting is replaced, with its request canceled
 // and answered with nil. Only the track of the latest seek comes back.
 //
 // Parameters:
@@ -264,17 +269,17 @@ func (j *Jobs) StartReopen(
 	})
 }
 
-// Take takes in an open's result and reports which open it is for. A failed open is canceled
-// and what it opened is closed. A result for neither open, which was abandoned meanwhile, is
-// closed and dropped.
+// Take takes in an open's result and reports which open it is for. A failed open is canceled and
+// what it opened is closed. A result for neither open was abandoned meanwhile, so it is closed and
+// dropped.
 //
 // Parameters:
 //   - res: the result.
 //
 // Returns:
 //   - *Opening: the open the result is for, or nil when it is for neither open.
-//   - bool: true when the open is the current entry's, false when it is the open of the entry
-//     to follow the decoding track or of neither.
+//   - bool: true when the open is the current entry's, or false when it is the open of the entry to
+//     follow the decoding track or of neither.
 func (j *Jobs) Take(res *Result) (*Opening, bool) {
 	var (
 		pending *Opening
@@ -302,8 +307,8 @@ func (j *Jobs) Take(res *Result) (*Opening, bool) {
 	return pending, current
 }
 
-// TakeReopen takes in the result of a reopen. A result for a seek that was replaced or abandoned
-// is closed and dropped. A failed reopen is canceled.
+// TakeReopen takes in the result of a reopen. A result for a seek that was replaced or abandoned is
+// closed and dropped, and a failed reopen is canceled.
 //
 // Parameters:
 //   - res: the result.
@@ -327,9 +332,9 @@ func (j *Jobs) TakeReopen(res *Result) *Reopen {
 	return pending
 }
 
-// start starts opening entry at offset on a goroutine of its own. Its result comes on
-// [Jobs.Opened]. When the open is abandoned first, the goroutine closes what it opened instead.
-// It asks the opener whether the item opens partway through here, on the controller's goroutine.
+// start starts opening entry at offset on a goroutine of its own, whose result comes on
+// [Jobs.Opened]. When the open is abandoned first, the goroutine closes what it opened instead. It
+// asks the opener whether the item opens partway through here, on the controller's goroutine.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open and the stream it opens.

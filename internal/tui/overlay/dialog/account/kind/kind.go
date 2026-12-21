@@ -23,18 +23,22 @@ type Kind struct {
 	// Intro is the line the add dialog's form shows above its fields in place of a header, or nil
 	// for none.
 	Intro *Intro
-	// NewForm builds the kind's own form, which its add and edit show in place of the fields of
-	// its methods, or is nil for a kind whose dialogs show its fields.
+	// NewForm builds the kind's own form, which its add and edit show in place of the fields of its
+	// methods. It is nil for a kind whose dialogs show its fields.
 	NewForm func(host *youtube.Host) *youtube.Form
 	// Decl is what the kind declares of itself to the frontends: its sign-in methods with their
-	// pages, redirects and edit rules, and the rules its add and edit follow. A dialog takes it
-	// from the accounts as it opens. It is nil for a kind that is no source, which only adds.
+	// pages, redirects, and edit rules, and the rules its add and edit follow.
+	//
+	// A dialog takes it from the accounts as it opens. It is nil for a kind that is no source,
+	// which only adds.
 	Decl *accounts.Declaration
-	// Name is the kind, as the accounts manager names it, such as subsonic.
+	// Name is the kind, such as subsonic.
 	Name string
-	// Label names the kind in the add source menu. A kind whose board words it apart from the
-	// label it declares keeps the dialog's own copy, such as Navidrome / Subsonic. Any other kind
-	// takes the label it declares, such as Jellyfin, once it is declared.
+	// Label names the kind in the add source menu.
+	//
+	// A kind whose board words it apart from the label it declares keeps the dialog's own copy,
+	// such as Navidrome / Subsonic. Any other kind takes the label it declares, such as Jellyfin,
+	// once it is declared.
 	Label string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
@@ -43,10 +47,10 @@ type Kind struct {
 	// Busy is the status line while the action's call runs, or "" for Connecting….
 	Busy string
 	// LinkedAs comes before the account a call linked, which the dialog then shows with Done in
-	// place of closing, or is "" for a dialog that closes once its call succeeds.
+	// place of closing. It is "" for a dialog that closes once its call succeeds.
 	LinkedAs string
-	// Relink labels the button at the left of an edit that renames, which hands the source over
-	// to the dialog that signs in to it again, when the kind declares one.
+	// Relink labels the button at the left of an edit that renames, which hands the source over to
+	// the dialog that signs in to it again, when the kind declares one.
 	Relink string
 	// Methods are the sign-in methods the dialog offers, in the order its switch button goes
 	// through them.
@@ -55,40 +59,42 @@ type Kind struct {
 	// matched. Any other failure reads as [status.Failed] words it.
 	Failures Failures
 	// Width is the width of the dialog that adds or signs in to a source, borders included, or 0
-	// for an edit's. An edit always has an edit's width.
+	// for an edit's, which an edit always has.
 	Width int
 	// Rows is how many fields the dialog's box is sized for, or 0 for the shown method's count.
 	Rows int
-	// TitlesSignIn reports whether the dialog that signs in to a source again is titled Sign in
-	// to and the source's name even while its code shows alone, as YouTube's board does. Link
-	// Plex keeps the kind's title.
+	// TitlesSignIn reports whether the dialog that signs in to a source again is titled Sign in to
+	// and the source's name even while its code shows alone, where Link Plex keeps the kind's
+	// title.
 	TitlesSignIn bool
-	// EnterActs reports whether enter in any field after the first presses the action, as the
-	// station boards do. Otherwise enter moves to the next field until the last one.
+	// EnterActs reports whether enter in any field after the first presses the action. Otherwise
+	// enter moves to the next field until the last one.
 	EnterActs bool
 }
 
 // Method is one sign-in method of a kind's dialog.
 type Method struct {
-	// Code is how the method's code shows while the sign-in waits for its approval, or nil for
-	// a method whose fields sign in at once.
+	// Code is how the method's code shows while the sign-in waits for its approval, or nil for a
+	// method whose fields sign in at once.
 	Code *Code
-	// Paste is how the method's wait for the browser shows, or nil for a method whose sign-in
-	// does not wait for it. A method with a paste has no Test.
+	// Paste is how the method's wait for the browser shows, or nil for a method whose sign-in does
+	// not wait for it. A method with a paste has no Test.
 	Paste *Paste
-	// Page is how the method's wait for the user to allow gofi on a page shows, or nil for a
-	// method whose sign-in does not wait so. The method's secrets leave their fields as its
-	// sign-in starts, and its wait stays after a failure until the dialog closes.
+	// Page is how the method's wait for the user to allow gofi on a page shows, or nil for a method
+	// whose sign-in does not wait so.
+	//
+	// The method's secrets leave their fields as its sign-in starts, and its wait stays after a
+	// failure until the dialog closes.
 	Page *Page
-	// Name is the sign-in method, as the kind's methods name it.
+	// Name is the sign-in method.
 	Name string
-	// Switch labels the button at the left that switches to the next method, or is "" for the
-	// Test button.
+	// Switch labels the button at the left that switches to the next method, or is "" for the Test
+	// button.
 	Switch string
 	// Fields are the method's fields, in focus order.
 	Fields []Field
-	// BesideTest reports whether the switch shows after Test rather than in its place, for a
-	// method whose fields sign in at once and can be tested.
+	// BesideTest reports whether the switch shows after Test rather than in its place, for a method
+	// whose fields sign in at once and can be tested.
 	BesideTest bool
 }
 
@@ -99,12 +105,14 @@ type Code struct {
 	// Waiting is the status line while the code waits for approval.
 	Waiting string
 	// Link is the page the user enters a code that shows alone on, the method's page as the kind
-	// declares it, or "" for a code that shows under the method's fields. A dialog whose code
-	// shows alone takes the size of a dialog that shows a code alone. It shows the page above the
-	// code and copies it with Copy link at the left. Its code is asked for as the dialog opens.
+	// declares it, or "" for a code that shows under the method's fields.
+	//
+	// A dialog whose code shows alone takes the size of a dialog that shows a code alone. It shows
+	// the page above the code and copies it with Copy link at the left, and asks for its code as
+	// the dialog opens.
 	Link string
-	// Choose heads the options the approval offers to choose from when it offers several, or is
-	// "" for an approval that offers none and adds the source at once.
+	// Choose heads the options the approval offers to choose from when it offers several, or is ""
+	// for an approval that offers none and adds the source at once.
 	Choose string
 	// Intro starts the line that shows the Link page, before the page, such as Open.
 	Intro string
@@ -113,8 +121,8 @@ type Code struct {
 	LabelRow int
 	// StatusRow is the row of the status line, counted the same way.
 	StatusRow int
-	// Padding is the blank cells either side of a code that shows as the service gives it, such
-	// as a Google code, or 0 for a code spaced a cell apart, as Link Plex shows its code.
+	// Padding is the blank cells either side of a code that shows as the service gives it, such as
+	// a Google code, or 0 for a code spaced a cell apart.
 	Padding int
 }
 
@@ -126,14 +134,15 @@ type Field struct {
 	Label string
 	// What is what the status line names when the field is left empty, such as server URL.
 	What string
-	// Value is what the field holds as the dialog opens, such as an edited station's genre, or
-	// "". A secret field always opens empty.
+	// Value is what the field holds as the dialog opens, such as an edited station's genre, or "",
+	// as for every secret field.
 	Value string
 	// Width is the field's width, or 0 for the rest of its row.
 	Width int
-	// Secret reports whether the field is masked and reaches the sign-in only as a secret. A
-	// secret field is wiped once a call takes it or the dialog closes. A kind that is no source
-	// leaves it to the rules of its target's methods, which [Rule] gives it.
+	// Secret reports whether the field is masked and reaches the sign-in only as a secret.
+	//
+	// A secret field is wiped once a call takes it or the dialog closes. A kind that is no source
+	// leaves it to the rules of its target's methods, to which [Rule] gives those rules.
 	Secret bool
 	// Visible reports whether a secret field shows as it is typed, such as an app's client ID,
 	// while it still reaches the sign-in only as a secret.
@@ -142,12 +151,12 @@ type Field struct {
 	// under the field once it loses focus.
 	Address bool
 	// Beside reports whether the field shares the row of the field before it, two cells to its
-	// right, as a station's Country shares its Genre's.
+	// right.
 	Beside bool
 }
 
 // Look is how an account dialog of a kind shows as one of its steps draws it: its title and the
-// method it shows, with the fields before the method's, the buttons, the status line and the
+// method it shows, with the fields before the method's, the buttons, the status line, and the
 // control in focus.
 type Look struct {
 	// Method is the method the dialog shows.
@@ -160,8 +169,8 @@ type Look struct {
 	Status form.Status
 	// Title is the dialog's title.
 	Title string
-	// Fields are the method's fields as the form shows them, or none while another step shows
-	// in their place.
+	// Fields are the method's fields as the form shows them, or none while another step shows in
+	// their place.
 	Fields []Field
 	// Left are the buttons at the left.
 	Left []form.Button
@@ -172,25 +181,23 @@ type Look struct {
 	Offset int
 	// Rows is how many fields the dialog's box is sized for, after an edit's Name.
 	Rows int
-	// Width is the width of the dialog that adds or signs in to a source, as the kind declares
-	// it, or 0 for an edit's.
+	// Width is the width of the dialog that adds or signs in to a source, or 0 for an edit's.
 	Width int
 	// Focus is the control in focus, by its place in the focus order.
 	Focus int
 }
 
-// served returns the declaration of every kind the account dialog serves, the one list of them,
-// in the order the menu that adds a source lists them.
+// served returns the one list of every kind the account dialog serves, in the order of the menu
+// that adds a source.
 //
 // Returns:
-//   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
+//   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud, and YouTube.
 func served() []Kind {
 	return []Kind{jellyfin(), subsonic(), plex(), soundCloud(), youTube()}
 }
 
-// Declare returns a kind with what the declarer declares of it.
-//
-// A kind the declarer does not declare, or any kind without a declarer, is left as it is.
+// Declare returns a kind with what the declarer declares of it. A kind the declarer does not
+// declare, or any kind without a declarer, is left as it is.
 //
 // Parameters:
 //   - by: hands out what each kind declares, or nil.
@@ -259,7 +266,7 @@ func Named(name string) (Kind, bool) {
 //   - methods: the rules of the methods, by the names the kind's methods take.
 //
 // Returns:
-//   - Kind: the kind, ruled.
+//   - Kind: the kind, with its rules applied.
 func Rule(kind Kind, methods []signin.Method) Kind {
 	kind.Methods = slices.Clone(kind.Methods)
 
@@ -285,8 +292,8 @@ func Rule(kind Kind, methods []signin.Method) Kind {
 	return kind
 }
 
-// Fields returns the fields of every method of the kind, each once, in the order they first
-// appear, which is the order of the dialog's inputs.
+// Fields returns the fields of every method of the kind, once each in the order they first appear,
+// the order of the dialog's inputs.
 //
 // Returns:
 //   - []Field: the fields.
@@ -312,7 +319,7 @@ func (k *Kind) Fields() []Field {
 // header names.
 //
 // Parameters:
-//   - decl: the kind's declaration, as the accounts return it.
+//   - decl: the kind's declaration.
 func (k *Kind) adopt(decl *accounts.Declaration) {
 	k.Decl = decl
 	k.Label = cmp.Or(k.Label, decl.Label)

@@ -43,7 +43,7 @@ import (
 //   - height: the board's height.
 //
 // Returns:
-//   - *rig.Rig: the TUI, showing the board.
+//   - *rig.Rig: the TUI, which shows the board.
 type boardBuild func(t *testing.T, board string, width, height int) *rig.Rig
 
 // rigBoard returns how the rig builds a design board, chosen by its name, and whether the rig
@@ -144,11 +144,13 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // designConfig returns what the TUI of a design board is built over.
 //
-// The TUI lists the sources. It keeps its settings, its index, an empty favorites library and an
-// empty library of its own playlists in one session. With both libraries empty, every view offers
-// the favorites toggle and the sidebar lists gofi's built-in lists. The session's data directory starts
-// as a copy of the template [TestMain] makes, whose store is already migrated. The TUI reads the
-// accounts of the Sources board and signs in through fakes of Subsonic, Jellyfin and Plex.
+// The TUI lists the sources. It keeps its settings, its index, an empty favorites library, and an empty
+// library of its own playlists in one session. With both libraries empty, every view offers the
+// favorites toggle and the sidebar lists gofi's built-in lists.
+//
+// The session's data directory starts as a copy of the template [TestMain] makes, whose store is
+// already migrated. The TUI reads the accounts of the Sources board and signs in through fakes of
+// Subsonic, Jellyfin, and Plex.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -203,8 +205,8 @@ func openBoard(t *testing.T, board string, width, height int, cfg *rig.Config) *
 
 // designSignIn returns the sign-in of the design boards, whose kinds the drivers declare.
 //
-// Its fakes of Subsonic, Jellyfin and Plex sign in from memory. It has no SoundCloud or YouTube
-// fake. Their fake services listen on the network, which a synctest bubble cannot wait on.
+// Its fakes of Subsonic, Jellyfin, and Plex sign in from memory, and it has none of SoundCloud or
+// YouTube, whose fake services listen on the network, on which a synctest bubble cannot wait.
 //
 // Parameters:
 //   - t: the test.
@@ -220,7 +222,7 @@ func designSignIn(t *testing.T) *accountstest.Accounts {
 	}
 }
 
-// localSorts returns the album orders of the local files as gofi lists them: the index's own, and
+// localSorts returns the album orders of the local files as gofi lists them, the index's own and
 // Most played by the plays gofi counts.
 //
 // Returns:
@@ -232,11 +234,11 @@ func localSorts() []catalog.AlbumSort {
 	return local.Sorts
 }
 
-// designSources returns the sources the design boards list, as the source menu boards show them:
-//   - the local files, listing the albums of the Albums boards and counting 1,046.
-//   - Jellyfin, not checked yet.
+// designSources returns the sources the design boards list:
+//   - the local files. It lists the albums of the Albums boards and counts 1,046.
+//   - Jellyfin and not checked yet.
 //   - Navidrome at its host, connected and listing 2,104 untitled albums.
-//   - Plex, waiting to be signed in to.
+//   - Plex, which waits to be signed in to.
 //
 // Returns:
 //   - []source.Connection: the sources, in display order.
@@ -281,7 +283,7 @@ func designSource(
 	})
 
 	// The local files return a track's Ref as its file and list their artists and tracks in every
-	// order, as the real local files do.
+	// order.
 	if key == source.LocalKey {
 		conn.File = func(ref string) string { return ref }
 		conn.ArtistSorts, conn.TrackSorts = catalog.ArtistSorts(), catalog.TrackSorts()
@@ -312,8 +314,8 @@ func showServer(r *rig.Rig) {
 	r.Press(keymap.SourceMenu, keymap.Down, keymap.Down, keymap.Enter)
 }
 
-// countServer lists Navidrome once and then the local files again, as the source menu makes each
-// active. The sidebar then counts Navidrome's albums.
+// countServer lists Navidrome once and then the local files again, so that the sidebar counts
+// Navidrome's albums.
 //
 // Parameters:
 //   - r: the TUI, with the local files active.

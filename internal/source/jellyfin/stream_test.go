@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// seekServer is a fake server's audio endpoints, which record their calls for the test. It
-// serves static streams with byte ranges and universal transcodes.
+// seekServer is a fake server's audio endpoints, which record their calls for the test. It serves
+// static streams with byte ranges and universal transcodes.
 type seekServer struct {
 	// files maps each item's ID to its file and media type.
 	files map[string]rawFile
@@ -205,9 +205,11 @@ func TestSourceOpenAtNoRanges(t *testing.T) {
 }
 
 // TestSourceTranscodeAtStalls covers a server that stops sending partway through a transcode
-// started at an offset. After 20 seconds with nothing the stream requests the rest from the first
-// byte it has not read. A server transcoding as it sends returns the whole stream. The read then
-// fails rather than waiting for as long as the track plays.
+// started at an offset.
+//
+// After 20 seconds with nothing the stream requests the rest from the first byte it has not read. A
+// server transcoding as it sends returns the whole stream. The read then fails rather than waiting
+// for as long as the track plays.
 func TestSourceTranscodeAtStalls(t *testing.T) {
 	t.Parallel()
 

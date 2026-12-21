@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestFrameBufferRing covers the frame buffer as a ring. Frames come out in the order they went in
-// across the end of the ring. The room counts what is free. A full ring waits for room until its
-// context ends.
+// TestFrameBufferRing covers the frame buffer as a ring: frames come out in the order they went in
+// across its end, the room counts what is free, and a full ring waits for room until its context
+// ends.
 func TestFrameBufferRing(t *testing.T) {
 	t.Parallel()
 

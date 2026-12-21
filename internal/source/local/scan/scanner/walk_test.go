@@ -157,9 +157,8 @@ func TestWalkerQueue(t *testing.T) {
 	})
 }
 
-// TestInPathOrder covers the order a folder's entries are visited in: the order of the paths
-// under them, where a separator follows a folder's name. Sorting names that start alike, as
-// files and as folders, gives the order of those names with the separator after each folder's.
+// TestInPathOrder covers the order a folder's entries are visited in, which is that of the paths
+// under them, where a separator follows a folder's name.
 func TestInPathOrder(t *testing.T) {
 	t.Parallel()
 
@@ -210,7 +209,9 @@ func TestInPathOrder(t *testing.T) {
 }
 
 // TestWalkInPathOrder covers the order a walk comes to the files of a folder whose names start
-// alike: the order of their full paths, byte by byte, which is the order the index lists them in.
+// alike.
+//
+// That is the order of their full paths, byte by byte, which is the order the index lists them in.
 // Hidden files and folders, and files the scanner does not read, are passed over.
 func TestWalkInPathOrder(t *testing.T) {
 	t.Parallel()

@@ -40,8 +40,7 @@ func itemsRequest(title, artist string, album bool, items ...queue.Item) addRequ
 	}
 }
 
-// shownMenu returns the menu open on gofi's own playlists for a request, as the caller shows it
-// once they list.
+// shownMenu returns the menu open on gofi's own playlists for a request.
 func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request addRequest) *Menu {
 	t.Helper()
 
@@ -55,8 +54,8 @@ func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request addRequ
 	return addTo
 }
 
-// newMenu returns the menu, closed, over gofi's own playlists in lib, with its work run at once.
-// It finds no source.
+// newMenu returns the menu, closed, over gofi's own playlists in lib, with its work run at once,
+// and with no source.
 func newMenu(t *testing.T, lib Library) *Menu {
 	t.Helper()
 

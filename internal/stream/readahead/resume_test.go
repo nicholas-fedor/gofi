@@ -25,7 +25,7 @@ import (
 // errDropped is the failure of a connection that ends partway through the file.
 var errDropped = errors.New("connection reset by peer")
 
-// droppedBody sends part of a file, then fails as a dropped connection does.
+// droppedBody sends part of a file and then fails as a dropped connection does.
 type droppedBody struct {
 	// data is what arrives before the connection drops.
 	data *bytes.Reader
@@ -46,7 +46,7 @@ type lockedBuffer struct {
 // file is the whole file the tests read.
 var file = []byte("0123456789abcdefghijklmnopqrstuvwxyz")
 
-// Read reads what arrives, then fails with err.
+// Read reads what arrives and then fails with err.
 //
 // Parameters:
 //   - dst: where the bytes go.
@@ -171,9 +171,9 @@ func TestResumingResumes(t *testing.T) {
 	require.NoError(t, reader.Close())
 }
 
-// TestResumingStartsPartway covers a body that starts partway through the file, such as the
-// range a seek requests. Its refetch starts at the byte after what arrived, counted in the file
-// and not in the body.
+// TestResumingStartsPartway covers a body that starts partway through the file, such as the range a
+// seek requests. Its refetch starts at the byte after what arrived, counted in the file and not in
+// the body.
 func TestResumingStartsPartway(t *testing.T) {
 	t.Parallel()
 
@@ -257,9 +257,9 @@ func TestResumingRefusals(t *testing.T) {
 	})
 }
 
-// TestResumingGivesUp covers connections that keep dropping before any byte arrives. The read
-// fails after 4 refetches in a row, with longer waits between them. A refetch that brings bytes
-// starts the count again.
+// TestResumingGivesUp covers connections that keep dropping before any byte arrives. The read fails
+// after 4 refetches in a row, with longer waits between them. A refetch that brings bytes starts
+// the count again.
 func TestResumingGivesUp(t *testing.T) {
 	t.Parallel()
 
@@ -280,7 +280,8 @@ func TestResumingGivesUp(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		refetch := func(_ context.Context, at int64) (*http.Response, error) {
-			// Every connection brings one byte and drops, which starts the count of refetches again.
+			// Every connection brings one byte and drops, which starts the count of refetches
+			// again.
 			end := min(int(at)+1, len(file))
 			if end == len(file) {
 				return partialResponse(int(at), dropped(int(at), end, nil)), nil

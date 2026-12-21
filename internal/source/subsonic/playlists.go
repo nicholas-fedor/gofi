@@ -12,25 +12,25 @@ import (
 )
 
 // Playlists returns one page of the playlists the user may play: the user's own and the public ones
-// of other users. getPlaylists takes no order and no page. Its one call returns the whole list.
+// of other users. getPlaylists takes no order and no page, and its one call returns the whole list.
 //
 // The page is cut from it once gofi has sorted it in the query's order. Each playlist's Ref is its
 // ID, which opens the playlist's tracks and fetches its cover art. The listing's cover art IDs are
 // kept for fetching the art.
 //
 // See https://opensubsonic.netlify.app/docs/endpoints/getplaylists/ for the call, and
-// https://opensubsonic.netlify.app/docs/responses/playlist/ for the created, changed and
-// songCount fields the orders read.
+// https://opensubsonic.netlify.app/docs/responses/playlist/ for the created, changed, and songCount
+// fields the orders read.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the page and its order, one of the four the server lists in.
 //
 // Returns:
-//   - catalog.Page[catalog.Playlist]: the playlists, each with its owner, song count and length
+//   - catalog.Page[catalog.Playlist]: the playlists, each with its owner, song count, and length
 //     when the server sends them, and how many the list holds.
-//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the
-//     call failure.
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
+//     failure.
 func (s *server) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
@@ -59,8 +59,8 @@ func (s *server) Playlists(
 	}, nil
 }
 
-// PlaylistTracks returns a playlist's songs in playlist order, through one getPlaylist call.
-// Each track's Ref is its song ID, as an album's tracks' are.
+// PlaylistTracks returns a playlist's songs in playlist order, through one getPlaylist call, each
+// with its song ID as its Ref.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -68,8 +68,7 @@ func (s *server) Playlists(
 //
 // Returns:
 //   - []catalog.Track: the playable songs as tracks.
-//   - error: [api.ErrNotFound] for a playlist the server does not have, or the call
-//     failure.
+//   - error: [api.ErrNotFound] for a playlist the server does not have, or the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	return songTracks(ctx, s, playlist, s.client.Playlist)
 }
@@ -85,9 +84,10 @@ func (s *server) datedPlaylist(list *api.Playlist) catalog.DatedPlaylist {
 	return catalog.DatedPlaylist{Created: list.Added(), Changed: list.Updated(), Playlist: s.playlist(list)}
 }
 
-// coverID returns the cover art ID of an album or a playlist. For a playlist whose ID is ref, it
-// is the one the last playlist listing gave it. Otherwise it is ref itself. getCoverArt takes
-// that for an album, and for a playlist on Navidrome.
+// coverID returns the cover art ID of an album or a playlist.
+//
+// For a playlist whose ID is ref, it is the one the last playlist listing gave it, or else ref
+// itself, which getCoverArt takes for an album, and for a playlist on Navidrome.
 //
 // Parameters:
 //   - ref: the album's or the playlist's Ref.
@@ -138,9 +138,9 @@ func (s *server) playlist(list *api.Playlist) catalog.Playlist {
 	}
 }
 
-// playlistSorts returns the orders a Subsonic server's playlists list in, in menu order: the newest
-// first, which is the default, then by name, the latest change first and the most songs first.
-// gofi sorts them itself from the whole list getPlaylists returns.
+// playlistSorts returns the orders of a Subsonic server's playlists in menu order: the newest
+// first, which is the default, by name, the latest change first, and the most songs first. gofi
+// sorts them itself from the whole list getPlaylists returns.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.

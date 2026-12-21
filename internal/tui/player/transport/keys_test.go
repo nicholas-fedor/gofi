@@ -48,10 +48,10 @@ func press(t *testing.T, keys *Keys, key string, st *playback.State) {
 }
 
 // TestKey covers what each transport key calls on the controller:
-//   - space, n and p play and pause, skip ahead and skip back.
+//   - space, n, and p play and pause, skip ahead, and skip back.
 //   - s turns shuffle the other way, and r steps to the next repeat mode.
 //   - the arrow keys seek 5 s, and shift+arrow 30 s, never before the start.
-//   - +, = and - turn the volume 5% up and down.
+//   - +, =, and - turn the volume 5% up and down.
 //   - a key that is no transport key is left to the caller.
 func TestKey(t *testing.T) {
 	t.Parallel()
@@ -110,8 +110,8 @@ func TestShuffleKeyReadsThePress(t *testing.T) {
 	cmd()
 }
 
-// TestMute covers m asking the controller to mute an output that plays, and to unmute a muted
-// one. A volume key steps from the level the mute kept.
+// TestMute covers m asking the controller to mute an output that plays, and to unmute a muted one.
+// A volume key steps from the level the mute kept.
 func TestMute(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +131,8 @@ func TestMute(t *testing.T) {
 	press(t, keys, keymap.VolumeUp, &st)
 }
 
-// TestWheel covers a step of the wheel turning the volume by 1%, up for a step up and down for
-// a step down.
+// TestWheel covers a step of the wheel turning the volume by 1%, up for a step up and down for a
+// step down.
 func TestWheel(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +152,8 @@ func TestWheel(t *testing.T) {
 	}
 }
 
-// TestWheelNotch covers the steps a terminal such as Ghostty reports for one notch at once
-// turning the volume once, and the next notch turning it again.
+// TestWheelNotch covers the steps a terminal such as Ghostty reports for one notch at once turning
+// the volume once, and the next notch turning it again.
 func TestWheelNotch(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +178,8 @@ func TestWheelNotch(t *testing.T) {
 	})
 }
 
-// TestAsked covers the asks of the menu of what plays that no key does: Stop asks the controller
-// to stop, and a choice of the sleep timer sets it. Any other message is no such ask.
+// TestAsked covers the asks of the menu of what plays that no key does: Stop asks the controller to
+// stop, and a choice of the sleep timer sets it, while any other message is no such ask.
 func TestAsked(t *testing.T) {
 	t.Parallel()
 
@@ -202,7 +202,7 @@ func TestAsked(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSeek covers a seek to a position, as a drag of the progress bar ends.
+// TestSeek covers a seek to a position.
 func TestSeek(t *testing.T) {
 	t.Parallel()
 

@@ -29,12 +29,14 @@ var (
 )
 
 // AddSoundCloud adds a SoundCloud source in the sandbox with "gofi source add soundcloud", against
-// the fake SoundCloud that GOFI_E2E_SOUNDCLOUD names in the environment passed in. It finishes the
-// sign-in by pasting the address the browser ends on, as a user whose browser runs on another
-// machine does. The passphrase of the secrets file, then the app's client ID and secret, go on
-// standard input in the order the command reads them. Then it reads the link the command prints
-// and opens it as the browser does, without following the redirect. It pastes the address the
-// redirect names. It creates the secrets file with gofi auth init when the sandbox has none.
+// the fake SoundCloud that GOFI_E2E_SOUNDCLOUD names in the environment passed in.
+//
+// The passphrase of the secrets file and then the app's client ID and secret go on standard input
+// in the order the command reads them.
+//
+// Then it reads the link the command prints and opens it as the browser does, without following the
+// redirect, and pastes the address the redirect names. It creates the secrets file with gofi auth
+// init when the sandbox has none.
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -46,8 +48,7 @@ var (
 //
 // Returns:
 //   - string: the command's output.
-//   - error: the command's failure, or a failure when the command ends without printing its
-//     link.
+//   - error: the command's failure, or a failure when the command ends without printing its link.
 func AddSoundCloud(
 	ctx context.Context, sb *harness.Sandbox, env []string, passphrase, id, secret string,
 ) (string, error) {
@@ -115,7 +116,7 @@ func AddSoundCloud(
 //
 // Returns:
 //   - string: the output read.
-//   - error: a failure when the output ends without the sign-in link, or the browser's failure.
+//   - error: a failure when the output ends with no sign-in link, or the browser's failure.
 func pasteSignIn(ctx context.Context, output io.Reader, stdin io.Writer) (string, error) {
 	lines := bufio.NewScanner(output)
 

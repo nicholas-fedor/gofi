@@ -11,11 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// ScanAll indexes roots whole once no other scan runs, as a watch of the music folders asks at
-// startup and after a change of the folders. It tells the indexer's Progress how far it has
-// come. The log gets the counts, with the failed files among them. It gets each failure at warn
-// the first time, so a run at the default level shows why files were left out, and at debug while
-// the rescans that follow find it again.
+// ScanAll indexes roots whole once no other scan runs.
+//
+// It tells the indexer's Progress how far it has come. The log gets the counts, with the failed
+// files among them. It gets each failure at warn the first time, so a run at the default level
+// shows why files were left out, and at debug while the rescans that follow find it again.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -38,9 +38,8 @@ func (ix *Indexer) ScanAll(ctx context.Context, roots []string) ([]string, error
 	return res.Missing, nil
 }
 
-// ScanDirs indexes the paths that changed inside the music folder root once no other scan
-// runs, as a watch of the folder asks. The log gets the counts, with the failed files among
-// them, and each failure. Every entry is at debug.
+// ScanDirs indexes the paths that changed inside the music folder root once no other scan runs. The
+// log gets the counts, with the failed files among them, and each failure, all at debug.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -64,9 +63,8 @@ func (ix *Indexer) ScanDirs(ctx context.Context, root string, paths []string) ([
 	return res.Missing, nil
 }
 
-// logFailures logs each file a rescan could not read, as gofi local scan prints them, and how
-// many more failed past the errors the result keeps. A failure the rescan before it found too
-// is logged at debug.
+// logFailures logs each file a rescan could not read and how many more failed past the errors the
+// result keeps. A failure the rescan before it found too is logged at debug.
 //
 // Parameters:
 //   - res: what the rescan found.
@@ -116,8 +114,8 @@ func (ix *Indexer) remember(res *source.ScanResult) scanFailures {
 	return known
 }
 
-// rescanned tells the indexer's Scanned that a rescan changed the index, so what lists the
-// local files can list them again.
+// rescanned tells the indexer's Scanned that a rescan changed the index, so what lists the local
+// files can list them again.
 //
 // Parameters:
 //   - res: what the rescan found.
@@ -127,8 +125,8 @@ func (ix *Indexer) rescanned(res *source.ScanResult) {
 	}
 }
 
-// changedIndex reports whether a scan added, changed or removed a track, which the listings
-// show. A file whose header or loudness tags alone were read changes no listing.
+// changedIndex reports whether a scan added, changed, or removed a track, which the listings show.
+// A file whose header or loudness tags alone were read changes no listing.
 //
 // Parameters:
 //   - res: what the scan found.

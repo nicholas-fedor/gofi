@@ -21,10 +21,11 @@ const maxImport = 256 << 10
 // errImportTooLarge is returned for a settings file larger than any export.
 var errImportTooLarge = errors.New("settings file is too large")
 
-// importSettings applies the TOML settings file at path in one write. It reports how many
-// settings it set, then each changed setting that takes effect only after a restart. A file from
-// elsewhere must not set a setting that would run a command, so such a setting is left out and
-// named.
+// importSettings applies the TOML settings file at path in one write.
+//
+// It reports how many settings it set and then each changed setting that takes effect only after a
+// restart. A file from elsewhere must not set a setting that would run a command, so such a setting
+// is left out and named.
 //
 // Parameters:
 //   - ctx: bounds the reads and the write.
@@ -33,9 +34,9 @@ var errImportTooLarge = errors.New("settings file is too large")
 //   - path: the settings file.
 //
 // Returns:
-//   - error: the file, read, write or print failure, or a refusal of a file larger
-//     than any export. For a failure wrapping [settings.ErrUnknownKey] or
-//     [settings.ErrInvalidValue], nothing was written.
+//   - error: the file, read, write, or print failure, or a refusal of a file larger than any
+//     export. For a failure wrapping [settings.ErrUnknownKey] or [settings.ErrInvalidValue],
+//     nothing was written.
 func importSettings(ctx context.Context, out io.Writer, cfg settings.Service, path string) error {
 	values, err := readImport(path)
 	if err != nil {
@@ -106,15 +107,15 @@ func readImport(path string) (map[string][]string, error) {
 	return values, nil
 }
 
-// restartChanges returns the settings whose values differ between two lists, and which take
-// effect only after a restart.
+// restartChanges returns the settings whose values differ between two lists, and which take effect
+// only after a restart.
 //
 // Parameters:
 //   - before: the settings before a change.
 //   - after: the settings after it.
 //
 // Returns:
-//   - []settings.Value: the changed settings, as after holds them, in its order.
+//   - []settings.Value: the changed settings in the order of after.
 func restartChanges(before, after []settings.Value) []settings.Value {
 	was := make(map[string]string, len(before))
 	for _, value := range before {

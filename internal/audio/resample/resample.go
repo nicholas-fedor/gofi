@@ -9,24 +9,28 @@ import (
 	"github.com/gopxl/beep/v2"
 )
 
-// Stream converts a stream from one sample rate to another through a band-limited filter. The
-// filter is a sinc low-pass shaped by a Kaiser window, with its cutoff a little below half the
-// lower of the two rates. Converting down, the filter removes what lies above the new rate's
-// Nyquist frequency before it could fold back into the audible band, such as the ultrasonic noise
-// of high resolution recordings. Converting up, it removes the images that would appear at the
-// new rate.
+// Stream converts a stream from one sample rate to another through a band-limited filter.
 //
-// Each frame it makes weighs the source frames around where it falls, both channels with the
-// same weights. The weights come from a table of the filter, read between its entries. The
-// stream is mirrored at its start and its end, so a track played gaplessly into the next keeps
-// its level up to its last frame. It allocates nothing as it streams.
+// The filter is a sinc low-pass shaped by a Kaiser window, with its cutoff a little below half the
+// lower of the two rates.
+//
+// Converting down, the filter removes what lies above the new rate's Nyquist frequency before it
+// could fold back into the audible band, such as the ultrasonic noise of high resolution
+// recordings. Converting up, it removes the images that would appear at the new rate.
+//
+// Each frame it makes weighs the source frames around where it falls, with the same weights for
+// both channels.
+//
+// The weights come from a table of the filter, read between its entries. The stream is mirrored at
+// its start and its end, so a track played gaplessly into the next keeps its level up to its last
+// frame. It allocates nothing as it streams.
 type Stream struct {
 	// src is the stream at its own rate.
 	src beep.Streamer
 	// filter is the filter the frames are made with.
 	filter *sincFilter
-	// buf is two blocks of the source: the block before the latest, which a window may extend
-	// back into, then the latest.
+	// buf is two blocks of the source: the latest, and the one before it, which a window may extend
+	// back into.
 	buf [][2]float64
 	// ratio is the source rate over the target rate.
 	ratio float64
@@ -40,10 +44,10 @@ type Stream struct {
 	end int
 }
 
-// sincFilter is the table of a windowed-sinc low-pass filter, which is the same either side of
-// its center.
+// sincFilter is the table of a windowed-sinc low-pass filter, which is the same either side of its
+// center.
 type sincFilter struct {
-	// taps holds the filter at each step from its center outward, zero past its reach.
+	// taps holds the filter at each step from its center outward, and zero past its reach.
 	taps []float64
 	// deltas holds the change from each tap to the next, which reads the filter between taps.
 	deltas []float64
@@ -55,12 +59,12 @@ type sincFilter struct {
 
 // The design of the resampling filter.
 const (
-	// resampleCrossings is how many zero crossings of the sinc each side of its center the
-	// filter keeps, at the lower rate. More make the filter's cutoff steeper.
+	// resampleCrossings is how many zero crossings of the sinc each side of its center the filter
+	// keeps, at the lower rate, more of which make its cutoff steeper.
 	resampleCrossings = 48
-	// resampleRolloff is where the cutoff sits, as a share of half the lower rate. The filter
-	// keeps the band up to 19.6 kHz flat at 44.1 kHz, and a leak past Nyquist folds back only
-	// above 21.8 kHz.
+	// resampleRolloff is where the cutoff sits, as a share of half the lower rate. The filter keeps
+	// the band up to 19.6 kHz flat at 44.1 kHz, and a leak past Nyquist folds back only above 21.8
+	// kHz.
 	resampleRolloff = 0.95
 	// resampleBeta shapes the Kaiser window for about 90 dB of attenuation past the cutoff.
 	resampleBeta = 9
@@ -71,8 +75,8 @@ const (
 	// resampleBlocks is how many blocks the buffer holds: the block before the latest, and the
 	// latest.
 	resampleBlocks = 2
-	// resampleSpareTaps is how many zero taps the table holds past the filter's reach, for the
-	// read between its last two taps.
+	// resampleSpareTaps is how many zero taps the table holds past the filter's reach, for the read
+	// between its last two taps.
 	resampleSpareTaps = 2
 )
 
@@ -106,7 +110,7 @@ func New(from, to beep.SampleRate, src beep.Streamer) *Stream {
 // source's band.
 //
 // Parameters:
-//   - scale: the lower rate over the source rate, 1 when converting up.
+//   - scale: the lower rate over the source rate, or 1 when converting up.
 //
 // Returns:
 //   - *sincFilter: the filter.
@@ -143,7 +147,7 @@ func newSincFilter(scale float64) *sincFilter {
 //   - x: the point.
 //
 // Returns:
-//   - float64: the value, 1 at 0.
+//   - float64: the value, which is 1 at 0.
 func sinc(x float64) float64 {
 	if x == 0 {
 		return 1
@@ -153,7 +157,7 @@ func sinc(x float64) float64 {
 }
 
 // besselI0 returns the modified Bessel function of the first kind of order zero, from its power
-// series. The Kaiser window is built from it.
+// series, for the Kaiser window.
 //
 // Parameters:
 //   - x: the point.
@@ -253,8 +257,8 @@ func (r *Stream) mirrorStart(read int) {
 	}
 }
 
-// mirrored returns the frame at a place past the stream's end. That is the frame as far before
-// the last one, or silence when that frame is not in the buffer.
+// mirrored returns the frame at a place past the stream's end. That is the frame as far before the
+// last one, or silence when that frame is not in the buffer.
 //
 // Parameters:
 //   - x: the frame's place in the source, at or past the end.
@@ -290,8 +294,8 @@ func (r *Stream) weigh(at int, frac float64) [2]float64 {
 	var left, right float64
 
 	// The source frame lies the fraction before the frame, and each one before it lies 1 further.
-	// Each is a whole number of steps along the table from the first, so the share between two
-	// taps is the same for them all.
+	// Each is a whole number of steps along the table from the first, so the share between two taps
+	// is the same for them all.
 	place := frac * float64(filter.step)
 	tap := int(place)
 	share := place - float64(tap)
@@ -305,7 +309,7 @@ func (r *Stream) weigh(at int, frac float64) [2]float64 {
 		tap += filter.step
 	}
 
-	// The frames after it lie 1-frac, 2-frac and so on after the frame.
+	// The frames after it lie 1-frac, 2-frac, and so on after the frame.
 	place = (1 - frac) * float64(filter.step)
 	tap = int(place)
 	share = place - float64(tap)

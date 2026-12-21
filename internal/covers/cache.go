@@ -19,10 +19,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Cache stores album covers on disk. It stores an album's whole cover scaled down to at most
-// [source.ArtSize] pixels a side, and a copy at each smaller size a caller draws it at, so a
-// screen of small pictures reads small files. Callers that load the same cover together share one
-// fetch. The cache remembers the albums without a cover for [Options.MissTTL]. A Cache is safe for
+// Cache stores album covers on disk.
+//
+// It stores an album's whole cover scaled down to at most [source.ArtSize] pixels a side, and a
+// copy at each smaller size a caller draws it at, so a screen of small pictures reads small files.
+// Callers that load the same cover together share one fetch.
+//
+// The cache remembers the albums without a cover for [Options.MissTTL]. A Cache is safe for
 // concurrent use.
 type Cache struct {
 	// encoder writes the kept covers, reusing its buffers from one cover to the next.
@@ -44,25 +47,24 @@ type Cache struct {
 	wg sync.WaitGroup
 	// budget is the most bytes the cached files may take.
 	budget int64
-	// used is how many bytes the cached files take, as the last sweep found them and the writes
-	// since added to it.
+	// used is how many bytes the cached files take.
 	used atomic.Int64
 	// missTTL is how long an album without a cover is remembered.
 	missTTL time.Duration
 	// timeout bounds one fetch.
 	timeout time.Duration
-	// mu guards flights, each flight's waiters and watchers.
+	// mu guards flights, and each flight's waiters and watchers.
 	mu sync.Mutex
 	// swept reports whether used holds a sweep's count yet.
 	swept atomic.Bool
 }
 
-// Options configure a [Cache]. A field left at zero takes its default.
+// Options configure a [Cache], with the default for a field left at zero.
 type Options struct {
-	// Dir is the cache directory, such as [dirs.Dirs.Art]. It is created on the first write.
+	// Dir is the cache directory, such as [dirs.Dirs.Art], which is created on the first write.
 	Dir string
-	// Budget is the most bytes the cached files may take, or 0 for 256 MiB. The least
-	// recently used covers are removed to stay within it.
+	// Budget is the most bytes the cached files may take, or 0 for 256 MiB. The least recently used
+	// covers are removed to stay within it.
 	Budget int64
 	// MissTTL is how long an album without a cover is remembered, or 0 for a day.
 	MissTTL time.Duration
@@ -73,15 +75,16 @@ type Options struct {
 // Cache defaults.
 const (
 	// defaultBudget is the default size of the cache, enough for about six hundred whole covers of
-	// 600 pixels a side, or about six thousand kept at 160 pixels, the size of a grid's card in
-	// cells of 10 pixels.
+	// 600 pixels a side, or about six thousand at 160 pixels, the size of a grid's card in cells of
+	// 10 pixels.
 	defaultBudget = 256 << 20
 	// defaultMissTTL is how long an album without a cover is remembered by default.
 	defaultMissTTL = 24 * time.Hour
 	// defaultTimeout bounds one fetch by default.
 	defaultTimeout = 15 * time.Second
-	// decodePixels is how many pixels the covers being decoded or scaled may hold together. A
-	// decoded pixel takes up to 4 bytes, so they take about 64 MiB at most. Covers of two million
+	// decodePixels is how many pixels the covers being decoded or scaled may hold together.
+	//
+	// A decoded pixel takes up to 4 bytes, so they take about 64 MiB at most. Covers of two million
 	// pixels decode eight at a time, and a cover of more pixels than this limit decodes alone.
 	decodePixels = 16 << 20
 	// maxFetches is how many covers are fetched from their sources at once. A fetched cover takes
@@ -92,7 +95,7 @@ const (
 var (
 	// errNoDir is returned by [New] when [Options.Dir] is empty.
 	errNoDir = errors.New("the art cache has no directory")
-	// errBadImage is returned for a cover that is not a PNG, JPEG, GIF or WebP image gofi can
+	// errBadImage is returned for a cover that is not a PNG, JPEG, GIF, or WebP image gofi can
 	// decode, or one too large to decode.
 	//
 	// [Cache.Load] returns it wrapped with [source.ErrNoArt] and remembers the album as one without
@@ -105,7 +108,7 @@ var (
 	errNotCached = errors.New("the cover is not cached")
 )
 
-// New returns a cache in opts.Dir. It touches no file until the first fetch.
+// New returns a cache in opts.Dir, touching no file until the first fetch.
 //
 // Parameters:
 //   - opts: the cache's directory and limits.
@@ -135,12 +138,17 @@ func New(opts Options) (*Cache, error) {
 	}, nil
 }
 
-// Load returns an album's cover for a picture of one size. It takes the result from the disk when
-// the cache has stored the cover for that picture or remembers that the album has none. Otherwise
-// it makes the cover from the album's whole cover, when the cache has stored that, or fetches the
-// cover from the album's source and scales it down. Then it stores the cover. Callers that load
-// the same cover together share one fetch, which ends once every one of them has gone. A cover
-// that cannot be written to disk is still returned, and fetched again next time.
+// Load returns an album's cover for a picture of one size.
+//
+// It takes the result from the disk when the cache has stored the cover for that picture or
+// remembers that the album has none. Otherwise it makes the cover from the album's whole cover,
+// when the cache has stored that, or fetches it from the album's source and scales it down, and
+// stores it.
+//
+// Callers that load the same cover together share one fetch, which ends once every one of them has
+// gone.
+//
+// A cover that cannot be written to disk is still returned, and fetched again next time.
 //
 // Parameters:
 //   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
@@ -152,9 +160,9 @@ func New(opts Options) (*Cache, error) {
 //
 // Returns:
 //   - [image.Image]: the cover, an [*image.RGBA]. The whole cover is at most [source.ArtSize]
-//     pixels a side. A cover for a smaller picture is the part at the cover's center that fills
-//     the picture, at the picture's size unless the source's own has fewer pixels. The callers
-//     that share a fetch share the image, so none may change it.
+//     pixels a side. A cover for a smaller picture is the part at the cover's center that fills the
+//     picture at the picture's size unless the source's own has fewer pixels. The callers that
+//     share a fetch share the image, so none may change it.
 //   - error: [source.ErrNoArt] for an album without a cover. For one whose image does not
 //     decode, it also says the image does not decode. Otherwise the context's end or the source's
 //     failure.
@@ -182,9 +190,8 @@ func (c *Cache) Load(
 	return cover.img, nil
 }
 
-// Picture returns an album's cover for a picture of one size, as the PNG file the cache stores of
-// it. A caller that shows PNG images needs no pixels for the cover. Picture finds the cover as
-// [Cache.Load] does.
+// Picture returns an album's cover for a picture of one size, found as [Cache.Load] does, for a
+// caller that shows PNG images and needs no pixels.
 //
 // Parameters:
 //   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
@@ -195,7 +202,7 @@ func (c *Cache) Load(
 //     cover. A picture with a side over [source.ArtSize] is the whole cover too.
 //
 // Returns:
-//   - []byte: the PNG file, which the caller must not change. It holds the picture [Cache.Load]
+//   - []byte: the PNG file. The caller must not change it, since it holds the picture [Cache.Load]
 //     returns.
 //   - error: [source.ErrNoArt] for an album without a cover, or else the context's end or the
 //     source's failure.
@@ -224,9 +231,10 @@ func (c *Cache) Picture(
 }
 
 // Stored tells of each cover the cache stores from now on, so a caller that found no file for a
-// cover with [Cache.Path] knows to look again. A cover stored while the caller has not taken the
-// last one yet is told of once: the caller looks for every cover it wants anyway. The channel
-// closes when ctx ends.
+// cover with [Cache.Path] knows to look again.
+//
+// A cover stored while the caller has not taken the last one yet is told of once, since the caller
+// looks for every cover it wants anyway. The channel closes when ctx ends.
 //
 // Parameters:
 //   - ctx: ends the subscription.

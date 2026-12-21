@@ -24,11 +24,11 @@ type shaped struct {
 }
 
 // Open reads a file's body ahead of the decoder, resuming after a dropped or stalled connection.
-// The resumes happen on the read-ahead's own goroutine, never on the audio thread. They are
-// logged to the logger ctx carries.
+// The resumes happen on the read-ahead's own goroutine, never on the audio thread, and are logged
+// to the logger ctx carries.
 //
 // Parameters:
-//   - ctx: bounds the stream and its refetches, and carries the logger.
+//   - ctx: bounds the stream and its refetches, and has the logger.
 //   - body: the response body.
 //   - resume: where the body starts and how to fetch the rest.
 //   - limit: how many bytes to read ahead, or 0 for 1 MiB.
@@ -39,14 +39,15 @@ func Open(ctx context.Context, body io.ReadCloser, resume Resume, limit int) *Re
 	return New(newResuming(ctx, body, resume.Start, resume.Refetch), limit)
 }
 
-// OpenShaped reads a file's body ahead of the decoder as [Open] does, through a function that
-// turns the resumed body into what the decoder reads, such as a header spliced before it. The
-// function may read the body while it builds that reader, as one that finds a frame's start does.
-// Such a read runs on the caller's goroutine. A resume during it happens and is logged there.
-// Every later read happens on the read-ahead's goroutine. Neither is the audio thread.
+// OpenShaped reads a file's body ahead of the decoder as [Open] does, through a function that turns
+// the resumed body into what the decoder reads, such as a header spliced before it.
+//
+// The function may read the body while it builds that reader, on the caller's goroutine, where a
+// resume during it happens and is logged. Every later read happens on the read-ahead's goroutine.
+// Neither is the audio thread.
 //
 // Parameters:
-//   - ctx: bounds the stream and its refetches, and carries the logger.
+//   - ctx: bounds the stream and its refetches, and has the logger.
 //   - body: the response body.
 //   - resume: where the body starts and how to fetch the rest.
 //   - limit: how many bytes to read ahead, or 0 for 1 MiB.

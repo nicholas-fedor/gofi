@@ -97,9 +97,8 @@ func TestSearchCompactOnly(t *testing.T) {
 
 // TestModelSearchDebounce covers typing through to results.
 //
-// Each key restarts the debounce, and a replaced query is not sent. The last query is asked of
-// each source in search once, for 10 matches of each kind. The source out of search is never asked.
-// The answers stream into their groups and set each source's status.
+// Each key restarts the debounce. The last query alone is asked of each source in search, once, for
+// 10 matches of each kind. The answers stream into their groups and set each source's status.
 //
 // The statuses show in the sidebar at 120 columns, each but the active source's. The local files'
 // status shows once the Albums view lists another source.
@@ -158,7 +157,7 @@ func TestModelSearchDebounce(t *testing.T) {
 //
 // In a search of every source, the right arrow scopes the search to the source of the group under
 // the cursor. That search requests 50 matches of each kind from the source. The left arrow goes
-// back to every source. Each arrow does nothing where it does not apply.
+// back to every source, and each arrow does nothing where it does not apply.
 func TestSearchSeeAll(t *testing.T) {
 	t.Parallel()
 
@@ -188,9 +187,9 @@ func TestSearchSeeAll(t *testing.T) {
 
 // TestSearchPlayAndAdd covers enter and a on the results.
 //
-// A track plays on its own or joins the queue through the controller. An album loads its tracks
-// from its own source, which need not be the active one. Then it plays or joins the queue. An
-// artist adds nothing, and the active source and the Search view stay.
+// A track plays on its own or joins the queue through the controller. An album first loads its
+// tracks from its own source, which need not be the active one. An artist adds nothing, and the
+// active source and the Search view stay.
 //
 // Each play and add ends with no error toast, which the rig would leave on the frame. The active
 // source shows on the Albums view once the Search view closes.
@@ -261,9 +260,9 @@ func TestSearchPlayAndAdd(t *testing.T) {
 
 // TestSearchPlaylists covers a YouTube group in a search of every source.
 //
-// Its tracks show as VIDEOS with their channels. Its playlists show as PLAYLISTS with their owners
+// Its tracks show as VIDEOS with their channels, and its playlists as PLAYLISTS with their owners
 // and video counts. Enter and a on a playlist load its videos from its own source, which need not
-// be the active one. Then they play the videos or add them to the queue.
+// be the active one, and play them or add them to the queue.
 //
 // Each play and add ends with no error toast, which the rig would leave on the frame.
 func TestSearchPlaylists(t *testing.T) {
@@ -315,8 +314,8 @@ func TestSearchPlaylists(t *testing.T) {
 
 // TestSearchZones covers the mouse on the Search view's results.
 //
-// A click moves the focus to the results and selects a row. The wheel scrolls them and leaves the
-// cursor on its row. A double-click on a track plays it.
+// A click moves the focus to the results and selects a row, a double-click on a track plays it, and
+// the wheel scrolls them and leaves the cursor on its row.
 func TestSearchZones(t *testing.T) {
 	t.Parallel()
 
@@ -368,7 +367,7 @@ func TestSearchGroupZones(t *testing.T) {
 // searchRig builds an 80x24 rig over the sources of the search boards with the mouse on and the
 // search for "boards" landed.
 //
-// Navidrome finds an artist, an album and two tracks. It is called inside a synctest bubble.
+// Navidrome finds an artist, an album, and two tracks. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -419,7 +418,7 @@ func cellFrom(t *testing.T, r *rig.Rig, text string, from int) (col, row int) {
 }
 
 // newPlaylistLister returns a source's playlists of the first three of the YouTube board's
-// playlists, each holding Liked Music's first twenty videos.
+// playlists, each with Liked Music's first twenty videos.
 //
 // Returns:
 //   - *playliststest.PlaylistLister: the playlists.
@@ -429,8 +428,8 @@ func newPlaylistLister() *playliststest.PlaylistLister {
 	}
 }
 
-// youtubeLister returns the YouTube source of the playlists tests, which lists no albums and
-// lists playlists alone through lister.
+// youtubeLister returns the YouTube source of the playlists tests, which lists no albums and lists
+// playlists alone through lister.
 //
 // Parameters:
 //   - searcher: the source's searcher.
@@ -465,7 +464,7 @@ func ownStore(t *testing.T) *store.Store {
 	return db
 }
 
-// playlistItems returns the queue items that play a playlist's tracks, each naming the playlist as
+// playlistItems returns the queue items that play a playlist's tracks, each with the playlist as
 // where it was queued from.
 //
 // Parameters:

@@ -66,7 +66,7 @@ func TestGetForeign(t *testing.T) {
 // TestMedia covers resolving stream links:
 //   - one on the API's host redirects to the signed CDN address.
 //   - one already on a CDN is taken as it is when it is https on SoundCloud's CDN hosts.
-//   - others are refused, an https link on another host among them.
+//   - others are refused, even an https link on another host.
 func TestMedia(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,8 @@ func TestListQuery(t *testing.T) {
 	require.ErrorIs(t, err, auth.ErrBadResponse)
 }
 
-// TestAddresses covers the addresses of SoundCloud itself, and those of a server at a base URL
-// with SoundCloud's paths.
+// TestAddresses covers the addresses of SoundCloud itself, and those of a server at a base URL with
+// SoundCloud's paths.
 func TestAddresses(t *testing.T) {
 	t.Parallel()
 

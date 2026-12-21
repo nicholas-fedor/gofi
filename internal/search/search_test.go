@@ -147,8 +147,8 @@ func TestAsk(t *testing.T) {
 }
 
 // TestAskCallerEnds covers Ask when the caller's context ends:
-//   - A cancel during the search, with or without a cause, reports the cancellation rather than
-//     a timeout.
+//   - A cancel during the search, with or without a cause, reports the cancellation rather than a
+//     timeout.
 //   - A context that is already canceled asks nothing.
 //   - A sooner deadline of the caller's own is not this source timing out.
 //   - Whichever of the timeout and the cancel comes first decides an answer that comes after
@@ -160,8 +160,8 @@ func TestAskCallerEnds(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// parent derives the caller's context from the test's own and arranges for it to end. The
-		// returned cancel releases it.
+		// parent derives the caller's context from the test's own and arranges for it to end, which
+		// the returned cancel releases.
 		parent func(ctx context.Context) (context.Context, context.CancelFunc)
 		// reply scripts the source.
 		reply func(ctx context.Context) (catalog.Results, error)
@@ -257,9 +257,9 @@ func TestAskCallerEnds(t *testing.T) {
 	}
 }
 
-// TestAskKind covers a search of one kind. The source is asked for that kind, and the answer
-// keeps that kind's matches alone, whatever else the source found. A search of every kind keeps
-// every match.
+// TestAskKind covers a search of one kind. The source is asked for that kind, and the answer keeps
+// that kind's matches alone, whatever else the source found. A search of every kind keeps every
+// match.
 func TestAskKind(t *testing.T) {
 	t.Parallel()
 
@@ -488,13 +488,12 @@ func keys(participants []Participant) []string {
 // TestCompare covers how Compare orders the participants:
 //   - Local comes first, whatever its name.
 //   - The rest follow by name, ignoring case.
-//   - Names that match ignoring case fall back to the name with its case, as the sidebar
-//     orders them, before the key.
+//   - Names that match ignoring case fall back to the name with its case before the key.
 func TestCompare(t *testing.T) {
 	t.Parallel()
 
-	// all is the participants to sort, out of order. The names of two Navidrome servers differ
-	// only in case, and Local's name would sort it last.
+	// all is the participants to sort, out of order. The names of two Navidrome servers differ only
+	// in case, and Local's name would sort it last.
 	all := []Participant{
 		{Searcher: &fakeSource{}, Key: "subsonic:9", Name: "Attic", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "plex:7", Name: "Zebra", InSearch: false},
@@ -509,8 +508,8 @@ func TestCompare(t *testing.T) {
 	assert.Zero(t, Compare(all[1], all[1]))
 }
 
-// TestLimit covers the limit a search asks each source by: 10 when every source is searched, and
-// 50 when one source is in scope.
+// TestLimit covers the limit a search asks each source by: 10 when every source is searched, and 50
+// when one source is in scope.
 func TestLimit(t *testing.T) {
 	t.Parallel()
 

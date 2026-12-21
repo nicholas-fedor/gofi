@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// userTheme returns Dusk, a theme the user made with the colors of gofi-dark and the changes.
+// userTheme returns Dusk. The user made that theme with the colors of gofi-dark and the changes.
 //
 // Parameters:
 //   - t: the test.
@@ -99,9 +99,11 @@ func TestKeeperSave(t *testing.T) {
 }
 
 // TestKeeperExport covers exporting a built-in theme as gofi TOML into the themes directory's
-// exported folder, which only the user can open and read. A second export writes over the
-// first. The themes directory still loads without a failure afterwards, since gofi does not
-// read the exported folder as kept themes. A folder that cannot be made fails.
+// exported folder.
+//
+// Only the user can open and read that folder, and a second export writes over the first. The
+// themes directory still loads without a failure afterwards, since gofi does not read the exported
+// folder as kept themes, and a folder that cannot be made fails.
 func TestKeeperExport(t *testing.T) {
 	t.Parallel()
 

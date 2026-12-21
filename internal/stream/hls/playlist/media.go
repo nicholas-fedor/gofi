@@ -12,10 +12,10 @@ import (
 	"time"
 )
 
-// Media is a media playlist: the segments of one stream, in order.
+// Media is a media playlist, the segments of one stream in order.
 type Media struct {
-	// Init is the initialization section of fragmented MP4 segments that an EXT-X-MAP tag
-	// names, or nil.
+	// Init is the initialization section of fragmented MP4 segments that an EXT-X-MAP tag names, or
+	// nil.
 	Init *Segment
 	// Segments are the segments, oldest first.
 	Segments []Segment
@@ -65,7 +65,7 @@ type mediaTag func(p *mediaParser, value string) error
 
 // Values of the EXT-X-KEY and EXT-X-MAP tags.
 const (
-	// maxSegmentSeconds is the longest a segment or a target duration may be: a day. That is far
+	// maxSegmentSeconds is the longest a segment or a target duration may be, a day. That is far
 	// past any real stream's seconds and short of what a duration overflows at.
 	maxSegmentSeconds = 24 * 60 * 60
 	// keyMethod is the attribute for the encryption method.
@@ -84,7 +84,7 @@ const (
 	keyRange = "BYTERANGE"
 )
 
-// mediaTags are the handlers of the media playlist tags gofi reads. Other tags are skipped.
+// mediaTags are the handlers of the media playlist tags gofi reads, the others being skipped.
 var mediaTags = map[string]mediaTag{
 	infTag:                          (*mediaParser).inf,
 	targetTag:                       (*mediaParser).targetDuration,
@@ -107,8 +107,8 @@ var mediaTags = map[string]mediaTag{
 //
 // Returns:
 //   - *[Media]: the playlist.
-//   - error: [ErrEncrypted], or [ErrBadPlaylist] for a tag that does not parse, a segment
-//     without an EXTINF tag, or a playlist without a target duration.
+//   - error: [ErrEncrypted], or [ErrBadPlaylist] for a tag that does not parse, a segment without
+//     an EXTINF tag, or a playlist without a target duration.
 func parseMedia(base *url.URL, lines []string) (*Media, error) {
 	parser := &mediaParser{
 		base: base, parsed: &Media{Segments: nil, Init: nil, Target: 0, Ended: false}, next: NewSegment(),
@@ -129,7 +129,7 @@ func parseMedia(base *url.URL, lines []string) (*Media, error) {
 	return parser.parsed, nil
 }
 
-// byteRange reads an EXT-X-BYTERANGE tag: the next segment is a sub-range of its resource,
+// byteRange reads an EXT-X-BYTERANGE tag, which makes the next segment a sub-range of its resource,
 // starting where the previous one ended unless the tag says where.
 //
 // Parameters:
@@ -171,8 +171,8 @@ func (p *mediaParser) end(string) error {
 }
 
 // fragmented reads an EXT-X-MAP tag, which gives the address of the initialization section of
-// fragmented MP4 segments, and its sub-range when it has one. A stream refuses the playlist
-// unless it reads fragmented MP4.
+// fragmented MP4 segments, and its sub-range when it has one. A stream refuses the playlist unless
+// it reads fragmented MP4.
 //
 // Parameters:
 //   - value: the tag's attribute list, such as URI="init.mp4".
@@ -202,8 +202,8 @@ func (p *mediaParser) fragmented(value string) error {
 	return nil
 }
 
-// initSection returns an initialization section: its address, and the sub-range its EXT-X-MAP
-// tag names, if any.
+// initSection returns an initialization section: its address, and the sub-range its EXT-X-MAP tag
+// names, if any.
 //
 // Parameters:
 //   - uri: the section's address.
@@ -288,8 +288,8 @@ func (*mediaParser) key(value string) error {
 //   - line: the line.
 //
 // Returns:
-//   - error: the tag's failure, or [ErrBadPlaylist] for a segment the playlist breaks the
-//     format for.
+//   - error: the tag's failure, or [ErrBadPlaylist] for a segment the playlist breaks the format
+//     for.
 func (p *mediaParser) line(line string) error {
 	if !strings.HasPrefix(line, "#") {
 		return p.uri(line)
@@ -305,7 +305,7 @@ func (p *mediaParser) line(line string) error {
 	return handle(p, value)
 }
 
-// markGap reads an EXT-X-GAP tag: the next segment is missing.
+// markGap reads an EXT-X-GAP tag, which marks the next segment as missing.
 //
 // Returns:
 //   - error: nil.
@@ -315,7 +315,7 @@ func (p *mediaParser) markGap(string) error {
 	return nil
 }
 
-// mediaSequence reads an EXT-X-MEDIA-SEQUENCE tag: the sequence number of the first segment.
+// mediaSequence reads an EXT-X-MEDIA-SEQUENCE tag, the sequence number of the first segment.
 //
 // Parameters:
 //   - value: the tag's value.

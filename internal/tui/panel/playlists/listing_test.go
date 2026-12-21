@@ -55,7 +55,7 @@ func TestListingAccessors(t *testing.T) {
 }
 
 // TestMarked covers the keys the view gives its caller to look up in the favorites. It gives none
-// before a detail opens, then the detail's tracks.
+// before a detail opens and then the detail's tracks.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +101,10 @@ func TestPlace(t *testing.T) {
 }
 
 // TestFocused covers the row under the detail's cursor that the favorite and add to playlist keys
-// act on. It is a playlist's track, a favorite of Favorites with its kind, or a play of Recently
-// played. A play is a station's for a station. The view reports none on the listing or past the
-// loaded rows.
+// act on.
+//
+// It is a playlist's track, a favorite of Favorites with its kind, or a play of Recently played. A
+// play is a station's for a station. The view reports none on the listing or past the loaded rows.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +153,8 @@ func TestFocused(t *testing.T) {
 	assert.Equal(t, "Teardrop", row.Play.Title)
 }
 
-// TestPlaylistPager covers the pager asking a source for one page of its playlists, in the order
-// it was made for. The pager wraps the source's failure. A source that lists none gets no pager.
+// TestPlaylistPager covers the pager asking a source for one page of its playlists, in the order it
+// was made for, and wrapping its failure. A source that lists none gets no pager.
 func TestPlaylistPager(t *testing.T) {
 	t.Parallel()
 

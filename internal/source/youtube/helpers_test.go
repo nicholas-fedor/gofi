@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// roundTripFunc sends a request, as an [http.RoundTripper] does.
+// roundTripFunc sends a request.
 type roundTripFunc func(req *http.Request) (*http.Response, error)
 
 // testKey is the key of the tests' sources.
@@ -36,8 +36,8 @@ func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
 
-// redirectClient returns a client that sends every request to one server, whatever host the
-// request names. The tests can then name YouTube's hosts and contact none of them.
+// redirectClient returns a client that sends every request to one server, whatever host the request
+// names. The tests can then name YouTube's hosts and contact none of them.
 //
 // Parameters:
 //   - t: the test.
@@ -96,8 +96,8 @@ func audioFixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// audioFixturePath returns the absolute path of an audio fixture of the seek package, for the
-// fake to print.
+// audioFixturePath returns the absolute path of an audio fixture of the seek package, for the fake
+// to print.
 //
 // Parameters:
 //   - t: the test.
@@ -169,9 +169,10 @@ func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 	})}
 }
 
-// assertCookies checks that a run reads the cookies of a browser and profile. The run must start
-// with the options every run of [ytdlp.Cookies] for them starts with, which end with the cookie
-// pair. That package's tests cover where the pair goes in each run.
+// assertCookies checks that a run reads the cookies of a browser and profile.
+//
+// The run must start with the options every run of [ytdlp.Cookies] for them starts with, the last
+// of which are the cookie pair. That package's tests cover where the pair goes in each run.
 //
 // Parameters:
 //   - t: the test.

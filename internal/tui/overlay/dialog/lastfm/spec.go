@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 )
 
-// Spec returns the spec of the Link Last.fm dialog, which opens for a view's ask to link Last.fm
-// and opens nothing while gofi has nothing to link with. Its outcome is the dialog's own.
+// Spec returns the spec of the Link Last.fm dialog, which opens for a view's ask to link Last.fm,
+// or nothing while gofi has nothing to link with, and whose outcome is its own.
 //
 // Parameters:
 //   - linker: starts the sign-in and waits for it, or nil.

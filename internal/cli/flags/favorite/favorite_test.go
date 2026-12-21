@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers the target and list flags: off or empty by default, and set when given in
-// their long and short forms.
+// TestBind covers the target and list flags: off or empty by default, and set when given in their
+// long and short forms.
 func TestBind(t *testing.T) {
 	t.Parallel()
 

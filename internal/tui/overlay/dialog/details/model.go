@@ -28,7 +28,7 @@ type detailsDialog struct {
 	now func() time.Time
 	// title is the track's title, in the top border.
 	title string
-	// ref is the track's Ref, which its play counts name.
+	// ref is the track's Ref, which its plays are counted under.
 	ref string
 	// source is the name of the track's source, which its server's count names.
 	source string
@@ -82,7 +82,7 @@ var (
 // newDialog returns the dialog of a track's details, with its play counts to come.
 //
 // Parameters:
-//   - asked: the track, its source's name and its file.
+//   - asked: the track, its source's name, and its file.
 //   - now: returns the time a last play is told against.
 //
 // Returns:
@@ -152,8 +152,8 @@ func (d *detailsDialog) OverPanel() {}
 // Release drops nothing, since the dialog has nothing that must be dropped as it closes.
 func (d *detailsDialog) Release() {}
 
-// gains describes the ReplayGain tags of a track, such as track −7.1 dB · album −6.8 dB, with
-// each gain the track's tags give.
+// gains describes the ReplayGain tags of a track, such as track −7.1 dB · album −6.8 dB, with each
+// gain the track's tags give.
 //
 // Parameters:
 //   - gain: the track's tags.

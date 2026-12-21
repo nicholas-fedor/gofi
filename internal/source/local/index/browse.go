@@ -46,8 +46,8 @@ func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, er
 	return tracks[0], nil
 }
 
-// FileTracks returns the track of each path, as gofi play names the files. A track has the
-// indexed tags when its file is in the index, and the file name as its title when it is not.
+// FileTracks returns the track of each path. A track has the indexed tags when its file is in the
+// index, and the file name as its title when it is not.
 //
 // Parameters:
 //   - ctx: bounds the lookups.
@@ -75,11 +75,11 @@ func (c *Catalog) FileTracks(ctx context.Context, paths []string) ([]catalog.Tra
 	return tracks, nil
 }
 
-// NewConnection returns the source of the local files, listed under [source.LocalKey]. One
-// catalog of the index browses and searches it. The catalog lists its albums in the orders the
-// index supports and fetches the covers from the files and their folders. The files open from
-// their paths. It is in search, as the search.local setting is by default. The TUI applies the
-// setting itself.
+// NewConnection returns the source of the local files, listed under [source.LocalKey].
+//
+// One catalog of the index browses and searches it. It lists its albums in the orders the index
+// supports and fetches the covers from the files and their folders. The files open from their
+// paths, and the source is in search.
 //
 // Parameters:
 //   - db: the index.

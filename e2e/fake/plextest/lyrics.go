@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// The lyrics of the generated tracks. The first track of each album has a lyrics stream of LRC
-// text, whose ID is the track's rating key, and the second has none.
+// The lyrics of the generated tracks. The first track of each album has a lyrics stream of LRC text
+// with the track's rating key, and the second track has none.
 const (
 	// lyricsCodec is the codec of every lyrics stream, which is also its file extension.
 	lyricsCodec = "lrc"
@@ -22,8 +22,8 @@ const (
 	streamsPath = "/library/streams/"
 )
 
-// LyricsLRC returns the LRC text of every track's lyrics stream: an artist tag and three lines
-// sung 1, 2.5 and 4 seconds in.
+// LyricsLRC returns the LRC text of every track's lyrics stream: an artist tag and three lines sung
+// 1, 2.5, and 4 seconds in.
 //
 // Returns:
 //   - string: the text.
@@ -32,7 +32,7 @@ func LyricsLRC() string {
 }
 
 // withLyrics returns a copy of a track's encodings with a lyrics stream on the first file of a
-// track with lyrics, as the server lists an item's own metadata.
+// track with lyrics.
 //
 // Parameters:
 //   - media: the encodings, with their audio streams.
@@ -59,8 +59,8 @@ func withLyrics(media []fakeMedia, ratingKey string, number int) []fakeMedia {
 	return lyrical
 }
 
-// serveStream answers a lyrics stream, /library/streams/<id>.lrc, with [LyricsLRC] as plain text.
-// It answers 404 for any other stream or extension. The caller holds mu.
+// serveStream answers a lyrics stream, /library/streams/<id>.lrc, with [LyricsLRC] as plain text,
+// and any other stream or extension with 404. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.

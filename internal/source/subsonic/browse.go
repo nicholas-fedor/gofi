@@ -16,21 +16,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// Albums returns one page of the server's albums in the order query.Sort names, one of
-// [AlbumSorts]. It reads the getAlbumList2 list of that order. When query.Artist is set, the
-// page has that artist's albums. One getArtist call returns them whole and in the server's
-// own order, so gofi sorts them itself. A random listing is one sample of up to 500 albums,
-// as [catalog.SortRandom] describes. That is the most one getAlbumList2 call returns. Navidrome
-// leaves the albums never played out of the most played list.
+// Albums returns one page of the server's albums in the order query.Sort names.
+//
+// It is one of [AlbumSorts], whose getAlbumList2 list it reads.
+//
+// When query.Artist is set, the page has that artist's albums. One getArtist call returns them
+// whole and in the server's own order, so gofi sorts them itself.
+//
+// A random listing is one sample of up to 500 albums, as [catalog.SortRandom] describes, the most
+// one getAlbumList2 call returns. Navidrome leaves the albums never played out of the most played
+// list.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
-//   - query: the page, whose Artist is an artist ID, or "" for every album.
+//   - query: the page. Its Artist is an artist ID, or "" for every album.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, with the total Navidrome sends or
-//     [catalog.TotalUnknown]. For an artist's albums the total is the artist's album count. For
-//     a random sample it is the sample's size.
+//     [catalog.TotalUnknown]. For an artist's albums the total is the artist's album count. For a
+//     random sample it is the sample's size.
 //   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call,
 //     [api.ErrNotFound] for an artist the server does not have, or the call failure.
 func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
@@ -56,9 +60,8 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 	}
 }
 
-// Shelves returns the server's genre and decade listings. The genres are the server's own. The
-// decades run from this one back to the 1950s, because a Subsonic server lists no years. A decade
-// without albums lists none.
+// Shelves returns the server's genre and decade listings. The decades run from this one back to the
+// 1950s, because a Subsonic server lists no years, and one without albums lists none.
 //
 // Returns:
 //   - source.Shelves: the listings.
@@ -68,8 +71,9 @@ func (s *server) Shelves() source.Shelves {
 
 // Orders returns the orders the server lists in beyond the album orders every server offers: the
 // year order the other way, newest first, through getAlbumList2, and artists by name or by their
-// album counts, either way, which gofi sorts from getArtists. It lists its songs in search3's order
-// alone.
+// album counts, either way.
+//
+// gofi sorts artists from getArtists, and lists its songs in search3's order alone.
 //
 // Returns:
 //   - source.Orders: the orders.
@@ -81,12 +85,12 @@ func (s *server) Orders() source.Orders {
 	}
 }
 
-// albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls
-// as the server's page limit takes.
+// albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls as
+// the server's page limit takes.
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - query: the page, already checked, in an order other than the random one.
+//   - query: the page. It is already checked and in an order other than the random one.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, with the total the last call reported.
@@ -112,8 +116,8 @@ func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catal
 	return page, nil
 }
 
-// genres lists the genres that have albums or songs, in name order. A genre for which the server
-// counts no albums, as an older server does, is listed while the server counts songs for it.
+// genres lists the genres that have albums or songs, in name order. A genre is listed while the
+// server counts songs for it even when it counts zero albums.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -149,8 +153,8 @@ func (s *server) genres(ctx context.Context) ([]string, error) {
 //   - query: the page, already checked, whose Artist is the artist ID.
 //
 // Returns:
-//   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a
-//     random sample holds.
+//   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a random
+//     sample holds.
 //   - error: [api.ErrNotFound], or the call failure.
 func (s *server) artistAlbums(
 	ctx context.Context, query catalog.AlbumQuery,
@@ -199,10 +203,12 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 	return catalog.Sample(catalog.Convert(albums, s.album)), nil
 }
 
-// Artists returns one page of the server's artists, cut from the whole index one getArtists
-// call returns. By name the index keeps the server's order, which ignores leading articles such as
-// The, and run the other way it turns that order around. By album count the artists with the most
-// albums come first, or the fewest run the other way, with ties in the server's name order.
+// Artists returns one page of the server's artists, cut from the whole index one getArtists call
+// returns.
+//
+// By name the index keeps the server's order, which ignores leading articles such as The, and run
+// the other way it turns that order around. By album count the artists with the most albums come
+// first, or the fewest run the other way, with ties in the server's name order.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -211,8 +217,8 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, each with the album count the server sends,
 //     and how many the index holds.
-//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for the order by when each
-//     was added, which getArtists does not say, or the call failure.
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for the order by when each was
+//     added, which getArtists does not say, or the call failure.
 func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	err := catalog.CheckArtistQuery(query)
 	if err != nil {
@@ -244,7 +250,7 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 //
 // Returns:
 //   - []int: the decades.
-//   - error: always nil, as a Subsonic server is not asked.
+//   - error: always nil.
 func decades(context.Context) ([]int, error) {
 	this := catalog.DecadeOf(time.Now().Year())
 
@@ -256,12 +262,12 @@ func decades(context.Context) ([]int, error) {
 	return listed, nil
 }
 
-// sortArtists puts the server's artists in a query's order, either way, in place. They arrive in
-// the server's name order. By album count the sort is stable, so ties keep that order.
+// sortArtists puts the server's artists in a query's order, either way, in place, from the server's
+// name order. By album count the sort is stable, so ties keep that order.
 //
 // Parameters:
 //   - artists: the artists, in the server's name order.
-//   - query: the listing, whose order and direction are read, by name or by album count.
+//   - query: the listing. Its order and direction are read by name or by album count.
 func sortArtists(artists []api.Artist, query *catalog.ArtistQuery) {
 	switch {
 	case query.Sort == catalog.ArtistAlbums && query.Reversed:

@@ -118,8 +118,8 @@ func TestLineupMarkInSearch(t *testing.T) {
 	assert.Equal(t, []bool{true, false}, inSearch)
 }
 
-// TestLineupReplaceRenamed covers a server renamed in an edit moving among the other servers
-// by its new name, after the local files.
+// TestLineupReplaceRenamed covers a server renamed in an edit moving among the other servers by its
+// new name, after the local files.
 func TestLineupReplaceRenamed(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +137,7 @@ func TestLineupReplaceRenamed(t *testing.T) {
 	assert.Equal(t, []string{source.LocalKey, "m:2", "a:1", "z:3"}, keysOf(set.All()))
 }
 
-// listingOf returns a registry listing of sources, each put builds times.
+// listingOf returns a registry listing of sources, each as often as builds says.
 //
 // Parameters:
 //   - builds: how many times each was put.
@@ -213,8 +213,8 @@ func TestLineupTake(t *testing.T) {
 	assert.Empty(t, empty.All())
 }
 
-// TestLineupTakeLocalSearch covers the music folders keeping their place in search as the TUI
-// holds it, whatever the registry lists, since search.local decides it.
+// TestLineupTakeLocalSearch covers the music folders keeping their place in search as the TUI holds
+// it, whatever the registry lists, since search.local decides it.
 func TestLineupTakeLocalSearch(t *testing.T) {
 	t.Parallel()
 
@@ -262,7 +262,7 @@ func keysOf(sources []source.Connection) []string {
 }
 
 // TestApplyLocalSearch covers putting the music folders in search or leaving them out of the
-// sources listed as search.local says. The servers are left as they are.
+// sources listed as search.local says, without a change to the servers.
 func TestApplyLocalSearch(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +284,8 @@ func TestApplyLocalSearch(t *testing.T) {
 	assert.True(t, on[0].InSearch)
 }
 
-// TestLineupIndexOf covers each source's position in display order, and a key the follower does
-// not have, which has no position.
+// TestLineupIndexOf covers each source's position in display order, and a key the follower does not
+// have, which has no position.
 func TestLineupIndexOf(t *testing.T) {
 	t.Parallel()
 

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
-// everyKind is a search3 answer with two artists, two albums and two songs. It holds fields gofi
+// everyKind is a search3 answer with two artists, two albums, and two songs. It holds fields gofi
 // does not read, and one artist without an album count.
 const everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
 	"artist":[
@@ -35,9 +35,11 @@ const everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
 	]
 }}}`
 
-// TestSearch covers the query and counts sent for each kind. A count of 0 skips its kind even
-// when the server sends results of that kind. Counts are capped at the page limit, and an
-// overfilled answer is cut to the counts. It also covers answers that found nothing.
+// TestSearch covers the query and counts sent for each kind.
+//
+// A count of 0 skips its kind even when the server sends results of that kind. Counts are capped at
+// the page limit, and an overfilled answer is cut to them. It also covers answers that found
+// nothing.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +62,7 @@ func TestSearch(t *testing.T) {
 		Track: 2, DiscNumber: 1, Year: 1998, Suffix: "mp3", ContentType: "audio/mpeg", BitRate: 320,
 	}
 
-	// tests lists what the caller asks for and what the server answers. It also lists what Search
-	// makes of it.
+	// tests lists what the caller asks for, what the server answers, and what Search makes of it.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -71,11 +72,11 @@ func TestSearch(t *testing.T) {
 		body string
 		// wantQuery is the query the server sees.
 		wantQuery string
-		// wantCounts holds the artistCount, albumCount and songCount the server sees.
+		// wantCounts holds the artistCount, albumCount, and songCount the server sees.
 		wantCounts [3]string
 		// want is the result Search returns.
 		want Result
-		// artists, albums and songs are the counts the caller asks for.
+		// artists, albums, and songs are the counts the caller asks for.
 		artists, albums, songs int
 	}{
 		{
@@ -179,7 +180,7 @@ func TestSearchSendsNothing(t *testing.T) {
 		name string
 		// query is what the caller searches for.
 		query string
-		// artists, albums and songs are the counts the caller asks for.
+		// artists, albums, and songs are the counts the caller asks for.
 		artists, albums, songs int
 	}{
 		{name: "empty query", query: "", artists: 3, albums: 5, songs: 10},
@@ -207,9 +208,9 @@ func TestSearchSendsNothing(t *testing.T) {
 	}
 }
 
-// TestSearchErrors covers a search passing on the Subsonic error envelope, a refused login, an
-// HTTP failure and a body that is not Subsonic JSON. The search returns an empty result beside
-// the error.
+// TestSearchErrors covers a search passing on the Subsonic error envelope, a refused login, an HTTP
+// failure, and a body that is not Subsonic JSON. The search returns an empty result beside the
+// error.
 func TestSearchErrors(t *testing.T) {
 	t.Parallel()
 

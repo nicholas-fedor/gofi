@@ -34,11 +34,12 @@ const (
 	addressPrompt = "Address (not shown): "
 )
 
-// approvePasted shows a prompt that takes a pasted address, as the kind words it. Then it finishes
-// the sign-in with whichever comes first: the browser at the loopback listener, which the user
-// confirms with enter, or an address pasted on the terminal. A pasted address that does not
-// finish it is reported, and another may follow. The wait lasts as long as the options say, or as
-// long as the prompt allows.
+// approvePasted shows a prompt that takes a pasted address.
+//
+// Then it finishes the sign-in with whichever comes first: the browser at the loopback listener,
+// which the user confirms with enter, or an address pasted on the terminal. A pasted address that
+// does not finish it is reported, and another may follow. The wait lasts as long as the options
+// say, or as long as the prompt allows.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -89,8 +90,8 @@ func approvePasted(
 	return readAddresses(ctx, out, prompt, waited, opts)
 }
 
-// readAddresses reads what the user types until the sign-in is approved: a pasted address, or
-// enter once the listener received the browser's request.
+// readAddresses reads what the user types until the sign-in is approved: a pasted address, or enter
+// once the listener received the browser's request.
 //
 // Parameters:
 //   - ctx: bounds the questions and the trades.

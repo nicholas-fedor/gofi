@@ -11,12 +11,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// ScanCounted indexes roots as [Scanner.Scan] does. It hands progress each audio file the scan's
-// walks come to, changed or not. Each call tells how many files they have come to so far and how
-// many there are. How many there are is how many tracks the index holds under roots, which saves
-// walking every folder twice on a rescan. When the index holds none, it is how many audio files
-// [Scanner.Count] finds. The scan calls the progress function once per file on the goroutine that
-// called ScanCounted. The function must return without delay, because the scan waits for it.
+// ScanCounted indexes roots as [Scanner.Scan] does.
+//
+// It hands progress each audio file the scan's walks come to, changed or not. Each call gives how
+// many files they have come to and the total, which is how many tracks the index holds under roots.
+// That saves walking every folder twice on a rescan. When the index holds none, the total is what
+// [Scanner.Count] finds.
+//
+// The scan calls the progress function once per file on the goroutine that called ScanCounted. The
+// function must return without delay, because the scan waits for it.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.

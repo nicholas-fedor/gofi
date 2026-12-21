@@ -38,10 +38,12 @@ func drawnBox(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	return cv, rect
 }
 
-// TestDrawHeader covers SoundCloud's form as its board draws it. It has 15 rows with no status
-// line. It shows the app's page in text-dim and the backend's redirect address, the client ID as
-// typed and the client secret masked. Once the status line says why the form was refused, it has
-// 17 rows, with the buttons moved down by the line and its gap. The secret never shows.
+// TestDrawHeader covers SoundCloud's form as its board draws it.
+//
+// It has 15 rows with no status line, or 17 once the status line says why the form was refused,
+// with the buttons moved down by the line and its gap. It shows the app's page in text-dim and the
+// backend's redirect address, the client ID as typed, and the client secret masked. The secret
+// never shows.
 func TestDrawHeader(t *testing.T) {
 	t.Parallel()
 
@@ -77,10 +79,11 @@ func TestDrawHeader(t *testing.T) {
 	assert.Equal(t, []int{1, 4, 15}, d.Gaps())
 }
 
-// TestDrawPaste covers the wait for the browser as its board draws it. It has 13 rows with the
-// sign-in page in the accent, bold and underlined. It shows the status line and the empty address
-// field in focus, with Copy link at the left and Cancel at the right. It also covers what a click
-// on each control does.
+// TestDrawPaste covers the wait for the browser as its board draws it.
+//
+// It has 13 rows. The sign-in page is in the accent in bold and underlined. It shows the status
+// line and the empty address field in focus, with Copy link at the left and Cancel at the right. It
+// also covers what a click on each control does.
 func TestDrawPaste(t *testing.T) {
 	t.Parallel()
 

@@ -35,15 +35,16 @@ type Config struct {
 	// States are the playback snapshots a program that [Rig.Attach] runs hears, or nil for none.
 	States playback.Subscriber
 	// Settings are stored by name before the TUI is built, over the rig's own: ui.appearance dark,
-	// ui.first_run false and ui.motion false. With the rig's own, the TUI draws in gofi dark, shows
-	// no first run, and shows each change at once. A test stores another value here to change
-	// any of them.
+	// ui.first_run false, and ui.motion false.
+	//
+	// With the rig's own, the TUI draws in gofi dark, shows no first run, and shows each change at
+	// once. A test stores another value here to change any of them.
 	Settings map[string]string
 	// Options changes the options the TUI is built from, such as giving it a fake keeper, or is nil
 	// to change nothing.
 	Options func(opts *assembly.Options)
-	// Session is the session the TUI keeps its settings and its index in, or is nil for a session of
-	// the rig's own in a directory of the test's.
+	// Session is the session the TUI keeps its settings and its index in, or is nil for a session
+	// of the rig's own in a directory of the test's.
 	//
 	// Whoever opened the session closes it. A test hands one over to keep its libraries in the
 	// session's store.
@@ -52,12 +53,12 @@ type Config struct {
 	//
 	// Options can still change it.
 	Favorites *favorites.Library
-	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil for a
-	// TUI that keeps none.
+	// Playlists keeps gofi's own playlists. The Playlists view lists them first, or none when it is
+	// nil.
 	//
 	// Options can still change it.
 	Playlists *playlists.Library
-	// History keeps the plays, which the Playlists view lists as Recently played, or is nil for none.
+	// History keeps the plays, which the Playlists view lists as Recently played, or is nil.
 	//
 	// Options can still change it.
 	History *history.Log
@@ -72,23 +73,23 @@ type Config struct {
 	FFmpeg *ffmpeg.Decoder
 	// Accounts keeps the accounts whose details the Sources view shows, or is nil for no accounts.
 	//
-	// It lists and removes them and puts them in search. Options can still change it.
+	// It lists and removes them and puts them in search, though Options can still change it.
 	Accounts *accountstest.SourceAdmin
-	// SignIn declares the kinds of source and serves the add, sign-in and Edit dialogs, or is nil
+	// SignIn declares the kinds of source and serves the add, sign-in, and Edit dialogs, or is nil
 	// for none.
 	//
 	// Its YouTube fake, when it has one, also checks yt-dlp and finds the browsers for the YouTube
-	// dialogs. Options can still change it.
+	// dialogs, though Options can still change it.
 	SignIn *accountstest.Accounts
 	// Themes keeps and reads the themes imported through the Import theme dialog and the theme editor
 	// saves, or is nil for a TUI whose Import theme dialog does not open.
 	//
 	// Options can still change it.
 	Themes *settingstest.ThemeFiles
-	// Library keeps, counts and scans the music folders the first run picks, or is nil for the
+	// Library keeps, counts, and scans the music folders the first run picks, or is nil for the
 	// session's index.
 	//
-	// It also reads the folders for the Sources view. Options can still change it.
+	// It also reads the folders for the Sources view, though Options can still change it.
 	Library *library.MusicSetup
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil for a
 	// TUI whose flows open at once.
@@ -105,10 +106,10 @@ type Config struct {
 	Dirs *dirs.Dirs
 	// Log receives the TUI's errors, or is nil for a log that keeps nothing.
 	//
-	// Its level is the one the Settings view names. Options can still change it.
+	// Its level is the one the Settings view names, though Options can still change it.
 	Log *zerolog.Logger
-	// Terminals finds the terminals the Settings view's Terminal picker offers, or is nil to
-	// offer none.
+	// Terminals finds the terminals the Settings view's Terminal picker offers, or is nil to offer
+	// none.
 	//
 	// Options can still change it.
 	Terminals *settingstest.BoardTerminals
@@ -117,18 +118,18 @@ type Config struct {
 	//
 	// Options can still change it.
 	Desktop doctor.DesktopProbe
-	// Scrobble links and unlinks the scrobbling services and reads how they are linked, or is
-	// nil for none.
+	// Scrobble links and unlinks the scrobbling services and reads how they are linked, or is nil
+	// for none.
 	//
 	// Options can still change it.
 	Scrobble *settingstest.Scrobbler
 	// Sources are the sources the TUI lists, the local files first and then the others by name,
 	// or nil for the local files of the session's index.
 	Sources []source.Connection
-	// Platform is what the system supports, which decides the Settings view's Desktop section's
-	// rows.
+	// Platform is what the system supports, which decides the rows of the Settings view's Desktop
+	// section.
 	//
-	// Its zero value supports nothing. Options can still change it.
+	// Its zero value supports nothing, though Options can still change it.
 	Platform platform.Features
 	// HoldTimers leaves each command that waits on a timer waiting until the test ends. A toast
 	// then still shows while the test reads the frame.
@@ -137,9 +138,9 @@ type Config struct {
 
 // options returns the options of a TUI over the rig's session and sources.
 //
-// The TUI takes its settings, its directories and its index from the session, with a stations
-// library over the session's store. It also takes each library, fake and Settings view hook the
-// config has. It logs nothing unless the config has a log.
+// The TUI takes its settings, its directories, and its index from the session, with a stations
+// library over the session's store. It takes each library, fake, and Settings view hook the config
+// has, and logs nothing unless the config has a log.
 //
 // Parameters:
 //   - cfg: what to build the TUI over.
@@ -200,7 +201,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 }
 
 // settingsHooks hands the TUI the config's directories, log, platform, terminals, desktop check,
-// scrobbling links and log entries, each in place of the rig's own where the config has one.
+// scrobbling links, and log entries, each in place of the rig's own where the config has one.
 //
 // Parameters:
 //   - cfg: what to build the TUI over.
@@ -229,11 +230,9 @@ func (*Rig) settingsHooks(cfg *Config, opts *assembly.Options) {
 	}
 }
 
-// Put lists a source in place of any with its key, as an add, a sign-in again or an edit puts it
-// in the registry.
+// Put lists a source in place of any with its key.
 //
-// The TUI takes the listing that follows, as the running program does. Every command that
-// listing starts runs.
+// The TUI takes the listing that follows, and every command that listing starts runs.
 //
 // Parameters:
 //   - conn: the source.
@@ -244,11 +243,9 @@ func (r *Rig) Put(conn *source.Connection) {
 	r.relist("put")
 }
 
-// Remove takes the source with key out of the registry, as a removal through the running gofi
-// does.
+// Remove takes the source with key out of the registry.
 //
-// The TUI takes the listing that follows, as the running program does. Every command that
-// listing starts runs.
+// The TUI takes the listing that follows, and every command that listing starts runs.
 //
 // Parameters:
 //   - key: the source's key.
@@ -265,7 +262,7 @@ func (r *Rig) Remove(key string) {
 // It fails the test when the registry publishes none.
 //
 // Parameters:
-//   - change: the change, such as put or removal, as the failure names it.
+//   - change: the change, such as put or removal.
 func (r *Rig) relist(change string) {
 	r.tb.Helper()
 

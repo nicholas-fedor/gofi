@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// Playlist is a parsed playlist: a master playlist, which lists the variants of a stream, or
-// a media playlist, which lists its segments. Exactly one of the two is set.
+// Playlist is a parsed playlist, exactly one of a master playlist, which lists the variants of a
+// stream, and a media playlist.
 type Playlist struct {
 	// Master is the master playlist, or nil.
 	Master *Master
@@ -36,8 +36,8 @@ const (
 )
 
 var (
-	// ErrNotHLS is returned for a playlist that is not an HLS playlist, such as a plain M3U list
-	// of stream addresses.
+	// ErrNotHLS is returned for a playlist that is not an HLS playlist, such as a plain M3U list of
+	// stream addresses.
 	ErrNotHLS = errors.New("not an HLS playlist")
 	// ErrBadPlaylist is returned for an HLS playlist that breaks the format.
 	ErrBadPlaylist = errors.New("malformed HLS playlist")
@@ -52,14 +52,13 @@ var (
 // Parse parses an HLS playlist.
 //
 // Parameters:
-//   - base: the address the playlist came from, after redirects, which its relative URIs
-//     resolve against.
+//   - base: the address the playlist came from, after redirects, which its relative URIs resolve
+//     against.
 //   - body: the playlist text.
 //
 // Returns:
 //   - [Playlist]: the master or media playlist.
-//   - error: [ErrNotHLS] for text that is not an HLS playlist, [ErrBadPlaylist] or
-//     [ErrEncrypted].
+//   - error: [ErrNotHLS] for text that is not an HLS playlist, [ErrBadPlaylist], or [ErrEncrypted].
 func Parse(base *url.URL, body []byte) (Playlist, error) {
 	lines := playlistLines(body)
 	if len(lines) == 0 || lines[0] != headerTag {
@@ -87,8 +86,8 @@ func Parse(base *url.URL, body []byte) (Playlist, error) {
 	}
 }
 
-// playlistLines splits a playlist into its lines, without line ends, surrounding blanks, a
-// byte order mark or blank lines.
+// playlistLines splits a playlist into its lines, without line ends, surrounding blanks, a byte
+// order mark, or blank lines.
 //
 // Parameters:
 //   - body: the playlist text.

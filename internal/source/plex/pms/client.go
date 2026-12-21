@@ -33,8 +33,8 @@ const (
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
-	// objects would decode each 3 bytes into a whole item. Every listing comes in pages of at
-	// most 500 items of a few dozen objects each, far under it.
+	// objects would decode each 3 bytes into a whole item. Every listing comes in pages of at most
+	// 500 items of a few dozen objects each, far under it.
 	maxValues = 256 << 10
 	// statusTokenExpired is Plex's status for an expired token.
 	statusTokenExpired = 498
@@ -52,22 +52,22 @@ var (
 	// ErrExpired is returned when Plex refuses a token, which a refresh may fix. It matches
 	// [source.ErrSignIn], for a token that renewing could not fix.
 	ErrExpired = signin.Failure("the Plex token was refused or has expired", source.ErrSignIn)
-	// ErrForbidden is returned when Plex refuses the request for this token, such as a server
-	// that will not issue transient tokens to it.
+	// ErrForbidden is returned when Plex refuses the request for this token, such as a server that
+	// will not issue transient tokens to it.
 	ErrForbidden = cause.New("the Plex server refused the request for this token", cause.Forbidden)
 	// ErrNotFound is returned for an item Plex does not have.
 	ErrNotFound = cause.New("not found on Plex", cause.NotFound)
 	// ErrBadResponse is returned for a response that is not what Plex sends.
 	ErrBadResponse = errors.New("not a Plex response")
-	// ErrInsecure is returned before a request would send a token over plain http to an
-	// address that is not a private, loopback or link-local IP address. It matches
-	// [source.ErrSignIn], since a new sign-in finds an address the token may be sent to.
+	// ErrInsecure is returned before a request would send a token over plain http to an address
+	// that is not a private, loopback, or link-local IP address. It matches [source.ErrSignIn],
+	// since a new sign-in finds an address the token may be sent to.
 	ErrInsecure = signin.Failure(
 		"gofi sends a Plex token only over https, or over http to a private network address", source.ErrSignIn,
 	)
 )
 
-// headers sets gofi's identity and, when given, the token on a request.
+// headers sets gofi's identity and the token on a request when given one.
 //
 // Parameters:
 //   - req: the request.
@@ -134,9 +134,10 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-// newRequest builds a request with gofi's identity and the token in its headers, asking for
-// JSON. The token goes in a header, so errors that name the path have no credentials in them.
-// It goes over https to any address, and over plain http only to a private, loopback or
+// newRequest builds a request with gofi's identity and the token in its headers.
+//
+// It asks for JSON. The token goes in a header, so errors that name the path have no credentials in
+// them. It goes over https to any address, and over plain http only to a private, loopback, or
 // link-local IP address.
 //
 // Parameters:
@@ -148,8 +149,8 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 //
 // Returns:
 //   - *[http.Request]: the request.
-//   - error: [ErrInsecure] for a token bound for plain http to a public address, or the
-//     redacted failure to build it.
+//   - error: [ErrInsecure] for a token bound for plain http to a public address, or the redacted
+//     failure to build it.
 func newRequest(
 	ctx context.Context, id Identity, method string, target *url.URL, token secrets.Secret,
 ) (*http.Request, error) {
@@ -200,10 +201,11 @@ func GetJSON(
 	return nil
 }
 
-// secure reports whether a token may be sent to a URL. It may be sent over https anywhere. Over
-// plain http it may be sent only to a private, loopback or link-local IP address, as Plex's own
-// clients do with Secure connections set to Preferred. A host name over http is refused,
-// because it could resolve to any address.
+// secure reports whether a token may be sent to a URL.
+//
+// It may be sent over https anywhere. Over plain http it may be sent only to a private, loopback,
+// or link-local IP address. A host name over http is refused, because it could resolve to any
+// address.
 //
 // Parameters:
 //   - target: the URL.

@@ -23,15 +23,15 @@ var errNeedsYes = errors.New("deleting a playlist asks first: pass --yes when no
 // running gofi deletes it.
 //
 // Parameters:
-//   - ctx: bounds the read, connecting and the write.
+//   - ctx: bounds the read, connecting, and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the playlist's name.
 //   - ask: confirms the deletion with the user.
 //
 // Returns:
-//   - error: a playlists error such as [playlists.ErrChanged], the refusal of ask with no
-//     terminal, or the read, connect or write failure.
+//   - error: a playlists error such as [playlists.ErrChanged], the refusal of ask with no terminal,
+//     or the read, connect, or write failure.
 func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, ask confirm.Func) error {
 	playlist, err := find(ctx, dataDir, name)
 	if err != nil {
@@ -48,8 +48,8 @@ func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, as
 	}
 
 	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
-		// The playlist the question named, with the count it showed, rather than another lookup
-		// of name. One that changed since is refused.
+		// The playlist the question named, with the count it showed, rather than another lookup of
+		// name, so that one that changed since is refused.
 		deleted, deleteErr := svc.Delete(ctx, playlist.ID, playlist.Count)
 		if deleteErr != nil {
 			return deleteErr //nolint:wrapcheck // The running gofi's and the playlists errors say what failed.

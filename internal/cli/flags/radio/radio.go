@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// AddFlags contains the flags of radio add. The station's stream reports its codec, bitrate and
+// AddFlags contains the flags of radio add. The station's stream reports its codec, bitrate, and
 // description, so only what a stream cannot say has a flag.
 type AddFlags struct {
 	// Genre is the station's genre.

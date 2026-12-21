@@ -24,10 +24,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// The test MP3 frames: MPEG-1 layer III at 128 kbit/s and 44.1 kHz in mono, without CRC or
-// padding, whose zero side information and main data decode to silence.
+// The test MP3 frames: MPEG-1 layer III at 128 kbit/s and 44.1 kHz in mono, without CRC or padding,
+// whose zero side information and main data decode to silence.
 const (
-	// mp3FrameSize is a frame's size: 144 * 128,000 / 44,100 bytes.
+	// mp3FrameSize is a frame's size, 144 * 128,000 / 44,100 bytes.
 	mp3FrameSize = 417
 	// mp3BytesPerSecond is 128 kbit/s in bytes.
 	mp3BytesPerSecond = 16000
@@ -35,7 +35,7 @@ const (
 	mp3InfoAt = 21
 	// mp3TagHeaderSize is the size of an ID3v2 tag's header.
 	mp3TagHeaderSize = 10
-	// mp3XingFlags flags the frame count, the stream size and the table of contents in a Xing
+	// mp3XingFlags flags the frame count, the stream size, and the table of contents in a Xing
 	// header.
 	mp3XingFlags = 0x7
 	// mp3TOCSize is the number of entries in a Xing table of contents, one per percent.
@@ -93,12 +93,12 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 }
 
 // TestMP3 covers splicing an MP3 file:
-//   - the bitrate of a constant-bitrate file, or the table of contents of a variable-bitrate
-//     one, gives the byte.
-//   - a Xing frame count of 2^32-1, a length of about 3.6 years, still reads the table of
-//     contents at the offset's share of that length.
-//   - the range starts at the next frame there, as many frames before the offset as the decoder
-//     needs to refill its state, 9 for these frames.
+//   - the bitrate of a constant-bitrate file, or the table of contents of a variable-bitrate one,
+//     gives the byte.
+//   - A Xing frame count of 2^32-1 still reads the table of contents at the offset's share of that
+//     length, about 3.6 years.
+//   - the range starts as many frames before the offset as the decoder needs to refill its state,
+//     which is 9 for these frames.
 //   - the stream starts one frame earlier still, for the caller to drop.
 //   - the length is left to the metadata.
 //   - the stream decodes.
@@ -153,8 +153,8 @@ func TestMP3(t *testing.T) {
 			offset: 1000*frameTime/4 + preroll, want: 32 * 1001 * mp3FrameSize / 256,
 		},
 		{
-			// 10 hours is 0.032% of the declared length. The table of contents puts that share
-			// 104 bytes into the stream, inside its first frame.
+			// 10 hours is 0.032% of the declared length. The table of contents puts that share 104
+			// bytes into the stream, inside its first frame.
 			name: "huge frame count", opts: mp3Options{frames: 1000, toc: linear, declared: 1<<32 - 1},
 			offset: 10*time.Hour + preroll, want: 104,
 		},
@@ -183,10 +183,11 @@ func TestMP3(t *testing.T) {
 	}
 }
 
-// TestMP3Exact covers splicing a LAME file near its end. The samples the caller drops, from the
-// plan's start to the offset, cover the frames the decoder needs to refill its bit reservoir and
-// filterbanks. Every sample heard after them is then the file's decoded from its start, bit for
-// bit.
+// TestMP3Exact covers splicing a LAME file near its end.
+//
+// The samples the caller drops, from the plan's start to the offset, cover the frames the decoder
+// needs to refill its bit reservoir and filterbanks. Every sample heard after them is then the
+// file's decoded from its start, bit for bit.
 func TestMP3Exact(t *testing.T) {
 	t.Parallel()
 
@@ -200,8 +201,8 @@ func TestMP3Exact(t *testing.T) {
 	_, tagged := container.ParseInfo(first, data[tag+at:])
 	require.True(t, tagged, "the first frame is not an Info frame")
 
-	// The whole file's frames after its Info frame decode with no samples left out, as the
-	// spliced stream, which has no Info frame, decodes.
+	// The frames after the whole file's Info frame decode with no samples left out. The spliced
+	// stream has no Info frame and decodes the same.
 	audioAt := tag + at + first.Size()
 	whole, _ := decodeAll(t, &audio.Stream{Body: io.NopCloser(bytes.NewReader(data[audioAt:]))}, audio.CodecMP3)
 
@@ -226,9 +227,11 @@ func TestMP3Exact(t *testing.T) {
 }
 
 // TestMP2Exact covers splicing a Layer II file near its end, from a server that sends it as
-// "application/octet-stream". Only its first frame says it is MPEG audio. A Layer II frame reaches
-// back only through the synthesis filterbank, 1 frame, so every sample heard after the samples the
-// caller drops is the file's decoded from its start, bit for bit.
+// "application/octet-stream".
+//
+// Only its first frame says it is MPEG audio. A Layer II frame reaches back only through the
+// synthesis filterbank, which is 1 frame. Every sample heard after the samples the caller drops is
+// the file's decoded from its start, bit for bit.
 func TestMP2Exact(t *testing.T) {
 	t.Parallel()
 

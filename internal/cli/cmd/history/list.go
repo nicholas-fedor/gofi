@@ -23,9 +23,9 @@ const (
 	startedLayout = "2006-01-02 15:04"
 )
 
-// listPlays writes the newest plays, one per line: when each started, its title, artist, album
-// and length. A station's play shows the station's name, and the stream title it named when the
-// play counted in the artist's place.
+// listPlays writes the newest plays, one per line: when each started, its title, artist, album, and
+// length. A station's play shows the station's name, and the stream title it named when the play
+// counted in the artist's place.
 //
 // Parameters:
 //   - ctx: bounds the query.

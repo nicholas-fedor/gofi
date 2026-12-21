@@ -42,8 +42,8 @@ func TestAlbumSortString(t *testing.T) {
 	}
 }
 
-// TestAlbumSortZero covers the zero order being the most recently added first, which a query
-// that sets no order gets.
+// TestAlbumSortZero covers the zero order being the most recently added first, which a query that
+// sets no order gets.
 func TestAlbumSortZero(t *testing.T) {
 	t.Parallel()
 

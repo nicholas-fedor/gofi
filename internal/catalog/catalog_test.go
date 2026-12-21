@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// everyKind returns matches of every kind, one of each.
+// everyKind returns one match of every kind.
 func everyKind() Results {
 	return Results{
 		Artists: []Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
@@ -33,8 +33,8 @@ func TestKindString(t *testing.T) {
 	}
 }
 
-// TestKindKeep covers each kind keeping the matches of that kind and emptying the others, and
-// every kind keeping them all.
+// TestKindKeep covers each kind keeping the matches of that kind and emptying the others, and every
+// kind keeping them all.
 func TestKindKeep(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +72,8 @@ func TestPlaylistOrigin(t *testing.T) {
 	assert.Equal(t, Origin{}, (&Playlist{}).Origin(), "no playlist has no origin")
 }
 
-// TestReversiblePlaylistSorts covers the playlist orders a source also lists the other way: every
-// order it offers but its own, in a new slice.
+// TestReversiblePlaylistSorts covers the playlist orders a source also lists the other way, which
+// is every order it offers but its own, in a new slice.
 func TestReversiblePlaylistSorts(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +84,8 @@ func TestReversiblePlaylistSorts(t *testing.T) {
 	assert.Empty(t, ReversiblePlaylistSorts(OfferedPlaylistSorts(nil)), "a source's own order alone")
 }
 
-// TestOfferedPlaylistSorts covers the orders a source offers: those it declares, in their order
-// and in a new slice, or its own order alone for a source that declares none.
+// TestOfferedPlaylistSorts covers the orders a source offers: those it declares, in their order and
+// in a new slice, or its own order alone for a source that declares none.
 func TestOfferedPlaylistSorts(t *testing.T) {
 	t.Parallel()
 

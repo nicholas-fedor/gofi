@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// Lastfm is a Last.fm linker that answers from memory, as the Link Last.fm boards' account
-// does. Its sign-ins contain only their page, which the dialog forgets while the wait runs. That
-// leaves the dialog alone for the race detector to watch.
+// Lastfm is a Last.fm linker that answers from memory, and whose sign-ins contain only their page.
+// The dialog forgets the page while the wait runs. That leaves the dialog alone for the race
+// detector to watch.
 type Lastfm struct {
 	// StartErr fails Begin when set.
 	StartErr error
@@ -24,7 +24,7 @@ type Lastfm struct {
 	Page string
 	// User is the account Link links.
 	User string
-	// Hold makes Link wait until its context ends, as a user who never allows gofi does.
+	// Hold makes Link wait until its context ends.
 	Hold bool
 }
 
@@ -37,9 +37,9 @@ type Scrobbler struct {
 	*Lastfm
 }
 
-// pageFlow is a sign-in whose one step shows a page, as a Last.fm sign-in's first step does.
+// pageFlow is a sign-in whose one step shows a page.
 type pageFlow struct {
-	// page is the page.
+	// page is the address the step shows.
 	page string
 }
 

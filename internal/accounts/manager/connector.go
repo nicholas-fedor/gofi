@@ -29,8 +29,8 @@ type Connector struct {
 // ErrUnknownKind is returned for an account kind the connector and the manager were not given.
 var ErrUnknownKind = errors.New("unknown source kind")
 
-// NewConnector returns a connector that builds the servers of each kind with that kind. Its music
-// servers answer every listing themselves.
+// NewConnector returns a connector that builds the servers of each kind with that kind, and whose
+// music servers answer every listing themselves.
 //
 // Parameters:
 //   - kinds: the kinds, by account kind, such as [accounts.KindSubsonic].
@@ -41,8 +41,7 @@ func NewConnector(kinds map[string]accounts.Kind) Connector {
 	return Connector{kinds: maps.Clone(kinds), copies: nil}
 }
 
-// Declaration returns what a kind of source declares of itself to the frontends, as
-// [accounts.Kind.Declaration] does.
+// Declaration returns what a kind of source declares of itself to the frontends.
 //
 // Parameters:
 //   - kind: the account kind, such as [accounts.KindSubsonic].
@@ -59,8 +58,7 @@ func (c Connector) Declaration(kind string) (accounts.Declaration, error) {
 	return signer.Declaration(), nil
 }
 
-// Mirrored returns the connector with its music servers listing from the mirror's copies, as the
-// running gofi's do.
+// Mirrored returns the connector with its music servers listing from the mirror's copies.
 //
 // Parameters:
 //   - copies: the keeper that updates the copies, or nil for servers that answer every listing
@@ -95,9 +93,11 @@ func (c Connector) accountKind(name string) (accounts.Kind, error) {
 }
 
 // connect builds the source of an account and the player that plays it with the account's kind,
-// from its stored credentials. It sends the service no request. A music server lists from the
-// mirror's copies where the connector was given their keeper. An account of a kind the
-// connector does not know comes back failing with [ErrUnknownKind], as [accounts.Serve] returns it.
+// from its stored credentials.
+//
+// It sends the service no request. A music server lists from the mirror's copies where the
+// connector was given their keeper. An account of a kind the connector does not know comes back
+// failing with [ErrUnknownKind].
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -125,9 +125,8 @@ func (c Connector) connect(
 	return c.copies.Serve(&conn)
 }
 
-// enlist builds the source of one account and lists it in registry with its player. Startup
-// does this for each account. Adding a source while gofi runs does it for the new one. Building
-// the source sends the service no request.
+// enlist builds the source of one account and lists it in registry with its player, both at startup
+// and when a source is added while gofi runs. Building the source sends the service no request.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -137,8 +136,8 @@ func (c Connector) connect(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the account's source, whose Err says why it could not be built and
-//     matches [source.ErrSignIn] when signing in again fixes it. It plays nothing then.
+//   - source.Connection: the account's source. Its Err says why it could not be built and matches
+//     [source.ErrSignIn] when signing in again fixes it, and it plays nothing.
 func (c Connector) enlist(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, registry *source.Registry, client *http.Client,
 ) source.Connection {

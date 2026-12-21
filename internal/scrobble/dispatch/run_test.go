@@ -61,7 +61,7 @@ func TestRunSubscribeFails(t *testing.T) {
 	require.ErrorIs(t, err, errSubscribe)
 }
 
-// TestRun covers a play from start to end through the scrobbler. Both services hear of it as
+// TestRun covers a play from start to end through the scrobbler, which both services hear of as
 // playing now. It counts after 30 s of a 40 s track, and both record it at the time it started.
 // Closing the subscription stops the scrobbler.
 func TestRun(t *testing.T) {
@@ -147,9 +147,8 @@ func startDeps(t *testing.T) (*Deps, *lockedBuffer) {
 	}, out
 }
 
-// TestStart covers starting a scrobbler. It runs until the subscription closes and reports that
-// nothing is linked. A scrobbler whose controller takes no subscribers logs why it
-// stopped.
+// TestStart covers starting a scrobbler, which runs until the subscription closes and reports that
+// nothing is linked. A scrobbler whose controller takes no subscribers logs why it stopped.
 func TestStart(t *testing.T) {
 	t.Parallel()
 
@@ -177,10 +176,11 @@ func TestStart(t *testing.T) {
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 
-// TestStartSecrets covers the secrets store at start with ListenBrainz linked. A store the holder
-// opens without asking is left as it is. Otherwise the store openNow opens is kept in the holder.
-// When that fails too, the scrobbler logs that it waits, and a store the holder takes later serves
-// it.
+// TestStartSecrets covers the secrets store at start with ListenBrainz linked.
+//
+// A store the holder opens without asking is left as it is. Otherwise the store openNow opens is
+// kept in the holder. When that fails too, the scrobbler logs that it waits, and a store the holder
+// takes later serves it.
 func TestStartSecrets(t *testing.T) {
 	t.Parallel()
 
@@ -260,9 +260,8 @@ func TestDepsBatch(t *testing.T) {
 	assert.Equal(t, serverBatch, deps.batch("subsonic:3"))
 }
 
-// TestDepsTargets covers where a play goes. A YouTube video's goes to ListenBrainz and Last.fm, as
-// any track with an artist and a title does, and to no server, so no play waits for one. A
-// server's track goes to its server too. A title on a stream goes to ListenBrainz alone.
+// TestDepsTargets covers where a play goes. A YouTube video's goes to ListenBrainz and Last.fm and
+// to no server, a server's track also to its server, and a title on a stream to ListenBrainz alone.
 func TestDepsTargets(t *testing.T) {
 	t.Parallel()
 

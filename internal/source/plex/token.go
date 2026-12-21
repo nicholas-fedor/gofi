@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
-// renew asks plex.tv for the server's current token with the account token, and keeps it in
-// the secrets store. The caller holds the tokens slot.
+// renew asks plex.tv for the server's current token with the account token, and keeps it in the
+// secrets store. The caller holds the tokens slot.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -74,8 +74,8 @@ func (s *server) serverToken(ctx context.Context, account secrets.Secret) (secre
 	return secrets.Secret{}, tv.ErrUnreachable
 }
 
-// trade trades a server's token for a transient one. A server that refuses to issue one gets
-// the token itself back, and is not asked again. The caller holds the tokens slot.
+// trade trades a server's token for a transient one. A server that refuses to issue one gets the
+// token itself back, and is not asked again. The caller holds the tokens slot.
 //
 // Parameters:
 //   - ctx: bounds the trade.
@@ -113,9 +113,11 @@ func (s *server) failing() bool {
 	return errors.Is(s.failure, tv.ErrSignedOut) || (s.failure != nil && time.Since(s.failedAt) < refreshCooldown)
 }
 
-// retrade trades the stored token for a new transient one, as after a server restart ends the
-// transient token in use. That needs no trip to plex.tv. A server that issues no transient tokens
-// refused the stored token itself, so it is not asked. The caller holds the tokens slot.
+// retrade trades the stored token for a new transient one, such as after a server restart ends the
+// transient token in use.
+//
+// That needs no trip to plex.tv. A server that issues no transient tokens refused the stored token
+// itself, so it is not asked. The caller holds the tokens slot.
 //
 // Parameters:
 //   - ctx: bounds the trade.

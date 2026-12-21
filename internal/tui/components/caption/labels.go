@@ -23,15 +23,15 @@ const (
 	FormatLabel = "Format"
 )
 
-// Names the first run, the Settings view and the breadcrumb give the same thing.
+// Names the first run, the Settings view, and the breadcrumb give the same thing.
 const (
 	// LibraryLabel names the sidebar, in its border, and the empty panel the first run shows over.
 	LibraryLabel = "Library"
-	// SettingsLabel names the Settings view, in its panel's border, the breadcrumb and the
+	// SettingsLabel names the Settings view, in its panel's border, the breadcrumb, and the
 	// sidebar's last row.
 	SettingsLabel = "Settings"
-	// AddSourceLabel adds a source, as the sidebar's row, the add source menu's title and the
-	// source dialogs' button.
+	// AddSourceLabel is the label of the controls that add a source: the sidebar's row, the add
+	// source menu's title, and the source dialogs' button.
 	AddSourceLabel = "Add source"
 	// FoldersLabel heads the music folders, in the first run and in the Settings view's Library
 	// section.
@@ -41,12 +41,11 @@ const (
 	FirstRunLabel = "Welcome"
 )
 
-// StationKept is the title of the toast that tells of a station Browse found whose name a station
-// the user keeps has already, which an add of it and a favorite of it both show. No board shows
-// it.
+// StationKept is the title of the toast that tells of a station Browse found when a station the
+// user keeps has its name already, for an add and a favorite of it, which no board shows.
 const StationKept = "Already in stations"
 
-// AppearanceCopy labels the Auto, Dark and Light choice of the Settings view, the first run and
+// AppearanceCopy labels the Auto, Dark, and Light choice of the Settings view, the first run, and
 // the theme editor.
 const AppearanceCopy = "Appearance"
 
@@ -164,8 +163,8 @@ const (
 	GoToArtistLabel = "Go to artist"
 )
 
-// Entries of the sort menu that browse a source's albums by genre or decade, and the first entry
-// of each menu they open, from the Albums sort menu boards.
+// Entries of the sort menu that browse a source's albums by genre or decade, and the first entry of
+// each menu they open, from the Albums sort menu boards.
 const (
 	// GenreMenuLabel opens the menu of the source's genres.
 	GenreMenuLabel = "Genre…"
@@ -183,7 +182,7 @@ const (
 //   - mode: the ui.appearance value, such as [theme.ModeDark].
 //
 // Returns:
-//   - string: Auto, Dark or Light.
+//   - string: Auto, Dark, or Light.
 func AppearanceLabel(mode string) string {
 	switch mode {
 	case theme.ModeDark:
@@ -210,13 +209,13 @@ func Selected(count int) string {
 	return format.Thousands(count) + " selected"
 }
 
-// Decade names a decade by its first year, as the decade menu and the breadcrumb show it.
+// Decade names a decade by its first year.
 //
 // Parameters:
 //   - first: the decade's first year, such as 1990.
 //
 // Returns:
-//   - string: such as 1990s.
+//   - string: the decade, such as 1990s.
 func Decade(first int) string {
 	return strconv.Itoa(first) + "s"
 }

@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestLocate covers finding the bus. The address in the environment is used first. Otherwise
+// TestLocate covers finding the bus. The address in the environment is used first, and otherwise
 // only a socket named "bus" in the runtime directory counts.
 func TestLocate(t *testing.T) {
 	t.Parallel()

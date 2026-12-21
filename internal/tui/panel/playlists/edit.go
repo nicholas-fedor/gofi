@@ -35,13 +35,12 @@ func (s *State) askDelete(playlist catalog.Playlist) tea.Cmd {
 	})
 }
 
-// delete deletes a playlist, as the dialog that asks first confirms: through its source's editor,
-// or from gofi's own playlists.
+// delete deletes a playlist: through its source's editor, or from gofi's own playlists.
 //
 // gofi's library refuses a playlist whose count changed after the dialog showed it.
 //
 // Parameters:
-//   - playlist: the playlist's row, as the dialog showed it.
+//   - playlist: the playlist's row.
 //
 // Returns:
 //   - tea.Cmd: the change, which delivers a [detail.EditedMsg], or nil while gofi keeps no
@@ -99,7 +98,7 @@ func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
 // Returns:
 //   - catalog.Playlist: the playlist.
 //   - bool: whether the cursor is on one of the user's own playlists, rather than on Favorites,
-//     Recently played or the row that creates a playlist, or on a source's playlist that its
+//     Recently played, or the row that creates a playlist, or on a source's playlist that its
 //     source lets the user change.
 func (s *State) editableRow() (catalog.Playlist, bool) {
 	playlist, ok := s.playlists.Focused()
@@ -131,10 +130,11 @@ func (s *State) editsList() bool {
 }
 
 // listKey handles the keys that edit the playlists on the view's list: gofi's own lists, or a
-// source's playlists through its editor. n asks for the New
-// playlist dialog. e asks for the Rename playlist dialog of the playlist under the cursor, and x
-// for the dialog that asks before it is deleted. Favorites, Recently played and a read-only
-// playlist are neither renamed nor deleted.
+// source's playlists through its editor.
+//
+// n asks for the New playlist dialog. e asks for the Rename playlist dialog of the playlist under
+// the cursor, and x for the dialog that asks before it is deleted. Favorites, Recently played, and
+// a read-only playlist are neither renamed nor deleted.
 //
 // Parameters:
 //   - key: the key press.
@@ -157,16 +157,16 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	case key == keymap.Remove && editable:
 		return s.askDelete(playlist), true
 	case key == keymap.Edit, key == keymap.Remove:
-		// Favorites, Recently played, a read-only playlist and the row that creates a playlist keep
-		// their names.
+		// Favorites, Recently played, a read-only playlist, and the row that creates a playlist
+		// keep their names.
 		return nil, true
 	default:
 		return nil, false
 	}
 }
 
-// newAsk asks for the New playlist dialog of the listed source: one of gofi's own playlists, or
-// one the source's editor creates.
+// newAsk asks for the New playlist dialog of the listed source: one of gofi's own playlists, or one
+// the source's editor creates.
 //
 // Returns:
 //   - tea.Cmd: the ask.

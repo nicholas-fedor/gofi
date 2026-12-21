@@ -39,10 +39,10 @@ const atomFeed = `<?xml version="1.0" encoding="utf-8"?>
 </feed>`
 
 // TestParseFeedAtom covers an Atom feed:
-//   - its title, author and logo.
+//   - its title, author, and logo.
 //   - an entry's enclosure link, with its type and length.
-//   - an entry's update date, standing for a publication date.
-//   - an entry without audio, left out.
+//   - an entry's update date, which stands for a publication date.
+//   - an entry without audio is left out.
 func TestParseFeedAtom(t *testing.T) {
 	t.Parallel()
 
@@ -127,9 +127,9 @@ func TestCountTags(t *testing.T) {
 // TestFetchFeed covers fetching a feed:
 //   - a first fetch sends no validators and keeps the ones the server sends.
 //   - a fetch that sends them back gets no feed when it has not changed.
-//   - a feed over the size, tag or episode limit is refused.
-//   - a server that says a feed fetched without validators did not change is refused, since
-//     there is no feed to fall back on.
+//   - a feed over the size, tag, or episode limit is refused.
+//   - a server that says a feed fetched without validators did not change is refused, since there
+//     is no feed to fall back on.
 func TestFetchFeed(t *testing.T) {
 	t.Parallel()
 

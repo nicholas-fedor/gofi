@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// AlbumCounter counts the plays of a source's albums, as the history does.
+// AlbumCounter counts the plays of a source's albums.
 type AlbumCounter interface {
 	// AlbumPlays returns how many plays of each of a source's albums were counted, by album ref.
 	AlbumPlays(ctx context.Context, src string) (map[string]int, error)
@@ -37,13 +37,12 @@ const everyPage = 500
 // The played albums are a browser.
 var _ source.Browser = (*PlayedAlbums)(nil)
 
-// CountPlays makes a source also list its albums by the plays gofi counted, as the most played
-// order, run either way. The order follows the year in the sort menu, as the servers' own most
-// played does.
+// CountPlays makes a source also list its albums by the plays gofi counted, an order that runs
+// either way. The order follows the year in the sort menu.
 //
 // Parameters:
-//   - conn: the source, which keeps no play counts of its own. CountPlays changes its browser and
-//     its orders.
+//   - conn: the source, which keeps no play counts of its own and whose browser and orders
+//     CountPlays changes.
 //   - counts: counts the plays of the source's albums.
 //   - articles: returns the articles names sort without.
 func CountPlays(conn *source.Connection, counts AlbumCounter, articles func() catalog.Articles) {
@@ -52,9 +51,9 @@ func CountPlays(conn *source.Connection, counts AlbumCounter, articles func() ca
 	conn.Reversible = withPlays(conn.Reversible)
 }
 
-// Albums returns one page of the source's albums. In the most played order it reads every album
-// the query's filters keep and orders them by their counted plays. Albums of as
-// many plays follow by title. Every other order is the source's own.
+// Albums returns one page of the source's albums. In the most played order it reads every album the
+// query's filters keep and orders them by their counted plays, and then by title. Every other order
+// is the source's own.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -90,13 +89,13 @@ func (p *PlayedAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (ca
 	return catalog.SortedPage(played, query, p.Articles())
 }
 
-// every returns every album a query's filters keep, by name. It asks for 500, then for the rest
-// at once when the source says how many it holds, since each page costs the source the whole
-// listing's count again.
+// every returns every album a query's filters keep, by name. It asks for 500, then for the rest at
+// once when the source says how many it holds, since each page costs the source the whole listing's
+// count again.
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - query: the listing, whose artist, genre and decade apply.
+//   - query: the listing, whose artist, genre, and decade apply.
 //
 // Returns:
 //   - []catalog.Album: the albums.
@@ -133,8 +132,8 @@ func (p *PlayedAlbums) every(ctx context.Context, query catalog.AlbumQuery) ([]c
 	}
 }
 
-// withPlays returns album orders with the most played order after the year order, or last when
-// the year order is not among them.
+// withPlays returns album orders with the most played order after the year order, or last when the
+// year order is not among them.
 //
 // Parameters:
 //   - orders: the orders.

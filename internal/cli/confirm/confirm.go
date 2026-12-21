@@ -18,7 +18,7 @@ import (
 // Func asks a yes-or-no question, and reports whether the answer is yes.
 type Func func(question string) (bool, error)
 
-// Flags holds --yes, which answers yes to every question a command that loses data asks.
+// Flags holds --yes. The flag answers yes to every question a command that loses data asks.
 type Flags struct {
 	// Yes answers yes to every question.
 	Yes bool
@@ -36,9 +36,9 @@ func answerYes(string) (bool, error) {
 	return true, nil
 }
 
-// terminal asks on the terminal: the question goes to out and the answer, y or yes in any case,
-// comes from in. Without a terminal on in, it refuses rather than read an answer a script did
-// not mean to give.
+// terminal asks on the terminal, with the question on out, the answer from in, and y or yes in any
+// case as a yes. Without a terminal on in, it refuses rather than read an answer a script did not
+// mean to give.
 //
 // Parameters:
 //   - in: where answers come from, which is standard input for a command.
@@ -87,8 +87,7 @@ func ask(in io.Reader, out io.Writer, question string) (bool, error) {
 //
 // Parameters:
 //   - flags: the command's flag set.
-//   - action: what the command does without asking, such as Delete, which starts the flag's
-//     help.
+//   - action: what the command does without asking, such as Delete, which starts the flag's help.
 func (f *Flags) Bind(flags *pflag.FlagSet, action string) {
 	// --yes, -y: Act without asking.
 	flags.BoolVarP(&f.Yes, "yes", "y", false, action+" without asking")

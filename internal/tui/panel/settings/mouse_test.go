@@ -47,9 +47,11 @@ func (r *sectionRig) click(t *testing.T, tag any) []tea.Msg {
 	return r.land(t, cmd)
 }
 
-// TestSettingsZoneClicks covers clicks on the Settings view. A click on a section opens it. A
-// click on a line moves the cursor to it with the focus on the section's controls. A click on a
-// pill chooses it, and one on an arrow steps its stepper. A click on a button presses it.
+// TestSettingsZoneClicks covers clicks on the Settings view.
+//
+// A click on a section opens it, and one on a line moves the cursor to it with the focus on the
+// section's controls. A click on a pill chooses it, one on an arrow steps its stepper, and one on a
+// button presses it.
 func TestSettingsZoneClicks(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +98,8 @@ func TestSettingsZoneClicks(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestSettingsZoneScroll covers the wheel over a section's lines moving the cursor, as the arrow
-// keys do. Over the Appearance section the wheel does nothing here, since its theme list takes it.
+// TestSettingsZoneScroll covers the wheel over a section's lines moving the cursor. Over the
+// Appearance section the wheel does nothing here, since its theme list takes it.
 func TestSettingsZoneScroll(t *testing.T) {
 	t.Parallel()
 
@@ -122,7 +124,7 @@ func TestSettingsZoneScroll(t *testing.T) {
 }
 
 // TestThemeContext covers a right click on a theme row moving the focus to the theme list and the
-// cursor to the theme, and giving the theme's menu. A section's row has no menu.
+// cursor to the theme, and giving the theme's menu, while a section's row has no menu.
 func TestThemeContext(t *testing.T) {
 	t.Parallel()
 
@@ -144,7 +146,7 @@ func TestThemeContext(t *testing.T) {
 
 // TestAppearanceZones covers the Appearance section's zones through the Settings view.
 //
-// A click on a theme or an appearance choice, a step of the wheel over a theme and a double-click
+// A click on a theme or an appearance choice, a step of the wheel over a theme, and a double-click
 // on one each move the focus from the section list to the section's controls, and reach the
 // section. A click on a button the section asks with leaves the focus where it is.
 func TestAppearanceZones(t *testing.T) {
@@ -191,8 +193,7 @@ func TestAppearanceZones(t *testing.T) {
 	assert.True(t, rig.state.listFocus, "a button leaves the focus on the section list")
 }
 
-// current returns the theme row under the cursor of the Appearance section's theme list, as the
-// drawn panel paints it.
+// current returns the theme row under the cursor of the Appearance section's theme list.
 //
 // Its text runs together with one space between words, such as Catppuccin Latte light.
 //
@@ -211,9 +212,9 @@ func current(t *testing.T, state *State) string {
 	return row
 }
 
-// cursorTheme returns the theme row the drawn panel paints on the cursor's fill: the selection
-// colors while the theme list has focus, or the alternate surface while the appearance choice
-// has it.
+// cursorTheme returns the theme row the drawn panel paints on the cursor's fill, in the selection
+// colors while the theme list has focus, or the alternate surface while the appearance choice has
+// it.
 //
 // Parameters:
 //   - t: the test.
@@ -259,8 +260,7 @@ func cursorTheme(t *testing.T, state *State) (string, bool) {
 	return rows[0], true
 }
 
-// importZone returns the tag of the Appearance section's Import… button, as the drawn panel marks
-// it.
+// importZone returns the tag of the Appearance section's Import… button.
 //
 // It fails the test when the button is in no zone, or when the zone is not the button's.
 //
@@ -282,8 +282,8 @@ func importZone(t *testing.T, state *State) any {
 	return tag
 }
 
-// TestThemeCursorZone covers the zone the menu key opens a menu at in Settings: the Appearance
-// section's theme row under the cursor.
+// TestThemeCursorZone covers the zone the menu key opens a menu at in Settings, which is the
+// Appearance section's theme row under the cursor.
 func TestThemeCursorZone(t *testing.T) {
 	t.Parallel()
 

@@ -22,7 +22,7 @@ import (
 )
 
 // State is the state of the Queue view: its cursor over the queue's entries and the way to the
-// controller. It keeps no copy of the queue. Each draw and key press takes the latest snapshot.
+// controller. It keeps no copy of the queue, so each draw and key press takes the latest snapshot.
 type State struct {
 	// cursor is the cursor with its scroll position, and the keys that act on its entry.
 	cursor *table.QueueCursor
@@ -110,8 +110,8 @@ func (s *State) Help() keymap.Group {
 	)}
 }
 
-// Marked appends the keys of the queue's entries: a radio stream's under its address, as
-// [favorites.StreamKey] gives it, and a track's as a track.
+// Marked appends the keys of the queue's entries: a radio stream's under its address and a track's
+// as a track.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -142,8 +142,8 @@ func (s *State) Menu() bool {
 	return false
 }
 
-// Open puts the cursor on the playing entry, or on the first entry when nothing plays. It
-// scrolls to put the cursor in the middle of the list where the queue allows.
+// Open puts the cursor on the playing entry, or on the first entry when nothing plays. It scrolls
+// to put the cursor in the middle of the list where the queue allows.
 //
 // Returns:
 //   - tea.Cmd: always nil.
@@ -171,8 +171,8 @@ func (s *State) Picked() []view.Row {
 	return rows
 }
 
-// Resize takes the panel the view draws in. The list shows as many entries as fit below the
-// header, inside the border.
+// Resize takes the panel the view draws in. The list shows as many entries as fit below the header,
+// inside the border.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -221,7 +221,7 @@ func (s *State) Warms() warm.Shown {
 }
 
 // unavailable reports whether an entry's source found it cannot play or plays it in part alone,
-// as the YouTube source reports of a removed or private video. It sends no request.
+// without sending a request.
 //
 // Parameters:
 //   - item: the entry's item.

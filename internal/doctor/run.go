@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Settings runs a function with the settings of the data directory the checks follow. The
-// production implementation reads them through [session.ReadSettings]. It reads from the running
-// gofi when one runs on the directory, and else from the database without the instance lock.
+// Settings runs a function with the settings of the data directory the checks follow. In
+// production, [session.ReadSettings] reads them from the running gofi when one runs on the
+// directory, and else from the database without the instance lock.
 type Settings func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error
 
 // Probes are the functions the checks examine the system with.
@@ -31,9 +31,10 @@ type Probes struct {
 	// Keyring asks the OS keyring whether it answers.
 	Keyring KeyringProbe
 	// Running returns the audio output and ffmpeg checks of the gofi that runs on the data
-	// directory, such as [Remote.Checks] gives. It returns [ipc.ErrNotRunning] when none runs,
-	// and the doctor then opens the audio device and looks for ffmpeg itself. It is nil to always
-	// do that.
+	// directory, such as [Remote.Checks] gives.
+	//
+	// It returns [ipc.ErrNotRunning] when none runs, and the doctor then opens the audio device and
+	// looks for ffmpeg itself. It is nil to always do that.
 	Running RunningProbe
 	// YouTube finds yt-dlp and the JavaScript runtimes it can use, or is nil to leave the YouTube
 	// checks out.
@@ -51,9 +52,8 @@ type prefs struct {
 // Run reads the settings the checks follow.
 //
 // It runs every check and writes the report. While a gofi runs on the data directory, the audio
-// output and ffmpeg checks report what it plays through. The doctor then opens no second audio
-// device. A setting that cannot be read keeps its default, and the failure shows as a warning. The
-// other checks still run.
+// output and ffmpeg checks report what it plays through, and no second audio device is opened. A
+// setting that cannot be read keeps its default, and the failure shows as a warning.
 //
 // Parameters:
 //   - ctx: bounds the settings read and the checks.
@@ -62,8 +62,8 @@ type prefs struct {
 //   - probes: the functions the checks examine the system with.
 //
 // Returns:
-//   - error: a failure saying some checks failed when any check failed, or the failure to write
-//     the report.
+//   - error: a failure saying some checks failed when any check failed, or the failure to write the
+//     report.
 func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) error {
 	current, err := readPrefs(ctx, read)
 
@@ -127,8 +127,8 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 	return current, err
 }
 
-// devices checks the audio output and ffmpeg: the running gofi's, or else this system's, with
-// the audio device opened at rate.
+// devices checks the audio output and ffmpeg: the running gofi's, or else this system's, with the
+// audio device opened at rate.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -136,8 +136,8 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 //   - rate: the output sample rate to open the device at, or 0 for auto.
 //
 // Returns:
-//   - []Check: the audio output check and the ffmpeg check, or a failing check of the running
-//     gofi that could not be asked.
+//   - []Check: the audio output check and the ffmpeg check, or a failing check of the running gofi
+//     that could not be asked.
 func devices(ctx context.Context, probes *Probes, rate int) []Check {
 	if probes.Running != nil {
 		found, err := probes.Running(ctx)

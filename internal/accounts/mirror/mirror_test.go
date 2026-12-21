@@ -98,9 +98,8 @@ func tracksOf(albums []catalog.Album) []catalog.Track {
 // added is when the server of the tests added its first track.
 var added = time.Date(2026, time.March, 1, 12, 0, 0, 0, time.UTC)
 
-// datedOf returns tracks with when their server added each: a minute later for each track.
-// The last track is the newest. Every fifth track has no time, as a track a server names
-// none for.
+// datedOf returns tracks with when their server added each, a minute apart, the last track the
+// newest. Every fifth track has no time.
 //
 // Parameters:
 //   - tracks: the tracks.
@@ -122,8 +121,8 @@ func datedOf(tracks []catalog.Track) []catalog.DatedTrack {
 	return dated
 }
 
-// copied writes whole copies of a source's albums and tracks into the mirror. It hands the albums
-// over last first, as a server lists its newest albums first.
+// copied writes whole copies of a source's albums and tracks into the mirror, handing the albums
+// over last first.
 //
 // Parameters:
 //   - t: the test.
@@ -167,8 +166,8 @@ func rowsIn(t *testing.T, db *store.Store, table string) int {
 	return n
 }
 
-// TestNoCopy covers a source the mirror has no whole copy of. Every listing and its state fail
-// with ErrNoCopy, also while a copy is being written.
+// TestNoCopy covers a source the mirror has no whole copy of. Every listing and its state fail with
+// ErrNoCopy, even while a copy is being written.
 func TestNoCopy(t *testing.T) {
 	t.Parallel()
 
@@ -192,9 +191,10 @@ func TestNoCopy(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoCopy)
 }
 
-// TestCopyStaysUntilDone covers a new copy written beside the one the listings read: the listings
-// read the old copy until the new one is done, then the new one, and the old one's rows are gone.
-// What an unfinished copy left behind goes when the next copy starts.
+// TestCopyStaysUntilDone covers a new copy written beside the one the listings read.
+//
+// The listings read the old copy until the new one is done and then the new one, and the old one's
+// rows are gone. What an unfinished copy left behind goes when the next copy starts.
 func TestCopyStaysUntilDone(t *testing.T) {
 	t.Parallel()
 
@@ -235,8 +235,8 @@ func TestCopyStaysUntilDone(t *testing.T) {
 	assert.Equal(t, State{Synced: now, Marker: "scan 2", Digest: "digest 2"}, state)
 }
 
-// TestSourcesStayApart covers two sources' copies: neither lists the other's rows, and dropping
-// one leaves the other whole.
+// TestSourcesStayApart covers two sources' copies: neither lists the other's rows, and dropping one
+// leaves the other whole.
 func TestSourcesStayApart(t *testing.T) {
 	t.Parallel()
 

@@ -15,11 +15,11 @@ import (
 
 // plan is what the library settings ask of the watcher.
 type plan struct {
-	// roots are the music folders, as the indexer names them.
+	// roots are the music folders.
 	roots []string
 	// poll is the time between checks of a folder gofi cannot watch.
 	poll time.Duration
-	// watch reports whether the folders are watched, the local.watch setting.
+	// watch reports whether the folders are watched, as the local.watch setting says.
 	watch bool
 }
 
@@ -31,8 +31,8 @@ type plan struct {
 //   - indexer: names the music folders.
 //
 // Returns:
-//   - plan: the music folders, whether to watch them and how often to check the folders gofi
-//     cannot watch, at least once a minute.
+//   - plan: the music folders, whether to watch them and how often to check the folders gofi cannot
+//     watch, at least once a minute.
 //   - error: the first failed read.
 func readPlan(ctx context.Context, cfg settings.Reader, indexer Indexer) (plan, error) {
 	roots, err := indexer.MusicRoots(ctx)
@@ -54,18 +54,18 @@ func readPlan(ctx context.Context, cfg settings.Reader, indexer Indexer) (plan, 
 }
 
 // apply takes in what the settings ask. A change of the music folders, or of whether they are
-// watched, watches them again from scratch. A change of the checks' interval restarts the
-// timer. Other changes of the settings, such as the theme, change nothing.
+// watched, watches them again from scratch. A change of the checks' interval restarts the timer.
+// Other changes of the settings, such as the theme, change nothing.
 //
 // Parameters:
 //   - ctx: stops the walks that watch the folders.
 //   - next: the settings.
 //
 // Returns:
-//   - bool: whether the folders are rescanned whole. They are when the music folders change,
-//     which startup counts as. They are also when watching turns on, since no change was seen
-//     while it was off. A change that empties the list of music folders starts no rescan,
-//     which leaves the index's tracks in place.
+//   - bool: whether the folders are rescanned whole. They are when the music folders change, which
+//     startup counts as, and when watching turns on, since no change was seen while it was off. A
+//     change that empties the list of music folders starts no rescan, which leaves the index's
+//     tracks in place.
 func (l *loop) apply(ctx context.Context, next plan) bool {
 	foldersChanged := !slices.Equal(l.plan.roots, next.roots)
 	watchOn := next.watch && !l.plan.watch
@@ -127,10 +127,11 @@ func (l *loop) folders() []source.WatchedFolder {
 	return folders
 }
 
-// status returns how the folders are kept current. It shows nothing while watching is off or
-// there is no folder. It says the folders are checked on a timer while any is, along with any
-// folder that is missing. Otherwise every folder is watched. Each folder's own state comes with
-// it.
+// status returns how the folders are kept current.
+//
+// It shows nothing while watching is off or there is no folder. It says the folders are checked on
+// a timer while any is, along with any folder that is missing. Otherwise every folder is watched,
+// each with its own state.
 //
 // Returns:
 //   - source.WatchStatus: the status.
@@ -147,8 +148,7 @@ func (l *loop) status() source.WatchStatus {
 	}
 }
 
-// report hands the status to the watcher's report when it changed, and the first time in any
-// case.
+// report hands the status to the watcher's report when it changed, and the first time in any case.
 func (l *loop) report() {
 	status := l.status()
 	if l.announced && sameStatus(status, l.reported) {
@@ -160,9 +160,11 @@ func (l *loop) report() {
 	l.w.report(status)
 }
 
-// resetTicker runs the timer of the checks, at the interval the settings give, while a folder
-// is checked rather than watched. It stops the timer otherwise. A timer already running at that
-// interval keeps its pace, so other changes of the settings do not put the next check off.
+// resetTicker runs the timer of the checks, at the interval the settings give, while a folder is
+// checked rather than watched.
+//
+// It stops the timer otherwise. A timer already running at that interval keeps its pace, so other
+// changes of the settings do not put the next check off.
 func (l *loop) resetTicker() {
 	polling := l.plan.watch && len(l.polled) > 0
 

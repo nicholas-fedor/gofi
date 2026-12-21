@@ -17,13 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Indexer names and rescans the music folders, as the scan package's Indexer does. Its rescans
-// wait for any scan that runs already, so the index is only ever scanned once at a time. Each
-// returns the music folders the scan reported as missing. Those are folders that could not be
-// opened, and folders that are empty while the index has tracks under them.
+// Indexer names and rescans the music folders.
+//
+// Its rescans wait for any scan that runs already, so the index is only ever scanned once at a
+// time. Each returns the music folders the scan reported as missing. Those are folders that could
+// not be opened, and folders that are empty while the index has tracks under them.
 type Indexer interface {
-	// MusicRoots returns the music folders, which the watcher watches. It reads the
-	// local.paths setting, and may fall back to a folder when that holds none.
+	// MusicRoots returns the music folders, which the watcher watches. It reads the local.paths
+	// setting, and may fall back to a folder when that holds none.
 	MusicRoots(ctx context.Context) ([]string, error)
 	// ScanAll indexes roots whole, and drops the tracks of folders that are not in roots.
 	ScanAll(ctx context.Context, roots []string) ([]string, error)
@@ -35,13 +36,13 @@ type Indexer interface {
 type Options struct {
 	// Indexer rescans the folders.
 	Indexer Indexer
-	// Settings holds the music folders, whether to watch them and how often to check the
-	// folders gofi cannot watch. It tells of their changes.
+	// Settings holds the music folders, whether to watch them, and how often to check the folders
+	// gofi cannot watch, and tells of their changes.
 	Settings settings.Watcher
 	// Log receives the failures, which the watcher logs once each.
 	Log *zerolog.Logger
-	// Report receives the status each time it changes, on the watcher's goroutine, which waits
-	// for it.
+	// Report receives the status each time it changes, on the watcher's goroutine, which waits for
+	// it.
 	Report func(source.WatchStatus)
 }
 
@@ -55,8 +56,8 @@ type Watcher struct {
 	log *zerolog.Logger
 	// report receives the status each time it changes.
 	report func(source.WatchStatus)
-	// network reports whether a folder lies on a file system whose changes raise no events. On
-	// Linux that is a network or FUSE file system. Elsewhere no folder does.
+	// network reports whether a folder lies on a file system whose changes raise no events: a
+	// network or FUSE file system on Linux, and none elsewhere.
 	network func(path string) (bool, error)
 	// open opens the notifier the folders are watched through.
 	open func() (notifier, error)
@@ -71,8 +72,8 @@ const (
 	// defaultDebounce is how long the watcher waits after a change before it rescans, so a burst of
 	// changes, such as an album being copied in, is scanned once.
 	defaultDebounce = 2 * time.Second
-	// maxDelay is the longest a rescan waits for a burst to end, so a long copy still shows
-	// its albums as they arrive.
+	// maxDelay is the longest a rescan waits for a burst to end, so a long copy still shows its
+	// albums as they arrive.
 	maxDelay = 30 * time.Second
 )
 
@@ -85,11 +86,11 @@ const (
 // errPanicked reports a rescan that panicked, which the watcher recovers from.
 var errPanicked = errors.New("rescan panicked")
 
-// New returns a watcher that rescans through opts.Indexer and follows opts.Settings. It does
-// nothing until [Watcher.Run].
+// New returns a watcher that rescans through opts.Indexer and follows opts.Settings, doing nothing
+// until [Watcher.Run].
 //
 // Parameters:
-//   - opts: the indexer, the settings, the logger and the status report.
+//   - opts: the indexer, the settings, the logger, and the status report.
 //
 // Returns:
 //   - *Watcher: the watcher.
@@ -108,13 +109,17 @@ func New(opts *Options) *Watcher {
 	}
 }
 
-// Run rescans the music folders once, then updates the index as the folders change until the
-// context ends. It watches each folder and rescans the paths that changed once their changes
-// settle. It checks the folders it cannot watch on a timer. It follows the changes of
-// local.paths, local.watch and local.poll_minutes, which no other setting's change disturbs. A
-// change of the music folders rescans them whole. With local.watch off, the folders are rescanned
-// only at startup and when they change. Run returns once every rescan it started has ended. It
-// recovers from a panic, which it logs.
+// Run rescans the music folders once and then updates the index as the folders change until the
+// context ends.
+//
+// It watches each folder and rescans the paths that changed once their changes settle. It checks
+// the folders it cannot watch on a timer.
+//
+// It follows the changes of local.paths, local.watch, and local.poll_minutes alone. A change of the
+// music folders rescans them whole. With local.watch off, the folders are rescanned only at startup
+// and when they change.
+//
+// Run returns once every rescan it started has ended, and recovers from a panic, which it logs.
 //
 // Parameters:
 //   - ctx: the lifetime of the watcher.
@@ -161,7 +166,7 @@ func (w *Watcher) read(ctx context.Context, kept plan) plan {
 // recovered logs a panic of the watcher, which stops it while the rest of gofi runs on.
 //
 // Parameters:
-//   - cause: what recover returned, nil when nothing panicked.
+//   - cause: what recover returned, or nil when nothing panicked.
 func (w *Watcher) recovered(cause any) {
 	if cause == nil {
 		return
@@ -170,8 +175,8 @@ func (w *Watcher) recovered(cause any) {
 	w.log.Error().Err(fmt.Errorf("%w: %v", errPanicked, cause)).Msg("the music folders are no longer watched")
 }
 
-// scan runs one rescan: of every folder whole, or of the paths that changed, folder by folder.
-// A full rescan of no folder scans nothing, since it would drop every track.
+// scan runs one rescan: of every folder whole, or of the paths that changed, folder by folder. A
+// full rescan of no folder scans nothing, since it would drop every track.
 //
 // Parameters:
 //   - ctx: stops the rescan.

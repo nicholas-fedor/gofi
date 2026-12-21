@@ -15,7 +15,7 @@ import (
 )
 
 // TestScrobbleServices covers the one table of scrobbling services, which the scrobbler, the
-// keepers and the scrobble commands share. It lists ListenBrainz then Last.fm, on their own API
+// keepers, and the scrobble commands share. It lists ListenBrainz then Last.fm, on their own API
 // roots, or on a fake's root wherever the end-to-end tests give one.
 func TestScrobbleServices(t *testing.T) {
 	t.Parallel()

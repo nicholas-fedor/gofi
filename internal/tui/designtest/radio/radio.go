@@ -25,9 +25,9 @@ import (
 type radioRow struct {
 	// name is the station's name.
 	name string
-	// genre is its genre.
+	// genre is what the board shows beside the name.
 	genre string
-	// codec is its stream's codec, as the store labels it.
+	// codec is its stream's codec.
 	codec string
 	// country is its country code.
 	country string
@@ -35,14 +35,13 @@ type radioRow struct {
 	kbps int
 }
 
-// Codecs the Radio and Browse boards list, as the store and the directory label them.
+// Codecs the Radio and Browse boards list.
 const (
 	// codecAAC is AAC.
 	codecAAC = "AAC"
 	// codecMP3 is MP3.
 	codecMP3 = "MP3"
-	// codecOGG is Ogg, which is the codec the directory gives for a FLAC stream in an Ogg
-	// container.
+	// codecOGG is Ogg. It is the codec the directory gives for a FLAC stream in an Ogg container.
 	codecOGG = "OGG"
 )
 
@@ -54,14 +53,14 @@ const (
 	RadioStream = "https://ice.somafm.com/groovesalad-128-mp3"
 	// ntsStream is the stream of NTS Radio 1.
 	ntsStream = "https://stream-relay-geo.ntslive.net/stream"
-	// ntsLogo is NTS Radio 1's logo, as the Edit station board shows it.
+	// ntsLogo is NTS Radio 1's logo.
 	ntsLogo = "https://www.nts.live/apple-touch-icon.png"
 	// RadioOnAir is what the board's station says is on air.
 	RadioOnAir = "Bonobo - Kerala"
 	// RadioAge is how long ago the board's stream title changed.
 	RadioAge = 42 * time.Second
-	// RadioCursor is the row of NTS Radio 1, the station the board highlights, among the board's
-	// stations, counted from 0.
+	// RadioCursor is the row of NTS Radio 1, which the board highlights, counted from zero among
+	// the board's stations.
 	RadioCursor = 4
 	// radioEntry is the queue entry ID of the board's station.
 	radioEntry = 7
@@ -77,7 +76,7 @@ const (
 
 // The whole Radio board's player, from the 120x36 frame.
 const (
-	// screenQueue is how many entries the board's queue holds, as its sidebar counts them.
+	// screenQueue is how many entries the board's queue holds.
 	//
 	// The station is last.
 	screenQueue = 18
@@ -105,11 +104,11 @@ func Epoch() time.Time {
 	return time.Date(2026, time.October, 9, 20, 0, 0, 0, time.UTC)
 }
 
-// BoardStations returns the stations the Radio board lists, as the store keeps them. They are in
-// the order the user added them, which the stations library sorts by name.
+// BoardStations returns the stations the Radio board lists, in the order the user added them, which
+// the stations library sorts by name.
 //
-// Groove Salad streams from [RadioStream], and NTS Radio 1 from the stream the Edit station board
-// shows, with the logo it shows. Radio Paradise's bitrate varies.
+// Groove Salad streams from [RadioStream], NTS Radio 1 from the stream the Edit station board
+// shows, with the logo it shows, and Radio Paradise at a varying bitrate.
 //
 // Returns:
 //   - []stations.Station: the stations.
@@ -153,10 +152,10 @@ func BoardFFmpeg() *ffmpeg.Decoder {
 
 // Decoder returns what decodes a stream of a codec on the Radio boards' machine.
 //
-// gofi decodes MP3, FLAC and Vorbis itself, and ffmpeg decodes AAC.
+// gofi decodes MP3, FLAC, and Vorbis itself, and ffmpeg decodes AAC.
 //
 // Parameters:
-//   - codec: the codec, as [BoardStations] labels it.
+//   - codec: the codec.
 //
 // Returns:
 //   - ffmpeg.Support: the decoder.
@@ -164,8 +163,8 @@ func Decoder(codec string) ffmpeg.Support {
 	return ffmpeg.SupportFor(codec, BoardFFmpeg())
 }
 
-// Playback returns the playback state the Radio panel of the board shows: SomaFM Groove
-// Salad streaming with its title on air.
+// Playback returns the playback state the Radio panel of the board shows, with SomaFM Groove Salad
+// streaming and its title on air.
 //
 // Returns:
 //   - playback.State: the state.
@@ -189,8 +188,8 @@ func Playback() playback.State {
 
 // ScreenPlayback returns the playback state the whole Radio board shows.
 //
-// The station streams as the last of 18 queue entries, as the board's sidebar counts them. It is
-// an hour and twelve minutes in. It has what its stream says about itself.
+// The station streams as the last of 18 queue entries, an hour and twelve minutes in, with what its
+// stream says about itself.
 //
 // Returns:
 //   - playback.State: the state.

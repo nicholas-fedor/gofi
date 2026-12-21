@@ -31,11 +31,10 @@ const (
 	chooseRow = 3
 	// choicesRow is the row of the first choice's name.
 	choicesRow = 5
-	// choiceStride is how many rows each choice takes: its name, its note and a blank
-	// row.
+	// choiceStride is how many rows each choice takes: its name, its note, and a blank row.
 	choiceStride = 3
-	// textIndent is how far the line under the status line starts from the status mark,
-	// below the status text.
+	// textIndent is how far the line under the status line starts from the status mark, below the
+	// status text.
 	textIndent = 2
 	// choiceIndent is how far each choice's mark starts from the status mark.
 	choiceIndent = 1
@@ -45,9 +44,9 @@ const (
 	choiceRows = 2
 )
 
-// Draw draws the dialog in the middle of the area. It shows the status line and then the line
-// "Choose where to keep credentials:". The choices follow, with the one picked on the selection
-// fill. Then come the "gofi doctor" button and Continue.
+// Draw draws the dialog in the middle of the area: the status line, the line "Choose where to keep
+// credentials:", the choices with the one picked on the selection fill, and the "gofi doctor"
+// button and Continue.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -103,8 +102,8 @@ func (d *noKeyring[F]) Gaps() []int {
 	return []int{buttons - 1, 1, chooseRow + 1, last, below, below + choiceStride, buttons + 1}
 }
 
-// drawChoice draws one choice on its two rows: its mark and name, and its note. The choice
-// picked shows on the selection fill, and the others show their marks and notes dimmed.
+// drawChoice draws one choice on its two rows: its mark and name, and its note. The choice picked
+// shows on the selection fill, and the others show their marks and notes dimmed.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -140,7 +139,7 @@ func (d *noKeyring[F]) drawChoice(
 //   - words: the OS's words for its keyring.
 //
 // Returns:
-//   - []option: the secrets file, the retry and the skip.
+//   - []option: the secrets file, the retry, and the skip.
 func choiceList(words *osWords) []option {
 	return []option{
 		{name: encryptedFileChoiceCopy, note: encryptedFileNote},

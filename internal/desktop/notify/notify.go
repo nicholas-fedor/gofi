@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Notifier shows a desktop notification for each new track, while the notifications.enabled
-// setting is on.
+// Notifier shows a desktop notification for each new track, while the notifications.enabled setting
+// is on.
 type Notifier struct {
 	// session is the session bus connection the integrations share.
 	session *bus.Session

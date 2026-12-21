@@ -30,7 +30,7 @@ import (
 func TestTrackKeys(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the keys pressed in order, the cursor they leave, whether the last was handled
+	// tests lists the keys pressed in order, the cursor they leave, whether the last was handled,
 	// and the offsets asked for after the first page's.
 	tests := []struct {
 		name    string
@@ -71,8 +71,8 @@ func TestTrackKeys(t *testing.T) {
 	}
 }
 
-// TestTrackBottomUnknownTotal covers G on a listing whose source reports no total: the cursor
-// goes to the last loaded track, and the pages after it load.
+// TestTrackBottomUnknownTotal covers G on a listing whose source reports no total, which goes to
+// the last loaded track while the pages after it load.
 func TestTrackBottomUnknownTotal(t *testing.T) {
 	t.Parallel()
 
@@ -87,9 +87,8 @@ func TestTrackBottomUnknownTotal(t *testing.T) {
 	assert.Equal(t, "200+", state.list.Count())
 }
 
-// TestTrackPlay covers enter queuing the track under the cursor and the loaded tracks after
-// it, and playing the first. It queues as many as a page holds, up to the first track still
-// loading.
+// TestTrackPlay covers enter queuing the track under the cursor and the loaded tracks after it, and
+// playing the first. It queues as many as a page holds, up to the first track still loading.
 func TestTrackPlay(t *testing.T) {
 	t.Parallel()
 
@@ -147,7 +146,7 @@ func TestTrackAdd(t *testing.T) {
 
 // TestTrackSelect covers the keys that pick tracks and what acts on the tracks picked:
 //   - t picks the track under the cursor, and shift and down pick on from it.
-//   - enter plays the tracks picked alone, a adds them and Play next queues them next.
+//   - enter plays the tracks picked alone, a adds them, and Play next queues them next.
 //   - esc drops them and is taken, and with none picked it is left to the TUI.
 func TestTrackSelect(t *testing.T) {
 	t.Parallel()
@@ -233,9 +232,10 @@ func TestTrackNothingToPlay(t *testing.T) {
 }
 
 // TestTrackKeyFollowsSource covers a key press after the source changed without the view being
-// opened again. The source keys request another source from the TUI and leave the listing as it
-// is. Enter lists the new source and requests its first page without playing, which the player
-// mock would reject.
+// opened again.
+//
+// The source keys request another source from the TUI and leave the listing as it is. Enter lists
+// the new source and requests its first page without playing, which the player mock would reject.
 func TestTrackKeyFollowsSource(t *testing.T) {
 	t.Parallel()
 
@@ -289,9 +289,9 @@ func drawn(t *testing.T, state *State) *canvas.Canvas {
 	return tracksCanvas(t, area, &playback.State{}, state)
 }
 
-// TestTrackPickers covers the Tracks view's pickers. ctrl+s opens the source menu, which takes
-// every key but the quit keys while it shows and asks the TUI for the source chosen. The panel
-// shows it under the source picker. The listing keeps its cursor meanwhile.
+// TestTrackPickers covers the Tracks view's pickers. ctrl+s opens the source menu under the source
+// picker, which takes every key but the quit keys while it shows and asks the TUI for the source
+// chosen. The listing keeps its cursor meanwhile.
 func TestTrackPickers(t *testing.T) {
 	t.Parallel()
 
@@ -330,9 +330,10 @@ func TestTrackPickers(t *testing.T) {
 	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd(), "a click on the entry chooses it")
 }
 
-// TestTrackSorts covers the Tracks view's top border for a source that offers one order. The sort
-// menu does not open and its picker takes no click. While gofi keeps favorites, the Favorites only
-// toggle shows after the picker, and a click or F turns it on and off.
+// TestTrackSorts covers the Tracks view's top border for a source that offers one order.
+//
+// The sort menu does not open and its picker takes no click. While gofi keeps favorites, the
+// Favorites only toggle shows after the picker, and a click or F turns it on and off.
 func TestTrackSorts(t *testing.T) {
 	t.Parallel()
 
@@ -364,9 +365,9 @@ func TestTrackSorts(t *testing.T) {
 	assert.False(t, state.favorites)
 }
 
-// TestTrackMenuCloses covers what closes an open menu beside its keys: a click elsewhere, which
-// does nothing else, opening the view again, and a panel with no room, as in a layout without the
-// main panel. The wheel elsewhere does nothing while it shows.
+// TestTrackMenuCloses covers what closes an open menu beside its keys: a click elsewhere, opening
+// the view again, and a panel with no room, as in a layout without the main panel. The click does
+// nothing else, and the wheel elsewhere does nothing while the menu shows.
 func TestTrackMenuCloses(t *testing.T) {
 	t.Parallel()
 

@@ -37,7 +37,7 @@ import (
 // section is a section of the Settings view, by its place in the section list.
 type section int
 
-// Lister reads every setting, as [settings.Settings] does.
+// Lister reads every setting.
 type Lister interface {
 	// List returns every setting's value, in registry order.
 	List(ctx context.Context) ([]settings.Value, error)
@@ -49,7 +49,7 @@ type Sources interface {
 	library.Activity
 }
 
-// Deps is what the Settings view reads, writes and drives outside itself. Each interface is nil
+// Deps is what the Settings view reads, writes, and drives outside itself. Each interface is nil
 // for a TUI that has none, whose rows then show or do nothing.
 type Deps struct {
 	// Store keeps the changes the sections make, or is nil to keep them for the session only.
@@ -58,8 +58,7 @@ type Deps struct {
 	Lister Lister
 	// Links reads how the scrobbling services are linked and unlinks them.
 	Links scrobbling.Linker
-	// Sources is the Sources view, whose sources, music folders and activity the sections
-	// show.
+	// Sources is the Sources view, whose sources, music folders, and activity the sections show.
 	Sources Sources
 	// Scrobble holds the scrobbler's latest report.
 	Scrobble scrobbling.Reporter
@@ -106,33 +105,35 @@ type Hooks struct {
 	Terminals desktop.TerminalFinder
 	// Log reads this run's log entries, or is nil when gofi keeps none.
 	Log logging.Reader
-	// Desktop checks the desktop's notification service, as gofi doctor does.
+	// Desktop checks the desktop's notification service.
 	Desktop doctor.DesktopProbe
-	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.
+	// Dirs are gofi's directories, whose themes directory has the themes the user imported.
 	Dirs dirs.Dirs
-	// Platform is what the system supports, which decides the Desktop section's rows. Its zero
+	// Platform is what the system supports, which decides the Desktop section's rows, and its zero
 	// value supports nothing.
 	Platform platform.Features
 }
 
-// ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, as the
-// gofi scrobble commands do. Its calls run outside the update loop. Credentials go only to the
-// secrets store, through the scrobble package's own link function.
+// ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, with its
+// calls run outside the update loop. Credentials go only to the secrets store, through the scrobble
+// package's own link function.
 type ScrobbleLinker interface {
-	// ScrobbleStatuses reports each service's link, account and queued plays.
+	// ScrobbleStatuses reports each service's link, account, and queued plays.
 	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
 	// Begin starts a sign-in to a service with one of its methods.
 	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
-	// Link waits for the rest of a sign-in to a service, stores it and returns the account.
+	// Link waits for the rest of a sign-in to a service, stores it, and returns the account.
 	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
-	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
+	// UnlinkScrobble removes a service's credentials, its link, and its queued plays.
 	UnlinkScrobble(ctx context.Context, service string) error
 }
 
-// State is the state of the Settings view: the section list at the left and the section under
-// its cursor at the right, with the focus on one of them. In the Appearance section the cursor
-// previews the theme under it at once. Enter keeps the pick and esc puts back the kept one. The
-// other sections change the settings at once.
+// State is the state of the Settings view.
+//
+// Those are the section list at the left and the section under its cursor at the right, with the
+// focus on one of them. In the Appearance section the cursor previews the theme under it at once,
+// enter keeps the pick, and esc puts back the kept one. The other sections change the settings at
+// once.
 //
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
 // their outcome back as messages for Update.
@@ -173,15 +174,15 @@ type State struct {
 	button int
 	// section is the section the list's cursor is on, which shows at the right.
 	section section
-	// listFocus reports whether the section list has focus. Otherwise the section's controls do.
+	// listFocus reports whether the section list has focus rather than the section's controls.
 	listFocus bool
 }
 
 // The settings store must list the settings the sections show, and the Settings view takes keys,
-// messages and the pointer through the view contract.
+// messages, and the pointer through the view contract.
 //
-// The view is the host of its sections, and the scrobbler's latest report is what the Scrobbling
-// section reads of it. The linker links the scrobbling services.
+// The view is the host of its sections. The Scrobbling section reads the scrobbler's latest report
+// of it, and links the scrobbling services through its linker.
 var (
 	_ Lister              = (*settings.Settings)(nil)
 	_ view.Settings       = (*State)(nil)
@@ -197,11 +198,11 @@ var (
 //
 // Parameters:
 //   - rt: how the view's work runs.
-//   - deps: what the view reads, writes and drives, the kept pick, the themes and the
-//     terminal's appearance.
+//   - deps: what the view reads, writes, and drives, the kept pick, the themes, and the terminal's
+//     appearance.
 //
 // Returns:
-//   - *State: the view, showing the kept pick, which reads nothing until Open is called.
+//   - *State: the view, which shows the kept pick and reads nothing until Open is called.
 func New(rt *view.Runtime, deps *Deps) *State {
 	state := &State{
 		rt: rt, store: deps.Store, lister: deps.Lister, values: settings.DefaultValues(),
@@ -230,8 +231,8 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	return state
 }
 
-// Appearance returns the Appearance section, which the caller gives the themes imported, saved
-// and read elsewhere, and the terminal's appearance as it changes.
+// Appearance returns the Appearance section, which the caller gives the themes imported, saved, and
+// read elsewhere, and the terminal's appearance as it changes.
 //
 // Returns:
 //   - view.Appearance: the section.
@@ -250,7 +251,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Crumbs returns the view's place: its title, then the section under its list's cursor.
+// Crumbs returns the view's place: its title and then the section under its list's cursor.
 //
 // Returns:
 //   - []string: the place.

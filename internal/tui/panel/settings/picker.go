@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// clickMenu handles a click on a picker or its open menu. The picker takes the cursor and opens
-// its menu, or closes it when open. An entry is chosen, and the box between the entries keeps the
-// menu open.
+// clickMenu handles a click on a picker or its open menu. The picker takes the cursor and opens its
+// menu, or closes it when open. An entry is chosen, and the box between the entries keeps the menu
+// open.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -43,8 +43,8 @@ func (s *State) clickMenu(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// clickPicker moves the cursor to a picker's line and opens its menu, or closes the menu when it
-// is open.
+// clickPicker moves the cursor to a picker's line and opens its menu, or closes the menu when it is
+// open.
 //
 // Parameters:
 //   - zone: the picker.
@@ -59,7 +59,7 @@ func (s *State) clickPicker(zone pane.PickerZone) {
 	}
 }
 
-// menuKey handles a key press while a picker menu is open. The list keys move the cursor. Enter
+// menuKey handles a key press while a picker menu is open. The list keys move the cursor, enter
 // chooses, and esc closes the menu. The close and quit keys are left to the caller.
 //
 // Parameters:
@@ -154,12 +154,14 @@ func (s *State) paste(text string) bool {
 	return true
 }
 
-// typeKey handles a key press while a text setting is edited in its field. Enter writes the text
-// unless it is blank or unchanged. Esc puts the field back as it was. The cursor keys move the
-// cursor, and every other key edits the text. ctrl+c is left to the caller, so it still quits.
+// typeKey handles a key press while a text setting is edited in its field.
+//
+// Enter writes the text unless it is blank or unchanged, and esc puts the field back as it was. The
+// cursor keys move the cursor, and every other key edits the text. ctrl+c is left to the caller, so
+// it still quits.
 //
 // Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - key: the key press.
 //   - text: the text the key types, or "".
 //
 // Returns:
@@ -200,8 +202,8 @@ func (s *State) typeKey(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// Typing reports whether a text setting is edited in its field or the Terminal menu is open.
-// Either one then takes the keys.
+// Typing reports whether a text setting is edited in its field or the Terminal menu is open, either
+// of which takes the keys.
 //
 // Returns:
 //   - bool: whether a field takes the keys.

@@ -17,18 +17,18 @@ import (
 )
 
 // Token is what a service gives for a sign-in or a renewal. The access token is kept in memory
-// alone. The secrets store keeps the refresh token.
+// alone, and the refresh token in the secrets store.
 type Token struct {
 	// Expires is when the access token stops working.
 	Expires time.Time
 	// Access is the access token.
 	Access secrets.Secret
-	// Refresh is the refresh token, or empty when the answer gave none. A [Refresher] gives
-	// the refresh token it sent in place of none.
+	// Refresh is the refresh token, or empty when the answer gave none. A [Refresher] gives the
+	// refresh token it sent in place of none.
 	Refresh secrets.Secret
 }
 
-// Refresher trades a refresh token for new tokens, as a service's token endpoint does.
+// Refresher trades a refresh token for new tokens.
 type Refresher interface {
 	// Refresh trades refresh for a new access token.
 	//
@@ -52,9 +52,9 @@ const (
 	expiresIn = "expires_in"
 )
 
-// newToken returns the tokens of a token endpoint's answer, as RFC 6749 section 5.1 lays it out.
-// The access token lasts expiresIn seconds from now. An answer whose expires_in counts no
-// lifetime, such as a negative count, gets an hour.
+// newToken returns the tokens of a token endpoint's answer. The access token lasts expiresIn
+// seconds from now. An answer whose expires_in counts no lifetime, such as a negative count, gets
+// an hour.
 //
 // Parameters:
 //   - access: the answer's access_token.
@@ -74,11 +74,11 @@ func newToken(access, refresh string, expiresIn int) Token {
 	return token
 }
 
-// Renew spends a refresh token at a service's token endpoint for a new access token and the
-// refresh token that replaces it, through [Call].
+// Renew spends a refresh token at a service's token endpoint for a new access token and the refresh
+// token that replaces it, through [Call].
 //
-// When the service's answer gives no refresh token, x/oauth2 gives the one it sent, and so does
-// the token Renew returns.
+// When the service's answer gives no refresh token, x/oauth2 gives the one it sent, and so does the
+// token Renew returns.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -87,13 +87,13 @@ func newToken(access, refresh string, expiresIn int) Token {
 //   - service: the service's name in errors, such as Google.
 //   - refresh: the refresh token.
 //   - signedOut: the service's error for a refresh token it no longer accepts.
-//   - answer: turns the service's error answers into its errors, as [Call] takes them, with
-//     signedOut as the error for an invalid_grant.
+//   - answer: turns the service's error answers into its errors, as [Call] takes signedOut as the
+//     error for an invalid_grant.
 //
 // Returns:
 //   - Token: the new tokens.
-//   - error: signedOut for an empty refresh token, or what [Call] returns, each wrapped to say
-//     it renewed the service's sign-in.
+//   - error: signedOut for an empty refresh token, or what [Call] returns, wrapped to say it
+//     renewed the service's sign-in.
 func Renew(
 	ctx context.Context, client *http.Client, config *oauth2.Config, service string, refresh secrets.Secret,
 	signedOut error, answer func(err, grant error) error,
@@ -116,13 +116,14 @@ func Renew(
 	return TokenOf(token), nil
 }
 
-// TokenOf returns the tokens of a token endpoint's answer as golang.org/x/oauth2 reads it. The
-// access token lasts the seconds of the answer's own expires_in, so a count too long for a
-// [time.Duration] gets an hour. The lifetime x/oauth2 parses would cap
-// such a count at about 68 years instead.
+// TokenOf returns the tokens of a token endpoint's answer as golang.org/x/oauth2 reads it.
+//
+// The access token lasts the seconds of the answer's own expires_in, so a count too long for a
+// [time.Duration] gets an hour. The lifetime x/oauth2 parses would cap such a count at about 68
+// years instead.
 //
 // Parameters:
-//   - token: the answer, as [oauth2.Config] reads it.
+//   - token: the answer.
 //
 // Returns:
 //   - Token: the tokens, with an empty refresh token when the answer gave none.
@@ -139,10 +140,11 @@ func TokenOf(token *oauth2.Token) Token {
 }
 
 // seconds returns a count of seconds an OAuth answer gives as a time, such as the expires_in of a
-// token or the interval of a device sign-in. An answer that leaves a count out reads as 0, which
-// gives the fallback. A negative count gives the fallback too, as does one too long for a
-// [time.Duration], about 292 years. A server's number then never wraps into a negative wait or a
-// time already past.
+// token or the interval of a device sign-in.
+//
+// An answer that leaves a count out reads as 0, which gives the fallback. A negative count gives
+// the fallback too, and so does one too long for a [time.Duration], about 292 years. A server's
+// number then never wraps into a negative wait or a time already past.
 //
 // Parameters:
 //   - count: the count of seconds.

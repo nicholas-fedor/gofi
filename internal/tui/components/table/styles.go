@@ -27,17 +27,16 @@ type Styles struct {
 	Failed canvas.Style
 	// Selected styles the selection mark.
 	Selected canvas.Style
-	// Scrolls reports whether the row's title scrolls around where it is cut, as the title of the
-	// focused cursor row does.
+	// Scrolls reports whether the row's title scrolls around where it is cut.
 	Scrolls bool
 }
 
 // PlainStyles returns the styles of a row away from the cursor.
 //
 // Parameters:
-//   - data: the row, whose playing flag brightens the primary column and whose pending flag
-//     dims it. A row the user picked draws every column in the accent, its primary column bold
-//     while it plays.
+//   - data: the row. Its playing flag brightens the primary column and its pending flag dims it. A
+//     row the user picked draws every column in the accent, with its primary column in bold while
+//     it plays.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -95,8 +94,8 @@ func CursorStyles(pal *style.Palette) Styles {
 	}
 }
 
-// FailedStyles returns the styles of a row whose item would not play: every column in text-dim,
-// and the failed mark in error.
+// FailedStyles returns the styles of a row whose item would not play: every column in text-dim, and
+// the failed mark in error.
 //
 // Parameters:
 //   - pal: the styles to draw with.

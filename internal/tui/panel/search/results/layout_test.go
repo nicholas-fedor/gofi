@@ -21,8 +21,9 @@ import (
 )
 
 // describe writes lines compactly: H and the group for a header, L and the kind's letter for a
-// label, the kind's letter and the index for a row, and - for a blank line. The letters are a
-// for artists, b for albums, t for tracks and p for playlists.
+// label, the kind's letter and the index for a row, and - for a blank line.
+//
+// The letters are a for artists, b for albums, t for tracks, and p for playlists.
 func describe(lines []resultLine) string {
 	letters := map[resultKind]string{kindArtist: "a", kindAlbum: "b", kindTrack: "t", kindPlaylist: "p"}
 	parts := make([]string, 0, len(lines))
@@ -43,7 +44,7 @@ func describe(lines []resultLine) string {
 	return strings.Join(parts, " ")
 }
 
-// rowsOf writes count rows of one kind, as describe does.
+// rowsOf writes count rows of one kind.
 func rowsOf(letter string, count int) string {
 	parts := make([]string, 0, count)
 	for i := range count {
@@ -53,10 +54,11 @@ func rowsOf(letter string, count int) string {
 	return strings.Join(parts, " ")
 }
 
-// youtubeState returns the results the YouTube search board shows for "teardrop". Local answered
-// in 18 ms with Mezzanine's Teardrop, and Jellyfin is still searching. Navidrome timed out, and
-// Plex is out of search. YouTube answered in 2.8 s with ten videos and ten playlists. The panel
-// is rows lines tall inside.
+// youtubeState returns the results the YouTube search board shows for "teardrop".
+//
+// Local answered in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed
+// out, and Plex is out of search. YouTube answered in 2.8 s with ten videos and ten playlists. The
+// panel is rows lines tall inside.
 func youtubeState(t *testing.T, rows int) *List {
 	t.Helper()
 
@@ -81,11 +83,13 @@ func youtubeState(t *testing.T, rows int) *List {
 	return l
 }
 
-// TestSearchLines covers the layout of the results. Every source searched shows up to 3 artists,
-// 5 albums, 10 tracks and 5 playlists with blank lines between kinds while they fit, as the
-// YouTube board shows its videos and playlists. It drops those blank lines first. Then it shares
-// the rows out among the kinds as the 80x24 board does, and keeps every header while it can. One
-// source searched shows up to 50 of each kind and cuts none to fit, for the view to scroll.
+// TestSearchLines covers the layout of the results.
+//
+// Every source searched shows up to 3 artists, 5 albums, 10 tracks, and 5 playlists with blank
+// lines between kinds while they fit, and drops those blank lines first. Then it shares the rows
+// out among the kinds as the 80x24 board does, and keeps every header while it can.
+//
+// One source searched shows up to 50 of each kind and cuts none to fit, for the view to scroll.
 func TestSearchLines(t *testing.T) {
 	t.Parallel()
 
@@ -185,8 +189,8 @@ func TestShareOut(t *testing.T) {
 }
 
 // TestKindLabel covers the labels of the kinds of match. The group of a kind that declares videos,
-// such as YouTube, calls its tracks "VIDEOS", and any other group calls them "TRACKS". Every
-// group calls its playlists "PLAYLISTS".
+// such as YouTube, calls its tracks "VIDEOS", and any other "TRACKS", while every group calls its
+// playlists "PLAYLISTS".
 func TestKindLabel(t *testing.T) {
 	t.Parallel()
 

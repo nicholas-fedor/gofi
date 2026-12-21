@@ -13,9 +13,9 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// ReadTOML reads TOML written by [WriteTOML] into the arguments of each setting in the document,
-// in the form [Settings.Set] takes them. It checks the type of each value but not the value
-// itself, which [Settings.SetAll] validates against its setting.
+// ReadTOML reads TOML written by [WriteTOML] into the arguments of each setting in the document, in
+// the form [Settings.Set] takes them. It checks the type of each value but not the value itself,
+// which [Settings.SetAll] validates against its setting.
 //
 // Parameters:
 //   - r: the TOML document.
@@ -49,8 +49,8 @@ func ReadTOML(r io.Reader) (map[string][]string, error) {
 	return values, nil
 }
 
-// WriteTOML writes values as TOML, grouped into tables by the first part of each key. [ReadTOML]
-// reads them back.
+// WriteTOML writes values as TOML that [ReadTOML] reads back, grouped into tables by the first part
+// of each key.
 //
 // Parameters:
 //   - writer: where the document goes.
@@ -151,8 +151,8 @@ func importArgs(key string, raw any) ([]string, error) {
 	}
 }
 
-// canonicalFloat normalizes a decimal number and checks it against the bounds, such as "+3.50"
-// to "3.5".
+// canonicalFloat normalizes a decimal number and checks it against the bounds, such as "+3.50" to
+// "3.5".
 //
 // Parameters:
 //   - arg: the number the user gave.
@@ -213,8 +213,8 @@ func (d *Def) decodeFloat(text string) (any, error) {
 	return number, nil
 }
 
-// formatFloat returns the canonical text of a number: the shortest decimal that reads back as
-// the same number, with no sign on zero.
+// formatFloat returns the canonical text of a number, the shortest decimal that reads back as the
+// same number, with no sign on zero.
 //
 // Parameters:
 //   - number: the number.

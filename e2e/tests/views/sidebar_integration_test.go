@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// TestSidebarCountsFollowView covers the sidebar's count of the local files following the open
-// view through the terminal. Local counts the seeded library's two artists in the Artists view,
-// its three albums in the Albums view and its seven tracks in the Tracks view. Each is the count
-// the view's panel title shows.
+// TestSidebarCountsFollowView covers the sidebar's count of the local files following the open view
+// through the terminal.
+//
+// Local counts the seeded library's two artists in the Artists view, its three albums in the Albums
+// view, and its seven tracks in the Tracks view, as each view's panel title shows.
 func TestSidebarCountsFollowView(t *testing.T) {
 	t.Parallel()
 

@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestWelcomeServerButtons covers the server buttons and Radio asking for their dialogs, which
-// open over the first run.
+// TestWelcomeServerButtons covers the server buttons and Radio asking for their dialogs, which open
+// over the first run.
 func TestWelcomeServerButtons(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +52,9 @@ func TestWelcomePaste(t *testing.T) {
 	assert.Equal(t, "~/Music/sub", d.folders[0].Text())
 }
 
-// TestWelcomeTheme covers the theme picker painting the screen with the family after the picked
-// one on right or enter. Left paints with the one before, round the families. The appearances
-// pick themselves.
+// TestWelcomeTheme covers the theme picker painting the screen with the family after the picked one
+// on right or enter. Left paints with the family before, wrapping around at the first, and the
+// appearances pick themselves.
 func TestWelcomeTheme(t *testing.T) {
 	t.Parallel()
 

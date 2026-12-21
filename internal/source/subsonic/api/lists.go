@@ -48,18 +48,18 @@ const (
 	listByName = "alphabeticalByName"
 	// listByArtist is the list of albums by album artist, and each artist's albums by title.
 	listByArtist = "alphabeticalByArtist"
-	// listByYear is the list of the albums released from fromYear to toYear, oldest first when
-	// fromYear is the lower. Servers refuse it without both years.
+	// listByYear is the list of the albums released from fromYear to toYear, the oldest first when
+	// fromYear is the lower, which servers refuse without both years.
 	listByYear = "byYear"
-	// listFrequent is the list that starts with the most played album. Navidrome leaves out the
-	// albums never played.
+	// listFrequent is the list that starts with the most played album, from which Navidrome leaves
+	// out the albums never played.
 	listFrequent = "frequent"
 	// listRandom is a random list, shuffled again on every call.
 	listRandom = "random"
 	// listByGenre is the list of one genre's albums, in the server's order.
 	listByGenre = "byGenre"
-	// firstYear is the fromYear of the byYear list. It is 0 so that albums without a year are
-	// listed too, first. Servers give such albums year 0.
+	// firstYear is the fromYear of the byYear list. It is 0 so that albums without a year, to which
+	// servers give year 0, are listed first.
 	firstYear = "0"
 	// lastYear is the toYear of the byYear list, a year after every album's.
 	lastYear = "9999"
@@ -67,9 +67,9 @@ const (
 	typeParam = "type"
 )
 
-// matchAll is the search3 query that matches everything. OpenSubsonic servers must answer an
-// empty query with the whole library, and the spec spells it as two double quotes. Navidrome
-// and Gonic both recognize that form, and Navidrome releases such as 0.55 recognize no other.
+// matchAll is the search3 query that matches everything. OpenSubsonic servers must answer an empty
+// query with the whole library, and the spec spells it as two double quotes. Navidrome and Gonic
+// both recognize that form, and Navidrome releases such as 0.55 recognize no other.
 const matchAll = `""`
 
 // listParams returns the getAlbumList2 parameters that select a listing: one genre's albums, one
@@ -77,7 +77,7 @@ const matchAll = `""`
 // server's order, whatever order the query names.
 //
 // Parameters:
-//   - query: the listing, whose genre, decade and order are read.
+//   - query: the listing, whose genre, decade, and order are read.
 //
 // Returns:
 //   - [url.Values]: the list type, with its genre or its years.
@@ -97,8 +97,8 @@ func listParams(query *catalog.AlbumQuery) (url.Values, error) {
 	}
 }
 
-// orderParams returns the list type of every album in a query's order. Only the year list runs
-// both ways: a fromYear past toYear lists the newest first.
+// orderParams returns the list type of every album in a query's order. Only the year list runs both
+// ways, with the newest first for a fromYear past toYear.
 //
 // Parameters:
 //   - query: the listing, whose order and direction are read.
@@ -162,20 +162,19 @@ func (c *Client) Genres(ctx context.Context) ([]Genre, error) {
 	return resp.Genres.Genre, nil
 }
 
-// Artists returns every artist on the server through one getArtists call, with the server's
-// index groups joined into one list.
+// Artists returns every artist on the server through one getArtists call, with the server's index
+// groups joined into one list.
 //
-// The list keeps the server's order, which is by name with leading articles such as The
-// ignored, as when The Beatles sorts under B. Sorting the list again by the raw name would undo
-// that. The whole index arrives in one response, bounded like every other response. A library of
-// tens of thousands of artists takes one request.
+// The list keeps the server's order, by name without leading articles, which puts The Beatles under
+// B. Sorting the list again by the raw name would undo that. The whole index arrives in one
+// response, bounded like every other response, even for tens of thousands of artists.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //
 // Returns:
 //   - []Artist: the artists in the server's name order, or nil when the server has none.
-//   - error: an error for an answer without the artist index, or the call failure.
+//   - error: an error for an answer with no artist index, or the call failure.
 func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 	resp, err := c.call(ctx, "getArtists", nil)
 	if err != nil {
@@ -196,7 +195,7 @@ func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 //
 // Returns:
 //   - ScanStatus: the scan's state, with the fields the server does not send at their zero values.
-//   - error: an error for an answer without the status, or the call failure.
+//   - error: an error for an answer with no status, or the call failure.
 func (c *Client) ScanStatus(ctx context.Context) (ScanStatus, error) {
 	resp, err := c.call(ctx, "getScanStatus", nil)
 	if err != nil {
@@ -238,12 +237,12 @@ func flatten(groups []artistGroup) []Artist {
 	return artists
 }
 
-// Songs returns one page of every song on the server, through a search3 call with the empty
-// query that OpenSubsonic servers answer with the whole library.
+// Songs returns one page of every song on the server, through a search3 call with the empty query
+// that OpenSubsonic servers answer with the whole library.
 //
-// The server lists the songs in its natural order, such as the order it scanned them in. It
-// does not list them by artist. The Subsonic API has no song listing that sorts by artist and
-// pages, so the server's own order is the best one call can give.
+// The server lists the songs in its natural order, such as the order it scanned them in, not by
+// artist. The Subsonic API has no song listing that sorts by artist and pages, so the server's own
+// order is the best one call can give.
 //
 // Parameters:
 //   - ctx: bounds the call.

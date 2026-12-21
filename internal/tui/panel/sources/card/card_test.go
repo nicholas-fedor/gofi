@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDrawCardCutsLongText covers a narrow card: a long name is cut so the kind and status
+// TestDrawCardCutsLongText covers a narrow card, where a long name is cut so the kind and status
 // keep their place, and the details are cut before the border.
 func TestDrawCardCutsLongText(t *testing.T) {
 	t.Parallel()
@@ -44,8 +44,8 @@ func TestDrawCardCutsLongText(t *testing.T) {
 	}, "\n"), cv.Plain())
 }
 
-// TestCredentialsLine covers the second row of a card, which names where the credentials are
-// kept once that is known and only starts the row before then.
+// TestCredentialsLine covers the second row of a card, which names where the credentials are kept
+// once that is known and only starts the row before then.
 func TestCredentialsLine(t *testing.T) {
 	t.Parallel()
 

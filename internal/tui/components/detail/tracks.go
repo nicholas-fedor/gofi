@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TrackRow returns the table row of a track: its number, its title and its length.
+// TrackRow returns the table row of a track: its number, its title, and its length.
 //
 // Parameters:
 //   - number: the number the track shows, such as 6 or 2-6.
@@ -35,12 +35,13 @@ func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 }
 
 // trackStyles returns the styles of a track row away from the cursor: a dim number, the title in
-// the body text or the playing color, and a muted length. A row the user picked draws every column
-// in the accent, its title bold while it plays. A row that cannot play, such as a gofi playlist's
-// entry whose source is gone, is dim throughout.
+// the body text or the playing color, and a muted length.
+//
+// A row the user picked draws every column in the accent, with its title in bold while it plays. A
+// row that cannot play, such as a gofi playlist's entry whose source is gone, is dim throughout.
 //
 // Parameters:
-//   - data: the row, whose playing flag brightens the title and whose pending flag dims it.
+//   - data: the row. Its playing flag brightens the title and its pending flag dims it.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -82,10 +83,11 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 }
 
 // TrackTable lays out the track columns: the playing marker at the left edge, the track number
-// right-aligned after it, the title, and the length ending one cell before the border. The number
-// column widens for numbers longer than 3 cells, such as 1-01 on an album of several discs. It
-// then starts a cell further right, so a cell always parts the marker from the number, as the
-// board of the two-disc album shows. The title moves right with the number's end.
+// right-aligned after it, the title, and the length ending one cell before the border.
+//
+// The number column widens for numbers longer than 3 cells, such as 1-01 on an album of several
+// discs. It then starts a cell further right, so a cell always parts the marker from the number.
+// The title moves right with the number's end.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
@@ -121,9 +123,11 @@ func TrackTable(area *layout.Rect, numbers []string) table.Table {
 	}
 }
 
-// drawTracks draws the header, the rule and the visible tracks. While the tracks load or after
-// they failed to, one row says so. A list that loaded empty has one row too, when the page has a
-// row for it. A click on a track selects it, and a double-click plays from it.
+// drawTracks draws the header, the rule, and the visible tracks.
+//
+// While the tracks load or after they failed to, one row says so. A list that loaded empty has one
+// row too, when the page has a row for it. A click on a track selects it, and a double-click plays
+// from it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -145,7 +149,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 		cv.Text(start, area.Row, title, header, -1)
 	}
 
-	// The rule leaves the last inside cell free, as the design does.
+	// The rule leaves the last inside cell free.
 	style.DrawRule(cv, area.Col, area.Row+1, area.Width-1, pal.Border)
 
 	first := area.Row + table.HeaderRows
@@ -213,8 +217,8 @@ func noteOf(page *Page, pal *style.Palette) []style.Segment {
 	}
 }
 
-// cursorStyles returns the styles of the track row under the cursor, with the title bold. The
-// title scrolls where it is cut while its panel has the focus.
+// cursorStyles returns the styles of the track row under the cursor, with the title bold. The title
+// scrolls where it is cut while its panel has the focus.
 //
 // Parameters:
 //   - pal: the styles to draw with.

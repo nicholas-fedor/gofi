@@ -36,9 +36,9 @@ type Spec struct {
 	Height int
 }
 
-// Term is gofi running in a pseudo-terminal, whose output feeds an in-memory terminal emulator
-// that the caller reads as text. The emulator answers gofi's terminal queries, such as the
-// background color, as a dark terminal would.
+// Term is gofi running in a pseudo-terminal, whose output feeds an in-memory terminal emulator that
+// the caller reads as text. The emulator answers gofi's terminal queries, such as the background
+// color.
 type Term struct {
 	// waitErr is the exit error of gofi, set before exited is closed.
 	waitErr error
@@ -48,7 +48,7 @@ type Term struct {
 	pty *os.File
 	// emu is the terminal emulator, guarded by mu.
 	emu *cvt.Emulator
-	// cancel stops gofi with SIGTERM, then SIGKILL.
+	// cancel stops gofi with SIGTERM and then SIGKILL.
 	cancel context.CancelFunc
 	// changed receives a value when output arrives, without blocking the pump.
 	changed chan struct{}
@@ -88,9 +88,10 @@ const (
 	drainTimeout = 2 * time.Second
 	// promptTimeout is how long Answer waits for its prompt and types.
 	promptTimeout = 30 * time.Second
-	// promptSettle is how long Answer waits after a prompt shows before it types. A prompt the TUI
-	// asks on the terminal it hands over can show before the TUI's own input reader has let go of
-	// the terminal, and that reader would take the first keys typed.
+	// promptSettle is how long Answer waits after a prompt shows before it types.
+	//
+	// A prompt the TUI asks on the terminal it hands over can show before the TUI's own input
+	// reader has let go of the terminal, and that reader would take the first keys typed.
 	promptSettle = 200 * time.Millisecond
 	// readyTimeout is how long Ready waits for the TUI to show.
 	readyTimeout = 30 * time.Second
@@ -205,7 +206,7 @@ func (t *Term) quit() bool {
 //
 // Returns:
 //   - error: a failure when gofi did not quit on ctrl+c or when it panicked, or the exit error,
-//     each with the end of the output. A clean quit gives nil.
+//     each with the end of the output, or nil for a clean quit.
 func (t *Term) result(clean bool) error {
 	output := t.Output()
 
@@ -221,7 +222,7 @@ func (t *Term) result(clean bool) error {
 	}
 }
 
-// shutdown quits gofi, ends the pumps and reports how gofi ended.
+// shutdown quits gofi, ends the pumps, and reports how gofi ended.
 //
 // Returns:
 //   - error: the result for Close.
@@ -256,7 +257,7 @@ func (t *Term) shutdown() error {
 //
 // Parameters:
 //   - ctx: the parent of the program's context, whose cancellation the program does not see.
-//   - spec: the program, its environment and the terminal size.
+//   - spec: the program, its environment, and the terminal size.
 //
 // Returns:
 //   - *Term: the running program.

@@ -40,11 +40,11 @@ func keptPlain(t *testing.T, f *Form) string {
 	return cv.Plain()
 }
 
-// TestYouTubeEditKeptGoogle covers the Edit dialog of a source that keeps a Google sign-in. The
-// checked Google row shows the kept client ID, and unchanged in the secret field. A save with them
-// signs in to nothing. Unchecking and checking the row again signs in to nothing either. The
-// secret field in focus shows no unchanged. A source that keeps none reads its client from no
-// store.
+// TestYouTubeEditKeptGoogle covers the Edit dialog of a source that keeps a Google sign-in.
+//
+// The checked Google row shows the kept client ID, and unchanged in the secret field. A save with
+// them signs in to nothing, even after unchecking and checking the row again. The secret field in
+// focus shows no unchanged. A source that keeps none reads its client from no store.
 func TestYouTubeEditKeptGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +81,8 @@ func TestYouTubeEditKeptGoogle(t *testing.T) {
 	assert.True(t, cookies.clientID.Empty(), "nothing fills the client fields")
 }
 
-// TestYouTubeLandClient covers the kept client ID landing: one that could not be read leaves the
-// field as it is, and one the user typed first stays.
+// TestYouTubeLandClient covers the kept client ID landing, where one that could not be read leaves
+// the field as it is, and one the user typed first stays.
 func TestYouTubeLandClient(t *testing.T) {
 	t.Parallel()
 

@@ -39,7 +39,7 @@ import (
 // An owner built first calls one built after it through the parts, which it reads as each call
 // runs.
 type Parts struct {
-	// Options are the options the TUI was built with, a copy of those handed in.
+	// Options are the options the TUI was built with, as a copy of those handed in.
 	Options *Options
 	// run turns work into a command that runs outside the update loop.
 	run ask.Run
@@ -57,7 +57,7 @@ type Parts struct {
 	active *active.Sources
 	// themes holds the themes the TUI paints with.
 	themes *themes.Themes
-	// dialogs holds the dialogs.
+	// dialogs hosts the dialogs that show over the views.
 	dialogs *dialog.Host
 	// panel is the main panel.
 	panel *panel.Panel
@@ -69,8 +69,8 @@ type Parts struct {
 	folder string
 }
 
-// Assemble builds every owner of a TUI over a copy of opts, connects them and builds the root model
-// over them.
+// Assemble builds every owner of a TUI over a copy of opts, connects them, and builds the root
+// model over them.
 //
 // The screen is painted and the first run's Welcome dialog is opened only once the parts have the
 // model. Every owner that reads the model from the parts then finds it.
@@ -111,7 +111,7 @@ func Assemble(ctx context.Context, ctrl Controls, opts *Options, first *Start) *
 }
 
 // dialogSpecs returns the spec of every dialog over the options and the themes as they are now. A
-// dialog then opens over the themes, the window and the pick of the moment it is requested.
+// dialog then opens over the themes, the window, and the pick of the moment it is requested.
 //
 // Returns:
 //   - []dialog.Spec: the specs.
@@ -136,7 +136,7 @@ func (p *Parts) dialogSpecs() []dialog.Spec {
 }
 
 // newDialogs returns the host of the dialogs, which run their work under ctx and the clock, push
-// their toasts onto the TUI's and open over the specs of the moment.
+// their toasts onto the TUI's, and open over the specs of the moment.
 //
 // Parameters:
 //   - ctx: the context the dialogs' work runs under.
@@ -187,8 +187,8 @@ func (p *Parts) newPanel(ctx context.Context) *panel.Panel {
 	})
 }
 
-// newScreen returns the root model over the main panel, the dialogs and the themes. The model has
-// the player's transport keys, the Up next panel, the covers and the quit rules.
+// newScreen returns the root model over the main panel, the dialogs, and the themes. The model has
+// the player's transport keys, the Up next panel, the covers, and the quit rules.
 //
 // Parameters:
 //   - ctx: the context the covers load under.
@@ -208,10 +208,9 @@ func (p *Parts) newScreen(ctx context.Context, ctrl Controls, first *Start) *scr
 	})
 }
 
-// newThemes returns the themes the TUI paints with, over the themes and the pick the settings
-// name.
+// newThemes returns the themes the TUI paints with, over the themes and the pick the settings name.
 //
-// They reach the theme editor, the Settings view and the window as each call runs.
+// They reach the theme editor, the Settings view, and the window as each call runs.
 //
 // Parameters:
 //   - first: what the TUI read as it starts.
@@ -229,7 +228,7 @@ func (p *Parts) newThemes(first *Start) *themes.Themes {
 	})
 }
 
-// newViews returns every view, each over its tab's runtime.
+// newViews returns every view over its tab's runtime.
 //
 // Parameters:
 //   - ctx: the context the views' requests run under.

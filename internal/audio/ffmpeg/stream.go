@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// ffmpegStream is one running ffmpeg decode. Seeking restarts ffmpeg at the new position.
+// ffmpegStream is one running ffmpeg decode, which seeking restarts at the new position.
 type ffmpegStream struct {
 	// ctx bounds every ffmpeg the stream runs, for as long as it plays.
 	ctx context.Context //nolint:containedctx // A seek restarts ffmpeg under the stream's own lifetime.
@@ -60,9 +60,8 @@ type ffmpegProcess struct {
 	input *inputReader
 }
 
-// inputReader passes a stream's input to ffmpeg and keeps the first failure reading it. exec
-// drops that failure once ffmpeg itself fails, as ffmpeg does when its input stops before any
-// audio.
+// inputReader passes a stream's input to ffmpeg and keeps the first failure reading it. exec drops
+// that failure once ffmpeg itself fails.
 type inputReader struct {
 	// err is the first failure reading the input, other than its end.
 	err error
@@ -72,8 +71,8 @@ type inputReader struct {
 	mu sync.Mutex
 }
 
-// limitedWriter keeps at most left bytes and drops the rest, so a chatty ffmpeg cannot grow
-// memory without bound.
+// limitedWriter keeps at most left bytes and drops the rest, so a chatty ffmpeg cannot grow memory
+// without bound.
 type limitedWriter struct {
 	// w receives the bytes kept.
 	w io.Writer
@@ -88,7 +87,7 @@ var _ beep.StreamSeekCloser = (*ffmpegStream)(nil)
 // Close stops ffmpeg and closes the input.
 //
 // Returns:
-//   - error: always nil. A failed run shows in Err.
+//   - error: always nil, since a failed run shows in Err.
 func (s *ffmpegStream) Close() error {
 	s.stop()
 
@@ -124,13 +123,14 @@ func (s *ffmpegStream) Position() int {
 	return s.pos
 }
 
-// Seek restarts ffmpeg at frame. Only files can seek.
+// Seek restarts ffmpeg at frame, which only files can do.
 //
 // Parameters:
 //   - frame: the frame to continue from.
 //
 // Returns:
-//   - error: [audio.ErrNotSeekable] for a stream fed through stdin, or the failure restarting ffmpeg.
+//   - error: [audio.ErrNotSeekable] for a stream fed through stdin, or the failure restarting
+//     ffmpeg.
 func (s *ffmpegStream) Seek(frame int) error {
 	if s.path == "" {
 		return audio.ErrNotSeekable
@@ -186,8 +186,8 @@ func (s *ffmpegStream) Stream(samples [][2]float64) (int, bool) {
 }
 
 // finish records why the output ended. A clean end is not a failure. When ffmpeg fails after its
-// input failed, the input's failure is the one recorded, such as yt-dlp's, since ffmpeg failed
-// only because the input stopped.
+// input failed, such as yt-dlp's output, the input's failure is the one recorded, since ffmpeg
+// failed only because the input stopped.
 //
 // Parameters:
 //   - err: the read error that ended the output.
@@ -216,7 +216,7 @@ func (s *ffmpegStream) finish(err error) {
 // start runs ffmpeg from frame on.
 //
 // Parameters:
-//   - ctx: bounds ffmpeg, the stream's own context.
+//   - ctx: bounds ffmpeg, and is the stream's own context.
 //   - frame: the frame to start at.
 //
 // Returns:
@@ -226,16 +226,16 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 
 	args := []string{"-hide_banner", "-loglevel", "error"}
 
-	// A file is read by path, and ffmpeg must not touch stdin. A stream comes through stdin.
-	// Either way ffmpeg may open nothing else. A file or a stream whose content is a playlist,
-	// such as HLS, then cannot make it fetch an address of its choosing.
+	// A file is read by path, and a stream comes through stdin. ffmpeg may open nothing else. A
+	// file or a stream whose content is a playlist, such as HLS, then cannot make it fetch an
+	// address of its choosing.
 	input, protocols := "pipe:0", pipeProtocols
 	if s.path != "" {
 		args, input, protocols = append(args, "-nostdin"), s.path, fileProtocols
 	}
 
-	// Only the formats that gofi hands to ffmpeg may be read. The rest of its demuxers, such as the one
-	// for HLS, never read a file that claims to be in their format.
+	// Only the formats that gofi hands to ffmpeg may be read. The rest of its demuxers, such as the
+	// one for HLS, never read a file that claims to be in their format.
 	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", formatWhitelist)
 
 	if frame > 0 {

@@ -56,7 +56,7 @@ func approve(t *testing.T, fake *soundcloudtest.Fake, link string) *url.URL {
 }
 
 // TestSignIn covers the whole sign-in against the fake:
-//   - the link includes the app, the redirect address, the S256 challenge and the state, and no
+//   - the link includes the app, the redirect address, the S256 challenge, and the state, and no
 //     secret.
 //   - the address the browser ends on gives the code.
 //   - the code trades once, with the verifier, for an access token and a refresh token.
@@ -91,8 +91,8 @@ func TestSignIn(t *testing.T) {
 	require.ErrorIs(t, err, errCodeRefused, "a code trades once")
 }
 
-// TestExchangeRefusals covers a code traded with another verifier, which proves another sign-in,
-// and an app with another secret.
+// TestExchangeRefusals covers a code traded with another verifier and an app with another secret,
+// the first of which proves another sign-in.
 func TestExchangeRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -128,8 +128,8 @@ func TestRefreshShapes(t *testing.T) {
 	}
 }
 
-// TestTokenLifetime covers how long a renewed access token lasts. It lasts the seconds SoundCloud
-// gives. A lifetime too long for a Duration, which would wrap into the past, becomes an hour.
+// TestTokenLifetime covers how long a renewed access token lasts, which is the seconds SoundCloud
+// gives. A lifetime too long for a Duration becomes an hour, so it does not wrap into the past.
 func TestTokenLifetime(t *testing.T) {
 	t.Parallel()
 
@@ -153,7 +153,7 @@ func TestTokenLifetime(t *testing.T) {
 //   - an answer without an access token.
 //   - a sign-in without a refresh token.
 //   - an endpoint that cannot be reached, whose error leaves out the query.
-//   - an answer whose body fails to read, which keeps its cause.
+//   - an answer whose body fails to read keeps its cause.
 //   - a call whose context ends, which keeps the context's cause.
 //   - an empty refresh token, which sends no request.
 func TestPostFailures(t *testing.T) {
@@ -261,8 +261,8 @@ func TestChallenge(t *testing.T) {
 	assert.Equal(t, "S256", link.Query().Get("code_challenge_method"))
 }
 
-// TestNewPKCE covers a fresh proof key: a verifier of 43 unreserved characters within RFC
-// 7636's 43 to 128, and a state, each new every time.
+// TestNewPKCE covers a fresh proof key, a verifier of 43 unreserved characters within RFC 7636's 43
+// to 128, and a state, both new every time.
 func TestNewPKCE(t *testing.T) {
 	t.Parallel()
 

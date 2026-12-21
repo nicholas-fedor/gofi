@@ -17,8 +17,8 @@ import (
 // listBar names the scrollbar of the results in its [scrollbar.Zone].
 type listBar struct{}
 
-// foundZone is a station row of Browse. A click selects the station, and a double-click plays it.
-// The wheel scrolls the list.
+// foundZone is a station row of Browse. A click selects the station, a double-click plays it, and
+// the wheel scrolls the list.
 type foundZone struct {
 	// Index is the station's place in the listing.
 	Index int
@@ -29,27 +29,26 @@ type searchZone struct{}
 
 // filterZone is a filter picker of Browse, or its sort picker, whose menu a click opens.
 type filterZone struct {
-	// Picker is the picker.
+	// Picker tells which filter's menu opens, or the sort's.
 	Picker filters.Picker
 }
 
-// choiceZone is an entry of the open picker's menu of Browse. A click takes it, as enter does
-// with the cursor on it.
+// choiceZone is an entry of the open picker's menu of Browse, which a click takes.
 type choiceZone struct {
 	// Index is the entry's place in the menu.
 	Index int
 }
 
-// backZone is the back hint of Browse, which a click goes back to the Radio list with.
+// backZone is the back hint of Browse, which a click goes back to the Radio list.
 type backZone struct{}
 
 // Click acts on a click of one of Browse's zones:
 //   - a row selects its station.
-//   - the search field takes the focus, as / does.
+//   - the search field takes the focus.
 //   - a picker opens its menu.
-//   - the "esc back" hint closes Browse, as esc does.
+//   - the "esc back" hint closes Browse.
 //
-// A zone of Browse does nothing once Browse has closed, as a click that arrives late does.
+// A zone of Browse does nothing once Browse has closed.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -81,8 +80,8 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a station row: it selects the station, as a click does, and
-// gives its name and Browse's entries of its context menu: Play and Add to stations.
+// Context selects a station on a right click of its row, and gives its name and Browse's entries of
+// its context menu: Play and Add to stations.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -123,8 +122,7 @@ func (s *Browser) CursorZone() any {
 	return foundZone{Index: s.results.Cursor()}
 }
 
-// DoubleClick acts on a double-click of a row: it selects the station and plays it, as enter
-// does.
+// DoubleClick selects and plays a station on a double-click of its row.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -141,8 +139,8 @@ func (s *Browser) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.whileShowing(func() tea.Cmd { return tea.Batch(s.clickRow(zone.Index), s.play()) }), true
 }
 
-// Scroll acts on a step of the wheel over a row: it scrolls the list 3 rows and leaves the cursor
-// on its station.
+// Scroll scrolls the list 3 rows for a step of the wheel over a row, and leaves the cursor on its
+// station.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -163,14 +161,15 @@ func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}), true
 }
 
-// ScrollTo shows the window that a press or a drag on the results' scrollbar selects. The cursor
-// stays on its station.
+// ScrollTo shows the window that a press or a drag on the results' scrollbar selects, with the
+// cursor kept on its station.
 //
 // Parameters:
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the stations the list may now show, or nil while a drag moves the thumb.
+//   - tea.Cmd: the commands for the stations the list may now show, or nil while a drag moves the
+//     thumb.
 //   - bool: whether the scrollbar is the results'.
 func (s *Browser) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if _, ok := to.ID.(listBar); !ok {
@@ -214,15 +213,15 @@ func (s *Browser) MenuHover(tag any) {
 	}
 }
 
-// MenuScroll moves the cursor of the open picker's menu for a step of the wheel over the menu, as
-// the arrow keys do. A step elsewhere does nothing.
+// MenuScroll moves the cursor of the open picker's menu for a step of the wheel over the menu, and
+// does nothing for one elsewhere.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //
 // Returns:
-//   - tea.Cmd: nil, as a step starts no command.
+//   - tea.Cmd: nil.
 func (s *Browser) MenuScroll(tag any, key string) tea.Cmd {
 	switch tag.(type) {
 	case choiceZone, menu.BoxZone:

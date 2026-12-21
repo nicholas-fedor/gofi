@@ -38,9 +38,10 @@ const (
 	placeOf = " of "
 )
 
-// TrackPlace describes a track's place on its album, such as track 6 of 11. On an album of several
-// discs the disc comes first, as in disc 2 · track 3 of 9, the way the album detail numbers such
-// a track 2-3. The count is left out while it is not known, as in track 6.
+// TrackPlace describes a track's place on its album, such as track 6 of 11.
+//
+// On an album of several discs the disc comes first, such as in disc 2 · track 3 of 9. The album
+// detail numbers such a track 2-3. The count is left out while it is not known, as in track 6.
 //
 // Parameters:
 //   - disc: the track's disc, or 0 when it is not known.
@@ -67,12 +68,16 @@ func TrackPlace(disc, number, count int) string {
 	return format.Join(discPart, trackPart)
 }
 
-// TrackNumbers returns the numbers the tracks of an album show, in album order. Each is the
-// track's number on its disc. When the album has several discs, the disc comes before it, such
-// as 2-6. On an album of several discs where a disc holds ten tracks or more, every number is
-// padded with zeros to the width of the album's widest. The numbers then line up, as in 1-01 to
-// 1-12 and then 2-01. An album of one disc keeps its numbers as they are. A track whose number
-// is not known shows its position on the album.
+// TrackNumbers returns the numbers the tracks of an album show, in album order, each its number on
+// its disc.
+//
+// When the album has several discs, the disc comes before it, such as 2-6. On an album of several
+// discs where a disc holds ten tracks or more, every number is padded with zeros to the width of
+// the album's widest. The numbers then line up, as in 1-01 to 1-12 and then 2-01.
+//
+// An album of one disc keeps its numbers as they are.
+//
+// A track whose number is not known shows its position on the album.
 //
 // Parameters:
 //   - tracks: the album's tracks.
@@ -107,8 +112,8 @@ func TrackNumbers(tracks []catalog.Track) []string {
 	return numbers
 }
 
-// numberDigits returns how many digits the widest track number of an album takes, such as 2 for
-// an album whose longest disc holds twelve tracks.
+// numberDigits returns how many digits the widest track number of an album takes, such as 2 for an
+// album whose longest disc holds twelve tracks.
 //
 // Parameters:
 //   - tracks: the album's tracks.
@@ -124,8 +129,8 @@ func numberDigits(tracks []catalog.Track) int {
 	return len(strconv.Itoa(max(widest, 1)))
 }
 
-// PlaylistCount describes how many tracks or videos a playlist holds. A playlist of a source
-// whose kind plays videos reads such as 1 video or 412 videos. Any other reads such as 42 tracks.
+// PlaylistCount describes how many tracks or videos a playlist holds, such as 412 videos for a
+// source whose kind plays videos, or 42 tracks for any other.
 //
 // Parameters:
 //   - key: the key of the playlist's source.
@@ -148,8 +153,8 @@ func PlaylistCount(key string, count int, kinds accounts.Declarer) string {
 
 // PlaylistMark returns the mark a playlist shows after its title when the user cannot change it.
 //
-// A smart playlist reads smart even where its source also refuses changes, since its rules
-// decide its entries.
+// A smart playlist reads smart even where its source also refuses changes, since its rules decide
+// its entries.
 //
 // Parameters:
 //   - playlist: the playlist.

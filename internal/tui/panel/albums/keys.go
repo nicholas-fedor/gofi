@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// sorts is the sort side of the Albums view's pickers. Its menu offers the orders the active
-// source offers and, below a rule, Genre… and Decade… where the source lists its albums that way.
-// It offers nothing while the album detail shows.
+// sorts is the sort side of the Albums view's pickers. Its menu offers the orders the active source
+// offers and, below a rule, Genre… and Decade… where the source lists its albums that way. It
+// offers nothing while the album detail shows.
 type sorts struct {
 	// state is the view.
 	state *State
@@ -39,8 +39,8 @@ var _ menu.Sorts = sorts{state: nil}
 // The Albums view's Favorites only serves its pickers.
 var _ menu.Favorites = favoritesToggle{state: nil}
 
-// Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
-// but the quit keys. While the album detail shows, it takes its keys. Otherwise:
+// Key acts on a key press. A menu of the panel's pickers takes every key but the quit keys while it
+// shows, and the album detail its own keys. Otherwise:
 //   - [ and ] ask the TUI to make the source before or after the active one active.
 //   - ctrl+s opens the source menu, and ctrl+o the sort menu.
 //   - the grid's keys move between its cards and v shows the list or the grid.
@@ -69,7 +69,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 
 		return s.detail.Key(key)
 	default:
-		// The pickers, the grid and the list act on the key below.
+		// The pickers, the grid, and the list act on the key below.
 	}
 
 	if cmd, ok := s.pickers.Key(key); ok {
@@ -83,9 +83,9 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.listKey(key)
 }
 
-// toggleFavorites turns Favorites only on or off: the active source's favorite albums alone, in
-// the order in use, or every album again. Either way the view lists from the top in a new
-// generation, and a genre's or a decade's listing ends.
+// toggleFavorites turns Favorites only on or off: the active source's favorite albums alone, in the
+// order in use, or every album again. Either way the view lists from the top in a new generation,
+// and a genre's or a decade's listing ends.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
@@ -98,10 +98,15 @@ func (s *State) toggleFavorites() tea.Cmd {
 
 // sortBy chooses the order of the listing the view shows: every album of the active source, its
 // favorite albums while the favorites toggle is on, or the artist's albums while the artist filter
-// is set. The choice stays for the session. Choosing the order in use again runs it the other way,
-// where the source lists it so, and another order runs its own way first. When the order in use or
-// its direction changes, the active source is listed again from the top, which ends the requests
-// made in the order before it. The artist filter stays, and so do the other views' listings.
+// is set.
+//
+// The choice stays for the session. Choosing the order in use again runs it the other way, where
+// the source lists it so, and another order runs its own way first.
+//
+// When the order in use or its direction changes, the active source is listed again from the top.
+// That ends the requests made in the order before it.
+//
+// The artist filter stays, and so do the other views' listings.
 //
 // Parameters:
 //   - chosen: the chosen order.
@@ -117,8 +122,8 @@ func (s *State) sortBy(chosen catalog.AlbumSort) tea.Cmd {
 	return s.listAgain()
 }
 
-// InUse returns the entry the view lists in: the genre or the decade in its menu, or the order in
-// use.
+// InUse returns the entry the view lists in, which is the genre or the decade in its menu, or the
+// order in use.
 //
 // Returns:
 //   - int: the entry.
@@ -133,9 +138,9 @@ func (o sorts) InUse() int {
 	}
 }
 
-// Names returns the sort menu's entries: each order the active source offers, then Genre… and
-// Decade… where the source offers them. While a menu of genres or decades shows in its
-// place, its entries are Any and each genre or decade.
+// Names returns the sort menu's entries: each order the active source offers and then Genre… and
+// Decade… where the source offers them. While a menu of genres or decades shows in its place, its
+// entries are Any and each genre or decade.
 //
 // Returns:
 //   - []string: the entries, or nil while the album detail shows.
@@ -168,8 +173,8 @@ func (o sorts) Names() []string {
 	return names
 }
 
-// Rule returns the entry a rule shows above: the first entry below the orders, or the first genre
-// or decade below Any.
+// Rule returns the entry a rule shows above, which is the first entry below the orders, or the
+// first genre or decade below Any.
 //
 // Returns:
 //   - int: the entry, or 0 for no rule.
@@ -184,9 +189,11 @@ func (o sorts) Rule() int {
 	}
 }
 
-// Sort acts on the entry chosen: an order lists the albums in it, and Genre… or Decade… asks the
-// source for the menu that shows in the sort menu's place. In that menu, a genre or a decade lists
-// its albums, and Any lists every album.
+// Sort acts on the entry chosen.
+//
+// An order lists the albums in it, and Genre… or Decade… asks the source for the menu that shows in
+// the sort menu's place. In that menu, a genre or a decade lists its albums, and Any lists every
+// album.
 //
 // Parameters:
 //   - at: the entry chosen.
@@ -218,8 +225,7 @@ func (o sorts) Sort(at int) tea.Cmd {
 	}
 }
 
-// Offered reports whether the view offers Favorites only, as it does for every album of a source
-// while gofi keeps favorites.
+// Offered reports whether the view offers Favorites only.
 //
 // Returns:
 //   - bool: whether it does.
@@ -299,8 +305,8 @@ func (s *State) listAgain() tea.Cmd {
 	return s.load()
 }
 
-// listKey acts on the list's keys: enter opens the album under the cursor, a and A add it, esc
-// asks the TUI to leave the artist whose albums the view lists, and the list keys move the cursor.
+// listKey acts on the list's keys: enter opens the album under the cursor, a and A add it, esc asks
+// the TUI to leave the artist whose albums the view lists, and the list keys move the cursor.
 //
 // Parameters:
 //   - key: the key press.

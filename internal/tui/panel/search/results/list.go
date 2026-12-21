@@ -29,18 +29,18 @@ type Group struct {
 	status groupStatus
 }
 
-// List is the results of one search: each source's group in scope, the cursor and how far the
+// List is the results of one search: each source's group in scope, the cursor, and how far the
 // results scroll.
 //
 // It holds no lock, so only the update loop may use it.
 type List struct {
 	// avail returns how much of a track its source lets gofi play.
 	avail func(track *catalog.Track) catalog.Availability
-	// kinds declares which kinds of source play videos and which hold tracks their users post.
-	// It is nil to declare none.
+	// kinds declares which kinds of source play videos and which hold tracks their users post, or
+	// is nil to declare none.
 	kinds accounts.Declarer
-	// scope is the Key of the one source searched, or "" for every source in search. A scope
-	// that matches no source is kept as given.
+	// scope is the Key of the one source searched, or "" for every source in search. A scope that
+	// matches no source is kept as given.
 	scope string
 	// groups are the slots of the search, in the order of the members.
 	groups []Group
@@ -72,10 +72,10 @@ const (
 // New returns an empty list of every source in scope, with no height known yet.
 //
 // Parameters:
-//   - avail: how much of a track its source lets gofi play, which dims a track that does not
-//     play in full and keeps the cursor off it.
-//   - kinds: declares which kinds of source play videos and which hold tracks their users post.
-//     Nil declares none.
+//   - avail: how much of a track its source lets gofi play, which dims a track that does not play
+//     in full and keeps the cursor off it.
+//   - kinds: declares which kinds of source play videos and which hold tracks their users post, or
+//     nil to declare none.
 //
 // Returns:
 //   - *List: the list.
@@ -114,8 +114,8 @@ func (l *List) Answer(key string, answer *search.Answer) bool {
 	return true
 }
 
-// Fit fits the list to a panel rows lines tall inside its border, which decides how the
-// results are cut and scrolled.
+// Fit fits the list to a panel rows lines tall inside its border, which decides how the results are
+// cut and scrolled.
 //
 // Parameters:
 //   - rows: how many lines fit inside the panel.
@@ -179,7 +179,7 @@ func (l *List) Scope() string {
 //   - answer: its answer.
 //
 // Returns:
-//   - Group: the group, holding a copy of the matches.
+//   - Group: the group, with a copy of the matches.
 func answered(source search.Participant, answer *search.Answer) Group {
 	group := Group{Err: answer.Err, Source: source, Results: catalog.Results{}, Took: answer.Took, status: 0}
 

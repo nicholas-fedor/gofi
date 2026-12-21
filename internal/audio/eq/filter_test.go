@@ -33,8 +33,7 @@ func sine(freq float64, at int) [][2]float64 {
 }
 
 // level returns the change in dB that filtering a sine through a curve makes, measured over the
-// second half, after the filters have settled. The sine is filtered in chunks of 1,024 frames, as
-// the audio thread hands them over.
+// second half, after the filters have settled. The sine is filtered in chunks of 1,024 frames.
 //
 // Parameters:
 //   - t: the test.
@@ -87,8 +86,8 @@ func TestApplyPassesFlat(t *testing.T) {
 
 // TestApplyBands covers what a curve does to sines at the bands' centers:
 //   - a cut lowers its band by its gain and leaves a band two octaves away within 1 dB.
-//   - a boost raises its band by its gain, less the boost itself, which the guard takes off the
-//     whole sound: the band plays at its former level and the rest is lowered.
+//   - a boost raises its band by its gain. The guard takes the boost off the whole sound. The band
+//     plays at its former level and the rest is lowered.
 //   - the preamp raises or lowers everything.
 //   - a band past 45% of the rate is left out, and takes nothing off the rest.
 func TestApplyBands(t *testing.T) {
@@ -119,8 +118,8 @@ func TestApplyBands(t *testing.T) {
 	}
 }
 
-// TestApplyFollows covers a filter handed a new curve or a new rate between chunks: it filters
-// the next chunk through it, and a filter handed a nil curve passes the frames on again.
+// TestApplyFollows covers a filter handed a new curve or a new rate between chunks, which filters
+// the next chunk through it, and one handed a nil curve, which passes the frames on again.
 func TestApplyFollows(t *testing.T) {
 	t.Parallel()
 
@@ -141,7 +140,7 @@ func TestApplyFollows(t *testing.T) {
 	assert.Equal(t, [][2]float64{{0.25, 0.25}}, frames)
 }
 
-// TestApplyRingsOut covers a filter fed silence after sound: its state rings out to exactly 0.
+// TestApplyRingsOut covers a filter fed silence after sound, whose state rings out to exactly 0.
 func TestApplyRingsOut(t *testing.T) {
 	t.Parallel()
 

@@ -16,7 +16,7 @@ import (
 )
 
 // TestWithPlayer covers a command failing with ipc.ErrNotRunning while no gofi runs on the data
-// directory, then reaching a gofi that serves on its socket.
+// directory and then reaching a gofi that serves on its socket.
 func TestWithPlayer(t *testing.T) {
 	t.Parallel()
 

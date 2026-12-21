@@ -10,8 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// stepper scrolls every text by one cell, as a marquee one step in does, and stands every loop
-// at its middle.
+// stepper scrolls every text by one cell and stands every loop at its middle.
 type stepper struct{}
 
 // Scroll returns the text from its second cell, cut to a width.
@@ -36,7 +35,7 @@ func (stepper) Phase(time.Duration) (float64, bool) {
 }
 
 // TestScrolled covers a text that may scroll and a loop: cut short with "…" and still while the
-// canvas has no mover, and as its mover shows them with one. Reset keeps the mover.
+// canvas has no mover, and as its mover, which Reset keeps, shows them with one.
 func TestScrolled(t *testing.T) {
 	t.Parallel()
 

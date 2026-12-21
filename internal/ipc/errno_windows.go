@@ -11,9 +11,9 @@ import (
 
 // hungUp reports whether err is how Winsock fails a send to a peer that hung up.
 //
-// Go reports Winsock failures as their own error codes, which match none of the POSIX values
-// in [syscall]. The send function's reference lists the three codes for a peer that closed:
-// WSAECONNRESET (10054), WSAECONNABORTED (10053) and WSAESHUTDOWN (10058). See
+// Go reports Winsock failures as their own error codes, which match none of the POSIX values in
+// [syscall]. The send function's reference lists the three codes for a peer that closed:
+// WSAECONNRESET (10054), WSAECONNABORTED (10053), and WSAESHUTDOWN (10058). See
 // https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-send and
 // https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2.
 //

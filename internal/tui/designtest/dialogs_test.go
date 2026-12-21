@@ -21,8 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// keyDialog is a dialog that records its keys and accepts every message. It closes on a done
-// message.
+// keyDialog is a dialog that records its keys, accepts every message, and closes on a done message.
 type keyDialog struct {
 	// keys records each key and its text.
 	keys []string
@@ -33,8 +32,7 @@ type done struct{}
 
 // recordingTB is a test that records the failures it is told of.
 //
-// FailNow ends the goroutine that calls it, as it does for a test. A test can then check how an
-// assertion fails.
+// FailNow ends the goroutine that calls it. A test can then check how an assertion fails.
 type recordingTB struct {
 	testing.TB
 
@@ -96,7 +94,8 @@ func TestKeys(t *testing.T) {
 	assert.Equal(t, []string{"x=x", "enter="}, d.keys)
 }
 
-// TestLanded covers a call's outcome handed to the dialog, which closes it or not.
+// TestLanded covers a call's outcome handed to the dialog, which closes the dialog or leaves it
+// open.
 func TestLanded(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +112,7 @@ func TestNow(t *testing.T) {
 	assert.Equal(t, time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC), Now())
 }
 
-// TestMasks covers telling an empty password field from an empty plain one. Both fields are empty
-// afterwards.
+// TestMasks covers telling an empty password field from an empty plain one.
 func TestMasks(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +141,8 @@ func (*recordingTB) FailNow() {
 
 // TestAssertSignIn covers the check of an ask for a sign-in again against the key of its source.
 //
-// A sign-in to the source passes. A sign-in to another source fails once. A message that requests
-// no sign-in fails at once, before the key is checked.
+// A sign-in to the source passes, and one to another source fails once. A message that requests no
+// sign-in fails at once, before the key is checked.
 func TestAssertSignIn(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,8 @@ import (
 
 // TestHost covers the fake host.
 //
-// It holds the board's settings and the value a write parses to. It records every write, and
-// hands out the menu and the field a test sets.
+// It holds the board's settings and the value a write parses to. It records every write, and hands
+// out the menu and the field a test sets.
 func TestHost(t *testing.T) {
 	t.Parallel()
 

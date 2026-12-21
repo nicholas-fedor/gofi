@@ -68,8 +68,10 @@ func TestAlbumsBrowser(t *testing.T) {
 }
 
 // TestAlbumsBrowserFavorites covers the browser as a source's favorite albums: a page of the
-// listing, each album with its added time, and the failure of the listing. A counted browser gives
-// an album of the listing its own tracks, and none for an album that is not in its listing.
+// listing, each album with its added time, and the failure of the listing.
+//
+// A counted browser gives an album of the listing its own tracks, and none for an album that is not
+// in its listing.
 func TestAlbumsBrowserFavorites(t *testing.T) {
 	t.Parallel()
 

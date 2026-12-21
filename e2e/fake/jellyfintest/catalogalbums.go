@@ -23,8 +23,10 @@ const (
 )
 
 // CatalogTrackAdded returns when a fake server says it added a track of a numbered album: a day
-// later for each album and an hour later for each track. The last track of the last album is the
-// newest. The server sends it only in reply to a request whose fields list DateCreated.
+// later for each album and an hour later for each track.
+//
+// The last track of the last album is the newest. The server sends it only in reply to a request
+// whose fields list DateCreated.
 //
 // Parameters:
 //   - album: the album's number.
@@ -89,9 +91,8 @@ func CatalogAlbumID(number int) string {
 	return albumIDPrefix + strconv.Itoa(number)
 }
 
-// CatalogCover returns the bytes a fake server sends as an album's cover. They are the start of a
-// PNG file followed by the album's ID, which makes each album's cover differ. The servers never
-// decode it.
+// CatalogCover returns the bytes a fake server sends as an album's cover: the start of a PNG file
+// followed by the album's ID, which makes each album's cover differ. The servers never decode it.
 //
 // Parameters:
 //   - id: the album's ID.
@@ -146,7 +147,8 @@ func (c Catalog) albumItems(artistID string) []Item {
 //   - a new random order on every call.
 //
 // Names compare as bytes, so Album 10 sorts before Album 2. An album's play count is its number
-// modulo 3. It answers 400 for any other order.
+// modulo
+// 3. It answers 400 for any other order.
 //
 // Parameters:
 //   - resp: the response.

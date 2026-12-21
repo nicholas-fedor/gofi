@@ -55,8 +55,7 @@ func encodePNG(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
-// resizedPNG returns a 1x1 PNG whose header claims another size, with a valid checksum, as a
-// crafted file would.
+// resizedPNG returns a 1x1 PNG whose header claims another size, with a valid checksum.
 //
 // Parameters:
 //   - t: the test.
@@ -96,7 +95,7 @@ func encodeGIF(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-// TestDecodeImage covers decoding each format by its leading bytes. It also covers refusing:
+// TestDecodeImage covers decoding each format by its leading bytes, and refusing:
 //   - bytes of no known format.
 //   - a broken header.
 //   - a header that claims a size too large to decode.
@@ -262,14 +261,14 @@ func TestShrinkForPicture(t *testing.T) {
 
 // TestFramed covers the part of a cover that is kept and the size it is kept at:
 //   - the whole cover has its longer side at 600 pixels, or its own size when it is smaller.
-//   - a cover for a picture keeps the part at its center with the picture's shape, at the
-//     picture's size.
+//   - a cover for a picture keeps the part at its center with the picture's shape, at the picture's
+//     size.
 //   - a cover with fewer pixels than its picture keeps that part as it is.
 //   - a side keeps at least one pixel.
 func TestFramed(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each cover's size, the picture it is kept for, the part kept and its size.
+	// tests lists each cover's size, the picture it is kept for, the part kept, and its size.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -305,12 +304,14 @@ func TestFramed(t *testing.T) {
 	}
 }
 
-// TestShrinkMatchesFilter covers the pixels of an image shrunk in strips: they are those the
-// Catmull-Rom filter gives in one pass over the whole image, within the rounding to 8 bits
-// between the two sides. The images hold noise, which no filter flatters, in sizes whose strips
-// end unevenly, that are wide, tall, a few pixels thin and away from the origin. The noise keeps
-// away from black and white, where the filter overshoots and the 8 bits between the sides clip
-// it.
+// TestShrinkMatchesFilter covers the pixels of an image shrunk in strips.
+//
+// They are those the Catmull-Rom filter gives in one pass over the whole image, within the rounding
+// to 8 bits between the two sides. The images hold noise, which no filter flatters, at sizes whose
+// strips end unevenly and that are wide, tall, a few pixels thin, and away from the origin.
+//
+// The noise keeps away from black and white, where the filter overshoots and the 8 bits between the
+// sides clip it.
 func TestShrinkMatchesFilter(t *testing.T) {
 	t.Parallel()
 
@@ -345,10 +346,11 @@ func TestShrinkMatchesFilter(t *testing.T) {
 	}
 }
 
-// TestShrinkMemory covers the memory a cover of 3,000 pixels a side holds at once while it
-// shrinks: under 32 MiB beside the cover itself, where the filter's buffer for the whole image
-// alone is 58 MiB. The test sets the collector for the whole process and reads its heap, so it
-// runs apart from the parallel tests.
+// TestShrinkMemory covers the memory a cover of 3,000 pixels a side holds at once while it shrinks.
+//
+// That is under 32 MiB beside the cover itself, where the filter's buffer for the whole image alone
+// is 58 MiB. The test sets the collector for the whole process and reads its heap, so it runs apart
+// from the parallel tests.
 func TestShrinkMemory(t *testing.T) {
 	const (
 		// side is the cover's width and height.
@@ -402,14 +404,14 @@ func TestShrinkMemory(t *testing.T) {
 	assert.Less(t, peak-before.HeapAlloc, uint64(most))
 }
 
-// noise returns an image of pixels that each differ from their neighbors, the same on every run.
-// Each channel is between 48 and 207.
+// noise returns an image of pixels that each differ from their neighbors. Every run gives the same
+// one, with each channel between 48 and 207.
 //
 // Parameters:
 //   - bounds: the image's rectangle.
 //
 // Returns:
-//   - *[image.RGBA]: the image, opaque.
+//   - *[image.RGBA]: the image, which is opaque.
 func noise(bounds image.Rectangle) *image.RGBA {
 	img := image.NewRGBA(bounds)
 	state := uint32(1)

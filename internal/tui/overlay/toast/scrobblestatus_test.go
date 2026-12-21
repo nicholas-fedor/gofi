@@ -45,10 +45,11 @@ func queuedReport(entry uint64, failing bool, queued int) live.ScrobbleMsg {
 // TestScrobbled covers the reports through the TUI.
 //
 // A failing service with nothing waiting toasts nothing. The first report of the stretch with plays
-// waiting pushes the board's toast, and later reports of the stretch push none. A service that
-// works again and fails again toasts again. One play reads in the singular. A service that is not
-// linked or is off toasts nothing. The TUI keeps each report, which the Now playing view shows once
-// it opens.
+// waiting pushes the board's toast, and later ones none until the service works again. One play
+// reads in the singular.
+//
+// A service that is not linked or is off toasts nothing. The TUI keeps each report, which the Now
+// playing view shows once it opens.
 func TestScrobbled(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +96,7 @@ func TestScrobbled(t *testing.T) {
 // TestScrobbledRefused covers a service that refused the sign-in.
 //
 // Its first report pushes the board's warning toast in place of the queued toast, and reads the
-// links again. Later reports of the refusal push nothing. Once the service is linked again, a new
-// refusal toasts again.
+// links again. Later reports push nothing, until the service is linked again and refuses anew.
 func TestScrobbledRefused(t *testing.T) {
 	t.Parallel()
 

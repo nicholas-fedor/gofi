@@ -50,8 +50,8 @@ func TestStationBrowseUpdate(t *testing.T) {
 	}, r.bs.filters.Choices(filters.PickTag))
 }
 
-// TestStationBrowseLand covers a page of an older query being dropped, and a failed page
-// stopping the list asking for more.
+// TestStationBrowseLand covers a page of an older query being dropped, and a failed page stopping
+// the list asking for more.
 func TestStationBrowseLand(t *testing.T) {
 	t.Parallel()
 
@@ -75,10 +75,12 @@ func TestStationBrowseLand(t *testing.T) {
 	assert.Nil(t, r.bs.move(keymap.Down), "a failed listing asks nothing more")
 }
 
-// TestLandAdded covers what the outcome of Browse's add requests. For a station added, it
-// requests that the views that list the stations list them again, and a toast with the station's
-// name. For a station the user keeps already, it requests a toast that says so. For another
-// failure it requests an error toast with the error, and for a canceled add it requests nothing.
+// TestLandAdded covers what the outcome of Browse's add requests.
+//
+// For a station added, it requests that the views that list the stations list them again, and a
+// toast with the station's name. For a station the user keeps already, it requests a toast that
+// says so. For another failure it requests an error toast with the error, and for a canceled add it
+// requests nothing.
 func TestLandAdded(t *testing.T) {
 	t.Parallel()
 

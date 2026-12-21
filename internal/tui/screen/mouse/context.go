@@ -18,8 +18,8 @@ import (
 )
 
 // OpenMenu opens a context menu as the menu key asks: at the zone of the frame on screen that
-// target picks, as a right click on it would, or the view's own menu at the main panel's top left
-// where no zone is the target. It does nothing in the mini layout.
+// target picks or the view's own menu at the main panel's top left where no zone is the target, and
+// does nothing in the mini layout.
 //
 // Parameters:
 //   - target: reports whether a zone's tag is the target, or nil for none.
@@ -46,10 +46,11 @@ func (m *Mouse) OpenMenu(target func(tag any) bool) tea.Cmd {
 }
 
 // contextAt opens the context menu of a zone at a cell: an Up next entry's, a row's of the view the
-// main panel shows, or the view's own menu for a cell of the main panel that is in no zone. It
-// closes the Add to playlist menu or a context menu already open first. While a view's menu, the
-// help overlay or a dialog is open, it does nothing. It gives the focus to the panel the cell lies
-// in, as a click does.
+// main panel shows, or the view's own menu for a cell of the main panel that is in no zone.
+//
+// It closes the Add to playlist menu or a context menu already open first. While a view's menu, the
+// help overlay, or a dialog is open, it does nothing. It gives the focus to the panel the cell lies
+// in.
 //
 // Parameters:
 //   - col: the cell's column, where the menu opens.
@@ -89,7 +90,7 @@ func (m *Mouse) rightClick(at tea.Mouse) tea.Cmd {
 
 // zoneContext opens the context menu of a zone of the chrome a right click hit:
 //   - an entry of the Up next panel, with the queue's entries and the shared entries for its item.
-//   - a player's title, artist or album, with the menu of what plays and Open Now playing first
+//   - a player's title, artist, or album, with the menu of what plays and Open Now playing first
 //     among its places while that view is closed.
 //
 // Parameters:

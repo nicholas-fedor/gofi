@@ -28,8 +28,7 @@ type removeDialog struct {
 	station listedStation
 }
 
-// Controls of the remove dialog, which its clicks and the dialog's [dialog.ControlZone] tags count
-// in.
+// Controls of the remove dialog, in the order its clicks and its [dialog.ControlZone] tags count.
 const (
 	// removeCancelControl is the Cancel button.
 	removeCancelControl = iota
@@ -67,8 +66,8 @@ func (d *removeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 	}, pal)
 }
 
-// Key handles a key press as the Sources view's remove dialog does: y or enter removes the
-// station, and n or esc closes the dialog. Every other key waits for the dialog.
+// Key handles a key press as the Sources view's remove dialog does: y or enter removes the station,
+// and n or esc closes the dialog. Every other key waits for the dialog.
 //
 // Parameters:
 //   - key: the key press.

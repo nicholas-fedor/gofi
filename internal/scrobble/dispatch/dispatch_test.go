@@ -32,8 +32,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// fakes starts both fake services. Tests that run in a synctest bubble start them outside it,
-// since a server's goroutines there would keep time from moving.
+// fakes starts both fake services. Tests that run in a synctest bubble start them outside it, since
+// a server's goroutines there would keep time from moving.
 //
 // Parameters:
 //   - t: the test.
@@ -107,9 +107,8 @@ func startDispatcher(t *testing.T, r *rig) *mailbox {
 	return box
 }
 
-// TestRetryBackoff covers a service that fails for a while. The play waits a minute after the
-// first failure, then two, then four. It does not go out before any of those waits ends. It
-// leaves the queue once it goes out.
+// TestRetryBackoff covers a service that fails for a while. The play waits a minute after the first
+// failure, then two, then four. It goes out only once those waits end, and then leaves the queue.
 func TestRetryBackoff(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +140,8 @@ func TestRetryBackoff(t *testing.T) {
 	})
 }
 
-// TestWakeKeepsDueTime covers events that arrive while a play waits to try again. The play still
-// goes out when its wait ends. An event does not restart the wait.
+// TestWakeKeepsDueTime covers events that arrive while a play waits to try again. They do not
+// restart the wait, and the play goes out when it ends.
 func TestWakeKeepsDueTime(t *testing.T) {
 	t.Parallel()
 
@@ -235,7 +234,7 @@ func TestExpiry(t *testing.T) {
 	assert.Contains(t, r.log.String(), "dropped scrobbles older than 14 days")
 }
 
-// TestRefused covers plays a service refuses, each logged:
+// TestRefused covers plays a service refuses, each of which is logged:
 //   - Last.fm's ignored plays are dropped for their track or time.
 //   - Last.fm's ignored plays wait for the daily limit.
 //   - ListenBrainz's refused listens are dropped.
@@ -257,9 +256,8 @@ func TestRefused(t *testing.T) {
 	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))
 }
 
-// TestSettingsOff covers turning a service off. Plays that count are not queued for it. Those
-// queued before wait while it is off, and they go once it is on again. It is not told what plays
-// now.
+// TestSettingsOff covers turning a service off. Plays that count are not queued for it, and those
+// queued before wait until it is on again. It is not told what plays now.
 func TestSettingsOff(t *testing.T) {
 	t.Parallel()
 
@@ -288,9 +286,9 @@ func TestSettingsOff(t *testing.T) {
 	assert.Zero(t, r.queued(t, scrobble.ListenBrainz))
 }
 
-// TestNotLinked covers services that are not linked, or whose credentials are missing. No play
-// is queued for one that is not linked. Plays wait for missing credentials, and the log reports
-// no failure.
+// TestNotLinked covers services that are not linked, or whose credentials are missing. No play is
+// queued for one that is not linked. Plays wait for missing credentials, and the log reports no
+// failure.
 func TestNotLinked(t *testing.T) {
 	t.Parallel()
 
@@ -358,9 +356,9 @@ func TestSecretsUnavailable(t *testing.T) {
 	assert.Contains(t, r.log.String(), secrets.ErrUnavailable.Error())
 }
 
-// TestSecretsSwitched covers a secrets holder that takes another store while gofi runs, as the
-// TUI's unlock of the secrets file does. The scrobbler reads the store the holder holds now, so the
-// plays that waited for the credentials go out.
+// TestSecretsSwitched covers a secrets holder that takes another store while gofi runs. The
+// scrobbler reads the store the holder holds now, so the plays that waited for the credentials go
+// out.
 func TestSecretsSwitched(t *testing.T) {
 	t.Parallel()
 
@@ -380,9 +378,9 @@ func TestSecretsSwitched(t *testing.T) {
 	assert.Len(t, lb.Submissions(), 1)
 }
 
-// TestSignInRefused covers a service that refuses the sign-in, as ListenBrainz does for a revoked
-// token. The status says to sign in again. The plays remain in the queue, and gofi calls the
-// service no more for as long as they wait. A new login sends them at the next flush.
+// TestSignInRefused covers a service that refuses the sign-in. The status says to sign in again,
+// and the plays remain in the queue, with no more calls to the service for as long as they wait. A
+// new login sends them at the next flush.
 func TestSignInRefused(t *testing.T) {
 	t.Parallel()
 
@@ -436,7 +434,7 @@ func TestSettingUnreadable(t *testing.T) {
 	assert.Contains(t, r.log.String(), "could not read whether scrobbling is on")
 }
 
-// TestFinish covers stopping with plays that counted but were not queued yet: they are queued
+// TestFinish covers stopping with plays that counted but were not queued yet, which are queued
 // before the dispatcher returns, though its context has ended.
 func TestFinish(t *testing.T) {
 	t.Parallel()
@@ -458,10 +456,11 @@ func TestFinish(t *testing.T) {
 	assert.Empty(t, lb.Submissions(), "nothing goes out once stopped")
 }
 
-// TestOffServiceWaits covers plays queued for a service that is off. They stay queued. The
-// dispatcher looks at them again only after a minute, the wait before a first retry, rather than
-// over and over. The test runs in real time, because a dispatcher that kept looking would never
-// let the clock of a synctest bubble move. The test would then hang instead of failing.
+// TestOffServiceWaits covers plays queued for a service that is off.
+//
+// They stay queued, and the dispatcher looks at them again only after a minute, the wait before a
+// first retry. The test runs in real time, because a dispatcher that kept looking would never let
+// the clock of a synctest bubble move, and the test would hang instead of failing.
 func TestOffServiceWaits(t *testing.T) {
 	t.Parallel()
 
@@ -521,9 +520,9 @@ func (brokenSettings) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errSettings
 }
 
-// TestLastfmSignInRefused covers Last.fm refusing the session as a play starts, which pauses it
-// until a new login. Its status says to sign in again, and a play that counts later waits in the
-// queue without a call to Last.fm.
+// TestLastfmSignInRefused covers Last.fm refusing the session as a play starts, which pauses the
+// service until a new login. Its status says to sign in again, and a play that counts later waits
+// in the queue without a call to Last.fm.
 func TestLastfmSignInRefused(t *testing.T) {
 	t.Parallel()
 

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// Lister lists the tags, countries and languages of the stations in radio-browser.info, which the
+// Lister lists the tags, countries, and languages of the stations in radio-browser.info, which the
 // pickers offer.
 //
 // Its calls run outside the update loop.
@@ -27,30 +27,30 @@ type Lister interface {
 	Languages(ctx context.Context) ([]directory.Count, error)
 }
 
-// State is what Browse's filter row and its menu hold: the filters, the lists the pickers offer
+// State is what Browse's filter row and its menu hold: the filters, the lists the pickers offer,
 // and the picker whose menu is open.
 //
-// It holds no lock, so only the update loop may use it. Its requests run outside the loop and
-// hand their answers back as a [ListMsg] for [State.Land].
+// It holds no lock, so only the update loop may use it. Its requests run outside the loop and hand
+// their answers back as a [ListMsg] for [State.Land].
 type State struct {
-	// dir lists the tags, countries and languages.
+	// dir lists the tags, countries, and languages.
 	dir Lister
-	// lists holds the tag, country and language lists the pickers offer, by picker.
+	// lists holds the tag, country, and language lists the pickers offer, by picker.
 	lists map[Picker]*choiceList
 	// run turns a list's request into a command that runs outside the update loop.
 	run ask.Run
-	// filters are the tag, country, language, codec and sort of the query.
+	// filters are the tag, country, language, codec, and sort of the query.
 	filters Filters
 	// picker is the picker whose menu is open, if any.
 	picker PickerMenu
 }
 
-// ListMsg delivers the tag, country or language list a picker offers, or why it could not be
+// ListMsg delivers the tag, country, or language list a picker offers, or why it could not be
 // loaded.
 type ListMsg struct {
 	// err is the failure, or nil.
 	err error
-	// counts are the entries, as the directory lists them.
+	// counts are the entries.
 	counts []directory.Count
 	// kind is the picker.
 	kind Picker
@@ -68,7 +68,7 @@ const OfflineCopy = "radio-browser.info offline"
 //   - no menu open.
 //
 // Parameters:
-//   - dir: what lists the tags, countries and languages.
+//   - dir: what lists the tags, countries, and languages.
 //   - run: how the requests for the lists run.
 //
 // Returns:
@@ -83,8 +83,8 @@ func New(dir Lister, run ask.Run) *State {
 
 // Choices returns the entries of a picker's menu.
 //
-// A filter's menu lists "any" and the filter's choices, with a row that says the list is loading
-// or failed while it has not loaded. The sort's menu lists the sorts.
+// A filter's menu lists "any" and the filter's choices, with a row that says the list is loading or
+// failed while it has not loaded, and the sort's menu lists the sorts.
 //
 // Parameters:
 //   - kind: the picker.
@@ -240,8 +240,8 @@ func (s *State) Point(index int) {
 	s.picker.Cursor = index
 }
 
-// listChoices returns the entries of a tag, country or language picker's menu: any and the
-// list's choices, or a row that says the list is loading or failed while it has not loaded.
+// listChoices returns the entries of a tag, country, or language picker's menu: any and the list's
+// choices, or a row that says the list is loading or failed while it has not loaded.
 //
 // Parameters:
 //   - kind: the picker.
@@ -262,7 +262,7 @@ func (s *State) listChoices(kind Picker) []Choice {
 	}
 }
 
-// load asks for the tag, country or language list a picker offers, unless it has loaded or is
+// load asks for the tag, country, or language list a picker offers, unless it has loaded or is
 // loading.
 //
 // Parameters:

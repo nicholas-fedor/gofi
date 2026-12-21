@@ -17,24 +17,25 @@ import (
 
 // Settings panel layout, from the 120x36 settings board.
 const (
-	// sectionsWidth is the width of the section list, which the selected section's highlight
-	// fills.
+	// sectionsWidth is the width of the section list, which the selected section's highlight fills.
 	sectionsWidth = 18
 	// sectionNameInset is how far the section names start from the inside of the border.
 	sectionNameInset = 2
-	// paneGap is the blank cells between the divider and the Appearance section, and between
-	// the section and the border.
+	// paneGap is the blank cells between the divider and the Appearance section, and between the
+	// section and the border.
 	paneGap = 1
 )
 
-// Draw draws the Settings panel. The sections are at the left, with the one under the list's
-// cursor selected. A divider follows, and that section is at the right. It is the Appearance
-// section with the theme list and the appearance choice, or the lines of another section.
+// Draw draws the Settings panel.
+//
+// The sections are at the left, with the one under the list's cursor selected. A divider follows,
+// and that section is at the right. It is the Appearance section with the theme list and the
+// appearance choice, or the lines of another section.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - frame: unused, as the sections show no playback.
+//   - frame: unused.
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *style.Palette) {
 	state := s
@@ -96,10 +97,11 @@ func sectionNames() []string {
 }
 
 // drawSections draws the section list below a blank row, with the section under its cursor
-// selected. The selected section has an accent marker at the left edge. It is drawn on the
-// alternate surface while the section's own controls have focus, as the boards show a selected
-// section. It is drawn in the selection colors while the list has focus. A click on a section
-// opens it.
+// selected.
+//
+// The selected section has an accent marker at the left edge. It is drawn in the selection colors
+// while the list has focus, and on the alternate surface while the section's own controls have it.
+// A click on a section opens it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

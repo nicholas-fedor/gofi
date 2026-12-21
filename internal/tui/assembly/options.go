@@ -38,10 +38,10 @@ type Controls interface {
 	transport.Controls
 }
 
-// FolderScanner reads, keeps, counts and scans the music folders.
+// FolderScanner reads, keeps, counts, and scans the music folders.
 //
-// It reads them for the Sources view, and keeps, counts and scans the folders the first run picks.
-// Its calls run outside the update loop.
+// It reads them for the Sources view, and keeps, counts, and scans the folders the first run picks,
+// with its calls run outside the update loop.
 type FolderScanner interface {
 	welcomedialog.Setup
 
@@ -49,39 +49,37 @@ type FolderScanner interface {
 	Folders(ctx context.Context) ([]string, error)
 }
 
-// ThemeStorer stores the user's theme files in the themes directory, as [keeper.Keeper] does.
+// ThemeStorer stores the user's theme files in the themes directory.
 //
-// It keeps the themes imported through the Import theme dialog and the themes the theme editor saves, and
-// writes the themes the Settings view exports. The TUI reads the files again for a ui.theme it does
-// not know. Its calls run outside the update loop.
+// It keeps the themes imported through the Import theme dialog and the themes the theme editor saves,
+// and writes the themes the Settings view exports. The TUI reads the files again for a ui.theme it does
+// not know, with its calls run outside the update loop.
 type ThemeStorer interface {
 	// KeepTheme keeps an imported theme, which the theme picker lists from then on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
-	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's
-	// path.
+	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's path.
 	CreateTheme(ctx context.Context, th *theme.Theme) (string, error)
 	// ReplaceTheme keeps a theme the theme editor changed, over its own file, and returns the
 	// file's path.
 	ReplaceTheme(ctx context.Context, th *theme.Theme) (string, error)
-	// ExportTheme writes a theme as gofi TOML, as gofi theme export does, and returns the path
-	// of the file.
+	// ExportTheme writes a theme as gofi TOML and returns the path of the file.
 	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
 	// LoadThemes reads the themes kept in the themes directory, such as one that gofi theme import
 	// kept while the TUI runs.
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
 }
 
-// SourceLister lists the sources gofi plays from, kept current as the user adds, edits and removes
-// them, as [source.Registry] does.
+// SourceLister lists the sources gofi plays from, kept current as the user adds, edits, and removes
+// them.
 type SourceLister interface {
-	// All returns the sources: the local files first, then the others by name.
+	// All returns the sources, the local files first and then the others by name.
 	All() []source.Connection
 	// Subscribe follows the sources: the channel receives what the registry lists now, then
 	// after each change, until ctx ends.
 	Subscribe(ctx context.Context) <-chan source.Listing
 }
 
-// RadioOptions configures the Radio view's listing, its dialogs and Browse.
+// RadioOptions configures the Radio view's listing, its dialogs, and Browse.
 type RadioOptions = tablist.RadioOptions
 
 // SettingsHooks are what the Settings view reaches beyond the settings themselves, which the
@@ -95,21 +93,21 @@ type YouTubeTools = youtube.Tools
 // Options are what the TUI works with, and the TUI's New assembles it from them.
 //
 // They include the source registry and the libraries. The settings, the store, the directories in
-// Hooks, the accounts, the backend reader and the music library are required. Every other
+// Hooks, the accounts, the backend reader, and the music library are required. Every other
 // interface is nil for a TUI that has none, whose views then offer nothing for it.
 type Options struct {
 	// Log receives errors.
 	Log zerolog.Logger
 	// Radio holds what the Radio view lists and its dialogs and Browse work with.
 	Radio RadioOptions
-	// Accounts lists the sources for the Sources view, removes them and puts them in search.
+	// Accounts lists the sources for the Sources view, removes them, and puts them in search.
 	Accounts sourcesview.Accounts
 	// Backend reads where credentials are kept, which the Sources view names.
 	Backend sourcesview.Backend
-	// Library reads the music folders the Sources view names, and keeps, counts and scans the
+	// Library reads the music folders the Sources view names, and keeps, counts, and scans the
 	// folders the first run picks.
 	Library FolderScanner
-	// SignIn serves the add, sign-in and Edit dialogs. It signs in to the sources they ask for and
+	// SignIn serves the add, sign-in, and Edit dialogs. It signs in to the sources they ask for and
 	// adds them. It also signs in to them again and edits them.
 	SignIn call.Accounts
 	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs.
@@ -118,8 +116,8 @@ type Options struct {
 	Secrets keyringdialog.Keeper
 	// ThemeFiles keeps the themes imported through the Import theme dialog and the theme editor's saves.
 	ThemeFiles ThemeStorer
-	// ReadTheme reads the theme files picked in the Import theme dialog, as [importer.ReadTheme]
-	// does. Without it, or without ThemeFiles, the dialog does not open.
+	// ReadTheme reads the theme files picked in the Import theme dialog. Without it, or without
+	// ThemeFiles, the dialog does not open.
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
@@ -128,11 +126,11 @@ type Options struct {
 	RadioArt source.ArtFetcher
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
 	Sources SourceLister
-	// Events are the changes made outside the TUI, which the TUI follows for its lifetime, or
-	// nil to follow none.
+	// Events are the changes made outside the TUI, which it follows for its lifetime, or nil to
+	// follow none.
 	Events *changes.Bus
-	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
-	// shows for the stations only ffmpeg decodes.
+	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view shows
+	// for the stations only ffmpeg decodes.
 	FFmpeg *ffmpeg.Decoder
 	// Settings hold the "ui" settings the TUI starts with and follows, and keep what the Settings
 	// view and the first run change.
@@ -145,8 +143,8 @@ type Options struct {
 	Articles func() catalog.Articles
 	// History keeps the plays, which the Playlists view lists as Recently played.
 	History *history.Log
-	// Stop stops gofi serve, which the quit keys of an attached TUI call, or is nil when the TUI
-	// is gofi itself and quitting it is quitting gofi.
+	// Stop stops gofi serve, which the quit keys of an attached TUI call. It is nil when the TUI is
+	// gofi itself, whose quitting quits gofi.
 	Stop func()
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks

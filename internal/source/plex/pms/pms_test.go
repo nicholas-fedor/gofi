@@ -36,8 +36,8 @@ func newTestServer(t *testing.T, fake *fakePlex, token string) *MediaServer {
 	return server
 }
 
-// TestServer covers the server's identity, its music sections and a stream, with the server
-// token in the header.
+// TestServer covers the server's identity, its music sections, and a stream, with the server token
+// in the header.
 func TestServer(t *testing.T) {
 	t.Parallel()
 
@@ -64,7 +64,7 @@ func TestServer(t *testing.T) {
 	assert.Equal(t, "fLaC", string(audio))
 }
 
-// TestServerErrors covers an expired token, a missing item, a bad address and a dead server.
+// TestServerErrors covers an expired token, a missing item, a bad address, and a dead server.
 func TestServerErrors(t *testing.T) {
 	t.Parallel()
 
@@ -92,7 +92,7 @@ func TestServerErrors(t *testing.T) {
 //   - A numeric ID decoding as text.
 //   - The album artist or the track's own artist.
 //   - The album's year filling in for a track without one.
-//   - A track with a file, its codec, bitrates, streams and genres.
+//   - A track with a file, its codec, bitrates, streams, and genres.
 //   - A track without any of them.
 func TestTrackDecode(t *testing.T) {
 	t.Parallel()
@@ -147,7 +147,7 @@ func TestTrackDecode(t *testing.T) {
 	assert.Equal(t, Stream{}, (&Part{}).AudioStream(), "a listed file carries no streams")
 }
 
-// TestFlexString covers IDs sent as numbers, strings or nothing, and other values refused.
+// TestFlexString covers IDs sent as numbers, strings, or nothing, and other values refused.
 func TestFlexString(t *testing.T) {
 	t.Parallel()
 

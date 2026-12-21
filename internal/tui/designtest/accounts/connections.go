@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// ServerConn returns the source a fake adds: a music server in search that lists nothing yet,
+// ServerConn returns the source a fake adds, a music server in search that lists nothing yet,
 // browsed through a cache as a server is.
 //
 // Parameters:
@@ -26,7 +26,7 @@ import (
 // Returns:
 //   - source.Connection: the source.
 func ServerConn(key, name, kind string) source.Connection {
-	// A kind that has no driver has no label, as the accounts manager builds its source.
+	// A kind that has no driver has no label.
 	label := ""
 
 	decl, err := (*Accounts)(nil).Declaration(kind)
@@ -53,8 +53,8 @@ func ServerConn(key, name, kind string) source.Connection {
 //
 // Parameters:
 //   - t: the test.
-//   - acct: the account, whose fields are none, of a kind a driver declares.
-//   - server: the server, unused when err is set. It is asked for its playback source.
+//   - acct: the account, with no fields that a driver declares.
+//   - server: the server, unused when err is set, and asked for its playback source.
 //   - err: why the server could not be built, or nil.
 //
 // Returns:

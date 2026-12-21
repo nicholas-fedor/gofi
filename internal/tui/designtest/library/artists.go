@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// ArtistsBrowser is a source's browser that lists artists, their albums and the albums' tracks
-// from memory. It records what it is asked. Its calls fail with the context's error once the
-// context ends, as a server's would.
+// ArtistsBrowser is a source's browser that lists artists, their albums, and the albums' tracks
+// from memory, and records what it is asked. Its calls fail with the context's error once the
+// context ends.
 type ArtistsBrowser struct {
 	// Err fails every call when set.
 	Err error
@@ -65,7 +65,7 @@ var _ source.ArtistBrowser = (*ArtistsBrowser)(nil)
 //
 // Parameters:
 //   - ctx: the context, which fails the call once it ends.
-//   - album: the album's ref, which is recorded.
+//   - album: the album's ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -89,7 +89,7 @@ func (b *ArtistsBrowser) AlbumTracks(ctx context.Context, album string) ([]catal
 //
 // Parameters:
 //   - ctx: the context, which fails the call once it ends.
-//   - query: the page, which is recorded.
+//   - query: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the page.
@@ -116,7 +116,7 @@ func (b *ArtistsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (
 //
 // Parameters:
 //   - ctx: the context, which fails the call once it ends.
-//   - query: the page, which is recorded.
+//   - query: the page.
 //
 // Returns:
 //   - catalog.Page[catalog.Artist]: the page.
@@ -187,8 +187,8 @@ func ArtistsBoard() *ArtistsBrowser {
 	}
 }
 
-// MezzanineTracks returns the eleven tracks of Mezzanine the Artists board lists, each with its
-// own Ref.
+// MezzanineTracks returns the eleven tracks of Mezzanine the Artists board lists, each with its own
+// Ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks, in album order.

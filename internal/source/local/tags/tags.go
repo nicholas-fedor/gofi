@@ -21,7 +21,7 @@ const (
 	flacMagic = "fLaC"
 	// oggMagic starts an Ogg page.
 	oggMagic = "OggS"
-	// flacBlockHead is the size of a FLAC metadata block's header: a flag and type byte, then a
+	// flacBlockHead is the size of a FLAC metadata block's header: a flag and type byte, and then a
 	// 24-bit length.
 	flacBlockHead = 4
 	// flacLastBlock flags the last metadata block.
@@ -42,29 +42,30 @@ const (
 	maxLacing = 255
 	// oggCommentPacket is the place of the comment header among a stream's packets.
 	oggCommentPacket = 1
-	// maxCommentPacket is the most of an Ogg stream's headers a check reads to reach its
-	// comments, far past a comment header with cover art.
+	// maxCommentPacket is the most of an Ogg stream's headers a check reads to reach its comments,
+	// far past a comment header with cover art.
 	maxCommentPacket = 32 << 20
 	// pictureKey names the Vorbis comment that holds a picture block, in base64.
 	pictureKey = "metadata_block_picture"
 	// pictureFields counts the 32-bit fields of a picture block after its description and before
-	// its data length: width, height, color depth and colors used.
+	// its data length: width, height, color depth, and colors used.
 	pictureFields = 4
 	// fieldSize is the size of one 32-bit field.
 	fieldSize = 4
 )
 
-// errPictureTooLong is the failure of a file whose picture declares more bytes than hold it,
-// which the tag reader would allocate whole.
+// errPictureTooLong is the failure of a file whose picture declares more bytes than hold it, which
+// the tag reader would allocate whole.
 var errPictureTooLong = errors.New("a picture declares more bytes than the file holds")
 
 // commentMagics start the comment header of each Ogg codec whose comments the tag reader reads.
 var commentMagics = []string{"\x03vorbis", "OpusTags"}
 
-// Read reads a file's tags, once its pictures are checked. The tag reader allocates the
-// length a FLAC or Vorbis picture block declares before it reads the picture, so a small file
-// that declares gigabytes would take that much memory. A file whose picture declares more than
-// its block holds is refused.
+// Read reads a file's tags, once its pictures are checked.
+//
+// The tag reader allocates the length a FLAC or Vorbis picture block declares before it reads the
+// picture, so a small file that declares gigabytes would take that much memory. A file whose
+// picture declares more than its block holds is refused.
 //
 // Parameters:
 //   - file: the file, at any offset.
@@ -260,7 +261,8 @@ func checkOggComments(packet []byte) error {
 // the tag reader reaches.
 //
 // Parameters:
-//   - list: the comments: the vendor, the count, then each comment, each with its length.
+//   - list: the comments, which are the vendor, the count, and each comment, all with their
+//     lengths.
 //
 // Returns:
 //   - error: the failure of a picture that declares more bytes than the file holds, or nil.
@@ -309,7 +311,7 @@ func checkComments(list []byte) error {
 // Returns:
 //   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkPicture(block []byte) error {
-	// The picture type comes first, then the media type and the description, each with its
+	// The picture type comes first, and then the media type and the description, each with its
 	// length.
 	if len(block) < fieldSize {
 		return nil
@@ -342,8 +344,8 @@ func checkPicture(block []byte) error {
 	return nil
 }
 
-// lengthPrefixed takes a Vorbis comment field off the front of data: a little-endian 32-bit
-// length, then that many bytes.
+// lengthPrefixed takes a Vorbis comment field off the front of data: a little-endian 32-bit length
+// and then that many bytes.
 //
 // Parameters:
 //   - data: the bytes.

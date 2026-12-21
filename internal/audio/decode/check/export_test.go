@@ -5,9 +5,9 @@ package check
 
 // The bodies the integration tests open.
 type (
-	// FileBody is a file's body, which can seek, as a local file can.
+	// FileBody is a file's body, which can seek.
 	FileBody = fileBody
-	// StreamBody is a stream's body, which cannot seek, as a station's connection cannot.
+	// StreamBody is a stream's body, which cannot seek.
 	StreamBody = streamBody
 )
 

@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestEditSubsonic covers editing a Subsonic server. A new address keeps the stored token. A new
-// password stores a new salted token and never the password. A rename keeps the source's ID and
+// TestEditSubsonic covers editing a Subsonic server: a new address keeps the stored token, a new
+// password stores a new salted token and never the password, and a rename keeps the source's ID and
 // key, and with them its queued songs.
 func TestEditSubsonic(t *testing.T) {
 	t.Parallel()
@@ -65,8 +65,8 @@ func TestEditSubsonic(t *testing.T) {
 }
 
 // TestEditJellyfin covers editing a Jellyfin server. A new address keeps the token, which the
-// server at the new address accepts. A new sign-in by password or Quick Connect replaces the
-// token and keeps the device the server knows gofi by.
+// server at the new address accepts. A new sign-in by password or Quick Connect replaces the token
+// and keeps the device the server knows gofi by.
 func TestEditJellyfin(t *testing.T) {
 	t.Parallel()
 

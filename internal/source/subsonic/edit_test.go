@@ -26,8 +26,8 @@ import (
 const editedList = "pl0"
 
 // listServer is a fake Subsonic server that keeps one playlist, pl0, and changes it as Navidrome
-// does. getPlaylist leaves out the songs it marks missing, and updatePlaylist counts the
-// positions it removes among the songs getPlaylist lists. It removes them before it adds songs.
+// does. getPlaylist leaves out the songs it marks missing, and updatePlaylist counts the positions
+// it removes among the songs getPlaylist lists, so it removes them before it adds songs.
 type listServer struct {
 	// missing holds the IDs of the songs getPlaylist leaves out.
 	missing map[string]bool
@@ -41,8 +41,7 @@ type listServer struct {
 	form bool
 	// refuse reports whether the server refuses every change with error 50.
 	refuse bool
-	// old reports whether createPlaylist answers without the playlist, as a server older than API
-	// 1.14.0 does.
+	// old reports whether createPlaylist answers without the playlist.
 	old bool
 	// mu guards every field.
 	mu sync.Mutex
@@ -83,7 +82,7 @@ func newListServer(t *testing.T, songs, missing []string, form bool) (*server, *
 	return server, fake
 }
 
-// ServeHTTP answers getOpenSubsonicExtensions, getPlaylist, createPlaylist, updatePlaylist and
+// ServeHTTP answers getOpenSubsonicExtensions, getPlaylist, createPlaylist, updatePlaylist, and
 // deletePlaylist, from the query or from a form in a POST body.
 //
 // Parameters:
@@ -148,8 +147,8 @@ func (l *listServer) entries() []subsonictest.Song {
 	return listed
 }
 
-// update applies an updatePlaylist call: the new name, the removals counted among the listed
-// songs, then the additions. l.mu is held.
+// update applies an updatePlaylist call: the new name, the removals counted among the listed songs,
+// and then the additions. l.mu is held.
 //
 // Parameters:
 //   - r: the request, with its form parsed.
@@ -197,7 +196,7 @@ func (l *listServer) set(change func()) {
 	change()
 }
 
-// state returns the playlist's name, every song in order and the methods called.
+// state returns the playlist's name, every song in order, and the methods called.
 //
 // Returns:
 //   - string: the name, or "" once deleted.
@@ -325,7 +324,7 @@ func TestServerAddToPlaylist(t *testing.T) {
 	}
 }
 
-// TestServerRemoveFromPlaylist covers removals named by a track and its copy, counted among the
+// TestServerRemoveFromPlaylist covers removals of a track and its copy, which are counted among the
 // songs the server lists, and an entry the playlist no longer has, which removes none.
 func TestServerRemoveFromPlaylist(t *testing.T) {
 	t.Parallel()
@@ -371,9 +370,9 @@ func TestServerRemoveFromPlaylist(t *testing.T) {
 	}
 }
 
-// TestServerMoveInPlaylist covers moves down, up, to the start and to the end, and a move after the
-// entry before it, which changes nothing. It also covers entries the playlist no longer has. The
-// missing song x keeps its place before the songs added back.
+// TestServerMoveInPlaylist covers moves down, up, to the start, and to the end, and a move after
+// the entry before it, which changes nothing. It also covers entries the playlist no longer has.
+// The missing song x keeps its place before the songs added back.
 func TestServerMoveInPlaylist(t *testing.T) {
 	t.Parallel()
 

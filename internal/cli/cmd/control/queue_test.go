@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestQueueEdits covers queue add, remove, jump and move turning their arguments into the call
-// to the running gofi.
+// TestQueueEdits covers queue add, remove, jump, and move turning their arguments into the call to
+// the running gofi.
 func TestQueueEdits(t *testing.T) {
 	t.Parallel()
 

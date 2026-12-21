@@ -21,7 +21,7 @@ import (
 //   - key: the setting's key, or "" for every setting.
 //
 // Returns:
-//   - error: the read, write or print failure, wrapping [settings.ErrUnknownKey] for an unknown
+//   - error: the read, write, or print failure, wrapping [settings.ErrUnknownKey] for an unknown
 //     key.
 func resetSettings(ctx context.Context, out io.Writer, cfg settings.Service, key string) error {
 	before, err := cfg.List(ctx)

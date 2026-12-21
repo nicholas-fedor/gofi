@@ -26,9 +26,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
-// endlessPages is a transport that returns each page of a playlist's entries full. It claims
-// more entries than it ever sends. It returns no files for each lookup of the entries. It
-// passes every other request on to the fake server.
+// endlessPages is a transport that returns each page of a playlist's entries full, claiming more
+// entries than it ever sends. It returns no files for each lookup of the entries. It passes every
+// other request on to the fake server.
 type endlessPages struct {
 	// next carries the other requests.
 	next http.RoundTripper
@@ -84,9 +84,11 @@ func TestPlaylistSmart(t *testing.T) {
 	assert.False(t, plain.Smart)
 }
 
-// TestServerPlaylistOrders covers the orders a Plex server's playlists list in, the newest first, by
-// title and the latest change first, each a page the server sorts by the sort parameter that
-// gofi sends. An order the server's playlists do not list in is refused before any request.
+// TestServerPlaylistOrders covers the orders a Plex server's playlists list in: the newest first,
+// by title, and the latest change first, each a page the server sorts by the sort parameter that
+// gofi sends.
+//
+// An order the server's playlists do not list in is refused before any request.
 func TestServerPlaylistOrders(t *testing.T) {
 	t.Parallel()
 
@@ -104,7 +106,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 		sort string
 		// want are the refs in order.
 		want []string
-		// order is the order.
+		// order is what the page is asked for in.
 		order catalog.PlaylistSort
 	}{
 		{order: catalog.PlaylistAdded, sort: "addedAt:desc", want: []string{fourth, third}},
@@ -169,11 +171,12 @@ func TestServerPlaylistsByCount(t *testing.T) {
 }
 
 // TestServerPlaylistTracks covers:
-//   - A playlist's tracks in playlist order, with the same refs, formats and gain data as the
+//   - A playlist's tracks in playlist order, with the same refs, formats, and gain data as the
 //     albums' tracks.
 //   - The entry without a file left out.
 //   - An empty playlist.
-//   - A key that is not a rating key and a playlist the server does not have, both refused.
+//   - A key that is not a rating key and a playlist the server does not have, both of which are
+//     refused.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
@@ -274,8 +277,8 @@ func TestServerPlaylistTracksEndless(t *testing.T) {
 }
 
 // TestServerPlaylistArt covers a playlist's image. Before a listing, it is asked for as the
-// playlist's own thumbnail, which the fake has none of. Afterwards, it is the composite the
-// listing named. An album's thumbnail is unchanged.
+// playlist's own thumbnail, which the fake has none of, and afterwards as the composite the listing
+// named. An album's thumbnail is unchanged.
 func TestServerPlaylistArt(t *testing.T) {
 	t.Parallel()
 
@@ -297,7 +300,7 @@ func TestServerPlaylistArt(t *testing.T) {
 
 // TestServerPlaylistsRenewToken covers the server refusing the stored token during a playlist
 // listing and while reading a playlist's tracks. gofi looks the server's current token up on
-// plex.tv once and keeps it. Both calls carry on.
+// plex.tv once and keeps it, and both calls carry on.
 func TestServerPlaylistsRenewToken(t *testing.T) {
 	t.Parallel()
 

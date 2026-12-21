@@ -28,7 +28,7 @@ import (
 // Values is what one frame shows, with the main panel and the dialogs as functions [Draw] calls in
 // their place.
 type Values struct {
-	// Header is what the header shows: the breadcrumb, the search box and the note.
+	// Header is what the header shows: the breadcrumb, the search box, and the note.
 	Header header.Values
 	// Main draws the main panel in its area: the open view, or the view that shows in its place.
 	Main func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
@@ -56,8 +56,11 @@ type Values struct {
 // Draw draws one frame in the layout the window's size picks.
 //
 // Below the smallest player it draws the too small notice. The full and compact layouts draw the
-// regions around the main panel, then the dialogs. The toasts show over the main panel and the
-// dialogs, and their zones lie over the dialogs' zones. A click on a toast then acts on the toast.
+// regions around the main panel and then the dialogs.
+//
+// The toasts show over the main panel and the dialogs, and their zones lie over the dialogs' zones.
+// A click on a toast then acts on the toast.
+//
 // The help overlay shows over everything while it shows. Its close zone covers the whole window,
 // and a click anywhere closes it. The mini layout draws the player and the queue above it alone.
 //
@@ -104,11 +107,12 @@ func Draw(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	}
 }
 
-// drawFull draws the full layout: the header, the sidebar, the main panel, the Up next panel on
-// the right of wide windows, and the Now playing panel across the bottom. The window's background
-// is the surface color, and the main panel keeps the darker background. The panel with focus
-// draws its border in the focus colors, and the main panel draws its own without them while the
-// sidebar or the Up next panel has focus.
+// drawFull draws the full layout: the header, the sidebar, the main panel, the Up next panel on the
+// right of wide windows, and the Now playing panel across the bottom.
+//
+// The window's background is the surface color, and the main panel keeps the darker background. The
+// panel with focus draws its border in the focus colors, and the main panel draws its own without
+// them while the sidebar or the Up next panel has focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -139,7 +143,7 @@ func drawFull(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	full.Draw(cv, &vals.Playing, pal)
 }
 
-// drawCompact draws the compact layout: the header, the tab strip, the main panel and the player.
+// drawCompact draws the compact layout: the header, the tab strip, the main panel, and the player.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -155,7 +159,7 @@ func drawCompact(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	compact.Draw(cv, &vals.Playing, pal)
 }
 
-// drawTooSmall draws the message shown below the minimum window size: gofi's name, then Window
+// drawTooSmall draws the message shown below the minimum window size: gofi's name and then Window
 // too small and the size the window needs.
 //
 // Parameters:

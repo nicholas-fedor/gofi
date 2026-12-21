@@ -24,20 +24,20 @@ const (
 
 // Mouse timing.
 const (
-	// doubleGap is the pause between the two clicks of a double-click, well inside gofi's
+	// doubleGap is the pause between the two clicks of a double-click, which is well inside gofi's
 	// 400 ms.
 	doubleGap = 50 * time.Millisecond
 )
 
 // mouseSequence returns the bytes an xterm sends in SGR mouse mode for a press, a release, a
-// motion or a wheel step at a cell. The cell counts from 0, and the sequence from 1.
+// motion, or a wheel step at a cell. The cell counts from 0, and the sequence from 1.
 //
 // Parameters:
-//   - button: the SGR button number, such as 0 for the left button, or 32 for a drag with the
-//     left button down.
+//   - button: the SGR button number, such as 0 for the left button, or 32 for a drag with the left
+//     button down.
 //   - col: the column.
 //   - row: the row.
-//   - final: 'M' for a press, a motion or a wheel step, and 'm' for a release.
+//   - final: 'M' for a press, a motion, or a wheel step, and 'm' for a release.
 //
 // Returns:
 //   - string: the escape sequence.
@@ -83,8 +83,7 @@ func (t *Term) DoubleClick(col, row int) error {
 	return t.Click(col, row)
 }
 
-// Drag presses the left button at one cell and moves to another with it held. Then it releases
-// the button there.
+// Drag presses the left button at one cell, moves to another with it held, and releases it there.
 //
 // Parameters:
 //   - fromCol: the column of the press.

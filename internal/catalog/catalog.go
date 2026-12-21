@@ -14,8 +14,8 @@ import (
 type Artist struct {
 	// Source is the key of the source that lists the artist, such as "local" or "subsonic:3".
 	Source string
-	// Ref identifies the artist within its source, for [AlbumQuery.Artist]. It is opaque and
-	// never carries credentials.
+	// Ref identifies the artist within its source, for [AlbumQuery.Artist]. It is opaque and never
+	// carries credentials.
 	Ref string
 	// Name is the display name.
 	Name string
@@ -29,8 +29,8 @@ type Album struct {
 	Added time.Time
 	// Source is the key of the source that lists the album, such as "local" or "subsonic:3".
 	Source string
-	// Ref identifies the album within its source, for listing its tracks. It is opaque and
-	// never carries credentials.
+	// Ref identifies the album within its source, for listing its tracks. It is opaque and never
+	// carries credentials.
 	Ref string
 	// Title is the album name.
 	Title string
@@ -38,9 +38,8 @@ type Album struct {
 	SortTitle string
 	// Artist is the album artist, or "" when unknown.
 	Artist string
-	// ArtistRef is the [Artist.Ref] of the album artist in its source, as the source lists its
-	// artists, or "" when unknown or when the source lists none. It is opaque and never carries
-	// credentials.
+	// ArtistRef is the [Artist.Ref] of the album artist in its source, or "" when it is unknown or
+	// the source lists none. It is opaque and never carries credentials.
 	ArtistRef string
 	// Genre is the album's genre, or "" when unknown.
 	Genre string
@@ -54,24 +53,22 @@ type Album struct {
 
 // Track is a playable track a source lists.
 type Track struct {
-	// Source is the key the track's source is registered under, such as "local"
-	// or "subsonic:3".
+	// Source is the key the track's source is registered under, such as "local" or "subsonic:3".
 	Source string
-	// Ref identifies the track within its source, for the source that opens it. It is opaque and never
-	// carries credentials.
+	// Ref identifies the track within its source, for the source that opens it. It is opaque and
+	// never carries credentials.
 	Ref string
 	// Title is the track name.
 	Title string
 	// Artist is the track artist, or "" when unknown.
 	Artist string
-	// ArtistRef is the [Artist.Ref] of the track's album artist in its source, as the source lists
-	// its artists, or "" when unknown or when the source lists none. It is opaque and never carries
-	// credentials.
+	// ArtistRef is the [Artist.Ref] of the track's album artist in its source, or "" when it is
+	// unknown or the source lists none. It is opaque and never carries credentials.
 	ArtistRef string
 	// Album is the album name, or "" when unknown.
 	Album string
 	// AlbumRef is the [Album.Ref] of the track's album in its source, or "" when unknown. The
-	// track's cover art is fetched by it. It is opaque and never carries credentials.
+	// track's cover art is fetched by it, which is opaque and never carries credentials.
 	AlbumRef string
 	// Genre is the track's genre, or "" when unknown.
 	Genre string
@@ -99,8 +96,7 @@ type Results struct {
 	// Tracks are the playable tracks that match, with the ones their source cannot play in full
 	// beside them.
 	Tracks []Track
-	// Playlists are the playlists that match, from a source that has playlists, such as
-	// YouTube. Sources organized around albums leave it empty.
+	// Playlists are the playlists that match, or none from a source organized around albums.
 	Playlists []Playlist
 }
 
@@ -114,8 +110,8 @@ type Kind int
 type Playlist struct {
 	// Source is the key of the source that lists the playlist, such as "youtube:4".
 	Source string
-	// Ref identifies the playlist within its source, for listing its tracks and fetching its
-	// cover. It is opaque and never carries credentials.
+	// Ref identifies the playlist within its source, for listing its tracks and fetching its cover.
+	// It is opaque and never carries credentials.
 	Ref string
 	// Title is the playlist name.
 	Title string
@@ -125,11 +121,10 @@ type Playlist struct {
 	Count int
 	// Duration is the total length of the playlist's tracks, or 0 when unknown.
 	Duration time.Duration
-	// Smart reports whether the source fills the playlist by rules of its own, as a server's
-	// smart playlist. Its entries change without an edit.
+	// Smart reports whether the source fills the playlist by rules of its own, as a server's smart
+	// playlist, whose entries change without an edit.
 	Smart bool
-	// ReadOnly reports whether the source refuses the user's changes to the playlist, as a server
-	// does for a playlist another user owns.
+	// ReadOnly reports whether the source refuses the user's changes to the playlist.
 	ReadOnly bool
 }
 
@@ -153,15 +148,14 @@ const (
 	KindAlbums
 	// KindTracks asks for tracks alone.
 	KindTracks
-	// KindPlaylists asks for playlists alone. A source with playlists finds them, such as
-	// YouTube.
+	// KindPlaylists asks for playlists alone. A source with playlists, such as YouTube, finds them.
 	KindPlaylists
 )
 
 // String says what the TUI shows beside a track the source cannot play.
 //
 // Returns:
-//   - string: "", "preview only" or "unavailable".
+//   - string: "", "preview only", or "unavailable".
 func (a Availability) String() string {
 	switch a {
 	case PreviewOnly:
@@ -175,14 +169,14 @@ func (a Availability) String() string {
 	}
 }
 
-// Keep returns the matches of the kind in results, with the other kinds empty. [KindAll] keeps
-// every match.
+// Keep returns the matches of the kind in results, with the other kinds empty, or every match for
+// [KindAll].
 //
 // Parameters:
 //   - results: the matches of every kind.
 //
 // Returns:
-//   - Results: the matches kept. Their slices are results' own.
+//   - Results: the matches kept, in slices of results' own.
 func (k Kind) Keep(results Results) Results {
 	switch k {
 	case KindArtists:
@@ -200,10 +194,10 @@ func (k Kind) Keep(results Results) Results {
 	}
 }
 
-// String names the kind, as the TUI shows it beside a search's scope.
+// String names the kind.
 //
 // Returns:
-//   - string: artists, albums, tracks or playlists, or all for KindAll and any other value.
+//   - string: artists, albums, tracks, or playlists, or all for KindAll and any other value.
 func (k Kind) String() string {
 	switch k {
 	case KindArtists:
@@ -229,7 +223,7 @@ func (p *Playlist) Editable() bool {
 	return !p.ReadOnly
 }
 
-// EntriesEditable reports whether the playlist's source lets the user add, remove or move its
+// EntriesEditable reports whether the playlist's source lets the user add, remove, or move its
 // entries. A smart playlist's source fills it by its rules alone.
 //
 // Returns:
@@ -262,11 +256,11 @@ func OfferedPlaylistSorts(declared []PlaylistSort) []PlaylistSort {
 	return slices.Clone(declared)
 }
 
-// ReversiblePlaylistSorts returns the playlist orders a source also lists the other way: every
-// order it offers but its own, as [PlaylistQuery.Reversed] describes.
+// ReversiblePlaylistSorts returns the playlist orders a source also lists the other way, which is
+// every order it offers but its own.
 //
 // Parameters:
-//   - offered: the orders the source offers, as [OfferedPlaylistSorts] reads them.
+//   - offered: the orders the source offers.
 //
 // Returns:
 //   - []PlaylistSort: the orders, in a new slice.

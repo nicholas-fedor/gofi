@@ -16,8 +16,8 @@ import (
 // Source is one source the Sources view shows a card for, and the Settings view a row: the local
 // files, one server, or one YouTube or SoundCloud account.
 type Source struct {
-	// Test checks the source and says what it read of the account, as the source declares it. It
-	// is nil for a source with nothing to check, such as one that could not be connected.
+	// Test checks the source and says what it read of the account. It is nil for a source with
+	// nothing to check, such as one that could not be connected.
 	Test func(ctx context.Context) (source.Tested, error)
 	// Err is why the server could not be connected, or nil.
 	Err error
@@ -37,8 +37,8 @@ type Source struct {
 	Status source.Status
 	// InSearch reports whether a search of every source includes this one.
 	InSearch bool
-	// Local reports whether the source is the local files, which have no server to test and
-	// cannot be removed.
+	// Local reports whether the source is the local files, which have no server to test and cannot
+	// be removed.
 	Local bool
 }
 
@@ -56,7 +56,7 @@ type Badge struct {
 // LocalActivity is what the local files are doing: a scan, and watching the folders for changes or
 // checking them on a timer.
 type LocalActivity struct {
-	// Folders holds how each music folder is kept current, as the watch last reported it.
+	// Folders holds how each music folder is kept current.
 	Folders []source.WatchedFolder
 	// Percent is how far the scan has come, from 0 to 100.
 	Percent int
@@ -67,7 +67,7 @@ type LocalActivity struct {
 	Scanning bool
 	// Watching reports whether every folder is watched for changes.
 	Watching bool
-	// Missing reports whether a folder is missing, such as an unmounted share. Its tracks are
+	// Missing reports whether a folder is missing, such as an unmounted share, whose tracks are
 	// kept.
 	Missing bool
 }
@@ -81,8 +81,8 @@ const (
 	MissingFolderCopy = "folder missing"
 	// MinutesUnit follows the minutes between checks of the folders gofi cannot watch.
 	MinutesUnit = " min"
-	// pollingLead says a music folder gofi cannot watch is checked on a timer, before the
-	// minutes between checks.
+	// pollingLead says a music folder gofi cannot watch is checked on a timer, before the minutes
+	// between checks.
 	pollingLead = "checking every "
 )
 
@@ -96,8 +96,8 @@ const (
 	// NotLinkedCopy says an account is not linked: a Plex server that needs linking again, or a
 	// scrobbling service on the Settings view.
 	NotLinkedCopy = "not linked"
-	// CheckingCopy says a check runs: a server being tested, or the Settings view's check of
-	// the desktop.
+	// CheckingCopy says a check runs: a server being tested, or the Settings view's check of the
+	// desktop.
 	CheckingCopy = "checking"
 	// keyringCopy says the credentials are in the OS keyring.
 	keyringCopy = "OS keyring"
@@ -129,8 +129,8 @@ func BackendName(backend string) string {
 	}
 }
 
-// Polling says a music folder gofi cannot watch is checked on a timer, such as checking every
-// 15 min.
+// Polling says a music folder gofi cannot watch is checked on a timer, such as checking every 15
+// min.
 //
 // Parameters:
 //   - minutes: the minutes between checks.

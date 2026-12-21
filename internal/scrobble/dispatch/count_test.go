@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestCountHalf covers a track of six minutes. It counts once half of it played and not a second
-// before. It is reported as playing when it starts.
+// TestCountHalf covers a track of six minutes, which is reported as playing when it starts and
+// counts once half of it played, not a second before.
 func TestCountHalf(t *testing.T) {
 	t.Parallel()
 
@@ -41,9 +41,9 @@ func TestCountHalf(t *testing.T) {
 //   - the 4-minute cap.
 //   - a length unknown until the decoder gives it.
 //   - a length never known.
-//   - a track under 30 s, which never counts.
+//   - a track under 30 s never counts.
 //
-// Snapshots five seconds apart, as a slow reader sees them, count the same.
+// Snapshots five seconds apart count the same.
 func TestCountRules(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +94,8 @@ func TestCountRules(t *testing.T) {
 	}
 }
 
-// TestCountLoading covers a track that takes a minute to open. Its play starts once it plays,
-// not while it opens. The minute never counts.
+// TestCountLoading covers a track that takes a minute to open, whose play starts once it plays, not
+// while it opens.
 func TestCountLoading(t *testing.T) {
 	t.Parallel()
 
@@ -124,8 +124,8 @@ func TestCountLoading(t *testing.T) {
 	})
 }
 
-// TestCountPause covers a pause: the time paused adds nothing, and the play counts once it has
-// played long enough on either side of the pause.
+// TestCountPause covers a pause, whose time adds nothing, and the play counting once it has played
+// long enough on either side of the pause.
 func TestCountPause(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +168,8 @@ func TestCountSeek(t *testing.T) {
 	})
 }
 
-// TestCountTrackChange covers moving to another entry: the play of the first ends without
-// counting, and the play of the next starts with nothing played.
+// TestCountTrackChange covers moving to another entry, which ends the play of the first without
+// counting and starts the play of the next with nothing played.
 func TestCountTrackChange(t *testing.T) {
 	t.Parallel()
 
@@ -193,8 +193,8 @@ func TestCountTrackChange(t *testing.T) {
 	})
 }
 
-// TestCountRestart covers a track that starts over after it counted, as repeat one does. A new
-// play begins and counts again. A paused entry starts its play only once it plays.
+// TestCountRestart covers a track that starts over after it counted, whose new play counts again. A
+// paused entry starts its play only once it plays.
 func TestCountRestart(t *testing.T) {
 	t.Parallel()
 
@@ -213,8 +213,8 @@ func TestCountRestart(t *testing.T) {
 	})
 }
 
-// TestCountStop covers a stop, which ends the play's stretch. Playing again reports a start of
-// the same play, which counts by the time played before and after.
+// TestCountStop covers a stop, which ends the play's stretch. Playing again reports a start of the
+// same play, which counts by the time played before and after.
 func TestCountStop(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +232,8 @@ func TestCountStop(t *testing.T) {
 	})
 }
 
-// TestCountPodcast covers a podcast episode, which is no music play. It is not reported even
-// when it plays for a long time. The track after it counts as usual.
+// TestCountPodcast covers a podcast episode, which is no music play and is not reported even when
+// it plays for a long time. The track after it counts as usual.
 func TestCountPodcast(t *testing.T) {
 	t.Parallel()
 
@@ -253,10 +253,11 @@ func TestCountPodcast(t *testing.T) {
 	})
 }
 
-// TestCountRadio covers a live stream. Each title of the form Artist - Title is a play. It counts
-// when the station replaces it after 30 s of it were heard, or after 4 minutes. It does not count
-// when the listener leaves the station within those 4 minutes. A title without an artist is no
-// play.
+// TestCountRadio covers a live stream.
+//
+// Each title of the form Artist - Title is a play. It counts when the station replaces it after 30
+// s of it were heard, or after 4 minutes, but not when the listener leaves the station before that.
+// A title without an artist is no play.
 func TestCountRadio(t *testing.T) {
 	t.Parallel()
 

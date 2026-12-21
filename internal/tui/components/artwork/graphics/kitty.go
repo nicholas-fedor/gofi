@@ -19,9 +19,9 @@ import (
 )
 
 // ID is the ID of a kitty graphics image, as the foreground color of the image's placeholders.
-// Its three low bytes are the red, green and blue channels, which the terminal reads back as the
-// ID. Its own type keeps it apart from the theme's colors, so restyling the screen leaves it
-// alone.
+//
+// Its three low bytes are the red, green, and blue channels. The terminal reads them back as the
+// ID. Its own type keeps it apart from the theme's colors, so restyling the screen leaves it alone.
 type ID uint32
 
 // Parts of a kitty graphics image's placeholders.
@@ -36,7 +36,8 @@ const (
 	opaque = 0xFFFF
 )
 
-// RGBA returns the ID's color: its three low bytes as the red, green and blue channels, opaque.
+// RGBA returns the ID's color, which is opaque, with its three low bytes as the red, green, and
+// blue channels.
 //
 // Returns:
 //   - r: the red channel, from the ID's third byte.
@@ -51,11 +52,13 @@ func (id ID) RGBA() (r, g, b, a uint32) {
 	return channel(redShift), channel(channelBits), channel(0), opaque
 }
 
-// Upload returns the sequences that send a picture to the terminal as a kitty graphics image
-// under an ID. The image gets a virtual placement over cols by rows cells, which the ID's
-// placeholders show. The terminal scales the picture to the cells, so a picture already their
-// size in pixels shows at the terminal's own resolution. Inside tmux each chunk passes through to
-// the terminal tmux runs in. The terminal answers only an upload that fails.
+// Upload returns the sequences that send a picture to the terminal as a kitty graphics image under
+// an ID.
+//
+// The image gets a virtual placement over cols by rows cells, which the ID's placeholders show. The
+// terminal scales the picture to the cells, so a picture already their size in pixels shows at the
+// terminal's own resolution. Inside tmux each chunk passes through to the terminal tmux runs in.
+// The terminal answers only an upload that fails.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -87,11 +90,13 @@ func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, erro
 }
 
 // UploadPicture returns the sequences that send a PNG file to the terminal as it is, as a kitty
-// graphics image under an ID with a virtual placement over cols by rows cells. The picture is
-// neither decoded nor drawn. It reports false for a file that has to be drawn first, which is any
-// but an opaque PNG image of exactly the placement's size in pixels. The terminal would fit an
-// image of another size into the cells in its own way, and would show the cells through an image
-// that is not opaque.
+// graphics image under an ID with a virtual placement over cols by rows cells.
+//
+// The picture is neither decoded nor drawn. It reports false for a file that has to be drawn first.
+// That is any but an opaque PNG image of exactly the placement's size in pixels.
+//
+// The terminal would fit an image of another size into the cells in its own way, and would show the
+// cells through an image that is not opaque.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -145,7 +150,7 @@ func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Te
 }
 
 // Delete returns the sequence that deletes a kitty graphics image and frees its data, passed
-// through tmux inside it. The terminal does not answer it.
+// through tmux inside it, which the terminal does not answer.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -176,8 +181,8 @@ func Placeholder(row, col int) string {
 	return string(kitty.Placeholder) + string(kitty.Diacritic(row)) + string(kitty.Diacritic(col))
 }
 
-// placed returns the options of an image the terminal stores under an ID as a PNG image sent in
-// the sequence itself, with a virtual placement over cols by rows cells. The terminal answers
+// placed returns the options of an image the terminal stores under an ID as a PNG image sent in the
+// sequence itself, with a virtual placement over cols by rows cells, to which the terminal answers
 // only a failure.
 //
 // Parameters:

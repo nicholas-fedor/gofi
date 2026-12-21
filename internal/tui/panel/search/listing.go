@@ -12,11 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Box returns what the header's search box shows. A nil view shows the closed box.
+// Box returns what the header's search box shows, which is the closed box for a nil view.
 //
 // Returns:
-//   - view.SearchBox: the search input while the view shows, with ScopeZone as its scope's tag,
-//     or else the closed box.
+//   - view.SearchBox: the search input while the view shows, with ScopeZone as its scope's tag, or
+//     else the closed box.
 func (s *State) Box() view.SearchBox {
 	if !s.Showing() {
 		return view.SearchBox{Query: "", Scope: "", Kind: "", ScopeTag: nil, Open: false, Typing: false}
@@ -35,7 +35,7 @@ func (s *State) Holds() bool {
 	return len(s.list.Groups()) > 0
 }
 
-// Focused returns the row the shared keys act on: the artist, the album or the track under the
+// Focused returns the row the shared keys act on: the artist, the album, or the track under the
 // cursor. A playlist found by a search is no such row.
 //
 // Returns:
@@ -117,7 +117,7 @@ func (s *State) Menu() bool {
 	return false
 }
 
-// Showing reports whether the view shows in place of the open view. A nil view does not.
+// Showing reports whether the view shows in place of the open view, as a nil view does not.
 //
 // Returns:
 //   - bool: whether the view shows.
@@ -125,8 +125,8 @@ func (s *State) Showing() bool {
 	return s != nil && s.shown
 }
 
-// Typing reports whether the view shows with its input in focus, so it takes every key that
-// types. A nil view does not.
+// Typing reports whether the view shows with its input in focus, so it takes every key that types,
+// as a nil view does not.
 //
 // Returns:
 //   - bool: whether the input has focus.

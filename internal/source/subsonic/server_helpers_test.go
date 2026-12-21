@@ -34,8 +34,8 @@ const serverKey = "subsonic:3"
 var (
 	// fakeAdded is when the fake server added every album.
 	fakeAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
-	// fakeFormat is the format of every song on the fake server, a 16-bit FLAC at 44.1 kHz
-	// and 1,011 kbps.
+	// fakeFormat is the format of every song on the fake server, a 16-bit FLAC at 44.1 kHz and
+	// 1,011 kbps.
 	fakeFormat = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	// fakeGain is the gain data of every song on the fake server, from its replayGain.
 	fakeGain = audio.Gain{
@@ -44,8 +44,8 @@ var (
 	}
 )
 
-// connected starts a fake server holding catalog and connects to it, through a client
-// that counts requests.
+// connected starts a fake server holding catalog and connects to it, through a client that counts
+// requests.
 //
 // Parameters:
 //   - t: the test.
@@ -60,8 +60,8 @@ func connected(t *testing.T, served subsonictest.Catalog) (*server, *counter) {
 	return connectedWithKey(t, served, subsonictest.CatalogKey)
 }
 
-// connectedWithKey starts a fake server holding catalog and connects to it with key,
-// through a client that counts requests. The server takes only the API key key-123.
+// connectedWithKey starts a fake server holding catalog and connects to it with key, through a
+// client that counts requests. The server takes only the API key key-123.
 //
 // Parameters:
 //   - t: the test.
@@ -86,12 +86,12 @@ func connectedWithKey(t *testing.T, served subsonictest.Catalog, key string) (*s
 	return server, count
 }
 
-// sourceOf returns a source that plays from server, signed in as [subsonictest.ServerUser] with
-// a token made from [subsonictest.ServerPassword].
+// sourceOf returns a source that plays from server, signed in as [subsonictest.ServerUser] with a
+// token made from [subsonictest.ServerPassword].
 //
 // Parameters:
 //   - t: the test.
-//   - server: the server, as [subsonictest.NewServer] starts it.
+//   - server: the server.
 //
 // Returns:
 //   - *player: the source.
@@ -107,9 +107,9 @@ func sourceOf(t *testing.T, server *httptest.Server) *player {
 	return newPlayer(client, newExtensions(client))
 }
 
-// counter is an HTTP transport that counts requests by path before sending them on, so tests
-// can check what an operation costs the server. It fails the requests to the paths it is told
-// to refuse, as a server that stopped responding partway through an operation would.
+// counter is an HTTP transport that counts requests by path before sending them on, so tests can
+// check what an operation costs the server. It fails the requests to the paths it is told to
+// refuse.
 type counter struct {
 	// next sends the requests.
 	next http.RoundTripper
@@ -119,11 +119,11 @@ type counter struct {
 	queries map[string][]string
 	// refused holds the URL paths whose requests fail.
 	refused map[string]bool
-	// mu guards paths, queries and refused.
+	// mu guards paths, queries, and refused.
 	mu sync.Mutex
 }
 
-// RoundTrip counts a request, then fails it when its path is refused or sends it on.
+// RoundTrip counts a request and then fails it when its path is refused or sends it on.
 //
 // Parameters:
 //   - req: the request.
@@ -246,7 +246,7 @@ func numbered(prefix string, first, end int) []string {
 //   - albums: the albums.
 //
 // Returns:
-//   - []string: the refs, empty when there are no albums.
+//   - []string: the refs, which are empty when there are no albums.
 func refs(albums []catalog.Album) []string {
 	out := make([]string, 0, len(albums))
 
@@ -263,7 +263,7 @@ func refs(albums []catalog.Album) []string {
 //   - artists: the artists.
 //
 // Returns:
-//   - []string: the refs, empty when there are no artists.
+//   - []string: the refs, which are empty when there are no artists.
 func artistRefs(artists []catalog.Artist) []string {
 	out := make([]string, 0, len(artists))
 
@@ -280,7 +280,7 @@ func artistRefs(artists []catalog.Artist) []string {
 //   - tracks: the tracks.
 //
 // Returns:
-//   - []string: the refs, empty when there are no tracks.
+//   - []string: the refs, which are empty when there are no tracks.
 func trackRefs(tracks []catalog.Track) []string {
 	out := make([]string, 0, len(tracks))
 

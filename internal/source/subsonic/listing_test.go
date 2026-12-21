@@ -19,9 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestServerTracks covers pages of every song from an OpenSubsonic server and a page larger
-// than one search3 call returns. It also covers the unknown total and the refusals, which send
-// nothing.
+// TestServerTracks covers pages of every song from an OpenSubsonic server and a page larger than
+// one search3 call returns. It also covers the unknown total and the refusals, which send nothing.
 func TestServerTracks(t *testing.T) {
 	t.Parallel()
 
@@ -94,9 +93,8 @@ func TestServerTracks(t *testing.T) {
 	}
 }
 
-// TestServerDatedTracks covers the songs listed with when the server added each, which is the
-// song's created date: the songs come in search3's order, the listing counts nothing, a bad page
-// sends nothing, and a server without the OpenSubsonic extensions lists none.
+// TestServerDatedTracks covers the songs listed with when the server added each, the song's created
+// date:
 func TestServerDatedTracks(t *testing.T) {
 	t.Parallel()
 
@@ -127,9 +125,9 @@ func TestServerDatedTracks(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrNoTrackListing)
 }
 
-// TestServerTracksSplitsLargePages covers a page larger than one search3 call returns asking
-// for the rest where the first call ended. Every call requests songs alone. Each track has
-// the source key, its song ID as its ref, and its numbers, genre and format.
+// TestServerTracksSplitsLargePages covers a page larger than one search3 call returns asking for
+// the rest where the first call ended. Every call requests songs alone, and each track has the
+// source key, its song ID as its ref, and its numbers, genre, and format.
 func TestServerTracksSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -156,11 +154,12 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 	}, page.Items[0])
 }
 
-// TestServerTracksNeedOpenSubsonic covers the ping that tells whether a server can list
-// every track. A server without the OpenSubsonic extensions fails with
-// source.ErrNoTrackListing without being asked for songs. That error matches
-// errors.ErrUnsupported and not source.ErrSignIn. Later calls and calls after Describe reuse
-// what a ping found. A failed ping is tried again.
+// TestServerTracksNeedOpenSubsonic covers the ping that tells whether a server can list every
+// track.
+//
+// A server without the OpenSubsonic extensions fails with source.ErrNoTrackListing without being
+// asked for songs, an error that matches errors.ErrUnsupported and not source.ErrSignIn. Later
+// calls and calls after Describe reuse what a ping found, and a failed ping is tried again.
 func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Parallel()
 

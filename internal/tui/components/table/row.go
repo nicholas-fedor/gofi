@@ -12,29 +12,28 @@ import (
 
 // Row is one row of a table.
 type Row struct {
-	// Cells are the values, one per column. The first is the primary column.
+	// Cells are the values, one per column, the first of which is the primary column.
 	Cells []string
-	// Tag follows the first cell's value two cells on, in its own style, such as the read-only
-	// mark of a playlist, or is "" for none. Where both do not fit, the value is cut short and
-	// the tag shows in full.
+	// Tag follows the first cell's value two cells on, in its own style, such as the read-only mark
+	// of a playlist, or is "" for none. Where both do not fit, the value is cut short and the tag
+	// shows in full.
 	Tag string
-	// Note is a message drawn from the first column in place of the cells, such as a loading or
-	// an error row. A row with a note never takes the cursor highlight.
+	// Note is a message drawn from the first column in place of the cells, such as a loading or an
+	// error row. A row with a note never takes the cursor highlight.
 	Note []style.Segment
 	// Playing marks the row of what is being heard.
 	Playing bool
-	// Pending marks a row that is still loading. One without cells shows bars where its values
-	// will show, and one with cells, such as a row that creates something, draws them dim.
+	// Pending marks a row that is still loading. One without cells shows bars where its values will
+	// show, and one with cells, such as a row that creates something, draws them dim.
 	Pending bool
-	// Favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
-	// it shows no playing marker and no failed marker.
+	// Favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while it
+	// shows no playing marker and no failed marker.
 	Favorite bool
 	// Failed marks a row whose item would not play, such as a station whose stream failed. Its
 	// marker cell shows the failed mark while it shows no playing marker.
 	Failed bool
-	// Selected marks a row the user picked. Its marker cell shows the selection mark while it
-	// shows no playing marker and no failed marker, and away from the cursor its cells take the
-	// accent.
+	// Selected marks a row the user picked. Its marker cell shows the selection mark while it shows
+	// no playing marker and no failed marker, and away from the cursor its cells take the accent.
 	Selected bool
 }
 
@@ -77,7 +76,7 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 			continue
 		}
 
-		// A title at rest is drawn whole, which cuts it and lets it unfold under the pointer.
+		// A title at rest is cut and unfolds under the pointer, where this draws it whole.
 		value := data.Cells[i]
 		if i == tbl.Title && styles.Scrolls {
 			if shown := cv.Scrolled(value, col.Width); shown != canvas.Fit(value, col.Width) {
@@ -118,7 +117,7 @@ func DrawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 	}
 }
 
-// EmptyRow returns the one row of a list that holds nothing: its note in text-dim.
+// EmptyRow returns the one row of a list that holds nothing, its note in text-dim.
 //
 // Parameters:
 //   - note: the note, such as No albums yet.

@@ -69,8 +69,8 @@ func TestBrowseFavorite(t *testing.T) {
 // TestBrowseFavoriteKept covers the favorite key on a station the user added already, found by its
 // stream address.
 //
-// The key marks that station and adds no other. On a name another station has, the key says so as
-// a does. It marks nothing then.
+// The key marks that station and adds no other. On a name another station has, the key says so as a
+// does, and marks nothing.
 func TestBrowseFavoriteKept(t *testing.T) {
 	t.Parallel()
 
@@ -158,9 +158,9 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 
 // TestBrowseClicks covers the mouse over Browse.
 //
-// A click on a station selects it, and the wheel leaves the cursor on it. A double-click plays the
-// station. A click on the search field puts the focus in it. A click on a picker opens its menu,
-// and a click on an entry picks it. A click on the back hint goes back to the Radio list.
+// A click on a station selects it, a double-click plays it, and the wheel leaves the cursor on it.
+// A click on the search field puts the focus in it, one on a picker opens its menu, one on an entry
+// picks it, and one on the back hint goes back to the Radio list.
 func TestBrowseClicks(t *testing.T) {
 	t.Parallel()
 
@@ -227,7 +227,7 @@ func TestBrowseClicks(t *testing.T) {
 		r.ClickText("sort Popular ▾")
 		require.Contains(t, r.Frame(), "│ Most clicked", "the sort picker's menu opens")
 
-		// A click outside the open menu closes it, as it closes the other menus.
+		// A click outside the open menu closes it.
 		r.ClickText(rowName(found[10].Name))
 		assert.NotContains(t, r.Frame(), "│ Most clicked", "the menu closes")
 

@@ -101,7 +101,7 @@ func (f favoriteRefs) Track(track *catalog.Track) bool {
 // Cover returns no cover, which makes the placeholder show.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
-// youtubeLister returns the YouTube board's playlists, each holding Liked Music's videos.
+// youtubeLister returns the YouTube board's playlists, each with Liked Music's videos.
 func youtubeLister() *playliststest.PlaylistLister {
 	return &playliststest.PlaylistLister{Listing: playliststest.YouTubePlaylistRows(), Tracks: playliststest.LikedTracks()}
 }
@@ -184,7 +184,7 @@ func settled(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// testDeps returns what the tests' details edit, play and name: gofi's own playlists in lib, the
+// testDeps returns what the tests' details edit, play, and name: gofi's own playlists in lib, the
 // stations in kept, the sources' names, the kinds of source the drivers declare, an ask before a
 // delete that delivers a deleteAskedMsg, and an edit that runs at once and delivers its EditedMsg.
 func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
@@ -241,7 +241,7 @@ func builtinRig(t *testing.T, row int) *rig {
 }
 
 // stationsRig returns the detail of one of gofi's own lists, as builtinRig does, which plays the
-// stations kept holds.
+// stations in kept.
 func stationsRig(t *testing.T, row int, kept StationFinder) *rig {
 	t.Helper()
 
@@ -255,7 +255,7 @@ func stationsRig(t *testing.T, row int, kept StationFinder) *rig {
 }
 
 // serverRig returns the detail of a server playlist whose source changes its playlists through
-// editor. The playlist holds tracks a, b, a and c, with the cursor on the first.
+// editor. The playlist holds tracks a, b, a, and c, with the cursor on the first.
 //
 // Parameters:
 //   - t: the test.
@@ -284,8 +284,7 @@ func serverRig(t *testing.T, smart, readOnly bool, editor *playliststest.Playlis
 	return newRig(t, &playlist, &Rows{Builtins: nil, Own: nil, Lists: &playliststest.PlaylistLister{Tracks: tracks}}, deps)
 }
 
-// soundCloudAvailability reports the preview and the blocked track, as the SoundCloud source's
-// listings say of them.
+// soundCloudAvailability reports the preview and the blocked track.
 func soundCloudAvailability(_, ref string) catalog.Availability {
 	switch ref {
 	case previewRef:

@@ -14,10 +14,10 @@ import (
 )
 
 // Lyrics returns the item's lyrics, synced when the server says when each line is sung. The
-// server's offset moves the lines, earlier for a positive offset, as in the LRC files it reads.
+// server's offset moves the lines, earlier when it is positive.
 //
 // Parameters:
-//   - ctx: bounds the calls, together within the API timeout.
+//   - ctx: bounds the calls, which share the API timeout.
 //   - track: the track, whose Ref is the item ID.
 //
 // Returns:
@@ -50,7 +50,7 @@ func (s *server) Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyri
 // says when it is sung and the server does not say they are not synced.
 //
 // Parameters:
-//   - found: the lyrics, as the server sends them.
+//   - found: the lyrics.
 //
 // Returns:
 //   - catalog.Lyrics: the lyrics, or the zero Lyrics when they have no lines.

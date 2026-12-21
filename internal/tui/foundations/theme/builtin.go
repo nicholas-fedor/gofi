@@ -29,12 +29,11 @@ type Family struct {
 
 // The Terminal theme and where the theme picker lists it.
 const (
-	// terminalID is the ID of the Terminal theme, the ui.theme value that picks it.
+	// terminalID is the ID of the Terminal theme, the ui.theme value that picks that theme.
 	terminalID = "terminal"
 	// terminalName is the name the theme picker lists the Terminal theme under.
 	terminalName = "Terminal (ANSI)"
-	// terminalAfter is the ID of the theme that the Terminal theme follows in [Builtin], as the
-	// Settings › Appearance board lists it.
+	// terminalAfter is the ID of the theme that the Terminal theme follows in [Builtin].
 	terminalAfter = "gofi-light"
 )
 
@@ -44,9 +43,8 @@ const (
 //go:embed builtin
 var builtinFiles embed.FS
 
-// Builtin returns the built-in themes in design order, as the Settings › Appearance board lists
-// them. That is the themes generated from the design tokens, with the Terminal theme after gofi
-// Light.
+// Builtin returns the built-in themes in design order. That is the themes generated from the design
+// tokens, with the Terminal theme after gofi Light.
 //
 // Returns:
 //   - []*Theme: the built-in themes.
@@ -100,9 +98,9 @@ func Families() []Family {
 	}
 }
 
-// Resolve picks the theme for a ui.theme value and the terminal's appearance. A family resolves
-// to its variant for that appearance, or to its dark variant when it has no light one. A theme
-// ID resolves to that theme whatever the appearance.
+// Resolve picks the theme for a ui.theme value and the terminal's appearance. A family resolves to
+// its variant for that appearance, or to its dark variant when it has no light one. A theme ID
+// resolves to that theme whatever the appearance.
 func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error) {
 	id := name
 
@@ -126,43 +124,44 @@ func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error
 	return nil, fmt.Errorf("%w: %q", errUnknownTheme, name)
 }
 
-// Terminal returns the Terminal (ANSI) theme. It draws only with the terminal's default
-// foreground and background and its 16 ANSI colors. This way gofi takes on the terminal's own
-// color scheme, light or dark. Because a light terminal draws the ANSI colors as dark text on a
-// light background and a dark one the other way round, each token maps to a color that reads
-// in both:
+// Terminal returns the Terminal (ANSI) theme.
 //
-//   - "bg", surface and surface-alt: the default background. Text in the default foreground
-//     reads only on the default background. The window, the panels, the input fields and the
-//     buttons are drawn on it for that reason.
-//   - border: bright black, the gray that reads on light and dark terminals.
+// It draws only with the terminal's default foreground and background and its 16 ANSI colors. This
+// way gofi takes on the terminal's own color scheme, which can be light or dark.
+//
+// Because a light terminal draws the ANSI colors as dark text on a light background and a dark one
+// the other way round, each token maps to a color that reads in both:
+//
+//   - "bg", surface, and surface-alt: the default background. Text in the default foreground reads
+//     only on the default background. The window, the panels, the input fields, and the buttons are
+//     drawn on it for that reason.
+//   - border: bright black, a gray that reads on light and dark terminals.
 //   - border-focus: cyan, the accent.
 //   - text: the default foreground.
-//   - text-muted: the default foreground. White is a light gray that fades into a light
-//     terminal, so secondary text keeps the default foreground and the bold of titles sets them
-//     apart.
+//   - text-muted: the default foreground. White is a light gray that fades into a light terminal,
+//     so secondary text keeps the default foreground and the bold of titles sets them apart.
 //   - text-dim: bright black.
 //   - accent: cyan, the gofi brand color.
-//   - accent-alt: magenta. It reads on light terminals, where yellow is the weakest ANSI color.
-//     It also stays apart from the yellow of warnings.
-//   - accent-fg: black, drawn on the cyan accent. Black is near the background of a dark
-//     terminal and the darkest color of a light one, so it reads on cyan in both.
+//   - accent-alt: magenta. It reads on light terminals, where yellow is the weakest ANSI color, and
+//     stays apart from the yellow of warnings.
+//   - accent-fg: black, drawn on the cyan accent. Black is near the background of a dark terminal
+//     and the darkest color of a light one, so it reads on cyan in both.
 //   - selection-bg: bright black. The cyan accent that the sidebar shows on its cursor row is
 //     visible on it.
-//   - selection-fg: bright white, which reads on bright black in both. The default foreground
-//     would be dark on a light terminal.
-//   - playing: magenta, the accent-alt, as in the gofi themes.
+//   - selection-fg: bright white, which reads on bright black in both. The default foreground would
+//     be dark on a light terminal.
+//   - playing: magenta, the accent-alt.
 //   - success: green.
 //   - warning: yellow.
 //   - error: red.
 //   - progress-fill: cyan, the accent.
-//   - progress-track: bright black, as the borders.
-//   - art-placeholder: bright black, a gray tile on light and dark terminals.
+//   - progress-track: bright black.
+//   - art-placeholder: bright black. It is a gray tile on light and dark terminals.
 //
-// The theme is exempt from the contrast policy the other themes meet, because the terminal sets
-// the values of these colors. Because its background and text are the terminal's defaults, the
-// theme picker shows it by a sample of the terminal's palette instead: black, red, green, blue
-// and white. The Settings › Appearance board shows it the same way.
+// The theme is exempt from the contrast policy the other themes meet, because the terminal sets the
+// values of these colors. Because its background and text are the terminal's defaults, the theme
+// picker shows it by a sample of the terminal's palette instead: black, red, green, blue, and
+// white. The Settings › Appearance board shows it the same way.
 //
 // Returns:
 //   - *Theme: the Terminal theme, with appearance [Auto].
@@ -196,11 +195,11 @@ func Terminal() *Theme {
 	}
 }
 
-// paletteSample returns the colors of the terminal's palette that the theme picker shows a theme
-// in the terminal's own colors by, as the Settings › Appearance board shows the Terminal theme.
+// paletteSample returns the colors of the terminal's palette that the theme picker shows a theme in
+// the terminal's own colors by.
 //
 // Returns:
-//   - []color.Color: black, red, green, blue and white.
+//   - []color.Color: black, red, green, blue, and white.
 func paletteSample() []color.Color {
 	return []color.Color{ansi.Black, ansi.Red, ansi.Green, ansi.Blue, ansi.White}
 }

@@ -54,8 +54,8 @@ func TestItemAlbumArtistID(t *testing.T) {
 	}
 }
 
-// TestItemCodec covers naming a track's codec from its audio stream, or from its container when
-// the response lists no streams. It gives no codec for a container that lists several formats.
+// TestItemCodec covers naming a track's codec from its audio stream, or from its container when the
+// response lists no streams. It gives no codec for a container that lists several formats.
 func TestItemCodec(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +89,8 @@ func TestItemCodec(t *testing.T) {
 	}
 }
 
-// TestItemKbps covers a track's bitrate from its audio stream, rounded to the nearest kilobit.
-// It also covers 0 for a track without an audio stream or whose stream names no bitrate.
+// TestItemKbps covers a track's bitrate from its audio stream, rounded to the nearest kilobit. It
+// also covers 0 for a track without an audio stream or whose stream names no bitrate.
 func TestItemKbps(t *testing.T) {
 	t.Parallel()
 
@@ -123,7 +123,7 @@ func TestItemKbps(t *testing.T) {
 }
 
 // TestItemLength covers a run time in ticks of 100 nanoseconds, and the run times that read as
-// unknown: none, a negative one, and one too long for a duration, which would otherwise wrap.
+// unknown: none, a negative one, and one too long for a duration.
 func TestItemLength(t *testing.T) {
 	t.Parallel()
 

@@ -23,9 +23,9 @@ import (
 // part takes a message the TUI dispatches, and reports whether it took it.
 type part func(msg tea.Msg) (tea.Cmd, bool)
 
-// dispatch offers a message to the TUI's parts one after another, and stops at the first that
-// takes it. When several parts would take a message, the earliest in the order gets it. The parts
-// come in this order:
+// dispatch offers a message to the TUI's parts one after another, and stops at the first that takes
+// it. When several parts would take a message, the earliest in the order gets it. The parts come in
+// this order:
 //   - the clock of the animations.
 //   - the pictures and the pointer.
 //   - the dialogs and the help overlay.
@@ -92,8 +92,8 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 //   - the favorites and the plays after a command or a play changed them.
 //   - the scans and the watch of the music folders.
 //   - a source a gofi source command put in search or took out, which the Sources view shows.
-//   - the registry's listing of the sources, after which each server whose status no call has
-//     told yet is checked.
+//   - the registry's listing of the sources, after which each server whose status no call has told
+//     yet is checked.
 //
 // Parameters:
 //   - msg: the message.
@@ -110,8 +110,8 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case live.SettingsMsg:
 		read := m.themes.SettingsChanged(msg.Pick)
 
-		// The Sources view, while it is the open tab, reads its details again, since they show
-		// the music folders.
+		// The Sources view, while it is the open tab, reads its details again, since they show the
+		// music folders.
 		if m.panel.Tabs().Current() == panelview.TabSources {
 			return tea.Batch(read, m.panel.SourcesView().Open()), true
 		}
@@ -139,8 +139,8 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// takeListing lists the sources as the registry lists them now, and checks each server whose
-// status no call has told yet.
+// takeListing lists the sources as the registry lists them now, and checks each server whose status
+// no call has told yet.
 //
 // Parameters:
 //   - msg: the registry's listing.
@@ -151,8 +151,8 @@ func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
 	return tea.Batch(m.panel.TakeListing(msg), m.sources.Check(m.run))
 }
 
-// parts returns the TUI's parts in the order they are offered a message. Each reads
-// the model's fields as it runs, so a view a part before it opened or closed is the one it sees.
+// parts returns the TUI's parts in the order they are offered a message. Each reads the model's
+// fields as it runs, so a view a part before it opened or closed is the one it sees.
 //
 // Returns:
 //   - []part: the parts.
@@ -172,8 +172,8 @@ func (m *Model) parts() []part {
 	}
 }
 
-// reported takes the reports of calls the TUI made for itself: the scrobbling services' status,
-// which the Now playing view shows, and the outcome of keeping a theme, whose failure is logged.
+// reported takes the reports of calls the TUI made for itself: the scrobbling services' status and
+// the outcome of keeping a theme, whose failure is logged, and a failure to keep a theme is logged.
 //
 // Parameters:
 //   - msg: the message.
@@ -199,10 +199,10 @@ func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // told takes the views' asks that show no other place:
-//   - a toast, whose failure it logs.
+//   - a toast, whose failure the model logs.
 //   - a failure to log.
 //   - the asks of the menu of what plays that no key does, such as a stop of playback.
-//   - text to copy, which it sends to the terminal with OSC 52 and tells of in a toast.
+//   - text to copy. The model sends it to the terminal with OSC 52 and tells of it in a toast.
 //   - a favorite to unmark.
 //   - a change to gofi's own libraries or to where credentials go, which it tells every part of.
 //
@@ -241,13 +241,19 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// resize takes the new window size. It keeps the album cursor in view and the search results fitted
-// to their panel. It fits the Albums grid and the Settings view to the main panel. It asks for the
-// albums, artists and tracks the larger lists may now show. The first size starts loading the
-// active source. A size whose layout has no main panel closes the menus, the help overlay and the
-// Now playing and Settings views, putting back a theme preview. It also stops the search, which
-// only the compact and full layouts draw. A change of font size makes a resize, so it asks the
-// terminal its cell size again while the covers or the pointer's pixel reports use it.
+// resize takes the new window size.
+//
+// It keeps the album cursor in view and fits the search results, the Albums grid, and the Settings
+// view to their panels. It asks for the albums, artists, and tracks the larger lists may now show.
+//
+// The first size starts loading the active source.
+//
+// A size whose layout has no main panel closes the menus, the help overlay, and the Now playing and
+// Settings views, and puts back a theme preview. It also stops the search, which only the compact
+// and full layouts draw.
+//
+// A change of font size makes a resize, so it asks the terminal its cell size again while the
+// covers or the pointer's pixel reports use it.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -279,9 +285,11 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	return tea.Batch(m.panel.Tabs().ResizeParts(area), tea.Raw(graphics.CellQuery))
 }
 
-// setState stores a snapshot and keeps the cursor in range. It logs each new playback error and
-// shows it as a toast. Every part follows the snapshot, such as the Radio view, which loads the
-// stations again when a station's stream says something new about itself.
+// setState stores a snapshot and keeps the cursor in range.
+//
+// It logs each new playback error and shows it as a toast. Every part follows the snapshot, such as
+// the Radio view. That view loads the stations again when a station's stream says something new
+// about itself.
 //
 // Parameters:
 //   - st: the new playback snapshot.

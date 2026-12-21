@@ -29,8 +29,8 @@ type report struct {
 	query string
 }
 
-// reports returns a client of a fake server that records each play report and answers 204,
-// or 404 for the item missing.
+// reports returns a client of a fake server that records each play report and answers 204, or 404
+// for the item missing.
 //
 // Parameters:
 //   - t: the test.
@@ -79,10 +79,11 @@ func reports(t *testing.T) (*Client, func() []report) {
 	}
 }
 
-// TestReportProgressAndStopped covers the progress and stop reports. Each posts the item with
-// its position in ticks, including a position of 0. Jellyfin needs the position so a stop
-// counts no play. Neither posts a start report, which Jellyfin counts as a play at once. An item
-// the server does not have is not found.
+// TestReportProgressAndStopped covers the progress and stop reports.
+//
+// Each posts the item with its position in ticks, including a position of 0, which Jellyfin needs
+// so a stop counts no play. Neither posts a start report, which Jellyfin counts as a play at once.
+// An item the server does not have is not found.
 func TestReportProgressAndStopped(t *testing.T) {
 	t.Parallel()
 
@@ -110,9 +111,9 @@ func TestReportProgressAndStopped(t *testing.T) {
 	}
 }
 
-// TestMarkPlayed covers counting a play. It posts the user's item with when it was played in
-// UTC. Jellyfin needs that time to add one to the play count. An item the server does not have
-// is not found.
+// TestMarkPlayed covers counting a play, which posts the user's item with when it was played in
+// UTC. Jellyfin needs that time to add one to the play count. An item the server does not have is
+// not found.
 func TestMarkPlayed(t *testing.T) {
 	t.Parallel()
 

@@ -21,7 +21,7 @@ type restMsg struct {
 // restWait is how long the pointer keeps to its place before the cut text under it unfolds.
 const restWait = 500 * time.Millisecond
 
-// Hovered returns the cells of the row, tab or button the pointer is over, which the frame lifts.
+// Hovered returns the cells of the row, tab, or button the pointer is over, which the frame lifts.
 //
 // A zone lifts only while ui.mouse is on, once the pointer has moved over the window since the
 // terminal last had focus. No menu may be open, since an open menu's cursor follows the pointer. A
@@ -42,9 +42,10 @@ func (m *Mouse) Hovered(zones canvas.Zones) (layout.Rect, bool) {
 	return zone.Cells, true
 }
 
-// Unfolded returns the cut text the pointer rests on, which the frame shows in full. The pointer
-// rests once it has kept to its place for 0.5 s, and a key, a paste, a click or the wheel ends the
-// rest. A cut text unfolds only where a zone could lift, as [Mouse.Hovered] says.
+// Unfolded returns the cut text the pointer rests on.
+//
+// The frame shows it in full. The pointer rests once it has kept to its place for 0.5 s, and a key,
+// a paste, a click, or the wheel ends the rest. A cut text unfolds only where a zone could lift.
 //
 // Parameters:
 //   - zones: the zones of the frame being drawn.
@@ -63,10 +64,10 @@ func (m *Mouse) Unfolded(zones canvas.Zones, cuts canvas.Cuts) (canvas.Cut, bool
 }
 
 // other takes the messages besides the mouse's that the pointer follows:
-//   - the end of a rest of the pointer, which unfolds the cut text under it.
+//   - the end of a rest of the pointer unfolds the cut text under it.
 //   - a key or a paste, which ends a rest.
-//   - the terminal losing focus, which forgets the pointer's cell, so nothing lifts until the
-//     pointer moves over the window again.
+//   - the terminal losing focus forgets the pointer's cell, so nothing lifts until the pointer
+//     moves over the window again.
 //
 // Parameters:
 //   - msg: the message.
@@ -90,8 +91,9 @@ func (m *Mouse) other(msg tea.Msg) bool {
 	return false
 }
 
-// pointedAt returns the zone under the pointer, and whether what is under the pointer shows. It
-// shows while ui.mouse is on, once the pointer has moved over the window since the terminal last
+// pointedAt returns the zone under the pointer, and whether what is under the pointer shows.
+//
+// It shows while ui.mouse is on, once the pointer has moved over the window since the terminal last
 // had focus. No menu may be open, since an open menu's cursor follows the pointer. Under an open
 // dialog, only the dialog's own controls show.
 //
@@ -113,8 +115,8 @@ func (m *Mouse) pointedAt(zones canvas.Zones) (canvas.Zone, bool) {
 	return zone, !m.dialogs.Holds(width, height) || m.dialogs.Takes(zone.Tag)
 }
 
-// rest ends any rest under way and, where the pointer moved onto a cut text, starts a new wait
-// for it to rest there.
+// rest ends any rest under way and, where the pointer moved onto a cut text, starts a new wait for
+// it to rest there.
 //
 // Parameters:
 //   - at: where the pointer moved to.

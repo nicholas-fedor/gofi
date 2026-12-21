@@ -17,8 +17,8 @@ type boardLyric struct {
 	at time.Duration
 }
 
-// BoardLyrics returns the synced lyrics the lyrics board shows. They are written for the boards
-// and belong to no recording. At the boards' position of 2:07, the line sung is Hold still, the
+// BoardLyrics returns the synced lyrics the lyrics board shows. They are written for the boards and
+// belong to no recording. At the boards' position of 2:07, the lines sung are Hold still and the
 // night is listening.
 //
 // Returns:

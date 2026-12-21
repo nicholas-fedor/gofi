@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// cardZone is a card of the Sources view. A click focuses it and a double-click presses the
-// button enter presses. The wheel over it scrolls the cards.
+// cardZone is a card of the Sources view. A click focuses it, a double-click presses the button
+// enter presses, and the wheel scrolls the cards.
 type cardZone struct {
 	// Index is the card's place in the list.
 	Index int
@@ -37,12 +37,11 @@ type buttonZone struct {
 // cardsBar names the scrollbar of the Sources view in its [scrollbar.Zone].
 type cardsBar struct{}
 
-// addZone is the Add source button in the Sources panel's top border. A click opens the add
-// source menu, as n does.
+// addZone is the Add source button in the Sources panel's top border, which opens the add source
+// menu.
 type addZone struct{}
 
-// kindZone is an entry of the add source menu. A click picks its kind, as enter does with the
-// cursor on it.
+// kindZone is an entry of the add source menu, whose kind a click picks.
 type kindZone struct {
 	// Index is the kind's place in the menu.
 	Index int
@@ -108,17 +107,18 @@ func (s *State) Hover(tag any) {
 	}
 }
 
-// Context acts on a right click of a source card: it selects the card, as a click does, and gives
-// the source's name and the entries of its context menu. They are the card's buttons, Test,
-// Sign in…, Edit… and Remove… as the card shows them, then Include in search or Leave out of
-// search. A server with an address ends with Copy address.
+// Context acts on a right click of a source card.
+//
+// It selects the card and gives the source's name and the entries of its context menu. They are the
+// card's buttons, which are Test, Sign in…, Edit…, and Remove… as the card shows them, and then
+// Include in search or Leave out of search. A server with an address ends with Copy address.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
 //   - view.ContextMenu: the source's name and the view's own entries of its menu.
-//   - tea.Cmd: nil, as selecting a card starts no command.
+//   - tea.Cmd: nil.
 //   - bool: whether the zone is a card's while no menu or question shows.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	if s.menuOpen() || s.removeOpen() {
@@ -197,6 +197,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 }
 
 // Scroll acts on a step of the wheel over a card or the blank part of the panel around the cards.
+//
 // It scrolls the cards one card and leaves the cursor on its card. Over the open add source menu,
 // it moves the menu's cursor. While the menu or the remove dialog shows, a step elsewhere does
 // nothing.
@@ -243,7 +244,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 }
 
 // ScrollTo shows the cards from the one nearest the row a press or a drag on the Sources view's
-// scrollbar asks for. The cursor stays on its card.
+// scrollbar asks for, with the cursor kept on its card.
 //
 // Parameters:
 //   - to: the window, in rows of the cards.
@@ -294,7 +295,7 @@ func (s *State) menuClick(tag any) tea.Cmd {
 	}
 }
 
-// background returns the Sources view's own menu, for a right click where no card lies: Add
+// background returns the Sources view's own menu, for a right click where no card lies, with Add
 // source, which opens the add source menu as n does.
 //
 // Returns:
@@ -305,7 +306,7 @@ func (s *State) background() view.ContextMenu {
 	}, Places: nil}
 }
 
-// buttonEntries returns the context menu entries of a source card's buttons, each naming the key
+// buttonEntries returns the context menu entries of a source card's buttons, each showing the key
 // that does the same. Sign in… has no key of its own, so it asks for the sign-in itself.
 //
 // Parameters:
@@ -353,8 +354,8 @@ func inMenu(tag any) bool {
 	}
 }
 
-// removeClick takes or cancels the action of the remove dialog, as y and n do. A click while the
-// dialog is closed does nothing.
+// removeClick takes or cancels the action of the remove dialog. A click while the dialog is closed
+// does nothing.
 //
 // Parameters:
 //   - zone: the button.

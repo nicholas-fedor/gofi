@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// boardPanelWidth is the width of the full layout's main panel at 120x36, where the
-// notifications board's stack sits.
+// boardPanelWidth is the width of the full layout's main panel at 120x36, where the notifications
+// board's stack sits.
 const boardPanelWidth = 96
 
 // TestToastTag covers the zone of a toast, by its place in the stack.
@@ -43,7 +43,7 @@ func gofiPalette(t *testing.T) *style.Palette {
 }
 
 // boardToasts returns the stack the notifications board shows: the audio device error, the Plex
-// warning and the scrobble info, oldest first.
+// warning, and the scrobble info, oldest first.
 //
 // Returns:
 //   - Stack: the stack.
@@ -137,8 +137,8 @@ func styleCode(t *testing.T, paint canvas.Style) string {
 	return out[:strings.IndexByte(out, 'm')+1]
 }
 
-// TestDrawZones covers the zone of each toast drawn: the tag of its place in the stack, past
-// the toasts a short panel leaves out.
+// TestDrawZones covers the zone of each toast drawn, the tag of its place in the stack, past the
+// toasts a short panel leaves out.
 func TestDrawZones(t *testing.T) {
 	t.Parallel()
 
@@ -237,7 +237,7 @@ func TestDrawToastsFit(t *testing.T) {
 func TestToastColors(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each kind with its title, its mark and the color of its border and mark.
+	// tests lists each kind with its title, its mark, and the color of its border and mark.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -247,7 +247,7 @@ func TestToastColors(t *testing.T) {
 		mark string
 		// tone is the kind's color.
 		tone theme.Token
-		// kind is the kind.
+		// kind is what the toast is pushed as.
 		kind ask.Kind
 	}{
 		{name: "error", title: "Audio device unavailable", mark: "×", tone: theme.Error, kind: ask.Error},
@@ -277,7 +277,7 @@ func TestToastColors(t *testing.T) {
 			assert.Equal(t, styleCode(t, pal.Style(theme.TextMuted, theme.Surface, false)), styleAt(t, rows[2], "Body"),
 				"body")
 			assert.Equal(t, edge, styleAt(t, rows[3], style.CornerBottomLeft), "bottom border")
-			// The cursor row runs up to the gutter, one cell left of the toast.
+			// The cursor row runs up to the gutter, which ends one cell left of the toast.
 			before := strings.Repeat(" ", panel.Width-1-toastInset-toastWidth)
 			assert.True(t, strings.HasPrefix(rows[2], styleCode(t, pal.Cursor)+before+gutter+" "+edge+style.EdgeVertical),
 				"the gutter is on the panel background: %q", rows[2])
@@ -285,9 +285,8 @@ func TestToastColors(t *testing.T) {
 	}
 }
 
-// TestDrawSliding covers a toast sliding out: it is drawn right of its place and cut at the
-// panel's right border, and its zone covers only the cells it shows. Out of sight, it draws
-// nothing.
+// TestDrawSliding covers a toast sliding out, drawn right of its place and cut at the panel's right
+// border, with its zone over only the cells it shows, and nothing once out of sight.
 func TestDrawSliding(t *testing.T) {
 	t.Parallel()
 

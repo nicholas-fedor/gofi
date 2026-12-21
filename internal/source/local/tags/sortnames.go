@@ -11,9 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// The raw names of each sort tag, as the tag reader keys them: the ID3v2.3 and ID3v2.4 frame,
-// the frame iTunes writes in ID3v2.2, and the Vorbis comment in lower case. The tag reader skips
-// the sort atoms of MP4 files.
+// The raw names of each sort tag: the ID3v2.3 and ID3v2.4 frame, the frame iTunes writes in
+// ID3v2.2, and the Vorbis comment in lower case. The tag reader skips the sort atoms of MP4 files.
 var (
 	// titleSortTags sort a track's title.
 	titleSortTags = []string{"TSOT", "TST", "titlesort"}
@@ -43,8 +42,8 @@ func SortNames(meta tag.Metadata) catalog.SortNames {
 	}
 }
 
-// sortTag returns the first text of the first of names that raw holds as text, trimmed. An
-// ID3v2.4 frame separates several texts with NUL bytes.
+// sortTag returns the first text of the first of names that raw holds as text, trimmed. An ID3v2.4
+// frame separates several texts with NUL bytes.
 //
 // Parameters:
 //   - raw: the raw tags.

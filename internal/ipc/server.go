@@ -32,8 +32,8 @@ type Server struct {
 
 // ServerOptions is what [NewServer] builds a server with.
 type ServerOptions struct {
-	// Takeover takes over the connections that attach a terminal, or is nil when gofi runs its
-	// own TUI.
+	// Takeover takes over the connections that attach a terminal, or is nil when gofi runs its own
+	// TUI.
 	Takeover Takeover
 	// Quit stops gofi serve. It is nil when gofi runs its own TUI, which quits from there.
 	Quit func()
@@ -41,19 +41,23 @@ type ServerOptions struct {
 	Log *zerolog.Logger
 }
 
-// Takeover takes over the connection of a client that attaches its terminal, as gofi serve does
-// to run the TUI on it. It has no mock, since a mock of it would import this package back.
+// Takeover takes over the connection of a client that attaches its terminal. It has no mock, since
+// a mock of it would import this package back.
 //
 //mockery:generate: false
 type Takeover interface {
-	// Accept checks the params of an attach request before the server replies. It returns the
-	// refusal the server replies with, or nil to accept. The server itself refuses an attach on
-	// any connection but a Unix socket, so Accept sees only the attaches on a Unix socket.
+	// Accept checks the params of an attach request before the server replies.
+	//
+	// It returns the refusal the server replies with, or nil to accept. The server itself refuses
+	// an attach on any connection but a Unix socket, so Accept sees only the attaches on a Unix
+	// socket.
 	Accept(params json.RawMessage) *Error
 	// Take runs on conn once the server has sent the reply that accepts the attach, until the
-	// attach ends. Canceling ctx ends it too. lines reads what the client sends next, and note
-	// sends the client a notification of method with params, or with none when params is nil.
-	// The server closes conn once Take returns.
+	// attach ends.
+	//
+	// Canceling ctx ends it too. lines reads what the client sends next, and note sends the client
+	// a notification of method with params, or with none when params is nil. The server closes conn
+	// once Take returns.
 	Take(
 		ctx context.Context, conn *net.UnixConn, params json.RawMessage, lines *bufio.Scanner,
 		note func(method string, params any) error,
@@ -66,7 +70,7 @@ type connState int
 // notifier sends one notification on the connection a call came in on, ahead of its result.
 type notifier func(note any) error
 
-// maxConns is the most connections served at once. The TUI, the CLI commands and the subscribers
+// maxConns is the most connections served at once. The TUI, the CLI commands, and the subscribers
 // take a few, so a client that opens more is refused.
 const maxConns = 64
 
@@ -84,11 +88,11 @@ const (
 	connQuitting
 )
 
-// NewServer returns a server that handles the hello, attach and quit. The domains register the
+// NewServer returns a server that handles the hello, attach, and quit. The domains register the
 // rest of the methods on it.
 //
 // Parameters:
-//   - opts: the takeover, the quit and the logger.
+//   - opts: the takeover, the quit, and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
@@ -111,8 +115,8 @@ func NewServer(opts *ServerOptions) *Server {
 //   - error: the accept failure, or nil when ctx was canceled.
 func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	// The end of ctx closes ln, which ends a waiting Accept. Serve also closes ln as it returns,
-	// since it returns on a connection accepted after ctx ended, before that close may have run.
-	// A listener left open would leave its socket in place for clients that nobody answers.
+	// since it returns on a connection accepted after ctx ended, before that close may have run. A
+	// listener left open would leave its socket in place for clients that nobody answers.
 	defer func() { _ = ln.Close() }()
 
 	stop := context.AfterFunc(ctx, func() { _ = ln.Close() })
@@ -164,7 +168,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 //
 // Parameters:
 //   - ctx: cancellation for the call.
-//   - conn: the connection, which an attach hands its terminal over.
+//   - conn: the connection, over which an attach hands its terminal.
 //   - line: the raw message.
 //   - notify: sends a notification ahead of the response, for the methods that send them.
 //
@@ -210,8 +214,8 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 	return success(req.ID, result), connOpen
 }
 
-// finish ends a connection the way its last response says. The connection becomes a stream of
-// state notifications or goes to the takeover. Otherwise it closes.
+// finish ends a connection the way its last response says: it becomes a stream of state
+// notifications, goes to the takeover, or closes.
 //
 // Parameters:
 //   - ctx: cancellation for the connection.
@@ -255,12 +259,12 @@ func (s *Server) finish(
 // Parameters:
 //   - _: the connection context, which hello does not need.
 //   - line: the raw first message.
-//   - _: the notifications, which hello sends none of.
+//   - _: the notifications, of which hello sends none.
 //
 // Returns:
 //   - *response: the hello reply, or the reason the connection is refused.
-//   - connState: the state that keeps answering requests after a good hello, or the one that
-//     closes the connection.
+//   - connState: the state that keeps answering requests after a good hello, or the one that closes
+//     the connection.
 func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
@@ -307,7 +311,7 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 	out := json.NewEncoder(conn)
 	notify := func(note any) error { return writeLine(conn, out, note) }
 
-	// The first message must be the hello. Every later one is a request.
+	// The first message must be the hello, and every later one is a request.
 	handle := s.hello
 
 	for {

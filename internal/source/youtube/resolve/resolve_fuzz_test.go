@@ -15,10 +15,11 @@ import (
 // and small enough for a fast run.
 const maxFuzzOutput = 1 << 16
 
-// FuzzResolveOutput feeds arbitrary bytes to the reading of a resolve's output, as the media
-// template prints it. It builds the info a download loads from it, as a resolve does. It
-// checks that the info is nil or one JSON object that holds the format as its only one, with no
-// cookies in the video, in the format or in its headers.
+// FuzzResolveOutput feeds arbitrary bytes to the reading of a resolve's output.
+//
+// It builds the info a download loads from it. It checks that the info is nil or one JSON object
+// that holds the format as its only one, with no cookies in the video, in the format, or in its
+// headers.
 //
 // The seed corpus holds resolves of the test video with a plain format and with one whose
 // headers and fields include cookies, a resolve with no video ID, and output with lines before
@@ -65,8 +66,8 @@ func FuzzResolveOutput(f *testing.F) {
 	})
 }
 
-// checkInfo fails the test for download info that is not one JSON object holding a video ID and
-// the format as its only one, or that has cookies in the video, the format or its headers.
+// checkInfo fails the test for download info that is not one JSON object holding a video ID and the
+// format as its only one, or that has cookies in the video, the format, or its headers.
 //
 // Parameters:
 //   - t: the test.

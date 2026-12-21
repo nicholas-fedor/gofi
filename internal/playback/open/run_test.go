@@ -64,8 +64,7 @@ type seekFailOpener struct {
 	*countingOpener
 }
 
-// panicReopener is an opener whose opens partway through panic, as a decoder of a malformed file
-// may.
+// panicReopener is an opener whose opens partway through panic.
 type panicReopener struct {
 	countingOpener
 }
@@ -91,7 +90,7 @@ func (c *countingOpener) Open(_ context.Context, item *queue.Item) (*decode.Deco
 	}, nil
 }
 
-// OpenAt opens nothing partway through, as a source that cannot.
+// OpenAt opens nothing partway through.
 //
 // Returns:
 //   - *decode.Decoded: nil.
@@ -251,8 +250,7 @@ func TestOpenJobOffsets(t *testing.T) {
 	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
 }
 
-// TestReopenGuarded covers a seek whose open panics. The panic becomes the failure of the seek,
-// as it does for an open.
+// TestReopenGuarded covers a seek whose open panics. The panic becomes the failure of the seek.
 func TestReopenGuarded(t *testing.T) {
 	t.Parallel()
 

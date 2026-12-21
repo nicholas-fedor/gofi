@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Session is the open database and settings of a data directory, with the instance lock unless
-// the session is read-only. It has them until it is closed.
+// Session is the open database and settings of a data directory, with the instance lock unless the
+// session is read-only, until it is closed.
 type Session struct {
 	// Store is the open database.
 	Store *store.Store
@@ -33,7 +33,7 @@ type Session struct {
 // A session records where credentials are kept.
 var _ secrets.Choice = (*Session)(nil)
 
-// Open resolves gofi's directories, takes the instance lock and opens the database.
+// Open resolves gofi's directories, takes the instance lock, and opens the database.
 //
 // Parameters:
 //   - ctx: bounds opening and migrating the database.
@@ -71,8 +71,8 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 	}, nil
 }
 
-// Backend reads where credentials are kept: the secrets.backend setting, [secrets.BackendKeyring]
-// or [secrets.BackendFile].
+// Backend reads where credentials are kept: the secrets.backend setting, which is
+// [secrets.BackendKeyring] or [secrets.BackendFile].
 //
 // Parameters:
 //   - ctx: bounds the settings read.
@@ -102,8 +102,8 @@ func (s *Session) Close() error {
 	return err
 }
 
-// LogStart logs where the session keeps gofi's data, and the database files whose group or
-// other permissions opening it took away.
+// LogStart logs where the session keeps gofi's data, and the database files whose group or other
+// permissions opening it took away.
 //
 // Parameters:
 //   - log: the logger.

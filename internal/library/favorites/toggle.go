@@ -12,14 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Toggle marks every favorite of a set, or unmarks them all when each is one already, as the
-// favorite key does on one row or on the rows the user picked. It reads which of them are
-// favorites now, which keeps a press from acting on a mark that is out of date. It changes the
-// favorites a server keeps on the server first, then writes every change in one transaction.
+// Toggle marks every favorite of a set, or unmarks them all when each is one already.
+//
+// It reads which of them are favorites now. That keeps a press from acting on a mark that is out of
+// date. It changes the favorites a server keeps on the server first and then writes every change in
+// one transaction.
 //
 // Parameters:
 //   - ctx: bounds the queries and the write.
-//   - favs: the favorites, as [Resolve] makes them.
+//   - favs: the favorites.
 //
 // Returns:
 //   - bool: whether it marked them, false when it unmarked them.

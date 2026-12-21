@@ -82,8 +82,8 @@ func (f closingOnce) Close() error {
 	return f.Flow.Close()
 }
 
-// opened opens the dialog over linker through its spec, as a view's ask to link Last.fm opens it,
-// with its calls run at once under the test's context.
+// opened opens the dialog over linker through its spec with its calls run at once under the test's
+// context.
 func opened(t *testing.T, linker link.Linker) *account.Dialog {
 	t.Helper()
 
@@ -203,7 +203,7 @@ func TestLinks(t *testing.T) {
 //   - Cancel and esc close the dialog in each step.
 //   - a paste and an edit clear the status.
 //   - enter moves the focus from the API key to the shared secret.
-//   - the fields, the wait and the sign-in are dropped as the dialog closes.
+//   - the fields, the wait, and the sign-in are dropped as the dialog closes.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
@@ -315,8 +315,8 @@ func TestWaitEnds(t *testing.T) {
 	}
 }
 
-// TestStartShowsNoPage covers a sign-in whose first step shows no page, which fails the start
-// and closes the flow.
+// TestStartShowsNoPage covers a sign-in whose first step shows no page, which fails the start and
+// closes the flow.
 func TestStartShowsNoPage(t *testing.T) {
 	t.Parallel()
 

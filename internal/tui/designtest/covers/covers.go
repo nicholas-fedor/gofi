@@ -34,7 +34,7 @@ type Loader struct {
 	Err error
 	// Covers holds the covers by album ref, and an album without one has no cover.
 	Covers map[string]image.Image
-	// Loads records each load as its source key, a slash and its album ref, in order.
+	// Loads records each load as its source key, a slash, and its album ref, in order.
 	Loads []string
 	// Srcs records the fetcher each load was given, in order.
 	Srcs []source.ArtFetcher
@@ -43,7 +43,7 @@ type Loader struct {
 	// Sizes records the picture in pixels each load asked for, or the zero point for the whole
 	// cover, in order.
 	Sizes []image.Point
-	// Pictures records each call for a cover's PNG file as its source key, a slash and its album
+	// Pictures records each call for a cover's PNG file as its source key, a slash, and its album
 	// ref, in order.
 	Pictures []string
 }
@@ -60,10 +60,10 @@ const (
 //
 // Parameters:
 //   - ctx: the context, whose error is recorded and returned.
-//   - src: the album's source, which is recorded.
-//   - key: the source's key, which is recorded.
-//   - album: the album's ref, which is recorded.
-//   - side: the side in pixels the cover is asked for, which is recorded.
+//   - src: the album's source.
+//   - key: the source's key.
+//   - album: the album's ref.
+//   - side: the side in pixels the cover is asked for.
 //
 // Returns:
 //   - [image.Image]: the cover.
@@ -146,10 +146,10 @@ func Known() *Loader {
 	}
 }
 
-// Albums returns Mezzanine, Blue Lines and fillers, all local.
+// Albums returns Mezzanine, Blue Lines, and fillers, all of the local files.
 //
 // [Known] knows the cover of Mezzanine, and Blue Lines has none. A grid of them then has a cover,
-// an album without one and fillers.
+// an album without one, and fillers.
 //
 // Parameters:
 //   - fillers: how many filler albums follow the first two.

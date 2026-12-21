@@ -22,8 +22,8 @@ import (
 
 // Streaming a station over HLS.
 const (
-	// playlistExtension ends the path of an HLS playlist that a server sends with a media type
-	// of no help, such as text/plain.
+	// playlistExtension ends the path of an HLS playlist that a server sends with a media type of
+	// no help, such as text/plain.
 	playlistExtension = ".m3u8"
 	// bitsPerKilobit turns a bandwidth in bits per second into kbps.
 	bitsPerKilobit = 1000
@@ -33,17 +33,21 @@ var (
 	// errEnded ends a station whose HLS playlist ended, such as a finished event. Such a station
 	// did not lose its connection, so it is not opened again.
 	errEnded = errors.New("the station's stream ended")
-	// errNotHLS is wrapped in the unsupported station format failure for a playlist that is not HLS,
-	// such as an M3U list of stream addresses.
+	// errNotHLS is wrapped in the unsupported station format failure for a playlist that is not
+	// HLS, such as an M3U list of stream addresses.
 	errNotHLS = errors.New("the station sent a playlist that is not HLS")
 )
 
-// connectHLS plays a station whose response is an HLS playlist. The HLS reader follows the
-// playlist and fetches its segments on the read-ahead's goroutine. The decoder and the audio
-// thread below it wait only on memory. The segments have no ICY metadata. Their titles come from
-// their ID3 tags or EXTINF tags, and are cleaned as a station's headers are. The stream redials
-// when a reload of its playlist or a segment fails, as a dropped connection does. It ends with an
-// error once a playlist that ends has played out, and is not opened again.
+// connectHLS plays a station whose response is an HLS playlist.
+//
+// The HLS reader follows the playlist and fetches its segments on the read-ahead's goroutine. The
+// decoder and the audio thread below it wait only on memory.
+//
+// The segments have no ICY metadata. Their titles come from their ID3 tags or EXTINF tags, and are
+// cleaned as a station's headers are.
+//
+// The stream redials when a reload of its playlist or a segment fails. It ends with an error once a
+// playlist that ends has played out, and is not opened again.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -52,7 +56,7 @@ var (
 //   - feed: receives the titles, the station's feed across its redials.
 //
 // Returns:
-//   - *connection: the connection, whose stream is named for the decoder its segments need.
+//   - *connection: the connection. Its stream is named for the decoder its segments need.
 //   - error: the unsupported station format failure for a playlist that is not HLS, or the HLS
 //     reader's refusal, such as [playlist.ErrEncrypted].
 func (s *Source) connectHLS(
@@ -106,9 +110,10 @@ func (s *Source) connectHLS(
 	return &connection{stream: opened, ahead: ahead, info: info}, nil
 }
 
-// playlistResponse reports whether a station's response may be an HLS playlist. It may be one
-// when its media type is a playlist's. It may also be one when its path ends in ".m3u8" and its
-// media type is not a type of audio that gofi decodes.
+// playlistResponse reports whether a station's response may be an HLS playlist.
+//
+// It may be one when its media type is a playlist's. It may also be one when its path ends in
+// ".m3u8" and its media type is not a type of audio that gofi decodes.
 //
 // Parameters:
 //   - resp: the station's answer.

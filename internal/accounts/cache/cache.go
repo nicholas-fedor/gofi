@@ -14,16 +14,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// browser is a [source.Browser] that keeps the answers of another one in memory. It keeps one
-// answer per request, up to a fixed number of answers. It drops the least recently used one to
-// make room. An answer older than its time to live is asked for again. Errors and the answers
-// to canceled calls are never kept.
+// browser is a [source.Browser] that keeps the answers of another one in memory.
 //
-// Answers are copied in and out, so callers cannot change what the cache stores. A browser is
-// safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
+// It keeps one answer per request, up to a fixed number of answers, and drops the least recently
+// used one to make room. An answer older than its time to live is requested again.
 //
-// A browser caches the [source.Browser] methods, and the listings of the connection [Wrap] puts
-// it in front of: its artists, its tracks and its playlists.
+// Answers are copied in and out, so callers cannot change what the cache stores. A browser is safe
+// for concurrent use, and it never holds its lock while it waits on the browser behind it.
+//
+// A browser caches the [source.Browser] methods, and the listings of the connection [Wrap] puts it
+// in front of: its artists, its tracks, and its playlists.
 type browser struct {
 	// next is the browser behind the cache, called for each request the cache has no fresh answer
 	// for.
@@ -47,17 +47,17 @@ type browser struct {
 	// generation counts the calls to Refresh and the playlist changes. A call keeps its answer only
 	// when neither ran while it waited on next.
 	generation uint64
-	// mu guards entries, order and generation.
+	// mu guards entries, order, and generation.
 	mu sync.Mutex
 }
 
 // request identifies one call to the browser behind a cache, and keys the answer kept for it.
 //
-// An Albums or a Playlists call fills in every field of its query. Queries that differ in any
-// field never share an answer, even when only their order differs.
+// An Albums or a Playlists call fills in every field of its query. Queries that differ in any field
+// never share an answer, even when only their order differs.
 type request struct {
-	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the
-	// playlist Ref of a PlaylistTracks call, or "" for the artist, track and playlist listings.
+	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the playlist
+	// Ref of a PlaylistTracks call, or "" for the artist, track, and playlist listings.
 	ref string
 	// genre is the genre of an Albums call, or "" for every genre and the other methods.
 	genre string
@@ -79,7 +79,7 @@ type request struct {
 	artists catalog.ArtistSort
 	// kind is the method called.
 	kind kind
-	// reversed reports whether an Albums, an Artists or a Tracks call runs its order the other
+	// reversed reports whether an Albums, an Artists, or a Tracks call runs its order the other
 	// way, and is false for the other methods.
 	reversed bool
 }
@@ -91,14 +91,14 @@ type kind int
 type entry struct {
 	// expires is when the answer goes stale.
 	expires time.Time
-	// el is the answer's element in the order list of its browser. Its value is the request.
+	// el is the answer's element in the order list of its browser, whose value is the request.
 	el *list.Element
 	// answer is what next returned.
 	answer answer
 }
 
-// answer is what next returned for one request. The slices of a kept answer are never written
-// to, so readers copy them without holding the lock.
+// answer is what next returned for one request. The slices of a kept answer are never written to,
+// so readers copy them without holding the lock.
 type answer struct {
 	// tracks are the tracks an AlbumTracks or a PlaylistTracks call returned.
 	tracks []catalog.Track
@@ -145,11 +145,12 @@ var (
 	_ source.PlaylistBrowser = (*browser)(nil)
 )
 
-// newBrowser returns a cache in front of a browser. The cache keeps answers up to a limit of
-// rows, each for a time to live. It keeps nothing when the time to live is zero or less or the
-// limit is below one, and then it passes each call to the browser behind it.
-// It caches the [source.Browser] methods only, and [Wrap] caches the listings of a connection
-// too.
+// newBrowser returns a cache in front of a browser.
+//
+// The cache keeps answers up to a limit of rows, each for a time to live. It keeps nothing when the
+// time to live is zero or less or the limit is below one, and then it passes each call to the
+// browser behind it. It caches the [source.Browser] methods only, and [Wrap] caches the listings of
+// a connection too.
 //
 // Parameters:
 //   - next: the browser called for what the cache has not kept.
@@ -165,30 +166,32 @@ func newBrowser(next source.Browser, ttl time.Duration, rows int) *browser {
 	}
 }
 
-// AlbumTracks returns the tracks of the album whose Ref is album. It answers from the cache
-// when it holds a fresh answer, and asks next otherwise.
+// AlbumTracks returns the tracks of the album whose Ref is album. It answers from the cache when it
+// holds a fresh answer, and asks next otherwise.
 //
 // Parameters:
 //   - ctx: bounds the call to next.
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []catalog.Track: the tracks, which the caller may change.
+//   - []catalog.Track: the tracks. The caller may change them.
 //   - error: the failure next returned.
 func (b *browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return b.trackList(ctx, kindAlbumTracks, album, b.next.AlbumTracks)
 }
 
-// Albums returns one page of albums. It answers from the cache when it holds a fresh answer for
-// the same query in the same order. Otherwise it asks next. A [catalog.SortRandom] page is kept
-// like any other. The same sample comes back until it goes stale or Refresh drops it.
+// Albums returns one page of albums.
+//
+// It answers from the cache when the cache has a fresh answer for the same query in the same order,
+// and otherwise asks next. A [catalog.SortRandom] page is kept like any other, and the same sample
+// comes back until it goes stale or Refresh drops it.
 //
 // Parameters:
 //   - ctx: bounds the call to next.
 //   - query: the page to return.
 //
 // Returns:
-//   - catalog.Page[catalog.Album]: the page, whose albums the caller may change.
+//   - catalog.Page[catalog.Album]: the page. The caller may change its albums.
 //   - error: the failure next returned.
 func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	req := request{
@@ -226,10 +229,11 @@ func (b *browser) evict() {
 	}
 }
 
-// keep holds a copy of ans as the answer to req and marks it as the most recently used. It
-// keeps nothing when the call was canceled or when the cache's time to live is zero or less. It
-// does not keep an answer that alone has more rows than the cache keeps. Nor does it keep
-// anything when Refresh ran after gen was read.
+// keep holds a copy of ans as the answer to req and marks it as the most recently used.
+//
+// It keeps nothing when the call was canceled or when the cache's time to live is zero or less. It
+// does not keep an answer that alone has more rows than the cache keeps. Nor does it keep anything
+// when Refresh ran after gen was read.
 //
 // Parameters:
 //   - ctx: the context of the call to next.
@@ -268,15 +272,15 @@ func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer)
 	b.evict()
 }
 
-// lookup finds the fresh answer kept for req and marks it as the most recently used. It drops
-// the answer once it is stale.
+// lookup finds the fresh answer kept for req and marks it as the most recently used, dropping it
+// once it is stale.
 //
 // Parameters:
 //   - req: the request.
 //
 // Returns:
 //   - answer: the kept answer, which the caller copies before handing it out.
-//   - uint64: the generation, which the caller passes to keep once next answers.
+//   - uint64: the generation. The caller passes it to keep once next answers.
 //   - bool: whether a fresh answer was found.
 func (b *browser) lookup(req request) (answer, uint64, bool) {
 	b.mu.Lock()
@@ -301,9 +305,9 @@ func (b *browser) lookup(req request) (answer, uint64, bool) {
 	return held.answer, b.generation, true
 }
 
-// refresh drops every kept answer. The next call for each request fetches it again from the
-// browser behind the cache. A call that is waiting on that browser when refresh runs still
-// returns its answer, but the cache does not keep it.
+// refresh drops every kept answer. The next call for each request fetches it again from the browser
+// behind the cache. A call that is waiting on that browser when refresh runs still returns its
+// answer, but the cache does not keep it.
 func (b *browser) refresh() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -326,7 +330,7 @@ func (b *browser) refresh() {
 //   - fetch: asks the source behind the cache for the tracks.
 //
 // Returns:
-//   - []catalog.Track: the tracks, which the caller may change.
+//   - []catalog.Track: the tracks. The caller may change them.
 //   - error: the failure fetch returned.
 func (b *browser) trackList(
 	ctx context.Context, kind kind, ref string, fetch func(ctx context.Context, ref string) ([]catalog.Track, error),
@@ -368,7 +372,7 @@ func (a answer) clone() answer {
 	}
 }
 
-// rows returns how many rows the answer has. An empty answer counts as one row.
+// rows returns how many rows the answer has, or one for an empty answer.
 //
 // Returns:
 //   - int: the rows.

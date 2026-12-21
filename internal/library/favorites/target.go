@@ -13,19 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Target is what a favorite command names: the current item as a track, its album or its
-// artist, or a station the user added by its name.
+// Target is what a favorite command names: the current item as a track, its album, or its artist,
+// or a station the user added by its name.
 type Target struct {
 	// Station is the name of the station, or "" for the current item.
 	Station string
-	// Kind is what of the current item to mark: [KindTrack], [KindAlbum] or [KindArtist]. A
-	// station's target has [KindStation].
+	// Kind is what of the current item to mark: [KindTrack], [KindAlbum], or [KindArtist], or
+	// [KindStation] for a station's target.
 	Kind Kind
 }
 
 // Service marks and unmarks what the favorite commands name: the local [Library] of a command that
 // runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
-// import this package back. The tests use the library itself.
+// import this package back.
 //
 //mockery:generate: false
 type Service interface {
@@ -36,13 +36,15 @@ type Service interface {
 }
 
 // Subject is what a favorite is made of: a row a view shows, such as a favorite of Favorites, a
-// play of Recently played, a queue entry or what plays, or a track, an album, an artist or a
-// station a listing shows. Kind says what it is. Exactly one of the other fields holds it.
+// play of Recently played, a queue entry, or what plays, or a track, an album, an artist, or a
+// station a listing shows.
+//
+// Kind says what it is, and exactly one of the other fields holds it.
 type Subject struct {
 	// Favorite is the favorite itself, for a row of Favorites.
 	Favorite *Favorite
-	// Play is the queue item of a play, for a row of Recently played. Its Ref is the play's, which
-	// for a station's play is the station's ID.
+	// Play is the queue item of a play, for a row of Recently played, with the play's Ref. A
+	// station's play has the station's ID there.
 	Play *queue.Item
 	// Item is the queue item, for a queue entry or what plays.
 	Item *queue.Item
@@ -58,7 +60,7 @@ type Subject struct {
 	Kind Kind
 }
 
-// Currenter finds the favorite of a queue item, as [Library.Current] does.
+// Currenter finds the favorite of a queue item.
 type Currenter interface {
 	// Current returns the favorite of a queue item of a kind.
 	Current(ctx context.Context, item *queue.Item, kind Kind) (Favorite, error)
@@ -66,7 +68,7 @@ type Currenter interface {
 
 // StationFinder finds a station the user keeps by the ID a play names it with.
 type StationFinder interface {
-	// Find returns the station the user keeps with an ID, as a play names it.
+	// Find returns the station the user keeps with an ID.
 	Find(ctx context.Context, ref string) (stations.Station, error)
 }
 
@@ -76,9 +78,8 @@ var _ Service = (*Library)(nil)
 // ErrNoStations is the failure of a station's favorite where gofi keeps no stations.
 var ErrNoStations = errors.New("gofi keeps no stations here")
 
-// CurrentIs reports whether a queue item is a favorite. A radio stream is its station, as
-// [Library.Current] finds it. An item gofi keeps no favorite of, such as a stream of no station
-// the user added, is none.
+// CurrentIs reports whether a queue item is a favorite, by its station for a radio stream. An item
+// gofi keeps no favorite of, such as a stream of no station the user added, is none.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -128,7 +129,7 @@ func (l *Library) Mark(ctx context.Context, target Target) (Favorite, bool, erro
 	return fav, added, nil
 }
 
-// Unmark unmarks what a target names, as [Library.Mark] finds it.
+// Unmark unmarks what a target names.
 //
 // Parameters:
 //   - ctx: bounds the reads and the write.
@@ -186,13 +187,13 @@ func (l *Library) resolve(ctx context.Context, target Target) (Favorite, error) 
 // Parameters:
 //   - ctx: bounds the lookups a station or a queue item needs.
 //   - lib: finds the favorite of a queue item.
-//   - kept: the stations the user keeps, which find a played station by its ID, or nil.
+//   - kept: the stations the user keeps, which find a played station by its ID.
 //   - sub: the subject.
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [ErrNoStations] for a played station without kept, or why the subject is no
-//     favorite gofi keeps.
+//   - error: [ErrNoStations] for a played station without kept, or why the subject is no favorite
+//     gofi keeps.
 func Resolve(ctx context.Context, lib Currenter, kept StationFinder, sub *Subject) (Favorite, error) {
 	switch {
 	case sub.Favorite != nil:
@@ -222,7 +223,7 @@ func Resolve(ctx context.Context, lib Currenter, kept StationFinder, sub *Subjec
 	}
 }
 
-// listed returns the favorite of a subject a listing shows: a track, an album, an artist or a
+// listed returns the favorite of a subject a listing shows: a track, an album, an artist, or a
 // station of the Radio view.
 //
 // Parameters:

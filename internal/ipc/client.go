@@ -32,8 +32,8 @@ type Client struct {
 	hostsTerminals bool
 }
 
-// incoming is one message from the server, as the client reads it: the response to a request, or
-// a notification the server sends ahead of the response.
+// incoming is one message from the server, as the client reads it: the response to a request, or a
+// notification the server sends ahead of the response.
 type incoming struct {
 	// Error is set when the call failed.
 	Error *Error `json:"error"`
@@ -72,10 +72,10 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to
-//     bind. [ErrClosed] when the instance hung up during the hello, as one that is stopping
-//     does. Otherwise the refusal of an instance of another user, an [*Error] for a hello the
-//     instance refused, or the connect or hello failure.
+//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to bind.
+//     [ErrClosed] when the instance hung up during the hello. Otherwise the refusal of an instance
+//     of another user, an [*Error] for a hello the instance refused, or the connect or hello
+//     failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.
@@ -145,8 +145,8 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi
-// serve does. Then [Client.TakeOver] can hand it one.
+// HostsTerminals reports whether the server runs a TUI on the terminals that attach, for
+// [Client.TakeOver] to hand it one.
 //
 // Returns:
 //   - bool: whether the server hosts terminals.
@@ -175,12 +175,12 @@ func (c *Client) Quit(ctx context.Context) error {
 // It hands each notification the server sends ahead of the response to note.
 //
 // Parameters:
-//   - ctx: bounds the call. Canceling it closes the connection.
+//   - ctx: bounds the call, and closes the connection when canceled.
 //   - method: the method name.
 //   - params: the arguments, or nil.
 //   - result: where the result is decoded, or nil to ignore it.
-//   - note: receives each notification's method and params, or is nil for a method that sends
-//     none. A notification then fails the call.
+//   - note: receives each notification's method and params, or is nil for a method that sends none,
+//     for which one fails the call.
 //
 // Returns:
 //   - error: an [*Error] from the server, the failure of note, or the transport failure.
@@ -251,8 +251,8 @@ func (c *Client) readMessage(method string) (incoming, error) {
 	return in, nil
 }
 
-// roundTrip writes one request and reads its response, handing the notifications the server
-// sends ahead of it to note.
+// roundTrip writes one request and reads its response, handing the notifications the server sends
+// ahead of it to note.
 //
 // Parameters:
 //   - method: the method name.
@@ -304,7 +304,7 @@ func (c *Client) roundTrip(
 	}
 }
 
-// answerQuit answers a quit. gofi serve stops once the response is sent. A gofi that runs its
+// answerQuit answers a quit. gofi serve stops once the response is sent, and a gofi that runs its
 // own TUI refuses, since its TUI quits it.
 //
 // Parameters:
@@ -344,10 +344,10 @@ func sendFailure(method string, err error) error {
 //
 // Parameters:
 //   - req: the request.
-//   - in: the message, a response.
+//   - in: the message, which is a response.
 //
 // Returns:
-//   - *response: the response, which is the request's own or the server's failure to parse the
+//   - *response: the response. It is the request's own or the server's failure to parse the
 //     request.
 //   - error: a mismatch for a response to another request.
 func replyTo(req *request, in *incoming) (*response, error) {

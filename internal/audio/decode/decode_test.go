@@ -75,14 +75,14 @@ func drain(t *testing.T, dec *Decoded) (int, float64) {
 	return total, peak
 }
 
-// TestDecodeFixtures covers decoding every supported codec and layout from testdata. It checks
-// the reported format, length and warnings, and whether the stream can seek. It also checks that
-// the decoded audio is not silent and that closing the stream closes the source.
+// TestDecodeFixtures covers decoding every supported codec and layout from testdata. It checks the
+// reported format, length, and warnings, and whether the stream can seek. It also checks that the
+// decoded audio is not silent and that closing the stream closes the source.
 func TestDecodeFixtures(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each fixture with the codec, format and length Decode reports for it.
-	// Tolerance allows for codecs that pad or trim frames.
+	// tests lists each fixture with the codec, format, and length Decode reports for it. Tolerance
+	// allows for codecs that pad or trim frames.
 	tests := []struct {
 		file      string
 		codec     audio.Codec
@@ -104,7 +104,7 @@ func TestDecodeFixtures(t *testing.T) {
 		{file: "no-seektable.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
 		// The LAME tag's encoder delay and padding are left out, so the file is exactly 0.5 s.
 		{file: "vbr-art.mp3", codec: audio.CodecMP3, rate: 44100, frames: 22050, precision: 3},
-		// Layer II has no tag. The file decodes to its 20 whole frames.
+		// Layer II has no tag, and the file decodes to its 20 whole frames.
 		{file: "mp2-44k.mp2", codec: audio.CodecMP2, rate: 44100, frames: 20 * 1152, precision: 3},
 		{
 			file:      "vorbis-44k.ogg",
@@ -201,7 +201,7 @@ func TestDecodeErrors(t *testing.T) {
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	// tests lists the inputs Decode rejects and, where it is matchable, the error each wraps.
+	// tests lists the inputs Decode rejects and the error each wraps where that is matchable.
 	tests := []struct {
 		ctx     context.Context //nolint:containedctx // Test input.
 		wantErr error

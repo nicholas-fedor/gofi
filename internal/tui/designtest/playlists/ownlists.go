@@ -25,11 +25,11 @@ import (
 const (
 	// LateNightID is the ID of the gofi playlist the boards open, Late Night.
 	//
-	// The user made it last of the four the boards list, so it comes first, the newest.
+	// The user made it last of the four the boards list, so it is the newest and comes first.
 	LateNightID = 4
 	// LateNightTracks is how many entries Late Night holds.
 	LateNightTracks = 27
-	// OwnCursor is the row of gofi's own lists the boards' cursor is on: Late Night.
+	// OwnCursor is the row of gofi's own lists the boards' cursor is on, Late Night.
 	OwnCursor = 2
 	// OwnRows is how many of gofi's own lists the boards list: the two built in and four of the
 	// user's.
@@ -41,8 +41,7 @@ const (
 // OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists.
 //
 // Favorites counts 128 tracks and Recently played counts 1,204 plays. The user's four playlists
-// follow them, the newest first, as gofi lists them unless told otherwise. The user made Bristol
-// Sound first and Late Night last.
+// follow them, the newest first. The user made Bristol Sound first and Late Night last.
 //
 // Returns:
 //   - []catalog.Playlist: the rows.
@@ -88,8 +87,9 @@ func OwnPlaylistRows() []catalog.Playlist {
 	return rows
 }
 
-// LateNightEntries returns Late Night's 27 entries as its boards show them. The first 15 are the
-// board's. Glory Box's server is gone. Dissolved Girl, the third, is the video the boards play.
+// LateNightEntries returns Late Night's 27 entries as its boards show them, of which the first 15
+// are the board's. Glory Box's server is gone, and Dissolved Girl, the third, is the video the
+// boards play.
 //
 // Returns:
 //   - []playlists.Entry: the entries, in playlist order.
@@ -145,7 +145,7 @@ func LateNightEntries() []playlists.Entry {
 	return entries
 }
 
-// LateNightPlayback returns the history state played from Late Night on YouTube: the YouTube
+// LateNightPlayback returns the history state played from Late Night on YouTube, the YouTube
 // boards' state with every entry naming Late Night as where it was queued from.
 //
 // Returns:

@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Copy of the dialog the tests ask with, as the Settings view asks before a folder is removed.
+// Copy of the dialog the tests ask with.
 const (
 	// removeCopy is the dialog's action.
 	removeCopy = "Remove"

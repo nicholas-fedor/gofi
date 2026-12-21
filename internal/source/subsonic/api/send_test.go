@@ -71,10 +71,11 @@ func TestResponseErrors(t *testing.T) {
 	assert.NotContains(t, err.Error(), "t=", "the query stays out of errors")
 }
 
-// TestStatusFailure covers what a response with an error status means. The Subsonic error a
-// server sends with it wins, so a code 40 or 41 sent with HTTP 401 keeps its meaning. A bare
-// HTTP 401 is refused credentials, and an invalid API key is too. Any other status is a bad
-// response. Streams and cover art read the status the same way.
+// TestStatusFailure covers what a response with an error status means.
+//
+// The Subsonic error a server sends with it wins, so a code 40 or 41 sent with HTTP 401 keeps its
+// meaning. A bare HTTP 401 and an invalid API key are refused credentials, and any other status is
+// a bad response. Streams and cover art read the status the same way.
 func TestStatusFailure(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +132,8 @@ func TestStatusFailure(t *testing.T) {
 }
 
 // TestWrite covers a change sent in the query, as a GET, and one sent as a form in a POST body,
-// whose URL has no parameter and no signature. A form the server fails is read as any
-// failed response is.
+// whose URL has no parameter and no signature. A form the server fails is read as any failed
+// response is.
 func TestWrite(t *testing.T) {
 	t.Parallel()
 

@@ -27,7 +27,7 @@ type boardPlaylist struct {
 	count int
 }
 
-// Names the boards of the Playlists view, Favorites and Recently played show.
+// Names the boards of the Playlists view, Favorites, and Recently played show.
 const (
 	// boardTeardrop is Massive Attack's Teardrop.
 	boardTeardrop = "Teardrop"
@@ -41,7 +41,7 @@ const (
 	boardPinkMoon = "Pink Moon"
 	// boardSigurRos is Sigur Rós.
 	boardSigurRos = "Sigur Rós"
-	// boardAphexTwin is Aphex Twin.
+	// boardAphexTwin names tracks and an artist on the boards.
 	boardAphexTwin = "Aphex Twin"
 	// boardBurial is Burial.
 	boardBurial = "Burial"
@@ -64,10 +64,10 @@ const (
 	PlayingVideo = 5
 	// ServerPlaylists is how many playlists the boards' Navidrome server lists.
 	ServerPlaylists = 11
-	// RoadTripCount is how many tracks Road Trip 2026, a Navidrome playlist "sarah" owns, holds.
+	// RoadTripCount is how many tracks Road Trip 2026 holds, a Navidrome playlist "sarah" owns.
 	RoadTripCount = 88
-	// TripHopCount is how many tracks Trip Hop Essentials, a Navidrome playlist the board's user
-	// owns, holds.
+	// TripHopCount is how many tracks Trip Hop Essentials holds, a Navidrome playlist the board's
+	// user owns.
 	TripHopCount = 42
 	// tripHopRef is the Ref of Trip Hop Essentials, the Navidrome playlist the board plays from.
 	tripHopRef = "pl-trip-hop"
@@ -79,7 +79,7 @@ const (
 	warpClassics = "Warp Classics"
 )
 
-// HMS returns the duration of h hours, m minutes and s seconds.
+// HMS returns the duration of h hours, m minutes, and s seconds.
 //
 // Parameters:
 //   - h: the hours.
@@ -93,7 +93,7 @@ func HMS(h, m, s int) time.Duration {
 }
 
 // YouTubePlaylistRows returns the 14 playlists the YouTube Playlists board lists, in the account's
-// order: Liked Music first, then the account's other playlists and the ones it saved.
+// order: Liked Music first, and then the account's other playlists and the ones it saved.
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
@@ -121,8 +121,8 @@ func YouTubePlaylistRows() []catalog.Playlist {
 	return playlistRows(accounts.YouTubeKey, "PLboard%02d", LikedRef, listed)
 }
 
-// LikedTracks returns Liked Music's 412 videos. The first are the 15 the playlist board shows, by
-// their channels. More of the same fill the rest of the playlist.
+// LikedTracks returns Liked Music's 412 videos: the 15 the playlist board shows, by their channels,
+// and then more of the same.
 //
 // Returns:
 //   - []catalog.Track: the videos, in playlist order.
@@ -185,7 +185,7 @@ func YouTubePlayback() playback.State {
 }
 
 // ServerPlaylistRows returns the 11 playlists the Navidrome Playlists board lists in the server's
-// order. Their owners are "nick" and "sarah".
+// order, owned by "nick" and "sarah".
 //
 // The board's user cannot change the playlists "sarah" owns. Nor can they change Starred Jazz, a smart
 // playlist, which Navidrome reports read-only.
@@ -202,10 +202,10 @@ func ServerPlaylistRows() []catalog.Playlist {
 	return rows
 }
 
-// PlexPlaylistRows returns the 11 playlists the Plex Playlists board lists: the Navidrome
-// board's, on a Plex server.
+// PlexPlaylistRows returns the 11 playlists the Plex Playlists board lists, the Navidrome board's
+// on a Plex server.
 //
-// Plex names no owners. Warp Classics and Starred Jazz are smart playlists.
+// Plex names no owners, and Warp Classics and Starred Jazz are smart playlists.
 //
 // Parameters:
 //   - key: the key of the board's Plex source.
@@ -223,8 +223,8 @@ func PlexPlaylistRows(key string) []catalog.Playlist {
 	return rows
 }
 
-// RoadTripTracks returns the tracks of Road Trip 2026 on Navidrome: the first 88 of Liked
-// Music's videos, as the server's tracks.
+// RoadTripTracks returns the tracks of Road Trip 2026 on Navidrome: the first 88 of Liked Music's
+// videos, as the server's tracks.
 //
 // Returns:
 //   - []catalog.Track: the tracks, in playlist order.
@@ -279,9 +279,8 @@ func RoadTripPlayback() playback.State {
 	return serverListPlayback(roadTripRef)
 }
 
-// TripHopListPlayback returns the history state played from Trip Hop Essentials on Navidrome, as
-// [RoadTripPlayback] plays Road Trip 2026. The current entry, Dissolved Girl, is the playlist's
-// sixth track.
+// TripHopListPlayback returns the history state played from Trip Hop Essentials on Navidrome. The
+// current entry, Dissolved Girl, is the playlist's sixth track.
 //
 // Returns:
 //   - playback.State: the state.
@@ -290,7 +289,7 @@ func TripHopListPlayback() playback.State {
 }
 
 // serverListing returns the playlists the media servers' Playlists boards list, in the server's
-// order, with their owners, lengths and counts.
+// order, with their owners, lengths, and counts.
 //
 // Returns:
 //   - []boardPlaylist: the playlists.
@@ -312,8 +311,8 @@ func serverListing() []boardPlaylist {
 	}
 }
 
-// playlistRows returns a board's playlists as a source lists them, each ref numbered by its row
-// but the first's.
+// playlistRows returns a board's playlists as a source lists them, each ref but the first's
+// numbered by its row.
 //
 // Parameters:
 //   - src: the key of the source that keeps them.

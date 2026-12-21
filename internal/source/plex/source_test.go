@@ -88,8 +88,8 @@ func newTestServer(t *testing.T, fake *plextest.Fake, token string) *pms.MediaSe
 	return server
 }
 
-// TestSourceRefreshes covers a stream whose token expired being retried once with a refreshed
-// token, then streaming without refreshing again.
+// TestSourceRefreshes covers a stream whose token expired being retried once with a refreshed token
+// and then streaming without refreshing again.
 func TestSourceRefreshes(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +173,7 @@ func TestSourceOpenAt(t *testing.T) {
 }
 
 // TestSourceOpensMovedTrack covers a track listed before its file moved. Its Ref still opens,
-// through the track's file as the server lists it now, and still reports with no search by
-// title.
+// through the track's file as the server lists it now, and still reports with no search by title.
 func TestSourceOpensMovedTrack(t *testing.T) {
 	t.Parallel()
 
@@ -201,8 +200,8 @@ func TestSourceOpensMovedTrack(t *testing.T) {
 	assert.Zero(t, count.calls("/hubs/search"), "a listed track reports by its own key")
 }
 
-// TestSourceOpensPartKey covers a Ref saved as the file's part key, as Plex tracks were listed
-// before. It opens that file, and reports find the track by its title and file.
+// TestSourceOpensPartKey covers a Ref saved as the file's part key. It opens that file, and reports
+// find the track by its title and file.
 func TestSourceOpensPartKey(t *testing.T) {
 	t.Parallel()
 

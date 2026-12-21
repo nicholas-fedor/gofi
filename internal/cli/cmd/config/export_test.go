@@ -19,8 +19,8 @@ import (
 // TestExportImportFiles covers these cases:
 //   - exporting to a file with 0600 permissions.
 //   - exporting to the writer, without a path or for -.
-//   - importing the file into fresh settings, with a note on each changed setting that takes
-//     effect after a restart.
+//   - importing the file into fresh settings, with a note on each changed setting that takes effect
+//     after a restart.
 //   - failing on missing paths.
 func TestExportImportFiles(t *testing.T) {
 	t.Parallel()

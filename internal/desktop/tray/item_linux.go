@@ -28,8 +28,8 @@ type item struct {
 // D-Bus signature from the order of its fields, so their order is the signature's and must not
 // change. Each struct has betteralign's ignore marker, so betteralign never reorders its fields.
 
-// pixmap is an icon picture: its width and height, and its pixels as ARGB32 in network byte
-// order, with the signature "(iiay)".
+// pixmap is an icon picture: its width and height, and its pixels as ARGB32 in network byte order,
+// with the signature "(iiay)".
 type pixmap struct { // betteralign:ignore
 	// Width is the picture's width in pixels.
 	Width int32
@@ -39,7 +39,8 @@ type pixmap struct { // betteralign:ignore
 	Data []byte
 }
 
-// toolTip is the item's tooltip: an icon, a title and a description, (sa(iiay)ss).
+// toolTip is the item's tooltip: an icon, a title, and a description, with the signature
+// (sa(iiay)ss).
 type toolTip struct { // betteralign:ignore
 	// IconName names the icon in the icon theme.
 	IconName string
@@ -59,7 +60,7 @@ const (
 	itemInterface = "org.kde.StatusNotifierItem"
 	// appCopy is the tooltip's title.
 	appCopy = build.Name
-	// iconName names gofi's icon in the icon theme, which is gofi's own name.
+	// iconName is gofi's icon in the icon theme.
 	iconName = appCopy
 	// wheelStep is how far one notch of the wheel turns, in the units the host reports.
 	wheelStep = 120
@@ -74,7 +75,7 @@ const (
 //go:embed icons/*.png
 var icons embed.FS
 
-// Activate opens the TUI, as a click on the icon asks.
+// Activate opens the TUI.
 //
 // Returns:
 //   - *dbus.Error: always nil.
@@ -108,7 +109,7 @@ func (i item) Scroll(delta int32, orientation string) *dbus.Error {
 	return nil
 }
 
-// SecondaryActivate plays or pauses, as a middle click on the icon asks.
+// SecondaryActivate plays or pauses.
 //
 // Returns:
 //   - *dbus.Error: always nil.
@@ -182,7 +183,7 @@ func iconPixmaps() ([]pixmap, error) {
 }
 
 // argb returns a picture's pixels as ARGB32 in network byte order, its colors not multiplied by
-// alpha, as a tray takes them.
+// alpha.
 //
 // Parameters:
 //   - picture: the picture.

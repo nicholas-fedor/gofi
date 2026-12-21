@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 )
 
-// TestUpdate covers the outcomes of the view's calls landing: the settings read, a change
-// written and the links read. A failed read of the links keeps the links shown. The view takes in
-// the desktop check, and a message of something else is left alone.
+// TestUpdate covers the outcomes of the view's calls landing: the settings read, a change written,
+// and the links read. A failed read of the links keeps the links shown. The view takes in the
+// desktop check, and a message of something else is left alone.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -111,8 +111,8 @@ func TestNoted(t *testing.T) {
 	}
 }
 
-// TestSettingsLoad covers reading the settings the sections show. Without a lister there is
-// nothing to read. The view shows the values read, and a failed read keeps the values shown.
+// TestSettingsLoad covers reading the settings the sections show. The view shows the values read,
+// and a failed read keeps the values shown. Without a lister there is nothing to read.
 func TestSettingsLoad(t *testing.T) {
 	t.Parallel()
 
@@ -182,10 +182,11 @@ func TestSettingsWrite(t *testing.T) {
 	assert.Equal(t, "track", rig.state.values.Text(settings.ReplayGainKey), "a value the setting refuses shows nothing new")
 }
 
-// TestSettingsWritesInOrder covers changes of one setting made faster than the store takes them,
-// as a held arrow key makes them. The view shows each at once, and the first goes to the store.
-// The last waits for it in place of the ones between. A read of the settings in the meantime
-// keeps the change shown. Once the last write is done, the view shows the stored value.
+// TestSettingsWritesInOrder covers changes of one setting made faster than the store takes them.
+//
+// The view shows each at once. The first goes to the store, and the last waits for it in place of
+// the ones between. A read of the settings in the meantime keeps the change shown. Once the last
+// write is done, the view shows the stored value.
 func TestSettingsWritesInOrder(t *testing.T) {
 	t.Parallel()
 

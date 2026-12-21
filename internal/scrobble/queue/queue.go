@@ -50,8 +50,8 @@ type Count struct {
 
 // The retry policy.
 const (
-	// FirstRetry is how long a play waits after its first failed submission. Each failure after
-	// doubles the wait.
+	// FirstRetry is how long a play waits after its first failed submission, a wait each failure
+	// after doubles.
 	FirstRetry = time.Minute
 	// lastRetry is the longest wait between two submissions of a play.
 	lastRetry = time.Hour
@@ -105,7 +105,7 @@ func (q *Queue) Add(ctx context.Context, play *Entry, now time.Time) (int64, err
 //   - ctx: bounds the query.
 //   - service: where the plays go.
 //   - now: the current time.
-//   - limit: the most plays to return, the most one submission to the service takes.
+//   - limit: the most plays to return, which is the most one submission to the service takes.
 //
 // Returns:
 //   - []Entry: up to limit plays.
@@ -238,8 +238,8 @@ func (q *Queue) Retry(ctx context.Context, plays []Entry, now time.Time) error {
 		})
 }
 
-// each runs a statement once for each play, in one transaction, with the play's arguments
-// followed by its ID.
+// each runs a statement once for each play, in one transaction, with the play's arguments followed
+// by its ID.
 //
 // Parameters:
 //   - ctx: bounds the write.

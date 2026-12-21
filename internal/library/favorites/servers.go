@@ -34,8 +34,8 @@ var (
 	errNeedsGofi = refusal.New("start gofi to change the favorites a server keeps")
 )
 
-// UseServers names how the library finds the servers that keep the favorites of their items. It
-// is set before the library is used. A library without it refuses to change those favorites.
+// UseServers names how the library finds the servers that keep the favorites of their items, and is
+// called before the library is used. A library without it refuses to change those favorites.
 //
 // Parameters:
 //   - servers: finds a source's server.
@@ -43,7 +43,7 @@ func (l *Library) UseServers(servers Servers) {
 	l.servers = servers
 }
 
-// onServers sends a change of favorites to the servers that keep them: those of the sources gofi
+// onServers sends a change of favorites to the servers that keep them, which are the sources gofi
 // first synced with their servers. A favorite of any other source, or of a server gofi no longer
 // lists, is gofi's alone.
 //
@@ -146,10 +146,10 @@ func ownedBy(keys []Key, owners map[string]bool) map[string][]Key {
 	return bySource
 }
 
-// refsOf returns the refs of favorites by kind, as a server marks them.
+// refsOf returns the refs of favorites by kind.
 //
 // Parameters:
-//   - keys: the favorites, tracks, albums and artists.
+//   - keys: the favorites, tracks, albums, and artists.
 //
 // Returns:
 //   - source.StarRefs: the refs.

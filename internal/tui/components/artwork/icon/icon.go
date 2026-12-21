@@ -32,8 +32,7 @@ const (
 const (
 	// viewBox is the side of the square the outlines are drawn in.
 	viewBox = 24
-	// inner is the side of the part of the box the icon fills. The rest is a margin around it, as
-	// the boards draw a 20 by 20 pixel icon in a box of 24 by 24.
+	// inner is the side of the part of the box the icon fills, inside a margin.
 	inner = 20
 	// halves splits the room left around the icon between its two sides.
 	halves = 2

@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// TestStatusOf covers the wire form having the current entry's display metadata, the queue's
-// length and version, the error text and the sleep timer while it is set. It never has the
-// reference a source opens. For an entry that is opening, it has the status together with the
-// loading flag.
+// TestStatusOf covers the wire form having the current entry's display metadata, the queue's length
+// and version, the error text, and the sleep timer while it is set.
+//
+// It never has the reference a source opens. For an entry that is opening, it has the status
+// together with the loading flag.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 

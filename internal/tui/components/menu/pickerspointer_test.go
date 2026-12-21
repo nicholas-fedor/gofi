@@ -12,10 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestPickersMouse covers the pointer. A click on a picker opens its menu. While a menu shows, the
-// wheel over it moves its cursor and does nothing elsewhere, a click on an entry chooses it, one
-// on the box does nothing, and one elsewhere closes the menu. With no menu showing, the wheel is
-// left to the tab.
+// TestPickersMouse covers the pointer.
+//
+// A click on a picker opens its menu. While a menu shows, the wheel over it moves its cursor and
+// does nothing elsewhere, a click on an entry chooses it, one on the box does nothing, and one
+// elsewhere closes the menu. With no menu showing, the wheel is left to the tab.
 func TestPickersMouse(t *testing.T) {
 	t.Parallel()
 
@@ -60,8 +61,8 @@ func TestPickersMouse(t *testing.T) {
 	assert.False(t, pickers.Menu())
 }
 
-// TestPickersHover covers the pointer over an open menu: the entry under it takes the cursor. An
-// entry of the other picker's menu, a place the menu has no entry at, any other zone and a closed
+// TestPickersHover covers the pointer over an open menu, whose entry under it takes the cursor. An
+// entry of the other picker's menu, a place the menu has no entry at, any other zone, and a closed
 // menu leave the cursor where it is.
 func TestPickersHover(t *testing.T) {
 	t.Parallel()

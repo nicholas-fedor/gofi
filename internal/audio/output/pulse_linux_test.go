@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestWithin covers the wait for a sound server to start a stream: a start that returns in time
-// passes, and one that is still waiting at the limit fails rather than holding up its caller.
+// TestWithin covers the wait for a sound server to start a stream, which passes a start that
+// returns in time and fails one still waiting at the limit rather than holding up its caller.
 func TestWithin(t *testing.T) {
 	t.Parallel()
 
@@ -25,7 +25,7 @@ func TestWithin(t *testing.T) {
 
 		assert.False(t, within(func() { <-release }, pulseStartTimeout))
 
-		// The bubble ends only once every goroutine in it has, the stuck start's too.
+		// The bubble ends only once every goroutine in it has, even the stuck start's.
 		close(release)
 		synctest.Wait()
 	})
