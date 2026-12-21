@@ -5,7 +5,7 @@
 
 extends: capitalization
 message: "'%s' should capitalize every major word."
-level: warning
+level: error
 scope: heading
 match: $title
 style: Chicago
