@@ -8,43 +8,6 @@
  * describes.
  */
 
-/*
- * JetBrains Mono, the font of the TUI design, is served from static/fonts/jetbrains-mono under its
- * SIL Open Font License. The URLs start at the site root, because Hextra concatenates this file
- * into its compiled stylesheet in production, where a relative URL would point elsewhere.
- */
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono/JetBrainsMono-Italic.woff2") format("woff2");
-}
-
 /* gofi Light, and Hextra's primary colour set to its accent. */
 :root {
   /* The gofi-light colors, generated from design/tokens.json by task generate. */
@@ -392,4 +355,44 @@ html {
 .hextra-footer {
   background-color: var(--gofi-surface);
   color: var(--gofi-text-muted);
+}
+
+/*
+ * The site's footer row, from layouts/_partials/custom/footer.html. The
+ * copyright sits on the left and the project links on the right. On a narrow
+ * screen the two stack and center.
+ */
+.gofi-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.gofi-footer p {
+  margin: 0;
+}
+
+.gofi-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.gofi-footer a:hover {
+  color: var(--gofi-accent);
+}
+
+@media (max-width: 640px) {
+  .gofi-footer {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .gofi-footer nav {
+    justify-content: center;
+  }
 }

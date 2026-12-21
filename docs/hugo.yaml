@@ -6,6 +6,9 @@ baseURL: https://gofi.nickfedor.com/
 locale: en-us
 title: gofi
 
+# Pages show the date of their last commit.
+enableGitInfo: true
+
 # https://gohugo.io/getting-started/configuration/#ignorelogs
 ignoreLogs: ["warning-goldmark-raw-html"]
 
@@ -17,6 +20,13 @@ disableKinds: ["taxonomy", "term"]
 # colours them from the gofi tokens.
 # https://gohugo.io/configuration/markup/#highlight
 markup:
+  goldmark:
+    extensions:
+      # Commands and paths are copied from the pages. The typographer would
+      # replace their quotes and dashes, and it turns a double hyphen in prose
+      # into a dash.
+      typographer:
+        disable: true
   highlight:
     noClasses: false
 
@@ -35,7 +45,7 @@ menus:
         type: search
     - name: GitHub
       weight: 4
-      url: "https://github.com/nicholas-fedor/gofi"
+      url: &repository "https://github.com/nicholas-fedor/gofi"
       params:
         icon: github
     - name: Theme Toggle
@@ -91,9 +101,15 @@ params:
   # https://imfing.github.io/hextra/docs/guide/configuration/#external-link-decoration
   externalLinkDecoration: true
 
+  # The project's repository, which the footer links to. It is the GitHub
+  # entry of the main menu.
+  repository: *repository
+
+  # The site's own footer row (layouts/_partials/custom/footer.html) shows the
+  # copyright. The theme's copyright block and credit are off.
   # https://imfing.github.io/hextra/docs/guide/configuration/#footer
   footer:
-    displayCopyright: true
+    displayCopyright: false
     displayPoweredBy: false
 
   # https://imfing.github.io/hextra/docs/guide/syntax-highlighting/#copy-button

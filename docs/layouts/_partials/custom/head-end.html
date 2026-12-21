@@ -1,0 +1,23 @@
+{{- /*
+  JetBrains Mono, the font of the TUI design, served from static/fonts/jetbrains-mono under its
+  SIL Open Font License. The rules are here rather than in custom.css, whose address differs
+  between hugo server and a production build. Each URL includes the base URL's path, so every
+  version of the site loads its own copy.
+*/ -}}
+{{- $fonts := slice
+  (dict "file" "JetBrainsMono-Regular.woff2" "style" "normal" "weight" 400)
+  (dict "file" "JetBrainsMono-Medium.woff2" "style" "normal" "weight" 500)
+  (dict "file" "JetBrainsMono-Bold.woff2" "style" "normal" "weight" 700)
+  (dict "file" "JetBrainsMono-Italic.woff2" "style" "italic" "weight" 400)
+-}}
+<style>
+{{- range $fonts }}
+  @font-face {
+    font-family: "JetBrains Mono";
+    font-style: {{ .style | safeCSS }};
+    font-weight: {{ .weight }};
+    font-display: swap;
+    src: url({{ printf "fonts/jetbrains-mono/%s" .file | relURL }}) format("woff2");
+  }
+{{- end }}
+</style>
