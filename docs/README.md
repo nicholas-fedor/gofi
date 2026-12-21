@@ -43,6 +43,10 @@ The preview runs at <http://localhost:1314/>. `task docs:check` assembles the pr
 
 The navbar logo and the favicons are gofi's logo in `.github/assets/`, which `hugo.yaml` mounts.
 
+## The Demo
+
+The home page shows a recording of gofi in `static/images/demo.webm` and `demo.mp4`, with a still of it in `demo.png`. `task docs:demo` records them again with `demo/record.sh`. The script runs the gofi of `task build` as `gofi serve` on your own library, in Ghostty in a nested Xwayland window, and types the demo's keys there with xdotool while ffmpeg records. Playback is real, so you hear it, and the queue ends up holding the track the demo plays. It needs Xwayland, Ghostty, xdotool and ffmpeg, and gofi must not be running.
+
 ## Writing Pages
 
 - A page has no top-level heading. The theme renders the `title`.

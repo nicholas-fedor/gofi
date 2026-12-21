@@ -95,6 +95,7 @@ playerctl
 purego
 px
 QuickJS|quickjs
+Xwayland
 rclone
 scrypt
 sidx
@@ -103,5 +104,6 @@ sshfs
 sysctl
 tmux
 waybar
+xdotool
 zellij
 zerolog

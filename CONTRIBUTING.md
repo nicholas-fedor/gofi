@@ -79,6 +79,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task docs:gen`         | Regenerates the Hugo CLI reference in `docs/content/reference/cli-reference/`                        |
 | `task docs`             | Serves the documentation site at `http://localhost:1313/` with live reload                 |
 | `task docs:check`       | Assembles the published site with this checkout as `nightly` and checks its links          |
+| `task docs:demo`        | Records the home page's demo of gofi, as `docs/README.md` describes                        |
 | `task mocks`            | Regenerates the mockery mocks                                                              |
 | `task generate`         | Regenerates the built-in themes and the docs site's theme colours from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |

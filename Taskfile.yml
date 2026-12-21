@@ -159,6 +159,14 @@ tasks:
     cmds:
       - go run ./tools/docgen -out ./docs/content/reference/cli-reference
 
+  # The recording runs the gofi of task build on your own library, in Ghostty, and plays on your
+  # speakers. See docs/demo/record.sh.
+  docs:demo:
+    desc: "Record the docs home page's demo of gofi into docs/static/images"
+    deps: [build]
+    cmds:
+      - docs/demo/record.sh
+
   docs:root:
     desc: "Copy gofi's logo beside the docs site's root pages"
     cmds:
