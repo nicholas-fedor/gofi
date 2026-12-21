@@ -101,10 +101,11 @@ universal_binaries:
 # Binary Archive Configuration
 # https://goreleaser.com/customization/package/archives/
 #
-# The Linux archives also hold what a package installs beside the binary, laid
-# out as under /usr: the systemd user unit, the D-Bus activation file, the app
-# entry and icons, and the KDE Plasma widget. Their files name /usr/bin/gofi,
-# so a binary installed elsewhere needs that path changed in them.
+# The Linux archives also have what a package installs beside the binary, laid
+# out as under /usr. That is the systemd user unit, the D-Bus activation file,
+# the app entry and icons, and the KDE Plasma widget. Their files name
+# /usr/bin/gofi, so a binary installed elsewhere needs that path changed in
+# them.
 ################################################################################
 archives:
   - id: "linux"
@@ -156,12 +157,12 @@ archives:
 # https://goreleaser.com/customization/package/nfpm/
 #
 # Attaches .deb, .rpm, .apk, and Arch packages to the GitHub Release.
-# File names match the archives (no ConventionalFileName: GitHub rewrites
-# '~' and would invalidate checksums). ffmpeg is only suggested, because gofi
+# File names match the archives. ConventionalFileName stays off, because GitHub
+# rewrites its '~' and the checksums would not match. ffmpeg is only suggested, because gofi
 # plays FLAC, MP3, Ogg Vorbis and WAV without it.
 #
-# gofi holds the player and what any freedesktop desktop reads: the D-Bus
-# activation file, the app entry and the icons. Each is listed so the rpm owns
+# gofi holds the player and what any freedesktop desktop reads, which is the
+# D-Bus activation file, the app entry, and the icons. Each is listed so the rpm owns
 # no directory of the icon theme. The systemd user unit goes into every package
 # but Alpine's, which has no systemd. gofi-plasma-widget holds the KDE Plasma
 # widget alone, so only Plasma systems install it.

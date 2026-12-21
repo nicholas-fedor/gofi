@@ -33,7 +33,7 @@
   --gofi-art-placeholder: #d9e1e6;
   /* End of the gofi-light colors. */
 
-  /* The brand ink: the cyan of the logo is too light for text on a light page. */
+  /* The brand ink. The cyan of the logo is too light for text on a light page. */
   --gofi-wordmark: #000000;
 
   /*
@@ -221,7 +221,7 @@ html {
   scrollbar-color: var(--gofi-progress-fill) transparent;
 }
 
-/* Code: blocks on surface, inline code on surface-alt, and syntax colours from the tokens. */
+/* Code blocks are on surface and inline code on surface-alt. Syntax colours come from the tokens. */
 .hextra-code-block pre,
 .content :where(pre):not(:where(.hextra-code-block pre, [class~="not-prose"], [class~="not-prose"] *)) {
   background-color: var(--gofi-surface);
@@ -283,7 +283,7 @@ html {
   color: var(--gofi-error);
 }
 
-/* Search: the dialog on surface, the field on surface-alt, the chosen result as the cursor row. */
+/* The search dialog is on surface and its field on surface-alt. The chosen result looks like the cursor row. */
 .hextra-search-dialog {
   background-color: var(--gofi-surface);
   border-color: var(--gofi-border);
@@ -306,7 +306,7 @@ html {
 }
 
 /*
- * Alerts take the status tokens: notes the accent, tips success, important the secondary
+ * Alerts take the status tokens. Notes take the accent, tips success, important the secondary
  * highlight, warnings warning, and cautions error. The text stays in the text token on surface.
  */
 .hextra-alert,
@@ -435,9 +435,9 @@ article:has(> #content) {
 }
 
 /*
- * The home page, from layouts/hextra-home.html: the title, the demo as one window with the gopher
- * on top of it, and two buttons. The window's width follows the screen's height, so
- * the page fits a desktop screen without scrolling.
+ * The home page of layouts/hextra-home.html has the title, the demo as one window with the gopher
+ * on top of it, and two buttons. The window's width follows the screen's height, so the page fits
+ * a desktop screen without scrolling.
  */
 .gofi-home {
   --gofi-window: min(100%, calc((100svh - 24.25rem) * 1588 / 860), 72rem);

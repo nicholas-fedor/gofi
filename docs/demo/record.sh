@@ -1,6 +1,6 @@
 #!/bin/bash
-# Records the demo for the docs site's home page and the README: the gofi in bin/gofi, run as gofi
-# serve on your own library, in Ghostty, so covers draw through the kitty graphics protocol.
+# Records the demo for the docs site's home page and the README. It runs the gofi in bin/gofi as
+# gofi serve on your own library, in Ghostty, so covers draw through the kitty graphics protocol.
 #
 # Ghostty runs in a private X display of its own (a nested Xwayland window on the desktop), where
 # xdotool types the demo's keys and ffmpeg records the window. Playback is real and heard.
