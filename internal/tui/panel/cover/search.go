@@ -79,7 +79,7 @@ func (c *Cover) SearchMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		return c.searchKey(msg), true
+		return c.searchKey(msg)
 	default:
 		return nil, false
 	}
@@ -94,7 +94,8 @@ func (c *Cover) SearchMsg(msg tea.Msg) (tea.Cmd, bool) {
 // the cursor. The add to playlist key opens the Add to playlist menu for the album or track under
 // it.
 //
-// The tab keys close the view and open their tab. The global keys that quit and drive playback keep
+// The tab keys close the view and open their tab. The keys that open another view close it and are
+// then left to the TUI, which opens that view. The global keys that quit and drive playback keep
 // their meaning.
 //
 // Ctrl+r and ctrl+s refresh and pick the source of the Albums tab, so they do nothing here.
@@ -104,37 +105,54 @@ func (c *Cover) SearchMsg(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-func (c *Cover) searchKey(msg tea.KeyPressMsg) tea.Cmd {
+//   - bool: whether the key goes no further.
+func (c *Cover) searchKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	key := msg.String()
 
 	switch {
 	case c.addTo.Showing():
-		return c.addTo.Key(key)
+		return c.addTo.Key(key), true
 	case key == keymap.Quit:
-		return tea.Quit
+		return tea.Quit, true
 	default:
 		// The view and the keys it leaves follow.
 	}
 
 	if cmd, ok := c.search.Key(key, msg.Text); ok {
-		return cmd
+		return cmd, true
 	}
 
 	if tab, ok := view.TabFor(key); ok {
 		c.search.Close()
 
-		return c.tabs.Open(tab)
+		return c.tabs.Open(tab), true
 	}
 
+	return c.leftKey(key)
+}
+
+// leftKey handles a key that the Search view and the tabs leave while the results have focus.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the key goes no further, which is false for a key that opens another view.
+func (c *Cover) leftKey(key string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Favorite:
-		return c.favorite()
+		return c.favorite(), true
 	case key == keymap.AddTo, key == keymap.AddToShift:
-		return c.openAddTo()
+		return c.openAddTo(), true
+	case leavesSearch(key):
+		c.search.Close()
+
+		return nil, false
 	case passesSearch(key):
-		return c.key(key)
+		return c.key(key), true
 	default:
-		return nil
+		return nil, true
 	}
 }
 
@@ -155,6 +173,23 @@ func (c *Cover) findKind(open view.TabNumber) (catalog.Kind, bool) {
 	}
 
 	return spec.Tab.Find, true
+}
+
+// leavesSearch reports whether a key opens another view in place of the search results. Those are
+// the keys of the Now playing and Settings views, the log, and the place of what plays.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the key closes the Search view.
+func leavesSearch(key string) bool {
+	switch key {
+	case keymap.NowPlaying, keymap.ShowPlaying, keymap.Settings, keymap.Log:
+		return true
+	default:
+		return false
+	}
 }
 
 // passesSearch reports whether a key keeps its global meaning while the search results have focus.
