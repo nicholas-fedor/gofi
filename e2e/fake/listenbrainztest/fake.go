@@ -34,7 +34,7 @@ type Fake struct {
 
 // Submission is one submit-listens call the fake received.
 type Submission struct {
-	// Type is the listen type: playing_now, single, or import.
+	// Type is the listen type, which is playing_now, single, or import.
 	Type string
 	// Listens lists the listens, in order.
 	Listens []Listen

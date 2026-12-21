@@ -103,7 +103,7 @@ func AlbumAdded(number int) time.Time {
 // library. The digit is 1 for an artist, 2 for an album, or 3 for a track.
 //
 // Album 0 of library 3 is 320, by artist 310, with tracks 330 and 331. Titles follow the same
-// numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2.
+// numbers, as in Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2.
 //
 // A search matches titles in any case, and finds tracks without their files. Callers fetch those
 // tracks by rating key to get the files.
@@ -168,7 +168,7 @@ func (f *Fake) Expire() {
 	f.serverToken += "-new"
 }
 
-// Move moves the file of the track with ratingKey, as a server does once the file is replaced: the
+// Move moves the file of the track with ratingKey, as a server does once the file is replaced. The
 // track's part key changes, and its old part key answers 404.
 //
 // Parameters:

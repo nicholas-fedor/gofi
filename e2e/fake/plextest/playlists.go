@@ -128,8 +128,8 @@ func (l *library) playlists() []fakePlaylist {
 	return lists
 }
 
-// servePlaylists answers the playlist requests: a page of the audio playlists, a page of a
-// playlist's entries, and a playlist's composite.
+// servePlaylists answers the requests for a page of the audio playlists, a page of a playlist's
+// entries, and a playlist's composite.
 //
 // It answers 400 to a listing without a page. It also answers 400 to a playlist listing that is not
 // limited to audio playlists, and answers 404 to anything else.

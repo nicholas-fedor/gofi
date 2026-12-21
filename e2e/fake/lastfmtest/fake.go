@@ -38,7 +38,7 @@ type Fake struct {
 	allowAll bool
 }
 
-// Account is what the fake knows: an API account and the user it signs in.
+// Account is the API account the fake knows and the user it signs in.
 type Account struct {
 	// Key is the API key.
 	Key string

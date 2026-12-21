@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestThumb covers the thumbnail the fake makes for an album: a PNG that decodes, and that differs
-// between albums.
+// TestThumb covers the thumbnail the fake makes for an album. It is a PNG that decodes, and it
+// differs between albums.
 func TestThumb(t *testing.T) {
 	t.Parallel()
 
@@ -27,8 +27,8 @@ func TestThumb(t *testing.T) {
 	assert.NotEqual(t, first, Thumb("321"), "each album's thumb differs")
 }
 
-// TestServeThumb covers the server's thumbnails: an album's PNG, 404 for a track, an artist, and an
-// unknown item, and 406 for a request that accepts only JSON.
+// TestServeThumb covers the server's thumbnails. An album has a PNG. A track, an artist, and an
+// unknown item give 404, and a request that accepts only JSON gives 406.
 func TestServeThumb(t *testing.T) {
 	t.Parallel()
 
@@ -55,8 +55,8 @@ func TestServeThumb(t *testing.T) {
 	assert.Equal(t, http.StatusNotAcceptable, resp.StatusCode)
 }
 
-// TestAcceptsImages covers the Accept headers that allow an image: none, any type, an image
-// type among others, and the ones that do not.
+// TestAcceptsImages covers the Accept headers that allow an image. A missing header, any type, and
+// an image type among others do. It also covers the ones that do not.
 func TestAcceptsImages(t *testing.T) {
 	t.Parallel()
 

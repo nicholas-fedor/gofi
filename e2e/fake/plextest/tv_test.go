@@ -11,9 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFakeSignIn covers plex.tv's side: a PIN that is pending for the set number of polls,
-// a poll with the wrong code, the account's server list with the server's token, and a revoked
-// account token.
+// TestFakeSignIn covers plex.tv's side:
+//   - a PIN that is pending for the set number of polls.
+//   - a poll with the wrong code.
+//   - the account's server list with the server's token.
+//   - a revoked account token.
 func TestFakeSignIn(t *testing.T) {
 	t.Parallel()
 

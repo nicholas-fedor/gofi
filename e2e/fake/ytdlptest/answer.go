@@ -144,7 +144,7 @@ func answer(rule *Rule, number int) int {
 	return rule.Exit
 }
 
-// respond writes what a rule says: its output, the file it names, its filler, and its errors.
+// respond writes a rule's output, the file it names, its filler, and its errors.
 //
 // Parameters:
 //   - rule: the rule.

@@ -28,7 +28,7 @@ const (
 	volumeStep = 1
 	// angelLength is the length of Angel, the first track of Mezzanine.
 	angelLength = "6:19"
-	// repeatFromNext is how far the repeat icon starts from the next track control: the
+	// repeatFromNext is how far the repeat icon starts from the next track control. That is the
 	// control's two cells and the two between them.
 	repeatFromNext = 4
 	// statusPoll is the pause between two runs of gofi status while a test waits for it to report

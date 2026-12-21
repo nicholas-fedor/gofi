@@ -154,8 +154,8 @@ func TestYouTubePlaylists(t *testing.T) {
 //     then its own playlist.
 //
 // The TUI's other runs read the cookies too, such as the listing of the playlists and the lookups
-// of their thumbnails. No run's arguments hold a secret: no media URL or signature, and none of the
-// options that pass a password, a cookie file, or a header.
+// of their thumbnails. Every run's arguments are free of secrets. They have no media URL or
+// signature, and none of the options that pass a password, a cookie file, or a header.
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 

@@ -67,8 +67,8 @@ func flagNames(flags []flagDoc) []string {
 	return names
 }
 
-// TestExtract covers the pages of a tree: paths, names, directories, usage lines,
-// local flags, and the commands that are left out.
+// TestExtract covers the paths, names, directories, usage lines, and local flags of a tree's pages,
+// and the commands that are left out.
 func TestExtract(t *testing.T) {
 	t.Parallel()
 
@@ -99,7 +99,8 @@ func TestExtract(t *testing.T) {
 	assert.Equal(t, []string{"count", "force"}, flagNames(leaf.Flags), "the hidden flag is left out")
 }
 
-// TestFlatten covers the order of the pages below the root: each command and then its subcommands.
+// TestFlatten covers the order of the pages below the root, with each command before its
+// subcommands.
 func TestFlatten(t *testing.T) {
 	t.Parallel()
 
@@ -113,8 +114,8 @@ func TestFlatten(t *testing.T) {
 	assert.Equal(t, []string{"app group", "app group leaf"}, paths)
 }
 
-// TestFlagDocs covers the rows of a flag set: shorthands, types, and defaults. A default is left
-// out when it is its type's zero value.
+// TestFlagDocs covers the shorthands, types, and defaults in the rows of a flag set. A default is
+// left out when it is its type's zero value.
 func TestFlagDocs(t *testing.T) {
 	t.Parallel()
 

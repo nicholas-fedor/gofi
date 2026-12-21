@@ -89,8 +89,8 @@ const (
 	Silent = "0f2e4d6c-8b0a-4c2e-9d4f-6a8c0e2f4a6b"
 )
 
-// Stations returns the stations a fake lists by default: Groove Salad, FIP, Radio Paradise,
-// Arte Radio over HLS, and a broken station the directory hides.
+// Stations returns the stations a fake lists by default. They are Groove Salad, FIP, Radio
+// Paradise, Arte Radio over HLS, and a broken station the directory hides.
 //
 // Returns:
 //   - []Station: the stations.

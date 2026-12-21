@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// library is the server's music to browse and search: artists, their albums, and the albums'
+// library is the server's music to browse and search. It has artists, their albums, and the albums'
 // tracks, each with a file.
 type library struct {
 	// items maps a rating key to its artist, album, or track.
@@ -21,8 +21,8 @@ type library struct {
 	artists map[string][]*entry
 	// albums lists each music library's albums by the library's key, newest first.
 	albums map[string][]*entry
-	// tracks lists each music library's tracks by the library's key, in the order they were made:
-	// by artist, then album, then track number.
+	// tracks lists each music library's tracks by the library's key in the order they were made,
+	// which is by artist, then album, then track number.
 	tracks map[string][]*entry
 	// all lists every item, each artist before its albums and each album before its tracks.
 	all []*entry
@@ -242,8 +242,8 @@ func (l *library) addArtist(section string, first, end int) {
 	}
 }
 
-// serve answers the library's requests: searches, an item's children and thumbnail, and items by
-// rating key, and answers 404 to any other path.
+// serve answers searches, an item's children and thumbnail, and items by rating key. It answers 404
+// to any other path.
 //
 // Parameters:
 //   - resp: the response.
@@ -267,9 +267,9 @@ func (l *library) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveChildren answers an item's children: an artist's albums, an album's tracks, or none for a
-// track. An album's tracks come with their album, its rating key, artist, and year hoisted onto the
-// body.
+// serveChildren answers an item's children, which are an artist's albums, an album's tracks, or
+// none for a track. An album's tracks come with their album, its rating key, artist, and year
+// hoisted onto the body.
 //
 // Parameters:
 //   - resp: the response.

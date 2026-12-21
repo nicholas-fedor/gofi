@@ -114,8 +114,8 @@ func TestServeChildren(t *testing.T) {
 	assert.Equal(t, "Album 3-0", fake.library.items["330"].item.ParentTitle, "the library keeps its own fields")
 }
 
-// TestServeItems covers fetching items by rating key: the ones the library has in the order
-// asked for, 404 when it has none of them, and 404 for a path below an item.
+// TestServeItems covers fetching items by rating key. The ones the library has come in the order
+// asked for. It answers 404 when it has none of them, and for a path below an item.
 func TestServeItems(t *testing.T) {
 	t.Parallel()
 

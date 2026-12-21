@@ -44,9 +44,9 @@ func Thumb(ratingKey string) []byte {
 	return buf.Bytes()
 }
 
-// serveThumb answers an item's thumbnail: an album's [Thumb], or 404 for an artist, a track, or an
-// item the server does not have. Like a real server, it answers 406 to a request whose Accept
-// header rules out images.
+// serveThumb answers an item's thumbnail. That is an album's [Thumb], or 404 for an artist, a
+// track, or an item the server does not have. Like a real server, it answers 406 to a request whose
+// Accept header rules out images.
 //
 // Parameters:
 //   - resp: the response.

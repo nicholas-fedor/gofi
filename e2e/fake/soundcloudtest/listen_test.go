@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestListenAddress covers the addresses handed out: each is on 127.0.0.1 with a port from 20000
-// to 29999, each port is new, and a port another listener holds is passed over.
+// TestListenAddress covers the addresses handed out. Each is on 127.0.0.1 with a port from 20000 to
+// 29999, and each port is new. A port another listener has is passed over.
 func TestListenAddress(t *testing.T) {
 	t.Parallel()
 

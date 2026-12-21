@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
-// Cells of the full layout the focus test reads: the top left corners of the sidebar and of the
-// main panel beside it.
+// The focus test reads the top left corners of the sidebar and of the main panel beside it in the
+// full layout.
 const (
 	// panelTopRow is the row of the panels' top borders, below the header.
 	panelTopRow = 1

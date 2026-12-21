@@ -33,8 +33,8 @@ func renderPage(t *testing.T, render func(path string) error) string {
 	return string(page)
 }
 
-// TestRenderCommand covers a command page: its frontmatter, description, usage, examples, and
-// flag tables with an escaped pipe and an empty default.
+// TestRenderCommand covers a command page's frontmatter, description, usage, examples, and flag
+// tables with an escaped pipe and an empty default.
 func TestRenderCommand(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +93,8 @@ func TestRenderCommandGroup(t *testing.T) {
 	assert.NotContains(t, page, "\n## Flags")
 }
 
-// TestRenderIndex covers the index page: its frontmatter, the root's usage,
-// every command by its address on the site, and the global flags.
+// TestRenderIndex covers the index page's frontmatter, the root's usage, every command by its
+// address on the site, and the global flags.
 func TestRenderIndex(t *testing.T) {
 	t.Parallel()
 
@@ -132,8 +132,8 @@ func TestRenderIndexWithoutCommands(t *testing.T) {
 	assert.NotContains(t, page, "## Commands")
 }
 
-// TestWriteFailures covers the two ways writing a page fails: data the template cannot read,
-// and a path that cannot be written.
+// TestWriteFailures covers the two ways writing a page fails, which are data the template cannot
+// read and a path that cannot be written.
 func TestWriteFailures(t *testing.T) {
 	t.Parallel()
 
@@ -158,7 +158,7 @@ func TestFlagRef(t *testing.T) {
 	assert.Equal(t, "`-f`, `--follow`", flagRef(flagDoc{Name: "follow", Shorthand: "f"}))
 }
 
-// TestQuote covers frontmatter values that would change the frontmatter unquoted: a colon, a quote,
+// TestQuote covers frontmatter values that would change the frontmatter unquoted. A colon, a quote,
 // a hash, and a line break all stay inside one double-quoted scalar.
 func TestQuote(t *testing.T) {
 	t.Parallel()

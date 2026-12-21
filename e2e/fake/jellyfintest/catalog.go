@@ -147,8 +147,8 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// artists answers a listing of album artists: those a search finds, or a page of every artist.
-// Every artist lists by name, whether by name or by when it was added is asked for.
+// artists answers a listing of album artists with those a search finds, or with a page of every
+// artist. Every artist lists by name, whether by name or by when it was added is asked for.
 //
 // Parameters:
 //   - resp: the response.
@@ -168,7 +168,7 @@ func (c Catalog) artists(resp http.ResponseWriter, query url.Values) {
 	c.Page(resp, query, sortBy, c.artistItems())
 }
 
-// items answers a listing of items of one kind: albums or tracks.
+// items answers a listing of albums or of tracks.
 //
 // Parameters:
 //   - resp: the response.
@@ -207,8 +207,8 @@ func (c Catalog) known(resp http.ResponseWriter, id string) {
 	resp.WriteHeader(http.StatusNoContent)
 }
 
-// listing answers a request of the user's own: their album artists, albums, and tracks, the report
-// that marks a track played, and the user's data of a track.
+// listing answers the requests for the user's album artists, albums, and tracks, the report that
+// marks a track played, and the user's data of a track.
 //
 // Parameters:
 //   - resp: the response.
@@ -314,7 +314,7 @@ func (c Catalog) trackAlbum(id string) (int, bool) {
 	return number, isTrack && err == nil && number >= 0 && number < c.Albums
 }
 
-// tracks answers a listing of tracks: those a search finds, one album's, or every track. Every
+// tracks answers a listing of tracks with those a search finds, one album's, or every track. Every
 // track lists in the album artist order, whichever order gofi asks for.
 //
 // Parameters:

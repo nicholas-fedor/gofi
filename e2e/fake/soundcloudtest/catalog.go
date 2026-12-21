@@ -16,7 +16,7 @@ type Track struct {
 	Title string
 	// User is the uploader's username.
 	User string
-	// Access is the account's access to the track: playable, preview, or blocked.
+	// Access is the account's access to the track, which is playable, preview, or blocked.
 	Access string
 	// Streams are the transcodings /streams names, by the names of their fields.
 	Streams []string

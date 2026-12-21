@@ -15,9 +15,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// TestLineMode covers reading, from the controlling side, the modes the other side's holder sets:
-// line editing with echo as a terminal opens, raw as the TUI sets it, and no echo as a passphrase
-// prompt sets it, and a closed terminal says why its mode is unknown.
+// TestLineMode covers reading, from the controlling side, the modes the other side's holder sets. A
+// terminal opens with line editing and echo, the TUI sets it raw, and a passphrase prompt sets no
+// echo. A closed terminal says why its mode is unknown.
 func TestLineMode(t *testing.T) {
 	t.Parallel()
 

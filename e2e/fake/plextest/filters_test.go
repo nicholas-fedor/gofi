@@ -10,9 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestServeFilter covers the choices of each library's genre and decade filters: the genres by
-// name with each library's own tag IDs, the decade of its albums, none for a library without
-// albums, and each choice's path to its albums.
+// TestServeFilter covers the choices of each library's genre and decade filters:
+//   - the genres by name with each library's own tag IDs.
+//   - the decade of its albums.
+//   - none for a library without albums.
+//   - each choice's path to its albums.
 func TestServeFilter(t *testing.T) {
 	t.Parallel()
 

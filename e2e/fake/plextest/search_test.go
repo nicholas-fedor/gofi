@@ -66,8 +66,8 @@ func TestServeSearch(t *testing.T) {
 	}
 }
 
-// TestServeSearchRefusals covers the searches the fake refuses: no query, and a limit that is
-// missing, not a number, or none.
+// TestServeSearchRefusals covers the searches the fake refuses. They have no query, or a limit that
+// is missing, not a number, or none.
 func TestServeSearchRefusals(t *testing.T) {
 	t.Parallel()
 

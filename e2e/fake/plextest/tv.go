@@ -57,8 +57,8 @@ func (f *Fake) claim(resp http.ResponseWriter) {
 	reply(resp, fmt.Sprintf(`{"id":42,"authToken":%q}`, f.accountToken))
 }
 
-// resources answers the account's devices, for the current account token only: a player and then
-// the server, which the account owns. The caller holds mu.
+// resources answers the account's devices for the current account token only. They are a player and
+// then the server, which the account owns. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.

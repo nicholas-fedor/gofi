@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRun covers the exit codes of a run: success, a generation failure, and bad flags.
+// TestRun covers the exit codes of a run for success, a generation failure, and bad flags.
 func TestRun(t *testing.T) {
 	t.Parallel()
 

@@ -66,8 +66,8 @@ func (f *Fake) method(resp http.ResponseWriter, form url.Values) {
 	}
 }
 
-// scrobble answers a batch of scrobbles as Last.fm does: one outcome for one scrobble and a list
-// for several. The caller holds mu.
+// scrobble answers a batch of scrobbles as Last.fm does, with one outcome for one scrobble and a
+// list for several. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.

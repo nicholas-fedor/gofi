@@ -115,9 +115,9 @@ func TestSubsonicAlbumList(t *testing.T) {
 	})
 }
 
-// TestSubsonicListOrder covers the lists the fake refuses: a list type it does not know, and a
-// byYear list without both years. A byYear list from a later year to an earlier one runs newest
-// first, and leaves out the years outside it.
+// TestSubsonicListOrder covers the lists the fake refuses, which are a list type it does not know
+// and a byYear list without both years. A byYear list from a later year to an earlier one runs
+// newest first, and leaves out the years outside it.
 func TestSubsonicListOrder(t *testing.T) {
 	t.Parallel()
 

@@ -122,8 +122,9 @@ func CatalogSongAdded(number, track int) time.Time {
 	return time.Date(2025, time.January, 1+number, track, 0, 0, 0, time.UTC)
 }
 
-// CatalogCover returns the bytes a fake server sends as an album's cover: the start of a PNG file
-// followed by the album's ID, which makes each album's cover differ. The servers never decode it.
+// CatalogCover returns the bytes a fake server sends as an album's cover. They are the start of a
+// PNG file followed by the album's ID, which makes each album's cover differ. The servers never
+// decode it.
 //
 // Parameters:
 //   - id: the album's ID.
@@ -209,9 +210,9 @@ func (c Catalog) artist(resp http.ResponseWriter, query url.Values) {
 
 // song answers getSong with a numbered album's song and its play count.
 //
-// It is the album's number. An OpenSubsonic catalog also sends when the song was last played:
-// [CatalogPlayed] for a song played at least once, or "" for one never played. It answers error 70
-// for any other song.
+// It is the album's number. An OpenSubsonic catalog also sends when the song was last played, which
+// is [CatalogPlayed] for a song played at least once, or "" for one never played. It answers error
+// 70 for any other song.
 //
 // Parameters:
 //   - resp: the response.
@@ -330,7 +331,7 @@ func yearList(albums []Album, query url.Values) ([]Album, bool) {
 	return albums, true
 }
 
-// serverNames compares two names as the fake server sorts them: ignoring case and then exactly.
+// serverNames compares two names as the fake server sorts them, ignoring case and then exactly.
 //
 // Parameters:
 //   - first: a name.

@@ -96,7 +96,7 @@ func describeExit(err error) string {
 	return err.Error()
 }
 
-// printScreen writes a command's result: a heading with the terminal size, the error if any,
+// printScreen writes a command's result. It is a heading with the terminal size, the error if any,
 // and the screen once the output pauses.
 //
 // Parameters:
@@ -135,8 +135,8 @@ func printScreen(ctx context.Context, out io.Writer, term *harness.Process, line
 	return nil
 }
 
-// runCommand runs one driver command: the commands that act on gofi here, and the rest through
-// inspect.
+// runCommand runs one driver command. It runs the commands that act on gofi here, and the rest
+// through inspect.
 //
 // Parameters:
 //   - ctx: bounds the command.

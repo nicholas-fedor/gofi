@@ -3,7 +3,7 @@
 
 package jellyfintest
 
-// Item is one item on the server: a track, an album, an artist, a playlist, or an entry of a
+// Item is one item on the server. It is a track, an album, an artist, a playlist, or an entry of a
 // playlist, which may be a video. A field that an item's kind does not have is empty.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.

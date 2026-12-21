@@ -209,8 +209,8 @@ func Syncsafe(size int) []byte {
 	return out[:]
 }
 
-// UTF16Text returns the content of an ID3v2.3 text frame: its encoding and then the text in UTF-16
-// with a byte order mark, in which any name reads back as written.
+// UTF16Text returns the content of an ID3v2.3 text frame. It is the encoding and then the text in
+// UTF-16 with a byte order mark, in which any name reads back as written.
 //
 // Parameters:
 //   - text: the text.
@@ -227,9 +227,9 @@ func UTF16Text(text string) []byte {
 	return out
 }
 
-// SilentFrame returns one MPEG-1 Layer III frame of silence: a header for 128 kbps at 44.1 kHz in
-// mono without CRC or padding, and then side information and main data of zeros, which decode to
-// silence.
+// SilentFrame returns one MPEG-1 Layer III frame of silence. It has a header for 128 kbps at 44.1
+// kHz in mono without CRC or padding. The side information and main data after it are zeros, which
+// decode to silence.
 //
 // Returns:
 //   - []byte: the frame.

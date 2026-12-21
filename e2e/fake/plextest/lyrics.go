@@ -22,8 +22,8 @@ const (
 	streamsPath = "/library/streams/"
 )
 
-// LyricsLRC returns the LRC text of every track's lyrics stream: an artist tag and three lines sung
-// 1, 2.5, and 4 seconds in.
+// LyricsLRC returns the LRC text of every track's lyrics stream. It has an artist tag and three
+// lines sung 1, 2.5, and 4 seconds in.
 //
 // Returns:
 //   - string: the text.

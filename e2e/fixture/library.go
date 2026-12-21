@@ -143,8 +143,8 @@ func RemoteLibrary() []Album {
 	}
 }
 
-// WriteLibrary writes each track as dir/Artist/Album/NN Title.wav: silence with an ID3v1 tag that
-// gofi reads the title, artist, album, year, and track number from.
+// WriteLibrary writes each track to a path such as dir/Artist/Album/NN Title.wav. The file is
+// silence with an ID3v1 tag that gofi reads the title, artist, album, year, and track number from.
 //
 // Each album is dated an hour before the one ahead of it, so gofi lists recently added albums in
 // the order passed in.

@@ -87,8 +87,8 @@ func decode[T any](t *testing.T, body string) T {
 	return result
 }
 
-// TestFakeRefusesBadRequests covers the requests the fake refuses whatever they ask for: no
-// client identifier, a token in the URL, and a token neither the server nor plex.tv issued.
+// TestFakeRefusesBadRequests covers the requests the fake refuses whatever they ask for. They have
+// no client identifier, a token in the URL, or a token neither the server nor plex.tv issued.
 func TestFakeRefusesBadRequests(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +156,9 @@ func TestFakeTransient(t *testing.T) {
 	assert.Equal(t, 2, fake.TradeAttempts())
 }
 
-// TestFakeServerRoutes covers the server's other answers: its libraries, a file, a library or path
-// it does not have, and a library listing of an item type it does not list.
+// TestFakeServerRoutes covers the server's other answers. It answers its libraries and a file. It
+// refuses a library or path it does not have, and a library listing of an item type it does not
+// list.
 func TestFakeServerRoutes(t *testing.T) {
 	t.Parallel()
 

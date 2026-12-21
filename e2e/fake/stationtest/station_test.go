@@ -72,8 +72,8 @@ func TestSilentFrames(t *testing.T) {
 	}
 }
 
-// TestPlayMetadata covers the ICY framing: the title's block after the first interval of audio,
-// an empty block after each later one, and no blocks without an interval.
+// TestPlayMetadata covers the ICY framing. The title's block comes after the first interval of
+// audio, and an empty block after each later one. Without an interval there are no blocks.
 func TestPlayMetadata(t *testing.T) {
 	t.Parallel()
 

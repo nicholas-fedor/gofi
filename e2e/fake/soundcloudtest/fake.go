@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// Fake plays SoundCloud for one app and one account: its sign-in and API on one server, and the CDN
-// its stream links redirect to on another.
+// Fake plays SoundCloud for one app and one account. Its sign-in and API are on one server, and the
+// CDN its stream links redirect to is on another.
 //
 // [Fake.Client] sends requests for SoundCloud's own hosts to those servers, so the code under test
 // can use SoundCloud's addresses. With [Options.Direct], the fake's links have its servers' own
@@ -54,8 +54,8 @@ type Options struct {
 	Direct bool
 	// Revoked makes the token endpoint refuse every refresh token.
 	Revoked bool
-	// MessageShape answers invalid_grant in SoundCloud's own shape, {"code": 400, "message":
-	// "invalid_grant"}, rather than OAuth's, {"error": "invalid_grant"}.
+	// MessageShape answers invalid_grant in SoundCloud's own shape, `{"code": 400, "message":
+	// "invalid_grant"}`, rather than OAuth's, `{"error": "invalid_grant"}`.
 	MessageShape bool
 	// Deny makes the user refuse the sign-in.
 	Deny bool

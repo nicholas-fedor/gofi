@@ -40,9 +40,9 @@ func listingTarget(section, itemType, sort string, start, size int) string {
 	return "/library/sections/" + section + "/all?" + query.Encode()
 }
 
-// TestServeListing covers a page of each of a music library's listings with the listing's total:
-// artists by title, albums newest first, and tracks by artist, album, and track number. It also
-// covers a page past the end and an empty library.
+// TestServeListing covers a page of each of a music library's listings with the listing's total.
+// Artists come by title, albums newest first, and tracks by artist, album, and track number. It
+// also covers a page past the end and an empty library.
 func TestServeListing(t *testing.T) {
 	t.Parallel()
 
@@ -219,8 +219,8 @@ func TestServeListingArtistAndTrackSorts(t *testing.T) {
 	}
 }
 
-// TestServeListingRefusals covers the listings the fake refuses: no sort, a sort other than the
-// ones gofi requests, no page, and an item type it does not list.
+// TestServeListingRefusals covers the listings the fake refuses. They have no sort, a sort other
+// than the ones gofi requests, no page, or an item type it does not list.
 func TestServeListingRefusals(t *testing.T) {
 	t.Parallel()
 

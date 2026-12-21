@@ -36,7 +36,7 @@ type HLS struct {
 	mu sync.Mutex
 }
 
-// hlsDrop is a station's failure and recovery: the first segment asked for once the drop is due
+// hlsDrop is a station's failure and recovery. The first segment asked for once the drop is due
 // fails, and the next few loads of the playlist are refused.
 type hlsDrop struct {
 	// due is when the drop comes.

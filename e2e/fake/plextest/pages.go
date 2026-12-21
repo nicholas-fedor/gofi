@@ -233,9 +233,9 @@ func sortTracks(tracks []*entry, sort string) ([]*entry, bool) {
 	return sorted, true
 }
 
-// sortArtists returns a music library's artists in the order of an artist sort: by title or by when
-// the server added each, either way. Titles compare as their bytes do, and ties keep the order the
-// artists were made in.
+// sortArtists returns a music library's artists in the order of an artist sort, which is by title
+// or by when the server added each, either way. Titles compare as their bytes do, and ties keep the
+// order the artists were made in.
 //
 // Parameters:
 //   - artists: the artists, by title.

@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Fake is a fake Subsonic server, such as Navidrome, that serves fixture albums: their album lists
-// in every order gofi requests, the artist index, search, streams, transcodes from a time offset,
-// scrobbles, and one playlist of every song.
+// Fake is a fake Subsonic server, such as Navidrome, that serves fixture albums. It serves their
+// album lists in every order gofi requests, the artist index, search, streams, transcodes from a
+// time offset, scrobbles, and one playlist of every song.
 //
 // It accepts token logins as [Fake.User] with [Fake.Password], and logins with [Fake.APIKey].
 type Fake struct {
@@ -40,8 +40,8 @@ type Fake struct {
 	transcodes []int
 	// scrobbles lists the scrobble calls, in order.
 	scrobbles []Scrobble
-	// calls lists the API calls the server answered, in order: each call's method, and the list
-	// type of a getAlbumList2 call after a space.
+	// calls lists the method of each API call the server answered, in order. A getAlbumList2 call
+	// has its list type after a space.
 	calls []string
 	// mu guards the recorded ranges, transcodes, scrobbles, and calls, and whether the songs are
 	// FLAC files.
@@ -241,8 +241,8 @@ func (s *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// servePlay answers the calls about playing a song: its stream, the transcodes the server starts,
-// and its scrobbles, and hands any other call to the playlists.
+// servePlay answers the calls about playing a song, which are its stream, the transcodes the server
+// starts, and its scrobbles. It hands any other call to the playlists.
 //
 // Parameters:
 //   - resp: the response.

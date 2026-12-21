@@ -38,7 +38,7 @@ type choiceBody struct {
 type choice struct {
 	// FastKey lists the choice's albums.
 	FastKey string `json:"fastKey"`
-	// Key is the choice's value: a genre's tag ID or a decade's first year.
+	// Key is the choice's value, which is a genre's tag ID or a decade's first year.
 	Key string `json:"key"`
 	// Title names the choice, such as Trip Hop or 1990s.
 	Title string `json:"title"`

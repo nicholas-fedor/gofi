@@ -109,7 +109,7 @@ func pair(args []string) (first, second int, err error) {
 	return first, second, nil
 }
 
-// point runs a mouse command: "click X Y", "dclick X Y", "wheel up X Y", or "wheel down X Y".
+// point runs a "click X Y", "dclick X Y", "wheel up X Y", or "wheel down X Y" mouse command.
 //
 // Parameters:
 //   - term: the running gofi.

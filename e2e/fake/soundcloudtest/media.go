@@ -30,8 +30,8 @@ var (
 	//
 	//go:embed testdata/*.mp3 testdata/*.m3u8 testdata/*.mp4 testdata/*.m4s
 	media embed.FS
-	// links are the stream links the streams answer names, by the transcoding's own field: the
-	// field the link goes under, and its path after /streams/. The DRM stream goes under the AAC
+	// links are the stream links the streams answer names, by the transcoding's own field. Each has
+	// the field the link goes under and its path after /streams/. The DRM stream goes under the AAC
 	// field.
 	links = map[string][2]string{
 		streamAAC: {streamAAC, "aac160/hls"}, streamAAC96: {streamAAC96, "aac96/hls"},
@@ -198,6 +198,6 @@ func serveMedia(resp http.ResponseWriter, req *http.Request, path string) {
 		resp.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 	}
 
-	//nolint:errcheck,gosec // A test server's answer: the embedded fixtures it holds.
+	//nolint:errcheck,gosec // A test server's answer is one of its embedded fixtures.
 	_, _ = resp.Write(data)
 }

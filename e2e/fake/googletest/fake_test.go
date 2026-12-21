@@ -54,9 +54,11 @@ func call(t *testing.T, fake *Fake, method, target string, form url.Values, acce
 	return resp.StatusCode, body
 }
 
-// TestFakeSignIn covers the fake's sign-in: the code, a check that approves it, a renewal, the
-// refusals of a wrong scope, a wrong device code, a revoked refresh token, and an unknown grant,
-// and the hosts the requests named.
+// TestFakeSignIn covers the fake's sign-in:
+//   - the code, a check that approves it, and a renewal.
+//   - the refusals of a wrong scope, a wrong device code, a revoked refresh token, and an unknown
+//     grant.
+//   - the hosts the requests named.
 func TestFakeSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -114,9 +116,12 @@ func TestFakeSignIn(t *testing.T) {
 	assert.Len(t, fake.Calls(), 7)
 }
 
-// TestFakeLibrary covers the fake's library: a refused token, the channel, the playlists by ID and
-// by page, a playlist's videos and their lengths, and the answers for a missing playlist and an
-// unknown resource.
+// TestFakeLibrary covers the fake's library:
+//   - a refused token.
+//   - the channel.
+//   - the playlists by ID and by page.
+//   - a playlist's videos and their lengths.
+//   - the answers for a missing playlist and an unknown resource.
 func TestFakeLibrary(t *testing.T) {
 	t.Parallel()
 

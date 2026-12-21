@@ -14,10 +14,10 @@ import (
 
 // lineMode names how the pseudo-terminal's line discipline takes input, read through its
 // controlling side, which reports the settings of gofi's side:
-//   - raw: no line editing, such as while the TUI reads every key itself.
-//   - echo: line editing with echo, such as after the TUI hands the terminal over and before a
+//   - "raw": no line editing, such as while the TUI reads every key itself.
+//   - "echo": line editing with echo, such as after the TUI hands the terminal over and before a
 //     prompt reads it.
-//   - no echo: line editing without echo, such as while a passphrase prompt reads.
+//   - "no echo": line editing without echo, such as while a passphrase prompt reads.
 //
 // Parameters:
 //   - pty: the controlling side of the pseudo-terminal.

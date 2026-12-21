@@ -287,8 +287,8 @@ func (c Catalog) ping(resp http.ResponseWriter, _ url.Values) {
 	_, _ = resp.Write(raw) //nolint:errcheck // A client that hung up needs no answer.
 }
 
-// scanStatus answers getScanStatus as Navidrome does: whether a scan runs, how many songs the
-// catalog holds and when its last scan ended.
+// scanStatus answers getScanStatus as Navidrome does. It says whether a scan runs, how many songs
+// the catalog has, and when its last scan ended.
 //
 // Parameters:
 //   - resp: the response.

@@ -43,8 +43,8 @@ type hub struct {
 // playlistKey is the rating key of the playlist every search finds.
 const playlistKey = "900"
 
-// serveSearch answers a search: up to limit artists, albums, and tracks whose titles contain the
-// query in any case and then a group of playlists that gofi does not show.
+// serveSearch answers a search with up to limit artists, albums, and tracks whose titles contain
+// the query in any case. A group of playlists that gofi does not show follows them.
 //
 // A sectionId scopes the search to that music library, and a search without one looks through every
 // library. Tracks come without their files, so callers fetch those by rating key. With no music to

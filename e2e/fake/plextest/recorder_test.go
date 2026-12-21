@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRecorder covers the recording transport: every host answers /identity as the server,
-// a host that is down fails to connect, and every request is recorded with its token.
+// TestRecorder covers the recording transport. Every host answers /identity as the server, and a
+// host that is down fails to connect. Every request is recorded with its token.
 func TestRecorder(t *testing.T) {
 	t.Parallel()
 

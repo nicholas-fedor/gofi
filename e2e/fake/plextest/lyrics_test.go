@@ -31,8 +31,8 @@ func TestWithLyrics(t *testing.T) {
 	assert.Nil(t, withLyrics(nil, "330", 1))
 }
 
-// TestServeStream covers the server's lyrics streams: the LRC text of an album's first track, and
-// 404 for its second track, an album, an unknown item, and another extension.
+// TestServeStream covers the server's lyrics streams. An album's first track has the LRC text. Its
+// second track, an album, an unknown item, and another extension give 404.
 func TestServeStream(t *testing.T) {
 	t.Parallel()
 

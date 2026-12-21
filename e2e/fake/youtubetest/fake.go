@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Fake is a fake of what gofi's YouTube source reaches, so that gofi sends no request to YouTube: a
-// yt-dlp on the sandbox's PATH that answers the runs gofi makes from fixtures, and a media server
-// that serves a WebM file by byte ranges.
+// Fake is a fake of what gofi's YouTube source connects to, so that gofi sends no request to
+// YouTube. It puts a yt-dlp on the sandbox's PATH that answers gofi's runs from fixtures. A media
+// server serves a WebM file by byte ranges.
 type Fake struct {
 	// server serves the media.
 	server *httptest.Server
@@ -331,7 +331,7 @@ func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	y.media.serve(resp, req)
 }
 
-// playlistAnswers returns the fake's flat listings of playlists: the playlist search finds the
+// playlistAnswers returns the fake's flat listings of playlists. The playlist search finds the
 // playlist, and the listing of the signed-in user's playlists has the playlist and Watch later.
 //
 // Returns:

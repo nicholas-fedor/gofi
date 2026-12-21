@@ -65,8 +65,8 @@ func (s *Fake) search(resp http.ResponseWriter, query url.Values) {
 	}}))
 }
 
-// searchPage returns the page of a search3 result list its count, or 20 when missing, and offset
-// ask for: kind followed by Count and Offset.
+// searchPage returns the page of a search3 result list that the kind's Count and Offset parameters
+// ask for. The count is 20 when missing.
 //
 // Parameters:
 //   - found: every match.

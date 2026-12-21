@@ -154,7 +154,7 @@ func longText(cmd *cobra.Command) string {
 	return helpMarkdown(long)
 }
 
-// usageLines returns the usage lines the command's help prints: the command line when the
+// usageLines returns the usage lines the command's help prints. That is the command line when the
 // command runs, and the subcommand form when it has subcommands.
 //
 // Parameters:
