@@ -32,6 +32,8 @@ vars:
     sh: command -v nice >/dev/null 2>&1 && echo "nice -n 10" || true
   BINDIR:
     sh: b="$(go env GOBIN)"; echo "${b:-$(go env GOPATH)/bin}"
+  # PREVIEW_ORIGIN is where task docs:preview:serve serves the assembled docs site.
+  PREVIEW_ORIGIN: http://localhost:1314
   UNITDIR:
     sh: echo "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
   ICONDIR:
@@ -156,6 +158,78 @@ tasks:
     desc: "Regenerate the Hugo CLI reference under ./docs/content/cli-reference"
     cmds:
       - go run ./tools/docgen -out ./docs/content/cli-reference
+
+  docs:root:
+    desc: "Copy gofi's logo beside the docs site's root pages"
+    cmds:
+      - cp .github/assets/logo.svg docs/root/logo.svg
+
+  docs:build:
+    desc: "Build the docs site without versions into docs/public"
+    preconditions:
+      - &hugo
+        sh: command -v hugo
+        msg: "Hugo is required. See https://gohugo.io/installation/"
+    cmds:
+      - hugo --source docs --gc --minify
+
+  docs:serve:
+    desc: "Serve the docs site locally with live reload (http://localhost:1313/)"
+    aliases: [docs]
+    preconditions:
+      - *hugo
+    cmds:
+      - hugo server --source docs
+
+  # The published site comes from the cf-pages branch, so the preview's version selector lists
+  # every published version. Before the branch exists, the preview lists nightly alone.
+  docs:preview:build:
+    desc: "Assemble the published site with this checkout as nightly into docs/public"
+    deps: [docs:root]
+    preconditions:
+      - *hugo
+    cmds:
+      - rm -rf docs/public
+      - mkdir docs/public
+      - |
+        if git fetch --quiet origin cf-pages 2>/dev/null; then
+          git archive FETCH_HEAD | tar -C docs/public -xf -
+        fi
+      - cp -R docs/root/. docs/public/
+      - rm -rf docs/public/nightly
+      - |
+        if [ ! -f docs/public/versions.json ]; then
+          printf '[\n  {\n    "version": "nightly",\n    "title": "nightly",\n    "aliases": []\n  }\n]\n' > docs/public/versions.json
+        fi
+      - >-
+        HUGO_PARAMS_VERSIONING_VERSION=nightly hugo --source docs --gc --minify
+        --baseURL {{.PREVIEW_ORIGIN}}/nightly/ --destination public/nightly
+
+  docs:check:
+    desc: "Check the links of the assembled preview, as the docs workflow does"
+    deps: [docs:preview:build]
+    vars:
+      # The preview's directory as a file URL. Lychee splits a remap at whitespace and reads a $ in
+      # it as a regex capture group. A # or ? would end the URL's path. Percent-encoding these
+      # characters keeps a checkout path that holds them intact.
+      PUBLIC_URL: 'file://{{.ROOT_DIR | replace "%" "%25" | replace " " "%20" | replace "#" "%23" | replace "?" "%3F" | replace "$" "%24"}}/docs/public'
+    preconditions:
+      - sh: command -v lychee
+        msg: "lychee is required. See https://lychee.cli.rs/guides/getting-started/"
+    cmds:
+      - >-
+        lychee --config docs/lychee.toml
+        --root-dir {{shellQuote (print .ROOT_DIR "/docs/public")}}
+        --remap {{shellQuote (print "^" .PREVIEW_ORIGIN "/ " .PUBLIC_URL "/")}}
+        'docs/public/nightly/**/*.html' 'docs/public/*.html'
+
+  docs:preview:serve:
+    desc: "Serve the assembled preview on http://localhost:1314/"
+    preconditions:
+      - sh: test -f docs/public/versions.json
+        msg: "Run task docs:preview:build first"
+    cmds:
+      - python3 -m http.server 1314 --bind 127.0.0.1 --directory docs/public
 
   generate:
     desc: "Regenerate the built-in themes and the docs site's theme colours from design/tokens.json"

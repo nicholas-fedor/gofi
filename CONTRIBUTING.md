@@ -77,6 +77,8 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task run -- ARGS`      | Builds and runs gofi                                                                       |
 | `task install`          | Installs gofi to `$GOBIN`                                                                  |
 | `task docs:gen`         | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`                        |
+| `task docs`             | Serves the documentation site at `http://localhost:1313/` with live reload                 |
+| `task docs:check`       | Assembles the published site with this checkout as `nightly` and checks its links          |
 | `task mocks`            | Regenerates the mockery mocks                                                              |
 | `task generate`         | Regenerates the built-in themes and the docs site's theme colours from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
@@ -90,7 +92,7 @@ Run `task docs:gen` after any change to a command's description, arguments, exam
 
 `task prose` downloads Vale's style packages into `build/vale/styles/` on its first run. The configuration is `.vale.ini`. gofi's own rules are in `build/vale/styles/Overrides/`, and the words it accepts are in `build/vale/styles/config/vocabularies/`. Each rule the configuration turns off has its reason beside it. The comments in Go sources are read as Markdown. In them, the name that labels an item of a `Parameters:` or `Returns:` list is left alone, and so is a literal value in straight quotes.
 
-The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`.
+The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. [docs/README.md](docs/README.md) covers its tasks, how to write its pages, and how its versions are published.
 
 ## Architecture Rules
 
@@ -145,7 +147,7 @@ A change to the layout, copy, keys or colours goes in this order:
 2. Re-export `design/`.
 3. Change the code to match, and run `task generate` if the tokens changed.
 
-`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colours into the docs site's `docs/assets/css/custom.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
+`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colours into the docs site's `docs/assets/css/custom.css` and `docs/root/site.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/latest/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
 
 Code follows the design, never the other way round. [design/README.md](design/README.md) describes the cell grid, the breakpoints and the tokens.
 

@@ -1,0 +1,155 @@
+/*
+ * Styles for the pages at the site root, outside the version directories.
+ * These pages are not part of a Hugo build, so they carry their own copy of
+ * the gofi Light and gofi Dark colors, which task generate writes from
+ * design/tokens.json. The generated blocks keep the generator's indent.
+ */
+
+:root {
+  color-scheme: light dark;
+  /* The gofi-light colors, generated from design/tokens.json by task generate. */
+  --gofi-bg: #fafbfc;
+  --gofi-surface: #f0f3f5;
+  --gofi-surface-alt: #d9e1e6;
+  --gofi-border: #c2ccd3;
+  --gofi-border-focus: #00606e;
+  --gofi-text: #0b1a20;
+  --gofi-text-muted: #2e434b;
+  --gofi-text-dim: #4f626a;
+  --gofi-accent: #00606e;
+  --gofi-accent-alt: #6e5210;
+  --gofi-accent-fg: #ffffff;
+  --gofi-selection-bg: #00606e;
+  --gofi-selection-fg: #ffffff;
+  --gofi-playing: #6e5210;
+  --gofi-success: #1a6a38;
+  --gofi-warning: #734a00;
+  --gofi-error: #a12219;
+  --gofi-progress-fill: #00606e;
+  --gofi-progress-track: #c2ccd3;
+  --gofi-art-placeholder: #d9e1e6;
+  /* End of the gofi-light colors. */
+}
+
+@media (prefers-color-scheme: dark) {
+:root {
+  /* The gofi-dark colors, generated from design/tokens.json by task generate. */
+  --gofi-bg: #0e1416;
+  --gofi-surface: #141c1f;
+  --gofi-surface-alt: #1e2a2f;
+  --gofi-border: #2a3a40;
+  --gofi-border-focus: #61e0ee;
+  --gofi-text: #e6f3f5;
+  --gofi-text-muted: #a9bfc4;
+  --gofi-text-dim: #7d949a;
+  --gofi-accent: #61e0ee;
+  --gofi-accent-alt: #d6c295;
+  --gofi-accent-fg: #0e1416;
+  --gofi-selection-bg: #1f4a53;
+  --gofi-selection-fg: #d8fbff;
+  --gofi-playing: #d6c295;
+  --gofi-success: #7bd88f;
+  --gofi-warning: #e5c07b;
+  --gofi-error: #f2868c;
+  --gofi-progress-fill: #61e0ee;
+  --gofi-progress-track: #33464d;
+  --gofi-art-placeholder: #1a2529;
+  /* End of the gofi-dark colors. */
+}
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Keeps elements with the hidden attribute hidden, even when a class sets display. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at 50% 30%, var(--gofi-surface) 0%, var(--gofi-bg) 60%);
+  color: var(--gofi-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  text-align: center;
+}
+
+main {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.logo {
+  display: block;
+  width: 7.5rem;
+  height: 7.5rem;
+  margin: 0 auto 1.5rem;
+}
+
+.code {
+  margin: 0;
+  color: var(--gofi-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0 0 1.5rem;
+  color: var(--gofi-text-muted);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--gofi-accent);
+  color: var(--gofi-accent-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover,
+.button:focus-visible {
+  opacity: 0.85;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin: 0;
+}
+
+.button.secondary {
+  border-color: var(--gofi-border);
+  background: transparent;
+  color: var(--gofi-accent);
+}
+
+.button.secondary:hover,
+.button.secondary:focus-visible {
+  border-color: var(--gofi-border-focus);
+  background: var(--gofi-surface-alt);
+}

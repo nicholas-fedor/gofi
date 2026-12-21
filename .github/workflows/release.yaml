@@ -70,3 +70,14 @@ jobs:
       id-token: write # For keyless Sigstore signing and attestations
     with:
       DRY_RUN: ${{ inputs.DRY_RUN || false }}
+
+  # A dry run and a run started by hand from a branch publish nothing.
+  publish-docs:
+    name: Publish Documentation
+    needs: [build]
+    if: ${{ github.ref_type == 'tag' && !inputs.DRY_RUN }}
+    uses: ./.github/workflows/publish-docs.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+    permissions:
+      contents: write # Pushes the built site to cf-pages.
+    with:
+      version: ${{ github.ref_name }}

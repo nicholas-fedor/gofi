@@ -9,3 +9,6 @@
 
 # Temporary lock file while building
 /.hugo_build.lock
+
+# The logo beside the root pages, which task docs:root copies from .github/assets
+/root/logo.svg

@@ -13,27 +13,37 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// sheetPath is the docs site's committed style sheet, relative to this package directory.
-const sheetPath = "../../../../../../docs/assets/css/custom.css"
+// sheetPaths are the docs site's committed style sheets, relative to this package directory: the
+// theme's and the one of the pages at the site's root.
+var sheetPaths = []string{
+	"../../../../../../docs/assets/css/custom.css",
+	"../../../../../../docs/root/site.css",
+}
 
-// TestSiteColorsMatchTokens fails when the docs site's style sheet has other colors than the
-// design tokens generate for the gofi themes. Run task generate after re-exporting tokens from
+// TestSiteColorsMatchTokens fails when one of the docs site's style sheets has other colors than
+// the design tokens generate for the gofi themes. Run task generate after re-exporting tokens from
 // Penpot.
 func TestSiteColorsMatchTokens(t *testing.T) {
 	t.Parallel()
 
-	committed, err := os.ReadFile(sheetPath)
-	require.NoError(t, err)
+	for _, path := range sheetPaths {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			t.Parallel()
 
-	dir := t.TempDir()
-	sheet := filepath.Join(dir, "custom.css")
-	require.NoError(t, os.WriteFile(sheet, committed, 0o600))
+			committed, err := os.ReadFile(path)
+			require.NoError(t, err)
 
-	require.NoError(t, run([]string{"gen", tokensPath, filepath.Join(dir, "builtin"), sheet}))
+			dir := t.TempDir()
+			sheet := filepath.Join(dir, filepath.Base(path))
+			require.NoError(t, os.WriteFile(sheet, committed, 0o600))
 
-	fresh, err := os.ReadFile(sheet)
-	require.NoError(t, err)
-	assert.Equal(t, string(committed), string(fresh), "custom.css is stale, run task generate")
+			require.NoError(t, run([]string{"gen", tokensPath, filepath.Join(dir, "builtin"), sheet}))
+
+			fresh, err := os.ReadFile(sheet)
+			require.NoError(t, err)
+			assert.Equal(t, string(committed), string(fresh), "%s is stale, run task generate", path)
+		})
+	}
 }
 
 // TestWriteCSS covers the blocks written anew from the tokens while the rest of the style sheet
