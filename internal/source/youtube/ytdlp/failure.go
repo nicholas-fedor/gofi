@@ -74,8 +74,7 @@ var (
 	unreachablePhrases = []string{"network is unreachable", "no route to host"}
 	// timeoutPhrases mark a server that did not answer in time.
 	timeoutPhrases = []string{"timed out"}
-	// unavailablePhrases mark a video or playlist that is not there to play: removed, or blocked
-	// where the user is.
+	// unavailablePhrases mark a video or playlist that is removed or blocked where the user is.
 	unavailablePhrases = []string{
 		"video unavailable", "has been removed", "is not available", "no longer available", "does not exist",
 		"available in your country", "not available from your location", "blocked it in your country",
@@ -121,7 +120,7 @@ func runErrorOf(err error, stderr string) *runError {
 	return &runError{Err: err, kind: failureKind(msg), Message: msg}
 }
 
-// lastError returns yt-dlp's last error line without its ERROR: label, or its last line when it
+// lastError returns yt-dlp's last error line without its "ERROR:" label, or its last line when it
 // wrote no error line. The line is scrubbed and cut to 300 runes.
 //
 // Parameters:

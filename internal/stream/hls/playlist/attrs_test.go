@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestParseAttributes covers attribute lists: plain and quoted values, a comma inside quotes,
-// blanks around names, a pair without an equals sign, and an unterminated quote.
+// TestParseAttributes covers attribute lists. They have plain and quoted values, a comma inside
+// quotes, blanks around names, a pair without an equals sign, and an unterminated quote.
 func TestParseAttributes(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +47,8 @@ func TestParseAttributes(t *testing.T) {
 	}
 }
 
-// TestAttributesInteger covers reading an integer attribute: a number, a missing one, one that does
-// not parse, and a negative one.
+// TestAttributesInteger covers reading an integer attribute that is a number, missing, not a
+// number, or negative.
 func TestAttributesInteger(t *testing.T) {
 	t.Parallel()
 

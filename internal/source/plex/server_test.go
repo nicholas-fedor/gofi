@@ -139,8 +139,8 @@ func TestServerTransientEndsWithRestart(t *testing.T) {
 	assert.Equal(t, 2, fake.StoredUses(), "one trade before the restart and one after")
 }
 
-// TestServerWithoutTransientTokens covers a server that refuses to issue transient tokens:
-// browsing and searching use the stored token and ask for a transient one only once.
+// TestServerWithoutTransientTokens covers a server that refuses to issue transient tokens. Browsing
+// and searching use the stored token and ask for a transient one only once.
 func TestServerWithoutTransientTokens(t *testing.T) {
 	t.Parallel()
 
@@ -224,7 +224,7 @@ func TestServerRenewsServerTokenOnce(t *testing.T) {
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }
 
-// TestServerRevokedSignIn covers gofi's sign-in being revoked: browsing and searching fail and say
+// TestServerRevokedSignIn covers gofi's sign-in being revoked. Browsing and searching fail and say
 // to sign in again.
 func TestServerRevokedSignIn(t *testing.T) {
 	t.Parallel()
@@ -255,7 +255,7 @@ func TestServerRevokedSignIn(t *testing.T) {
 }
 
 // TestServerRenewsAfterTransientRefusal covers a server that refuses transient tokens and later
-// rotates its token: gofi still looks the new token up on plex.tv and carries on.
+// rotates its token. gofi still looks the new token up on plex.tv and carries on.
 func TestServerRenewsAfterTransientRefusal(t *testing.T) {
 	t.Parallel()
 
@@ -464,8 +464,8 @@ func TestServerSignIn(t *testing.T) {
 	}
 }
 
-// TestServerMarker covers what the server says of its music libraries: each library's key with its
-// change value and the time of its last scan, asked of the server each time.
+// TestServerMarker covers what the server says of its music libraries. It gives each library's key
+// with its change value and the time of its last scan, asked of the server each time.
 //
 // A change on the server changes it, and a library the server scans has no marker.
 func TestServerMarker(t *testing.T) {

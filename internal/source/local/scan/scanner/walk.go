@@ -214,9 +214,9 @@ func (w *walker) walk(ctx context.Context, dir *os.Root) error {
 //
 // Returns:
 //   - error: walkErr for the folder the walk starts from, or nil so the walk goes on past a
-//     subfolder. A start inside the music folder that is gone is no error: the walk ends having
-//     seen nothing, so every track under it is pruned. The music folder itself is never pruned that
-//     way.
+//     subfolder. A start inside the music folder that is gone is no error. The walk then ends
+//     having seen nothing, so every track under it is pruned. The music folder itself is never
+//     pruned that way.
 func (w *walker) walkFailed(rel string, walkErr error) error {
 	if rel == w.start {
 		if w.start != "." && errors.Is(walkErr, fs.ErrNotExist) {

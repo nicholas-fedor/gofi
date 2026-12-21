@@ -247,8 +247,7 @@ func TestKindAPIKey(t *testing.T) {
 // TestKindCheck covers logging in with the stored credentials.
 //
 // The salted token as its user reports what the server runs. The server refuses the token as
-// another user. It also covers the refusals before anything is sent: an API key with a user and
-// credentials that are missing.
+// another user. An API key with a user and missing credentials are refused before anything is sent.
 func TestKindCheck(t *testing.T) {
 	t.Parallel()
 
@@ -280,7 +279,7 @@ func TestKindCheck(t *testing.T) {
 }
 
 // TestKindRecord covers storing what a sign-in found, which keeps the software and the salted
-// token. It also covers the stores that keep nothing: a reserved name and a name already taken.
+// token. A reserved name and a name already taken keep nothing.
 func TestKindRecord(t *testing.T) {
 	t.Parallel()
 
@@ -430,7 +429,7 @@ func TestKindEdit(t *testing.T) {
 // TestKindConnect covers a server built from an API key, which sends no request until asked.
 //
 // Then it is checked. It offers the playlist orders a Subsonic server lists in. It also covers the
-// refusals: a key the server refuses on its first call, missing credentials, and a bad URL.
+// refusals of a key the server refuses on its first call, of missing credentials, and of a bad URL.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -534,7 +533,7 @@ func methodNames(methods []signin.Method) []string {
 	return names
 }
 
-// TestKindErrorCategories covers the kind's refusals of a user falling in their categories: a
+// TestKindErrorCategories covers the kind's refusals of a user falling in their categories. A
 // password with no user needs one, and an API key takes none.
 func TestKindErrorCategories(t *testing.T) {
 	t.Parallel()
@@ -543,9 +542,9 @@ func TestKindErrorCategories(t *testing.T) {
 	require.ErrorIs(t, errKeyHasNoUser, signin.ErrUserNotTaken)
 }
 
-// TestKindDeclaration covers what the Subsonic kind declares to the frontends: its names, its
-// methods, the fields an edit changes, and the credential items a sign-in keeps. The items' names
-// must never change, or gofi could not read the credentials already stored.
+// TestKindDeclaration covers the names, the methods, the fields an edit changes, and the credential
+// items a sign-in keeps, as the Subsonic kind declares them to the frontends. The items' names must
+// never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -572,9 +571,12 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, "apikey", signin.FieldAPIKey)
 }
 
-// TestKindEdits covers how a Subsonic server's edit goes: always ready, its method read from the
-// stored fields, a summary of its user and address, every edit taken, and a new password signing
-// in again with a password even for a server that keeps an API key.
+// TestKindEdits covers how a Subsonic server's edit goes:
+//   - it is always ready.
+//   - its method is read from the stored fields.
+//   - its summary gives the user and address.
+//   - every edit is taken.
+//   - a new password signs in again with a password, even for a server that keeps an API key.
 func TestKindEdits(t *testing.T) {
 	t.Parallel()
 
@@ -600,8 +602,8 @@ func TestKindEdits(t *testing.T) {
 	assert.Equal(t, signin.MethodPassword, plan.Method)
 }
 
-// TestMethodOf covers reading an account's method from the credential fields it keeps: the API
-// key, a password's salt and token, and none recorded.
+// TestMethodOf covers reading an account's method from the credential fields it keeps. Those are
+// the API key, a password's salt and token, or none.
 func TestMethodOf(t *testing.T) {
 	t.Parallel()
 

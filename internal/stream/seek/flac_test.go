@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// The test FLAC files: stereo 16-bit at 8 kHz, in blocks of 1,024 samples, with a seek point every
-// fourth block.
+// The test FLAC files are stereo 16-bit at 8 kHz, in blocks of 1,024 samples, with a seek point
+// every fourth block.
 const (
 	// flacRate is the sample rate.
 	flacRate = 8000

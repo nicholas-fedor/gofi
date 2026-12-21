@@ -59,8 +59,8 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 	return redirectCode(got.Query(), state)
 }
 
-// redirectCode reads what a redirect brings back: the state, which must be the sign-in's, with an
-// error or the code.
+// redirectCode reads the state a redirect brings back, which must be the sign-in's, with an error
+// or the code.
 //
 // Parameters:
 //   - values: the redirect's query or form.

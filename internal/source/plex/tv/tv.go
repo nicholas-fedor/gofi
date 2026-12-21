@@ -217,8 +217,8 @@ func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
-// createPIN starts a sign-in with a kind of code: the long one the user approves through a link, or
-// the short one to enter at [LinkPage].
+// createPIN starts a sign-in with a kind of code. The user approves the long one through a link, or
+// enters the short one at [LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.

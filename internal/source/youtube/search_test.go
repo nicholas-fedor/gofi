@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// searchRules returns the fake's answers to a search: the videos and then the playlists through
-// rule, such as a playlist search that fails.
+// searchRules returns the fake's answers to a search. They give the videos and then the playlists
+// through rule, such as a playlist search that fails.
 //
 // Parameters:
 //   - t: the test.

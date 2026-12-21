@@ -35,9 +35,9 @@ const (
 	// rankPlain is an http connection to a private, loopback, or link-local IP address, for a
 	// server that allows insecure connections.
 	rankPlain
-	// rankNever is a connection gofi never sends the token to: plain http to a public address
-	// or a host name, plain http to a server that requires https, or an address that is not http
-	// or https.
+	// rankNever is a connection gofi never sends the token to. That is plain http to a public
+	// address or a host name, plain http to a server that requires https, or an address that is not
+	// http or https.
 	rankNever
 )
 
@@ -46,10 +46,10 @@ var ErrUnreachable = errors.New("no address of the Plex server answered")
 
 // bestAddress checks at once every connection of a server that its token may be sent over.
 //
-// It returns the best one that answers as that server: local https, then remote https, then the
-// https relay, then plain http on a private network. A faster but worse connection does not win.
-// Plain http to a public address is never tried, because the token would cross the internet
-// unencrypted.
+// It returns the best one that answers as that server. Local https comes first, then remote https,
+// then the https relay, then plain http on a private network. A faster but worse connection does
+// not win. Plain http to a public address is never tried, because the token would cross the
+// internet unencrypted.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -175,8 +175,8 @@ func rankOf(server *Resource, conn *Connection) int {
 	}
 }
 
-// secureRank ranks an https connection: on the server's network first, then remote, then the
-// relay.
+// secureRank ranks an https connection. One on the server's network comes first, then a remote one,
+// then the relay.
 //
 // Parameters:
 //   - conn: the connection.

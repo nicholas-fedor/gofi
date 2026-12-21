@@ -17,7 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
-// metaBlock builds one ICY metadata block: a length byte and then text padded to 16-byte units.
+// metaBlock builds one ICY metadata block, which is a length byte and then text padded to 16-byte
+// units.
 //
 // Parameters:
 //   - text: the metadata, such as StreamTitle='x';.

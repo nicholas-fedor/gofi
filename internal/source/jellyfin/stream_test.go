@@ -36,8 +36,8 @@ type seekServer struct {
 	whole bool
 }
 
-// stalledTranscode answers every request in memory as a server transcoding as it sends does:
-// with status 200 whatever its Range header, 4 KiB of audio, and then nothing more.
+// stalledTranscode answers every request in memory as a server transcoding as it sends does. It
+// sends status 200 whatever the Range header, 4 KiB of audio, and then nothing more.
 type stalledTranscode struct {
 	// ranges lists the Range header of each request.
 	ranges []string

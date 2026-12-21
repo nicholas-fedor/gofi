@@ -112,7 +112,8 @@ func albumOrder(query *catalog.AlbumQuery) (string, error) {
 }
 
 // artistOrder returns the sort parameter that lists a music library's artists in a query's order,
-// either way: by sort title, or by when the server added each, newest first.
+// either way. The orders are by sort title, and by when the server added each with the newest
+// first.
 //
 // Parameters:
 //   - query: the listing, whose order and direction are read.

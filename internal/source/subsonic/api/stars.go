@@ -79,8 +79,8 @@ func (c *Client) Unstar(ctx context.Context, via Encoding, refs *source.StarRefs
 	return err
 }
 
-// starParams returns the parameters of a star or unstar call: each song as an id, each album as an
-// albumId, and each artist as an artistId.
+// starParams returns the parameters of a star or unstar call, with each song as an id, each album
+// as an albumId, and each artist as an artistId.
 //
 // Parameters:
 //   - refs: the IDs.

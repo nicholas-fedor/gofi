@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
-// TestLyrics covers a song's structured lyrics through getLyricsBySongId: a synced set with its
-// offset beside a set that is not synced, a song without lyrics, a song the server does not have,
-// and an answer without the list.
+// TestLyrics covers a song's structured lyrics through getLyricsBySongId:
+//   - a synced set with its offset beside a set that is not synced.
+//   - a song without lyrics.
+//   - a song the server does not have.
+//   - an answer without the list.
 func TestLyrics(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +131,8 @@ func TestPlainLyrics(t *testing.T) {
 	}
 }
 
-// TestLyricTimes covers turning milliseconds into times: a line's start, which is 0 when it is
-// negative or too long for a duration, and a set's offset either way.
+// TestLyricTimes covers turning milliseconds into times. A line's start is 0 when it is negative or
+// too long for a duration, and a set's offset may go either way.
 func TestLyricTimes(t *testing.T) {
 	t.Parallel()
 

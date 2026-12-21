@@ -43,8 +43,8 @@ func readSegments(t *testing.T, stream io.Reader, n, frames int) {
 	assert.Equal(t, silentFrames(n*frames), got)
 }
 
-// TestLiveEdge covers where reading starts in a live playlist: three target durations from its end,
-// or its start when it holds less.
+// TestLiveEdge covers where reading starts in a live playlist. That is three target durations from
+// its end, or its start when it is shorter.
 func TestLiveEdge(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +238,8 @@ func TestReloadEnds(t *testing.T) {
 	})
 }
 
-// TestReloadRefuses covers reloads that fail: a playlist that starts encrypting its segments is
-// refused, and one the server stops sending ends the stream with its status.
+// TestReloadRefuses covers reloads that fail. A playlist that starts encrypting its segments is
+// refused. One the server stops sending ends the stream with its status.
 func TestReloadRefuses(t *testing.T) {
 	t.Parallel()
 

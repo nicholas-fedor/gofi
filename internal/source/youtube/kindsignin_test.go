@@ -32,9 +32,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestKindDeclaration covers what a YouTube source tells the frontends: its own name, its home,
-// videos its users post, a store reached only for a Google sign-in, the page Google's code is
-// entered at, the fields an edit changes, and the credential items a Google sign-in keeps.
+// TestKindDeclaration covers what a YouTube source tells the frontends:
+//   - its own name and its home.
+//   - videos its users post.
+//   - a secrets store it opens only for a Google sign-in.
+//   - the page Google's code is entered at.
+//   - the fields an edit changes.
+//   - the credential items a Google sign-in keeps.
 //
 // The items' names must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
@@ -59,8 +63,8 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, youtubelogin.GoogleFields())
 }
 
-// TestKindReady covers the check an add makes of yt-dlp: one that prints its version, one that
-// is not installed, and one that fails to run.
+// TestKindReady covers the check an add makes of yt-dlp. One prints its version, one is not
+// installed, and one fails to run.
 func TestKindReady(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +82,8 @@ func TestKindReady(t *testing.T) {
 	assert.Contains(t, err.Error(), "check yt-dlp")
 }
 
-// TestKindPlanEdit covers the Google rule of an edit: turning on a Google account the source keeps
-// a sign-in for reuses it, and one it keeps none for, or a new client, signs in.
+// TestKindPlanEdit covers the Google rule of an edit. Turning on a Google account the source keeps
+// a sign-in for reuses it. Turning on one it keeps none for, or a new client, signs in.
 //
 // An edit that asks to sign in again always signs in. Forgetting the account deletes its fields,
 // and any other edit revises the source.
@@ -127,8 +131,8 @@ func TestKindPlanEdit(t *testing.T) {
 	}
 }
 
-// TestKindEditChecks covers what a YouTube edit refuses and how it reports a source: a browser
-// gofi does not read, a summary of how the source signs in, and a revise that forgets the
+// TestKindEditChecks covers what a YouTube edit refuses and how it reports a source. It refuses a
+// browser gofi does not read. Its summary says how the source signs in, and a revise can forget the
 // Google account's channel.
 func TestKindEditChecks(t *testing.T) {
 	t.Parallel()
@@ -417,8 +421,8 @@ func TestGoogleNoStore(t *testing.T) {
 	f.add(t, signin.MethodCookies, cookieInputs("firefox", ""))
 }
 
-// TestGoogleLinkFails covers a sign-in that cannot start or finish: an empty client ID or
-// secret, a client of the Desktop type, and a code the user lets expire.
+// TestGoogleLinkFails covers a sign-in that cannot start or finish. The causes are an empty client
+// ID or secret, a client of the Desktop type, and a code the user lets expire.
 func TestGoogleLinkFails(t *testing.T) {
 	t.Parallel()
 

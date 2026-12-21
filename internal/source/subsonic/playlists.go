@@ -11,8 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// Playlists returns one page of the playlists the user may play: the user's own and the public ones
-// of other users. getPlaylists takes no order and no page, and its one call returns the whole list.
+// Playlists returns one page of the playlists the user may play, which are the user's own and the
+// public ones of other users. getPlaylists takes no order and no page, and its one call returns the
+// whole list.
 //
 // The page is cut from it once gofi has sorted it in the query's order. Each playlist's Ref is its
 // ID, which opens the playlist's tracks and fetches its cover art. The listing's cover art IDs are
@@ -138,8 +139,8 @@ func (s *server) playlist(list *api.Playlist) catalog.Playlist {
 	}
 }
 
-// playlistSorts returns the orders of a Subsonic server's playlists in menu order: the newest
-// first, which is the default, by name, the latest change first, and the most songs first. gofi
+// playlistSorts returns the orders of a Subsonic server's playlists in menu order. The default is
+// the newest first. By name, the latest change first, and the most songs first follow it. gofi
 // sorts them itself from the whole list getPlaylists returns.
 //
 // Returns:

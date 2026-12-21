@@ -53,8 +53,8 @@ func TestDownloadInfo(t *testing.T) {
 	assert.Equal(t, map[string]any{"User-Agent": "yt"}, format["http_headers"])
 }
 
-// TestDownloadInfoNone covers a resolve that printed too little for a download from it: no video,
-// a video without an ID, no format, and output that is not an object.
+// TestDownloadInfoNone covers a resolve that printed too little for a download from it. It printed
+// no video, a video without an ID, no format, or output that is not an object.
 func TestDownloadInfoNone(t *testing.T) {
 	t.Parallel()
 
@@ -139,8 +139,8 @@ func TestResolveFails(t *testing.T) {
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 }
 
-// TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files at https
-// addresses on YouTube's media hosts, and none elsewhere.
+// TestFetchable covers which formats gofi fetches itself. Those are plain HTTP and HTTPS files at
+// https addresses on YouTube's media hosts, and none elsewhere.
 func TestFetchable(t *testing.T) {
 	t.Parallel()
 

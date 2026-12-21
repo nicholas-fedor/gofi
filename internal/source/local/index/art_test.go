@@ -228,8 +228,8 @@ func TestFolderCover(t *testing.T) {
 	assert.False(t, ok, "a folder that cannot be read holds no cover")
 }
 
-// TestEmbeddedCover covers files without a picture: one whose tags hold none, one whose tags
-// cannot be read, and one that does not exist.
+// TestEmbeddedCover covers files without a picture. The tags of one have none, the tags of another
+// cannot be read, and the last does not exist.
 func TestEmbeddedCover(t *testing.T) {
 	t.Parallel()
 

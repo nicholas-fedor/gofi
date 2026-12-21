@@ -19,8 +19,8 @@ import (
 // (*pms.MediaServer).AlbumDecades do so.
 type sectionChoices[T any] func(server *pms.MediaServer, ctx context.Context, sectionKey string) ([]T, error)
 
-// Shelves returns the server's genre and decade listings: the genres the albums of its music
-// libraries have, and the decades they come from.
+// Shelves returns the listings of the genres the albums of the server's music libraries have and of
+// the decades they come from.
 //
 // Returns:
 //   - source.Shelves: the listings.

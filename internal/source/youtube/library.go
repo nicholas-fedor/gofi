@@ -360,8 +360,8 @@ func newLibrary() *library {
 
 // ordered returns a listing of the account's playlists in an order.
 //
-// The playlists YouTube keeps for every account come first in YouTube's order, whichever way the
-// order runs: Liked Music, Liked Videos, Watch later, and History. The rest follow in the order.
+// Liked Music, Liked Videos, Watch later, and History come first in YouTube's order, whichever way
+// the order runs, since YouTube keeps them for every account. The rest follow in the order.
 //
 // Parameters:
 //   - listing: the listing, in YouTube's order, which ordered does not change.

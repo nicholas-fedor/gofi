@@ -37,7 +37,8 @@ type Limits struct {
 	Tracks int
 }
 
-// searchKinds is how many kinds of match a search finds: album artists, albums, and tracks.
+// searchKinds is how many kinds of match a search finds, which are album artists, albums, and
+// tracks.
 const searchKinds = 3
 
 // SearchWithin finds the user's album artists, albums, and tracks whose names match query, with a

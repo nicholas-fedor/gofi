@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 )
 
-// TestLyrics covers reading an item's lyrics: synced lines in ticks with an offset, lines that
-// are not synced and have no start, and a 404 for an item without lyrics.
+// TestLyrics covers reading an item's lyrics. Synced lines come in ticks with an offset, and lines
+// that are not synced have no start. An item without lyrics gives a 404.
 func TestLyrics(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +72,8 @@ func TestLyrics(t *testing.T) {
 	}
 }
 
-// TestLyricTimes covers turning ticks into times: a line's start, a line without one, and the
-// offset with or without a value, where a start is never before the item starts.
+// TestLyricTimes covers turning ticks into times. It takes a line's start, a line without one, and
+// the offset with or without a value. A start is never before the item starts.
 func TestLyricTimes(t *testing.T) {
 	t.Parallel()
 

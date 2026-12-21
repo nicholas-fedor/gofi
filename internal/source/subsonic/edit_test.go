@@ -147,8 +147,8 @@ func (l *listServer) entries() []subsonictest.Song {
 	return listed
 }
 
-// update applies an updatePlaylist call: the new name, the removals counted among the listed songs,
-// and then the additions. l.mu is held.
+// update applies an updatePlaylist call. It sets the new name, removes entries by their places
+// among the listed songs, and then adds the additions. l.mu is held.
 //
 // Parameters:
 //   - r: the request, with its form parsed.

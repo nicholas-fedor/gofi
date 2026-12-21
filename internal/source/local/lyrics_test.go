@@ -173,8 +173,8 @@ func TestLyrics(t *testing.T) {
 	}
 }
 
-// TestLyricsFailures covers the tracks whose lyrics cannot be read: a relative path, a canceled
-// context, a missing file, and a sidecar that is no regular file.
+// TestLyricsFailures covers the tracks whose lyrics cannot be read. The causes are a relative path,
+// a canceled context, a missing file, and a sidecar that is no regular file.
 func TestLyricsFailures(t *testing.T) {
 	t.Parallel()
 

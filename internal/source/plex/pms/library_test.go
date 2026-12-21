@@ -59,8 +59,8 @@ func TestChildren(t *testing.T) {
 	}
 }
 
-// TestAlbumTracks covers an album's tracks in order with their files. What the server hoisted onto
-// the listing is filled back in: the album, its rating key, its artist, and its year.
+// TestAlbumTracks covers an album's tracks in order with their files. The album, its rating key,
+// its artist, and its year are filled back in, since the server hoisted them onto the listing.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -272,8 +272,8 @@ func TestListingItems(t *testing.T) {
 	}
 }
 
-// TestMetadataArtist covers the artist of each type of item: an artist's name, an album's
-// artist, and a track's own artist before its album artist.
+// TestMetadataArtist covers the artist of each type of item. An artist gives its name, an album its
+// artist, and a track its own artist before its album artist.
 func TestMetadataArtist(t *testing.T) {
 	t.Parallel()
 
@@ -314,8 +314,8 @@ func TestMetadataLastViewed(t *testing.T) {
 	assert.True(t, (&Metadata{}).LastViewed().IsZero())
 }
 
-// TestMetadataLength covers an item's length in milliseconds, and the lengths that read as unknown:
-// none, a negative one, and one too long for a duration.
+// TestMetadataLength covers an item's length in milliseconds. A length that is missing, negative,
+// or too long for a duration reads as unknown.
 func TestMetadataLength(t *testing.T) {
 	t.Parallel()
 
@@ -325,9 +325,8 @@ func TestMetadataLength(t *testing.T) {
 	assert.Zero(t, (&Metadata{Duration: math.MaxInt64}).Length())
 }
 
-// TestLevelUnmarshal covers decoding the loudness values of an audio stream, which decodes with
-// each of them: numbers, numeric strings, null, text that is not a number, and a value the server
-// leaves out.
+// TestLevelUnmarshal covers decoding an audio stream with each form its loudness values take. They
+// are numbers, numeric strings, null, text that is not a number, and a value the server leaves out.
 func TestLevelUnmarshal(t *testing.T) {
 	t.Parallel()
 

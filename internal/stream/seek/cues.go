@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// cuePoint is a point a decoder can start at: a time and the byte of the file it starts at.
+// cuePoint is a point a decoder can start at, with a time and the byte of the file it starts at.
 type cuePoint struct {
 	// At is the time.
 	At time.Duration
@@ -26,8 +26,8 @@ type cueIndex struct {
 	// points are the points a decoder can start at, in time order. A WebM file whose Cues lie past
 	// its start has none until they are read from where the Cues start.
 	points []cuePoint
-	// header is where the file's header ends: the end of an MP4 file's moov box, or the start of a
-	// WebM file's first Cluster.
+	// header is where the file's header ends, which is the end of an MP4 file's moov box or the
+	// start of a WebM file's first Cluster.
 	header int
 }
 
@@ -134,8 +134,8 @@ func (x *cueIndex) startAt(offset time.Duration, size int64) cuePoint {
 	return start
 }
 
-// indexed plans a WebM or fragmented MP4 file by its index: after the file's header, from the last
-// point at or before offset that lies inside the file.
+// indexed plans a WebM or fragmented MP4 file by its index. The plan starts after the file's
+// header, from the last point at or before offset that lies inside the file.
 //
 // Cues that lie past the head are fetched, up to 1 MiB of them. A file whose Cues cannot be read
 // opens from its start.

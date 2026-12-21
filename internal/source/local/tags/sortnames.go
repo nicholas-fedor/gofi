@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// The raw names of each sort tag: the ID3v2.3 and ID3v2.4 frame, the frame iTunes writes in
+// The raw names of each sort tag are the ID3v2.3 and ID3v2.4 frame, the frame iTunes writes in
 // ID3v2.2, and the Vorbis comment in lower case. The tag reader skips the sort atoms of MP4 files.
 var (
 	// titleSortTags sort a track's title.

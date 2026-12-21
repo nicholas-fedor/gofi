@@ -210,8 +210,8 @@ func (b *tailBuffer) Write(chunk []byte) (int, error) {
 	return len(chunk), nil
 }
 
-// prepare builds one yt-dlp process: in a process group of its own where the system has them,
-// with its error stream kept and its pipes closed soon after it is killed.
+// prepare builds one yt-dlp process. It runs in a process group of its own where the system has
+// them. Its error stream is kept, and its pipes close soon after it is killed.
 //
 // Parameters:
 //   - ctx: bounds the process.

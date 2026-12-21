@@ -112,8 +112,8 @@ func TestGetRedacts(t *testing.T) {
 	assert.NotContains(t, err.Error(), "secret")
 }
 
-// TestReadPlaylist covers reading a playlist: the text whole, one over the limit refused, and a
-// server that stalls cut off.
+// TestReadPlaylist covers reading a playlist. The text comes whole, one over the limit is refused,
+// and a server that stalls is cut off.
 func TestReadPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -156,8 +156,8 @@ func (r rangeHeaders) RoundTrip(req *http.Request) (*http.Response, error) {
 // TestFragments covers fragmented MP4 segments.
 //
 // A stream opened for them sends the initialization section first. Then it sends the segments, from
-// the one that contains its start. These are refused: a stream not opened for them, a live
-// playlist, a section the server refuses, and one too large.
+// the one that contains its start. It refuses a stream not opened for them, a live playlist, a
+// section the server refuses, and one too large.
 func TestFragments(t *testing.T) {
 	t.Parallel()
 

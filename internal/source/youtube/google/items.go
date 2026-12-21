@@ -36,7 +36,7 @@ type ItemPage struct {
 	Items []Item
 }
 
-// isoDuration is the form of a video's length: days, then hours, minutes, and seconds.
+// isoDuration is the form of a video's length, with days and then hours, minutes, and seconds.
 var isoDuration = regexp.MustCompile(`^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$`)
 
 // Items reads one page of a playlist's videos by up to [PageSize] at a time.

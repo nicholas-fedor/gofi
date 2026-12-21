@@ -48,7 +48,7 @@ func openFake(t *testing.T, fake *fakeHLS, path string, titles *titleLog) (*Stre
 	return stream, nil
 }
 
-// TestStreamReader covers the stream as an io.Reader, as testing/iotest checks one: reads of every
+// TestStreamReader covers the stream as an io.Reader, as testing/iotest checks one. Reads of every
 // size give the segments' audio, and the end is a bare io.EOF.
 func TestStreamReader(t *testing.T) {
 	t.Parallel()

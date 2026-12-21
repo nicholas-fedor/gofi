@@ -16,8 +16,8 @@ import (
 	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// TestAPIAnswer covers reading the API's error answers: the statuses gofi tells apart, and any
-// other with SoundCloud's message cut short.
+// TestAPIAnswer covers reading the API's error answers. It covers the statuses gofi tells apart,
+// and any other with SoundCloud's message cut short.
 func TestAPIAnswer(t *testing.T) {
 	t.Parallel()
 

@@ -193,9 +193,9 @@ func TestAlbumShelves(t *testing.T) {
 	})
 }
 
-// TestSectionPages covers paging through a music library's albums, artists, and tracks: a full
-// page, a short last page, a page past the end, and an empty library, each with the listing's
-// total.
+// TestSectionPages covers paging through a music library's albums, artists, and tracks. The pages
+// are a full one, a short last one, one past the end, and one of an empty library, each with the
+// listing's total.
 func TestSectionPages(t *testing.T) {
 	t.Parallel()
 
@@ -245,8 +245,8 @@ func TestSectionPages(t *testing.T) {
 	}
 }
 
-// TestSectionPageQuery covers the one request each listing sends: the library's path, the item
-// type, the sort, and the page in the query.
+// TestSectionPageQuery covers the one request each listing sends, with the library's path and with
+// the item type, the sort, and the page in the query.
 func TestSectionPageQuery(t *testing.T) {
 	t.Parallel()
 
@@ -291,8 +291,8 @@ func TestSectionPageQuery(t *testing.T) {
 	}
 }
 
-// TestAlbumFields covers what a listed album has: its type, title, artist, year, track count,
-// length, and when it was added.
+// TestAlbumFields covers the type, title, artist, year, track count, length, and added time of a
+// listed album.
 func TestAlbumFields(t *testing.T) {
 	t.Parallel()
 
@@ -310,7 +310,7 @@ func TestAlbumFields(t *testing.T) {
 	assert.Equal(t, time.Unix(1700000000, 0), album.Added())
 }
 
-// TestArtistFields covers what a listed artist has: its type, name, and track count.
+// TestArtistFields covers the type, name, and track count of a listed artist.
 func TestArtistFields(t *testing.T) {
 	t.Parallel()
 
@@ -324,8 +324,8 @@ func TestArtistFields(t *testing.T) {
 	assert.Equal(t, 2, artist.LeafCount)
 }
 
-// TestAllTrackFields covers what a listed track has without anything hoisted onto the listing: its
-// file, number, disc, album, artist, year, and length.
+// TestAllTrackFields covers the file, number, disc, album, artist, year, and length of a listed
+// track, without anything hoisted onto the listing.
 func TestAllTrackFields(t *testing.T) {
 	t.Parallel()
 

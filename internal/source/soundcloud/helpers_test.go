@@ -111,8 +111,8 @@ func openDB(t *testing.T) *store.Store {
 	return db
 }
 
-// assertNoSecrets checks that a text contains none of the fake's secrets: the client secret, a
-// token, a code, or a signed CDN address.
+// assertNoSecrets checks that a text contains none of the fake's client secret, tokens, codes, and
+// signed CDN addresses.
 //
 // Parameters:
 //   - t: the test.

@@ -105,8 +105,8 @@ func TestArtists(t *testing.T) {
 	}
 }
 
-// TestScanStatus covers what getScanStatus says: the count and whether a scan runs, the time of
-// the last scan where the server sends it, and an answer without a status refused.
+// TestScanStatus covers what getScanStatus says. It gives the count, whether a scan runs, and the
+// time of the last scan where the server sends it. An answer without a status is refused.
 func TestScanStatus(t *testing.T) {
 	t.Parallel()
 
@@ -512,8 +512,8 @@ func libraryServer(t *testing.T, check func(query url.Values)) *Client {
 	return newClient(t, server, subsonictest.ServerPassword)
 }
 
-// assertListsSongs checks that a request is the search3 call Songs makes: the empty query, sent
-// as two double quotes, and artist and album counts of 0.
+// assertListsSongs checks that a request is the search3 call Songs makes, with the empty query sent
+// as two double quotes and with artist and album counts of 0.
 //
 // Parameters:
 //   - t: the test.

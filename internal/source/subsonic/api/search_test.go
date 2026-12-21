@@ -170,7 +170,7 @@ func TestSearch(t *testing.T) {
 }
 
 // TestSearchSendsNothing covers searches that cannot match anything returning an empty result
-// without a request: a blank query, and counts that skip every kind.
+// without a request. One has a blank query, and the others have counts that skip every kind.
 func TestSearchSendsNothing(t *testing.T) {
 	t.Parallel()
 

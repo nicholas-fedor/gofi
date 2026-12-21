@@ -60,8 +60,8 @@ func TestTracksOf(t *testing.T) {
 	require.NoError(t, checkTrack("soundcloud:tracks:12"))
 }
 
-// TestLengths covers the lengths in milliseconds the API writes for a track and a playlist, and the
-// lengths that read as unknown: a negative one, and one too long for a duration.
+// TestLengths covers the lengths in milliseconds the API writes for a track and a playlist. A
+// length that is negative or too long for a duration reads as unknown.
 func TestLengths(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +91,8 @@ func TestLengths(t *testing.T) {
 	}
 }
 
-// TestAPIDate covers the dates the API writes: in the format its Playlist examples show, in RFC
-// 3339, the date-time format its User schema names, and any other, which reads as no date.
+// TestAPIDate covers the dates the API writes. They are in the format its Playlist examples show,
+// or in RFC 3339, the date-time format its User schema names. Any other reads as no date.
 func TestAPIDate(t *testing.T) {
 	t.Parallel()
 

@@ -123,7 +123,7 @@ func (p *Places) resolveChromium(cookies Cookies) (string, error) {
 }
 
 // withFolder writes the option for a profile's folder, refusing a folder yt-dlp would misread:
-//   - one with a :: mark starts a Firefox container.
+//   - one with a "::" mark starts a Firefox container.
 //   - one with a dollar sign, or a percent sign on Windows, which yt-dlp expands as a variable.
 //   - one with a control character.
 //

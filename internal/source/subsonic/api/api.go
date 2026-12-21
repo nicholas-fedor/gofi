@@ -177,8 +177,8 @@ func (s *Song) Added() time.Time {
 	return parseDate(s.Created)
 }
 
-// AlbumArtistID returns the ID of the song's album artist: the first album artist an OpenSubsonic
-// server sends, or else the song's artist.
+// AlbumArtistID returns the ID of the first album artist an OpenSubsonic server sends for the song,
+// or else of the song's artist.
 //
 // Returns:
 //   - string: the ID, or "" when the server names none.

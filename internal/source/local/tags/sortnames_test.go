@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestSortNames covers the sort tags of each tag format: ID3v2.3 and ID3v2.4 frames, the frames
-// iTunes writes in ID3v2.2, and Vorbis comments.
+// TestSortNames covers the sort tags of ID3v2.3 and ID3v2.4 frames, of the frames iTunes writes in
+// ID3v2.2, and of Vorbis comments.
 //
 // The tag reader keys Vorbis comments in lower case. A value counts with its first text alone,
 // trimmed, and a file without sort tags has none.

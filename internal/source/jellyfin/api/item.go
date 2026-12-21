@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Item is one item on the server: a track, an album, an artist, a playlist, or an entry of a
+// Item is one item on the server. It is a track, an album, an artist, a playlist, or an entry of a
 // playlist, which may be a video. Fields an item's kind does not have are empty.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
@@ -91,8 +91,8 @@ func (it *Item) Added() time.Time {
 	return added
 }
 
-// AlbumArtistID returns the ID of a track's album artist: the first of its album artists, or else
-// the first of its artists.
+// AlbumArtistID returns the ID of the first of a track's album artists, or else of the first of its
+// artists.
 //
 // Returns:
 //   - string: the ID, or "" when the server names none.

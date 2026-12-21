@@ -21,8 +21,8 @@ const (
 	flacMagic = "fLaC"
 	// oggMagic starts an Ogg page.
 	oggMagic = "OggS"
-	// flacBlockHead is the size of a FLAC metadata block's header: a flag and type byte, and then a
-	// 24-bit length.
+	// flacBlockHead is the size of a FLAC metadata block's header, which is a flag and type byte
+	// and then a 24-bit length.
 	flacBlockHead = 4
 	// flacLastBlock flags the last metadata block.
 	flacLastBlock = 0x80
@@ -48,7 +48,7 @@ const (
 	// pictureKey names the Vorbis comment that holds a picture block, in base64.
 	pictureKey = "metadata_block_picture"
 	// pictureFields counts the 32-bit fields of a picture block after its description and before
-	// its data length: width, height, color depth, and colors used.
+	// its data length. They are width, height, color depth, and colors used.
 	pictureFields = 4
 	// fieldSize is the size of one 32-bit field.
 	fieldSize = 4
@@ -344,8 +344,8 @@ func checkPicture(block []byte) error {
 	return nil
 }
 
-// lengthPrefixed takes a Vorbis comment field off the front of data: a little-endian 32-bit length
-// and then that many bytes.
+// lengthPrefixed takes a Vorbis comment field off the front of data. The field is a little-endian
+// 32-bit length and then that many bytes.
 //
 // Parameters:
 //   - data: the bytes.

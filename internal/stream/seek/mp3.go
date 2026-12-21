@@ -79,8 +79,8 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 	}, nil
 }
 
-// mp3Offset returns how far into the MPEG stream the offset lies: by the Xing table of contents
-// when the first frame has one, or else by its bitrate.
+// mp3Offset returns how far into the MPEG stream the offset lies. It goes by the Xing table of
+// contents when the first frame has one, or else by the frame's bitrate.
 //
 // It is exact for a constant-bitrate file. The table of contents is read against the length the
 // Xing frame count gives, whatever count the header declares.

@@ -58,8 +58,8 @@ func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media
 	return src
 }
 
-// TestCookieTracks covers the videos of a cookie account's playlists: Liked Music from YouTube
-// Music's page and Liked Videos from YouTube's.
+// TestCookieTracks covers the videos of a cookie account's playlists. Liked Music comes from
+// YouTube Music's page and Liked Videos from YouTube's.
 func TestCookieTracks(t *testing.T) {
 	t.Parallel()
 
@@ -78,7 +78,7 @@ func TestCookieTracks(t *testing.T) {
 	assert.Equal(t, links.Home+"/playlist?list=LL", runs[1][len(runs[1])-1])
 }
 
-// TestCookieViewer covers what a signed-in viewer plays that an anonymous one does not: a
+// TestCookieViewer covers what a signed-in viewer plays that an anonymous one does not. That is a
 // members-only video a search finds, and an age-restricted video a link names, which YouTube judges
 // when the video opens.
 //
@@ -273,7 +273,7 @@ func newBothSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *serv
 	return src
 }
 
-// bothRules are the fake yt-dlp's answers for a source with both ways: the lookup of a
+// bothRules are the fake yt-dlp's answers for a source with both ways. They answer the lookup of a
 // playlist's thumbnail, Watch later, History, any other playlist, and a search.
 //
 // Parameters:
@@ -459,9 +459,9 @@ func TestBothDescribe(t *testing.T) {
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
 }
 
-// keptListing returns a listing a Google account's source might keep: Liked Music, Liked Videos,
-// and Watch later and then three playlists the user made, in YouTube's order. Their names and their
-// counts each give a different order.
+// keptListing returns a listing a Google account's source might keep. It has Liked Music, Liked
+// Videos, and Watch later and then three playlists the user made, in YouTube's order. Their names
+// and their counts each give a different order.
 //
 // Returns:
 //   - []catalog.Playlist: the listing.

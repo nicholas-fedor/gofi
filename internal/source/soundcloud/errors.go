@@ -112,8 +112,8 @@ func apiAnswer(status int, body []byte) error {
 	}
 }
 
-// streamFailure names the HLS reader's refusal of a stream: DRM, which gofi never plays, and any
-// other encryption.
+// streamFailure names the HLS reader's refusal of a stream with DRM, which gofi never plays, or
+// with any other encryption.
 //
 // Parameters:
 //   - err: the failure to open the stream.

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// warmSlots is how many warms resolve at once: the row under the cursor and the first entry of a
-// playlist that opens, so a burst of rows never runs a yt-dlp each.
+// warmSlots is how many warms resolve at once. It covers the row under the cursor and the first
+// entry of a playlist that opens, so a burst of rows never runs a yt-dlp each.
 const warmSlots = 2
 
 // errAbandoned is returned while waiting on a resolve whose own caller stopped waiting, so the
@@ -65,8 +65,8 @@ func (r *Resolver) Format(ctx context.Context, ref string) (*Audio, bool, error)
 	}
 }
 
-// Unavailable reports whether YouTube reported the video unavailable this session: removed,
-// private, or blocked where the user is, without running anything.
+// Unavailable reports whether YouTube reported the video removed, private, or blocked where the
+// user is this session. It runs nothing.
 //
 // Parameters:
 //   - ref: the video ID.

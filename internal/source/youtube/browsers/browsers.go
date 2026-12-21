@@ -91,7 +91,7 @@ func Names() []string {
 	return slices.Clone(browsers)
 }
 
-// Forks returns the Firefox forks gofi reads cookies from, which yt-dlp does not know by name:
+// Forks returns the Firefox forks gofi reads cookies from, which yt-dlp does not know by name.
 //
 // Returns:
 //   - []string: the forks by the names gofi records, such as zen, in a new slice.
@@ -104,9 +104,9 @@ func Forks() []string {
 // The ones that keep a profile on this computer come first and then the rest. Each group is in the
 // order of [Names] then [Forks].
 //
-// It reads only the local disk: each browser's profiles.ini or Local State, and whether its folders
-// exist. It reads no cookies and runs nothing, so it is quick. Callers in the TUI still run it
-// outside the update loop.
+// It reads only the profiles.ini or Local State of each browser on the local disk and whether the
+// browser's folders exist. It reads no cookies and runs nothing, so it is quick. Callers in the TUI
+// still run it outside the update loop.
 //
 // Parameters:
 //   - ctx: stops the search between browsers.

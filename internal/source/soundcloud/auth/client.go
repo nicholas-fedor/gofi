@@ -41,7 +41,7 @@ type Client struct {
 //   - the random state the redirect must bring back, which keeps another site from finishing a
 //     sign-in gofi did not start.
 type PKCE struct {
-	// Verifier is the code verifier: 43 characters of base64url, 256 random bits.
+	// Verifier is the code verifier, which is 256 random bits as 43 characters of base64url.
 	Verifier secrets.Secret
 	// State is the random value the redirect must bring back.
 	State string
@@ -84,8 +84,8 @@ func NewClient(client *http.Client, endpoints Endpoints, id, secret secrets.Secr
 	}
 }
 
-// AuthorizeURL returns the sign-in link: the page where the user lets the app in, with the client
-// ID, the redirect address, the S256 challenge, and the state.
+// AuthorizeURL returns the link to the page where the user lets the app in. It has the client ID,
+// the redirect address, the S256 challenge, and the state.
 //
 // Parameters:
 //   - pkce: the sign-in's proof key and state.

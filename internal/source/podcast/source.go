@@ -288,7 +288,7 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 	return resp, nil
 }
 
-// codecOf tells the codec of an episode's audio: by the media type the host sent, else the one the
+// codecOf tells the codec of an episode's audio by the media type the host sent, else the one the
 // feed gave, else the file name's extension.
 //
 // Parameters:

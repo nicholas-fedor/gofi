@@ -178,8 +178,8 @@ func (k Kind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
-// Declaration tells the frontends of Subsonic servers: a server is named by the user, signs in with
-// a password or an API key, and an edit changes its address, its user, or its password.
+// Declaration tells the frontends of Subsonic servers. The user names a server and signs in with a
+// password or an API key. An edit changes its address, its user, or its password.
 //
 // Returns:
 //   - accounts.Declaration: the declaration.

@@ -13,7 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// Target is what a YouTube link names: a video, a playlist, or a video in a playlist or mix.
+// Target is what a YouTube link names, which is a video, a playlist, or a video in a playlist or
+// mix.
 type Target struct {
 	// Video is the video ID, or "".
 	Video string
@@ -138,8 +139,8 @@ func VideoPage(ref string) (string, error) {
 	return Target{Video: ref, Playlist: "", music: false}.Page(), nil
 }
 
-// PlaylistPage returns the page of a playlist ref: the history page for [History], YouTube Music's
-// for [LikedMusic], whose songs it keeps, and www.youtube.com's for the rest.
+// PlaylistPage returns the page of a playlist ref. That is the history page for [History], YouTube
+// Music's for [LikedMusic], whose songs it keeps, and www.youtube.com's for the rest.
 //
 // Parameters:
 //   - ref: the playlist, mix, or album ID, or [History].
@@ -188,8 +189,8 @@ func CleanQuery(query string) string {
 	return query
 }
 
-// Page returns the page yt-dlp reads a target from: that of the music host, which gives music
-// metadata, for a YouTube Music link and www.youtube.com's otherwise.
+// Page returns the page yt-dlp reads a target from. For a YouTube Music link, that is the music
+// host's, which gives music metadata, and www.youtube.com's otherwise.
 //
 // Returns:
 //   - string: the page URL, built from the IDs alone.

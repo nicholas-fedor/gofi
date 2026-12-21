@@ -15,7 +15,7 @@ import (
 
 // Hub is one group of search results of one type.
 type Hub struct {
-	// Type is the type of every result: [ItemArtist], [ItemAlbum], or [ItemTrack].
+	// Type is the type of every result, which is [ItemArtist], [ItemAlbum], or [ItemTrack].
 	Type string
 	// Metadata lists the results, best first.
 	Metadata []Metadata

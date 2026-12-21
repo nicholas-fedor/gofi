@@ -153,8 +153,8 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 	}
 }
 
-// TestErrorsSignIn covers which of the server's failures a new sign-in fixes: refused credentials,
-// but not a missing item or a response that is not the server's.
+// TestErrorsSignIn covers which of the server's failures a new sign-in fixes. It fixes refused
+// credentials, but not a missing item or a response that is not the server's.
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 

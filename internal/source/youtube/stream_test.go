@@ -58,8 +58,8 @@ func (f fixtureFile) Fetch(_ context.Context, first, last int64) (*http.Response
 	}, nil
 }
 
-// fallbackSource returns the source a fallback test plays through: one with no account, or one that
-// reads the browser's cookies.
+// fallbackSource returns the source a fallback test plays through, which has no account or reads
+// the browser's cookies.
 //
 // Parameters:
 //   - t: the test.
@@ -618,8 +618,8 @@ func TestOpenRefusedCache(t *testing.T) {
 	assert.Equal(t, "2", sigs[len(sigs)-1], "the fresh URL plays")
 }
 
-// TestEndpointsTrusts covers the addresses from which gofi itself fetches media: https on YouTube's
-// media hosts, and plain http from the loopback address only when the source allows it.
+// TestEndpointsTrusts covers the addresses from which gofi itself fetches media. It trusts https on
+// YouTube's media hosts, and plain http from the loopback address only when the source allows it.
 func TestEndpointsTrusts(t *testing.T) {
 	t.Parallel()
 

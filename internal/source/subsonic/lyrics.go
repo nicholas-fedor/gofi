@@ -57,8 +57,8 @@ func (s *server) Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyri
 	return chosenLyrics(sets), nil
 }
 
-// chosenLyrics returns the set of a song's lyrics gofi shows: the first synced set, or else the
-// first set.
+// chosenLyrics returns the set of a song's lyrics gofi shows, which is the first synced set or else
+// the first set.
 //
 // Parameters:
 //   - sets: the song's sets of lyrics.

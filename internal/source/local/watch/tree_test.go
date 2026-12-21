@@ -45,8 +45,9 @@ func (e dirEntry) Type() fs.FileMode {
 // Info returns no file info, which no test reads.
 func (e dirEntry) Info() (fs.FileInfo, error) { return nil, fs.ErrInvalid }
 
-// TestPassEntry covers the entries a walk that watches folders passes over: files, folders under
-// the start that cannot be read, and hidden folders, and the start's failure ending the walk.
+// TestPassEntry covers the entries a walk that watches folders passes over, which are files,
+// folders under the start that cannot be read, and hidden folders. The start's failure ends the
+// walk.
 func TestPassEntry(t *testing.T) {
 	t.Parallel()
 
@@ -102,8 +103,8 @@ func TestLimitReached(t *testing.T) {
 	assert.False(t, limitReached(nil))
 }
 
-// TestRootOf covers finding the music folder of a path: the deepest of nested folders, and none
-// for a folder whose name only starts with a music folder's.
+// TestRootOf covers finding the music folder of a path. Of nested folders it is the deepest. A
+// folder whose name only starts with a music folder's has none.
 func TestRootOf(t *testing.T) {
 	t.Parallel()
 
@@ -242,8 +243,8 @@ func TestRunMissingWatchOff(t *testing.T) {
 	})
 }
 
-// TestHoldsFiles covers telling an empty mount point from a mounted share: an empty folder and one
-// that is not there hold nothing, and a folder with an entry holds files.
+// TestHoldsFiles covers telling an empty mount point from a mounted share. An empty folder and one
+// that is not there have no files, and a folder with an entry does.
 func TestHoldsFiles(t *testing.T) {
 	t.Parallel()
 

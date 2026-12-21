@@ -205,8 +205,8 @@ func (s *server) Forget() {
 	s.sections.Forget()
 }
 
-// Marker asks the server what its music libraries say of their content: each library's key with the
-// value the server changes when the library's content does, and the time of its last scan.
+// Marker asks the server what its music libraries say of their content. That is each library's key
+// with the value the server changes when the library's content does, and the time of its last scan.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -239,9 +239,11 @@ func (s *server) Marker(ctx context.Context) (string, error) {
 	return strings.Join(marks, ","), nil
 }
 
-// Orders returns the orders the server lists in beyond the album orders every server offers: every
-// album order but the random one the other way, artists by name or by when it added them, and every
-// track order, each either way, through the sort media query.
+// Orders returns the orders the server lists in beyond the album orders every server offers, all
+// through the sort media query:
+//   - every album order but the random one, the other way.
+//   - artists by name or by when it added them, each either way.
+//   - every track order, each either way.
 //
 // Each library runs the order, and the libraries come in the server's order.
 //
@@ -257,8 +259,8 @@ func (s *server) Orders() source.Orders {
 	}
 }
 
-// Refresh gets a working token after the server refused the one in use: a new transient token when
-// the stored one still works, or else the server's current token from plex.tv.
+// Refresh gets a working token after the server refused the one in use. That is a new transient
+// token when the stored one still works, or else the server's current token from plex.tv.
 //
 // Parameters:
 //   - ctx: bounds the calls.

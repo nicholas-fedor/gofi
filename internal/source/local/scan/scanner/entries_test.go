@@ -73,9 +73,10 @@ func TestEntriesTake(t *testing.T) {
 	assert.Nil(t, last, "the index holds no more")
 }
 
-// TestEntriesUnder covers which entries each start inside a music folder reads: a folder's own
-// tracks, without those of a folder whose name starts with its name, a file's one entry, and every
-// track of a music folder that is the filesystem's root.
+// TestEntriesUnder covers which entries each start inside a music folder reads:
+//   - a folder's own tracks, without those of a folder whose name starts with its name.
+//   - a file's one entry.
+//   - every track of a music folder that is the filesystem's root.
 func TestEntriesUnder(t *testing.T) {
 	t.Parallel()
 

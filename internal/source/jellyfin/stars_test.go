@@ -98,9 +98,9 @@ func (f *favoriteServer) sent() []string {
 	return append([]string(nil), f.requests...)
 }
 
-// TestServerStars covers the server's favorites: one request per item to mark or unmark it,
-// tracks, then albums, then artists, stopping at the first failure, and the favorites as the
-// source's items with no time of the mark. A track without an ID is left out.
+// TestServerStars covers the server's favorites. Marking or unmarking takes one request per item,
+// for tracks, then albums, then artists, and stops at the first failure. The favorites come back as
+// the source's items with no time of the mark. A track without an ID is left out.
 func TestServerStars(t *testing.T) {
 	t.Parallel()
 

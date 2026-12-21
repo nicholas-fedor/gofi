@@ -137,8 +137,8 @@ func TestSearchFailure(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadResponse)
 }
 
-// TestMetadata covers fetching items by rating key in one request: tracks come with their files,
-// and keys the server does not have are left out, down to none at all.
+// TestMetadata covers fetching items by rating key in one request. Tracks come with their files.
+// Keys the server does not have are left out, down to none at all.
 func TestMetadata(t *testing.T) {
 	t.Parallel()
 

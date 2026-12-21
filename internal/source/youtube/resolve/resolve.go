@@ -56,9 +56,9 @@ func New(runner *ytdlp.Runner, cookies func() (ytdlp.Args, error), trusts func(t
 	}
 }
 
-// Renew replaces a format whose URL YouTube refused with a fresh one of the same format: the one
-// the cache keeps when another open renewed it already, or a new resolve, which the cache keeps in
-// place of the refused one.
+// Renew replaces a format whose URL YouTube refused with a fresh one of the same format. That is
+// the one the cache keeps when another open renewed it already. Otherwise it is a new resolve,
+// which the cache keeps in place of the refused one.
 //
 // Parameters:
 //   - ctx: bounds the resolve.

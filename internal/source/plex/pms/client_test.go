@@ -177,8 +177,8 @@ func TestSecure(t *testing.T) {
 	}
 }
 
-// TestHeaders covers gofi's identity on every request: its client ID, its name, and the build's
-// version, with the token only when there is one.
+// TestHeaders covers gofi's identity on every request. It sends its client ID, its name, and the
+// build's version, with the token only when there is one.
 func TestHeaders(t *testing.T) {
 	t.Parallel()
 

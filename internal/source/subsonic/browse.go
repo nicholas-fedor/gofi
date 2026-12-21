@@ -69,9 +69,9 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: decades}
 }
 
-// Orders returns the orders the server lists in beyond the album orders every server offers: the
-// year order the other way, newest first, through getAlbumList2, and artists by name or by their
-// album counts, either way.
+// Orders returns the orders the server lists in beyond the album orders every server offers. Those
+// are the year order the other way, newest first, through getAlbumList2, and artists by name or by
+// their album counts, either way.
 //
 // gofi sorts artists from getArtists, and lists its songs in search3's order alone.
 //

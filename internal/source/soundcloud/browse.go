@@ -36,7 +36,8 @@ const (
 	likesTitle = "Likes"
 	// repostsTitle is what the Playlists view calls the reposted tracks.
 	repostsTitle = "Reposts"
-	// keptLists is how many playlists SoundCloud keeps for every account: Likes and Reposts.
+	// keptLists is how many playlists SoundCloud keeps for every account, which are Likes and
+	// Reposts.
 	keptLists = 2
 	// maxTracks is the most tracks one playlist lists.
 	maxTracks = maxPages * pageLimit
@@ -83,8 +84,8 @@ func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Tra
 	return s.tracksOf(items), nil
 }
 
-// Playlists returns one page of what the Playlists view lists for the account: Likes, Reposts,
-// then the account's own playlists in the query's order.
+// Playlists returns one page of what the Playlists view lists for the account. Likes and Reposts
+// come first, and then the account's own playlists in the query's order.
 //
 // The API's "/me/playlists" takes no order. gofi sorts the playlists from the whole listing by
 // their created_at, title, last_modified, and track_count. The first page reads the listing again,
@@ -262,8 +263,8 @@ func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) 
 	return all[:min(len(all), most)], nil
 }
 
-// playlistSorts returns the orders of a SoundCloud account's playlists in menu order: the newest
-// first, which is the default, by title, the latest change first, and the most tracks first.
+// playlistSorts returns the orders of a SoundCloud account's playlists in menu order. The default
+// is the newest first. By title, the latest change first, and the most tracks first follow it.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.

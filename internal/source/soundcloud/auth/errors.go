@@ -22,8 +22,8 @@ type signInError struct {
 	Status int
 }
 
-// errorBody is an error answer of SoundCloud's token endpoint in SoundCloud's own format, {"code":
-// 400, "message": "invalid_grant"}, beside OAuth's {"error": "invalid_grant"}.
+// errorBody is an error answer of SoundCloud's token endpoint in SoundCloud's own format, `{"code":
+// 400, "message": "invalid_grant"}`, beside OAuth's `{"error": "invalid_grant"}`.
 type errorBody struct {
 	// Message is the message, which in SoundCloud's own format is the OAuth error code.
 	Message string `json:"message"`
@@ -48,8 +48,8 @@ var (
 		"SoundCloud refused the sign-in: sign in again, with the redirect address registered in the app",
 		signin.ErrCodeRefused,
 	)
-	// errInvalidClient is returned when SoundCloud does not accept the app: a mistyped client ID or
-	// secret, or an app SoundCloud has not approved.
+	// errInvalidClient is returned when SoundCloud does not accept the app, since its client ID or
+	// secret is mistyped or SoundCloud has not approved it.
 	errInvalidClient = signin.Failure(
 		"SoundCloud refused the app: check the client ID and secret", signin.ErrInvalidClient,
 	)

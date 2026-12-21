@@ -338,8 +338,8 @@ func firstOf(first, second string) string {
 	return second
 }
 
-// segmentDeadline returns how long a segment may take to arrive: 4 target durations, within 30
-// seconds and 2 minutes.
+// segmentDeadline returns how long a segment may take to arrive, which is 4 target durations,
+// within 30 seconds and 2 minutes.
 //
 // Parameters:
 //   - target: the playlist's target duration.

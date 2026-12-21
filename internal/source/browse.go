@@ -81,8 +81,9 @@ type ArtistBrowser interface {
 	Artists(ctx context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error)
 }
 
-// Mirrored is the part of a server gofi copies: its albums and its tracks, a page at a time, and
-// what it says of its library. gofi copies the listings again once the marker has changed.
+// Mirrored is the part of a server gofi copies. It gives the server's albums and tracks, a page at
+// a time, and what the server says of its library. gofi copies the listings again once the marker
+// has changed.
 type Mirrored interface {
 	// Albums returns one page of the server's albums.
 	Albums(ctx context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error)
@@ -267,8 +268,8 @@ type Server interface {
 	Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)
 	// Source returns the playback source for the server's songs.
 	Source() Seekable
-	// Shelves returns how the server's albums can be browsed beside their orders: its genre and
-	// decade listings, each nil where the server cannot list its albums that way.
+	// Shelves returns the genre and decade listings the server's albums can be browsed by beside
+	// their orders. Each is nil where the server cannot list its albums that way.
 	Shelves() Shelves
 	// Orders returns the orders the server lists in beyond the album orders every server offers.
 	Orders() Orders

@@ -22,7 +22,7 @@ type batch struct {
 	full bool
 }
 
-// job is one rescan: of every music folder whole, or of the paths that changed.
+// job is one rescan of every music folder whole or of the paths that changed.
 type job struct {
 	// paths holds the paths of each music folder to rescan, in order, or nil for a rescan of
 	// every folder.

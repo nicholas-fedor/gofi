@@ -243,8 +243,8 @@ func apiAnswer(status int, body []byte) error {
 	return &apiError{Reason: reason, Message: cut(answer.Error.Message), Status: status}
 }
 
-// answered describes an error answer: what answered with which HTTP status and then each detail it
-// sent.
+// answered describes an error answer by what answered with which HTTP status and then each detail
+// it sent.
 //
 // Parameters:
 //   - who: what answered, such as Google's sign-in.

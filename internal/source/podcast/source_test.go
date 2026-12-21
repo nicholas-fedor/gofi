@@ -70,9 +70,11 @@ func TestOpenResumes(t *testing.T) {
 	assert.False(t, served.dropOnce.Load(), "the connection dropped")
 }
 
-// TestOpenRefuses covers episodes that do not open, without an enclosure's token in the failure: a
-// format gofi does not decode, a file the host does not have, a ref that is no episode's ID, and an
-// episode that is not in the database.
+// TestOpenRefuses covers episodes that do not open, without an enclosure's token in the failure:
+//   - a format gofi does not decode.
+//   - a file the host does not have.
+//   - a ref that is no episode's ID.
+//   - an episode that is not in the database.
 func TestOpenRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -163,9 +165,9 @@ func TestOpenPrivate(t *testing.T) {
 	assert.Equal(t, added+1, served.feeds.Load(), "one fresh fetch found the address")
 }
 
-// TestOpenPrivateHides covers the failures of a private feed's episodes: a file the host does not
-// have, and a host that is gone. Neither shows the token, which the feed's address and the audio's
-// both carry.
+// TestOpenPrivateHides covers the failures of a private feed's episodes for a file the host does
+// not have and a host that is gone. Neither shows the token, which is in the address of the feed
+// and of the audio.
 func TestOpenPrivateHides(t *testing.T) {
 	t.Parallel()
 

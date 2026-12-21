@@ -108,7 +108,7 @@ func TestArtistAlbums(t *testing.T) {
 type countedBrowser struct {
 	// err fails the listing named failing when set.
 	err error
-	// failing is the listing err fails: albums, artists, or tracks.
+	// failing is the listing err fails, which is albums, artists, or tracks.
 	failing string
 	// albums, artists, and tracks are the sizes the listings report.
 	albums, artists, tracks int

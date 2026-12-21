@@ -12,9 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestAlbumOrderReversed covers each album order's sort parameter run the other way: the first
-// field takes the other direction and the tiebreaks stay, except for the random order, which is
-// refused.
+// TestAlbumOrderReversed covers each album order's sort parameter run the other way. The first
+// field takes the other direction and the tiebreaks stay. The random order is refused.
 func TestAlbumOrderReversed(t *testing.T) {
 	t.Parallel()
 

@@ -16,9 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// The RIFF WAVE layout: a 12-byte RIFF header, and then chunks of an 8-byte header and a body
-// padded to an even length. The fmt chunk gives the frame size, and the data chunk contains the
-// frames.
+// A RIFF WAVE file has a 12-byte RIFF header and then chunks of an 8-byte header and a body padded
+// to an even length. The fmt chunk gives the frame size, and the data chunk contains the frames.
 const (
 	// riffMagic starts a RIFF file.
 	riffMagic = "RIFF"
@@ -32,7 +31,7 @@ const (
 	riffHeaderSize = 12
 	// riffSizeBase is how many bytes of the file the RIFF size does not count.
 	riffSizeBase = 8
-	// chunkHeaderSize is the size of a chunk header: the chunk ID and the body's length.
+	// chunkHeaderSize is the size of a chunk header, which is the chunk ID and the body's length.
 	chunkHeaderSize = 8
 	// chunkSizeAt is the offset in a chunk header of the body's length.
 	chunkSizeAt = 4

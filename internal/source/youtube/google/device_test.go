@@ -113,8 +113,8 @@ func TestDeviceFlow(t *testing.T) {
 }
 
 // TestOverlongLifetimes covers answers whose seconds are too long for a Duration. They get the
-// defaults: 5 seconds between checks, 30 minutes for the codes, and an hour for an access token.
-// None wraps into a negative wait or a time in the past.
+// defaults, which are 5 seconds between checks, 30 minutes for the codes, and an hour for an access
+// token. None wraps into a negative wait or a time in the past.
 func TestOverlongLifetimes(t *testing.T) {
 	t.Parallel()
 

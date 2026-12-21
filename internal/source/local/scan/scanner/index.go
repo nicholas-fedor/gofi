@@ -300,8 +300,9 @@ func gainArgs(gain *audio.Gain) []any {
 	}
 }
 
-// trackArgs returns the values a track's row takes in the upsert, in its column order: the file and
-// its tags, the format, the gain data, the sort tags, then the keys its names sort under.
+// trackArgs returns the values a track's row takes in the upsert, in its column order. Those are
+// the file and its tags, the format, the gain data, the sort tags, and then the keys its names sort
+// under.
 //
 // Parameters:
 //   - track: the track, read whole.
@@ -325,8 +326,8 @@ func trackArgs(track *local.Track, articles catalog.Articles) []any {
 	return append(args, sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist, keys[0], keys[1], keys[2], keys[3])
 }
 
-// sortKeys returns the keys a track's names sort under, in the order of their columns: the title's,
-// the artist's, the album's, and the album artist's.
+// sortKeys returns the keys a track's title, artist, album, and album artist sort under, in the
+// order of their columns.
 //
 // Parameters:
 //   - articles: the articles a name sorts without.

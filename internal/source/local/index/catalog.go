@@ -41,10 +41,10 @@ const (
 	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case. Then it
 	// orders by the exact names, so every page of a listing is stable.
 	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
-	// albumTotals sums up an album's tracks for an album row: the latest year, the track count, the
-	// length in milliseconds, the genre, and the latest file change in Unix nanoseconds. The genre
-	// is the greatest of the tracks' genres, which is the one they share when they agree and never
-	// an empty one while another is set.
+	// albumTotals sums up an album's tracks for an album row. It gives the latest year, the track
+	// count, the length in milliseconds, the genre, and the latest file change in Unix nanoseconds.
+	// The genre is the greatest of the tracks' genres, which is the one they share when they agree
+	// and never an empty one while another is set.
 	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
 )
 
@@ -102,10 +102,10 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 	return c.sourceTracks(tracks), nil
 }
 
-// Albums returns one page of the local albums, in the order query.Sort names: recently added, name,
-// artist, year, genre, tracks, or length, each either way. Recently added means the latest change
-// to any of an album's files. When query.Artist is set, the page lists only that artist's albums.
-// Tracks without an album title belong to no album.
+// Albums returns one page of the local albums in the order query.Sort names, either way. The orders
+// are recently added, name, artist, year, genre, tracks, and length. Recently added means the
+// latest change to any of an album's files. When query.Artist is set, the page lists only that
+// artist's albums. Tracks without an album title belong to no album.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -368,8 +368,8 @@ func (c *Catalog) sourceTracks(tracks []local.Track) []catalog.Track {
 	return out
 }
 
-// albumFilter returns the condition that selects the albums of an album listing: an artist's, a
-// genre's, a decade's, or every album.
+// albumFilter returns the condition that selects an artist's albums, a genre's, a decade's, or
+// every album.
 //
 // Parameters:
 //   - query: the listing, whose artist, genre, and decade the condition keeps to where they are

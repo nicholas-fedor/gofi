@@ -26,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// TestServerShelves covers the server's genre and decade listings: its albums' genres as the server
-// names them and the decades of their years.
+// TestServerShelves covers the server's listings of its albums' genres, as the server names them,
+// and of the decades of their years.
 //
 // Genres sort by name ignoring case and each is there once. Decades are the newest first, without
 // any album that has no year.

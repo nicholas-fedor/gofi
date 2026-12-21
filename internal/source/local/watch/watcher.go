@@ -56,8 +56,8 @@ type Watcher struct {
 	log *zerolog.Logger
 	// report receives the status each time it changes.
 	report func(source.WatchStatus)
-	// network reports whether a folder lies on a file system whose changes raise no events: a
-	// network or FUSE file system on Linux, and none elsewhere.
+	// network reports whether a folder lies on a file system whose changes raise no events. That is
+	// a network or FUSE file system on Linux, and none elsewhere.
 	network func(path string) (bool, error)
 	// open opens the notifier the folders are watched through.
 	open func() (notifier, error)
@@ -175,7 +175,7 @@ func (w *Watcher) recovered(cause any) {
 	w.log.Error().Err(fmt.Errorf("%w: %v", errPanicked, cause)).Msg("the music folders are no longer watched")
 }
 
-// scan runs one rescan: of every folder whole, or of the paths that changed, folder by folder. A
+// scan runs one rescan of every folder whole, or of the paths that changed, folder by folder. A
 // full rescan of no folder scans nothing, since it would drop every track.
 //
 // Parameters:

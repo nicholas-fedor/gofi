@@ -104,8 +104,9 @@ func TestPlaylistItems(t *testing.T) {
 	assert.Empty(t, entries)
 }
 
-// TestPlaylistFailures covers the refusals before any request: a key that is not a Plex key, a page of none, and an
-// order the server does not sort playlists in. It also covers a playlist the server does not have.
+// TestPlaylistFailures covers the refusals before any request of a key that is not a Plex key, a
+// page of none, and an order the server does not sort playlists in. It also covers a playlist the
+// server does not have.
 func TestPlaylistFailures(t *testing.T) {
 	t.Parallel()
 
@@ -129,7 +130,7 @@ func TestPlaylistFailures(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestMetadataArt covers a playlist's image: its own poster before the composite, and none.
+// TestMetadataArt covers a playlist's image, which is its own poster before the composite, or none.
 func TestMetadataArt(t *testing.T) {
 	t.Parallel()
 

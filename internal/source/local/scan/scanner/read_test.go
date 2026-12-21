@@ -54,8 +54,8 @@ func TestLeadingNumber(t *testing.T) {
 // TestProbe covers reading a file's format for the scanner:
 //   - a header it recognizes.
 //   - a file that is not audio, which has no format and is no error.
-//   - the failures that are errors because the file may read on a later scan: a canceled scan
-//     and a read failure.
+//   - a canceled scan and a read failure, which are errors because the file may read on a later
+//     scan.
 func TestProbe(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +93,8 @@ func TestProbe(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrClosed)
 }
 
-// TestReadFailures covers the reads that fail a file: a file that vanished before it was opened,
-// and one whose header cannot be read, which closes the file.
+// TestReadFailures covers the reads that fail a file. One file vanished before it was opened. The
+// other has a header that cannot be read, which closes the file.
 func TestReadFailures(t *testing.T) {
 	t.Parallel()
 
@@ -188,8 +188,8 @@ func gainLibrary(t *testing.T) (*store.Store, string) {
 	return db, root
 }
 
-// forgetGain makes the index hold tracks the way a database indexed before gain data was
-// recorded does: with no gain data and the loudness tags not read.
+// forgetGain puts the tracks of the index back to how a database indexed before gain data was
+// recorded has them, with no gain data and the loudness tags not read.
 //
 // Parameters:
 //   - t: the test, failed on a write error.

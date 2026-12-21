@@ -93,8 +93,8 @@ func TestServerTracks(t *testing.T) {
 	}
 }
 
-// TestServerDatedTracks covers the songs listed with when the server added each, the song's created
-// date:
+// TestServerDatedTracks covers the songs listed with when the server added each, which is the
+// song's created date.
 func TestServerDatedTracks(t *testing.T) {
 	t.Parallel()
 

@@ -113,8 +113,8 @@ func (e *entries) peek(ctx context.Context) (*entry, error) {
 	return &e.page[e.next], nil
 }
 
-// read reads the next page of the index: the entry of the tree's start, when the start may be a
-// file, and then the entries under it.
+// read reads the next page of the index. It gives the entry of the tree's start, when the start may
+// be a file, and then the entries under it.
 //
 // Parameters:
 //   - ctx: bounds the read.

@@ -150,7 +150,7 @@ func TestAlbumPagesMatchTheIndex(t *testing.T) {
 	}
 }
 
-// TestListingsFollowTheIndex covers the kept listings after the index changes: a track added,
+// TestListingsFollowTheIndex covers the kept listings after the index changes. A track added,
 // renamed, or removed shows in the next page, and so does its album. A change to what no listing
 // shows, such as a track's bit depth, leaves the listing version as it is.
 func TestListingsFollowTheIndex(t *testing.T) {

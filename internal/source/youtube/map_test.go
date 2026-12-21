@@ -56,8 +56,8 @@ func TestSearchPlaylists(t *testing.T) {
 	}, listing.playlists(testKey))
 }
 
-// TestPlaylistListing covers a flat playlist: its own details, and its playable videos, with a
-// private one left out.
+// TestPlaylistListing covers a flat playlist's own details and its playable videos, with a private
+// one left out.
 func TestPlaylistListing(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +78,8 @@ func TestPlaylistListing(t *testing.T) {
 	assert.Equal(t, []string{"nTR4o5Qy9dk", "Hw7-lights0"}, refs)
 }
 
-// TestVideoTrack covers a YouTube Music song's own fields: its track title, every artist, its
-// album, and its release year.
+// TestVideoTrack covers the track title, the artists, the album, and the release year of a YouTube
+// Music song.
 func TestVideoTrack(t *testing.T) {
 	t.Parallel()
 

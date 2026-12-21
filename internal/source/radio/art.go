@@ -32,8 +32,8 @@ type artLinks struct {
 // keptLinks is the most art links a source remembers.
 const keptLinks = 64
 
-// Art fetches the art of a station: what its stream named with what is on air, such as the album's
-// cover, or its logo.
+// Art fetches the art of a station. That is what its stream named with what is on air, such as the
+// album's cover, or its logo.
 //
 // A link a stream sent is fetched from the user's own network only when that station is on it. Any
 // other link, such as a logo radio-browser.info lists, is never fetched from that network.

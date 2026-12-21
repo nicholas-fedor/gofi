@@ -15,8 +15,8 @@ import (
 // Places are the folders this computer keeps browser profiles under.
 //
 // They are the browsers' own folders rather than gofi's, so they follow what each browser uses on
-// each system: the XDG config home on Linux alone, Application Support on macOS, and %APPDATA% and
-// %LOCALAPPDATA% on Windows.
+// each system. That is the XDG config home on Linux alone, Application Support on macOS, and
+// %APPDATA% and %LOCALAPPDATA% on Windows.
 type Places struct {
 	// goos is the system.
 	goos string
@@ -32,8 +32,8 @@ type Places struct {
 
 // root is a folder a browser keeps its profiles in.
 type root struct {
-	// dir is the folder: the one holding profiles.ini for Firefox and its forks, or the user data
-	// folder for a Chromium browser.
+	// dir is the folder with profiles.ini in it for Firefox and its forks, or the user data folder
+	// for a Chromium browser.
 	dir string
 	// byName reports whether yt-dlp finds the browser's profiles in dir by the browser's name
 	// alone, so gofi passes it the name rather than a path.
@@ -95,9 +95,9 @@ var (
 	//     https://codeberg.org/librewolf/source/src/branch/main/patches/xdg-dir.patch
 	//   - Floorp: .github/workflows/scripts/verify_linux_profile_paths.py in
 	//     https://github.com/Floorp-Projects/Floorp-Runtime
-	//   - Waterfox keeps "~/.waterfox" alone: "waterfox/moz.configure" in
-	//     https://github.com/BrowserWorks/waterfox
-	//   - The flatpaks: https://github.com/flathub/app.zen_browser.zen,
+	//   - Waterfox: "waterfox/moz.configure" in https://github.com/BrowserWorks/waterfox, which
+	//     keeps "~/.waterfox" alone
+	//   - flatpaks: https://github.com/flathub/app.zen_browser.zen,
 	//     https://github.com/flathub/io.gitlab.librewolf-community,
 	//     https://github.com/flathub/one.ablaze.floorp, and
 	//     https://github.com/flathub/net.waterfox.waterfox

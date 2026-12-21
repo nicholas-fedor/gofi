@@ -73,8 +73,8 @@ func TestCountCanceled(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestFiles covers listing the audio files a scan of a folder would read, in name order: every file
-// but the hidden one and the notes.
+// TestFiles covers listing the audio files a scan of a folder would read, in name order. The hidden
+// file and the notes are left out.
 //
 // A symlink to a file inside the folder is listed under its own path, and one to a file outside the
 // folder is not. A file only ffmpeg reads is left out without ffmpeg, and a folder that cannot be

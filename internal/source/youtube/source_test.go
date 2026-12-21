@@ -153,7 +153,7 @@ func TestBrowse(t *testing.T) {
 	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 }
 
-// TestDescribe covers the check of the Sources view's test: yt-dlp runs and names its version.
+// TestDescribe covers the check of the Sources view's test. yt-dlp runs and names its version.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 

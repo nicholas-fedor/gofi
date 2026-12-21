@@ -15,9 +15,9 @@ import (
 
 // FuzzICYReader feeds an arbitrary stream with ICY metadata blocks every metaint bytes.
 //
-// It checks that the reader ends and passes on no more bytes than the stream holds. It also checks
-// that the reader reports only titles that are safe to show: valid UTF-8 with no control
-// characters, at most 200 bytes, none empty, and none twice in a row.
+// It checks that the reader ends and passes on no more bytes than the stream has. It also checks
+// that the reader reports only titles that are safe to show. Such a title is valid UTF-8 with no
+// control characters and has from 1 to 200 bytes. The reader never repeats a title back to back.
 //
 // The seed corpus has a stream with a title, one with an empty and a full metadata block, a title
 // with an escape sequence, one in Latin-1, and a metadata length past the end.

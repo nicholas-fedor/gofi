@@ -64,9 +64,10 @@ func TestPlaylists(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 }
 
-// TestPlaylistOrders covers the orders a SoundCloud account's playlists list in: the newest first,
-// by title, the latest change first, and the most tracks first, all sorted by gofi from the whole
-// listing. Likes and Reposts stay first, and any other order is refused before any call.
+// TestPlaylistOrders covers the orders a SoundCloud account's playlists list in, which are the
+// newest first, by title, the latest change first, and the most tracks first. gofi sorts them all
+// from the whole listing. Likes and Reposts stay first, and any other order is refused before any
+// call.
 func TestPlaylistOrders(t *testing.T) {
 	t.Parallel()
 

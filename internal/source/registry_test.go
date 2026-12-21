@@ -277,7 +277,7 @@ func TestCompareNamed(t *testing.T) {
 		aKey, aName string
 		// bKey and bName are the key and name of the other source.
 		bKey, bName string
-		// want is the sign of the order: -1 when a comes first, or 1 when b does, or 0 for one
+		// want is the sign of the order. It is -1 when a comes first, 1 when b does, and 0 for one
 		// source.
 		want int
 	}{
@@ -326,9 +326,8 @@ func (keptStars) Starred(context.Context) (Starred, error) { return Starred{}, n
 // Unstar takes the change.
 func (keptStars) Unstar(context.Context, StarRefs) error { return nil }
 
-// TestRegistryStars covers finding the server that keeps a listed source's favorites: the server
-// of a source that has one, none for a listed source without one, and none for a source the
-// registry does not list.
+// TestRegistryStars covers finding the server that keeps a listed source's favorites. A source
+// without such a server and one the registry does not list have none.
 func TestRegistryStars(t *testing.T) {
 	t.Parallel()
 

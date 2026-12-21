@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// entry is a video or a playlist as yt-dlp prints it: an entry of a flat listing, such as a search
-// result, or the fields of one video.
+// entry is a video or a playlist as yt-dlp prints it. It is an entry of a flat listing, such as a
+// search result, or the fields of one video.
 //
 //nolint:tagliatelle // The fields match yt-dlp's info dictionary.
 type entry struct {

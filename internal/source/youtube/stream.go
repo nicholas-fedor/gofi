@@ -170,8 +170,8 @@ func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) 
 	})
 }
 
-// openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch itself: a
-// live stream, or a URL YouTube refuses without cookies.
+// openPipe streams a video's audio through yt-dlp's output. That is for media gofi does not fetch
+// itself, which is a live stream or a URL YouTube refuses without cookies.
 //
 // yt-dlp downloads the audio from the info the resolve printed, which it reads on its input, and
 // does not extract the video a second time. With a source that has browser cookies, yt-dlp, and

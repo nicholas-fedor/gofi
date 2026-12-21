@@ -102,8 +102,8 @@ func TestWAV(t *testing.T) {
 	}
 }
 
-// TestWAVBadHeaders covers WAV files a splice cannot read: data before its format, no data, and
-// a data chunk with no whole frame.
+// TestWAVBadHeaders covers WAV files a splice cannot read. They have data before their format, no
+// data, or a data chunk with no whole frame.
 func TestWAVBadHeaders(t *testing.T) {
 	t.Parallel()
 

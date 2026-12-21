@@ -27,8 +27,9 @@ func TestOnNetwork(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
-// TestNetworkMagic covers the file system types whose folders are checked on a timer: NFS, CIFS,
-// SMB2, and FUSE. It also covers local ones such as ext4, btrfs, and tmpfs, which are watched.
+// TestNetworkMagic covers the file system types whose folders are checked on a timer, which are
+// NFS, CIFS, SMB2, and FUSE. It also covers local ones such as ext4, btrfs, and tmpfs, which are
+// watched.
 func TestNetworkMagic(t *testing.T) {
 	t.Parallel()
 

@@ -27,8 +27,8 @@ import (
 func TestServerListings(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each page asked of a server whose libraries have three and two albums: two
-	// artists and six tracks in the first. The second has one artist and four tracks.
+	// tests lists each page asked of a server whose libraries have three and two albums. The first
+	// has two artists and six tracks. The second has one artist and four tracks.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
 		list func(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error)
@@ -229,8 +229,8 @@ func TestServerArtistOrders(t *testing.T) {
 }
 
 // TestServerDatedTracks covers the tracks of every music library listed with when the server added
-// each, across the libraries in the server's order: each playable track has the time its library
-// gives, the listing counts every library's tracks, and a bad page sends nothing.
+// each, across the libraries in the server's order. Each playable track has the time its library
+// gives, and the listing counts every library's tracks. A bad page sends nothing.
 func TestServerDatedTracks(t *testing.T) {
 	t.Parallel()
 

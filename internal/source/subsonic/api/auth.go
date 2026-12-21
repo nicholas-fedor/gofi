@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Auth is how requests prove who they are: a user with a salted token, or an API key.
+// Auth is how requests prove who they are, with a user and a salted token or with an API key.
 type Auth struct {
 	// Salt is the random salt the token was made with.
 	Salt secrets.Secret

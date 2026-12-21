@@ -46,7 +46,7 @@ func TestServerReports(t *testing.T) {
 	assert.Equal(t, []string{"identifier=com.plexapp.plugins.library&key=330"}, count.sent("/:/scrobble"))
 }
 
-// TestServerReportsUnknown covers a track no search by its title turns up with its file: every
+// TestServerReportsUnknown covers a track no search by its title turns up with its file. Every
 // report is unknown and sends nothing to the timeline or the scrobble.
 func TestServerReportsUnknown(t *testing.T) {
 	t.Parallel()

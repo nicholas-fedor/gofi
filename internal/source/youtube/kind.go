@@ -333,8 +333,8 @@ func (k Kind) found(login *youtubelogin.Login) signin.Flow {
 	})
 }
 
-// cookiesOf returns the browser and profile a sign-in or an edit reads cookies from: the ones in
-// gives, none when it gives an empty browser, or the existing source's when it gives none.
+// cookiesOf returns the browser and profile a sign-in or an edit reads cookies from. Those are the
+// ones in gives, or the existing source's when it gives none. An empty browser in it means none.
 //
 // Parameters:
 //   - existing: the source, or nil for a new one.
@@ -382,7 +382,7 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 	return browsers.Clone(login.Cookies)
 }
 
-// result returns what a sign-in found: the login's details, the credentials, a name after
+// result returns what a sign-in found, with the login's details, the credentials, a name after
 // YouTube, and the login's summary.
 //
 // Parameters:

@@ -16,9 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// Login is how a YouTube account signs in: through a browser's cookies, through a Google account,
-// through both, or through neither. It includes no secret, which lets the Sources view show it
-// without the secrets store.
+// Login is whether a YouTube account signs in through a browser's cookies, a Google account, both,
+// or neither. It includes no secret, which lets the Sources view show it without the secrets store.
 type Login struct {
 	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, or nil for
 	// a source that reads no browser's cookies.
@@ -53,8 +52,8 @@ const (
 
 // What a YouTube account records.
 const (
-	// extraMode is the account detail that records the ways: cookies, google, both joined by a plus
-	// sign, or none at all.
+	// extraMode is the account detail that records the ways. It is cookies, google, both joined by
+	// a plus sign, or none at all.
 	extraMode = "mode"
 	// extraBrowser is the account detail that records the browser that cookies are read from, which
 	// the edit field of the same name sets.
@@ -130,7 +129,8 @@ func Of(acct *accounts.Account) (Login, error) {
 }
 
 // Anonymous reports whether the source signs in to no account. Such a source reads YouTube as an
-// anonymous viewer: search, links, and public playlists, with no playlists of the user's own.
+// anonymous viewer. It has search, links, and public playlists, with no playlists of the user's
+// own.
 //
 // Returns:
 //   - bool: true without cookies and without a Google account.

@@ -129,9 +129,9 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 	return *resp.Album.Album, resp.Album.Song, nil
 }
 
-// AlbumList returns one page of an album list through getAlbumList2: the newest,
-// alphabeticalByName, alphabeticalByArtist, byYear, frequent, or random list for an order, where
-// the byYear list spans every year, oldest first.
+// AlbumList returns one page of an album list through getAlbumList2. An order takes the newest,
+// alphabeticalByName, alphabeticalByArtist, byYear, frequent, or random list. The byYear list spans
+// every year, oldest first.
 //
 // A genre's albums come from the byGenre list and a decade's from the byYear list of its years,
 // each in the server's order.

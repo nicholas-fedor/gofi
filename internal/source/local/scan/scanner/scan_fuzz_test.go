@@ -41,8 +41,8 @@ var errTagPanicked = errors.New("the tag reader panicked")
 // under a recover, while a hang or a panic in gofi's handling of the tags fails the run.
 //
 // A track keeps a title, which is its file name when the tags give none. Every text field it takes
-// from the tags is trimmed. Gain data passes only values [audio.NewGain] keeps: gains within 50 dB
-// and peaks above 0 and up to 10.
+// from the tags is trimmed. Gain data passes only values [audio.NewGain] keeps, which are gains
+// within 50 dB and peaks above 0 and up to 10.
 //
 // The seed corpus contains the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
 // comments in FLAC and Ogg, Opus tags, MP4 atoms, and embedded pictures. It also contains synthetic
@@ -75,8 +75,8 @@ func FuzzReadTags(f *testing.F) {
 	})
 }
 
-// FuzzInPathOrder checks that two entries of one folder sort as the paths under them do: a folder
-// by its name and the separator that follows it in those paths, and a file by its name.
+// FuzzInPathOrder checks that two entries of one folder sort as the paths under them do. A folder
+// sorts by its name and the separator that follows it in those paths, and a file by its name.
 //
 // The seed corpus has names where one starts with the other, as folders and as files, with the next
 // byte below, at, and above the separator.

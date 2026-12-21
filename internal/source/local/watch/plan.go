@@ -101,8 +101,8 @@ func (l *loop) replan(ctx context.Context) {
 	l.report()
 }
 
-// folders returns how each music folder is kept current, in the order the settings list them:
-// missing, checked on a timer, or watched.
+// folders returns whether each music folder is missing, checked on a timer, or watched, in the
+// order the settings list them.
 //
 // Returns:
 //   - []source.WatchedFolder: the folders.

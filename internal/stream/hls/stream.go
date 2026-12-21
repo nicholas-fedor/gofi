@@ -143,7 +143,7 @@ func (s *Stream) Bandwidth() int64 {
 	return s.bandwidth
 }
 
-// Close ends the stream: it cancels any request in flight, including one a Read waits on, and
+// Close ends the stream. It cancels any request in flight, including one a Read waits on, and
 // closes the segment being read.
 //
 // Returns:
@@ -252,8 +252,7 @@ func (s *Stream) Read(dst []byte) (int, error) {
 	}
 }
 
-// Start returns where the stream starts in its playlist: the start of the segment that contains
-// [Options.Start], or 0.
+// Start returns the start of the segment in the playlist that contains [Options.Start], or 0.
 //
 // Returns:
 //   - [time.Duration]: the start.

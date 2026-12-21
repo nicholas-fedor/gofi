@@ -85,8 +85,8 @@ func (t *Track) AlbumRef() string {
 	return AlbumRef(t.ArtistRef(), t.Album)
 }
 
-// ArtistRef returns the ref of the artist the catalog files the track's album under: the album
-// artist tag, or the artist tag when that is empty.
+// ArtistRef returns the ref of the artist the catalog files the track's album under, which is the
+// album artist tag, or the artist tag when that is empty.
 //
 // Returns:
 //   - string: the ref, or "" for a track with neither tag.
@@ -94,8 +94,8 @@ func (t *Track) ArtistRef() string {
 	return cmp.Or(t.AlbumArtist, t.Artist)
 }
 
-// AsTrack returns the track that plays the track's file from its path, with all its metadata: the
-// refs of its artist and album, its genre, disc, and number, and its ReplayGain data.
+// AsTrack returns the track that plays the track's file from its path, with all its metadata. That
+// includes the refs of its artist and album, its genre, disc, and number, and its ReplayGain data.
 //
 // Returns:
 //   - catalog.Track: the track, from the local files.
@@ -132,7 +132,7 @@ func (t *Track) Format() audio.Format {
 	return audio.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
 }
 
-// AlbumRef returns the ref of an album: its artist and its title, joined by the ASCII unit
+// AlbumRef returns the ref of an album, which is its artist and its title joined by the ASCII unit
 // separator.
 //
 // Parameters:

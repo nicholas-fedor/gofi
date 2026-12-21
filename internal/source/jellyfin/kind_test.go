@@ -253,8 +253,8 @@ func TestKindThroughManager(t *testing.T) {
 // TestKindEdit covers editing a Jellyfin server through the accounts manager.
 //
 // The edits are a rename at a new address that keeps the token, a password sign-in again, and one
-// by Quick Connect, each of which keeps its key. It also covers the edits that fail: a name gofi
-// keeps and a refused password.
+// by Quick Connect, each of which keeps its key. An edit fails for a name gofi keeps and for a
+// refused password.
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
@@ -302,8 +302,8 @@ func TestKindEdit(t *testing.T) {
 	require.EqualError(t, err, "log in: /Users/AuthenticateByName: the server refused the user name, password or token")
 }
 
-// TestDevice covers the device a sign-in ties its token to: a new one for a new server or one that
-// records none, and the stored one for a server signed in to again.
+// TestDevice covers the device a sign-in ties its token to. That is a new one for a new server or
+// one that records none, and the stored one for a server signed in to again.
 func TestDevice(t *testing.T) {
 	t.Parallel()
 
@@ -415,9 +415,8 @@ func methodNames(methods []signin.Method) []string {
 	return names
 }
 
-// TestKindDeclaration covers what a Jellyfin server tells the frontends: a server whose token
-// belongs to its user, the fields and methods an edit takes, and the credential item a sign-in
-// keeps.
+// TestKindDeclaration covers what a Jellyfin server tells the frontends. Its token belongs to its
+// user. It gives the fields and methods an edit takes and the credential item a sign-in keeps.
 //
 // That item's name must never change because the stored token could not be read then.
 func TestKindDeclaration(t *testing.T) {
@@ -438,8 +437,8 @@ func TestKindDeclaration(t *testing.T) {
 	assert.True(t, password.Fields[1].EditRequired, "a new password signs in as the user")
 }
 
-// TestKindEdits covers a Jellyfin edit: a new user refused without a password, and an edit that
-// signs in again through Quick Connect unless it gives a password.
+// TestKindEdits covers a Jellyfin edit. A new user without a password is refused. An edit signs in
+// again through Quick Connect unless it gives a password.
 func TestKindEdits(t *testing.T) {
 	t.Parallel()
 

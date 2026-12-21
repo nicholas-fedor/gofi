@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// The test MP3 frames: MPEG-1 layer III at 128 kbit/s and 44.1 kHz in mono, without CRC or padding,
-// whose zero side information and main data decode to silence.
+// The test MP3 frames are MPEG-1 layer III at 128 kbit/s and 44.1 kHz in mono, without CRC or
+// padding. Their zero side information and main data decode to silence.
 const (
 	// mp3FrameSize is a frame's size, 144 * 128,000 / 44,100 bytes.
 	mp3FrameSize = 417

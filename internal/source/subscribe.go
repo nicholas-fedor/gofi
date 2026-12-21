@@ -23,10 +23,10 @@ type Listing struct {
 
 // Subscribe follows what the registry lists.
 //
-// The channel receives the current listing first and then the listing after each change: a source
-// put, removed, renamed, put in search or left out, or offering new orders. A follower that reads
-// slower than the registry changes gets only the latest listing. The channel is closed once the
-// context ends.
+// The channel receives the current listing first and then the listing after each change. A change
+// is a source put, removed, renamed, put in search or left out, or offering new orders. A follower
+// that reads slower than the registry changes gets only the latest listing. The channel is closed
+// once the context ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the channel.

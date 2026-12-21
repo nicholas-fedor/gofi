@@ -91,9 +91,9 @@ func newTestTV(t *testing.T, fake *plextest.Fake) (*TV, *tap) {
 	return tv, sent
 }
 
-// TestSignIn covers the whole sign-in: a PIN, the link for the user, the claim waiting until
-// approval and then returning the account token, and the account's servers. The fake approves
-// the PIN on the second claim.
+// TestSignIn covers the whole sign-in with a PIN, the link for the user, and the account's servers.
+// The claim waits until approval and then returns the account token. The fake approves the PIN on
+// the second claim.
 func TestSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +233,8 @@ func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	}
 }
 
-// TestPlexErrorsStatus covers the status a Plex failure gives its source: signed out of plex.tv
-// asks to sign in again, and a server that refuses transient tokens counts as offline.
+// TestPlexErrorsStatus covers the status a Plex failure gives its source. A source signed out of
+// plex.tv has to sign in again, and a server that refuses transient tokens counts as offline.
 func TestPlexErrorsStatus(t *testing.T) {
 	t.Parallel()
 

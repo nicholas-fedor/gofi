@@ -33,8 +33,8 @@ StartWithLastProfile=1
 Version=2
 `
 
-// The profiles.ini of a macOS or Windows root, whose profiles live in its Profiles folder, as
-// Windows writes it: with a byte order mark and CRLF line ends.
+// The profiles.ini of a macOS or Windows root, whose profiles live in its Profiles folder. It is as
+// Windows writes it, with a byte order mark and CRLF line ends.
 const profilesFolderINI = "\xef\xbb\xbf[Profile0]\r\nName=default\r\nIsRelative=1\r\nPath=Profiles/wxyz.default\r\n" +
 	"Default=1\r\n\r\n[General]\r\nVersion=2\r\n"
 
@@ -74,8 +74,8 @@ func writeFile(t *testing.T, path, content string) {
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 }
 
-// firefoxRoot writes a Linux Firefox profile root at dir: the Linux profiles.ini above and its two
-// profiles, each with a cookie database.
+// firefoxRoot writes a Linux Firefox profile root at dir, with the Linux profiles.ini above and its
+// two profiles, each with a cookie database.
 //
 // Parameters:
 //   - t: the test.
@@ -96,8 +96,8 @@ func firefoxRoot(t *testing.T, dir string) (string, string) {
 	return defaults, work
 }
 
-// profilesFolderRoot writes a macOS or Windows profile root at dir: the Windows-written
-// profiles.ini above and its profile, with a cookie database.
+// profilesFolderRoot writes a macOS or Windows profile root at dir, with the Windows-written
+// profiles.ini above and its profile, which has a cookie database.
 //
 // Parameters:
 //   - t: the test.
@@ -116,7 +116,7 @@ func profilesFolderRoot(t *testing.T, dir string) string {
 	return profile
 }
 
-// chromiumRoot writes a Chromium user data folder at dir: the Local State above and its two
+// chromiumRoot writes a Chromium user data folder at dir, with the Local State above and its two
 // profiles.
 //
 // Parameters:

@@ -111,10 +111,10 @@ func newService(
 //
 // It reaches the account as its [youtubelogin.Login] says, without sending a request.
 //
-// Only a Google account reads the secrets store: its client ID, client secret, and refresh token. A
-// source with no account or with cookies alone never opens the store, which may then be nil. A
-// source with cookies resolves the browser and profile for each run, so the profile's folder is
-// read as the computer has it now.
+// Only a Google account's source reads the secrets store, for its client ID, client secret, and
+// refresh token. A source with no account or with cookies alone never opens the store, which may
+// then be nil. A source with cookies resolves the browser and profile for each run, so the
+// profile's folder is read as the computer has it now.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.

@@ -113,7 +113,7 @@ func TestFilterRequests(t *testing.T) {
 	}
 }
 
-// TestAlbumFiltersFake covers the fake's filters: its second library keys Trip Hop with a tag ID of
+// TestAlbumFiltersFake covers the fake's filters. Its second library keys Trip Hop with a tag ID of
 // its own and adds Downtempo, and its albums come from the 2000s.
 func TestAlbumFiltersFake(t *testing.T) {
 	t.Parallel()
@@ -136,8 +136,8 @@ func TestAlbumFiltersFake(t *testing.T) {
 	assert.Equal(t, []int{2000}, decades)
 }
 
-// TestFilterChoiceValue covers reading a choice's value from its key: the key itself, the field's
-// value in the query of a key that is a path, or none.
+// TestFilterChoiceValue covers reading a choice's value from its key. That is the key itself, the
+// field's value in the query of a key that is a path, or none.
 func TestFilterChoiceValue(t *testing.T) {
 	t.Parallel()
 

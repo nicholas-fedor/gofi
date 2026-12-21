@@ -36,8 +36,8 @@ const (
 	intSize = 4
 	// unitSize is the size of a UTF-16 code unit and of its byte order mark.
 	unitSize = 2
-	// minText is the size of the shortest text frame that holds text: its encoding byte and one
-	// byte.
+	// minText is the size of the shortest text frame with text in it. It has room for the encoding
+	// byte and one byte of text.
 	minText = 2
 )
 
@@ -53,8 +53,8 @@ const (
 	encodingUTF8
 )
 
-// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives: Artist - Title when it has both, or
-// the title alone.
+// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives. That is "Artist - Title" when it has
+// both, or the title alone.
 //
 // Parameters:
 //   - tag: the whole tag, from its header.
@@ -157,7 +157,7 @@ func textFrames(frames []byte, version byte) (title, artist string) {
 // decodeText decodes the first value of a text frame.
 //
 // Parameters:
-//   - body: the frame's body: an encoding byte and then the text.
+//   - body: the frame's body, which is an encoding byte and then the text.
 //
 // Returns:
 //   - string: the text, or "" for an empty frame or an unknown encoding.

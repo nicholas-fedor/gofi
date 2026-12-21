@@ -62,8 +62,8 @@ func TestTrackAlbumRef(t *testing.T) {
 	}
 }
 
-// TestTrackArtistRef covers the ref of the artist a track's album is filed under: its album artist,
-// or its artist when it has no album artist, or none.
+// TestTrackArtistRef covers the ref of the artist a track's album is filed under. That is its album
+// artist, or its artist when it has no album artist, or none.
 func TestTrackArtistRef(t *testing.T) {
 	t.Parallel()
 

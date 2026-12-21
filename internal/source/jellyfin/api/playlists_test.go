@@ -233,9 +233,8 @@ func TestPlaylistTracksRefused(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestItemPlaylistLength covers a playlist's cumulative run time, its own run time when the server
-// sends only that, and the run times that read as unknown: a negative one, and one too long for a
-// duration.
+// TestItemPlaylistLength covers a playlist's cumulative run time, and its own run time when the
+// server sends only that. A run time that is negative or too long for a duration reads as unknown.
 func TestItemPlaylistLength(t *testing.T) {
 	t.Parallel()
 

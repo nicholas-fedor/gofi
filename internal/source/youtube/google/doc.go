@@ -14,7 +14,7 @@
 // it is returned. No error the package returns contains a token, the client secret, or a query
 // string.
 //
-// Each call to the Data API costs one unit of the project's daily quota: the channel, the liked
-// playlists, the playlists 50 at a time, a playlist's videos 50 at a time, and their lengths 50 at
-// a time. Search is left to yt-dlp, since a search through the Data API uses a hundred units.
+// Each call to the Data API costs one unit of the project's daily quota. One call reads the channel
+// or the liked playlists, and one reads 50 playlists, 50 of a playlist's videos, or 50 of their
+// lengths. Search is left to yt-dlp, since a search through the Data API uses a hundred units.
 package google

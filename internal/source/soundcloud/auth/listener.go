@@ -30,7 +30,7 @@ type Listener struct {
 	closeOnce sync.Once
 }
 
-// callback is what the redirect brought: the code, or why there is none.
+// callback is the code the redirect brought, or why there is none.
 type callback struct {
 	// err is why there is no code, or nil.
 	err error

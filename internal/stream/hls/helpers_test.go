@@ -197,8 +197,8 @@ func segmentPages(pages map[string]page, first, last, frames int) map[string]pag
 	return pages
 }
 
-// segmentBytes returns the bytes of segment n: an ID3 tag titled Song n and then frames silent
-// frames.
+// segmentBytes returns the bytes of segment n, which are an ID3 tag titled Song n and then frames
+// silent frames.
 func segmentBytes(n, frames int) []byte {
 	return append(id3v24(textFrame("TIT2", fmt.Sprintf("Song %d", n))), silentFrames(frames)...)
 }

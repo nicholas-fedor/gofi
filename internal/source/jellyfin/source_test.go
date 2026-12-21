@@ -62,8 +62,8 @@ func TestServerTrack(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestServerDescribe covers what gofi source test asks of the server: that it runs Jellyfin and
-// takes the token, which fails the check when refused.
+// TestServerDescribe covers gofi source test finding that the server runs Jellyfin and takes the
+// token. A refused token fails the check.
 func TestServerDescribe(t *testing.T) {
 	t.Parallel()
 
@@ -384,8 +384,8 @@ func TestSourceOpen(t *testing.T) {
 	require.ErrorIs(t, err, api.ErrNotFound)
 }
 
-// TestSourceFFmpegFormats covers the formats the server sends as they are: those gofi decodes, and
-// for a server opened with ffmpeg installed, those ffmpeg decodes, such as WavPack.
+// TestSourceFFmpegFormats covers the formats the server sends as they are. Those are the ones gofi
+// decodes, and for a server opened with ffmpeg installed, the ones ffmpeg decodes, such as WavPack.
 func TestSourceFFmpegFormats(t *testing.T) {
 	t.Parallel()
 
@@ -419,8 +419,9 @@ func TestSourceFFmpegFormats(t *testing.T) {
 	assert.Equal(t, []string{api.FFmpegContainers, api.StreamContainers}, containers)
 }
 
-// TestServerMarker covers what the server says of its library: how many albums and tracks it holds
-// with the newest of each, in two requests. Another album changes it, and a refused token fails it.
+// TestServerMarker covers what the server says of its library in two requests. It gives how many
+// albums and tracks it has with the newest of each. Another album changes it, and a refused token
+// fails it.
 func TestServerMarker(t *testing.T) {
 	t.Parallel()
 

@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestAlbumOrderReversed covers each album order run the other way: its first field flips and its
+// TestAlbumOrderReversed covers each album order run the other way. Its first field flips and its
 // tiebreak by name stays A to Z. A random order run the other way is refused.
 func TestAlbumOrderReversed(t *testing.T) {
 	t.Parallel()

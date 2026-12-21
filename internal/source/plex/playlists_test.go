@@ -84,9 +84,9 @@ func TestPlaylistSmart(t *testing.T) {
 	assert.False(t, plain.Smart)
 }
 
-// TestServerPlaylistOrders covers the orders a Plex server's playlists list in: the newest first,
-// by title, and the latest change first, each a page the server sorts by the sort parameter that
-// gofi sends.
+// TestServerPlaylistOrders covers the orders a Plex server's playlists list in, which are the
+// newest first, by title, and the latest change first. The server sorts each page by the sort
+// parameter that gofi sends.
 //
 // An order the server's playlists do not list in is refused before any request.
 func TestServerPlaylistOrders(t *testing.T) {

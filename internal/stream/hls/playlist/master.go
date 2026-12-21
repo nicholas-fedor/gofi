@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Master is a master playlist: the variants of one stream, and the audio renditions they share.
+// Master is a master playlist, with the variants of one stream and the audio renditions they share.
 type Master struct {
 	// variants are the variant streams, in playlist order.
 	variants []variant
@@ -108,8 +108,8 @@ func (m *Master) Choose() (Choice, error) {
 	return picked, nil
 }
 
-// rendition returns the address of the audio rendition of group that has a playlist of its own: the
-// group's default, or else its first.
+// rendition returns the address of the audio rendition of group that has a playlist of its own.
+// That is the group's default, or else its first.
 //
 // Parameters:
 //   - group: the GROUP-ID, or "" for none.

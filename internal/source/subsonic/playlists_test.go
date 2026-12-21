@@ -147,7 +147,7 @@ func TestServerPlaylists(t *testing.T) {
 func TestPlaylistReadOnly(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each case: the user the source signs in as, the playlist, and whether it is
+	// tests lists each case with the user the source signs in as, the playlist, and whether it is
 	// read-only.
 	tests := []struct {
 		// name names the case.
@@ -180,9 +180,9 @@ func TestPlaylistReadOnly(t *testing.T) {
 	}
 }
 
-// TestServerPlaylistOrders covers the orders a Subsonic server's playlists list in: the newest
-// first, by name, the latest change first, and the most songs first, all sorted by gofi from the
-// one getPlaylists list. The server's own order is refused before any request.
+// TestServerPlaylistOrders covers the orders a Subsonic server's playlists list in, which are the
+// newest first, by name, the latest change first, and the most songs first. gofi sorts them all
+// from the one getPlaylists list. The server's own order is refused before any request.
 func TestServerPlaylistOrders(t *testing.T) {
 	t.Parallel()
 

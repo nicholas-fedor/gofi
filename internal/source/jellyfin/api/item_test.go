@@ -22,8 +22,8 @@ func TestItemAdded(t *testing.T) {
 	assert.Zero(t, (&Item{DateCreated: "yesterday"}).Added())
 }
 
-// TestItemAlbumArtistID covers the album artist a track names: the first of its album artists, or
-// else the first of its artists, or none.
+// TestItemAlbumArtistID covers the album artist a track names. That is the first of its album
+// artists, or else the first of its artists, or none.
 func TestItemAlbumArtistID(t *testing.T) {
 	t.Parallel()
 
@@ -122,8 +122,8 @@ func TestItemKbps(t *testing.T) {
 	}
 }
 
-// TestItemLength covers a run time in ticks of 100 nanoseconds, and the run times that read as
-// unknown: none, a negative one, and one too long for a duration.
+// TestItemLength covers a run time in ticks of 100 nanoseconds. A run time that is missing,
+// negative, or too long for a duration reads as unknown.
 func TestItemLength(t *testing.T) {
 	t.Parallel()
 

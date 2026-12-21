@@ -295,8 +295,8 @@ func (s *server) artist(artist *pms.Metadata) catalog.Artist {
 	return catalog.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
 }
 
-// children returns an item's children: an artist's albums or an album's tracks. It renews the
-// token once when the server refuses it.
+// children returns an artist's albums or an album's tracks. It renews the token once when the
+// server refuses it.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

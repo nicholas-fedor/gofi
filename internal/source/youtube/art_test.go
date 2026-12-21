@@ -42,9 +42,10 @@ func pixel(t *testing.T) []byte {
 	return out.Bytes()
 }
 
-// TestArt covers each video's art: the largest thumbnail of a video a search listed, the square
-// cover of a YouTube Music song, and the standard thumbnail of a video gofi has not listed, such as
-// one in a restored queue.
+// TestArt covers each video's art:
+//   - the largest thumbnail of a video a search listed.
+//   - the square cover of a YouTube Music song.
+//   - the standard thumbnail of a video gofi has not listed, such as one in a restored queue.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +198,8 @@ func TestArtUnlistedGoogle(t *testing.T) {
 	require.Len(t, yt.Runs(t), 1, "only the mix needs yt-dlp")
 }
 
-// TestPickThumb covers choosing a thumbnail: the largest square one, else the largest, else the
-// last, and none for no http link.
+// TestPickThumb covers choosing a thumbnail. It takes the largest square one, else the largest,
+// else the last, and none for no http link.
 func TestPickThumb(t *testing.T) {
 	t.Parallel()
 

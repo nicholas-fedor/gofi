@@ -54,9 +54,9 @@ func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) 
 	return sortBy, flipFirst(sortOrder), nil
 }
 
-// artistOrder returns the SortBy and SortOrder parameters that list album artists in an order: by
-// name, or by when the server added each, the newest first and ties by name. Reversed runs the
-// first field the other way.
+// artistOrder returns the SortBy and SortOrder parameters that list album artists in an order. The
+// orders are by name, and by when the server added each with the newest first and ties by name.
+// Reversed runs the first field the other way.
 //
 // Parameters:
 //   - page: the listing, whose order and direction are read.

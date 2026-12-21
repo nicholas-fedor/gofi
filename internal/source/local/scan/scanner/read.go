@@ -84,8 +84,8 @@ func readTrack(
 	return readLength(ctx, file, &track, format, ff)
 }
 
-// readLength fills in a track's length and closes its file: from ffmpeg for the formats only it
-// reads, from the stream header when it counts the samples, or else from a decoder.
+// readLength fills in a track's length and closes its file. The length comes from ffmpeg for the
+// formats only it reads, from the stream header when it counts the samples, or else from a decoder.
 //
 // Parameters:
 //   - ctx: bounds ffmpeg and the decoder.
@@ -143,8 +143,8 @@ func readLength(
 	return *track, nil
 }
 
-// headerLength returns a track's length from the samples its stream header counts: the STREAMINFO
-// block of a FLAC file, or the Xing, Info, or VBRI header of an MP3 one.
+// headerLength returns a track's length from the samples its stream header counts. That header is
+// the STREAMINFO block of a FLAC file, or the Xing, Info, or VBRI header of an MP3 one.
 //
 // The header must be that of the stream the file's name says it holds, the one it would be decoded
 // as.

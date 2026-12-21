@@ -241,8 +241,8 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 	return nil, fmt.Errorf("%w: %q", ErrUnspliceable, f.contentType)
 }
 
-// Splice reads a range's resumed body as a decoder needs it: the header in front and then the range
-// from where a decoder can begin.
+// Splice reads a range's resumed body as a decoder needs it, with the header in front and then the
+// range from where a decoder can begin.
 //
 // Parameters:
 //   - resumed: the range's body.

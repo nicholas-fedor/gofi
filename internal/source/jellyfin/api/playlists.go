@@ -153,8 +153,8 @@ func (c *Client) PlaylistEntries(ctx context.Context, userID, playlistID string)
 	return entries, nil
 }
 
-// PlaylistLength returns a playlist's length: its cumulative length, or its own when the server
-// sends only that.
+// PlaylistLength returns a playlist's cumulative length, or its own when the server sends only
+// that.
 //
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative, or too long for a duration.

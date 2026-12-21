@@ -131,9 +131,9 @@ func TestCatalogAlbums(t *testing.T) {
 	}
 }
 
-// TestCatalogShelves covers browsing the index by genre and decade: the genres its albums carry in
-// name order, the decades they come from newest first, and the albums of one genre or one decade in
-// the listing's order, with the count of that listing.
+// TestCatalogShelves covers browsing the index by genre and decade. The genres its albums have come
+// in name order, and the decades newest first. The albums of one genre or one decade come in the
+// listing's order with the count of that listing.
 func TestCatalogShelves(t *testing.T) {
 	t.Parallel()
 
@@ -297,8 +297,8 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 	}, tracks[1])
 }
 
-// TestCatalogAlbumTracksBadRef covers refusing refs that no listing returns: one without the
-// separator and ones without a title.
+// TestCatalogAlbumTracksBadRef covers refusing refs that no listing returns, which are one without
+// the separator and ones without a title.
 func TestCatalogAlbumTracksBadRef(t *testing.T) {
 	t.Parallel()
 
@@ -643,9 +643,9 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in: play counts
-// and a random order. It also covers a value that is not an order, which is refused with or without
-// an artist.
+// TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in, which are
+// play counts and a random order. It also covers a value that is not an order, which is refused
+// with or without an artist.
 func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 	t.Parallel()
 

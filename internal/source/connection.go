@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Connection is one source as the player browses and searches it: the local files, one account of a
-// server or service, or gofi's own playlists.
+// Connection is one source as the player browses and searches it. That is the local files, one
+// account of a server or service, or gofi's own playlists.
 //
 // Each capability field is nil when the source lacks the capability. A consumer checks the field
 // and never asserts the source's type.
@@ -52,9 +52,9 @@ type Connection struct {
 	// Link reads the links the user names, such as YouTube videos, or is nil for a source that
 	// reads none.
 	Link Linker
-	// Art fetches the covers of the source's albums: the local files' catalog, or the server itself
-	// rather than its cached browser. A server that could not be connected has none, and its albums
-	// show the art placeholder.
+	// Art fetches the covers of the source's albums from the local files' catalog, or from the
+	// server itself rather than its cached browser. A server that could not be connected has none,
+	// and its albums show the art placeholder.
 	Art ArtFetcher
 	// Avail tells how much of each listed track the source lets gofi play, or is nil for a source
 	// whose listed tracks all play in full.
@@ -128,9 +128,9 @@ type Connection struct {
 	//
 	// A source that names none lists in [catalog.PlaylistSourceOrder] alone.
 	PlaylistSorts []catalog.PlaylistSort
-	// Paging is how the source's listings of albums, artists, and tracks load: the rows of a page
-	// and whether the source returns a page from this computer. [Connection.PlaylistPaging] is how
-	// its playlists load.
+	// Paging is how the source's listings of albums, artists, and tracks load, with the rows of a
+	// page and whether the source returns a page from this computer. [Connection.PlaylistPaging] is
+	// how its playlists load.
 	Paging catalog.Paging
 	// Status is what the sidebar says about the source.
 	Status Status
@@ -243,8 +243,8 @@ var ErrNotAllowed = cause.New("the server does not allow this account to do that
 //
 // Returns:
 //   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]). It
-//     is [StatusSignIn] for an error that signing in again fixes: [ErrSignIn], or a keyring that
-//     cannot be reached ([secrets.ErrUnavailable]), and [StatusOffline] for any other error.
+//     is [StatusSignIn] for an error that signing in again fixes, which is [ErrSignIn] or a keyring
+//     that cannot be reached ([secrets.ErrUnavailable]). It is [StatusOffline] for any other error.
 func StatusOf(err error) Status {
 	switch {
 	case err == nil:

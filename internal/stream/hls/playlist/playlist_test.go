@@ -13,9 +13,9 @@ import (
 
 // TestParsePlaylist covers telling the two kinds of playlist apart.
 //
-// It covers refusing text that is no HLS playlist: a plain M3U list of stream addresses, a file
-// without the header, and a header with nothing after it. A byte order mark and CRLF line ends are
-// allowed.
+// It covers refusing text that is no HLS playlist, which is a plain M3U list of stream addresses, a
+// file without the header, or a header with nothing after it. A byte order mark and CRLF line ends
+// are allowed.
 func TestParsePlaylist(t *testing.T) {
 	t.Parallel()
 

@@ -220,8 +220,8 @@ func playlistOrder(query *catalog.PlaylistQuery) (string, error) {
 	return forward, nil
 }
 
-// Art returns the server path of a playlist's image: its own poster, or else the composite the
-// server builds from its entries' covers.
+// Art returns the server path of a playlist's own poster, or else of the composite the server
+// builds from its entries' covers.
 //
 // Returns:
 //   - string: the path, for [MediaServer.Image], or "" when the playlist has neither.

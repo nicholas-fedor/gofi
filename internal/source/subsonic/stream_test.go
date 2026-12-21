@@ -173,8 +173,8 @@ func newSeekServer(t *testing.T, extensions string) (*seekServer, *player) {
 const transcodeOffsets = `{"subsonic-response":{"status":"ok","openSubsonic":true,"openSubsonicExtensions":[
 	{"name":"formPost","versions":[1]},{"name":"transcodeOffset","versions":[1]}]}}`
 
-// TestSourceOpenAtRange covers a WAV song opening partway through by byte ranges of its raw stream:
-// the start of the file and then the frame of the offset to the end of its data.
+// TestSourceOpenAtRange covers a WAV song opening partway through by byte ranges of its raw stream.
+// It reads the start of the file and then from the frame of the offset to the end of its data.
 func TestSourceOpenAtRange(t *testing.T) {
 	t.Parallel()
 

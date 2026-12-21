@@ -50,8 +50,9 @@ func (s *service) accountPlaylist(id, owner string) catalog.Playlist {
 	}
 }
 
-// feedPlaylists reads the playlists of the user's YouTube session through yt-dlp: Liked Music,
-// Liked Videos, Watch later, and History, with the sizes the listing gives them and then the rest.
+// feedPlaylists reads the playlists of the user's YouTube session through yt-dlp. Liked Music,
+// Liked Videos, Watch later, and History come first with the sizes the listing gives them, and then
+// the rest.
 //
 // Parameters:
 //   - ctx: bounds the run.

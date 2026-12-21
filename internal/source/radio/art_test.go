@@ -102,8 +102,8 @@ func TestArt(t *testing.T) {
 	require.NotErrorIs(t, err, source.ErrNoArt)
 }
 
-// TestArtLinksBound covers the art links a source remembers: the latest 64, the oldest going first,
-// and a link named again keeping one place.
+// TestArtLinksBound covers the art links a source remembers. It keeps the latest 64, and the oldest
+// goes first. A link named again keeps one place.
 func TestArtLinksBound(t *testing.T) {
 	t.Parallel()
 

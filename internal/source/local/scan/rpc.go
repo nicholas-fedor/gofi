@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// LibraryScanner indexes the music folders: the [Indexer] of the running gofi or of a command that
-// runs without it, or [Remote] through the running gofi.
+// LibraryScanner indexes the music folders. It is the [Indexer] of the running gofi or of a command
+// that runs without it, or [Remote] through the running gofi.
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders. As it goes, it hands progress how many audio files it
 	// has come to and how many there are, on the goroutine that called it.

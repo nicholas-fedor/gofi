@@ -202,8 +202,8 @@ func (p *mediaParser) fragmented(value string) error {
 	return nil
 }
 
-// initSection returns an initialization section: its address, and the sub-range its EXT-X-MAP tag
-// names, if any.
+// initSection returns an initialization section, with its address and the sub-range its EXT-X-MAP
+// tag names, if any.
 //
 // Parameters:
 //   - uri: the section's address.
@@ -235,7 +235,7 @@ func initSection(uri *url.URL, span string) (Segment, error) {
 	return section, nil
 }
 
-// inf reads an EXTINF tag: the next segment's duration and title.
+// inf reads the next segment's duration and title from an EXTINF tag.
 //
 // Parameters:
 //   - value: the tag's value, such as 6.006,Title.
@@ -282,7 +282,7 @@ func (*mediaParser) key(value string) error {
 	}
 }
 
-// line reads one line: a tag, a comment, or the URI of a segment.
+// line reads one line, which is a tag, a comment, or the URI of a segment.
 //
 // Parameters:
 //   - line: the line.

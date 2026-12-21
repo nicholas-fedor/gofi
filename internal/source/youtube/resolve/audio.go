@@ -132,8 +132,8 @@ func (a *Audio) Codec() audio.Codec {
 	return audio.CodecForExtension("." + ext)
 }
 
-// Fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an address
-// the resolver trusts, such as an https address on one of YouTube's media hosts.
+// Fetchable reports whether gofi fetches the media itself. That takes a plain HTTP or HTTPS file at
+// an address the resolver trusts, such as an https address on one of YouTube's media hosts.
 //
 // Its URL is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host.
 // A URL YouTube refuses without them goes to yt-dlp's download instead. Media anywhere else goes

@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Metadata is one item of a music library: an artist, an album, a track, or a playlist.
+// Metadata is one item of a music library, which is an artist, an album, a track, or a playlist.
 //
 // Each type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's
 // ParentTitle and ParentRatingKey are its album's, and its GrandparentTitle and
@@ -33,7 +33,7 @@ type Metadata struct {
 	GrandparentRatingKey flexString `json:"grandparentRatingKey"`
 	// PlaylistItemID identifies a playlist's entry, for removing or moving it, or is "".
 	PlaylistItemID flexString `json:"playlistItemID"` //nolint:tagliatelle // The Plex wire format names it so.
-	// Type is the item type: [ItemArtist], [ItemAlbum], or [ItemTrack].
+	// Type is the item type, which is [ItemArtist], [ItemAlbum], or [ItemTrack].
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.
 	Title string `json:"title"`
@@ -146,7 +146,7 @@ var (
 	errBadPage = errors.New("not a valid page")
 )
 
-// Children returns an item's children: an artist's albums, or an album's tracks in order.
+// Children returns an artist's albums, or an album's tracks in order.
 //
 // Parameters:
 //   - ctx: bounds the call.

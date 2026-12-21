@@ -148,8 +148,8 @@ func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.
 	return &MediaServer{http: httpx.Guard(client), base: base, token: token, id: Identity{ClientID: clientID}}, nil
 }
 
-// FileRange opens part of a track's file by its part key: bytes first through last, with the token
-// in a header and never in the URL.
+// FileRange opens bytes first through last of a track's file by its part key, with the token in a
+// header and never in the URL.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must not end before the read does.

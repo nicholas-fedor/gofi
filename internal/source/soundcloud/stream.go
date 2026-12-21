@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// Art returns the artwork of a track or a playlist at 500 pixels a side: its own artwork, or a
-// track's uploader's avatar when it has none.
+// Art returns the artwork of a track or a playlist at 500 pixels a side. A track without artwork of
+// its own shows its uploader's avatar.
 //
 // A track or playlist no listing named is looked up first. The artwork comes from SoundCloud's CDN
 // without the account's token.
@@ -237,8 +237,8 @@ func (s *service) openHLS(ctx context.Context, link string, offset time.Duration
 	}, nil
 }
 
-// openStream opens the transcoding the order prefers: AAC over HLS at 160 kbit/s, or else at 96
-// kbit/s.
+// openStream opens the transcoding the order prefers, which is AAC over HLS at 160 kbit/s, or else
+// at 96 kbit/s.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -271,10 +271,9 @@ func (s *service) openStream(ctx context.Context, links *streamLinks, offset tim
 // Returns:
 //   - streamLinks: the links of its transcodings.
 //   - error: an error saying SoundCloud does not stream the track, for a track the API refuses or
-//     does not have. Otherwise the API call's other failure: an error for a link off the API's
-//     host, [auth.ErrSignedOut] wrapped with [source.ErrSignIn], [auth.ErrRateLimited], an error
-//     with the status and SoundCloud's message, [auth.ErrBadResponse], or the request failure with
-//     its URL redacted.
+//     does not have. Otherwise it is an error for a link off the API's host, [auth.ErrSignedOut]
+//     wrapped with [source.ErrSignIn], [auth.ErrRateLimited], an error with the status and
+//     SoundCloud's message, [auth.ErrBadResponse], or the request failure with its URL redacted.
 func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) {
 	var links streamLinks
 

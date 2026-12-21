@@ -49,8 +49,7 @@ var listOrder = []string{
 //   - the album counts.
 //   - the listing's total on every page.
 //   - short and empty pages at and past the end.
-//   - the artists left out: a guest artist, an artist without albums, and an album without any
-//     artist.
+//   - a guest artist, an artist without albums, and an album without any artist left out.
 func TestCatalogArtists(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +107,9 @@ func TestCatalogArtists(t *testing.T) {
 	}
 }
 
-// TestCatalogArtistOrders covers the artist listing in each order, either way: by name, by album
-// count, and by the latest change to any file of an artist's albums, with names to break the ties.
+// TestCatalogArtistOrders covers the artist listing in each order, either way. The orders are by
+// name, by album count, and by the latest change to any file of an artist's albums, with names to
+// break the ties.
 func TestCatalogArtistOrders(t *testing.T) {
 	t.Parallel()
 
@@ -373,8 +373,8 @@ func TestCatalogTracksFields(t *testing.T) {
 	}}, Total: len(listOrder)}, page)
 }
 
-// TestCatalogListEmpty covers the listings of an empty index: an empty first page and an empty page
-// past the end, both with a total of zero.
+// TestCatalogListEmpty covers the listings of an empty index. The first page and a page past the
+// end are both empty with a total of zero.
 func TestCatalogListEmpty(t *testing.T) {
 	t.Parallel()
 

@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// describedStation serves an MP3 stream whose response says everything a station can say about it:
-// its name, genre, description, and bitrate, with ICY metadata.
+// describedStation serves an MP3 stream whose response gives everything a station can say about
+// itself. That is its name, genre, description, and bitrate, with ICY metadata.
 //
 // Parameters:
 //   - t: the test.

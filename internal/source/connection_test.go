@@ -98,9 +98,9 @@ func (copiedServer) DatedTracks(context.Context, catalog.ListQuery) (catalog.Pag
 	return catalog.Page[catalog.DatedTrack]{}, nil
 }
 
-// TestPlaylistPaging covers how a source's playlists load: as its other listings do, but never from
-// this computer for a server whose album and track listings gofi copies, since such a server still
-// lists its playlists itself.
+// TestPlaylistPaging covers how a source's playlists load. They load as its other listings do, but
+// never from this computer for a server whose album and track listings gofi copies, since such a
+// server still lists its playlists itself.
 func TestPlaylistPaging(t *testing.T) {
 	t.Parallel()
 

@@ -41,9 +41,9 @@ func fakeAlbums() []Item {
 	}
 }
 
-// albumLibrary serves albums the way Jellyfin pages a listing: filtered by AlbumArtistIds when the
-// request has it, counted in TotalRecordCount, and then cut by StartIndex and Limit. It checks the
-// parameters every album listing sends.
+// albumLibrary serves albums the way Jellyfin pages a listing. It filters them by AlbumArtistIds
+// when the request has it, counts them in TotalRecordCount, and then cuts them by StartIndex and
+// Limit. It checks the parameters every album listing sends.
 //
 // Parameters:
 //   - t: the test.
@@ -186,7 +186,7 @@ func TestAlbumShelves(t *testing.T) {
 	assert.Equal(t, []int{1998, 1991, 2007}, years)
 }
 
-// TestAlbumsDecode covers an album as Jellyfin sends it: its album artists with their IDs, its
+// TestAlbumsDecode covers an album as Jellyfin sends it, with its album artists and their IDs, its
 // child count, and the length of all its tracks.
 func TestAlbumsDecode(t *testing.T) {
 	t.Parallel()
@@ -341,8 +341,12 @@ func TestAlbumTracks(t *testing.T) {
 }
 
 // TestBrowseErrors covers the failures album and track listings report, each of which includes its
-// listing and never the token: a refused token, a server error, an item ID the server rejects, a
-// body that is not JSON, and a context that has ended.
+// listing and never the token:
+//   - a refused token.
+//   - a server error.
+//   - an item ID the server rejects.
+//   - a body that is not JSON.
+//   - a context that has ended.
 func TestBrowseErrors(t *testing.T) {
 	t.Parallel()
 
@@ -470,8 +474,8 @@ func listings() []pagedCall {
 	}
 }
 
-// pagedLibrary serves items the way Jellyfin pages a listing: cut by StartIndex and Limit, and
-// counted in TotalRecordCount before the cut.
+// pagedLibrary serves items the way Jellyfin pages a listing. It counts them in TotalRecordCount
+// and then cuts them by StartIndex and Limit.
 //
 // Parameters:
 //   - t: the test.
@@ -580,8 +584,8 @@ func TestListingQuery(t *testing.T) {
 	}
 }
 
-// TestListingPages covers paging through each listing: full pages, the short page that ends the
-// listing, a page past the end, and the whole listing in one page. The total always counts the
+// TestListingPages covers paging through each listing. The pages are full ones, the short one that
+// ends the listing, one past the end, and the whole listing in one. The total always counts the
 // whole listing, whatever page was asked for.
 func TestListingPages(t *testing.T) {
 	t.Parallel()

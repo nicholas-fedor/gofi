@@ -365,9 +365,9 @@ func TestServerAlbumsUnknownSort(t *testing.T) {
 	}
 }
 
-// TestServerShelves covers the server's genre and decade listings: the genres that have albums or
-// songs in name order, whatever case, a failure to list them, and the decades from this one back
-// to the 1950s.
+// TestServerShelves covers the server's genre and decade listings. The genres that have albums or
+// songs come in name order, whatever case. The decades go from this one back to the 1950s. It also
+// covers a failure to list the genres.
 func TestServerShelves(t *testing.T) {
 	t.Parallel()
 
@@ -508,9 +508,9 @@ func TestServerArtistsCarryKey(t *testing.T) {
 	}, page.Items)
 }
 
-// TestServerArtistOrders covers the artists in each order the server offers, either way: by name
-// in the server's order and that order turned around, and by album count with ties in the server's
-// order. The order by when each was added is refused before any request.
+// TestServerArtistOrders covers the artists in each order the server offers, either way. By name,
+// they come in the server's order or that order turned around. By album count, ties come in the
+// server's order. The order by when each was added is refused before any request.
 func TestServerArtistOrders(t *testing.T) {
 	t.Parallel()
 
@@ -586,8 +586,8 @@ func TestServerListingFailures(t *testing.T) {
 	assert.Equal(t, 1, count.calls("/rest/getArtists"))
 }
 
-// TestServerMarker covers what the server says of its library: when it last scanned and how many
-// songs the scan counted, and that it is busy while a scan runs.
+// TestServerMarker covers what the server says of its library. It gives when it last scanned and
+// how many songs the scan counted, and says that it is busy while a scan runs.
 func TestServerMarker(t *testing.T) {
 	t.Parallel()
 

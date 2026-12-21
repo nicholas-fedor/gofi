@@ -42,8 +42,8 @@ func TestRunError(t *testing.T) {
 	require.ErrorIs(t, &runError{Err: ended, kind: nil, Message: ""}, ended)
 }
 
-// TestLastError covers picking yt-dlp's message: the last error line, cut when it is long, or an
-// empty message for empty output.
+// TestLastError covers picking yt-dlp's message. That is the last error line, cut when it is long,
+// or an empty message for empty output.
 func TestLastError(t *testing.T) {
 	t.Parallel()
 

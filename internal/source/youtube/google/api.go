@@ -66,7 +66,7 @@ const (
 	partParam = "part"
 )
 
-// Channel reads the account's channel: its name and its liked videos playlist.
+// Channel reads the name of the account's channel and its liked videos playlist.
 //
 // Parameters:
 //   - ctx: bounds the calls.

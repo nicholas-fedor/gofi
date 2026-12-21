@@ -146,7 +146,7 @@ func TestScanWriteFailure(t *testing.T) {
 	assert.Zero(t, trackCount(t, db))
 }
 
-// TestNullColumns covers writing a format column: a known value is stored, and an unknown one,
+// TestNullColumns covers writing a format column. A known value is stored, and an unknown one,
 // empty or 0, is NULL.
 func TestNullColumns(t *testing.T) {
 	t.Parallel()

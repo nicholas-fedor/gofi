@@ -67,7 +67,7 @@ func TestServerReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), api.ErrNotFound)
 }
 
-// TestReportsSignIn covers a server's play reports failing: a refused credential matches
+// TestReportsSignIn covers a server's play reports failing. A refused credential matches
 // [source.ErrSignIn], and an unknown track does not. A report that works returns nil.
 func TestReportsSignIn(t *testing.T) {
 	t.Parallel()

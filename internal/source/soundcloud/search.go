@@ -49,8 +49,8 @@ func (s *service) searchAll(ctx context.Context, query string, limit int) (catal
 	return catalog.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
 }
 
-// Search finds the tracks and playlists that match query, or the matches of one kind alone: tracks
-// or playlists. SoundCloud has neither artists nor albums, so those find nothing.
+// Search finds the tracks and playlists that match query, or only the tracks or only the playlists.
+// SoundCloud has neither artists nor albums, so those find nothing.
 //
 // Parameters:
 //   - ctx: bounds the call.

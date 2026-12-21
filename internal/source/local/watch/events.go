@@ -32,7 +32,7 @@ type notifier interface {
 	Errors() <-chan error
 }
 
-// fsNotifier is a notifier backed by fsnotify: inotify on Linux, kqueue on macOS, and
+// fsNotifier is a notifier backed by fsnotify, which uses inotify on Linux, kqueue on macOS, and
 // ReadDirectoryChangesW on Windows.
 type fsNotifier struct {
 	// watcher is the fsnotify watcher.

@@ -291,8 +291,8 @@ func (l *loop) lose(root string) {
 //
 // Returns:
 //   - bool: whether the entry is passed over.
-//   - error: what the walk returns for an entry passed over: walkErr for dir itself, which ends the
-//     walk, [fs.SkipDir] for a hidden folder, or nil.
+//   - error: what the walk returns for an entry passed over. That is walkErr for dir itself, which
+//     ends the walk, [fs.SkipDir] for a hidden folder, or nil.
 func passEntry(dir, path string, entry fs.DirEntry, walkErr error) (bool, error) {
 	switch {
 	case walkErr != nil && path == dir:
@@ -308,8 +308,9 @@ func passEntry(dir, path string, entry fs.DirEntry, walkErr error) (bool, error)
 	}
 }
 
-// limitReached reports whether a watch failed because the system allows no more: inotify's
-// max_user_watches on Linux, or the open files that kqueue needs one of per watch elsewhere.
+// limitReached reports whether a watch failed because the system allows no more. The limit is
+// inotify's max_user_watches on Linux, and elsewhere the open files, of which kqueue needs one per
+// watch.
 //
 // Parameters:
 //   - err: the failure.

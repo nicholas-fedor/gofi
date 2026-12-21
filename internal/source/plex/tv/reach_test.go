@@ -139,7 +139,7 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 		{URI: localHTTPS, Protocol: "https", Local: true},
 	}
 
-	// tests lists each case: the hosts that are down, whether the server requires https, and
+	// tests lists each case with the hosts that are down, whether the server requires https, and
 	// what Reach should choose.
 	tests := []struct {
 		// name names the case.

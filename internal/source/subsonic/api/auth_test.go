@@ -88,9 +88,9 @@ func passwordAuth(t *testing.T, password string) Auth {
 	return auth
 }
 
-// TestLogIn covers a login that reads the server's software and its album count, and one
-// whose server counts nothing. It also covers the ways it fails: a refused password and an
-// address that is not http or https.
+// TestLogIn covers a login that reads the server's software and its album count, and one whose
+// server counts nothing. It also covers a login that fails for a refused password or an address
+// that is not http or https.
 func TestLogIn(t *testing.T) {
 	t.Parallel()
 

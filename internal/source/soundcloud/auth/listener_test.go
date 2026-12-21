@@ -177,8 +177,8 @@ func TestListenerRefuses(t *testing.T) {
 	require.ErrorIs(t, (<-got).err, context.Canceled)
 }
 
-// TestListen covers the addresses a listener binds: a loopback one alone, and not one another
-// listener holds.
+// TestListen covers the addresses a listener binds. It binds a loopback one alone, and not one
+// another listener has.
 func TestListen(t *testing.T) {
 	t.Parallel()
 

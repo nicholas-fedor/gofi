@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// tree is the part of a music folder one walk covers: the whole folder, or a folder or file inside
-// it.
+// tree is the part of a music folder one walk covers, which is the whole folder or a folder or file
+// inside it.
 type tree struct {
 	// dir is the music folder, open.
 	dir *os.Root

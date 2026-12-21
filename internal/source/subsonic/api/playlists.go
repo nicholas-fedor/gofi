@@ -99,9 +99,9 @@ func (p *Playlist) Updated() time.Time {
 	return parseDate(p.Changed)
 }
 
-// Playlists returns every playlist the user may play through one getPlaylists call: the user's own
-// and the public ones of other users. They come in the server's order, all at once, since the call
-// takes no paging.
+// Playlists returns every playlist the user may play through one getPlaylists call. Those are the
+// user's own and the public ones of other users. They come in the server's order, all at once,
+// since the call takes no paging.
 //
 // Parameters:
 //   - ctx: bounds the call.

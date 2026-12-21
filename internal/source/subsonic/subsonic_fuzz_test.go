@@ -212,8 +212,8 @@ func convertListings(ctx context.Context, server *server) {
 	}
 }
 
-// checkTrack fails the test for a converted track gofi could not open or play: one without a
-// ref, with a negative bitrate, or with gain data past what [audio.NewGain] keeps.
+// checkTrack fails the test for a converted track gofi could not open or play. Such a track has no
+// ref, a negative bitrate, or gain data past what [audio.NewGain] keeps.
 //
 // Parameters:
 //   - t: the test.
@@ -230,8 +230,8 @@ func checkTrack(t *testing.T, track *catalog.Track) {
 	}
 }
 
-// plausibleGain reports whether gain data has only values [audio.NewGain] keeps: a known
-// gain within 50 dB either way, a known peak above 0 and at most 10, and zero for the rest.
+// plausibleGain reports whether gain data has only values [audio.NewGain] keeps. A known gain is
+// within 50 dB either way, a known peak is above 0 and at most 10, and the rest are zero.
 //
 // Parameters:
 //   - gain: the gain data.

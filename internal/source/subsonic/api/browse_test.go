@@ -209,8 +209,8 @@ func TestAlbum(t *testing.T) {
 	}
 }
 
-// TestAlbumLength covers converting an album's length in seconds, and the lengths that read as
-// unknown: none, a negative one, and one too long for a duration.
+// TestAlbumLength covers converting an album's length in seconds. A length that is missing,
+// negative, or too long for a duration reads as unknown.
 func TestAlbumLength(t *testing.T) {
 	t.Parallel()
 

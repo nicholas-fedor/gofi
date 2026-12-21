@@ -51,7 +51,7 @@ type FlowOptions struct {
 	Client *http.Client
 	// TV is plex.tv's address, such as [DefaultTV].
 	TV string
-	// Method is the sign-in method: [signin.MethodCode] or [signin.MethodLink].
+	// Method is the sign-in method, which is [signin.MethodCode] or [signin.MethodLink].
 	Method string
 	// Server names the server to offer alone, or "" to offer the account's.
 	Server string
@@ -76,8 +76,8 @@ const (
 	stageDone
 )
 
-// Name names Plex servers: on the first run's button and in the add source menu, and as the
-// name of a server added.
+// Name names Plex servers on the first run's button and in the add source menu. It is also the name
+// of a server added.
 const Name = "Plex"
 
 // errServerGone is returned when the account the user signed in with does not hold the server of

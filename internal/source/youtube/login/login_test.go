@@ -88,9 +88,9 @@ func TestLoginOf(t *testing.T) {
 	assert.Equal(t, "cookies+google", login.Extra()["mode"], "the ways are written in one order")
 }
 
-// TestLoginOfRefuses covers an account that records what gofi does not know: an unknown way, one
-// way twice, an empty way, and a browser gofi does not read. An account of another kind records no
-// YouTube sign-in, even with a mode detail of its own.
+// TestLoginOfRefuses covers an account that records what gofi does not know. That is an unknown
+// way, one way twice, an empty way, or a browser gofi does not read. An account of another kind
+// records no YouTube sign-in, even with a mode detail of its own.
 func TestLoginOfRefuses(t *testing.T) {
 	t.Parallel()
 

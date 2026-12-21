@@ -22,8 +22,8 @@ type Choice struct {
 // FallbackBrowser is the browser a picker starts on when none is found.
 const FallbackBrowser = browserFirefox
 
-// Choices returns the browsers a picker offers: every browser gofi reads cookies from, with Safari
-// on macOS alone. The ones found on this computer come first and then the rest, each group by name.
+// Choices returns every browser gofi reads cookies from for a picker to offer, with Safari on macOS
+// alone. The ones found on this computer come first and then the rest, each group by name.
 //
 // Parameters:
 //   - found: the browsers found, or nil before they are known, which offers every browser as not
@@ -66,7 +66,7 @@ func Choices(found []Found, goos string) []Choice {
 	return choices
 }
 
-// StartChoice returns the browser a picker starts on: the first found, or Firefox when none is.
+// StartChoice returns the first browser found for a picker to start on, or Firefox when none is.
 //
 // Parameters:
 //   - choices: the browsers, with the ones found on this computer first.

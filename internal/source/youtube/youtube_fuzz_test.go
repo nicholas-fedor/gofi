@@ -30,9 +30,9 @@ const (
 //   - every playlist and feed playlist has a playlist ID.
 //   - a remembered thumbnail is a link.
 //
-// The seed corpus has the yt-dlp listings of the unit tests: a video, a search, a playlist search,
-// a playlist, the feed of the user's playlists, watch later, and history. It also has output with
-// lines before the JSON, and entries that are hidden, upcoming, or of other kinds.
+// The seed corpus has the yt-dlp listings of the unit tests, which are a video, a search, a
+// playlist search, a playlist, the feed of the user's playlists, watch later, and history. It also
+// has output with lines before the JSON, and entries that are hidden, upcoming, or of other kinds.
 func FuzzDecodeListing(f *testing.F) {
 	for _, name := range []string{
 		"video.json", "search.json", "playlist-search.json", "playlist.json", "feed.json", "watch-later.json",

@@ -352,10 +352,12 @@ func methodNames(methods []signin.Method) []string {
 	return names
 }
 
-// TestKindDeclaration covers what a Plex server tells the frontends: a sign-in by linking, tracks
-// that are neither videos nor posted by users, an edit that renames and can link again, the page
-// its code is entered at, and the credential items a sign-in keeps, whose names must never change
-// because gofi reads the stored tokens by them.
+// TestKindDeclaration covers what a Plex server tells the frontends:
+//   - a sign-in by linking, and the page its code is entered at.
+//   - tracks that are neither videos nor posted by users.
+//   - an edit that renames and can link again.
+//   - the credential items a sign-in keeps, whose names must never change because gofi reads the
+//     stored tokens by them.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -378,7 +380,7 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, "account", tv.FieldAccount)
 }
 
-// TestKindEdits covers a Plex edit: a rename alone, or a link again with a code.
+// TestKindEdits covers a Plex edit, which renames alone or links again with a code.
 func TestKindEdits(t *testing.T) {
 	t.Parallel()
 

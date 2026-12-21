@@ -37,13 +37,13 @@ const (
 	mp3AudioStart = 226
 	// mp3AudioFrames is how many audio frames the fixture holds.
 	mp3AudioFrames = 22
-	// mp3Repeats is how many times a long MP3 repeats the fixture's audio frames: four minutes, and
-	// as many frames as a four-minute track at 44.1 kHz has.
+	// mp3Repeats is how many times a long MP3 repeats the fixture's audio frames. It makes four
+	// minutes, with as many frames as a four-minute track at 44.1 kHz has.
 	mp3Repeats = 418
 )
 
-// longMP3 writes an MP3 of four minutes: the fixture's ID3 tag and its audio frames repeated, after
-// an Info frame that counts them, or none, which leaves the length unknown.
+// longMP3 writes an MP3 of four minutes with the fixture's ID3 tag and its audio frames repeated.
+// An Info frame before them counts them, or there is none, which leaves the length unknown.
 //
 // Parameters:
 //   - b: the benchmark, which removes the file when it ends.
@@ -72,8 +72,8 @@ func longMP3(b *testing.B, counted bool) string {
 	return path
 }
 
-// BenchmarkReadTrack measures reading a new four-minute MP3 for the index: its header, its tags,
-// and its length. Most encoders count the frames in an Info or Xing header, while a stream without
+// BenchmarkReadTrack measures reading the header, the tags, and the length of a new four-minute MP3
+// for the index. Most encoders count the frames in an Info or Xing header, while a stream without
 // one is read whole.
 func BenchmarkReadTrack(b *testing.B) {
 	for _, counted := range []bool{true, false} {
@@ -151,8 +151,8 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 // A touched rescan reads files whose change time moved but whose tags did not, such as after a tool
 // rewrote them.
 //
-// A full read, of files the index does not hold, shows what the probe adds to: tags, a decoder, and
-// an insert per file.
+// A full read of files that are not in the index shows what the probe adds to, which is the tags, a
+// decoder, and an insert per file.
 func BenchmarkRescan(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
 	scanner := New(db)

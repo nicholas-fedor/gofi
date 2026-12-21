@@ -220,8 +220,8 @@ func TestKindAdd(t *testing.T) {
 	assert.Empty(t, f.creds.Items(), "neither keeps credentials")
 }
 
-// TestKindBeginRefusals covers the sign-ins a YouTube source cannot begin: cookies with no
-// browser or one gofi does not read, and a method it does not offer.
+// TestKindBeginRefusals covers the sign-ins a YouTube source cannot begin. Those are cookies with
+// no browser or one gofi does not read, and a method it does not offer.
 func TestKindBeginRefusals(t *testing.T) {
 	t.Parallel()
 

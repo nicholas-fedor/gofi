@@ -1,8 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package tv talks to plex.tv: linking gofi with a code, the account's servers, and choosing and
-// reaching one of them.
+// Package tv links gofi to plex.tv with a code, lists the account's servers, and chooses and
+// connects to one of them.
 //
 // gofi signs in with Plex's PIN flow. The user approves a link on plex.tv, and gofi receives an
 // account token for its own device entry. The user can revoke it under Authorized Devices.

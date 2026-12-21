@@ -53,9 +53,9 @@ const (
 	schemeHTTPS = "https"
 )
 
-// cdnHosts are the hosts, with their subdomains, that SoundCloud serves its media from: the streams
-// and artwork on sndcdn.com, such as cf-hls-media.sndcdn.com and i1.sndcdn.com, and the AAC
-// playlists on soundcloud.cloud, such as playback.media-streaming.soundcloud.cloud.
+// cdnHosts are the hosts, with their subdomains, that SoundCloud serves its media from. The streams
+// and artwork are on sndcdn.com, such as cf-hls-media.sndcdn.com and i1.sndcdn.com. The AAC
+// playlists are on soundcloud.cloud, such as playback.media-streaming.soundcloud.cloud.
 var cdnHosts = []string{"sndcdn.com", "soundcloud.cloud"}
 
 // newAPI returns the API of a signed-in account.
@@ -166,9 +166,9 @@ func (a *api) onAPI(target *url.URL) bool {
 	return strings.EqualFold(target.Scheme, a.base.Scheme) && strings.EqualFold(target.Host, a.base.Host)
 }
 
-// onCDN reports whether gofi fetches media from an address: an https address on SoundCloud's CDN
-// hosts, sndcdn.com and soundcloud.cloud, or a subdomain of one. An API that is plain http serves
-// its CDN on its own host name, over plain http too.
+// onCDN reports whether gofi fetches media from an address. It must be an https address on
+// SoundCloud's CDN hosts, sndcdn.com and soundcloud.cloud, or a subdomain of one. An API that is
+// plain http serves its CDN on its own host name, over plain http too.
 //
 // Parameters:
 //   - target: the address.

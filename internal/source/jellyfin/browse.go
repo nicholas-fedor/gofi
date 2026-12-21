@@ -17,8 +17,8 @@ import (
 // The Jellyfin server lists its playlists.
 var _ source.PlaylistBrowser = (*server)(nil)
 
-// Shelves returns the server's genre and decade listings: the genres of its albums, and the decades
-// of the years they come from.
+// Shelves returns the listings of the genres of the server's albums and of the decades they come
+// from.
 //
 // Returns:
 //   - source.Shelves: the listings.
@@ -26,9 +26,11 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: s.decades}
 }
 
-// Orders returns the orders the server lists in beyond the album orders every server offers: every
-// album order but the random one the other way, artists by name or by when it added them, and every
-// track order, each either way, through SortBy and SortOrder.
+// Orders returns the orders the server lists in beyond the album orders every server offers, all
+// through SortBy and SortOrder:
+//   - every album order but the random one, the other way.
+//   - artists by name or by when it added them, each either way.
+//   - every track order, each either way.
 //
 // Returns:
 //   - source.Orders: the orders.
@@ -282,7 +284,7 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 }
 
 // genres lists the genres of the user's albums without repeats, in the order every genre menu lists
-// them: by name ignoring case, and then exactly.
+// them. That is by name ignoring case, and then exactly.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

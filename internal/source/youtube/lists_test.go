@@ -346,8 +346,8 @@ func TestGoogleSignedOut(t *testing.T) {
 	require.NotErrorIs(t, err, source.ErrSignIn)
 }
 
-// TestGoogleDescribe covers the source test of a Google account: yt-dlp's version, the account
-// with its channel's name now, and how many playlists it lists.
+// TestGoogleDescribe covers the source test of a Google account. It gives yt-dlp's version, the
+// account with its channel's name now, and how many playlists it lists.
 func TestGoogleDescribe(t *testing.T) {
 	t.Parallel()
 

@@ -78,8 +78,8 @@ func formatRows(t *testing.T, db *store.Store) map[string]formatRow {
 	return formats
 }
 
-// forget makes the index hold tracks the way a database indexed before formats were recorded
-// does: with no format and not probed.
+// forget puts the tracks of the index back to how a database indexed before formats were recorded
+// has them, with no format and not probed.
 //
 // Parameters:
 //   - tb: the test or benchmark, failed on a write error.

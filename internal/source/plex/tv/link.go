@@ -65,8 +65,8 @@ var (
 	errNotLinked = errors.New("the Plex sign-in was not approved")
 )
 
-// startLink starts a plex.tv sign-in with a kind of code: a short one the user enters at
-// [LinkPage], or a long one the user approves through a link.
+// startLink starts a plex.tv sign-in with a kind of code. The user enters a short one at
+// [LinkPage], or approves a long one through a link.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -269,7 +269,7 @@ func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 	}
 }
 
-// waitEnded returns why a wait ended without approval: the PIN expired, or ctx ended.
+// waitEnded returns why a wait ended without approval, which is that the PIN expired or ctx ended.
 //
 // Parameters:
 //   - ctx: the wait's context, which ended.

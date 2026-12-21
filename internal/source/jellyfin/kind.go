@@ -46,7 +46,7 @@ type quickConnect struct {
 	done bool
 }
 
-// name names Jellyfin servers: on the first run's button and in the add source menu, and as the
+// name names Jellyfin servers on the first run's button and in the add source menu. It is also the
 // name of a server added.
 const name = "Jellyfin"
 
@@ -188,8 +188,8 @@ func (k Kind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
-// Declaration tells the frontends of Jellyfin servers: a server is named by the user, signs in with
-// Quick Connect or a password, and keeps a token that belongs to the user it signed in as.
+// Declaration tells the frontends of Jellyfin servers. The user names a server and signs in with
+// Quick Connect or a password. The server keeps a token that belongs to the user it signed in as.
 //
 // An edit changes its address, or signs in again with a password or through Quick Connect.
 //
@@ -352,8 +352,8 @@ func (q *quickConnect) Next(ctx context.Context) (signin.Step, error) {
 	}
 }
 
-// device returns the device a sign-in ties its token to: the one the existing server's tokens are
-// tied to, or a new one for a new server or one that records none.
+// device returns the device a sign-in ties its token to. That is the one the existing server's
+// tokens are tied to, or a new one for a new server or one that records none.
 //
 // Parameters:
 //   - existing: the server signed in to again, or nil.

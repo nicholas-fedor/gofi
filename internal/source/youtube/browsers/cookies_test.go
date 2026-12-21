@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestNewCookies covers the browsers and profiles yt-dlp reads cookies from: every browser it
-// supports, in any case, and a profile kept as given.
+// TestNewCookies covers the browsers and profiles yt-dlp reads cookies from. It takes every browser
+// yt-dlp supports, in any case, and keeps a profile as given.
 //
 // A browser it does not support is refused, and so is a profile that would read as an option, hold
 // a control character, or pick a Firefox container.
@@ -64,8 +64,8 @@ func TestNewCookies(t *testing.T) {
 	}
 }
 
-// TestParseCookies covers the option as the command line takes it: the browser and then the profile
-// after the first colon only.
+// TestParseCookies covers the option as the command line takes it, with the browser before the
+// first colon and the profile after it.
 func TestParseCookies(t *testing.T) {
 	t.Parallel()
 

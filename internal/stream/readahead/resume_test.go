@@ -343,7 +343,7 @@ func TestResumingEnds(t *testing.T) {
 	assert.False(t, asked, "a canceled stream is not refetched")
 }
 
-// TestResumingSwapAfterClose covers a refetch that lands after the reader closed: its body is
+// TestResumingSwapAfterClose covers a refetch that returns after the reader closed. Its body is
 // closed and the read fails.
 func TestResumingSwapAfterClose(t *testing.T) {
 	t.Parallel()

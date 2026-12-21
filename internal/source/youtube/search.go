@@ -122,8 +122,8 @@ func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, l
 	}
 }
 
-// Link reads what a YouTube or YouTube Music link names: a video, a playlist, a mix, or an album,
-// the last three with the video it names to start from.
+// Link reads the video, playlist, mix, or album a YouTube or YouTube Music link names. The last
+// three come with the video the link names to start from.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -132,7 +132,7 @@ func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, l
 //
 // Returns:
 //   - []catalog.Track: the playable videos the link names, in order.
-//   - int: the index of the track to play first: the linked video in a playlist, or 0.
+//   - int: the index of the track to play first, which is the linked video in a playlist, or 0.
 //   - error: an error for a link that is no YouTube video or playlist, or the run's failure.
 func (s *service) Link(ctx context.Context, raw string) ([]catalog.Track, int, error) {
 	found, err := links.Parse(raw)

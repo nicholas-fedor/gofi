@@ -97,8 +97,8 @@ func TestParseMediaEvent(t *testing.T) {
 	}
 }
 
-// TestParseMediaRanges covers sub-ranges of one resource: a range with its offset, ranges that
-// follow the previous one, and a missing segment.
+// TestParseMediaRanges covers sub-ranges of one resource. One has its offset, and the next ones
+// follow the previous range. It also covers a missing segment.
 func TestParseMediaRanges(t *testing.T) {
 	t.Parallel()
 

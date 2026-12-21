@@ -303,8 +303,8 @@ func (c *resolveCache) pending(ref string) bool {
 	return running || kept
 }
 
-// wantsCookies reports whether a video resolves with the browser cookies first: one that needed
-// them before, or any while the bot check's pause lasts.
+// wantsCookies reports whether a video resolves with the browser cookies first. One that needed
+// them before does, and so does any while the bot check's pause lasts.
 //
 // Parameters:
 //   - ref: the video ID.

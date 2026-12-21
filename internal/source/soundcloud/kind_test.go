@@ -239,9 +239,13 @@ func methodNames(methods []signin.Method) []string {
 	return names
 }
 
-// TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, tracks its
-// users post that are no videos, the redirect address to register, a check that renews the sign-in,
-// an edit that renames or signs in again, and the credential items a sign-in keeps.
+// TestKindDeclaration covers what a SoundCloud source tells the frontends:
+//   - its own name.
+//   - tracks its users post that are no videos.
+//   - the redirect address to register.
+//   - a check that renews the sign-in.
+//   - an edit that renames or signs in again.
+//   - the credential items a sign-in keeps.
 //
 // The items' names must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
@@ -266,7 +270,7 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, fields)
 }
 
-// TestKindEdits covers a SoundCloud edit: a rename alone, or a sign-in again with the app.
+// TestKindEdits covers a SoundCloud edit, which renames alone or signs in again with the app.
 func TestKindEdits(t *testing.T) {
 	t.Parallel()
 

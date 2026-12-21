@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// seekPoint is a SEEKTABLE entry: the first sample of a frame and where the frame starts, counted
-// from the first frame.
+// seekPoint is a SEEKTABLE entry, with the first sample of a frame and where the frame starts,
+// counted from the first frame.
 type seekPoint struct {
 	// sample is the frame's first sample.
 	sample uint64
@@ -26,8 +26,8 @@ type seekPoint struct {
 	offset uint64
 }
 
-// The FLAC layout: the fLaC signature, then metadata blocks of a 4-byte header and a body, then
-// the frames. The first metadata block is STREAMINFO, and the last has the last-block flag.
+// A FLAC file has the fLaC signature, then metadata blocks of a 4-byte header and a body, then the
+// frames. The first metadata block is STREAMINFO, and the last has the last-block flag.
 const (
 	// flacMagic starts a FLAC stream.
 	flacMagic = "fLaC"
@@ -144,7 +144,7 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 	}, nil
 }
 
-// flacBlocks reads the metadata blocks: STREAMINFO, the SEEKTABLE, and where the frames start.
+// flacBlocks reads STREAMINFO, the SEEKTABLE, and where the frames start from the metadata blocks.
 // Other blocks, such as a cover picture, are skipped without being fetched.
 //
 // Parameters:

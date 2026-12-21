@@ -83,9 +83,9 @@ type systemInfo struct {
 const (
 	// StreamContainers lists the formats gofi decodes itself.
 	StreamContainers = "flac,mp3,wav,ogg|vorbis"
-	// FFmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec, MP4
-	// audio such as ALAC and AAC, AIFF, Monkey's Audio, and WavPack. An item's container may list
-	// several formats, and the server matches any of them.
+	// FFmpegContainers adds the formats ffmpeg decodes while it is installed. Those are Ogg of any
+	// codec, MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio, and WavPack. An item's container
+	// may list several formats, and the server matches any of them.
 	FFmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
 )
 

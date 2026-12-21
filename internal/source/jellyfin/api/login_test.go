@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestLogIn covers a password login, which reports the server and its version. It also covers the
-// ways it fails: a refused password and an address that is not http or https.
+// TestLogIn covers a password login, which reports the server and its version. It also covers a
+// login that fails for a refused password or an address that is not http or https.
 func TestLogIn(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +47,8 @@ func TestLogIn(t *testing.T) {
 	require.ErrorIs(t, err, errBadURL)
 }
 
-// TestServerQuickConnect covers a Quick Connect sign-in: its code, a wait that checks until the
-// user approves it, and a login tied to the device that started it. A wait whose context ends
+// TestServerQuickConnect covers a Quick Connect sign-in. It gives a code, a wait that checks until
+// the user approves it, and a login tied to the device that started it. A wait whose context ends
 // stops.
 func TestServerQuickConnect(t *testing.T) {
 	t.Parallel()

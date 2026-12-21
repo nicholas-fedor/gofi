@@ -51,7 +51,7 @@ type track struct {
 	Title string `json:"title"`
 	// ArtworkURL is the track's artwork at the API's default size, or "".
 	ArtworkURL string `json:"artwork_url"`
-	// Access is the account's access to the track: playable, preview, or blocked.
+	// Access is the account's access to the track, which is playable, preview, or blocked.
 	Access string `json:"access"`
 	// Genre is the track's genre.
 	Genre string `json:"genre"`

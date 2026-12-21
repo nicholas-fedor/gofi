@@ -42,8 +42,9 @@ const (
 	largeSize = 8
 	// sidxRef is the length of one sidx reference.
 	sidxRef = 12
-	// sidxFixed is the length of a version 0 sidx before its references: version and flags,
-	// reference ID, timescale, two 32-bit times, reserved, and reference count.
+	// sidxFixed is the length of a version 0 sidx before its references. That part has the version
+	// and flags, the reference ID, the timescale, two 32-bit times, a reserved field, and the
+	// reference count.
 	sidxFixed = 24
 	// sidxWide is the length of each of a version 1 sidx's two times, and how much longer its fixed
 	// part is.
@@ -168,8 +169,8 @@ func readSidx(body []byte, end int) []cuePoint {
 	return frags
 }
 
-// readSidxHead reads the fields of a sidx box before its references: version 0 with 32-bit times,
-// or version 1 with 64-bit ones.
+// readSidxHead reads the fields of a sidx box before its references. Version 0 has 32-bit times,
+// and version 1 has 64-bit ones.
 //
 // Parameters:
 //   - body: the box's body.

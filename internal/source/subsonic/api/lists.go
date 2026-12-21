@@ -72,9 +72,9 @@ const (
 // both recognize that form, and Navidrome releases such as 0.55 recognize no other.
 const matchAll = `""`
 
-// listParams returns the getAlbumList2 parameters that select a listing: one genre's albums, one
-// decade's in the byYear list, or every album in an order. A genre or a decade lists in the
-// server's order, whatever order the query names.
+// listParams returns the getAlbumList2 parameters that select one genre's albums, one decade's in
+// the byYear list, or every album in an order. A genre or a decade lists in the server's order,
+// whatever order the query names.
 //
 // Parameters:
 //   - query: the listing, whose genre, decade, and order are read.

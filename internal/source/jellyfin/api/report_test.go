@@ -131,9 +131,8 @@ func TestMarkPlayed(t *testing.T) {
 	assert.Nil(t, got[0].body)
 }
 
-// TestUserData covers reading the user's data of an item: its play count and the date it was last
-// played, which Jellyfin sends as null for an item never played. An item the server does not have
-// is not found.
+// TestUserData covers reading an item's play count and the date the user last played it, which
+// Jellyfin sends as null for an item never played. An item the server does not have is not found.
 func TestUserData(t *testing.T) {
 	t.Parallel()
 

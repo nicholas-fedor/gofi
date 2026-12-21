@@ -199,9 +199,8 @@ func TestOpenHLSByPath(t *testing.T) {
 	assert.Equal(t, silentFrames(hlsFrames), got)
 }
 
-// TestOpenHLSRefuses covers the playlists a station is refused for: an M3U list of stream addresses
-// sent with a playlist media type, which is no format gofi plays, and encrypted segments, which are
-// refused by name.
+// TestOpenHLSRefuses covers the playlists a station is refused for. An M3U list of stream addresses
+// sent with a playlist media type is no format gofi plays. Encrypted segments are refused by name.
 func TestOpenHLSRefuses(t *testing.T) {
 	t.Parallel()
 

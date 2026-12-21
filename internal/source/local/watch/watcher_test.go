@@ -113,7 +113,7 @@ func TestRunDebounce(t *testing.T) {
 	})
 }
 
-// TestRunFollows covers the settings the watcher follows: local.paths, local.watch, and
+// TestRunFollows covers the settings the watcher follows. They are local.paths, local.watch, and
 // local.poll_minutes alone, so a change of any other setting never wakes it.
 func TestRunFollows(t *testing.T) {
 	t.Parallel()

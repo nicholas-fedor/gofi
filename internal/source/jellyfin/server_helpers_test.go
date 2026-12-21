@@ -38,11 +38,11 @@ const (
 var (
 	// fakeAdded is when the fake server added every album.
 	fakeAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
-	// fakeFormat is the format of every track on the fake server, as its streams give it: a 24-bit
-	// FLAC at 96 kHz and 2,304 kbps.
+	// fakeFormat is the format of every track on the fake server, as its streams give it. That is a
+	// 24-bit FLAC at 96 kHz and 2,304 kbps.
 	fakeFormat = audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304}
-	// fakeGain is the gain data of every track on the fake server: its own normalization gain and
-	// its album's. It has no peaks, which the server does not send.
+	// fakeGain is the gain data of every track on the fake server, with its own normalization gain
+	// and its album's. It has no peaks, which the server does not send.
 	fakeGain = audio.Gain{TrackGain: -7.1, AlbumGain: -6.5, TrackGainKnown: true, AlbumGainKnown: true}
 )
 

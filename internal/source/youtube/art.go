@@ -41,8 +41,8 @@ const (
 	videoThumb = "https://i.ytimg.com/vi/%s/hqdefault.jpg"
 )
 
-// imageHosts are the hosts, with their subdomains, that gofi fetches YouTube's thumbnails from:
-// i.ytimg.com for videos and playlists, and lh3.googleusercontent.com for a song's square cover.
+// imageHosts are the hosts, with their subdomains, that gofi fetches YouTube's thumbnails from.
+// Videos and playlists use i.ytimg.com, and a song's square cover is on lh3.googleusercontent.com.
 var imageHosts = []string{"ytimg.com", "googleusercontent.com"}
 
 // Art fetches the thumbnail of a video or a playlist that the listing named. That is a square one
@@ -133,7 +133,7 @@ func (s *service) artTarget(ctx context.Context, album string) (string, error) {
 }
 
 // listedThumbs lists a playlist with its first video alone, and returns the thumbnails to pick
-// from: the playlist's own, or else its first video's, or else that video's standard one.
+// from. Those are the playlist's own, or else its first video's, or else that video's standard one.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -298,8 +298,8 @@ func (t *thumbs) remember(ref, target string) {
 	}
 }
 
-// pickThumb picks the thumbnail to show: the largest square one, such as a song's cover, or else
-// the largest, or else the last, which yt-dlp lists as its best.
+// pickThumb picks the thumbnail to show. That is the largest square one, such as a song's cover, or
+// else the largest, or else the last, which yt-dlp lists as its best.
 //
 // Parameters:
 //   - list: the thumbnails.
@@ -330,8 +330,8 @@ func pickThumb(list []thumbnail) string {
 	return firstOf(square.URL, largest.URL, last.URL)
 }
 
-// onImageHost reports whether gofi fetches a thumbnail from an address: an https address on one
-// of YouTube's image hosts, ytimg.com and googleusercontent.com, or a subdomain of one.
+// onImageHost reports whether gofi fetches a thumbnail from an address. It must be an https address
+// on one of YouTube's image hosts, ytimg.com and googleusercontent.com, or a subdomain of one.
 //
 // Parameters:
 //   - target: the thumbnail's address.

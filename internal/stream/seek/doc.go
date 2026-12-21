@@ -23,10 +23,10 @@
 //     variable-bitrate file, or the bitrate of a constant-bitrate one, gives the byte. The range
 //     starts at a frame header that the next frame's header confirms. The caller decodes and drops
 //     the frames before the offset.
-//   - WebM and fragmented MP4 start at a Cluster or fragment: the last one at or before the offset
-//     that the file's Cues or sidx name. The header in front is the file's own, up to its first
-//     Cluster or the end of its moov box. A WebM file's Cues past its start are fetched from where
-//     its SeekHead says. A file whose index names no such point opens from its start.
+//   - WebM and fragmented MP4 start at the last Cluster or fragment at or before the offset that
+//     the file's Cues or sidx name. The header in front is the file's own, up to its first Cluster
+//     or the end of its moov box. A WebM file's Cues past its start are fetched from where its
+//     SeekHead says. A file whose index names no such point opens from its start.
 //
 // Other formats, such as Ogg Vorbis and those only ffmpeg decodes, cannot be spliced. Their sources
 // fall back to a server's time offset where the server has one. Every fetch runs on the caller's

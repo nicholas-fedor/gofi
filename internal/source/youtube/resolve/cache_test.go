@@ -95,9 +95,8 @@ func TestURLExpiry(t *testing.T) {
 	}
 }
 
-// TestResolveCacheFresh covers hits until a margin before the URL expires. It also covers two
-// formats the cache does not keep: one whose URL says nothing of its expiry, and one already inside
-// the margin.
+// TestResolveCacheFresh covers hits until a margin before the URL expires. The cache keeps no
+// format whose URL says nothing of its expiry and none already inside the margin.
 func TestResolveCacheFresh(t *testing.T) {
 	t.Parallel()
 

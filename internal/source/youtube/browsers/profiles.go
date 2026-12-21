@@ -122,8 +122,8 @@ func (p *Places) chromiumNames(browser string) ([]string, bool) {
 }
 
 // readProfiles reads the profiles a profiles.ini lists, whose folders exist, or none for a missing
-// or unreadable file. The profile the install opens by default comes first: the one an [Install...]
-// section names, else the one marked Default=1, else the first.
+// or unreadable file. The profile the install opens by default comes first. That is the one an
+// [Install...] section names, else the one marked Default=1, else the first.
 //
 // Parameters:
 //   - rootDir: the folder holding profiles.ini.
@@ -201,8 +201,9 @@ func defaultFirst(found []firefoxProfile, defaults []string) []firefoxProfile {
 	return found
 }
 
-// chromiumProfiles lists the profile folders of a Chromium browser's user data folder: the ones its
-// Local State lists, else the folders with a Preferences file in them, with Default first.
+// chromiumProfiles lists the profile folders of a Chromium browser's user data folder. Those are
+// the ones its Local State lists, else the folders with a Preferences file in them, with Default
+// first.
 //
 // Parameters:
 //   - dir: the user data folder.

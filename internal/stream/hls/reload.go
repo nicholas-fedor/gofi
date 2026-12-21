@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// queue takes in a loaded playlist: its target duration, whether it ends, and its segments, from an
-// index on, that come after the last one queued.
+// queue takes in a loaded playlist. It keeps its target duration and whether it ends, and queues
+// its segments, from an index on, that come after the last one queued.
 //
 // Parameters:
 //   - list: the playlist.
@@ -39,8 +39,8 @@ func (s *Stream) queue(list *playlist.Media, from int) bool {
 	return queued
 }
 
-// startAt returns where reading starts in a stream's first playlist: the live edge of a live one,
-// about three target durations from its end, or the start of one that ends.
+// startAt returns where reading starts in a stream's first playlist. That is the live edge of a
+// live one, about three target durations from its end, or the start of one that ends.
 //
 // Parameters:
 //   - list: the playlist.
@@ -55,8 +55,8 @@ func startAt(list *playlist.Media) int {
 	return liveEdge(list.Segments, list.Target)
 }
 
-// startFrom returns where reading starts in a playlist that ends for a start partway through: the
-// segment that holds at, or the last segment for a time past the end.
+// startFrom returns where reading starts in a playlist that ends for a start partway through. That
+// is the segment that contains at, or the last segment for a time past the end.
 //
 // Parameters:
 //   - segments: the playlist's segments.
@@ -152,8 +152,9 @@ func (s *Stream) sleepUntil(due time.Time) error {
 	}
 }
 
-// liveEdge returns where reading starts in a live playlist: at the latest segment that starts at
-// least 3 target durations from the playlist's end, or at its first segment when it holds less.
+// liveEdge returns where reading starts in a live playlist. That is the latest segment that starts
+// at least 3 target durations from the playlist's end, or its first segment when the playlist is
+// shorter.
 //
 // Parameters:
 //   - segments: the playlist's segments.

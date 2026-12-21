@@ -3,7 +3,7 @@
 
 package seek
 
-// ebml is one element of a WebM file, which is EBML: each element is a variable-length ID, a
+// ebml is one element of a WebM file, which is EBML. Each element is a variable-length ID, a
 // variable-length size, and its data.
 type ebml struct {
 	// id is the element ID, with its length marker.

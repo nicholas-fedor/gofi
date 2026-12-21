@@ -9,8 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestReadElement covers reading an element's ID and size: a one-byte and a four-byte ID, a
-// size of each length, an unknown size, and bytes that an element cannot be read from.
+// TestReadElement covers reading an element's ID and size. The IDs have one byte and four bytes,
+// and the sizes have each length or are unknown. It also covers bytes that an element cannot be
+// read from.
 func TestReadElement(t *testing.T) {
 	t.Parallel()
 

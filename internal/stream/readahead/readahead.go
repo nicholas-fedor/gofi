@@ -20,7 +20,8 @@ import (
 type Reader struct {
 	// body is the source being read ahead.
 	body io.ReadCloser
-	// err is the end of the body: io.EOF, a read failure, or the failure of a read after Close.
+	// err is the end of the body, which is io.EOF, a read failure, or the failure of a read after
+	// Close.
 	err error
 	// cond wakes readers when data arrives and the filler when space frees up.
 	cond *sync.Cond

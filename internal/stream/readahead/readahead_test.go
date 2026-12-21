@@ -186,8 +186,8 @@ func TestReaderPrime(t *testing.T) {
 	})
 }
 
-// TestLimitFor covers the buffer a stream gets by its codec: more for lossless audio, and the
-// default for lossy audio and an unknown codec.
+// TestLimitFor covers the buffer a stream gets by its codec. Lossless audio gets more, and lossy
+// audio and an unknown codec get the default.
 func TestLimitFor(t *testing.T) {
 	t.Parallel()
 

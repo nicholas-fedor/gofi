@@ -50,7 +50,7 @@ func TestSongCodec(t *testing.T) {
 	}
 }
 
-// TestSongAlbumArtistID covers the album artist a song names: the first album artist an
+// TestSongAlbumArtistID covers the album artist a song names. That is the first album artist an
 // OpenSubsonic server sends, or else the song's artist, or none. It also covers a song decoded from
 // the server's own field names.
 func TestSongAlbumArtistID(t *testing.T) {
@@ -85,8 +85,8 @@ func TestSongAlbumArtistID(t *testing.T) {
 	assert.Equal(t, "ar6", decoded.AlbumArtistID(), "the server's field names")
 }
 
-// TestSongLength covers a song's length in seconds, and the lengths that read as unknown: none, a
-// negative one, and one too long for a duration.
+// TestSongLength covers a song's length in seconds. A length that is missing, negative, or too long
+// for a duration reads as unknown.
 func TestSongLength(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +96,8 @@ func TestSongLength(t *testing.T) {
 	assert.Zero(t, (&Song{Duration: math.MaxInt}).Length())
 }
 
-// TestSongLastPlayed covers the date an OpenSubsonic server says a song was last played, and the
-// dates that read as unknown: none and one that is not RFC 3339.
+// TestSongLastPlayed covers the date an OpenSubsonic server says a song was last played. A date
+// that is missing or not RFC 3339 reads as unknown.
 func TestSongLastPlayed(t *testing.T) {
 	t.Parallel()
 

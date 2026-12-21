@@ -118,8 +118,8 @@ func TestPlaylist(t *testing.T) {
 	require.ErrorIs(t, err, errBadResponse)
 }
 
-// TestPlaylistLength covers a playlist's length in seconds, and the lengths that read as unknown:
-// none, a negative one, and one too long for a duration.
+// TestPlaylistLength covers a playlist's length in seconds. A length that is missing, negative, or
+// too long for a duration reads as unknown.
 func TestPlaylistLength(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +129,8 @@ func TestPlaylistLength(t *testing.T) {
 	assert.Zero(t, (&Playlist{Duration: math.MaxInt}).Length())
 }
 
-// TestPlaylistDates covers when a playlist was created and last changed and the dates that read as
-// unknown: none, and one that is not RFC 3339.
+// TestPlaylistDates covers when a playlist was created and last changed. A date that is missing or
+// not RFC 3339 reads as unknown.
 func TestPlaylistDates(t *testing.T) {
 	t.Parallel()
 

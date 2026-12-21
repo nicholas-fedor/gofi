@@ -279,8 +279,8 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *source.ScanRes
 	return s.scanTree(ctx, at, res, found)
 }
 
-// work reads queued files: whole, or only what an unchanged file needs, its header or its loudness
-// tags. A read that stalls goes to stalled, and the worker stops.
+// work reads queued files. It reads a file whole, or only the header or the loudness tags an
+// unchanged file needs. A read that stalls goes to stalled, and the worker stops.
 //
 // Parameters:
 //   - ctx: bounds the reads, and stops the worker when it is done.

@@ -162,8 +162,8 @@ func metaField(meta, key string) string {
 	return strings.TrimSuffix(value, "'")
 }
 
-// artLink returns the StreamUrl field of metadata text as a link to art: an absolute http or https
-// link to a host, without a user name or password, of at most 2,048 bytes.
+// artLink returns the StreamUrl field of metadata text as a link to art. It takes only an absolute
+// http or https link to a host, without a user name or password, of at most 2,048 bytes.
 //
 // Parameters:
 //   - raw: the field's value.

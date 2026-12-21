@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseLink covers each kind of link gofi plays, with the page yt-dlp reads it from, and the
-// links it refuses: other sites, bad IDs, and pages that name nothing to play.
+// TestParseLink covers each kind of link gofi plays, with the page yt-dlp reads it from. It refuses
+// other sites, bad IDs, and pages that name nothing to play.
 func TestParseLink(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +84,8 @@ func TestParseLink(t *testing.T) {
 	}
 }
 
-// TestPages covers the pages of refs: a video's watch page, a playlist's page, History's page,
-// and the refs that are neither. It also covers the playlist search page of a query.
+// TestPages covers the pages of refs. A video has a watch page, a playlist has its page, and
+// History has its own. Other refs have none. It also covers the playlist search page of a query.
 func TestPages(t *testing.T) {
 	t.Parallel()
 
@@ -118,7 +118,7 @@ func TestPages(t *testing.T) {
 		PlaylistSearchPage("night drive&sp"), "the query is escaped, so it adds no filter")
 }
 
-// TestCleanQuery covers readying a query: control characters become spaces, space is trimmed, and a
+// TestCleanQuery covers readying a query. Control characters become spaces, space is trimmed, and a
 // long query is cut.
 func TestCleanQuery(t *testing.T) {
 	t.Parallel()
