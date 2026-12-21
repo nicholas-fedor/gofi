@@ -204,11 +204,7 @@ func (s *Source) enclosureOf(ctx context.Context, episode *podcasts.Episode) (en
 		return enclosure{}, fmt.Errorf("open episode: %w", err)
 	}
 
-	if episode.EnclosureURL == "" {
-		return s.privateFile(address, podcast.FeedURL), nil
-	}
-
-	return enclosure{client: s.http, redact: httpx.Redact, address: address, origin: podcast.FeedURL}, nil
+	return s.fileOf(&podcast, address), nil
 }
 
 // episode looks up the episode a ref names.
@@ -234,21 +230,27 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 	return episode, nil
 }
 
-// privateFile returns an audio file a private feed names. A client that passes its address to no
-// other server fetches it, and its failures show only the address's scheme and host.
+// fileOf returns an audio or image file a podcast's feed names.
+//
+// A private feed's file is fetched by a client that passes its address to no other server, and its
+// failures show only the address's scheme and host.
 //
 // Parameters:
+//   - podcast: the podcast.
 //   - address: the file's address.
-//   - feed: the address of the feed that names it.
 //
 // Returns:
 //   - enclosure: the file.
-func (s *Source) privateFile(address, feed string) enclosure {
+func (s *Source) fileOf(podcast *podcasts.Podcast, address string) enclosure {
+	if !podcast.Private {
+		return enclosure{client: s.http, redact: httpx.Redact, address: address, origin: podcast.FeedURL}
+	}
+
 	origin := private.OriginOf(address)
 
 	return enclosure{
 		client: s.private, redact: func(err error) error { return private.Hide(err, origin) }, address: address,
-		origin: feed,
+		origin: podcast.FeedURL,
 	}
 }
 

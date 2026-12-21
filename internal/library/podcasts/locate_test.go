@@ -162,6 +162,7 @@ func TestEnclosureWithoutStore(t *testing.T) {
 //   - the podcast as its album and the author as its artist.
 //   - its year and length.
 //   - its codec, from the enclosure's media type.
+//   - its podcast's cover, unless it has an image of its own or the podcast is private.
 func TestItem(t *testing.T) {
 	t.Parallel()
 
@@ -181,6 +182,12 @@ func TestItem(t *testing.T) {
 	unknown := episodeItem(&podcast, &Episode{ID: 18, Title: "Untyped"})
 	assert.Empty(t, unknown.Format.Codec)
 	assert.Zero(t, unknown.Year)
+
+	pictured := episodeItem(&podcast, &Episode{ID: 19, ImageURL: "https://cdn.example/19.jpg?token=x"})
+	assert.Equal(t, "4/19", pictured.AlbumRef)
+
+	hidden := episodeItem(&Podcast{ID: 4, Private: true}, &Episode{ID: 20})
+	assert.Equal(t, "4/20", hidden.AlbumRef)
 }
 
 // TestParseRef covers reading the ID in a ref, and refusing a ref that holds none.
@@ -250,4 +257,81 @@ func TestResumeAt(t *testing.T) {
 
 	_, ok = lib.ResumeAt(ctx, &item)
 	assert.False(t, ok, "an episode whose progress cannot be read")
+}
+
+// TestImagePublic covers the images of a public feed's episodes, which the rows keep. An episode has
+// its own image or the podcast's cover, and an episode that is gone has the cover.
+func TestImagePublic(t *testing.T) {
+	t.Parallel()
+
+	db := newStore(t)
+	lib, podcast := addFeed(t, db, newFeedServer(t, `<rss version="2.0"
+		xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Show</title>
+		<itunes:image href="https://cdn.example/cover.jpg"/>
+		<item><title>Pictured</title><guid>1</guid><itunes:image href="https://cdn.example/1.jpg"/>
+			<enclosure url="https://cdn.example/1.mp3" type="audio/mpeg"/></item>
+		<item><title>Plain</title><guid>2</guid>
+			<enclosure url="https://cdn.example/2.mp3" type="audio/mpeg"/></item></channel></rss>`))
+
+	episodes, err := Episodes(t.Context(), db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, episodes, 2)
+
+	want := map[string]string{"Pictured": "https://cdn.example/1.jpg", "Plain": "https://cdn.example/cover.jpg"}
+
+	for i := range episodes {
+		address, shown, imageErr := lib.Image(t.Context(), episodeItem(&podcast, &episodes[i]).AlbumRef)
+		require.NoError(t, imageErr)
+		assert.Equal(t, want[episodes[i].Title], address)
+		assert.Equal(t, podcast.ID, shown.ID)
+	}
+
+	address, _, err := lib.Image(t.Context(), idRef(podcast.ID)+"/9999")
+	require.NoError(t, err)
+	assert.Equal(t, "https://cdn.example/cover.jpg", address, "the episode is gone")
+
+	for ref, wantErr := range map[string]error{"": ErrBadRef, "x": ErrBadRef, "1/x": ErrBadRef, "9999": ErrNoPodcast} {
+		_, _, err = lib.Image(t.Context(), ref)
+		require.ErrorIs(t, err, wantErr, ref)
+	}
+}
+
+// TestImagePrivate covers the images of a private feed's episodes. No row keeps an address, and a
+// library that has not fetched the feed fetches it once to find them.
+func TestImagePrivate(t *testing.T) {
+	t.Parallel()
+
+	db, host := newStore(t), newPrivateHost(t)
+	adder := NewLibrary(db, httpx.NewClient())
+	creds := useMemory(adder)
+
+	podcast, err := adder.AddPrivate(t.Context(), host.QueryURL())
+	require.NoError(t, err)
+	assert.False(t, rowsHold(t, db, testToken))
+
+	lib := NewLibrary(db, httpx.NewClient())
+	shareMemory(lib, creds)
+
+	added := host.Requests()
+
+	episodes, err := Episodes(t.Context(), db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, episodes, 2)
+
+	want := map[string]string{"Bonus Two": "/bonus.jpg?sig=", "Bonus One": "/cover.jpg?sig="}
+
+	for i := range episodes {
+		assert.Empty(t, episodes[i].ImageURL)
+
+		address, _, imageErr := lib.Image(t.Context(), episodeItem(&podcast, &episodes[i]).AlbumRef)
+		require.NoError(t, imageErr)
+		assert.Equal(t, host.server.URL+want[episodes[i].Title]+testToken, address)
+	}
+
+	assert.Equal(t, added+1, host.Requests(), "one fetch found both")
+
+	bare := NewLibrary(db, httpx.NewClient())
+
+	_, _, err = bare.Image(t.Context(), idRef(podcast.ID))
+	require.ErrorIs(t, err, private.ErrNoSecrets)
 }

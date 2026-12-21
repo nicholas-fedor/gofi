@@ -12,7 +12,7 @@
 // feed keeps its full address in the secrets store, one item per podcast.
 //
 // The database keeps only the address without the credentials. The database also keeps no address
-// of the episodes' audio or the cover art. The library finds them in the feed itself and keeps them
+// of the episodes' audio or of any image. The library finds them in the feed itself and keeps them
 // in memory.
 //
 // When no secrets store is available, private feeds are refused and never kept in the database

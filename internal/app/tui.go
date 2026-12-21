@@ -38,6 +38,7 @@ func tuiOptions(started *player, stop func()) *assembly.Options {
 
 	return &assembly.Options{
 		Log: *log, Sources: srcs.registry, Events: started.events, RadioArt: srcs.radio,
+		PodcastArt: srcs.episodes,
 		Radio: assembly.RadioOptions{
 			Stations: keep.stations, Listing: keep.stations, Directory: srcs.directory, Picks: srcs.picks,
 		},

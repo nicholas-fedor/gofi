@@ -52,19 +52,26 @@ const (
 	spliceLead = 10 * 1152 * time.Second / 44100
 )
 
-// hostFeed is the host's feed: an MP3 episode served with ranges, the same file served without
-// them, an M4A episode, and an episode of an unknown format. %[1]s becomes the host's address.
+// hostFeed is the host's feed, in which %[1]s becomes the host's address. Its episodes are:
+//   - an MP3 file served with ranges, with an image of its own.
+//   - the same file served without ranges, without an image.
+//   - an M4A file, whose image the host does not have.
+//   - a file of an unknown format, whose image is audio.
+//   - a file the host does not have.
 const hostFeed = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Song Exploder</title><itunes:author>Hrishikesh Hirway</itunes:author>
   <itunes:image href="%[1]s/cover.png"/>
   <item><title>Ranged</title><guid>e1</guid><pubDate>Fri, 09 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:image href="%[1]s/episode.png"/>
     <itunes:duration>26</itunes:duration><enclosure url="%[1]s/ranged.mp3" type="audio/mpeg"/></item>
   <item><title>Whole</title><guid>e2</guid><pubDate>Thu, 08 Oct 2026 07:00:00 GMT</pubDate>
     <enclosure url="%[1]s/whole.mp3?token=secret" type="audio/mpeg"/></item>
   <item><title>Apple</title><guid>e3</guid><pubDate>Wed, 07 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:image href="%[1]s/gone.png"/>
     <enclosure url="%[1]s/apple.m4a" type="audio/x-m4a"/></item>
   <item><title>Mystery</title><guid>e4</guid><pubDate>Tue, 06 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:image href="%[1]s/ranged.mp3"/>
     <enclosure url="%[1]s/mystery" type="audio/x-unknown"/></item>
   <item><title>Gone</title><guid>e5</guid><pubDate>Mon, 05 Oct 2026 07:00:00 GMT</pubDate>
     <enclosure url="%[1]s/gone.mp3" type="audio/mpeg"/></item>
@@ -114,10 +121,12 @@ func newHost(t *testing.T) *host {
 	mux.HandleFunc("GET /mystery", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("?"))
 	})
-	mux.HandleFunc("GET /cover.png", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		_, _ = w.Write([]byte("\x89PNG\r\n\x1a\n not really"))
-	})
+	for _, name := range []string{"cover", "episode"} {
+		mux.HandleFunc("GET /"+name+".png", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write([]byte(name + " picture"))
+		})
+	}
 
 	served.server = httptest.NewServer(mux)
 	t.Cleanup(served.server.Close)

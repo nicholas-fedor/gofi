@@ -4,11 +4,13 @@
 package feed
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/mmcdole/gofeed"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestParseDuration covers the iTunes durations feeds give. Seconds, with or without a fraction,
@@ -98,4 +100,47 @@ func TestItemTime(t *testing.T) {
 	assert.True(t, itemTime(&gofeed.Item{}).IsZero())
 	assert.Equal(t, "content", itemDescription(&gofeed.Item{Content: "content"}))
 	assert.Equal(t, int64(0), parseInt("12 bytes"))
+}
+
+// TestItemImage covers an episode's own image. The iTunes image comes first, then the media tags and
+// an image enclosure. A picture in the show notes is never taken, and nor is an address gofi does not
+// fetch.
+func TestItemImage(t *testing.T) {
+	t.Parallel()
+
+	// tests maps each case to an item's tags beside its audio and the image it gives.
+	tests := map[string]struct {
+		tags string
+		want string
+	}{
+		"none":   {tags: "", want: ""},
+		"itunes": {tags: `<itunes:image href="https://cdn.example/1.jpg"/>`, want: "https://cdn.example/1.jpg"},
+		"itunes before media": {
+			tags: `<media:thumbnail url="https://cdn.example/2.jpg"/><itunes:image href="https://cdn.example/1.jpg"/>`,
+			want: "https://cdn.example/1.jpg",
+		},
+		"media thumbnail": {
+			tags: `<media:thumbnail url="https://cdn.example/2.jpg"/>`, want: "https://cdn.example/2.jpg",
+		},
+		"image enclosure": {
+			tags: `<enclosure url="https://cdn.example/3.png" type="image/png"/>`, want: "https://cdn.example/3.png",
+		},
+		"show notes": {
+			tags: `<description><![CDATA[<img src="https://ads.example/pixel.gif">]]></description>`, want: "",
+		},
+		"not fetched": {tags: `<itunes:image href="file:///etc/passwd"/>`, want: ""},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			parsed, err := parse(strings.NewReader(`<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"
+				xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Show</title><item>
+				<enclosure url="https://cdn.example/a.mp3" type="audio/mpeg"/>` + tt.tags + `</item></channel></rss>`))
+			require.NoError(t, err)
+			require.Len(t, parsed.Items, 1)
+			assert.Equal(t, tt.want, parsed.Items[0].Image)
+		})
+	}
 }

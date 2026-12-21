@@ -175,7 +175,8 @@ func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Feed) error {
 		return fmt.Errorf("move a feed's address: %w", err)
 	}
 
-	_, err = tx.ExecContext(ctx, `UPDATE episodes SET enclosure_url = '' WHERE podcast_id = ?`, podcast.ID)
+	_, err = tx.ExecContext(ctx, `UPDATE episodes SET enclosure_url = '', image_url = '' WHERE podcast_id = ?`,
+		podcast.ID)
 	if err != nil {
 		return fmt.Errorf("move the episodes' addresses: %w", err)
 	}

@@ -94,6 +94,7 @@ func Assemble(ctx context.Context, ctrl Controls, opts *Options, first *Start) *
 	}
 
 	follower.KeepArt(source.RadioKey, opts.RadioArt)
+	follower.KeepArt(source.PodcastKey, opts.PodcastArt)
 
 	parts.themes = parts.newThemes(first)
 	parts.dialogs = parts.newDialogs(ctx)

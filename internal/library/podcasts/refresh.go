@@ -181,7 +181,7 @@ func (l *Library) refreshAll(ctx context.Context, podcasts []Podcast) []Refreshe
 }
 
 // refreshOne fetches one podcast's feed and records what changed. A private feed's rows keep no
-// address from it. The library keeps in memory where its audio and cover art are.
+// address from it. The library keeps in memory where its audio and images are.
 //
 // Parameters:
 //   - ctx: bounds the fetch and the write.

@@ -27,6 +27,9 @@ type Episode struct {
 	EnclosureURL string
 	// EnclosureType is the media type the feed gives the audio, such as audio/mpeg, or "".
 	EnclosureType string
+	// ImageURL is the address of the episode's own image, or "" when the feed gives none or the
+	// podcast is private.
+	ImageURL string
 	// Description is the episode's description as plain text, or "".
 	Description string
 	// ID identifies the episode.
@@ -45,7 +48,7 @@ type Episode struct {
 
 // episodeColumns are the columns of an episode row, in the order a scan reads them.
 const episodeColumns = `e.id, e.podcast_id, e.guid, e.title, e.published, e.duration_ms, e.enclosure_url,
-	e.enclosure_type, e.size, e.description, e.position_ms, e.finished`
+	e.enclosure_type, e.size, e.description, e.position_ms, e.finished, e.image_url`
 
 // newestFirst orders episodes from the newest, with the ones the feed gives no date last.
 const newestFirst = `ORDER BY e.published DESC, e.id DESC`
@@ -275,7 +278,7 @@ func scanEpisode(rows *sql.Rows) (Episode, error) {
 
 	err := rows.Scan(&episode.ID, &episode.PodcastID, &episode.GUID, &episode.Title, &published, &duration,
 		&episode.EnclosureURL, &episode.EnclosureType, &episode.Size, &episode.Description, &position,
-		&episode.Finished)
+		&episode.Finished, &episode.ImageURL)
 	if err != nil {
 		return Episode{}, fmt.Errorf("read episode: %w", err)
 	}

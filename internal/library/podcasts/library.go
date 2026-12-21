@@ -26,7 +26,7 @@ import (
 //
 // It fetches their feeds. The running gofi holds one, and so does a command that runs without it,
 // under the instance lock. It keeps the addresses of the private feeds in the secrets store, and
-// keeps in memory where their audio and cover art are.
+// keeps in memory where their audio and images are.
 type Library struct {
 	// db is the database.
 	db *store.Store
@@ -40,7 +40,7 @@ type Library struct {
 	open func(ctx context.Context) (secrets.Store, error)
 	// creds is the secrets store once it opened, or nil.
 	creds secrets.Store
-	// places are where the private feeds' audio and cover art are.
+	// places are where the private feeds' audio and images are.
 	places *memory
 	// mu guards the function that opens the secrets store and the store it opened.
 	mu sync.Mutex
@@ -357,13 +357,14 @@ func newest(episodes []feed.Item, limit int) []feed.Item {
 func upsertEpisode(ctx context.Context, tx *sql.Tx, podcastID int64, episode *feed.Item) error {
 	_, err := tx.ExecContext(ctx, `
 		INSERT INTO episodes (podcast_id, guid, title, published, duration_ms, enclosure_url, enclosure_type, size,
-			description)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			description, image_url)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (podcast_id, guid) DO UPDATE SET title = excluded.title, published = excluded.published,
 			duration_ms = excluded.duration_ms, enclosure_url = excluded.enclosure_url,
-			enclosure_type = excluded.enclosure_type, size = excluded.size, description = excluded.description`,
+			enclosure_type = excluded.enclosure_type, size = excluded.size, description = excluded.description,
+			image_url = excluded.image_url`,
 		podcastID, episode.GUID, episode.Title, unixSeconds(episode.Published), episode.Duration.Milliseconds(),
-		episode.EnclosureURL, episode.EnclosureType, episode.Size, episode.Description)
+		episode.EnclosureURL, episode.EnclosureType, episode.Size, episode.Description, episode.Image)
 	if err != nil {
 		return fmt.Errorf("save episode: %w", err)
 	}

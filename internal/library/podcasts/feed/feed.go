@@ -301,7 +301,13 @@ func startsItem(tag []byte) bool {
 //   - *Feed: what the feed says, cleaned.
 //   - error: [ErrNotFeed] for a document that is not a feed.
 func parse(body io.Reader) (*Feed, error) {
-	raw, err := gofeed.NewParser().Parse(body)
+	parser := gofeed.NewParser()
+
+	// The first picture of an episode's show notes is often an advertisement or a tracking pixel, so
+	// it is never taken as the episode's image.
+	parser.RSSTranslator = &gofeed.DefaultRSSTranslator{DisableContentImageScan: true}
+
+	raw, err := parser.Parse(body)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotFeed, err)
 	}
@@ -350,14 +356,30 @@ func feedAuthor(raw *gofeed.Feed) string {
 // Returns:
 //   - string: the address, or "" when the feed gives none gofi fetches.
 func feedImage(raw *gofeed.Feed) string {
+	itunes := ""
 	if raw.ITunesExt != nil {
-		if image := cleanURL(raw.ITunesExt.Image); image != "" {
-			return image
-		}
+		itunes = raw.ITunesExt.Image
 	}
 
-	if raw.Image != nil {
-		return cleanURL(raw.Image.URL)
+	return firstImage(itunes, raw.Image)
+}
+
+// firstImage returns the first address gofi fetches of an iTunes image and the image of the feed
+// format's own tags.
+//
+// Parameters:
+//   - itunes: the address of the iTunes image, or "".
+//   - other: the other image, or nil.
+//
+// Returns:
+//   - string: the address, or "" when gofi fetches neither.
+func firstImage(itunes string, other *gofeed.Image) string {
+	if image := cleanURL(itunes); image != "" {
+		return image
+	}
+
+	if other != nil {
+		return cleanURL(other.URL)
 	}
 
 	return ""

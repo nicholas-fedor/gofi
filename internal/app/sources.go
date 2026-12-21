@@ -47,6 +47,8 @@ type playerSources struct {
 	registry *source.Registry
 	// pods are the podcasts.
 	pods *podcasts.Library
+	// episodes plays the podcasts' episodes and fetches their images.
+	episodes *podcast.Source
 	// radio plays the internet radio stations and fetches the art they name.
 	radio *radio.Source
 	// directory is the radio-browser.info client, which finds its servers at its first request.
@@ -110,7 +112,7 @@ func registerSources(
 
 	return &playerSources{
 		secrets: secrets.NewHolder(creds, later, secrets.KeepInFile(sess, path)), terminal: onTerminal,
-		registry: registry, pods: pods, radio: radioSource,
+		registry: registry, pods: pods, episodes: episodes, radio: radioSource,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, copies: copies, articles: articles, http: client,
 		scrobbling: scrobbleServices(&over),

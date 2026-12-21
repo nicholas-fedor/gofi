@@ -166,8 +166,8 @@ func (f *Follower) IndexOf(key string) int {
 	return slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
 }
 
-// KeepArt keeps what fetches the covers of a source the lists leave out, such as internet radio,
-// whose art is a station's logo or the cover its stream names for what is on air.
+// KeepArt keeps what fetches the covers of a source the lists leave out, such as podcasts or internet
+// radio.
 //
 // Parameters:
 //   - key: the source's key.

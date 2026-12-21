@@ -4,10 +4,12 @@
 package podcasts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,12 +21,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// places are where a private feed's episodes' audio is.
+// places are where a private feed's cover art is and its episodes' audio and images are.
 //
 // They stay in memory and never reach the database.
 type places struct {
 	// audio maps each episode's GUID to the address of its audio.
 	audio map[string]string
+	// images maps the GUID of each episode with its own image to the image's address.
+	images map[string]string
+	// cover is the address of the podcast's cover art, or "".
+	cover string
 }
 
 // memory keeps the places found in the library's fetches of private feeds, by podcast. It keeps
@@ -35,6 +41,10 @@ type memory struct {
 	// mu guards byPodcast.
 	mu sync.Mutex
 }
+
+// coverSep separates the podcast's ID from the episode's in the cover ref of an episode that may have
+// an image of its own.
+const coverSep = "/"
 
 // ErrNotInFeed is returned for a private feed's episode that the feed does not list anymore. The
 // address of its audio is then not known.
@@ -68,9 +78,9 @@ func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, erro
 		return episode.EnclosureURL, nil
 	}
 
-	address, ok := l.places.audioOf(episode.PodcastID, episode.GUID)
-	if ok {
-		return address, nil
+	found, ok := l.places.of(episode.PodcastID)
+	if ok && found.audio[episode.GUID] != "" {
+		return found.audio[episode.GUID], nil
 	}
 
 	podcast, err := Get(ctx, l.db, episode.PodcastID)
@@ -78,17 +88,69 @@ func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, erro
 		return "", err
 	}
 
-	err = l.fetchPlaces(ctx, &podcast)
+	found, err = l.fetchPlaces(ctx, &podcast)
 	if err != nil {
 		return "", err
 	}
 
-	address, ok = l.places.audioOf(episode.PodcastID, episode.GUID)
+	address, ok := found.audio[episode.GUID]
 	if !ok {
 		return "", fmt.Errorf("%w: %s", ErrNotInFeed, episode.Title)
 	}
 
 	return address, nil
+}
+
+// Image returns the address of the image an episode's cover ref names, which is the episode's own
+// image or else its podcast's cover art.
+//
+// A private podcast's rows leave both addresses out. Image finds them as [Library.Enclosure] finds
+// the audio's.
+//
+// Parameters:
+//   - ctx: bounds the lookups and the fetch.
+//   - ref: the cover ref, which is the podcast's ID, with a slash and the episode's ID after it for
+//     an episode that may have an image of its own.
+//
+// Returns:
+//   - string: the address, or "" when the feed gives no image.
+//   - Podcast: the podcast.
+//   - error: [ErrBadRef], [ErrNoPodcast], [private.ErrNoSecrets], or the query or fetch failure.
+func (l *Library) Image(ctx context.Context, ref string) (string, Podcast, error) {
+	podcastRef, episodeRef, own := strings.Cut(ref, coverSep)
+
+	id, err := ParseRef(podcastRef)
+	if err != nil {
+		return "", Podcast{}, err
+	}
+
+	podcast, err := Get(ctx, l.db, id)
+	if err != nil {
+		return "", Podcast{}, err
+	}
+
+	var episode Episode
+
+	if own {
+		episode, err = l.imageEpisode(ctx, episodeRef)
+		if err != nil {
+			return "", Podcast{}, err
+		}
+	}
+
+	if !podcast.Private {
+		return cmp.Or(episode.ImageURL, podcast.ImageURL), podcast, nil
+	}
+
+	found, ok := l.places.of(id)
+	if !ok {
+		found, err = l.fetchPlaces(ctx, &podcast)
+		if err != nil {
+			return "", Podcast{}, err
+		}
+	}
+
+	return cmp.Or(found.images[episode.GUID], found.cover), podcast, nil
 }
 
 // ResumeAt returns where an episode resumes, which is where the user stopped it. These start from
@@ -127,36 +189,61 @@ func (l *Library) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration
 }
 
 // fetchPlaces fetches a private podcast's whole feed, without asking whether it changed, and keeps
-// where its audio is.
+// where its audio and images are.
 //
 // Parameters:
 //   - ctx: bounds the fetch.
 //   - podcast: the podcast.
 //
 // Returns:
+//   - *places: the addresses the feed gives.
 //   - error: [private.ErrNoSecrets], or the fetch failure.
-func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
+func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) (*places, error) {
 	src, err := l.sourceOf(ctx, podcast)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	got, err := feed.Fetch(ctx, src.client, src.address, feed.Validators{ETag: "", LastModified: ""}, src.redact)
 	if err != nil {
-		return err //nolint:wrapcheck // The feed package says what failed.
+		return nil, err //nolint:wrapcheck // The feed package says what failed.
 	}
 
 	_, found := strip(got.Feed)
 	l.places.remember(podcast.ID, found)
 
-	return nil
+	return found, nil
 }
 
-// strip returns what a private feed's rows keep of it, and where its audio is, which stays in
-// memory.
+// imageEpisode returns the episode a cover ref names. An episode that is gone, such as one a queue
+// kept longer than the database did, has no image of its own.
 //
-// The rows keep the feed without the cover art's address and without its episodes' audio addresses,
-// and each episode keeps a sealed GUID. It is a hash for a GUID that is an address.
+// Parameters:
+//   - ctx: bounds the query.
+//   - ref: the episode's ID.
+//
+// Returns:
+//   - Episode: the episode, or the zero one when it is gone.
+//   - error: [ErrBadRef], or the query failure.
+func (l *Library) imageEpisode(ctx context.Context, ref string) (Episode, error) {
+	id, err := ParseRef(ref)
+	if err != nil {
+		return Episode{}, err
+	}
+
+	episode, err := EpisodeByID(ctx, l.db, id)
+	if errors.Is(err, ErrNoEpisode) {
+		return Episode{}, nil
+	}
+
+	return episode, err
+}
+
+// strip returns what a private feed's rows keep of it, and where its audio and images are, which
+// stays in memory.
+//
+// The rows keep the feed without the cover art's address and without its episodes' audio and image
+// addresses, and each episode keeps a sealed GUID. It is a hash for a GUID that is an address.
 //
 // Parameters:
 //   - got: the feed.
@@ -166,12 +253,17 @@ func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
 //   - *places: the addresses, by the GUIDs the rows keep.
 func strip(got *feed.Feed) (*feed.Feed, *places) {
 	kept := &feed.Feed{Title: got.Title, Author: got.Author, Image: "", Items: make([]feed.Item, 0, len(got.Items))}
-	found := &places{audio: make(map[string]string, len(got.Items))}
+	found := &places{audio: make(map[string]string, len(got.Items)), images: map[string]string{}, cover: got.Image}
 
 	for _, episode := range got.Items {
 		episode.GUID = private.SealGUID(episode.GUID)
 		found.audio[episode.GUID] = episode.EnclosureURL
-		episode.EnclosureURL = ""
+
+		if episode.Image != "" {
+			found.images[episode.GUID] = episode.Image
+		}
+
+		episode.EnclosureURL, episode.Image = "", ""
 
 		kept.Items = append(kept.Items, episode)
 	}
@@ -187,29 +279,6 @@ func newMemory() *memory {
 	return &memory{byPodcast: map[int64]*places{}, mu: sync.Mutex{}}
 }
 
-// audioOf returns the address of an episode's audio, when a fetch of its feed gave it.
-//
-// Parameters:
-//   - podcastID: the podcast's ID.
-//   - guid: the episode's GUID.
-//
-// Returns:
-//   - string: the address.
-//   - bool: whether it is known.
-func (m *memory) audioOf(podcastID int64, guid string) (string, bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	found, ok := m.byPodcast[podcastID]
-	if !ok {
-		return "", false
-	}
-
-	address, ok := found.audio[guid]
-
-	return address, ok
-}
-
 // forget drops the places of a podcast, once it is removed.
 //
 // Parameters:
@@ -219,6 +288,23 @@ func (m *memory) forget(podcastID int64) {
 	defer m.mu.Unlock()
 
 	delete(m.byPodcast, podcastID)
+}
+
+// of returns the places the last fetch of a podcast's feed gave, which do not change afterwards.
+//
+// Parameters:
+//   - podcastID: the podcast's ID.
+//
+// Returns:
+//   - *places: the places.
+//   - bool: whether the feed was fetched.
+func (m *memory) of(podcastID int64) (*places, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	found, ok := m.byPodcast[podcastID]
+
+	return found, ok
 }
 
 // remember keeps the places a fetch of a private feed gave, in place of any earlier ones.
@@ -236,6 +322,10 @@ func (m *memory) remember(podcastID int64, found *places) {
 // episodeItem returns the queue item that plays an episode, whose ref is the episode's ID, without
 // any address. Its album is the podcast, and its artist is the podcast's author.
 //
+// Its album ref is the cover ref that [Library.Image] reads. Episodes without an image of their own share
+// the podcast's ref, and so its cover. A private podcast's rows do not say which have one, so each
+// of its episodes has a ref of its own.
+//
 // Parameters:
 //   - podcast: the episode's podcast.
 //   - episode: the episode.
@@ -250,9 +340,14 @@ func episodeItem(podcast *Podcast, episode *Episode) queue.Item {
 		year = episode.Published.Year()
 	}
 
+	cover := idRef(podcast.ID)
+	if episode.ImageURL != "" || podcast.Private {
+		cover += coverSep + idRef(episode.ID)
+	}
+
 	return queue.Item{
 		Source: source.PodcastKey, Ref: idRef(episode.ID), Title: episode.Title, Artist: podcast.Author, ArtistRef: "",
-		Album: podcast.Title, AlbumRef: idRef(podcast.ID), Genre: "", From: catalog.Origin{Source: "", Ref: ""},
+		Album: podcast.Title, AlbumRef: cover, Genre: "", From: catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: year,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
 	}

@@ -124,6 +124,8 @@ type Options struct {
 	// RadioArt fetches the art that a station of internet radio names with what is on air, or nil
 	// to show none.
 	RadioArt source.ArtFetcher
+	// PodcastArt fetches the images of podcast episodes, or nil to show none.
+	PodcastArt source.ArtFetcher
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
 	Sources SourceLister
 	// Events are the changes made outside the TUI, which it follows for its lifetime, or nil to

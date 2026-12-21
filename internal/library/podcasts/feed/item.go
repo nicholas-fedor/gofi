@@ -31,6 +31,8 @@ type Item struct {
 	EnclosureURL string
 	// EnclosureType is the media type the feed gives the audio, such as audio/mpeg, or "".
 	EnclosureType string
+	// Image is the address of the episode's own image, or "".
+	Image string
 	// Description is the episode's description as plain text, or "".
 	Description string
 	// Size is the audio's size in bytes, or 0 when the feed does not say.
@@ -73,7 +75,7 @@ func itemOf(raw *gofeed.Item) (Item, bool) {
 		Published: itemTime(raw), GUID: cleanText(raw.GUID, maxTitle), Title: cleanText(raw.Title, maxTitle),
 		EnclosureURL: cleanURL(enclosure.URL), EnclosureType: enclosureType(enclosure.Type),
 		Description: plainText(itemDescription(raw), maxDescription), Size: max(parseInt(enclosure.Length), 0),
-		Duration: 0,
+		Duration: 0, Image: itemImage(raw),
 	}
 
 	if item.GUID == "" {
@@ -201,6 +203,23 @@ func itemDescription(item *gofeed.Item) string {
 	}
 
 	return item.Content
+}
+
+// itemImage returns the address of an episode's own image, which is its iTunes image or else the one
+// its media tags or an image enclosure name.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - string: the address, or "" when the item gives none gofi fetches.
+func itemImage(item *gofeed.Item) string {
+	itunes := ""
+	if item.ITunesExt != nil {
+		itunes = item.ITunesExt.Image
+	}
+
+	return firstImage(itunes, item.Image)
 }
 
 // itemTime returns when an item came out, which is its publication date or else its update date.

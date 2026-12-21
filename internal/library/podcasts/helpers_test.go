@@ -181,12 +181,13 @@ type privateHost struct {
 const testToken = "tok-7f3a91c2e5"
 
 // privateFeed is a private podcast's feed, with cover art and two episodes. The newest is first,
-// and its addresses include the token. The older episode has no GUID of its own.
+// and its addresses include the token. The older episode has no GUID and no image of its own.
 const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Members Only</title><itunes:author>Gofi Radio</itunes:author>
   <itunes:image href="%[1]s/cover.jpg?sig=%[2]s"/>
   <item><title>Bonus Two</title><guid>mo-2</guid><pubDate>Fri, 09 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:image href="%[1]s/bonus.jpg?sig=%[2]s"/>
     <enclosure url="%[1]s/audio/2.mp3?sig=%[2]s" type="audio/mpeg"/></item>
   <item><title>Bonus One</title><pubDate>Fri, 02 Oct 2026 07:00:00 GMT</pubDate>
     <enclosure url="%[1]s/audio/1.mp3?sig=%[2]s" type="audio/mpeg"/></item>
@@ -325,7 +326,7 @@ func rowsHold(t *testing.T, db *store.Store, text string) bool {
 		(SELECT count(*) FROM podcasts WHERE instr(feed_url || title || author || image_url || etag ||
 			last_modified, ?) > 0) +
 		(SELECT count(*) FROM episodes WHERE instr(guid || title || enclosure_url || enclosure_type ||
-			description, ?) > 0)`, text, text).Scan(&count))
+			description || image_url, ?) > 0)`, text, text).Scan(&count))
 
 	return count > 0
 }
