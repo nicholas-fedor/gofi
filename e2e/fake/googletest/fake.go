@@ -137,8 +137,8 @@ func (f *Fake) Calls() []string {
 	return slices.Clone(f.calls)
 }
 
-// Change edits the fake's options, which apply from the next request on, such as to revoke the
-// sign-in.
+// Change edits the fake's options, which apply from the next request on. A test revokes the sign-in
+// this way.
 //
 // Parameters:
 //   - change: changes the options.

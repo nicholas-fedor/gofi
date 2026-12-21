@@ -119,7 +119,8 @@ func (e *editor) RenamePlaylist(ctx context.Context, playlist, name string) erro
 }
 
 // forgetPlaylists drops the kept playlist listings and playlist tracks. A call that is waiting on
-// the browser behind the cache as it runs keeps nothing once it answers, just as after a refresh.
+// the browser behind the cache as it runs keeps nothing once it answers, the same as after a
+// refresh.
 func (b *browser) forgetPlaylists() {
 	b.mu.Lock()
 	defer b.mu.Unlock()

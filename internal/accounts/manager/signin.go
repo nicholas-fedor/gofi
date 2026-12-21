@@ -206,7 +206,7 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 //     when that failed after the add.
 //   - signin.Result: what the sign-in found.
 //   - error: the secrets store failure, the sign-in's failure, a name [accounts.Record] refuses, or
-//     the database or secrets failure, all of which store nothing.
+//     the database or secrets failure, none of which stores anything.
 func (m *Manager) Add(
 	ctx context.Context, kind, name string, flow signin.Flow,
 ) (source.Connection, signin.Result, error) {

@@ -65,7 +65,7 @@ type guidRow struct {
 //
 // Returns:
 //   - Sealed: how many addresses moved, and how many are left.
-//   - error: [ErrTooLong], or the store, write, or rebuild failure, all of which leave out the
+//   - error: [ErrTooLong], or the store, write, or rebuild failure, each of which leaves out the
 //     address.
 func Seal(ctx context.Context, db *store.Store, creds secrets.Store, open []Feed) (Sealed, error) {
 	moving, addresses, errs := sealable(open)

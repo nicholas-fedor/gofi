@@ -162,7 +162,7 @@ func ParseAppearance(name string) (Appearance, error) {
 	}
 }
 
-// New builds a theme from token colors, all of which must be present. Each color is "#RRGGBB", the
+// New builds a theme from token colors, none of which may be missing. Each color is "#RRGGBB", the
 // name of one of the 16 ANSI colors, such as "cyan" or "bright-black", or "default" for the
 // terminal's default foreground or background.
 //

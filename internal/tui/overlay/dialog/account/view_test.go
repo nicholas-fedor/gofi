@@ -139,7 +139,7 @@ func TestLoginStatus(t *testing.T) {
 
 // TestPlainWarning covers the dim warning under the Server URL field. It shows for plain http to
 // a public name or address once the field loses focus. While the field has focus, the field's
-// line shows in its place. The dialog shows none for https, a private address or a local name.
+// line shows in its place. The dialog shows none for https, a private address, or a local name.
 func TestPlainWarning(t *testing.T) {
 	t.Parallel()
 

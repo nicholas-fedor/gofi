@@ -75,7 +75,7 @@ func TestSearchAsker(t *testing.T) {
 	require.ErrorIs(t, answer.Err, context.Canceled)
 }
 
-// TestSearchMembers covers the search boards' sources, all of them in search but Plex.
+// TestSearchMembers covers the search boards' sources, each in search but Plex.
 func TestSearchMembers(t *testing.T) {
 	t.Parallel()
 

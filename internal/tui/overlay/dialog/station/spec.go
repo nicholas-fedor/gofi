@@ -25,8 +25,8 @@ const removeFailedTitle = "Could not remove station"
 // dialog still shows or not:
 //   - the Add station and Edit station dialogs, and the question before a station is removed, which
 //     opens from the Edit station dialog. They open nothing while gofi keeps no stations here.
-//   - an add or a save that went through, and a removal either way, all of which tell the views the
-//     stations changed.
+//   - an add or a save that went through, and a removal either way, each of which tells the views
+//     the stations changed.
 //   - a failed add or save, for which the dialog says why, and a failed removal, which a toast
 //     reports, both logged.
 //

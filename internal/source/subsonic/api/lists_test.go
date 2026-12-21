@@ -158,7 +158,7 @@ func TestScanStatus(t *testing.T) {
 }
 
 // TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through one
-// request, all of them kept in the server's order.
+// request and kept in the server's order.
 func TestArtistsLargeIndex(t *testing.T) {
 	t.Parallel()
 
