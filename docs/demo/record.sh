@@ -1,6 +1,6 @@
 #!/bin/bash
-# Records the demo on the docs site's home page: the gofi in bin/gofi, run as gofi serve on your
-# own library, in Ghostty, so covers draw through the kitty graphics protocol.
+# Records the demo for the docs site's home page and the README: the gofi in bin/gofi, run as gofi
+# serve on your own library, in Ghostty, so covers draw through the kitty graphics protocol.
 #
 # Ghostty runs in a private X display of its own (a nested Xwayland window on the desktop), where
 # xdotool types the demo's keys and ffmpeg records the window. Playback is real and heard.
@@ -21,6 +21,8 @@ readonly SCREEN=1600x940
 readonly AREA_SIZE=1588x860
 readonly AREA_AT=+4,48
 readonly OUT=docs/static/images
+# GitHub does not play the repository's videos in a README, so it gets an animated image.
+readonly README_DEMO=.github/assets/demo.webp
 readonly RAW=bin/demo-raw.mkv
 
 pids=()
@@ -118,6 +120,8 @@ main() {
         -movflags +faststart -an "$OUT/demo.mp4"
     # The poster shows the covers, before the video plays or where it cannot.
     ffmpeg -loglevel error -y -ss 1 -i "$RAW" -frames:v 1 -c:v libwebp -quality 85 "$OUT/demo.webp"
+    ffmpeg -loglevel error -y -i "$RAW" -vf fps=10,scale=1200:-1:flags=lanczos \
+        -c:v libwebp_anim -quality 80 -compression_level 6 -loop 0 -an "$README_DEMO"
     rm -f "$RAW"
 }
 

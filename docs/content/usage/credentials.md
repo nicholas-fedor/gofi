@@ -6,8 +6,6 @@ weight: 34
 
 gofi stores credentials in your system's keyring or in an [encrypted file](#encrypted-file). It refuses to store them anywhere else.
 
-[SECURITY.md](https://github.com/nicholas-fedor/gofi/blob/main/SECURITY.md) has the full details and explains how to report a vulnerability.
-
 ## What Is Stored
 
 | Service             | Stored                                                                                  |

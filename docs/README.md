@@ -19,7 +19,7 @@ task docs
 
 The task serves the site at <http://localhost:1313/> and reloads it on each change. `task docs:build` writes the site to `docs/public/` instead.
 
-To preview the published site with this checkout as `nightly`:
+Preview the published site with this checkout as `nightly`.
 
 ```bash
 task docs:preview:build
@@ -36,16 +36,16 @@ The preview runs at <http://localhost:1314/>. `task docs:check` assembles the pr
 | `layouts/`    | The site's overrides of the theme's templates and partials |
 | `assets/`     | The site's styles and the version selector's script        |
 | `static/`     | The web fonts                                              |
-| `root/`       | The pages at the site's root        |
+| `root/`       | The pages at the site's root                               |
 | `hugo.yaml`   | The site's configuration                                   |
-| `go.mod`      | The theme's version                      |
+| `go.mod`      | The theme's version                                        |
 | `lychee.toml` | The settings of the link check                             |
 
 The navbar logo and the favicons are gofi's logo in `.github/assets/`. `hugo.yaml` mounts them.
 
 ## The Demo
 
-The home page shows a recording of gofi from `static/images/`. To record it again:
+The home page shows a recording of gofi from `static/images/`. The project's README shows the same recording from `.github/assets/demo.webp`. To record both again:
 
 1. Install Xwayland, Ghostty, xdotool, and ffmpeg.
 2. Run `task build`.
@@ -77,7 +77,7 @@ The Publish Documentation workflow builds the site and pushes it to `cf-pages`. 
 
 The root pages send a visitor to `latest`. Before the first release, they send a visitor to `nightly`. The root 404 page answers every missing path. Inside a version it offers that version's home page. Elsewhere it looks for the same page in `latest`.
 
-The workflow builds on the existing `cf-pages` branch. Before the first publish, create it as an empty branch:
+The workflow builds on the existing `cf-pages` branch. Before the first publish, create it as an empty branch.
 
 ```bash
 git switch --orphan cf-pages

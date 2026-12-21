@@ -162,7 +162,7 @@ tasks:
   # The recording runs the gofi of task build on your own library, in Ghostty, and plays on your
   # speakers. See docs/demo/record.sh.
   docs:demo:
-    desc: "Record the docs home page's demo of gofi into docs/static/images"
+    desc: "Record the demo of gofi for the docs home page and the README"
     deps: [build]
     cmds:
       - docs/demo/record.sh

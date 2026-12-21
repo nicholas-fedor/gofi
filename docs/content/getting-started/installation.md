@@ -46,60 +46,6 @@ The package also installs:
 
 The Alpine package does not include the systemd unit.
 
-## Plasma Widget
-
-The widget shows the current track in your KDE Plasma panel or on your desktop. It is a separate package named `gofi-plasma-widget`.
-
-Requirements:
-
-- KDE Plasma 6.4 or later
-- The `gofi` package from [Linux Packages](#linux-packages)
-
-Download the widget package for your distribution from the [latest release](https://github.com/nicholas-fedor/gofi/releases/latest) and install it. The same file works on amd64 and arm64.
-
-{{< tabs >}}
-{{< tab name="Debian, Ubuntu" >}}
-
-```bash
-sudo dpkg -i gofi-plasma-widget_linux_all_*.deb
-```
-
-{{< /tab >}}
-{{< tab name="Fedora, RHEL, openSUSE" >}}
-
-```bash
-sudo rpm -Uvh gofi-plasma-widget_linux_all_*.rpm
-```
-
-{{< /tab >}}
-{{< tab name="Alpine" >}}
-
-```bash
-sudo apk add --allow-untrusted gofi-plasma-widget_linux_all_*.apk
-```
-
-{{< /tab >}}
-{{< tab name="Arch, Manjaro" >}}
-
-```bash
-sudo pacman -U gofi-plasma-widget_linux_all_*.pkg.tar.zst
-```
-
-{{< /tab >}}
-{{< /tabs >}}
-
-Then add it to your panel or desktop:
-
-1. Right-click the panel or the desktop.
-2. Choose **Add or Manage Widgets…**.
-3. Search for **gofi** and drag it into place.
-
-After you upgrade the package, restart the Plasma shell to load the new version.
-
-```bash
-systemctl --user restart plasma-plasmashell.service
-```
-
 ## Release Archives
 
 Download the archive for your system from the [latest release](https://github.com/nicholas-fedor/gofi/releases/latest). Extract it and put the `gofi` binary on your `PATH`.
@@ -172,3 +118,57 @@ gh attestation verify gofi_linux_amd64_<version>.tar.gz --repo nicholas-fedor/go
 ```
 
 Each archive also has an SPDX software bill of materials named `<archive>.sbom.json`.
+
+## Plasma Widget
+
+The widget shows the current track in your KDE Plasma panel or on your desktop. It is a separate package named `gofi-plasma-widget`.
+
+Requirements:
+
+- KDE Plasma 6.4 or later
+- The `gofi` package from [Linux Packages](#linux-packages)
+
+Download the widget package for your distribution from the [latest release](https://github.com/nicholas-fedor/gofi/releases/latest) and install it. The same file works on amd64 and arm64.
+
+{{< tabs >}}
+{{< tab name="Debian, Ubuntu" >}}
+
+```bash
+sudo dpkg -i gofi-plasma-widget_linux_all_*.deb
+```
+
+{{< /tab >}}
+{{< tab name="Fedora, RHEL, openSUSE" >}}
+
+```bash
+sudo rpm -Uvh gofi-plasma-widget_linux_all_*.rpm
+```
+
+{{< /tab >}}
+{{< tab name="Alpine" >}}
+
+```bash
+sudo apk add --allow-untrusted gofi-plasma-widget_linux_all_*.apk
+```
+
+{{< /tab >}}
+{{< tab name="Arch, Manjaro" >}}
+
+```bash
+sudo pacman -U gofi-plasma-widget_linux_all_*.pkg.tar.zst
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+Then add it to your panel or desktop:
+
+1. Right-click the panel or the desktop.
+2. Choose **Add or Manage Widgets…**.
+3. Search for **gofi** and drag it into place.
+
+After you upgrade the package, restart the Plasma shell to load the new version.
+
+```bash
+systemctl --user restart plasma-plasmashell.service
+```
