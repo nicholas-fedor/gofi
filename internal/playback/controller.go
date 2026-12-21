@@ -11,8 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rs/zerolog"
-
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -94,12 +92,6 @@ type Controller struct {
 	resumeAt time.Duration
 }
 
-// Runner runs until ctx is canceled.
-type Runner interface {
-	// Run runs until ctx is canceled.
-	Run(ctx context.Context) error
-}
-
 // Refresh timing.
 const (
 	// defaultTick is how often the position is refreshed while playing.
@@ -122,9 +114,6 @@ var _ Opener = (*open.Opener)(nil)
 // errDeferred is returned by a command whose reply is sent later, when work it started on another
 // goroutine finishes. The command loop does not reply for it.
 var errDeferred = errors.New("reply deferred")
-
-// The controller is what [Supervise] runs.
-var _ Runner = (*Controller)(nil)
 
 // New returns a controller, which [Controller.Run] starts.
 //
@@ -244,19 +233,6 @@ func (c *Controller) State(ctx context.Context) (State, error) {
 	}
 
 	return snap, nil
-}
-
-// Supervise runs ctrl until ctx is canceled, and logs why it stopped if it failed.
-//
-// Parameters:
-//   - ctx: cancellation for the controller.
-//   - ctrl: the controller, such as a [Controller].
-//   - log: the logger for the failure.
-func Supervise(ctx context.Context, ctrl Runner, log *zerolog.Logger) {
-	err := ctrl.Run(ctx)
-	if err != nil {
-		log.Error().Err(err).Msg("controller stopped")
-	}
 }
 
 // changed brings the state up to date after a change to it, and publishes it.
