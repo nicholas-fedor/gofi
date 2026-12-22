@@ -30,6 +30,13 @@ const desktopEntrySuffix = ".desktop"
 var errNotFolder = errors.New("not a folder")
 
 // decode converts canonical text to a typed int, bool, string, or []string.
+//
+// Parameters:
+//   - text: the canonical text.
+//
+// Returns:
+//   - any: the value, in the type of the setting's kind.
+//   - error: [ErrInvalidValue] for text the kind cannot hold.
 func (d *Def) decode(text string) (any, error) {
 	switch d.Kind {
 	case kindInt:
@@ -66,6 +73,13 @@ func (d *Def) decode(text string) (any, error) {
 
 // Parse validates the arguments of a value for the setting and returns the value's canonical text.
 // Lists take one argument per element, and every other kind exactly one argument.
+//
+// Parameters:
+//   - args: the arguments.
+//
+// Returns:
+//   - string: the canonical text.
+//   - error: [ErrInvalidValue] naming the setting and what it takes.
 func (d *Def) Parse(args []string) (string, error) {
 	if d.Kind == kindPaths {
 		return parsePaths(args)
@@ -89,6 +103,13 @@ func (d *Def) Parse(args []string) (string, error) {
 }
 
 // canonical normalizes one value of the setting's kind.
+//
+// Parameters:
+//   - arg: the value as typed.
+//
+// Returns:
+//   - string: the canonical text.
+//   - error: [ErrInvalidValue] for text the kind does not take.
 func (d *Def) canonical(arg string) (string, error) {
 	switch d.Kind {
 	case kindInt:
@@ -110,6 +131,13 @@ func (d *Def) canonical(arg string) (string, error) {
 }
 
 // parsePaths expands and deduplicates paths, and encodes them as a JSON array.
+//
+// Parameters:
+//   - args: the paths as typed, where ~ stands for the home directory.
+//
+// Returns:
+//   - string: the JSON array.
+//   - error: the failure to expand a path.
 func parsePaths(args []string) (string, error) {
 	paths := make([]string, 0, len(args))
 

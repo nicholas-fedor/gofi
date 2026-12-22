@@ -10,6 +10,13 @@ import (
 )
 
 // Add appends items to the queue.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - items: the tracks to append.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
 func (c *Controller) Add(ctx context.Context, items []queue.Item) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		c.queue.Add(items)
@@ -65,6 +72,13 @@ func (c *Controller) Move(ctx context.Context, id uint64, offset int) error {
 
 // PlayNext adds items to play right after the current entry, in the order given, and leaves what
 // plays as it is. With no current entry they play first, and nothing starts.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - items: the tracks to add.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
 func (c *Controller) PlayNext(ctx context.Context, items []queue.Item) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		c.queue.AddAfter(items, c.state.Current)

@@ -219,7 +219,6 @@ func (f *ScrobbleLinks) ScrobbleStatuses(context.Context) ([]scrobble.Status, er
 // UnlinkScrobble records the service, or returns UnlinkErr.
 //
 // Parameters:
-//   - _: unused.
 //   - service: the service.
 //
 // Returns:

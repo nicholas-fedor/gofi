@@ -242,9 +242,6 @@ func (s *State) Appearance() view.Appearance { //nolint:ireturn // It satisfies 
 
 // Art returns no art tiles, since the Settings view shows no cover.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - []artwork.Want: always nil.
 func (s *State) Art(layout.Rect) []artwork.Want {

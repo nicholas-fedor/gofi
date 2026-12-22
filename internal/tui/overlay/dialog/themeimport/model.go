@@ -126,9 +126,9 @@ func newImportTheme(deps deps, taken []*theme.Theme) *importTheme {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the read the pause starts, or nil.
-//   - bool: whether the dialog closed, because the theme was kept.
-//   - bool: whether the message was the dialog's.
+//   - cmd: the read the pause starts, or nil.
+//   - closed: whether the dialog closed, because the theme was kept.
+//   - ok: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *importTheme) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {

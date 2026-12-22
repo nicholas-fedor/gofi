@@ -102,6 +102,9 @@ const unknownName = "unknown"
 const WheelStep = 0.01
 
 // String returns the status name.
+//
+// Returns:
+//   - string: stopped, playing, or paused, or unknown for any other status.
 func (s Status) String() string {
 	switch s {
 	case StatusStopped:
@@ -139,7 +142,7 @@ func (s *State) Cover() (key, ref string) { //nolint:nonamedreturns // Same-type
 // title rather than what its stream says is on air.
 //
 // Returns:
-//   - Item: the item, or the zero Item while nothing is current.
+//   - queue.Item: the item, or the zero Item while nothing is current.
 //   - bool: whether an entry is current.
 func (s *State) CurrentItem() (queue.Item, bool) {
 	idx := s.Index()
@@ -160,6 +163,9 @@ func (s *State) Heard() bool {
 }
 
 // Index returns the queue position of the current entry, or -1 when none.
+//
+// Returns:
+//   - int: the position from 0 in play order, or -1.
 func (s *State) Index() int {
 	return slices.IndexFunc(s.Queue, func(e queue.Entry) bool { return e.ID == s.Current })
 }
@@ -167,7 +173,7 @@ func (s *State) Index() int {
 // Next returns the item of the entry that plays after the current one.
 //
 // Returns:
-//   - Item: the next item, or the zero Item.
+//   - queue.Item: the next item, or the zero Item.
 //   - bool: whether an entry is current and another one follows it.
 func (s *State) Next() (queue.Item, bool) {
 	idx := s.Index()
@@ -182,7 +188,7 @@ func (s *State) Next() (queue.Item, bool) {
 // what is on air shows that as the title, with the station's name in the artist's place.
 //
 // Returns:
-//   - Item: the item, or the zero Item while nothing is current.
+//   - queue.Item: the item, or the zero Item while nothing is current.
 //   - bool: whether an entry is current.
 func (s *State) NowPlaying() (queue.Item, bool) {
 	item, ok := s.CurrentItem()
@@ -215,6 +221,10 @@ func (s *State) OutputVolume() float64 {
 }
 
 // Saved returns the part of the snapshot that is restored on the next start.
+//
+// Returns:
+//   - queue.Saved: the queue in added order, with its play order, current entry, position, and
+//     playback settings.
 func (s *State) Saved() queue.Saved {
 	added := slices.Clone(s.Queue)
 	slices.SortFunc(added, func(a, b queue.Entry) int { return cmp.Compare(a.ID, b.ID) })
@@ -249,7 +259,7 @@ func (s *State) Saved() queue.Saved {
 // UpNext returns the entries after the current one, or the whole queue while nothing is current.
 //
 // Returns:
-//   - []Entry: the entries, which share the queue's backing array and must not be changed.
+//   - []queue.Entry: the entries, which share the queue's backing array and must not be changed.
 func (s *State) UpNext() []queue.Entry {
 	idx := s.Index()
 	if idx < 0 {

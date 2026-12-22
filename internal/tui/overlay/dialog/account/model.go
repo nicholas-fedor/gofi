@@ -235,10 +235,10 @@ func newDialog(deps Deps, sourceKind kind.Kind) *Dialog {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the sign-in's next call, such as the wait for approval, the countdown's tick, or the
+//   - cmd: the sign-in's next call, such as the wait for approval, the countdown's tick, or the
 //     add of the option chosen, the ask a target's call that succeeded makes, or nil.
-//   - bool: whether the dialog closed, because its add, sign-in, or save succeeded.
-//   - bool: whether the message was the dialog's.
+//   - closed: whether the dialog closed, because its add, sign-in, or save succeeded.
+//   - ok: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {

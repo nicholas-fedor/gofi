@@ -71,7 +71,6 @@ func (d *removeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 //
 // Parameters:
 //   - key: the key press.
-//   - text: the text the key types, which the dialog ignores.
 //
 // Returns:
 //   - tea.Cmd: the removal, or nil.
@@ -89,13 +88,10 @@ func (d *removeDialog) Key(key, _ string) (tea.Cmd, bool) {
 
 // Land takes in no outcome, since the dialog closes as its removal starts.
 //
-// Parameters:
-//   - msg: the message.
-//
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: false.
-//   - bool: false, since no message is the dialog's.
+//   - cmd: nil.
+//   - closed: false.
+//   - ok: false, since no message is the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *removeDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
@@ -103,9 +99,6 @@ func (d *removeDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // Paste ignores pasted text, since the dialog has no field.
-//
-// Parameters:
-//   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.

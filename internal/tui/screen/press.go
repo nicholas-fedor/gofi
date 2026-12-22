@@ -126,7 +126,7 @@ func (m *Model) press(key string) tea.Cmd {
 // panel shows.
 //
 // Returns:
-//   - func(tag any) bool: reports whether a zone's tag is the target, or nil for no target, where
+//   - func(any) bool: reports whether a zone's tag is the target, or nil for no target, where
 //     the key opens the view's own menu.
 func (m *Model) menuTarget() func(tag any) bool {
 	if m.regions.Focus() == frame.FocusUpNext {

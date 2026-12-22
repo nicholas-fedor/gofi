@@ -26,9 +26,6 @@ type Flags struct {
 
 // answerYes answers yes to every question, for --yes.
 //
-// Parameters:
-//   - _: the question, which is not asked.
-//
 // Returns:
 //   - bool: always true.
 //   - error: always nil.

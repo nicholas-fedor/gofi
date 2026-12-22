@@ -88,10 +88,10 @@ var (
 //   - data: the file.
 //
 // Returns:
-//   - *theme.Theme: the theme.
-//   - string: the scheme's own name, or "" when it gives none.
-//   - string: base16 or base24.
-//   - error: an error wrapping ErrInvalidTheme for a file that is not a scheme, a missing slot, or
+//   - th: the theme.
+//   - name: the scheme's own name, or "" when it gives none.
+//   - system: base16 or base24.
+//   - err: an error wrapping ErrInvalidTheme for a file that is not a scheme, a missing slot, or
 //     a bad color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
@@ -154,7 +154,7 @@ func looksBase16(data []byte) bool {
 //   - colors: the tokens' colors.
 //
 // Returns:
-//   - Appearance: [theme.Dark] or [theme.Light].
+//   - theme.Appearance: [theme.Dark] or [theme.Light].
 //   - error: an error wrapping ErrInvalidTheme for a variant that is not dark or light.
 func base16Appearance(variant string, colors map[theme.Token]string) (theme.Appearance, error) {
 	switch variant {

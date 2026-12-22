@@ -64,7 +64,6 @@ var (
 // given uses the app the source keeps, and listens on the address its redirect names.
 //
 // Parameters:
-//   - _: unused, since nothing happens before the first step.
 //   - method: [signin.MethodApp].
 //   - in: the app's client ID and client secret, or none for a source signed in to again.
 //   - existing: the source signed in to again, or nil for a new one.
@@ -104,7 +103,6 @@ func (k Kind) Begin(
 // Parameters:
 //   - ctx: bounds the calls.
 //   - acct: the account.
-//   - _: the stored credential fields, which the source reads itself.
 //   - creds: the secrets store with the sign-in.
 //   - client: sends the calls.
 //
@@ -217,9 +215,6 @@ func (k Kind) Declaration() accounts.Declaration {
 
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
-// Parameters:
-//   - _: the sign-in method.
-//
 // Returns:
 //   - bool: true.
 func (Kind) Keeps(string) bool {
@@ -261,7 +256,6 @@ func (Kind) Methods() []signin.Method {
 // alone.
 //
 // Parameters:
-//   - _: the account.
 //   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:
@@ -288,7 +282,6 @@ func (Kind) Ready(context.Context) error {
 //
 // Parameters:
 //   - acct: the account.
-//   - _: the edit's inputs, which leave the account unchanged.
 //
 // Returns:
 //   - accounts.Account: the account.

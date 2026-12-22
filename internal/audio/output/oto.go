@@ -37,7 +37,8 @@ var _ Sink = (*Fixed)(nil)
 //   - src: the frame source, called from the device read goroutine.
 //
 // Returns:
-//   - The opened sink, or an error if the device is unavailable.
+//   - *Fixed: the opened sink.
+//   - error: the context's end, or why the device is unavailable.
 func Open(ctx context.Context, opts Options, src FrameSource) (*Fixed, error) {
 	rate := opts.sampleRate()
 
@@ -74,6 +75,9 @@ func Open(ctx context.Context, opts Options, src FrameSource) (*Fixed, error) {
 }
 
 // Buffered returns the frames read from the source but not yet sent to the device.
+//
+// Returns:
+//   - int: the number of frames.
 func (s *Fixed) Buffered() int {
 	return s.player.BufferedSize() / bytesPerFrame
 }
@@ -89,6 +93,9 @@ func (s *Fixed) Device() Device {
 }
 
 // Err returns a fatal device or stream error, if any, which wraps [ErrDevice].
+//
+// Returns:
+//   - error: the failure, or nil while the device works.
 func (s *Fixed) Err() error {
 	err := errors.Join(s.ctx.Err(), s.player.Err())
 	if err != nil {
@@ -99,6 +106,9 @@ func (s *Fixed) Err() error {
 }
 
 // Flush discards buffered frames and runs a function while no read is in flight.
+//
+// Parameters:
+//   - fn: the function to run.
 func (s *Fixed) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -123,11 +133,17 @@ func (s *Fixed) Play() {
 }
 
 // SampleRate returns the output sample rate.
+//
+// Returns:
+//   - int: the rate in Hz.
 func (s *Fixed) SampleRate() int {
 	return s.rate
 }
 
 // SetVolume sets the output gain.
+//
+// Parameters:
+//   - volume: the gain from 0 to 1.
 func (s *Fixed) SetVolume(volume float64) {
 	s.player.SetVolume(volume)
 }

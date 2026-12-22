@@ -61,11 +61,9 @@ var (
 // token to the device the server's tokens are tied to. The server then keeps one device for gofi.
 //
 // Parameters:
-//   - _: unused, since nothing is sent before the first step.
 //   - method: [signin.MethodPassword] or [signin.MethodQuickConnect].
 //   - in: the address, with the user and password for a password.
 //   - existing: the server signed in to again, or nil for a new one.
-//   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the calls.
 //
 // Returns:
@@ -112,7 +110,6 @@ func (k Kind) Begin(
 //   - ctx: bounds the call.
 //   - acct: the account.
 //   - stored: the stored credential fields.
-//   - _: the secrets store, since the stored credentials need no renewal.
 //   - client: sends the call.
 //
 // Returns:
@@ -206,9 +203,6 @@ func (k Kind) Declaration() accounts.Declaration {
 
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
-// Parameters:
-//   - _: the sign-in method.
-//
 // Returns:
 //   - bool: true.
 func (Kind) Keeps(string) bool {
@@ -256,7 +250,6 @@ func (Kind) Methods() []signin.Method {
 // gives.
 //
 // Parameters:
-//   - _: the account, whose methods keep the same token.
 //   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:

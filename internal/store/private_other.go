@@ -8,9 +8,6 @@ package store
 // tighten leaves a file alone where the OS has no Unix permission bits. On Windows a file takes
 // the access list of its folder, which in the user's profile admits no other user.
 //
-// Parameters:
-//   - _: the file.
-//
 // Returns:
 //   - bool: always false.
 //   - error: always nil.

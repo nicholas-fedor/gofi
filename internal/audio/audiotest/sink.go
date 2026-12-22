@@ -42,7 +42,7 @@ var _ output.DeviceSink = (*Sink)(nil)
 //   - ahead: how many frames the sink reads ahead of playback.
 //
 // Returns:
-//   - The fake sink.
+//   - *Sink: the fake sink.
 func NewSink(src output.FrameSource, rate, ahead int) *Sink {
 	return &Sink{
 		src:     src,
@@ -84,6 +84,12 @@ func OpenEngine(t *testing.T, rate, ahead int) (*engine.Engine, *Sink) {
 
 // Advance plays count frames and returns them with the volume applied. A paused sink plays nothing
 // and returns nil.
+//
+// Parameters:
+//   - count: how many frames to play.
+//
+// Returns:
+//   - [][2]float64: the frames, or nil while paused.
 func (s *Sink) Advance(count int) [][2]float64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -111,6 +117,9 @@ func (s *Sink) Advance(count int) [][2]float64 {
 }
 
 // Buffered returns the frames read ahead but not yet played.
+//
+// Returns:
+//   - int: the number of frames.
 func (s *Sink) Buffered() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -128,6 +137,9 @@ func (s *Sink) Device() output.Device {
 }
 
 // Err returns the error set by SetErr.
+//
+// Returns:
+//   - error: the error, or nil.
 func (s *Sink) Err() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -136,6 +148,9 @@ func (s *Sink) Err() error {
 }
 
 // Flush drops the read-ahead buffer and runs the function it is passed.
+//
+// Parameters:
+//   - fn: the function to run while nothing is read.
 func (s *Sink) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -162,6 +177,9 @@ func (s *Sink) Play() {
 }
 
 // Playing reports whether the sink is playing.
+//
+// Returns:
+//   - bool: whether it is playing.
 func (s *Sink) Playing() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -170,6 +188,9 @@ func (s *Sink) Playing() bool {
 }
 
 // SampleRate returns the output sample rate.
+//
+// Returns:
+//   - int: the rate in Hz.
 func (s *Sink) SampleRate() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -178,6 +199,9 @@ func (s *Sink) SampleRate() int {
 }
 
 // SetErr makes Err report err, simulating a device failure.
+//
+// Parameters:
+//   - err: the failure, or nil for none.
 func (s *Sink) SetErr(err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -197,6 +221,9 @@ func (s *Sink) SetSampleRate(rate int) {
 }
 
 // SetVolume sets the gain applied by Advance.
+//
+// Parameters:
+//   - volume: the gain from 0 to 1.
 func (s *Sink) SetVolume(volume float64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -205,6 +232,9 @@ func (s *Sink) SetVolume(volume float64) {
 }
 
 // Volume returns the current gain.
+//
+// Returns:
+//   - float64: the gain from 0 to 1.
 func (s *Sink) Volume() float64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()

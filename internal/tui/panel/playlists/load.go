@@ -223,7 +223,7 @@ func (s *State) refresh() tea.Cmd {
 // sources returns the sources the view lists, in the order of its source menu.
 //
 // Returns:
-//   - []Source: the sources.
+//   - []listedSource: the sources.
 func (s *State) sources() []listedSource {
 	listed := s.deps.Sources.PlaylistSources()
 	offered := make([]listedSource, 0, len(listed))

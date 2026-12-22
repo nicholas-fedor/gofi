@@ -217,7 +217,7 @@ func panelOf(state *State, menus []style.Segment) style.Panel {
 //   - inside: the inside of the panel.
 //
 // Returns:
-//   - [3]layout.Rect: the three columns from left to right, each from its header down.
+//   - [columnCount]layout.Rect: the three columns from left to right, each from its header down.
 func panesOf(inside *layout.Rect) [columnCount]layout.Rect {
 	shares := [columnCount]int{artistsShare, albumsShare, tracksShare}
 	total := artistsShare + albumsShare + tracksShare

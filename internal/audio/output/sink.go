@@ -112,6 +112,9 @@ var ErrDevice = errors.New("audio device failed")
 var _ DeviceSink = (*Fixed)(nil)
 
 // sampleRate returns the configured output rate, or the default.
+//
+// Returns:
+//   - int: the rate in Hz.
 func (o *Options) sampleRate() int {
 	if o.SampleRate > 0 {
 		return o.SampleRate

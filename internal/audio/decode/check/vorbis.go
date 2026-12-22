@@ -132,9 +132,9 @@ func checkCodebook(in *setupBits) (uint64, error) {
 // bookCodes reads a codebook's header and its code lengths.
 //
 // Returns:
-//   - uint64: the codebook's dimensions.
-//   - uint64: its entries.
-//   - error: what makes it unsafe.
+//   - dimensions: the codebook's dimensions.
+//   - entries: its entries.
+//   - err: what makes it unsafe.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (b *setupBits) bookCodes() (dimensions, entries uint64, err error) {

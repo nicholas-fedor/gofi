@@ -104,9 +104,9 @@ func newDialog(writes *writer, run ask.Run, set equalizer.Setting) *equalizerDia
 // Land takes nothing in, since the outcome of a write goes to the dialog's spec.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: false, since the dialog does not close.
-//   - bool: false, since no message is the dialog's.
+//   - cmd: nil.
+//   - closed: false, since the dialog does not close.
+//   - ok: false, since no message is the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (*equalizerDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {

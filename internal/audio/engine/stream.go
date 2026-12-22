@@ -16,6 +16,9 @@ const chunkFrames = 1024
 //
 // Frames count as written only when Stream returns, because the sink adds them to its buffer after
 // the call. Counting them earlier would let [Engine.Position] run ahead of the sink.
+//
+// Parameters:
+//   - dst: the frames to fill, every one of them.
 func (e *Engine) Stream(dst [][2]float64) {
 	for len(dst) > 0 {
 		chunk := dst[:min(len(dst), chunkFrames)]
@@ -34,6 +37,9 @@ func (e *Engine) Stream(dst [][2]float64) {
 }
 
 // advanceLocked retires the current track and starts the next one at output frame at.
+//
+// Parameters:
+//   - at: the output frame the next track starts on.
 func (e *Engine) advanceLocked(at int64) {
 	e.finished = append(e.finished, Finished{Track: e.cur, Err: e.cur.streamer.Err()})
 	e.segments = append(e.segments, segment{
@@ -63,6 +69,9 @@ func (e *Engine) advanceLocked(at int64) {
 // Load and Seek change the current track and its decoder, and they run inside [output.Sink.Flush].
 // Since a flush never runs while the sink streams, the track cannot change while it decodes. The
 // equalizer filters outside the lock too, since it reads its curve atomically.
+//
+// Parameters:
+//   - chunk: the frames to fill, at most as many as the engine produces at once.
 func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0
 
@@ -116,6 +125,9 @@ func (e *Engine) fill(chunk [][2]float64) {
 // The track plays at its own rate when the engine follows the tracks' rates and the output can play
 // that rate. Otherwise it plays resampled to the output's rate. An engine that follows the rates
 // never reads its own rate here, because that rate changes on the sink's goroutine.
+//
+// Parameters:
+//   - track: the track, whose rate and streamer are set.
 func (e *Engine) prepare(track *Track) {
 	native := int(track.dec.Format.SampleRate)
 

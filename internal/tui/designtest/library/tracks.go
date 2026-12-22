@@ -62,8 +62,6 @@ var _ source.TrackBrowser = (*TracksBrowser)(nil)
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - _: the kind, always track.
-//   - _: the source's key, which every track of the listing has.
 //   - query: the page.
 //
 // Returns:

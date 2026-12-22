@@ -107,6 +107,14 @@ func (o *Opener) Live(item *queue.Item) bool {
 // A live stream, such as an internet radio station's, also redials when its connection ends. What a
 // live stream says about itself is recorded before the decoder is returned, so the snapshot that
 // shows it comes after the record. The decoder has the stream's feed.
+//
+// Parameters:
+//   - ctx: bounds the open, and the stream for as long as it plays.
+//   - item: the item to open.
+//
+// Returns:
+//   - *decode.Decoded: the decoder, which the caller closes.
+//   - error: why the source is unknown, the stream did not open, or its audio cannot be decoded.
 func (o *Opener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	player, err := o.sources.Lookup(item.Source)
 	if err != nil {

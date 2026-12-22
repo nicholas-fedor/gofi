@@ -110,6 +110,14 @@ func (s *Store) compact(ctx context.Context) error {
 
 // migrate brings the schema to the latest version. Each step runs in its own transaction and
 // bumps PRAGMA user_version. An existing database is backed up next to itself first.
+//
+// Parameters:
+//   - ctx: bounds the migration.
+//   - migrations: the migration files.
+//
+// Returns:
+//   - error: [ErrNewerSchema] for a database a newer gofi wrote, or the failure to read, back up,
+//     or migrate it.
 func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
 	steps, err := loadMigrations(migrations)
 	if err != nil {
@@ -148,6 +156,13 @@ func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
 
 // loadMigrations reads files named NNNN_description.sql and checks they are numbered from 1
 // without gaps.
+//
+// Parameters:
+//   - migrations: the migration files.
+//
+// Returns:
+//   - []migration: the migrations, in version order.
+//   - error: the failure to read a file, or a bad or missing number.
 func loadMigrations(migrations fs.FS) ([]migration, error) {
 	names, err := fs.Glob(migrations, "*.sql")
 	if err != nil {

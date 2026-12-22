@@ -19,7 +19,6 @@ import (
 //
 // Parameters:
 //   - key: the key press.
-//   - text: unused.
 //
 // Returns:
 //   - tea.Cmd: the lyrics' fetch, or nil.

@@ -33,7 +33,7 @@ func sendTerminal(*net.UnixConn, *os.File, *os.File) error {
 // Returns:
 //   - in: always nil.
 //   - out: always nil.
-//   - error: always the failure of an attach without a terminal.
+//   - err: always the failure of an attach without a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func receiveTerminal(*net.UnixConn) (in, out *os.File, err error) {

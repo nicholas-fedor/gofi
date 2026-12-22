@@ -37,7 +37,7 @@ var _ source.PlaylistBrowser = (*ownPlaylists)(nil)
 //   - lib: the playlists.
 //
 // Returns:
-//   - *Source: the source.
+//   - *ownPlaylists: the source.
 func newOwnPlaylists(lib *playlists.Library) *ownPlaylists {
 	return &ownPlaylists{lib: lib}
 }

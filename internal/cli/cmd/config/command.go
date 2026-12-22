@@ -114,7 +114,8 @@ func setCommand(run func(cmd *cobra.Command, args []string) error) *cobra.Comman
 //     that read them or [session.WriteSettings] for those that change them.
 //
 // Returns:
-//   - func(run) func(*cobra.Command, []string) error: builds a subcommand's RunE from its body.
+//   - func(func(*cobra.Command, []string, Cfg) error) func(*cobra.Command, []string) error: builds a
+//     subcommand's RunE from its body.
 func withSettings[Cfg any](
 	rootFlags *root.Flags,
 	reach func(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg Cfg) error) error,

@@ -127,7 +127,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - pal: the styles to draw with, whose background the cover is drawn on.
 //
 // Returns:
-//   - Look: what the view draws.
+//   - extras: what the view draws.
 func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.TileSize, pal *style.Palette) extras {
 	shown := extras{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
 

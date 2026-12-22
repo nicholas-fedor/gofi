@@ -79,7 +79,7 @@ func (c Connector) Mirrored(copies *mirror.Keeper) Connector {
 //   - name: the account kind, such as [accounts.KindSubsonic].
 //
 // Returns:
-//   - Kind: the kind.
+//   - accounts.Kind: the kind.
 //   - error: [ErrUnknownKind] for a kind the connector was not given.
 //
 //nolint:ireturn // Each kind is its own type behind the contract.

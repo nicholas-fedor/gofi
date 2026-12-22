@@ -38,7 +38,7 @@ import (
 //   - ff: ffmpeg, or nil when it is not used.
 //
 // Returns:
-//   - Track: the track, with no root yet.
+//   - local.Track: the track, with no root yet.
 //   - error: the read or decode failure.
 func readTrack(
 	ctx context.Context, file *os.File, path string, info os.FileInfo, ff *ffmpeg.Decoder,
@@ -95,7 +95,7 @@ func readTrack(
 //   - ff: ffmpeg, or nil when it is not used.
 //
 // Returns:
-//   - Track: the track with its length.
+//   - local.Track: the track with its length.
 //   - error: the read or decode failure.
 func readLength(
 	ctx context.Context, file *os.File, track *local.Track, format header.Info, ff *ffmpeg.Decoder,
@@ -176,7 +176,7 @@ func headerLength(codec audio.Codec, format header.Info) (time.Duration, bool) {
 //   - ff: ffmpeg, or nil when it is not installed.
 //
 // Returns:
-//   - Track: the track with its length.
+//   - local.Track: the track with its length.
 //   - error: [decode.ErrNeedsFFmpeg], or the length failure.
 func ffmpegLength(ctx context.Context, file *os.File, track *local.Track, ff *ffmpeg.Decoder) (local.Track, error) {
 	err := file.Close()
@@ -220,6 +220,10 @@ func probe(ctx context.Context, file io.ReaderAt) (header.Info, error) {
 }
 
 // applyTags copies the tags that are set, and the gain data the loudness tags give.
+//
+// Parameters:
+//   - track: the track to fill.
+//   - meta: the file's tags.
 func applyTags(track *local.Track, meta tag.Metadata) {
 	if title := strings.TrimSpace(meta.Title()); title != "" {
 		track.Title = title
@@ -247,6 +251,12 @@ func applyTags(track *local.Track, meta tag.Metadata) {
 }
 
 // leadingNumber parses the number before an optional "/total", or returns 0.
+//
+// Parameters:
+//   - raw: the raw comment, which counts as 0 unless it is text.
+//
+// Returns:
+//   - int: the number, or 0.
 func leadingNumber(raw any) int {
 	text, ok := raw.(string)
 	if !ok {
@@ -264,6 +274,13 @@ func leadingNumber(raw any) int {
 }
 
 // readError reports a failure to read the file at path.
+//
+// Parameters:
+//   - path: the file.
+//   - err: the failure.
+//
+// Returns:
+//   - error: the failure with the path.
 func readError(path string, err error) error {
 	return fmt.Errorf("read %s: %w", path, err)
 }
@@ -289,6 +306,16 @@ func indexCodec(codec audio.Codec) string {
 }
 
 // readFile opens and reads one queued file.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - dir: the music folder.
+//   - queued: the file to read.
+//   - ff: measures the files that only ffmpeg decodes, or nil without it.
+//
+// Returns:
+//   - local.Track: the track, with no root yet.
+//   - error: why the file cannot be read.
 func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder) (local.Track, error) {
 	file, err := local.OpenRegularIn(dir, queued.rel)
 	if err != nil {
@@ -315,7 +342,7 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 //   - queued: the file, with what to read of it.
 //
 // Returns:
-//   - Track: the track's path, and its format or its gain data and sort names as queued asks, with
+//   - local.Track: the track's path, and its format or its gain data and sort names as queued asks, with
 //     the other fields unset.
 //   - error: the open or read failure, or ctx's error. A header the probe does not recognize is not
 //     an error, so the file is recorded as probed with no format. Tags that do not parse are not an

@@ -95,6 +95,12 @@ var _ output.FrameSource = (*Engine)(nil)
 
 // newEngine returns an idle engine producing frames at rate, which plays every track at that rate
 // until [Open] has it follow the tracks' rates.
+//
+// Parameters:
+//   - rate: the output rate in Hz.
+//
+// Returns:
+//   - *Engine: the engine.
 func newEngine(rate int) *Engine {
 	return &Engine{
 		curve:      atomic.Pointer[eq.Curve]{},
@@ -117,6 +123,9 @@ func newEngine(rate int) *Engine {
 
 // Events returns a channel that receives a value whenever tracks finish decoding. Call
 // [Engine.TakeFinished] and [Engine.Tracks] after each event.
+//
+// Returns:
+//   - <-chan struct{}: the channel, which is never closed.
 func (e *Engine) Events() <-chan struct{} {
 	return e.events
 }
@@ -125,6 +134,10 @@ func (e *Engine) Events() <-chan struct{} {
 // Replaced tracks are reported by [Engine.TakeFinished]. Call Load inside [output.Sink.Flush].
 //
 // The caller seeks the track to the offset before Load, so slow seeks happen outside the flush.
+//
+// Parameters:
+//   - track: the track to play, or nil to stop.
+//   - offset: where the track's decoder already stands.
 func (e *Engine) Load(track *Track, offset time.Duration) {
 	if track != nil {
 		e.prepare(track)
@@ -145,6 +158,13 @@ func (e *Engine) Load(track *Track, offset time.Duration) {
 }
 
 // Position returns what is being heard, given the frames still buffered in the sink.
+//
+// Parameters:
+//   - buffered: how many frames wait in the sink, not heard yet.
+//
+// Returns:
+//   - Position: the track being heard and how far it has played, or the zero Position with nothing
+//     loaded.
 func (e *Engine) Position(buffered int) Position {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -176,6 +196,13 @@ func (e *Engine) Position(buffered int) Position {
 }
 
 // Seek moves t, the current track, to pos. Call it inside [output.Sink.Flush].
+//
+// Parameters:
+//   - track: the track to move, which must be the one being decoded.
+//   - pos: the target, from the track's start. A target past the end moves to the end.
+//
+// Returns:
+//   - error: [ErrNotCurrent] for any other track, [audio.ErrNotSeekable], or the decoder's failure.
 func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -205,6 +232,9 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 }
 
 // TakeFinished returns and forgets the tracks that stopped decoding, in order.
+//
+// Returns:
+//   - []Finished: the tracks, each with the error that ended it.
 func (e *Engine) TakeFinished() []Finished {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -218,6 +248,10 @@ func (e *Engine) TakeFinished() []Finished {
 
 // Tracks returns the track being decoded and the track queued after it, either of which may be nil.
 //
+// Returns:
+//   - cur: the track being decoded, or nil.
+//   - next: the track queued after it, or nil.
+//
 //nolint:nonamedreturns // Same-type returns need names.
 func (e *Engine) Tracks() (cur, next *Track) {
 	e.mu.Lock()
@@ -227,6 +261,9 @@ func (e *Engine) Tracks() (cur, next *Track) {
 }
 
 // cursorLocked returns the output frame that the next produced frame will occupy.
+//
+// Returns:
+//   - int64: the frame, counted from the engine's start.
 func (e *Engine) cursorLocked() int64 {
 	return e.written + e.pending
 }

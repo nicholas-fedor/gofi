@@ -41,9 +41,6 @@ const (
 
 // Art returns no art tiles, since the Sources view shows no cover.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - []artwork.Want: always nil.
 func (s *State) Art(layout.Rect) []artwork.Want {
@@ -57,7 +54,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 //   - src: the source.
 //
 // Returns:
-//   - Badge: the mark, the word, and their color.
+//   - sourcecard.Badge: the mark, the word, and their color.
 func (s *State) Badge(src *sourcecard.Source) sourcecard.Badge {
 	if src.Local {
 		return s.localBadge()
@@ -86,7 +83,7 @@ func (s *State) Focused() (view.Row, bool) {
 // Local returns what the local files are doing.
 //
 // Returns:
-//   - LocalActivity: the activity, with a copy of its folders.
+//   - sourcecard.LocalActivity: the activity, with a copy of its folders.
 func (s *State) Local() sourcecard.LocalActivity {
 	activity := s.local
 
@@ -127,7 +124,7 @@ func (s *State) Scan(running bool, percent int) {
 // Sources returns every source the cards show, in display order.
 //
 // Returns:
-//   - []Source: the sources.
+//   - []sourcecard.Source: the sources.
 func (s *State) Sources() []sourcecard.Source {
 	return s.deps.Lineup.Sources()
 }

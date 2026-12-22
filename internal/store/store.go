@@ -66,7 +66,9 @@ var embedded embed.FS
 //   - opts: optional settings.
 //
 // Returns:
-//   - The open store, or an error. [ErrNewerSchema] means a newer gofi wrote the database.
+//   - *Store: the open store.
+//   - error: [ErrNewerSchema] when a newer gofi wrote the database, or the failure to open or migrate
+//     it.
 func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -129,6 +131,13 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 
 // Backup writes a consistent copy of the database to a file that must not exist yet, readable by
 // the owner only. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
+//
+// Parameters:
+//   - ctx: bounds the backup.
+//   - dest: the file to create.
+//
+// Returns:
+//   - error: [ErrReadOnly], or the failure to create or write the file.
 func (s *Store) Backup(ctx context.Context, dest string) error {
 	if s.writer == nil {
 		return ErrReadOnly
@@ -148,6 +157,9 @@ func (s *Store) Backup(ctx context.Context, dest string) error {
 }
 
 // Close closes the connection pools.
+//
+// Returns:
+//   - error: the close failure.
 func (s *Store) Close() error {
 	err := s.reader.Close()
 	if s.writer != nil {
@@ -162,6 +174,9 @@ func (s *Store) Close() error {
 }
 
 // Read returns the read-only connection pool, through which writes fail.
+//
+// Returns:
+//   - *[sql.DB]: the pool, which the store closes.
 func (s *Store) Read() *sql.DB {
 	return s.reader
 }
@@ -187,6 +202,13 @@ func (s *Store) View(ctx context.Context, read func(tx *sql.Tx) error) error {
 
 // Write runs apply in a write transaction, committing when apply returns nil and rolling back
 // otherwise, one at a time. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
+//
+// Parameters:
+//   - ctx: bounds the wait for the writes before it, and the transaction.
+//   - apply: makes the changes.
+//
+// Returns:
+//   - error: [ErrReadOnly], the failure of apply, or the failure to begin or commit.
 func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
 	if s.writer == nil {
 		return ErrReadOnly
@@ -212,6 +234,13 @@ func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
 
 // dsn builds a driver connection string for path. The path is URI-encoded, so spaces and other
 // special characters survive.
+//
+// Parameters:
+//   - path: the database file.
+//   - params: the connection's query parameters, already encoded.
+//
+// Returns:
+//   - string: the connection string.
 func dsn(path, params string) string {
 	uri := url.URL{
 		Scheme:      "file",
@@ -231,6 +260,12 @@ func dsn(path, params string) string {
 }
 
 // rollback rolls a transaction back, ignoring one that already ended.
+//
+// Parameters:
+//   - tx: the transaction.
+//
+// Returns:
+//   - error: the rollback failure.
 func rollback(tx *sql.Tx) error {
 	err := tx.Rollback()
 	if err != nil && !errors.Is(err, sql.ErrTxDone) {

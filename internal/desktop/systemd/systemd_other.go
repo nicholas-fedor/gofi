@@ -15,9 +15,6 @@ var errUnsupported = errors.New("no systemd user services on this system")
 
 // Installed reports that this system has no gofi user service.
 //
-// Parameters:
-//   - _: the unused context.
-//
 // Returns:
 //   - bool: always false.
 //   - error: always nil.
@@ -27,9 +24,6 @@ func (User) Installed(context.Context) (bool, error) {
 
 // Start fails, since this system has no systemd user services.
 //
-// Parameters:
-//   - _: the unused context.
-//
 // Returns:
 //   - error: always a refusal, since the system has no systemd user services.
 func (User) Start(context.Context) error {
@@ -37,9 +31,6 @@ func (User) Start(context.Context) error {
 }
 
 // Enabled reports that this system has no gofi user service to enable.
-//
-// Parameters:
-//   - _: the unused context.
 //
 // Returns:
 //   - bool: always false.
@@ -50,9 +41,6 @@ func (User) Enabled(context.Context) (bool, error) {
 
 // Enable fails, since this system has no systemd user services.
 //
-// Parameters:
-//   - _: the unused context.
-//
 // Returns:
 //   - error: always a refusal, since the system has no systemd user services.
 func (User) Enable(context.Context) error {
@@ -61,9 +49,6 @@ func (User) Enable(context.Context) error {
 
 // Disable fails, since this system has no systemd user services.
 //
-// Parameters:
-//   - _: the unused context.
-//
 // Returns:
 //   - error: always a refusal, since the system has no systemd user services.
 func (User) Disable(context.Context) error {
@@ -71,12 +56,6 @@ func (User) Disable(context.Context) error {
 }
 
 // StartTransient fails, since this system has no systemd user services.
-//
-// Parameters:
-//   - _: the unused context.
-//   - _: the unused unit's name.
-//   - _: the unused description.
-//   - _: the unused command line.
 //
 // Returns:
 //   - error: always a refusal, since the system has no systemd user services.

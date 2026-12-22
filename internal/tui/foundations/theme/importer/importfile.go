@@ -122,7 +122,6 @@ func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 // starts with ~/ is in the user's home directory.
 //
 // Parameters:
-//   - _: the context, which reading the file does not need.
 //   - path: the file.
 //   - taken: the themes there are.
 //
@@ -195,8 +194,8 @@ func parseAny(data []byte) (*theme.Theme, string, error) {
 //   - name: the preferred name.
 //
 // Returns:
-//   - string: the ID.
-//   - string: the name.
+//   - freeID: the ID.
+//   - freeName: the name.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func freeID(taken []*theme.Theme, id, name string) (freeID, freeName string) {

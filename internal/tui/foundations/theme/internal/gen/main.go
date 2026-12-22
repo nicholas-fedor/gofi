@@ -72,6 +72,12 @@ func main() {
 
 // run generates one TOML file per theme into the output directory, replacing old files. It also
 // writes the gofi themes' colors into each style sheet it is given.
+//
+// Parameters:
+//   - args: the program's name, the token file, the output directory, and the style sheets.
+//
+// Returns:
+//   - error: the usage failure, or the failure to read the tokens or to write a file.
 func run(args []string) error {
 	if len(args) < argCount {
 		return errUsage
@@ -148,6 +154,15 @@ func prepareOutput(out string) error {
 }
 
 // writeTheme validates one theme through the theme package and writes it.
+//
+// Parameters:
+//   - out: the output directory.
+//   - index: the theme's place in the order, which starts its file name.
+//   - id: the theme's ID.
+//   - src: the theme's tokens.
+//
+// Returns:
+//   - error: why the theme is not valid, or the write failure.
 func writeTheme(out string, index int, id string, src tokenTheme) error {
 	appearance, err := theme.ParseAppearance(src.Extensions.Gofi.Appearance)
 	if err != nil {
@@ -176,6 +191,13 @@ func writeTheme(out string, index int, id string, src tokenTheme) error {
 }
 
 // themeOrder returns the theme IDs in the order the token file lists them.
+//
+// Parameters:
+//   - data: the token file.
+//
+// Returns:
+//   - []string: the theme IDs.
+//   - error: the parse failure.
 func themeOrder(data []byte) ([]string, error) {
 	var top map[string]json.RawMessage
 

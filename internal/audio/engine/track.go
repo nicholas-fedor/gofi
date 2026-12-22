@@ -38,6 +38,9 @@ func NewTrack(dec *decode.Decoded, gain float64) *Track {
 }
 
 // Close closes the track's decoder and its source.
+//
+// Returns:
+//   - error: the decoder's close failure.
 func (t *Track) Close() error {
 	err := t.dec.Stream.Close()
 	if err != nil {
@@ -48,6 +51,9 @@ func (t *Track) Close() error {
 }
 
 // Decoded returns the track's decoder.
+//
+// Returns:
+//   - *decode.Decoded: the decoder, which the track still owns.
 func (t *Track) Decoded() *decode.Decoded {
 	return t.dec
 }

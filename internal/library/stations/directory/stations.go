@@ -180,7 +180,7 @@ func (c *Client) topVoted(ctx context.Context, limit int) ([]Station, error) {
 //   - id: the station's UUID, in any case.
 //
 // Returns:
-//   - station: the station.
+//   - Station: the station.
 //   - error: a refusal of an ID that is not a UUID, a failure for an ID the directory does not
 //     list, or the request failure, as [Client] describes it.
 func (c *Client) station(ctx context.Context, id string) (Station, error) {

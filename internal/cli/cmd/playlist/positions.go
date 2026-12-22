@@ -56,10 +56,10 @@ func removeArgs(args []string) (string, []int, error) {
 //   - args: the arguments.
 //
 // Returns:
-//   - string: the playlist's name.
-//   - int: the entry's position, from 1.
-//   - int: its new position, from 1.
-//   - error: a failure for a line without a name before the two positions, or with a position that
+//   - name: the playlist's name.
+//   - from: the entry's position, from 1.
+//   - to: its new position, from 1.
+//   - err: a failure for a line without a name before the two positions, or with a position that
 //     is not a whole number from 1.
 //
 //nolint:nonamedreturns // Same-type returns need names.

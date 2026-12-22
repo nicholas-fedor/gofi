@@ -238,7 +238,7 @@ func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status
 //   - ctx: bounds the calls.
 //   - db: the database.
 //   - creds: the secrets store.
-//   - service: the service.
+//   - unlinked: the service.
 //
 // Returns:
 //   - error: the secrets or database failure.

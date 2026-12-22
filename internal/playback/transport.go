@@ -60,6 +60,12 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 // resumePlayback implements Resume on the controller goroutine. An entry that is opening plays once
 // it opens, and a paused live stream connects again. Once stopped, the current entry starts at the
 // position a Restore gave, or where its item resumes.
+//
+// Parameters:
+//   - ctx: the controller's context, which bounds the open and the stream it opens.
+//
+// Returns:
+//   - error: [queue.ErrNothingPlaying] for an empty queue, or the failure to start the entry.
 func (c *Controller) resumePlayback(ctx context.Context) error {
 	switch c.state.Status {
 	case StatusPaused:

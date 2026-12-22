@@ -29,7 +29,9 @@ var ErrAlreadyRunning = errors.New("already running")
 //   - path: the lock file, whose directory must exist.
 //
 // Returns:
-//   - The held lock, or [ErrAlreadyRunning] when another process holds it.
+//   - *Lock: the held lock.
+//   - error: [ErrAlreadyRunning] when another process holds it, the context's end, or the failure to
+//     take it.
 func Acquire(ctx context.Context, path string) (*Lock, error) {
 	err := ctx.Err()
 	if err != nil {
@@ -51,6 +53,9 @@ func Acquire(ctx context.Context, path string) (*Lock, error) {
 }
 
 // Release gives up the lock. The lock file stays in place for the next owner.
+//
+// Returns:
+//   - error: the failure to release it.
 func (l *Lock) Release() error {
 	err := l.lock.Unlock()
 	if err != nil {

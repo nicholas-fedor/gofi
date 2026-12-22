@@ -14,6 +14,13 @@ import (
 const ellipsis = "…"
 
 // Fit truncates s to width cells, ending with an ellipsis when it was cut.
+//
+// Parameters:
+//   - s: the text.
+//   - width: the most cells it may take.
+//
+// Returns:
+//   - string: the text, or empty for a width of 0 or less.
 func Fit(s string, width int) string {
 	if width <= 0 {
 		return ""
@@ -119,6 +126,12 @@ func Loop(text string, from, width int) string {
 }
 
 // Width returns the display width of s in cells.
+//
+// Parameters:
+//   - s: the text.
+//
+// Returns:
+//   - int: the number of cells.
 func Width(s string) int {
 	if printableASCII(s) {
 		return len(s)

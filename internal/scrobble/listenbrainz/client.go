@@ -140,7 +140,7 @@ var (
 //     includes the token.
 //
 // Returns:
-//   - *Client: the client.
+//   - *apiClient: the client.
 //   - error: a refusal of an address that is not http or https.
 func newAPIClient(rawURL string, client *http.Client) (*apiClient, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))

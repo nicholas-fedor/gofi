@@ -275,9 +275,9 @@ func (f *flacFrames) next(from int64, synced bool) (*flacFrame, error) {
 //   - from: the sample the frame starts at or after when it is damaged but its header reads.
 //
 // Returns:
-//   - *frame.Frame: the frame with its samples.
-//   - int: how many bytes the frame takes.
-//   - error: why the bytes are no intact frame of this stream.
+//   - parsed: the frame with its samples.
+//   - size: how many bytes the frame takes.
+//   - err: why the bytes are no intact frame of this stream.
 //
 //nolint:nonamedreturns // The deferred recover sets the error.
 func (f *flacFrames) parse(from int64) (parsed *frame.Frame, size int, err error) {

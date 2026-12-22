@@ -65,6 +65,9 @@ func (d *Decoded) DamagedTime() time.Duration {
 }
 
 // Duration returns the track length, or 0 when unknown.
+//
+// Returns:
+//   - [time.Duration]: the length, or 0.
 func (d *Decoded) Duration() time.Duration {
 	length, _ := audio.FrameTime(int64(d.Frames), int(d.Format.SampleRate))
 
@@ -83,7 +86,8 @@ func (d *Decoded) Duration() time.Duration {
 //   - codec: the codec of the audio.
 //
 // Returns:
-//   - The open decoder, or an error if the audio cannot be decoded.
+//   - *Decoded: the open decoder.
+//   - error: the context's end, or why the audio cannot be decoded.
 func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded, error) {
 	err := ctx.Err()
 	if err != nil {
@@ -133,6 +137,16 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 }
 
 // decodeWith runs the decoder for codec.
+//
+// Parameters:
+//   - ctx: bounds an MP3 stream's search for its first frame and its seeks.
+//   - src: the encoded audio.
+//   - codec: the codec of the audio.
+//
+// Returns:
+//   - beep.StreamSeekCloser: the decoder.
+//   - beep.Format: the decoded audio's rate, channels, and sample size.
+//   - error: why the audio cannot be decoded, or that no decoder reads the codec.
 //
 //nolint:ireturn // Each decoder returns its own concrete type behind this interface.
 func decodeWith(ctx context.Context, src io.ReadCloser, codec audio.Codec) (beep.StreamSeekCloser, beep.Format, error) {

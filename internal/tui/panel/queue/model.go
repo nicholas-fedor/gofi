@@ -65,9 +65,6 @@ func Tab() view.Tab {
 
 // Art returns no art tiles, since the Queue view shows no cover.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - []artwork.Want: always nil.
 func (s *State) Art(layout.Rect) []artwork.Want {

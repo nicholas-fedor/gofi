@@ -163,6 +163,16 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.D
 }
 
 // visit handles one walk entry.
+//
+// Parameters:
+//   - ctx: ends the walk.
+//   - dir: the music folder.
+//   - rel: the entry's path inside the folder.
+//   - entry: the entry.
+//   - walkErr: why the walk could not read the entry, or nil.
+//
+// Returns:
+//   - error: [fs.SkipDir] to pass over a folder, or the failure that ends the walk.
 func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.DirEntry, walkErr error) error {
 	if walkErr != nil {
 		return w.walkFailed(rel, walkErr)
@@ -211,6 +221,10 @@ func (w *walker) walk(ctx context.Context, dir *os.Root) error {
 }
 
 // walkFailed handles an entry the walk could not read.
+//
+// Parameters:
+//   - rel: the entry's path inside the folder.
+//   - walkErr: why the walk could not read it.
 //
 // Returns:
 //   - error: walkErr for the folder the walk starts from, or nil so the walk goes on past a

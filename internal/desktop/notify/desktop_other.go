@@ -19,9 +19,6 @@ var _ sender = (*desktop)(nil)
 
 // newDesktop returns the sender.
 //
-// Parameters:
-//   - _: the unused bus connection.
-//
 // Returns:
 //   - *desktop: the sender.
 func newDesktop(func(ctx context.Context) (*dbus.Conn, error)) *desktop {
@@ -29,9 +26,6 @@ func newDesktop(func(ctx context.Context) (*dbus.Conn, error)) *desktop {
 }
 
 // Probe reports that only Linux has the notification service.
-//
-// Parameters:
-//   - _: the unused context.
 //
 // Returns:
 //   - string: always "".
@@ -41,11 +35,6 @@ func Probe(context.Context) (string, error) {
 }
 
 // send shows nothing.
-//
-// Parameters:
-//   - _: the unused context.
-//   - _: the unused title line.
-//   - _: the unused body.
 //
 // Returns:
 //   - error: always [ErrNoService].

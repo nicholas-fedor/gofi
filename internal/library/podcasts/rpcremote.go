@@ -54,10 +54,6 @@ func (r Remote) Add(ctx context.Context, rawURL string) (Podcast, error) {
 
 // AddPrivate refuses, since a private feed's address never crosses gofi's socket.
 //
-// Parameters:
-//   - _: the context, which a refusal does not need.
-//   - _: the feed's address, which is not sent.
-//
 // Returns:
 //   - Podcast: the zero podcast.
 //   - error: [private.ErrPrivateFeed].

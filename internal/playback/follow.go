@@ -190,6 +190,9 @@ func (c *Controller) collect() {
 //
 // While the current entry opens, nothing is heard and the state stands. Once the last decoded track
 // has been heard while the entry to follow it still opens, that entry becomes current and loading.
+//
+// Parameters:
+//   - pos: the track being heard and how far it has played.
 func (c *Controller) follow(pos engine.Position) {
 	if r := c.jobs.Reopening(); r != nil && pos.Track != r.Heard {
 		c.jobs.CancelReopen(engine.ErrNotCurrent)
@@ -249,6 +252,13 @@ func (c *Controller) heardAll() {
 
 // length returns how long entry id plays. That is the decoded length, or the length its metadata
 // gives when the stream does not say, such as with many remote MP3 streams.
+//
+// Parameters:
+//   - id: the entry.
+//   - track: the entry's open track.
+//
+// Returns:
+//   - [time.Duration]: the length, or 0 when neither the track nor the entry tells it.
 func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 	decoded := track.Decoded().Duration()
 	if decoded > 0 {
@@ -264,6 +274,9 @@ func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 }
 
 // refresh updates the state from the engine and sink, and reports whether anything changed.
+//
+// Returns:
+//   - bool: whether the state differs from before the call.
 func (c *Controller) refresh() bool {
 	before := c.state
 

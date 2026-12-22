@@ -59,7 +59,7 @@ var (
 //   - ctx: bounds the runs.
 //
 // Returns:
-//   - Toolchain: what was found.
+//   - toolchain.Toolchain: what was found.
 func Probe(ctx context.Context) toolchain.Toolchain {
 	return probeWith(ctx, exec.LookPath, exec.CommandContext)
 }
@@ -72,7 +72,7 @@ func Probe(ctx context.Context) toolchain.Toolchain {
 //   - command: builds each process.
 //
 // Returns:
-//   - Toolchain: what was found.
+//   - toolchain.Toolchain: what was found.
 func probeWith(ctx context.Context, look lookFunc, command CommandFunc) toolchain.Toolchain {
 	found := toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: nil, Path: "", Version: ""}, EJS: "", Runtimes: nil}
 

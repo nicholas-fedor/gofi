@@ -58,7 +58,7 @@ func (t *Tracks) Add(track *engine.Track, id uint64, cancel context.CancelFunc) 
 // All yields each loaded track with the entry it plays, retired tracks included.
 //
 // Returns:
-//   - [iter.Seq2]: the tracks and their entries.
+//   - [iter.Seq2][*engine.Track, uint64]: the tracks and their entries.
 func (t *Tracks) All() iter.Seq2[*engine.Track, uint64] {
 	return maps.All(t.loaded)
 }

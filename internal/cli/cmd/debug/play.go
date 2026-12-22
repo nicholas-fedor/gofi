@@ -43,6 +43,14 @@ var (
 )
 
 // playFiles plays the files in opts until the queue ends, q is pressed, or ctx is canceled.
+//
+// Parameters:
+//   - ctx: ends playback.
+//   - opts: the files, the output rate, the settings, and where the status goes.
+//
+// Returns:
+//   - error: the failure for no files, a file that cannot be read, or an output or terminal that
+//     cannot open.
 func playFiles(ctx context.Context, opts playOptions) error {
 	if len(opts.Paths) == 0 {
 		return errNoFiles

@@ -18,6 +18,15 @@ import (
 // output that follows each track's rate where the system has one. Where the system has none, it
 // opens the device at the default rate.
 //
+// Parameters:
+//   - ctx: bounds the wait for the device.
+//   - opts: the output configuration. A sample rate of 0 stands for auto.
+//   - src: the frames the output pulls.
+//
+// Returns:
+//   - output.Sink: the open output, paused.
+//   - error: why the device cannot open.
+//
 //nolint:ireturn // It satisfies [doctor.AudioOpener], which returns the [output.Sink] interface.
 func openAudio(ctx context.Context, opts output.Options, src output.FrameSource) (output.Sink, error) {
 	if opts.SampleRate <= 0 {

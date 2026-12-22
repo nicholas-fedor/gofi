@@ -122,8 +122,8 @@ func skipExtended(frames []byte, version byte) []byte {
 //   - version: the tag's major version.
 //
 // Returns:
-//   - string: the title, or "".
-//   - string: the artist, or "".
+//   - title: the title, or "".
+//   - artist: the artist, or "".
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func textFrames(frames []byte, version byte) (title, artist string) {

@@ -231,6 +231,14 @@ func (s *Scanner) prune(ctx context.Context, gone []string) (int, error) {
 }
 
 // dropOtherRoots removes tracks under folders that are not in roots.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - roots: the music folders.
+//
+// Returns:
+//   - int: how many tracks were removed.
+//   - error: the write failure.
 func (s *Scanner) dropOtherRoots(ctx context.Context, roots []string) (int, error) {
 	// A nil slice encodes as null, and NOT IN over json_each('null') matches nothing.
 	if roots == nil {

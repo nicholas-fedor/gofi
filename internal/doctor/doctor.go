@@ -67,6 +67,9 @@ const (
 var errChecksFailed = errors.New("some checks failed")
 
 // Stream fills the frames passed in with silence.
+//
+// Parameters:
+//   - dst: the frames to fill.
 func (silence) Stream(dst [][2]float64) {
 	clear(dst)
 }
@@ -112,7 +115,7 @@ func CheckDesktop(ctx context.Context, probe DesktopProbe) Check {
 //   - rate: the output sample rate to request, or 0 for auto.
 //
 // Returns:
-//   - The check result.
+//   - Check: the check result.
 func checkAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	check := Check{Err: nil, Name: "audio output", Detail: "", Warn: ""}
 
@@ -175,6 +178,13 @@ func checkFFmpeg(ctx context.Context) Check {
 //
 // A detail can include text from another program, such as the notification service's name. report
 // replaces the control characters in each detail before writing it.
+//
+// Parameters:
+//   - w: where the report goes.
+//   - checks: the checks, in the order to show them.
+//
+// Returns:
+//   - error: that a check failed, or the write failure.
 func report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
 	failed := false

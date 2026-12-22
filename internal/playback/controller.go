@@ -118,7 +118,7 @@ var _ Opener = (*open.Opener)(nil)
 //   - opts: optional settings.
 //
 // Returns:
-//   - The controller.
+//   - *Controller: the controller.
 func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options) *Controller {
 	rng := opts.Rand
 	if rng == nil {
@@ -161,6 +161,12 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 
 // Run owns playback until ctx is canceled. When it returns, playback is stopped, every open has
 // ended, and every open track is closed.
+//
+// Parameters:
+//   - ctx: the lifetime of playback.
+//
+// Returns:
+//   - error: always nil.
 func (c *Controller) Run(ctx context.Context) error {
 	defer close(c.done)
 
@@ -207,7 +213,7 @@ func (c *Controller) Run(ctx context.Context) error {
 //   - ctx: bounds the wait for the snapshot.
 //
 // Returns:
-//   - Saved: the saved queue.
+//   - queue.Saved: the saved queue.
 //   - error: [ErrClosed], or the cause of ctx.
 func (c *Controller) Saved(ctx context.Context) (queue.Saved, error) {
 	st, err := c.State(ctx)
@@ -219,6 +225,13 @@ func (c *Controller) Saved(ctx context.Context) (queue.Saved, error) {
 }
 
 // State returns the current snapshot.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - State: the snapshot.
+//   - error: the controller has stopped or ctx ended.
 func (c *Controller) State(ctx context.Context) (State, error) {
 	var snap State
 

@@ -97,9 +97,9 @@ func newRename(deps nameDeps, name string) *nameDialog {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: what follows the save, or nil.
-//   - bool: whether the dialog closed.
-//   - bool: whether the message was the dialog's.
+//   - cmd: what follows the save, or nil.
+//   - closed: whether the dialog closed.
+//   - ok: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *nameDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {

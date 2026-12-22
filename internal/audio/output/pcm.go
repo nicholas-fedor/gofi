@@ -30,12 +30,25 @@ const (
 var _ io.ReadSeeker = (*pcmReader)(nil)
 
 // newPCMReader returns a reader that pulls frames from a frame source.
+//
+// Parameters:
+//   - src: the frame source.
+//
+// Returns:
+//   - *pcmReader: the reader.
 func newPCMReader(src FrameSource) *pcmReader {
 	return &pcmReader{src: src, onFlush: nil, frames: nil}
 }
 
 // Read fills a buffer with whole frames from the source. It never returns an error, because the
 // backend closes a stream permanently on any error other than [io.EOF].
+//
+// Parameters:
+//   - buf: the buffer. Bytes past its last whole frame are left alone.
+//
+// Returns:
+//   - int: how many bytes were filled.
+//   - error: always nil.
 func (r *pcmReader) Read(buf []byte) (int, error) {
 	count := len(buf) / bytesPerFrame
 	if count == 0 {
@@ -60,6 +73,10 @@ func (r *pcmReader) Read(buf []byte) (int, error) {
 
 // Seek runs the pending flush callback. The offset is ignored because positions are tracked by the
 // frame source, not by the byte stream.
+//
+// Returns:
+//   - int64: always 0.
+//   - error: always nil.
 func (r *pcmReader) Seek(_ int64, _ int) (int64, error) {
 	if r.onFlush != nil {
 		r.onFlush()

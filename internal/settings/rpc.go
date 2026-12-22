@@ -301,7 +301,6 @@ func (r Remote) SetAll(ctx context.Context, values map[string][]string) ([]strin
 // Get returns the default of key.
 //
 // Parameters:
-//   - _: the context, which the defaults do not need.
 //   - key: the setting's key.
 //
 // Returns:
@@ -317,9 +316,6 @@ func (d Defaults) Get(_ context.Context, key string) (Value, error) {
 }
 
 // List returns every setting at its default, in registry order.
-//
-// Parameters:
-//   - _: the context, which the defaults do not need.
 //
 // Returns:
 //   - []Value: the default values.

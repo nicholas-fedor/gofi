@@ -172,6 +172,13 @@ func formatColor(value color.Color) string {
 }
 
 // contrast returns the WCAG contrast ratio between two colors, from 1 to 21.
+//
+// Parameters:
+//   - a: one color.
+//   - b: the other color.
+//
+// Returns:
+//   - float64: the ratio, which is the same in either order.
 func contrast(a, b color.RGBA) float64 {
 	la, lb := Luminance(a), Luminance(b)
 
@@ -179,11 +186,23 @@ func contrast(a, b color.RGBA) float64 {
 }
 
 // Luminance returns the WCAG relative luminance of c.
+//
+// Parameters:
+//   - c: the color.
+//
+// Returns:
+//   - float64: the luminance, from 0 for black to 1 for white.
 func Luminance(c color.RGBA) float64 {
 	return redWeight*linear(c.R) + greenWeight*linear(c.G) + blueWeight*linear(c.B)
 }
 
 // linear converts an sRGB channel to linear light.
+//
+// Parameters:
+//   - channel: the channel's value.
+//
+// Returns:
+//   - float64: the light, from 0 to 1.
 func linear(channel uint8) float64 {
 	v := float64(channel) / channelMax
 	if v <= linearThreshold {

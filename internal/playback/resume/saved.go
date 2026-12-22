@@ -21,6 +21,14 @@ const queueInsert = `
 	VALUES (?, ?, ` + store.TrackValues + `, ?, ?, ?)`
 
 // saveQueue writes saved to the store, replacing what was there.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - db: the database.
+//   - saved: the state to write.
+//
+// Returns:
+//   - error: the write failure.
 func saveQueue(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	err := db.Write(ctx, func(tx *sql.Tx) error {
 		err := writeQueue(ctx, tx, saved)
@@ -140,6 +148,14 @@ func LoadFrom(db *store.Store) func(ctx context.Context) (queue.Saved, error) {
 }
 
 // load reads the saved state. With nothing saved it returns an empty queue at full volume.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - db: the database.
+//
+// Returns:
+//   - queue.Saved: the saved state.
+//   - error: the read failure.
 func load(ctx context.Context, db *store.Store) (queue.Saved, error) {
 	saved := queue.Saved{
 		Items:    nil,
@@ -235,6 +251,12 @@ func loadPlayerState(ctx context.Context, db *store.Store, saved *queue.Saved) e
 }
 
 // playOrder turns each item's play position into the list of item indexes in play order.
+//
+// Parameters:
+//   - playPos: the play position of each item, by item index.
+//
+// Returns:
+//   - []int: the item indexes, in play order.
 func playOrder(playPos []int) []int {
 	order := make([]int, 0, len(playPos))
 	for i := range playPos {

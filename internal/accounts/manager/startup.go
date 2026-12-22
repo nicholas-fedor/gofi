@@ -154,10 +154,6 @@ func (r readOnlySecrets) Check(ctx context.Context) error {
 
 // Delete refuses, because a check changes no credential.
 //
-// Parameters:
-//   - _: the context, which a refusal does not need.
-//   - _: the items, which stay.
-//
 // Returns:
 //   - error: a refusal saying a check changes no credential.
 func (readOnlySecrets) Delete(_ context.Context, _ ...string) error {
@@ -178,10 +174,6 @@ func (r readOnlySecrets) Get(ctx context.Context, item string) (secrets.Secret, 
 }
 
 // Set keeps nothing. A credential the sign-in renews during the check serves the check alone.
-//
-// Parameters:
-//   - _: the context, which keeping nothing does not need.
-//   - _: the renewed values by item.
 //
 // Returns:
 //   - error: always nil.

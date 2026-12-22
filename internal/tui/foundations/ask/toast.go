@@ -99,9 +99,9 @@ var causeWords = map[cause.Kind]string{
 //   - title: the title for a failure that is neither the audio device's nor ffmpeg's.
 //
 // Returns:
-//   - string: the title.
-//   - string: the body.
-//   - bool: whether the failure gets a toast.
+//   - head: the title.
+//   - body: the body.
+//   - ok: whether the failure gets a toast.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func Failure(err error, title string) (head, body string, ok bool) {

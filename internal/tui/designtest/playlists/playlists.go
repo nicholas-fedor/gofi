@@ -170,7 +170,6 @@ func (l *PlaylistLister) failure(ctx context.Context) error {
 // Add records the items added to a playlist.
 //
 // Parameters:
-//   - _: unused.
 //   - name: the playlist's name.
 //   - items: the items.
 //
@@ -194,7 +193,6 @@ func (l *PlaylistLibrary) Add(_ context.Context, name string, items []queue.Item
 // Delete records the playlist deleted.
 //
 // Parameters:
-//   - _: unused.
 //   - id: the playlist's ID.
 //   - count: how many entries the question showed it holding.
 //
@@ -218,9 +216,7 @@ func (l *PlaylistLibrary) Delete(_ context.Context, id int64, count int) (playli
 // Entries returns every entry of a playlist.
 //
 // Parameters:
-//   - _: unused.
 //   - id: the playlist's ID.
-//   - _: unused.
 //
 // Returns:
 //   - catalog.Page[playlists.Entry]: the entries, with their count as the total.
@@ -239,7 +235,6 @@ func (l *PlaylistLibrary) Entries(
 // Items returns the items of the entries of a playlist that can still play.
 //
 // Parameters:
-//   - _: unused.
 //   - id: the playlist's ID.
 //
 // Returns:
@@ -266,7 +261,6 @@ func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]queue.Item, int,
 // List records the order and returns the playlists as Listed holds them.
 //
 // Parameters:
-//   - _: unused.
 //   - order: the order.
 //
 // Returns:
@@ -285,7 +279,6 @@ func (l *PlaylistLibrary) List(_ context.Context, order catalog.PlaylistSort) ([
 // Move records a move.
 //
 // Parameters:
-//   - _: unused.
 //   - name: the playlist's name.
 //   - from: the entry's position.
 //   - to: where it moves.
@@ -306,7 +299,6 @@ func (l *PlaylistLibrary) Move(_ context.Context, name string, from, to int) (pl
 // Remove records the positions removed.
 //
 // Parameters:
-//   - _: unused.
 //   - name: the playlist's name.
 //   - positions: the positions.
 //

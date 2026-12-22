@@ -58,7 +58,6 @@ var (
 // account, the flow signs in through the device flow.
 //
 // Parameters:
-//   - _: unused, since nothing is sent before the first step.
 //   - method: [signin.MethodNone], [signin.MethodCookies], or [signin.MethodGoogle].
 //   - in: the browser and profile, and for a Google account the OAuth client, or none for a
 //     source that keeps one.
@@ -114,7 +113,6 @@ func (k Kind) Begin(
 // Parameters:
 //   - ctx: bounds the calls.
 //   - acct: the account.
-//   - _: the stored credential fields, which the source reads itself.
 //   - creds: the secrets store with a Google account's sign-in, or nil.
 //   - client: sends the calls.
 //

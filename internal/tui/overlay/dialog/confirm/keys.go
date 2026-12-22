@@ -17,7 +17,6 @@ import (
 //
 // Parameters:
 //   - key: the key press.
-//   - text: the unused text the key types.
 //
 // Returns:
 //   - tea.Cmd: the action, or nil.

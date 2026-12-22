@@ -47,6 +47,9 @@ type Sorting struct {
 }
 
 // NewRegistry returns an empty registry.
+//
+// Returns:
+//   - *Registry: the registry.
 func NewRegistry() *Registry {
 	return &Registry{
 		players: make(map[string]Player), listed: make(map[string]Connection), builds: make(map[string]uint64),

@@ -135,7 +135,7 @@ const (
 //   - token: the server's access token.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 //   - error: [ErrBadResponse] for an address that is not http or https.
 func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.Secret) (*MediaServer, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))
@@ -178,9 +178,9 @@ func (s *MediaServer) FileRange(ctx context.Context, partKey string, first, last
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - string: the machine identifier.
-//   - string: the server version.
-//   - error: the call failure.
+//   - machineID: the machine identifier.
+//   - serverVersion: the server version.
+//   - err: the call failure.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (s *MediaServer) Identity(ctx context.Context) (machineID, serverVersion string, err error) {
@@ -253,7 +253,7 @@ func (s *MediaServer) Stream(ctx context.Context, partKey string) (io.ReadCloser
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - *Server: the same server with the transient token.
+//   - *MediaServer: the same server with the transient token.
 //   - error: [ErrExpired] when this token is refused, or the call failure.
 func (s *MediaServer) Transient(ctx context.Context) (*MediaServer, error) {
 	target := s.base.JoinPath("security", "token")

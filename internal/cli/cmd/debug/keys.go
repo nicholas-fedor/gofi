@@ -108,6 +108,12 @@ func (b *keyboard) close() {
 }
 
 // parseKeys decodes the controls in one read of raw terminal input, ignoring unknown bytes.
+//
+// Parameters:
+//   - input: the bytes read.
+//
+// Returns:
+//   - []key: the controls, in the order pressed.
 func parseKeys(input []byte) []key {
 	var keys []key
 
@@ -133,6 +139,13 @@ func parseKeys(input []byte) []key {
 }
 
 // byteKey maps an input byte to a control.
+//
+// Parameters:
+//   - b: the byte.
+//
+// Returns:
+//   - key: the control.
+//   - bool: false for a byte that is no control.
 func byteKey(b byte) (key, bool) {
 	switch b {
 	case ' ':
@@ -157,6 +170,13 @@ func byteKey(b byte) (key, bool) {
 }
 
 // arrowKey maps the final byte of an arrow key sequence to a control.
+//
+// Parameters:
+//   - b: the byte.
+//
+// Returns:
+//   - key: the control.
+//   - bool: false for a sequence that is not an arrow key.
 func arrowKey(b byte) (key, bool) {
 	switch b {
 	case 'A':
@@ -174,6 +194,14 @@ func arrowKey(b byte) (key, bool) {
 
 // readKeys sends decoded controls from tty until ctx is canceled or the read fails. tty must
 // support read deadlines so that the reader can notice cancellation.
+//
+// Parameters:
+//   - ctx: ends the reads, which is noticed within one read deadline.
+//   - tty: the terminal, in raw mode.
+//   - out: where each control is sent.
+//
+// Returns:
+//   - error: the read failure, or nil once ctx is canceled.
 func readKeys(ctx context.Context, tty *os.File, out chan<- key) error {
 	var buf [readSize]byte
 
@@ -202,6 +230,14 @@ func readKeys(ctx context.Context, tty *os.File, out chan<- key) error {
 
 // withFD runs apply with the descriptor of f. Unlike File.Fd, it leaves the descriptor in
 // non-blocking mode, which read deadlines depend on.
+//
+// Parameters:
+//   - f: the terminal's file.
+//   - apply: the call to make with the descriptor.
+//
+// Returns:
+//   - *term.State: the terminal state apply returned.
+//   - error: the failure to get the descriptor, or the failure of apply.
 func withFD(f *os.File, apply func(fd int) (*term.State, error)) (*term.State, error) {
 	conn, err := f.SyscallConn()
 	if err != nil {

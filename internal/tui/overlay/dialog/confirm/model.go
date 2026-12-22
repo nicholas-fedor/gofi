@@ -84,9 +84,9 @@ func New(title, action string, lines []Line, confirm func() tea.Cmd) *Dialog {
 // Land takes in no outcome, since the dialog makes no call of its own.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: false.
-//   - bool: false.
+//   - cmd: nil.
+//   - closed: false.
+//   - ok: false.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {

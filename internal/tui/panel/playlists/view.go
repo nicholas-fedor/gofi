@@ -238,7 +238,7 @@ func head(look *look, gridOn bool) *grid.Head {
 //   - state: the view.
 //
 // Returns:
-//   - *albumsview.Ends: the rows.
+//   - *grid.Ends: the rows.
 func ends(state *State) *grid.Ends {
 	rows := grid.Ends{Last: nil, Loading: loadingCopy + state.source, Empty: noPlaylistsCopy}
 

@@ -52,8 +52,8 @@ func (g *Guarded) Err() error {
 //   - samples: where the frames go.
 //
 // Returns:
-//   - int: how many frames were filled, or 0 when the streamer panicked.
-//   - bool: false once the streamer ended or panicked.
+//   - filled: how many frames were filled, or 0 when the streamer panicked.
+//   - ok: false once the streamer ended or panicked.
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func (g *Guarded) Stream(samples [][2]float64) (filled int, ok bool) {
@@ -78,7 +78,7 @@ func (g *Guarded) Stream(samples [][2]float64) (filled int, ok bool) {
 //   - frame: the frame.
 //
 // Returns:
-//   - error: a failure saying the decoder panicked, or the failure of the seek.
+//   - err: a failure saying the decoder panicked, or the failure of the seek.
 //
 //nolint:nonamedreturns // The deferred recover sets it.
 func SeekGuarded(stream beep.StreamSeeker, frame int) (err error) {

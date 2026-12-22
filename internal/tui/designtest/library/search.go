@@ -77,7 +77,6 @@ func (f *Searcher) Asked() ([]string, []int) {
 // Parameters:
 //   - ctx: bounds the reply.
 //   - query: the search text.
-//   - _: the kind of match asked for, which the reply ignores.
 //   - limit: the most matches of each kind.
 //
 // Returns:

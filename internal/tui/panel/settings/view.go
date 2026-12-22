@@ -35,7 +35,6 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - frame: unused.
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *style.Palette) {
 	state := s

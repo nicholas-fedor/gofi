@@ -71,9 +71,6 @@ func (s *State) Focused() (view.Row, bool) {
 
 // Art returns no art tiles, since the Search view shows no cover.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - []artwork.Want: always nil.
 func (s *State) Art(layout.Rect) []artwork.Want {

@@ -85,7 +85,6 @@ func opened(kept Stations, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 // landed takes in an outcome of the station dialogs.
 //
 // Parameters:
-//   - _: unused, since the outcomes start no call.
 //   - msg: the message.
 //
 // Returns:

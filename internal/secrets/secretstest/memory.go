@@ -36,9 +36,6 @@ func NewMemory() *Memory {
 
 // Check reports whether the store is up.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - error: [secrets.ErrUnavailable] while down.
 func (m *Memory) Check(_ context.Context) error {

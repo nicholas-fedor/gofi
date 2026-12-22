@@ -225,7 +225,7 @@ func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
 //   - kind: the kind of code.
 //
 // Returns:
-//   - PIN: the PIN to show the user, with how long it is valid.
+//   - pinCode: the PIN to show the user, with how long it is valid.
 //   - error: the call failure.
 func (t *TV) createPIN(ctx context.Context, kind codeKind) (pinCode, error) {
 	target := t.base.JoinPath("api", "v2", "pins")

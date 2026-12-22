@@ -67,8 +67,8 @@ func (a Attributes) integer(name string) int64 {
 //   - text: the text after a name's equals sign.
 //
 // Returns:
-//   - string: the value, without quotes.
-//   - string: the rest of the list after the comma that ends the value, or "".
+//   - value: the value, without quotes.
+//   - rest: the rest of the list after the comma that ends the value, or "".
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func attributeValue(text string) (value, rest string) {

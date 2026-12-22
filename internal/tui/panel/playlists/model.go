@@ -158,7 +158,7 @@ var _ menu.Sources = sources{state: nil}
 // New returns the Playlists view with no source chosen yet and its first generation started.
 //
 // Parameters:
-//   - the source it lists from, the lineup the view reports to, the player its keys drive, how its
+//   - rt: the source it lists from, the lineup the view reports to, the player its keys drive, how its
 //     work and calls run, the tracks that cannot play, and the clock.
 //   - deps: gofi's own playlists, the sources it lists, how its loads run, and the sources'
 //     names.
@@ -378,7 +378,7 @@ func (s *State) show(src *listedSource) {
 //   - key: the key of the source.
 //
 // Returns:
-//   - Source: the source.
+//   - listedSource: the source.
 //   - bool: false when no source the view lists has key.
 func (s *State) sourceOf(key string) (listedSource, bool) {
 	for _, src := range s.sources() {

@@ -85,7 +85,7 @@ const (
 // New returns the grid, off, with one card in view until Fit measures the panel.
 //
 // Returns:
-//   - Grid: the grid.
+//   - State: the grid.
 func New() State {
 	return State{size: gridSize{cols: 1, rows: 1}, top: 0, on: false, free: false}
 }

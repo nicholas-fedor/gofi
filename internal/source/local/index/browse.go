@@ -25,7 +25,7 @@ var errNoTrack = errors.New("track not in the library")
 //   - path: the file path.
 //
 // Returns:
-//   - Track: the track.
+//   - local.Track: the track.
 //   - error: an error for a path that is not in the index, or the query failure.
 func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, error) {
 	rows, err := db.Read().QueryContext(ctx, `

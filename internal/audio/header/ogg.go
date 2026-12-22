@@ -175,7 +175,7 @@ func (p *OggPage) FirstPacket() []byte {
 // next segment or the next page.
 //
 // Returns:
-//   - [iter.Seq2]: the segments, each with whether it ends its packet.
+//   - [iter.Seq2][[]byte, bool]: the segments, each with whether it ends its packet.
 func (p *OggPage) Segments() iter.Seq2[[]byte, bool] {
 	return func(yield func([]byte, bool) bool) {
 		body := p.Body

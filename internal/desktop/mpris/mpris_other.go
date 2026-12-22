@@ -13,10 +13,6 @@ import (
 
 // Run returns at once, because MPRIS is a Linux desktop interface.
 //
-// Parameters:
-//   - _: the unused context.
-//   - _: the unused snapshots.
-//
 // Returns:
 //   - error: always nil.
 func (m *MediaControls) Run(context.Context, <-chan playback.State) error {

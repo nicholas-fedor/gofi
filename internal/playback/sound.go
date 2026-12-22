@@ -53,6 +53,13 @@ func (c *Controller) SetEqualizer(ctx context.Context, curve *eq.Curve) error {
 }
 
 // SetMuted mutes the output, or brings it back to the volume. A mute leaves the volume as it is.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - muted: whether to mute.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
 func (c *Controller) SetMuted(ctx context.Context, muted bool) error {
 	return c.do(ctx, func(context.Context) error {
 		c.state.Muted = muted
@@ -64,6 +71,13 @@ func (c *Controller) SetMuted(ctx context.Context, muted bool) error {
 
 // SetVolume sets the volume, clamped to the range 0 to 1, and ends a mute. A volume that is not a
 // number, such as one sent over D-Bus, leaves the volume as it is.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - volume: the volume, from 0 to 1.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
 func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 	return c.do(ctx, func(context.Context) error {
 		c.state.Volume, c.state.Muted = volumeOr(volume, c.state.Volume), false

@@ -218,7 +218,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 //   - key: the key of the source.
 //
 // Returns:
-//   - Source: the source.
+//   - sourcecard.Source: the source.
 //   - bool: false when the sources hold none with key.
 func (s *State) byKey(key string) (sourcecard.Source, bool) {
 	list := s.deps.Lineup.Sources()

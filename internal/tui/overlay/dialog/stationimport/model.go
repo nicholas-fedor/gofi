@@ -140,9 +140,9 @@ func newDialog(deps importDeps, listed []stations.Entry) *importDialog {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil, since the dialog starts nothing as a call ends.
-//   - bool: whether the dialog closed.
-//   - bool: whether the message was the dialog's.
+//   - cmd: nil, since the dialog starts nothing as a call ends.
+//   - closed: whether the dialog closed.
+//   - ok: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *importDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {

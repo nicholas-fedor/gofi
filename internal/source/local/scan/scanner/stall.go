@@ -53,7 +53,7 @@ var errStalled = errors.New("reading the file stalled")
 //   - queued: the file.
 //
 // Returns:
-//   - Track: what was read.
+//   - local.Track: what was read.
 //   - error: an error for a read that did not finish within its deadline, a minute by default,
 //     ctx's error, or the read failure.
 func (s *Scanner) readWithin(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {

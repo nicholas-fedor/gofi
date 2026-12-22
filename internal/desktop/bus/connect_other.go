@@ -16,9 +16,6 @@ const Supported = false
 
 // Connect reaches no bus, since the desktop integrations that use the session bus are Linux only.
 //
-// Parameters:
-//   - ctx: unused.
-//
 // Returns:
 //   - *dbus.Conn: nil.
 //   - error: a failure wrapping [followers.ErrUnavailable].

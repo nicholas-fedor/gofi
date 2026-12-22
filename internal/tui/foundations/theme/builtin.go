@@ -82,6 +82,9 @@ func Builtin() ([]*Theme, error) {
 
 // Families returns the built-in theme families. The ui.theme setting is the ID of a family or of
 // one theme.
+//
+// Returns:
+//   - []Family: the families, in the order the theme picker lists them.
 func Families() []Family {
 	return []Family{
 		{ID: "gofi", Name: "gofi", Dark: "gofi-dark", Light: "gofi-light"},
@@ -101,6 +104,15 @@ func Families() []Family {
 // Resolve picks the theme for a ui.theme value and the terminal's appearance. A family resolves to
 // its variant for that appearance, or to its dark variant when it has no light one. A theme ID
 // resolves to that theme whatever the appearance.
+//
+// Parameters:
+//   - themes: the themes to choose from.
+//   - name: the ID of a family or a theme.
+//   - appearance: the terminal's appearance.
+//
+// Returns:
+//   - *Theme: the theme.
+//   - error: that no theme has the ID.
 func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error) {
 	id := name
 

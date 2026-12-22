@@ -63,7 +63,7 @@ const (
 //   - src: the album's source.
 //   - key: the source's key.
 //   - album: the album's ref.
-//   - side: the side in pixels the cover is asked for.
+//   - size: the side in pixels the cover is asked for.
 //
 // Returns:
 //   - [image.Image]: the cover.
@@ -98,10 +98,8 @@ func (f *Loader) Load(
 //
 // Parameters:
 //   - ctx: ends the call.
-//   - src: the album's source.
 //   - key: the source's key.
 //   - album: the album's ref.
-//   - size: the picture in pixels.
 //
 // Returns:
 //   - []byte: the cover as a PNG file.

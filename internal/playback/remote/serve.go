@@ -259,7 +259,6 @@ func (d Deps) shuffle(ctx context.Context, params shuffleParams) (ipc.None, erro
 //
 // Parameters:
 //   - ctx: cancellation for the call.
-//   - _: no params.
 //
 // Returns:
 //   - Status: the state.

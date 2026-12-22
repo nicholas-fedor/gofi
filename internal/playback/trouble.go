@@ -44,7 +44,7 @@ const (
 //
 // Returns:
 //   - Trouble: what kind of failure it is.
-//   - *PlayError: the first entry that would not play, for [TroubleOther], or nil when err
+//   - *queue.PlayError: the first entry that would not play, for [TroubleOther], or nil when err
 //     names none.
 func Describe(err error) (Trouble, *queue.PlayError) {
 	switch {

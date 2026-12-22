@@ -135,7 +135,7 @@ func (p StorePicker) SetInSearch(ctx context.Context, name string, on bool) (str
 //   - name: local, or the source's name.
 //
 // Returns:
-//   - Account: the source, or the zero Account for the music folders.
+//   - accounts.Account: the source, or the zero Account for the music folders.
 //   - bool: whether name means the music folders.
 //   - error: [accounts.ErrNoAccount], or the lookup failure.
 func searchTarget(ctx context.Context, db *store.Store, name string) (accounts.Account, bool, error) {

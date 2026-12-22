@@ -264,7 +264,7 @@ func (w *Window[T]) Row(i int) (T, bool) {
 // All returns the rows that have loaded, page by page, with the pages in any order.
 //
 // Returns:
-//   - [iter.Seq]: the rows.
+//   - [iter.Seq][T]: the rows.
 func (w *Window[T]) All() iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for _, rows := range w.pages {

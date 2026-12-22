@@ -104,8 +104,8 @@ func (w *watcher) apply(ctx context.Context, reading settings.Reading[bool]) {
 //   - reading: the setting's value.
 //
 // Returns:
-//   - bool: whether the setting is on.
-//   - bool: whether it differs from the value applied last.
+//   - on: whether the setting is on.
+//   - due: whether it differs from the value applied last.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (w *watcher) due(reading settings.Reading[bool]) (on, due bool) {

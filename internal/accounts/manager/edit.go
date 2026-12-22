@@ -222,7 +222,7 @@ func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.
 //   - name: the new name.
 //
 // Returns:
-//   - Account: the account as stored.
+//   - accounts.Account: the account as stored.
 //   - error: [accounts.ErrNoAccount], a name [accounts.CheckRename] refuses, or the failure of the
 //     rename.
 func (m *Manager) Rename(ctx context.Context, key, name string) (accounts.Account, error) {
@@ -255,7 +255,7 @@ func (m *Manager) Rename(ctx context.Context, key, name string) (accounts.Accoun
 //   - update: records the kind's part of the edit.
 //
 // Returns:
-//   - Account: the account as stored.
+//   - accounts.Account: the account as stored.
 //   - error: [accounts.ErrNoAccount], a name [accounts.CheckRename] refuses, or the failure of update or of the
 //     rename.
 func (m *Manager) apply(
@@ -322,7 +322,7 @@ func (m *Manager) rebuild(ctx context.Context, key, name string, update change) 
 //   - acct: the account.
 //
 // Returns:
-//   - Account: the account as it is.
+//   - accounts.Account: the account as it is.
 //   - error: nil.
 func keep(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 	return *acct, nil

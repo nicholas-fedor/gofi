@@ -169,7 +169,6 @@ func (s *service) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 // playlists.
 //
 // Parameters:
-//   - _: the context, which an empty listing does not need.
 //   - query: the page.
 //
 // Returns:

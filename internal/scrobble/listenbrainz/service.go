@@ -252,7 +252,7 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 //   - play: the play.
 //
 // Returns:
-//   - *Listen: the listen.
+//   - *trackPlay: the listen.
 func listenOf(play *scrobble.Play) *trackPlay {
 	return &trackPlay{
 		At: play.At, Artist: play.Track.Artist, Title: play.Track.Title, Album: play.Track.Album,

@@ -131,9 +131,9 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 //   - term: the attached terminal, or nil for gofi's own.
 //
 // Returns:
-//   - []tea.ProgramOption: the options.
-//   - [io.Writer]: the terminal the program draws on.
-//   - <-chan tty.Size: the attached terminal's sizes, or nil.
+//   - options: the options.
+//   - out: the terminal the program draws on.
+//   - resized: the attached terminal's sizes, or nil.
 //
 //nolint:nonamedreturns // The returns differ in type but read best named.
 func programOptions(

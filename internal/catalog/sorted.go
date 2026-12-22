@@ -74,7 +74,7 @@ func AfterSample() Page[Album] {
 //   - articles: the articles a name sorts without when its source gives no sort title.
 //
 // Returns:
-//   - func(a, b *PlayedAlbum) int: the comparison, which is negative when a comes first.
+//   - func(*PlayedAlbum, *PlayedAlbum) int: the comparison, which is negative when a comes first.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumCompare(query AlbumQuery, articles Articles) (func(a, b *PlayedAlbum) int, error) {
 	key, missing, err := albumKey(query.Sort, articles)
@@ -101,7 +101,7 @@ func albumCompare(query AlbumQuery, articles Articles) (func(a, b *PlayedAlbum) 
 //   - tie: breaks the ties of key.
 //
 // Returns:
-//   - func(a, b T) int: the comparison, which is negative when a comes first.
+//   - func(T, T) int: the comparison, which is negative when a comes first.
 func ordered[T any](key func(a, b T) int, missing func(T) bool, tie func(a, b T) int) func(a, b T) int {
 	return func(first, second T) int {
 		if lacksFirst, lacksSecond := missing(first), missing(second); lacksFirst != lacksSecond {
@@ -122,7 +122,7 @@ func ordered[T any](key func(a, b T) int, missing func(T) bool, tie func(a, b T)
 //   - key: the comparison.
 //
 // Returns:
-//   - func(a, b T) int: the comparison with its arguments swapped.
+//   - func(T, T) int: the comparison with its arguments swapped.
 func turned[T any](key func(a, b T) int) func(a, b T) int {
 	return func(first, second T) int { return key(second, first) }
 }
@@ -135,9 +135,9 @@ func turned[T any](key func(a, b T) int) func(a, b T) int {
 //   - articles: the articles a name sorts without when its source gives no sort title.
 //
 // Returns:
-//   - func(a, b *PlayedAlbum) int: the comparison of the order's value, which is negative when a
+//   - func(*PlayedAlbum, *PlayedAlbum) int: the comparison of the order's value, which is negative when a
 //     comes first.
-//   - func(a *PlayedAlbum) bool: whether an album lacks the value.
+//   - func(*PlayedAlbum) bool: whether an album lacks the value.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumKey(sort AlbumSort, articles Articles) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
 	title := func(a *PlayedAlbum) string { return articles.SortKey(a.Album.Title, a.Album.SortTitle) }
@@ -191,7 +191,7 @@ func albumKey(sort AlbumSort, articles Articles) (func(a, b *PlayedAlbum) int, f
 //     which keeps the source's own.
 //
 // Returns:
-//   - func(a, b *DatedPlaylist) int: the comparison, which is negative when a comes first.
+//   - func(*DatedPlaylist, *DatedPlaylist) int: the comparison, which is negative when a comes first.
 //   - error: [ErrUnsupportedSort] for a value that is no order.
 func playlistCompare(query *PlaylistQuery) (func(a, b *DatedPlaylist) int, error) {
 	byName := func(a, b *DatedPlaylist) int { return compareNames(a.Playlist.Title, b.Playlist.Title) }

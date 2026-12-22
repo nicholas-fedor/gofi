@@ -79,9 +79,9 @@ func StatusLine(tb testing.TB, shown box.Drawer) form.Status {
 //   - place: the status line's row, first column, and width.
 //
 // Returns:
-//   - form.Status: the status line the row shows, when it matched.
-//   - bool: whether a tone's status line matches the row exactly.
-//   - bool: whether the row shows a tone's mark glyph and text in place, with the mark in another
+//   - status: the status line the row shows, when it matched.
+//   - matched: whether a tone's status line matches the row exactly.
+//   - recolored: whether the row shows a tone's mark glyph and text in place, with the mark in another
 //     color.
 //
 //nolint:nonamedreturns // Same-type returns need names.

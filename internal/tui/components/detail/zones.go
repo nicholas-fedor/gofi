@@ -72,7 +72,7 @@ func Play[T any](
 //   - ctrl: the controller.
 //
 // Returns:
-//   - func([context.Context], []T) error: plays the items under the context, and returns the failed
+//   - func(context.Context, []T) error: plays the items under the context, and returns the failed
 //     controller call.
 func Start[T any](zone PlayZone, ctrl Player[T]) func(ctx context.Context, items []T) error {
 	return func(ctx context.Context, items []T) error {

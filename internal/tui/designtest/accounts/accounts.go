@@ -124,8 +124,6 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 // CheckNew takes every add, and hands back the name typed.
 //
 // Parameters:
-//   - ctx: unused.
-//   - kind: unused.
 //   - name: the name typed, or "".
 //
 // Returns:

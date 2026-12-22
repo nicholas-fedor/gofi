@@ -149,8 +149,6 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 //
 // Parameters:
 //   - ctx: the context, whose error fails the call.
-//   - _: the kind, always album.
-//   - _: the source's key, which every album of the listing has.
 //   - query: the page.
 //
 // Returns:

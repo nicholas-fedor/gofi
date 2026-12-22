@@ -61,6 +61,9 @@ const (
 const unknownName = "unknown"
 
 // String returns the repeat mode name.
+//
+// Returns:
+//   - string: off, all, or one, or unknown for any other mode.
 func (r Repeat) String() string {
 	switch r {
 	case RepeatOff:

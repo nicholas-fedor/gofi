@@ -187,8 +187,8 @@ func (a *api) onCDN(target *url.URL) bool {
 // path returns the address of a resource of the API.
 //
 // Parameters:
-//   - segments: the path's segments, such as tracks and a URN, escaped here.
 //   - query: the query, or nil.
+//   - segments: the path's segments, such as tracks and a URN, escaped here.
 //
 // Returns:
 //   - *[url.URL]: the address.

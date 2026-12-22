@@ -124,10 +124,10 @@ func looksGhostty(data []byte) bool {
 //   - data: the file.
 //
 // Returns:
-//   - map[int][color.RGBA]: the palette entries, by number.
-//   - [color.RGBA]: the background.
-//   - [color.RGBA]: the foreground.
-//   - error: the failure of a theme that lacks the background or the foreground, or of a bad color.
+//   - palette: the palette entries, by number.
+//   - bg: the background.
+//   - fg: the foreground.
+//   - err: the failure of a theme that lacks the background or the foreground, or of a bad color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func readGhostty(data []byte) (palette map[int]color.RGBA, bg, fg color.RGBA, err error) {
@@ -172,9 +172,9 @@ func readGhostty(data []byte) (palette map[int]color.RGBA, bg, fg color.RGBA, er
 //   - line: the line.
 //
 // Returns:
-//   - string: the key.
-//   - string: the value.
-//   - bool: false for a comment or a line without a value.
+//   - key: the key.
+//   - value: the value.
+//   - ok: false for a comment or a line without a value.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func ghosttyLine(line string) (key, value string, ok bool) {

@@ -110,7 +110,7 @@ var (
 //     call has the API key and its signature in its body, and most have the session key too.
 //
 // Returns:
-//   - *Client: the client.
+//   - *apiClient: the client.
 //   - error: a refusal of an address that is not http or https.
 func newAPIClient(rawURL string, key, secret secrets.Secret, client *http.Client) (*apiClient, error) {
 	base, err := url.Parse(rawURL)

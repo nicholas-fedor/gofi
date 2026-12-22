@@ -30,6 +30,13 @@ type BoolGate struct {
 
 // Reset restores key to its default. An empty key resets every known setting and keeps keys
 // this gofi does not know.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - key: the setting's key, or empty for every setting.
+//
+// Returns:
+//   - error: [ErrUnknownKey], or the write failure.
 func (s *Settings) Reset(ctx context.Context, key string) error {
 	keys := []string{key}
 
@@ -66,6 +73,15 @@ func (s *Settings) Reset(ctx context.Context, key string) error {
 
 // Set validates the arguments for the setting and stores the result. A value equal to the
 // default is stored as unset.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - key: the setting's key.
+//   - args: the value's arguments.
+//
+// Returns:
+//   - Value: the value as stored.
+//   - error: [ErrUnknownKey], [ErrInvalidValue], or the write failure.
 func (s *Settings) Set(ctx context.Context, key string, args []string) (Value, error) {
 	def, err := s.registry.Lookup(key)
 	if err != nil {
@@ -139,6 +155,15 @@ func (s *Settings) SetAll(ctx context.Context, values map[string][]string) ([]st
 }
 
 // put stores a setting's text inside the transaction.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - tx: the transaction to write in.
+//   - def: the setting's definition.
+//   - text: the canonical text. The default's text deletes the stored value.
+//
+// Returns:
+//   - error: the write failure.
 func (s *Settings) put(ctx context.Context, tx *sql.Tx, def *Def, text string) error {
 	if text == def.Default {
 		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", def.Key)

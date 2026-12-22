@@ -24,6 +24,13 @@ var errDeferred = errors.New("reply deferred")
 // do runs a function on the controller goroutine with the controller's own context and then
 // publishes a snapshot, and returns the function's error. The caller's context bounds only the
 // wait.
+//
+// Parameters:
+//   - ctx: bounds the wait for the function to run.
+//   - fn: the change to make to the state.
+//
+// Returns:
+//   - error: the function's failure, or the controller has stopped or ctx ended.
 func (c *Controller) do(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: false})
 }
@@ -46,6 +53,13 @@ func (c *Controller) execute(ctx context.Context, cmd *command) {
 }
 
 // send passes a command to the controller goroutine and waits for its result.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - cmd: the command, whose reply channel receives the result.
+//
+// Returns:
+//   - error: the command's failure, or the controller has stopped or ctx ended.
 func (c *Controller) send(ctx context.Context, cmd command) error {
 	// A select with several ready cases picks one at random, so check cancellation first.
 	err := ctx.Err()
@@ -72,6 +86,13 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 }
 
 // view runs a function on the controller goroutine without publishing a snapshot.
+//
+// Parameters:
+//   - ctx: bounds the wait for the function to run.
+//   - fn: the read of the state.
+//
+// Returns:
+//   - error: the function's failure, or the controller has stopped or ctx ended.
 func (c *Controller) view(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: true})
 }

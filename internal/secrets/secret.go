@@ -59,7 +59,6 @@ func (s Secret) Empty() bool {
 //
 // Parameters:
 //   - f: the formatter state.
-//   - _: the verb, ignored.
 func (s Secret) Format(f fmt.State, _ rune) {
 	_, _ = f.Write([]byte(Redacted)) //nolint:errcheck // Format cannot report a failed write.
 }

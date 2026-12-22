@@ -62,7 +62,7 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: the receive failure, or the failure of an attach without a terminal when the message
+//   - err: the receive failure, or the failure of an attach without a terminal when the message
 //     did not bring the two descriptors of a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
@@ -117,7 +117,7 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: the failure of an attach without a terminal when either is not a terminal.
+//   - err: the failure of an attach without a terminal when either is not a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func terminalFiles(inFD, outFD int) (in, out *os.File, err error) {

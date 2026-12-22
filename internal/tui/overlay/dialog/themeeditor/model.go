@@ -233,9 +233,9 @@ func (d *editor) FullOnly() string {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: whether the editor closed.
-//   - bool: whether the message was the editor's.
+//   - cmd: nil.
+//   - closed: whether the editor closed.
+//   - ok: whether the message was the editor's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *editor) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {

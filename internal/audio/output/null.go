@@ -85,6 +85,9 @@ func OpenNull(ctx context.Context, opts Options, src FrameSource) (*Null, error)
 }
 
 // Buffered returns 0, because frames count as played when they are pulled.
+//
+// Returns:
+//   - int: always 0.
 func (*Null) Buffered() int {
 	return 0
 }
@@ -98,12 +101,18 @@ func (s *Null) Device() Device {
 }
 
 // Err returns nil, because there is no device to fail.
+//
+// Returns:
+//   - error: always nil.
 func (*Null) Err() error {
 	return nil
 }
 
 // Flush runs a function while no pull is in flight. The null sink buffers no frames, so it has none
 // to discard.
+//
+// Parameters:
+//   - fn: the function to run.
 func (s *Null) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -122,6 +131,9 @@ func (s *Null) Play() {
 }
 
 // SampleRate returns the output sample rate.
+//
+// Returns:
+//   - int: the rate in Hz.
 func (s *Null) SampleRate() int {
 	return int(s.rate.Load())
 }

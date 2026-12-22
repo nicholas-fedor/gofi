@@ -189,7 +189,7 @@ func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 //   - token: the request token.
 //
 // Returns:
-//   - Session: the account and its session key.
+//   - apiSession: the account and its session key.
 //   - error: the end of ctx, or a call failure other than the user not having allowed gofi yet.
 func (f *flow) wait(ctx context.Context, client *apiClient, token string) (apiSession, error) {
 	ticker := time.NewTicker(f.poll)

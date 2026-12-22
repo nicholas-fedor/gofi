@@ -13,6 +13,9 @@ import (
 )
 
 // NewCommand creates the version command.
+//
+// Returns:
+//   - *cobra.Command: the command.
 func NewCommand() *cobra.Command {
 	vflags := &version.Flags{}
 
@@ -32,6 +35,13 @@ func NewCommand() *cobra.Command {
 }
 
 // handleVersionOutput prints the binary's description in the form the flags choose.
+//
+// Parameters:
+//   - cmd: the command, whose output is written to.
+//   - vflags: the parsed flags.
+//
+// Returns:
+//   - error: the write failure.
 func handleVersionOutput(cmd *cobra.Command, vflags *version.Flags) error {
 	err := selectPrinter(vflags)(cmd.OutOrStdout(), build.Read())
 	if err != nil {
@@ -43,6 +53,12 @@ func handleVersionOutput(cmd *cobra.Command, vflags *version.Flags) error {
 
 // selectPrinter returns the printer matching the flags, of which JSON takes precedence over verbose
 // output.
+//
+// Parameters:
+//   - vflags: the parsed flags.
+//
+// Returns:
+//   - printer: the printer.
 func selectPrinter(vflags *version.Flags) printer {
 	switch {
 	case vflags.JSON:

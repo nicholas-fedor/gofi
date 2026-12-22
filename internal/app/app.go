@@ -22,7 +22,7 @@ import (
 // gofi serve builds it through serve.
 //
 // Returns:
-//   - 0 on success, or 1 when the command fails.
+//   - int: 0 on success, or 1 when the command fails.
 func Run() int {
 	process.Harden()
 

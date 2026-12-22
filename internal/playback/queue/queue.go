@@ -28,6 +28,12 @@ type Queue struct {
 }
 
 // New returns an empty queue that shuffles with the random number generator passed in.
+//
+// Parameters:
+//   - rng: the random number generator.
+//
+// Returns:
+//   - *Queue: the queue, with shuffle off.
 func New(rng *rand.Rand) *Queue {
 	return &Queue{rng: rng, Entries: nil, Order: nil, played: nil, nextID: 0, Version: 0, Shuffle: false}
 }
@@ -62,6 +68,13 @@ func (q *Queue) BesideAlbum(id uint64) bool {
 }
 
 // Entry returns the entry with id.
+//
+// Parameters:
+//   - id: the entry ID.
+//
+// Returns:
+//   - Entry: the entry.
+//   - bool: false when no entry has the ID.
 func (q *Queue) Entry(id uint64) (Entry, bool) {
 	idx := q.index(id)
 	if idx < 0 {
@@ -79,7 +92,7 @@ func (q *Queue) Entry(id uint64) (Entry, bool) {
 //   - auto: true when the track ended by itself, the only case repeat one applies to.
 //
 // Returns:
-//   - The next entry ID, or 0.
+//   - uint64: the next entry ID, or 0.
 func (q *Queue) Following(from uint64, repeat Repeat, auto bool) uint64 {
 	if len(q.Order) == 0 {
 		return 0
@@ -101,6 +114,9 @@ func (q *Queue) Following(from uint64, repeat Repeat, auto bool) uint64 {
 
 // Keep removes every entry except the one with id, which keeps its ID. When id is not queued, such
 // as 0 for no entry, every entry is removed.
+//
+// Parameters:
+//   - id: the entry to keep.
 func (q *Queue) Keep(id uint64) {
 	q.touch()
 
@@ -117,6 +133,13 @@ func (q *Queue) Keep(id uint64) {
 
 // Move moves the entry with id by offset places in the play order, toward the start when offset is
 // negative. It stops at either end and reports whether the entry exists.
+//
+// Parameters:
+//   - id: the entry to move.
+//   - offset: how many places to move it.
+//
+// Returns:
+//   - bool: whether the entry exists.
 func (q *Queue) Move(id uint64, offset int) bool {
 	pos := q.position(id)
 	if pos < 0 {
@@ -149,6 +172,9 @@ func (q *Queue) Move(id uint64, offset int) bool {
 // The slice is built once per change to the queue and shared until the next, so callers must not
 // write to it. Its capacity is its length, so an append by a caller copies it rather than writing
 // past its end.
+//
+// Returns:
+//   - []Entry: the entries, which callers must not change.
 func (q *Queue) Ordered() []Entry {
 	if q.played != nil {
 		return q.played
@@ -165,6 +191,13 @@ func (q *Queue) Ordered() []Entry {
 }
 
 // Preceding returns the ID of the entry that plays before from, or 0 when there is none.
+//
+// Parameters:
+//   - from: the entry to look before.
+//   - repeat: the repeat mode. With repeat on, the last entry precedes the first.
+//
+// Returns:
+//   - uint64: the entry's ID, or 0.
 func (q *Queue) Preceding(from uint64, repeat Repeat) uint64 {
 	pos := q.position(from)
 
@@ -179,6 +212,12 @@ func (q *Queue) Preceding(from uint64, repeat Repeat) uint64 {
 }
 
 // Remove deletes the entry with id, and reports whether the entry existed.
+//
+// Parameters:
+//   - id: the entry to delete.
+//
+// Returns:
+//   - bool: whether the entry existed.
 func (q *Queue) Remove(id uint64) bool {
 	idx := q.index(id)
 	if idx < 0 {
@@ -240,6 +279,10 @@ func (q *Queue) RemoveSource(key string, keep uint64) {
 
 // SetShuffle turns shuffle on or off, keeping current first in the new order. Setting the mode the
 // queue already has keeps the play order, so moved or reshuffled entries stay where they are.
+//
+// Parameters:
+//   - on: whether to shuffle.
+//   - current: the entry that comes first in a shuffled order, or 0 for none.
 func (q *Queue) SetShuffle(on bool, current uint64) {
 	was := q.Shuffle
 
@@ -253,6 +296,9 @@ func (q *Queue) SetShuffle(on bool, current uint64) {
 // ShuffleAfter shuffles the play order after the entry with id once. That entry and the ones
 // before it keep their places, and the shuffle mode is unchanged. When id is not queued, such
 // as 0 for no entry, the whole play order is shuffled.
+//
+// Parameters:
+//   - id: the entry whose place, and those before it, stay.
 func (q *Queue) ShuffleAfter(id uint64) {
 	q.touch()
 
@@ -262,11 +308,23 @@ func (q *Queue) ShuffleAfter(id uint64) {
 }
 
 // index returns the entries index of id, or -1.
+//
+// Parameters:
+//   - id: the entry ID.
+//
+// Returns:
+//   - int: the index, or -1.
 func (q *Queue) index(id uint64) int {
 	return slices.IndexFunc(q.Entries, func(e Entry) bool { return e.ID == id })
 }
 
 // position returns the play order position of id, or -1.
+//
+// Parameters:
+//   - id: the entry ID.
+//
+// Returns:
+//   - int: the position from 0, or -1.
 func (q *Queue) position(id uint64) int {
 	idx := q.index(id)
 	if idx < 0 {
@@ -278,6 +336,9 @@ func (q *Queue) position(id uint64) int {
 
 // reorder rebuilds the play order. With shuffle on, current plays first and the rest follow in
 // random order.
+//
+// Parameters:
+//   - current: the entry that comes first in a shuffled order, or 0 for none.
 func (q *Queue) reorder(current uint64) {
 	q.touch()
 

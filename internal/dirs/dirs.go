@@ -45,6 +45,14 @@ var errNoBaseDir = errors.New("no base directory")
 
 // Resolve returns gofi's directories without creating them, which [Dirs.Ensure] does. A
 // dataOverride that is not empty replaces the data directory.
+//
+// Parameters:
+//   - dataOverride: the data directory to use, or empty for the default.
+//
+// Returns:
+//   - Dirs: the directories.
+//   - error: that the environment has no base directory, or the failure to make dataOverride
+//     absolute.
 func Resolve(dataOverride string) (Dirs, error) {
 	if slices.Contains([]string{xdg.DataHome, xdg.ConfigHome, xdg.CacheHome, xdg.StateHome, xdg.RuntimeDir}, "") {
 		return Dirs{}, errNoBaseDir
@@ -81,6 +89,9 @@ func (d *Dirs) Art() string {
 }
 
 // Database returns the database file path.
+//
+// Returns:
+//   - string: the path.
 func (d *Dirs) Database() string {
 	return filepath.Join(d.Data, "gofi.db")
 }
@@ -108,6 +119,9 @@ func (d *Dirs) Ensure() error {
 
 // Lock returns the path of the single-instance lock file. The file is next to the database it
 // protects.
+//
+// Returns:
+//   - string: the path.
 func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
 }
@@ -132,17 +146,26 @@ func (d *Dirs) RadioSearch() string {
 
 // SecretsFile returns the path of the encrypted secrets file, used when the user chose it over the
 // OS keyring.
+//
+// Returns:
+//   - string: the path.
 func (d *Dirs) SecretsFile() string {
 	return filepath.Join(d.Data, "secrets.age")
 }
 
 // Themes returns the directory of the themes the user imported, which the theme picker lists after
 // the built-in ones.
+//
+// Returns:
+//   - string: the directory.
 func (d *Dirs) Themes() string {
 	return filepath.Join(d.Config, "themes")
 }
 
 // Music returns the user's music folder as the OS reports it, or "" when there is none.
+//
+// Returns:
+//   - string: the folder, or empty.
 func Music() string {
 	return xdg.UserDirs.Music
 }

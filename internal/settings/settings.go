@@ -88,6 +88,13 @@ var (
 )
 
 // New returns settings backed by st and defined by registry.
+//
+// Parameters:
+//   - st: the database.
+//   - registry: the settings there are.
+//
+// Returns:
+//   - *Settings: the settings.
 func New(st *store.Store, registry *Registry) *Settings {
 	return &Settings{store: st, registry: registry, now: time.Now, watchers: nil, mu: sync.Mutex{}}
 }
@@ -121,6 +128,9 @@ func WithoutFolder(folders []string, folder string) []string {
 }
 
 // Display formats the value for people, with path lists one per line.
+//
+// Returns:
+//   - string: the text to show.
 func (v *Value) Display() string {
 	if v.Def.Kind != kindPaths {
 		return v.Text
@@ -140,6 +150,14 @@ func (v *Value) Display() string {
 }
 
 // Get returns the value of key.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - key: the setting's key.
+//
+// Returns:
+//   - Value: the stored value, or the default when none is stored.
+//   - error: [ErrUnknownKey], or the read failure.
 func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	def, err := s.registry.Lookup(key)
 	if err != nil {
@@ -163,6 +181,13 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 
 // List returns every setting's value, in registry order. Stored keys this gofi does not know are
 // left out but kept in the database.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//
+// Returns:
+//   - []Value: the values, with the default for each setting that has none stored.
+//   - error: the read failure.
 func (s *Settings) List(ctx context.Context) ([]Value, error) {
 	stored, err := s.stored(ctx)
 	if err != nil {
@@ -187,6 +212,13 @@ func (s *Settings) List(ctx context.Context) ([]Value, error) {
 }
 
 // stored returns every stored key and value.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//
+// Returns:
+//   - map[string]string: the canonical text of each stored setting, by key.
+//   - error: the read failure.
 func (s *Settings) stored(ctx context.Context) (map[string]string, error) {
 	rows, err := s.store.Read().QueryContext(ctx, "SELECT key, value FROM settings")
 	if err != nil {

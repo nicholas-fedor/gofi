@@ -71,9 +71,6 @@ func (s *State) Focused() (view.Row, bool) {
 
 // Art returns no art tiles, since the Radio view shows no cover.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - []artwork.Want: always nil.
 func (s *State) Art(layout.Rect) []artwork.Want {
@@ -122,7 +119,7 @@ func (s *State) Typing() bool {
 // station returns the station under the list's cursor.
 //
 // Returns:
-//   - Station: the station.
+//   - listedStation: the station.
 //   - bool: whether the cursor is on one.
 func (s *State) station() (listedStation, bool) {
 	if s.pos.Cursor >= len(s.stations) {
@@ -140,7 +137,7 @@ func (s *State) station() (listedStation, bool) {
 //   - decoder: what decodes its stream.
 //
 // Returns:
-//   - Station: the row.
+//   - listedStation: the row.
 func stationRow(station *stations.Station, decoder ffmpeg.Support) listedStation {
 	return listedStation{
 		Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
@@ -160,7 +157,7 @@ func stationRow(station *stations.Station, decoder ffmpeg.Support) listedStation
 //   - deps: what lists the stations, marks the favorites, and tells what decodes them.
 //
 // Returns:
-//   - []Station: the rows.
+//   - []listedStation: the rows.
 //   - error: the failure to list the stations or to mark the favorites.
 func stationRows(ctx context.Context, deps *Deps) ([]listedStation, error) {
 	if deps.Stations == nil {

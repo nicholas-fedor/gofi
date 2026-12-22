@@ -84,6 +84,11 @@ func WriteTOML(writer io.Writer, values []Value) error {
 }
 
 // setNested stores value under the path of keys, creating tables as needed.
+//
+// Parameters:
+//   - doc: the document to store in.
+//   - path: the table names, and then the key.
+//   - value: the value.
 func setNested(doc map[string]any, path []string, value any) {
 	for _, part := range path[:len(path)-1] {
 		next, ok := doc[part].(map[string]any)
@@ -99,6 +104,11 @@ func setNested(doc map[string]any, path []string, value any) {
 }
 
 // flatten turns nested tables into dotted keys.
+//
+// Parameters:
+//   - prefix: the dotted path of the table, or empty for the document.
+//   - doc: the table.
+//   - out: where the dotted keys and their values go.
 func flatten(prefix string, doc, out map[string]any) {
 	for key, value := range doc {
 		full := dotted(prefix, key)
@@ -114,6 +124,13 @@ func flatten(prefix string, doc, out map[string]any) {
 }
 
 // dotted joins key to prefix with a dot, or returns key alone when prefix is empty.
+//
+// Parameters:
+//   - prefix: the path before the key, or empty.
+//   - key: the key.
+//
+// Returns:
+//   - string: the dotted key.
 func dotted(prefix, key string) string {
 	if prefix == "" {
 		return key
@@ -123,6 +140,14 @@ func dotted(prefix, key string) string {
 }
 
 // importArgs converts a decoded TOML value to the arguments Parse expects.
+//
+// Parameters:
+//   - key: the setting's key, for the error.
+//   - raw: the decoded value.
+//
+// Returns:
+//   - []string: the arguments.
+//   - error: [ErrInvalidValue] for a value whose type settings do not take.
 func importArgs(key string, raw any) ([]string, error) {
 	switch typedValue := raw.(type) {
 	case string:

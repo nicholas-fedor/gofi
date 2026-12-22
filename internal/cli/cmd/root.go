@@ -56,7 +56,7 @@ type Player func(ctx context.Context, dataDir, logLevel string) error
 //   - service: builds and runs the player without the TUI, for gofi serve.
 //
 // Returns:
-//   - The configured root command.
+//   - *cobra.Command: the configured root command.
 func NewRootCmd(sources source.Deps, scrobbling scrobble.Services, play, service Player) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:           "gofi",

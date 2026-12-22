@@ -310,7 +310,7 @@ func (l *List[T]) LoadFor(to scrollbar.To, load func() tea.Cmd) tea.Cmd {
 // loaded.
 //
 // Returns:
-//   - [iter.Seq]: the rows, in listing order.
+//   - [iter.Seq][T]: the rows, in listing order.
 func (l *List[T]) Near() iter.Seq[T] {
 	around := l.pos.Cursor
 	if l.pos.Free {

@@ -64,6 +64,14 @@ func FileTrack(path string) catalog.Track {
 }
 
 // Open opens the file at ref.
+//
+// Parameters:
+//   - ctx: checked before the file is opened.
+//   - ref: the file's absolute path.
+//
+// Returns:
+//   - *audio.Stream: the stream, which the caller closes.
+//   - error: why the path is refused or the file does not open.
 func (*Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	err := ctx.Err()
 	if err != nil {

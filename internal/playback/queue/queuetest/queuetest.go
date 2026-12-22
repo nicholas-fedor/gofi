@@ -11,9 +11,6 @@ import (
 
 // Empty reads a queue without items or a current entry, for a test that reads no queue.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - queue.Saved: the empty queue.
 //   - error: always nil.

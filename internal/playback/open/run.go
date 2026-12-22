@@ -112,11 +112,11 @@ func (j *openJob) resumeOffset(ctx context.Context) time.Duration {
 //   - ctx: bounds the lookup and the open, and the stream for as long as it plays.
 //
 // Returns:
-//   - *decode.Decoded: the decoder, or nil on failure.
-//   - [time.Duration]: where the decoder starts. That is the offset, or where its stream starts
+//   - dec: the decoder, or nil on failure.
+//   - start: where the decoder starts. That is the offset, or where its stream starts
 //     when that lies too far from the offset to decode up to it. It is 0 when the entry cannot
 //     start there.
-//   - error: the open failure as a [*queue.PlayError].
+//   - err: the open failure as a [*queue.PlayError].
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func (j *openJob) run(ctx context.Context) (dec *decode.Decoded, start time.Duration, err error) {
@@ -198,9 +198,9 @@ func openPanic(cause any) error {
 //   - pos: where to start.
 //
 // Returns:
-//   - *decode.Decoded: the decoder, or nil on failure.
-//   - [time.Duration]: where the decoder starts.
-//   - error: a failure saying the open panicked, or the open's failure.
+//   - dec: the decoder, or nil on failure.
+//   - start: where the decoder starts.
+//   - err: a failure saying the open panicked, or the open's failure.
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func reopenGuarded(

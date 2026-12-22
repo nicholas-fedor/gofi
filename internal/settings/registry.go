@@ -337,6 +337,12 @@ func scrobbleDefs() []Def {
 }
 
 // newRegistry returns a registry of the definitions, in the order they are passed.
+//
+// Parameters:
+//   - defs: the definitions, each with a key of its own.
+//
+// Returns:
+//   - *Registry: the registry.
 func newRegistry(defs []Def) *Registry {
 	r := &Registry{byKey: make(map[string]Def, len(defs)), defs: slices.Clone(defs)}
 	for _, d := range defs {
@@ -347,11 +353,21 @@ func newRegistry(defs []Def) *Registry {
 }
 
 // Defs returns the definitions in order.
+//
+// Returns:
+//   - []Def: a copy of the definitions.
 func (r *Registry) Defs() []Def {
 	return slices.Clone(r.defs)
 }
 
 // Lookup returns the definition of key.
+//
+// Parameters:
+//   - key: the setting's key.
+//
+// Returns:
+//   - Def: the definition.
+//   - error: [ErrUnknownKey].
 func (r *Registry) Lookup(key string) (Def, error) {
 	d, ok := r.byKey[key]
 	if !ok {

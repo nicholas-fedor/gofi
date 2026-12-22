@@ -28,7 +28,6 @@ var _ source.PlaylistEditor = (*PlaylistEditor)(nil)
 // AddToPlaylist records an add of tracks.
 //
 // Parameters:
-//   - ctx: unused.
 //   - playlist: the playlist's Ref.
 //   - tracks: the tracks' Refs.
 //
@@ -41,7 +40,6 @@ func (e *PlaylistEditor) AddToPlaylist(_ context.Context, playlist string, track
 // CreatePlaylist records a new playlist of tracks.
 //
 // Parameters:
-//   - ctx: unused.
 //   - name: the playlist's name.
 //   - tracks: the tracks' Refs.
 //
@@ -62,7 +60,6 @@ func (e *PlaylistEditor) CreatePlaylist(_ context.Context, name string, tracks [
 // DeletePlaylist records a delete.
 //
 // Parameters:
-//   - ctx: unused.
 //   - playlist: the playlist's Ref.
 //
 // Returns:
@@ -74,7 +71,6 @@ func (e *PlaylistEditor) DeletePlaylist(_ context.Context, playlist string) erro
 // MoveInPlaylist records a move, naming each entry as its track and copy, such as t7@0.
 //
 // Parameters:
-//   - ctx: unused.
 //   - playlist: the playlist's Ref.
 //   - entry: the entry to move.
 //   - after: the entry it is to follow, or nil.
@@ -95,7 +91,6 @@ func (e *PlaylistEditor) MoveInPlaylist(
 // RemoveFromPlaylist records a removal, naming each entry as its track and copy.
 //
 // Parameters:
-//   - ctx: unused.
 //   - playlist: the playlist's Ref.
 //   - entries: the entries.
 //
@@ -113,7 +108,6 @@ func (e *PlaylistEditor) RemoveFromPlaylist(_ context.Context, playlist string, 
 // RenamePlaylist records a new name.
 //
 // Parameters:
-//   - ctx: unused.
 //   - playlist: the playlist's Ref.
 //   - name: the new name.
 //

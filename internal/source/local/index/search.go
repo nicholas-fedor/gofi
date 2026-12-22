@@ -25,6 +25,16 @@ const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t
 
 // Search returns up to limit tracks matching every word of query, best matches first. Each word
 // matches as a prefix, so partial words find results while typing.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - db: the database.
+//   - query: the words to find.
+//   - limit: the most tracks to return.
+//
+// Returns:
+//   - []local.Track: the tracks, or none for a query without words.
+//   - error: the read failure.
 func Search(ctx context.Context, db *store.Store, query string, limit int) ([]local.Track, error) {
 	words := strings.Fields(query)
 	if len(words) == 0 || limit <= 0 {
@@ -50,6 +60,12 @@ func Search(ctx context.Context, db *store.Store, query string, limit int) ([]lo
 
 // ftsQuery turns words into an FTS5 query that requires every word as a prefix, with each word
 // quoted. That makes FTS5 match any of its own syntax in the user's input as plain text.
+//
+// Parameters:
+//   - words: the words of the query.
+//
+// Returns:
+//   - string: the FTS5 query.
 func ftsQuery(words []string) string {
 	terms := make([]string, 0, len(words))
 	for _, w := range words {
@@ -60,6 +76,16 @@ func ftsQuery(words []string) string {
 }
 
 // likeSearch matches every word as a substring of the title, artist, or album.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - db: the database.
+//   - words: the words to find.
+//   - limit: the most tracks to return.
+//
+// Returns:
+//   - []local.Track: the tracks, by album artist, album, and place on the album.
+//   - error: the read failure.
 func likeSearch(ctx context.Context, db *store.Store, words []string, limit int) ([]local.Track, error) {
 	match, args := likeMatch(words, "t.title", "t.artist", "t.album")
 
@@ -107,11 +133,23 @@ func likeMatch(words []string, columns ...string) (string, []any) {
 }
 
 // escapeLike escapes LIKE wildcards with a backslash.
+//
+// Parameters:
+//   - s: the text.
+//
+// Returns:
+//   - string: the escaped text, for a LIKE whose escape character is the backslash.
 func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
 // hasCJK reports whether s contains Chinese, Japanese, or Korean characters.
+//
+// Parameters:
+//   - s: the text.
+//
+// Returns:
+//   - bool: whether it contains one.
 func hasCJK(s string) bool {
 	for _, r := range s {
 		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
@@ -124,6 +162,13 @@ func hasCJK(s string) bool {
 
 // collectTracks reads every row and closes the result set. Each row has the columns of a track row,
 // from the track's ID to its album peak.
+//
+// Parameters:
+//   - rows: the result set.
+//
+// Returns:
+//   - []local.Track: the tracks, in row order.
+//   - error: the read failure.
 func collectTracks(rows *sql.Rows) ([]local.Track, error) {
 	defer rows.Close()
 

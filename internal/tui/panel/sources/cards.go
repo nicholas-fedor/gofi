@@ -95,7 +95,7 @@ func (s *State) links(src *sourcecard.Source) bool {
 // and ready otherwise.
 //
 // Returns:
-//   - Badge: the mark, the word, and their color.
+//   - sourcecard.Badge: the mark, the word, and their color.
 func (s *State) localBadge() sourcecard.Badge {
 	if s.local.Scanning {
 		return sourcecard.Badge{
@@ -192,7 +192,7 @@ func (s *State) serverCard(src *sourcecard.Source) card.Card {
 //   - src: the server.
 //
 // Returns:
-//   - Badge: the mark, the word, and their color.
+//   - sourcecard.Badge: the mark, the word, and their color.
 func (s *State) statusOf(src *sourcecard.Source) sourcecard.Badge {
 	if _, running := s.testing[src.Key]; running {
 		return sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent}

@@ -92,7 +92,7 @@ func New(opts *Options) *Manager {
 //   - ctx: bounds the query.
 //
 // Returns:
-//   - []Account: the sources, by name.
+//   - []accounts.Account: the sources, by name.
 //   - error: the query failure.
 func (m *Manager) Accounts(ctx context.Context) ([]accounts.Account, error) {
 	return accounts.List(ctx, m.db) //nolint:wrapcheck // accounts errors already say what failed.
@@ -105,7 +105,7 @@ func (m *Manager) Accounts(ctx context.Context) ([]accounts.Account, error) {
 //   - key: the source's key.
 //
 // Returns:
-//   - Account: the account.
+//   - accounts.Account: the account.
 //   - error: [accounts.ErrNoAccount], or the query failure.
 func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, error) {
 	all, err := accounts.List(ctx, m.db)

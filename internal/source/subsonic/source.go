@@ -287,7 +287,7 @@ func (s *server) artist(artist *api.Artist) catalog.Artist {
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - Software: what the server reports.
+//   - api.Software: what the server reports.
 //   - error: the ping failure.
 func (s *server) ping(ctx context.Context) (api.Software, error) {
 	server, err := s.client.Ping(ctx)

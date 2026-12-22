@@ -257,9 +257,7 @@ func (s *Server) finish(
 // hello checks the opening request of a connection.
 //
 // Parameters:
-//   - _: the connection context, which hello does not need.
 //   - line: the raw first message.
-//   - _: the notifications, of which hello sends none.
 //
 // Returns:
 //   - *response: the hello reply, or the reason the connection is refused.

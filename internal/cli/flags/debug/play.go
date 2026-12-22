@@ -14,6 +14,9 @@ type PlayFlags struct {
 }
 
 // Bind attaches the debug play flags to the provided flag set.
+//
+// Parameters:
+//   - flags: the flag set.
 func (pf *PlayFlags) Bind(flags *pflag.FlagSet) {
 	// --rate is the output sample rate in Hz.
 	flags.IntVar(

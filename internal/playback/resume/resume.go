@@ -89,6 +89,15 @@ func Follow(ctx context.Context, sub playback.Subscriber, db *store.Store, log *
 // run saves the controller's state until ctx is canceled and then saves once more. Changes to the
 // queue, the current entry, or the transport are saved at once. The position is saved at most once
 // per interval while playing.
+//
+// Parameters:
+//   - ctx: the lifetime of the saves.
+//   - sub: the snapshots.
+//   - db: the database.
+//   - interval: the least time between two saves of the position.
+//
+// Returns:
+//   - error: the failure to subscribe or to save.
 func run(ctx context.Context, sub playback.Subscriber, db *store.Store, interval time.Duration) error {
 	states, err := sub.Subscribe(ctx)
 	if err != nil {
@@ -238,6 +247,14 @@ func addedIndex(state *playback.State) int {
 // It reads the state as the first snapshot of a subscription of its own, which is the current one.
 // A controller that has already stopped no longer tells its state. Its queue is then the one
 // restored at startup, so nothing is lost.
+//
+// Parameters:
+//   - ctx: the context, which may have ended already.
+//   - sub: the snapshots.
+//   - db: the database.
+//
+// Returns:
+//   - error: the failure to read the state or to save it.
 func saveCurrent(ctx context.Context, sub playback.Subscriber, db *store.Store) error {
 	final, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalSaveTimeout)
 	defer cancel()
@@ -264,6 +281,13 @@ func saveCurrent(ctx context.Context, sub playback.Subscriber, db *store.Store) 
 
 // changed reports whether anything other than the position differs, which the queue does when its
 // version does.
+//
+// Parameters:
+//   - a: the state before.
+//   - b: the state after.
+//
+// Returns:
+//   - bool: whether they differ.
 func changed(a, b *playback.State) bool {
 	return a.Current != b.Current || a.Status != b.Status || a.Volume != b.Volume ||
 		a.Repeat != b.Repeat || a.Shuffle != b.Shuffle || a.QueueVersion != b.QueueVersion

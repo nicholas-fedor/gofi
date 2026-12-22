@@ -40,8 +40,9 @@ var _ secrets.Choice = (*Session)(nil)
 //   - dataOverride: replaces the data directory when not empty.
 //
 // Returns:
-//   - The session, or an error. [instance.ErrAlreadyRunning] means another gofi runs on the data
-//     directory.
+//   - *Session: the session.
+//   - error: [instance.ErrAlreadyRunning] when another gofi runs on the data directory, or the
+//     failure to resolve the directories or open the database.
 func Open(ctx context.Context, dataOverride string) (*Session, error) {
 	resolved, err := dirs.Resolve(dataOverride)
 	if err != nil {

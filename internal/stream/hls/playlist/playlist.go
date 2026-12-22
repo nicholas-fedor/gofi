@@ -135,8 +135,8 @@ func hasTag(lines []string, tag string) bool {
 //   - line: the line, such as #EXT-X-TARGETDURATION:6.
 //
 // Returns:
-//   - string: the tag's name, such as #EXT-X-TARGETDURATION.
-//   - string: the text after the colon, or "".
+//   - name: the tag's name, such as #EXT-X-TARGETDURATION.
+//   - value: the text after the colon, or "".
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func splitTag(line string) (name, value string) {

@@ -91,7 +91,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 // view's listing shows them where it has no album.
 //
 // Returns:
-//   - *Ends: the rows.
+//   - *grid.Ends: the rows.
 func (s *State) ends() *grid.Ends {
 	return &grid.Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
 }

@@ -101,6 +101,12 @@ const (
 var errPanic = errors.New("reading the file panicked")
 
 // New returns a scanner writing to db.
+//
+// Parameters:
+//   - db: the database.
+//
+// Returns:
+//   - *Scanner: the scanner.
 func New(db *store.Store) *Scanner {
 	scanner := &Scanner{
 		db: db, ffmpeg: nil, progress: nil, reader: nil, articles: catalog.DefaultArticles,
@@ -121,6 +127,15 @@ func New(db *store.Store) *Scanner {
 //
 // Tracks whose file is gone from a folder that was fully scanned are removed. Tracks under folders
 // that are not among the roots are removed too.
+//
+// Parameters:
+//   - ctx: ends the scan.
+//   - roots: the music folders.
+//
+// Returns:
+//   - source.ScanResult: what the scan added, updated, and removed, and the files it could not
+//     read. It holds what was done so far when the scan fails.
+//   - error: the failure that ended the scan, such as ctx's end or a failed write.
 func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, error) {
 	var res source.ScanResult
 
@@ -154,6 +169,9 @@ func (s *Scanner) UseArticles(articles func() catalog.Articles) {
 
 // UseFFmpeg lets the scanner index the formats only ffmpeg decodes, such as M4A and Opus, which are
 // skipped without it.
+//
+// Parameters:
+//   - ff: the installed ffmpeg.
 func (s *Scanner) UseFFmpeg(ff *ffmpeg.Decoder) {
 	s.ffmpeg = ff
 }
@@ -210,6 +228,12 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *sou
 }
 
 // playable reports whether the scanner can read a file, judged by its name.
+//
+// Parameters:
+//   - name: the file's name.
+//
+// Returns:
+//   - bool: whether the scanner can read it.
 func (s *Scanner) playable(name string) bool {
 	codec := audio.CodecForName(name)
 
@@ -225,6 +249,15 @@ func (s *Scanner) playable(name string) bool {
 
 // read reads one queued file, or what the index lacks of it. A panic in a tag or stream parser that
 // a malformed file trips becomes the file's failure, so one file cannot stop gofi.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - dir: the music folder.
+//   - queued: the file, and what to refresh of a file the index already has.
+//
+// Returns:
+//   - track: the track, with no root yet.
+//   - err: why the file cannot be read.
 //
 //nolint:nonamedreturns // The deferred recover sets the results.
 func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track local.Track, err error) {
@@ -334,6 +367,13 @@ func flush[T any](ctx context.Context, batch []T, save func(context.Context, []T
 }
 
 // appendCapped appends errs to list, keeping at most 20.
+//
+// Parameters:
+//   - list: the failures so far.
+//   - errs: the failures to append.
+//
+// Returns:
+//   - []error: the list.
 func appendCapped(list []error, errs ...error) []error {
 	for _, err := range errs {
 		if len(list) == maxErrors {

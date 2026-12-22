@@ -31,7 +31,9 @@ const (
 //   - recent: keeps the recent entries beside the file, or is nil.
 //
 // Returns:
-//   - The logger and the closer, or an error.
+//   - zerolog.Logger: the logger.
+//   - [io.Closer]: closes the file.
+//   - error: the failure to read the level, or to open or move the file.
 func open(path, level string, recent *Recent) (zerolog.Logger, io.Closer, error) {
 	parsed, err := zerolog.ParseLevel(level)
 	if err != nil {
@@ -55,6 +57,12 @@ func open(path, level string, recent *Recent) (zerolog.Logger, io.Closer, error)
 }
 
 // rotate moves a log over 5 MiB aside, replacing the previous rotation.
+//
+// Parameters:
+//   - path: the log file, which may not exist.
+//
+// Returns:
+//   - error: the failure to look at the log or to move it.
 func rotate(path string) error {
 	info, err := os.Stat(path)
 

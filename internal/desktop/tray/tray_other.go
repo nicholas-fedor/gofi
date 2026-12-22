@@ -13,10 +13,6 @@ import (
 
 // Run returns at once, because the StatusNotifierItem tray is a Linux desktop interface.
 //
-// Parameters:
-//   - _: the unused context.
-//   - _: the unused snapshots.
-//
 // Returns:
 //   - error: always nil.
 func (i *Icon) Run(context.Context, <-chan playback.State) error {

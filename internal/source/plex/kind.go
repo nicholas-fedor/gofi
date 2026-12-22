@@ -35,11 +35,9 @@ var _ accounts.Kind = Kind{}
 // source was added with, and the server in.Text names is the one offered for an add.
 //
 // Parameters:
-//   - _: unused, since nothing is sent before the first step.
 //   - method: [signin.MethodCode] or [signin.MethodLink].
 //   - in: the name of the server to add under [signin.FieldServer], or none.
 //   - existing: the source signed in to again, or nil for a new one.
-//   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the calls.
 //
 // Returns:
@@ -153,9 +151,6 @@ func (k Kind) Declaration() accounts.Declaration {
 
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
-// Parameters:
-//   - _: the sign-in method.
-//
 // Returns:
 //   - bool: true.
 func (Kind) Keeps(string) bool {
@@ -196,7 +191,6 @@ func (Kind) Methods() []signin.Method {
 // again through plex.tv with a code, and any other renames it alone.
 //
 // Parameters:
-//   - _: the account.
 //   - in: what the edit gives, and whether the user asks it to sign in again.
 //
 // Returns:
@@ -223,7 +217,6 @@ func (Kind) Ready(context.Context) error {
 //
 // Parameters:
 //   - acct: the account.
-//   - _: what the edit gives, which is not read.
 //
 // Returns:
 //   - accounts.Account: the account.

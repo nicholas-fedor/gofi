@@ -147,9 +147,9 @@ func newFailed[F any](flow F, words osWords, err error) *noKeyring[F] {
 // Land takes in nothing, since the dialog makes no calls of its own.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: false, since the dialog never closes on a message.
-//   - bool: false, since no message is the dialog's.
+//   - cmd: nil.
+//   - closed: false, since the dialog never closes on a message.
+//   - ok: false, since no message is the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *noKeyring[F]) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {

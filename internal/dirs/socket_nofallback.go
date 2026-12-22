@@ -23,9 +23,6 @@ func tempDir() string {
 
 // ownerOf reports no owner, which gofi reads as a uid only on Linux and macOS.
 //
-// Parameters:
-//   - _: the file's information.
-//
 // Returns:
 //   - int: always 0.
 //   - bool: always false.

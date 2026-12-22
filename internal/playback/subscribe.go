@@ -43,6 +43,13 @@ var _ Subscriber = (*Controller)(nil)
 // Subscribe returns a channel whose next value is always the latest snapshot, since intermediate
 // ones are dropped for slow readers. The channel is closed after ctx is canceled or the controller
 // stops.
+//
+// Parameters:
+//   - ctx: the lifetime of the channel.
+//
+// Returns:
+//   - <-chan State: the snapshots, starting with the current one.
+//   - error: the controller has stopped or ctx ended.
 func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {
 	var states <-chan State
 
@@ -70,6 +77,9 @@ func (c *Controller) publish() {
 }
 
 // snapshot returns a copy of the state that callers cannot mutate.
+//
+// Returns:
+//   - State: the state, with the queue in play order and what the current stream says about itself.
 func (c *Controller) snapshot() State {
 	st := c.state
 

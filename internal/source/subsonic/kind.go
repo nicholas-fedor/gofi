@@ -53,11 +53,8 @@ var _ accounts.Kind = Kind{}
 // flow's only step makes. Its result gives the account the name of the software the server runs.
 //
 // Parameters:
-//   - _: unused, since nothing happens before the step.
 //   - method: [signin.MethodPassword] or [signin.MethodAPIKey].
 //   - in: the address, with the user and password or the API key.
-//   - _: the server signed in to again, which a login does not need.
-//   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the login.
 //
 // Returns:
@@ -110,7 +107,6 @@ func (Kind) Begin(
 //   - ctx: bounds the login.
 //   - acct: the account.
 //   - stored: the stored credential fields.
-//   - _: the secrets store, since the stored credentials need no renewal.
 //   - client: sends the login.
 //
 // Returns:
@@ -193,9 +189,6 @@ func (k Kind) Declaration() accounts.Declaration {
 }
 
 // Keeps reports that every sign-in keeps credentials in the secrets store.
-//
-// Parameters:
-//   - _: the sign-in method.
 //
 // Returns:
 //   - bool: true.
