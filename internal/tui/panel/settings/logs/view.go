@@ -123,6 +123,9 @@ func (s *State) drawFilter(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 // drawEntries draws the entries in the list's window, each with its time, its level's mark, its
 // message, and its failure.
 //
+// A long entry is cut short and does not unfold under the pointer, since the details show it in
+// full.
+//
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - list: the list's area.
@@ -148,10 +151,11 @@ func (s *State) drawEntries(cv *canvas.Canvas, list *layout.Rect, cursor int, pa
 		cv.Text(list.Col+markCol, row, mark, markPaint, 1)
 
 		room := list.Width - textCol
-		used := cv.FitText(list.Col+textCol, row, entry.Message, text, room)
+		used := cv.Text(list.Col+textCol, row, canvas.Fit(entry.Message, room), text, room)
 
 		if entry.Error != "" && used+errorGap < room {
-			cv.FitText(list.Col+textCol+used+errorGap, row, oneLine(entry.Error), failure, room-used-errorGap)
+			rest := room - used - errorGap
+			cv.Text(list.Col+textCol+used+errorGap, row, canvas.Fit(oneLine(entry.Error), rest), failure, rest)
 		}
 
 		cv.MarkHover(list.Col, row, list.Width, 1, RowZone{At: at})
@@ -172,17 +176,17 @@ func drawDetails(cv *canvas.Canvas, area *layout.Rect, entry *logging.Entry, pal
 		fields = append(fields, field.Key+" "+field.Value)
 	}
 
+	heading := canvas.Wrap(entry.Time.Format(time.TimeOnly)+style.Separator+levelName(entry.Level)+
+		style.Separator+entry.Message, area.Width)
 	failure := canvas.Wrap(entry.Error, area.Width)
 	values := canvas.Wrap(strings.Join(fields, fieldSeparator), area.Width)
-	heading := entry.Time.Format(time.TimeOnly) + style.Separator + levelName(entry.Level) +
-		style.Separator + entry.Message
 
 	row := area.Row
 
 	for _, part := range []struct {
 		paint canvas.Style
 		lines []string
-	}{{pal.Muted, []string{heading}}, {pal.Text, failure}, {pal.Dim, values}} {
+	}{{pal.Muted, heading}, {pal.Text, failure}, {pal.Dim, values}} {
 		for _, line := range part.lines {
 			if row >= area.Row+area.Height {
 				return

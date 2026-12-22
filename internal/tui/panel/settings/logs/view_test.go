@@ -6,11 +6,13 @@ package logs
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	designsettings "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -79,6 +81,36 @@ func TestDrawEmpty(t *testing.T) {
 	_, row, found := designtest.Locate(strings.Split(cv.Plain(), "\n"), emptyCopy)
 	require.True(t, found)
 	assert.Equal(t, boardArea.Row+listTop, row)
+}
+
+// TestDrawLongEntry covers an entry too long for its row. The row cuts it short and leaves the
+// frame nothing to unfold, and the details show its whole message and failure.
+func TestDrawLongEntry(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	message := strings.TrimSpace(strings.Repeat("scan the music folder ", 5)) + " message-end"
+	failure := strings.TrimSpace(strings.Repeat("read the file ", 8)) + " failure-end"
+
+	for _, entry := range []logging.Entry{
+		{Time: time.Time{}, Message: message, Error: failure, Fields: nil, Level: zerolog.ErrorLevel},
+		{Time: time.Time{}, Message: "scan", Error: failure, Fields: nil, Level: zerolog.ErrorLevel},
+	} {
+		s := New(&growing{entries: []logging.Entry{entry}})
+		s.Resize(layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29})
+		s.Read()
+
+		cv := canvas.New(120, 36, pal.Base)
+		s.Draw(cv, &boardArea, true, pal)
+
+		rows := strings.Split(cv.Plain(), "\n")
+		details := strings.Join(rows[boardArea.Row+listTop+1:], "\n")
+
+		assert.Contains(t, rows[boardArea.Row+listTop], "…", "the row cuts the entry short")
+		assert.Empty(t, cv.Cuts(), "nothing unfolds")
+		assert.Contains(t, details, entry.Message[strings.LastIndex(entry.Message, " ")+1:], "the whole message")
+		assert.Contains(t, details, "failure-end", "the whole failure")
+	}
 }
 
 // TestLevelName covers the level each entry's details name.
