@@ -53,6 +53,10 @@ func (r *rotatingFile) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	if r.file == nil {
+		return nil
+	}
+
 	err := r.file.Close()
 	if err != nil {
 		return fmt.Errorf("close log: %w", err)
@@ -62,19 +66,26 @@ func (r *rotatingFile) Close() error {
 }
 
 // Write writes one log line and then rotates the file when it has grown past 5 MiB. A failed
-// rotation leaves the file as it is, to be tried again on the next line.
+// rotation is tried again after the next line.
 //
 // Parameters:
-//   - p: the line.
+//   - line: the line.
 //
 // Returns:
 //   - int: how many bytes were written.
-//   - error: the write failure.
-func (r *rotatingFile) Write(p []byte) (int, error) {
+//   - error: the failure to open the log again after a rotation, or the write failure.
+func (r *rotatingFile) Write(line []byte) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	written, err := r.file.Write(p)
+	if r.file == nil {
+		err := r.open()
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	written, err := r.file.Write(line)
 
 	r.size += int64(written)
 
@@ -89,21 +100,30 @@ func (r *rotatingFile) Write(p []byte) (int, error) {
 	return written, nil
 }
 
-// rotateOpen moves the full file aside and opens a new one in its place. Once the file is moved,
-// a new one that cannot be opened leaves the old one written to under its new name.
-func (r *rotatingFile) rotateOpen() {
-	if rotate(r.path) != nil {
-		return
-	}
-
+// open opens the file at the log's path for appending.
+//
+// Returns:
+//   - error: the open failure.
+func (r *rotatingFile) open() error {
 	file, size, err := openLog(r.path)
 	if err != nil {
-		return
+		return err
 	}
 
-	_ = r.file.Close()
-
 	r.file, r.size = file, size
+
+	return nil
+}
+
+// rotateOpen moves the full file aside and opens a new one in its place. It closes the file first,
+// because Windows does not move an open one. A file that cannot be moved is opened again, and one
+// that cannot be opened is left for the next line to open.
+func (r *rotatingFile) rotateOpen() {
+	_ = r.file.Close()
+	r.file = nil
+
+	_ = rotate(r.path) //nolint:errcheck // The next line tries again.
+	_ = r.open()       //nolint:errcheck // The next line tries again.
 }
 
 // openLog opens the log file at path for appending, creating it private to the user.
