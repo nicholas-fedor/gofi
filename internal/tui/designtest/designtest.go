@@ -155,6 +155,18 @@ func Locate(rows []string, text string) (col, row int, found bool) {
 	return 0, 0, false
 }
 
+// Slashes returns a text the TUI shows with the backslashes of Windows paths as slashes, which is how
+// the boards draw a path. Both take one cell.
+//
+// Parameters:
+//   - text: the text, such as a frame or a row of one.
+//
+// Returns:
+//   - string: the text, which is unchanged where a slash separates a path.
+func Slashes(text string) string {
+	return strings.ReplaceAll(text, string(filepath.Separator), "/")
+}
+
 // ZoneAt returns the tag of the zone under the first cell of the first place text shows on a
 // canvas.
 //
@@ -171,7 +183,7 @@ func Locate(rows []string, text string) (col, row int, found bool) {
 func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
 	tb.Helper()
 
-	plain := cv.Plain()
+	plain := Slashes(cv.Plain())
 
 	col, row, found := Locate(strings.Split(plain, "\n"), text)
 	require.True(tb, found, "%q is not on the canvas\n%s", text, plain)

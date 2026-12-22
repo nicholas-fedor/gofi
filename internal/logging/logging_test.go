@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // TestOpenWritesAtLevel covers that the logger writes JSON at or above its level only, to a file
@@ -37,7 +39,7 @@ func TestOpenWritesAtLevel(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
+	dirstest.AssertMode(t, fileMode, info)
 }
 
 // TestOpenRotatesLargeLogs covers that open moves a log over the size limit aside and starts a

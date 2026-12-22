@@ -16,6 +16,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // TestListen covers these cases:
@@ -37,7 +39,7 @@ func TestListen(t *testing.T) {
 
 		info, err := os.Stat(path)
 		require.NoError(t, err)
-		assert.Equal(t, os.FileMode(socketMode), info.Mode().Perm())
+		dirstest.AssertMode(t, socketMode, info)
 	})
 
 	t.Run("stale socket", func(t *testing.T) {

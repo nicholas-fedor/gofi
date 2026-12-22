@@ -5,6 +5,7 @@ package config
 
 import (
 	"bytes"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -76,12 +77,13 @@ func TestListGetSet(t *testing.T) {
 	assert.Equal(t, "audio.replaygain_preamp = 3.5\n", out.String(), "a ReplayGain setting applies at once")
 
 	out.Reset()
-	require.NoError(t, setSetting(ctx, &out, s, "local.paths", []string{"/a", "/b"}))
-	assert.Equal(t, "local.paths = /a, /b\n", out.String())
+	first, second := filepath.Join(t.TempDir(), "a"), filepath.Join(t.TempDir(), "b")
+	require.NoError(t, setSetting(ctx, &out, s, "local.paths", []string{first, second}))
+	assert.Equal(t, "local.paths = "+first+", "+second+"\n", out.String())
 
 	out.Reset()
 	require.NoError(t, getSetting(ctx, &out, s, "local.paths"))
-	assert.Equal(t, "/a\n/b\n", out.String())
+	assert.Equal(t, first+"\n"+second+"\n", out.String())
 
 	out.Reset()
 	require.NoError(t, setSetting(ctx, &out, s, "local.paths", nil))

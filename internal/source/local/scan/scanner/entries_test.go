@@ -5,6 +5,7 @@ package scanner
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestEntriesTake(t *testing.T) {
 	tracks, all := make([]local.Track, 0, held+2), make([]string, 0, held)
 
 	for i := range held {
-		path := fmt.Sprintf("/music/Artist/%04d.flac", i)
+		path := filepath.FromSlash(fmt.Sprintf("/music/Artist/%04d.flac", i))
 
 		all = append(all, path)
 		tracks = append(tracks, local.Track{Path: path, Root: "/music", Title: "Track", Codec: "flac", Size: int64(i)})
@@ -89,12 +90,14 @@ func TestEntriesUnder(t *testing.T) {
 
 	tracks := make([]local.Track, 0, len(paths)+2)
 	for _, path := range paths {
-		tracks = append(tracks, local.Track{Path: path, Root: "/music", Title: "Track", Codec: "flac"})
+		tracks = append(tracks, local.Track{
+			Path: filepath.FromSlash(path), Root: "/music", Title: "Track", Codec: "flac",
+		})
 	}
 
 	tracks = append(tracks,
-		local.Track{Path: "/ top/a.flac", Root: "/", Title: "Track", Codec: "flac"},
-		local.Track{Path: "/top.flac", Root: "/", Title: "Track", Codec: "flac"})
+		local.Track{Path: filepath.FromSlash("/ top/a.flac"), Root: "/", Title: "Track", Codec: "flac"},
+		local.Track{Path: filepath.FromSlash("/top.flac"), Root: "/", Title: "Track", Codec: "flac"})
 
 	require.NoError(t, scanner.upsert(t.Context(), tracks))
 
@@ -129,8 +132,16 @@ func TestEntriesUnder(t *testing.T) {
 
 			held := scanner.entriesUnder(tt.root, tt.start)
 
+			// A backslash sorts after the names a slash sorts before.
+			var want []string
+			for _, path := range tt.want {
+				want = append(want, filepath.FromSlash(path))
+			}
+
+			slices.Sort(want)
+
 			require.NoError(t, held.rest(t.Context()))
-			assert.Equal(t, tt.want, held.gone)
+			assert.Equal(t, want, held.gone)
 		})
 	}
 }

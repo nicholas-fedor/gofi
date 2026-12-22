@@ -189,11 +189,14 @@ func TestLocalCard(t *testing.T) {
 	src, ok := s.byKey(source.LocalKey)
 	require.True(t, ok)
 
+	shown := s.localCard(&src)
+	shown.Details = designtest.Slashes(shown.Details)
+
 	assert.Equal(t, card.Card{
 		Status: sourcecard.Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, Name: localName,
 		Kind: sourcecard.FilesCopy, Details: "~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search",
 		Stored: noCredentialsCopy, Buttons: []string{editButtonCopy}, Focused: false,
-	}, s.localCard(&src))
+	}, shown)
 
 	s.local = sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false}
 	s.details.folders = nil
@@ -263,7 +266,7 @@ func TestLocalCardStates(t *testing.T) {
 			require.True(t, ok)
 
 			shown := s.localCard(&src)
-			assert.Equal(t, tt.details, shown.Details)
+			assert.Equal(t, tt.details, designtest.Slashes(shown.Details))
 			assert.Equal(t, tt.status, shown.Status)
 		})
 	}
@@ -466,7 +469,7 @@ func TestYouTubeCards(t *testing.T) {
 
 			shown := s.cards()[0]
 			assert.Equal(t, "YouTube", shown.Kind)
-			assert.Equal(t, tt.details, shown.Details)
+			assert.Equal(t, tt.details, designtest.Slashes(shown.Details))
 			assert.Equal(t, tt.stored, shown.Stored)
 			assert.Equal(t, tt.buttons, shown.Buttons)
 			src, ok := s.byKey(accountstest.YouTubeKey)

@@ -365,7 +365,8 @@ func sortColumns(t *testing.T, db *store.Store, name string) []string {
 	require.NoError(t, db.Read().QueryRowContext(t.Context(), `
 		SELECT title_sort, artist_sort, album_sort, album_artist_sort, title_key, artist_key, album_key,
 			album_artist_key
-		FROM tracks WHERE CAST(path AS TEXT) LIKE '%/Sort/' || ?`, name).Scan(targets...))
+		FROM tracks WHERE CAST(path AS TEXT) LIKE ?`,
+		"%"+filepath.FromSlash("/Sort/")+name).Scan(targets...))
 
 	return columns
 }

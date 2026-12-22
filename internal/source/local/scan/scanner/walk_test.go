@@ -219,7 +219,7 @@ func TestWalkInPathOrder(t *testing.T) {
 	root := t.TempDir()
 	files := []string{
 		"Album/01.flac", "Album (Deluxe)/01.flac", "Album.flac", "Album0/01.flac", "Album-live/01.flac",
-		"a b/x.flac", "a/x.flac", "a.flac", "a0.flac", "A/x.flac", "Ω/x.flac", "a/b c/y.flac", "a/b/y.flac", "a/b.flac",
+		"a b/x.flac", "a/x.flac", "a.flac", "a0.flac", "B/x.flac", "Ω/x.flac", "a/b c/y.flac", "a/b/y.flac", "a/b.flac",
 	}
 	skipped := []string{".hidden/x.flac", "a/.x.flac", "a/notes.txt"}
 

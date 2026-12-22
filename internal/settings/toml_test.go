@@ -24,7 +24,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	_, err = src.Set(ctx, "ui.mouse", []string{"false"})
 	require.NoError(t, err)
-	_, err = src.Set(ctx, "local.paths", []string{"/music/a", "/music/b c"})
+	_, err = src.Set(ctx, "local.paths", folders(t))
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
@@ -47,7 +47,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 
 	paths, err := Get(ctx, dst, Key[[]string]{name: "local.paths"})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/music/a", "/music/b c"}, paths)
+	assert.Equal(t, folders(t), paths)
 }
 
 // TestImportIsAllOrNothing covers Import of documents with one bad entry, which fails without

@@ -113,10 +113,12 @@ func TestIndexerCountFiles(t *testing.T) {
 	indexer, _, _, tree := indexerFixture(t, nil)
 	short := homePath(t, tree)
 
-	found, err := indexer.CountFiles(t.Context(), []string{short, "/no/such/folder", ""})
+	gone := filepath.Join(filepath.Dir(tree), "gone")
+
+	found, err := indexer.CountFiles(t.Context(), []string{short, gone, ""})
 	require.NoError(t, err)
 	assert.Equal(t, 5, found.Files)
-	assert.Equal(t, []string{"", "/no/such/folder"}, found.Missing)
+	assert.Equal(t, []string{"", gone}, found.Missing)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

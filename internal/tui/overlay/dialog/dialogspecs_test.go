@@ -278,16 +278,20 @@ func TestSettingsRemoveFolder(t *testing.T) {
 
 		music := filepath.Join(xdg.Home, "Music")
 
-		_, err := r.Session.Settings.Set(t.Context(), settings.LocalPathsKey, []string{music, settingstest.BoardNASFolder})
+		// The setting keeps absolute paths, which start with a drive on Windows.
+		nas, err := filepath.Abs(settingstest.BoardNASFolder)
+		require.NoError(t, err)
+
+		_, err = r.Session.Settings.Set(t.Context(), settings.LocalPathsKey, []string{music, nas})
 		require.NoError(t, err)
 		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: "gofi", Mode: theme.ModeDark}})
 		r.Send(panelview.OpenSettingsMsg{Section: panelview.SettingsLibrary})
 		require.Contains(t, r.Frame(), "~/Music")
-		require.Contains(t, r.Frame(), settingstest.BoardNASFolder)
+		require.Contains(t, r.Frame(), filepath.ToSlash(nas))
 
 		// From Music folders past ~/Music to the NAS folder.
 		r.Press("down", "down", "enter")
-		assert.Contains(t, r.Frame(), "╭─ Remove "+settingstest.BoardNASFolder)
+		assert.Contains(t, r.Frame(), "╭─ Remove "+filepath.ToSlash(nas))
 		assert.Contains(t, r.Frame(), "Its tracks leave the library.")
 
 		r.Press("n")
@@ -768,7 +772,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 		assert.NotContains(t, fr.Frame(), welcomeTitle)
 		fr.setup.AssertNumberOfCalls(t, "KeepFolders", 1)
-		fr.setup.AssertCalled(t, "KeepFolders", mock.Anything, []string{"~/Music"})
+		fr.setup.AssertCalled(t, "KeepFolders", mock.Anything, []string{filepath.FromSlash("~/Music")})
 		fr.setup.AssertNumberOfCalls(t, "Scan", 1)
 		assert.NotEmpty(t, browser.Queries, "the local files were listed again")
 		assert.Contains(t, fr.Frame(), "● Local")
@@ -858,7 +862,7 @@ func TestWelcomeKeeps(t *testing.T) {
 		assert.Equal(t, theme.ModeLight, appearance.Text)
 
 		fr.setup.AssertNumberOfCalls(t, "KeepFolders", 1)
-		fr.setup.AssertCalled(t, "KeepFolders", mock.Anything, []string{"~/Music"})
+		fr.setup.AssertCalled(t, "KeepFolders", mock.Anything, []string{filepath.FromSlash("~/Music")})
 		fr.setup.AssertNumberOfCalls(t, "Scan", 1)
 	})
 }

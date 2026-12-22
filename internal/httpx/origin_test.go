@@ -125,10 +125,11 @@ func TestPublicAddr(t *testing.T) {
 // TestProxyHosts covers the proxy hosts the environment names, with or without a scheme, and sets
 // variables, so it runs alone.
 func TestProxyHosts(t *testing.T) {
-	t.Setenv("HTTP_PROXY", "proxy.example:3128")
-	t.Setenv("https_proxy", "http://Secure.Proxy:8080")
+	// The names of Windows variables ignore case, so the empty ones are set first.
 	t.Setenv("HTTPS_PROXY", "")
 	t.Setenv("http_proxy", "")
+	t.Setenv("HTTP_PROXY", "proxy.example:3128")
+	t.Setenv("https_proxy", "http://Secure.Proxy:8080")
 
 	assert.Equal(t, map[string]bool{"proxy.example": true, "secure.proxy": true}, proxyHosts())
 }

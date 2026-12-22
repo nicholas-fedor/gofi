@@ -73,7 +73,7 @@ func TestLibraryLines(t *testing.T) {
 	music := filepath.Join(xdg.Home, "Music")
 
 	assert.Equal(t, []string{
-		caption.FoldersLabel, "~/Music", settingstest.BoardNASFolder, watchCopy, pollCopy, includeCopy, articlesCopy,
+		caption.FoldersLabel, filepath.FromSlash("~/Music"), settingstest.BoardNASFolder, watchCopy, pollCopy, includeCopy, articlesCopy,
 	}, settingstest.Labels(lines))
 	added, ok := lines[2].Act.Press(addFolderButton)().(ask.AddFolderMsg)
 	require.True(t, ok)
@@ -146,10 +146,17 @@ func TestFolderWrites(t *testing.T) {
 	state, host, _ := boardSection()
 	music := filepath.Join(xdg.Home, "Music")
 
-	assert.Nil(t, state.addFolder("/srv/music"))
-	assert.Equal(t, []string{music, settingstest.BoardNASFolder, "/srv/music"}, host.Values().Folders())
+	// A write makes the paths absolute, which start with a drive on Windows.
+	nas, err := filepath.Abs(settingstest.BoardNASFolder)
+	require.NoError(t, err)
 
-	assert.Nil(t, state.removeFolder(settingstest.BoardNASFolder))
-	assert.Equal(t, []string{music, "/srv/music"}, host.Values().Folders())
+	added, err := filepath.Abs("/srv/music")
+	require.NoError(t, err)
+
+	assert.Nil(t, state.addFolder(added))
+	assert.Equal(t, []string{music, nas, added}, host.Values().Folders())
+
+	assert.Nil(t, state.removeFolder(nas))
+	assert.Equal(t, []string{music, added}, host.Values().Folders())
 	assert.Len(t, host.Writes(), 2)
 }

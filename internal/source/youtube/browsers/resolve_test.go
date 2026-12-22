@@ -5,6 +5,7 @@ package browsers
 
 import (
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -105,7 +106,11 @@ func TestBrowserSpecFails(t *testing.T) {
 	odd := filepath.Join(where.home, ".waterfox")
 
 	writeFile(t, filepath.Join(odd, profilesINI), "[Profile0]\nName=Odd\nPath=odd::folder\n")
-	writeFile(t, filepath.Join(odd, "odd::folder", "cookies.sqlite"), "")
+
+	if runtime.GOOS != "windows" {
+		writeFile(t, filepath.Join(odd, "odd::folder", "cookies.sqlite"), "")
+	}
+
 	firefoxRoot(t, filepath.Join(where.home, ".zen"))
 
 	for _, tc := range []struct {
@@ -129,6 +134,10 @@ func TestBrowserSpecFails(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+
+			if runtime.GOOS == "windows" && tc.cookies.Browser == browserWaterfox {
+				t.Skip("Windows allows no colon in a name")
+			}
 
 			_, err := where.Resolve(tc.cookies)
 			require.ErrorIs(t, err, tc.want)

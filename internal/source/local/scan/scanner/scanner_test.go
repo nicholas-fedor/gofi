@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -276,8 +277,8 @@ func TestFailedProbeIsRecorded(t *testing.T) {
 func TestBackfillUnreadable(t *testing.T) {
 	t.Parallel()
 
-	if os.Geteuid() == 0 {
-		t.Skip("root ignores file permissions")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("this user reads every file")
 	}
 
 	db, root := newLibrary(t)

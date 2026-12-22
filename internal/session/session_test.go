@@ -4,6 +4,7 @@
 package session
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -114,7 +115,7 @@ func TestLogStart(t *testing.T) {
 	log := zerolog.New(&out)
 	sess.LogStart(&log)
 
-	assert.Contains(t, out.String(), `"data":"`+sess.Dirs.Data+`"`)
+	assert.Contains(t, out.String(), fmt.Sprintf(`"data":%q`, sess.Dirs.Data))
 	assert.Contains(t, out.String(), "starting")
 
 	if runtime.GOOS != "windows" {

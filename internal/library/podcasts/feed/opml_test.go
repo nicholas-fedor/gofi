@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // exportedOPML is a subscription list as another podcast app exports it, with feeds at the top and
@@ -115,7 +117,7 @@ func TestOPMLFile(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm(), "no one else reads it")
+	dirstest.AssertMode(t, fileMode, info, "no one else reads it")
 
 	require.NoError(t, os.Chmod(path, 0o644))
 	require.NoError(t, WriteOPMLFile(path, []Outline{
@@ -124,7 +126,7 @@ func TestOPMLFile(t *testing.T) {
 
 	info, err = os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm(), "a file others could read no longer lets them")
+	dirstest.AssertMode(t, fileMode, info, "a file others could read no longer lets them")
 
 	feeds, err := ReadOPMLFile(path)
 	require.NoError(t, err)

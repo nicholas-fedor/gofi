@@ -17,6 +17,7 @@ import (
 	"time"
 
 	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -175,7 +176,7 @@ func TestPodcastCommands(t *testing.T) {
 
 	info, err := os.Stat(list)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "the list is readable by the owner only")
+	dirstest.AssertMode(t, 0o600, info, "the list is readable by the owner only")
 
 	out, err = gofi(t, data, "podcast", "remove", "Song", "Exploder")
 	require.NoError(t, err)

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -57,7 +58,7 @@ func TestExportPrivate(t *testing.T) {
 
 	info, err := os.Stat(list)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	dirstest.AssertMode(t, 0o600, info)
 
 	out.Reset()
 	require.NoError(t, exportPodcasts(t.Context(), &out, &warned, sess, "-"))

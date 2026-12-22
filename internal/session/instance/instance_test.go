@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // TestAcquire covers that a lock that is taken cannot be taken a second time, and that the lock
@@ -29,7 +31,7 @@ func TestAcquire(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(lockMode), info.Mode().Perm())
+	dirstest.AssertMode(t, lockMode, info)
 
 	require.NoError(t, first.Release())
 

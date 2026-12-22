@@ -15,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // answers returns an asker that gives the answers in order, one per question, recording the label
@@ -71,7 +73,7 @@ func TestCreateFileAsking(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	dirstest.AssertMode(t, 0o600, info)
 
 	ask, _ = answers(t, "pw", "pw")
 	_, err = CreateFileAsking(ctx, path, ask, fastFile)

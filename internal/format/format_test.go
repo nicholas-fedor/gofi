@@ -181,7 +181,7 @@ func TestHomePath(t *testing.T) {
 		want string
 	}{
 		{path: xdg.Home, want: "~"},
-		{path: filepath.Join(xdg.Home, "Music", "Jazz"), want: "~/Music/Jazz"},
+		{path: filepath.Join(xdg.Home, "Music", "Jazz"), want: filepath.FromSlash("~/Music/Jazz")},
 		{path: xdg.Home + "-music", want: xdg.Home + "-music"},
 		{path: "/mnt/nas/music", want: "/mnt/nas/music"},
 	}

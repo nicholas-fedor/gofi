@@ -5,6 +5,7 @@ package settings
 
 import (
 	"bytes"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -29,6 +30,7 @@ func TestParse(t *testing.T) {
 	cwd, err := os.Getwd()
 	require.NoError(t, err)
 
+	spaced := filepath.Join(home, "a b")
 	reg := testRegistry()
 
 	// tests lists each key and arguments with the canonical text Parse returns, or ok false when
@@ -51,10 +53,9 @@ func TestParse(t *testing.T) {
 		{key: "ui.theme", args: []string{"Nord"}, want: "Nord", ok: true},
 		{
 			key:  "local.paths",
-			args: []string{"~/Music", "~/Music", "rel/dir", "/mnt/a b"},
-			want: `["` + filepath.Join(home, "Music") + `","` + filepath.Join(cwd, "rel", "dir") +
-				`","/mnt/a b"]`,
-			ok: true,
+			args: []string{"~/Music", "~/Music", "rel/dir", spaced},
+			want: fmt.Sprintf("[%q,%q,%q]", filepath.Join(home, "Music"), filepath.Join(cwd, "rel", "dir"), spaced),
+			ok:   true,
 		},
 		{key: "local.paths", want: "[]", ok: true},
 		{key: "local.paths", args: []string{" "}},

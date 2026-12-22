@@ -47,7 +47,11 @@ func TestOutdated(t *testing.T) {
 func TestFile(t *testing.T) {
 	t.Parallel()
 
-	path := filepath.Join(t.TempDir(), "gofi.db")
+	// SQLite resolves links, such as the one macOS keeps its temporary folder behind.
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+
+	path := filepath.Join(dir, "gofi.db")
 
 	db, err := store.Open(t.Context(), path, store.Options{Migrations: nil})
 	require.NoError(t, err)

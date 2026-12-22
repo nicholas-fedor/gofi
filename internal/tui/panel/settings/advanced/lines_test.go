@@ -4,6 +4,7 @@
 package advanced
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -36,7 +37,7 @@ func TestAdvancedLines(t *testing.T) {
 	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].Act.Choices)
 	assert.Equal(t, settings.MotionKey, lines[8].Act.Key)
 	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[11].Value.Text)
-	assert.Equal(t, "~/.config/gofi", lines[20].Value.Text)
+	assert.Equal(t, filepath.FromSlash("~/.config/gofi"), lines[20].Value.Text)
 	assert.Equal(t, "info", lines[24].Value.Text)
 	asked := lines[14].Act.Press(0)
 	require.NotNil(t, asked)

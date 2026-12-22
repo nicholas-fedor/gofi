@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // fastFile uses a low work factor for scrypt, which makes the tests quick.
@@ -66,7 +68,7 @@ func TestFileRoundTrip(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
+	dirstest.AssertMode(t, fileMode, info)
 
 	reopened := newFile(path, askWith("correct horse", &asked), fastFile)
 

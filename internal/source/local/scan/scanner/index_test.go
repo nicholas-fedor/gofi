@@ -6,6 +6,7 @@ package scanner
 import (
 	"context"
 	"database/sql"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -97,15 +98,15 @@ func TestIndexFailures(t *testing.T) {
 		},
 		{
 			name: "regroup read", broken: "DROP TABLE tracks",
-			call: func(ctx context.Context, s *Scanner) error { return s.regroup(ctx, "/music") },
+			call: func(ctx context.Context, s *Scanner) error { return s.regroup(ctx, filepath.FromSlash("/music")) },
 		},
 		{
 			name: "regroup row",
-			broken: `INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album)
+			broken: filepath.FromSlash(`INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album)
 					VALUES ('/music', CAST('/music/a.flac' AS BLOB), 1, 1, 'flac', 'a', 'Air', 'Hits'),
 						('/music', CAST('/music/b.flac' AS BLOB), 1, 1, 'flac', 'b', 'Blur', 'Hits');
-				CREATE TRIGGER refuse BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`,
-			call: func(ctx context.Context, s *Scanner) error { return s.regroup(ctx, "/music") },
+				CREATE TRIGGER refuse BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`),
+			call: func(ctx context.Context, s *Scanner) error { return s.regroup(ctx, filepath.FromSlash("/music")) },
 		},
 		{
 			name: "entries", broken: "DROP TABLE tracks",

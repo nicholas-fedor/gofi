@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // TestSocket covers each data directory getting its own short socket name in the runtime directory.
@@ -25,7 +27,7 @@ func TestSocket(t *testing.T) {
 	first := Dirs{Data: "/a", Config: "", Cache: "", State: "", Runtime: "/run/gofi", Temp: "/tmp/gofi-1000"}
 	second := Dirs{Data: "/b", Config: "", Cache: "", State: "", Runtime: "/run/gofi", Temp: "/tmp/gofi-1000"}
 
-	assert.Equal(t, "/run/gofi", filepath.Dir(first.Socket()))
+	assert.Equal(t, filepath.FromSlash("/run/gofi"), filepath.Dir(first.Socket()))
 	assert.Regexp(t, `^[0-9a-f]{16}\.sock$`, filepath.Base(first.Socket()))
 	again := first
 	assert.Equal(t, first.Socket(), again.Socket(), "the name is stable")
@@ -35,16 +37,16 @@ func TestSocket(t *testing.T) {
 	edge := first
 	edge.Runtime = "/" + strings.Repeat("r", MaxSocketPath-23)
 	assert.Len(t, edge.Socket(), MaxSocketPath)
-	assert.Equal(t, edge.Runtime, filepath.Dir(edge.Socket()), "a path of the longest length still binds")
+	assert.Equal(t, filepath.FromSlash(edge.Runtime), filepath.Dir(edge.Socket()), "a path of the longest length still binds")
 
 	deep := first
 	deep.Runtime = "/" + strings.Repeat("r", MaxSocketPath-22)
-	assert.Equal(t, "/tmp/gofi-1000", filepath.Dir(deep.Socket()), "a path one byte too long moves")
+	assert.Equal(t, filepath.FromSlash("/tmp/gofi-1000"), filepath.Dir(deep.Socket()), "a path one byte too long moves")
 	assert.Equal(t, filepath.Base(first.Socket()), filepath.Base(deep.Socket()), "the name stays")
 
 	noTemp := deep
 	noTemp.Temp = ""
-	assert.Equal(t, noTemp.Runtime, filepath.Dir(noTemp.Socket()), "without Temp the socket stays")
+	assert.Equal(t, filepath.FromSlash(noTemp.Runtime), filepath.Dir(noTemp.Socket()), "without Temp the socket stays")
 }
 
 // TestEnsureSocketDir covers Ensure creating the private directory in Temp when the socket is
@@ -65,10 +67,15 @@ func TestEnsureSocketDir(t *testing.T) {
 	info, err := os.Lstat(deep.Temp)
 	require.NoError(t, err)
 	assert.True(t, info.IsDir())
-	assert.Equal(t, os.FileMode(privateMode), info.Mode().Perm())
+	dirstest.AssertMode(t, privateMode, info)
+
+	// The temporary directory of a macOS user is too deep for a socket under the test's name.
+	shortRoot, err := os.MkdirTemp("", "g") //nolint:usetesting // t.TempDir names the test, too long for a socket on macOS.
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(shortRoot) })
 
 	short := deep
-	short.Runtime, short.Temp = filepath.Join(root, "run"), filepath.Join(root, "unused")
+	short.Runtime, short.Temp = filepath.Join(shortRoot, "run"), filepath.Join(root, "unused")
 
 	require.NoError(t, short.Ensure())
 
@@ -162,5 +169,5 @@ func assertPrivate(t *testing.T, dir string) {
 	info, err := os.Lstat(dir)
 	require.NoError(t, err)
 	assert.True(t, info.IsDir())
-	assert.Equal(t, os.FileMode(privateMode), info.Mode().Perm())
+	dirstest.AssertMode(t, privateMode, info)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	themeflags "github.com/nicholas-fedor/gofi/internal/cli/flags/theme"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // TestExport covers writing a built-in theme to standard output.
@@ -39,7 +40,7 @@ func TestExport(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(exportMode), info.Mode().Perm())
+	dirstest.AssertMode(t, exportMode, info)
 
 	require.NoError(t, importTheme(&out, &errOut, dir, writeFile(t, "tomorrow-night.yaml", tomorrowNight),
 		&themeflags.ImportFlags{KeepOriginal: false}))

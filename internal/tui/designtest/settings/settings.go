@@ -5,6 +5,7 @@ package settings
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -111,7 +112,7 @@ func NewSettingsStore() *Store {
 func Values() []settings.Value {
 	changed := map[string]string{
 		"audio.replaygain": "album", "audio.replaygain_fallback": "-6",
-		"local.paths": `["` + filepath.Join(xdg.Home, "Music") + `","` + BoardNASFolder + `"]`,
+		"local.paths": fmt.Sprintf("[%q,%q]", filepath.Join(xdg.Home, "Music"), BoardNASFolder),
 	}
 
 	defs := settings.Builtin().Defs()

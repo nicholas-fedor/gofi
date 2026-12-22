@@ -123,6 +123,8 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 // terminal side of another, which may be the user's own. The same bug can make the open fail, such
 // as when it opens another pseudo-terminal that is still locked.
 //
+// It skips the test on a system that attaches no terminal, such as Windows.
+//
 // When an open fails or its sides do not belong together, ptyTerminal opens another pair, up to 5
 // pairs.
 //
@@ -134,6 +136,10 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 //   - control: the controlling side.
 func ptyTerminal(t *testing.T) (side, control *os.File) {
 	t.Helper()
+
+	if !CanAttach() {
+		t.Skip("this system attaches no terminal")
+	}
 
 	var openErr error
 

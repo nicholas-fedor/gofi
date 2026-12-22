@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -29,11 +30,11 @@ func TestSaveLoadDir(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
+	dirstest.AssertMode(t, fileMode, info)
 
 	dirInfo, err := os.Stat(dir)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(dirMode), dirInfo.Mode().Perm())
+	dirstest.AssertMode(t, dirMode, dirInfo)
 
 	_, err = SaveDir(dir, th)
 	require.ErrorIs(t, err, ErrThemeTaken)
@@ -99,7 +100,7 @@ func TestReplaceDir(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
+	dirstest.AssertMode(t, fileMode, info)
 
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)

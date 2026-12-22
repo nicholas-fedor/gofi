@@ -150,7 +150,8 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	}
 }
 
-// ptyFiles returns the terminal side of a new pseudo-terminal of 100x30, closed when the test ends.
+// ptyFiles returns the terminal side of a new pseudo-terminal of 100x30, closed when the test ends. It
+// skips the test on a system that attaches no terminal, such as Windows.
 //
 // Parameters:
 //   - t: the test.
@@ -159,6 +160,10 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 //   - *os.File: the terminal side.
 func ptyFiles(t *testing.T) *os.File {
 	t.Helper()
+
+	if !ipcattach.CanAttach() {
+		t.Skip("this system attaches no terminal")
+	}
 
 	ptmx, side, err := pty.Open()
 	require.NoError(t, err)

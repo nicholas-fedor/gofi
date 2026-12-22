@@ -122,21 +122,22 @@ func TestRootOf(t *testing.T) {
 	t.Parallel()
 
 	l := newLoop(newRig(nil).watcher, nil)
-	l.plan.roots = []string{"/music", "/music/jazz"}
+	music, jazz := filepath.FromSlash("/music"), filepath.FromSlash("/music/jazz")
+	l.plan.roots = []string{music, jazz}
 
-	root, ok := l.rootOf("/music/jazz/a.flac")
+	root, ok := l.rootOf(filepath.Join(jazz, "a.flac"))
 	assert.True(t, ok)
-	assert.Equal(t, "/music/jazz", root)
+	assert.Equal(t, jazz, root)
 
-	root, ok = l.rootOf("/music/rock")
+	root, ok = l.rootOf(filepath.Join(music, "rock"))
 	assert.True(t, ok)
-	assert.Equal(t, "/music", root)
+	assert.Equal(t, music, root)
 
-	_, ok = l.rootOf("/music2/a.flac")
+	_, ok = l.rootOf(filepath.FromSlash("/music2/a.flac"))
 	assert.False(t, ok)
 
-	assert.True(t, within("/music", "/music"))
-	assert.False(t, within("/musicx", "/music"))
+	assert.True(t, within(music, music))
+	assert.False(t, within(filepath.FromSlash("/musicx"), music))
 }
 
 // unmounted returns a music folder that is the empty mount point of a share not mounted yet.

@@ -6,6 +6,10 @@ package settings
 import (
 	"context"
 	"io"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 // testRegistry returns a small registry with one setting of each kind, including an int with fixed
@@ -61,4 +65,23 @@ func importTOML(ctx context.Context, s *Settings, r io.Reader) ([]string, error)
 	DropCommands(values)
 
 	return s.SetAll(ctx, values)
+}
+
+// folders returns two absolute paths of folders, which start with a drive on Windows.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - []string: the paths.
+func folders(t *testing.T) []string {
+	t.Helper()
+
+	first, err := filepath.Abs("/music/a")
+	require.NoError(t, err)
+
+	second, err := filepath.Abs("/music/b c")
+	require.NoError(t, err)
+
+	return []string{first, second}
 }

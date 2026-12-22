@@ -98,7 +98,7 @@ func TestEnsure(t *testing.T) {
 		info, statErr := os.Stat(dir)
 		require.NoError(t, statErr)
 		assert.True(t, info.IsDir())
-		assert.Equal(t, os.FileMode(privateMode), info.Mode().Perm(), dir)
+		dirstest.AssertMode(t, privateMode, info, dir)
 	}
 }
 

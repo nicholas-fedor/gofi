@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // newFinder returns a finder that searches a fake radio-browser and remembers its searches in a
@@ -140,7 +141,7 @@ func TestResolve(t *testing.T) {
 
 	info, err := os.Stat(finder.Memory)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "the search is the user's own")
+	dirstest.AssertMode(t, 0o600, info, "the search is the user's own")
 
 	id, err = finder.resolve("56F6BFC1")
 	require.NoError(t, err)

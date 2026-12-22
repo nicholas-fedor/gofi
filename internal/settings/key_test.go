@@ -52,7 +52,7 @@ func TestPut(t *testing.T) {
 	require.NoError(t, Put(ctx, s, Key[int]{name: "audio.level"}, 7))
 	require.NoError(t, Put(ctx, s, Key[bool]{name: "ui.mouse"}, false))
 	require.NoError(t, Put(ctx, s, Key[string]{name: "ui.theme"}, "rose-pine"))
-	require.NoError(t, Put(ctx, s, Key[[]string]{name: "local.paths"}, []string{"/music", "/nas/music"}))
+	require.NoError(t, Put(ctx, s, Key[[]string]{name: "local.paths"}, folders(t)))
 
 	level, err := Get(ctx, s, Key[int]{name: "audio.level"})
 	require.NoError(t, err)
@@ -68,7 +68,7 @@ func TestPut(t *testing.T) {
 
 	paths, err := Get(ctx, s, Key[[]string]{name: "local.paths"})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/music", "/nas/music"}, paths)
+	assert.Equal(t, folders(t), paths)
 
 	require.Error(t, Put(ctx, s, Key[int]{name: "audio.rate"}, 22_050), "a value outside the choices")
 

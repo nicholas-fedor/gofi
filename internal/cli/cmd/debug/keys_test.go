@@ -6,6 +6,7 @@ package debug
 import (
 	"context"
 	"os"
+	"runtime"
 	"testing"
 	"time"
 
@@ -43,23 +44,47 @@ func TestParseKeys(t *testing.T) {
 	}
 }
 
+// keyPipe returns a pipe in place of a terminal, closed when the test ends.
+//
+// It skips the test on Windows, where a pipe takes no read deadlines and no /dev/tty exists to read keys from.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *os.File: the end the reader reads.
+//   - *os.File: the end the test types into.
+func keyPipe(t *testing.T) (*os.File, *os.File) {
+	t.Helper()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("a Windows pipe takes no read deadlines")
+	}
+
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_ = r.Close()
+		_ = w.Close()
+	})
+
+	return r, w
+}
+
 // TestReadKeys covers the key reader forwarding a key read from its input and returning an
 // error once the input is closed.
 func TestReadKeys(t *testing.T) {
 	t.Parallel()
 
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-
-	defer r.Close()
-	defer w.Close()
+	r, w := keyPipe(t)
 
 	keys := make(chan key)
 	done := make(chan error, 1)
 
 	go func() { done <- readKeys(t.Context(), r, keys) }()
 
-	_, err = w.WriteString("n")
+	_, err := w.WriteString("n")
 	require.NoError(t, err)
 	assert.Equal(t, keyNext, <-keys)
 
@@ -72,11 +97,7 @@ func TestReadKeys(t *testing.T) {
 func TestReadKeysStopsOnCancel(t *testing.T) {
 	t.Parallel()
 
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-
-	defer r.Close()
-	defer w.Close()
+	r, _ := keyPipe(t)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	keys := make(chan key)
@@ -99,13 +120,9 @@ func TestReadKeysStopsOnCancel(t *testing.T) {
 func TestWithFDKeepsDeadlines(t *testing.T) {
 	t.Parallel()
 
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	r, _ := keyPipe(t)
 
-	defer r.Close()
-	defer w.Close()
-
-	_, err = withFD(r, func(int) (*term.State, error) { return &term.State{}, nil })
+	_, err := withFD(r, func(int) (*term.State, error) { return &term.State{}, nil })
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())

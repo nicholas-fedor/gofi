@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -36,7 +37,7 @@ func TestExportImportFiles(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(exportMode), info.Mode().Perm())
+	dirstest.AssertMode(t, exportMode, info)
 
 	for _, stdout := range []string{"", stdoutPath} {
 		out.Reset()

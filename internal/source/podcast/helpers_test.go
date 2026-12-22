@@ -116,6 +116,7 @@ func newHost(t *testing.T) *host {
 		_, _ = w.Write(served.audio)
 	})
 	mux.HandleFunc("GET /apple.m4a", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/mp4")
 		http.ServeContent(w, r, "apple.m4a", modified, bytes.NewReader([]byte("....ftypM4A not audio at all")))
 	})
 	mux.HandleFunc("GET /mystery", func(w http.ResponseWriter, _ *http.Request) {

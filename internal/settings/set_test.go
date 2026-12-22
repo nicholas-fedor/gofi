@@ -115,7 +115,7 @@ func TestSetAll(t *testing.T) {
 	changes := s.Changes(ctx)
 
 	keys, err := s.SetAll(ctx, map[string][]string{
-		"ui.theme": {"nord"}, "audio.level": {"9"}, "local.paths": {"/music/a", "/music/b"}, "ui.mouse": {"true"},
+		"ui.theme": {"nord"}, "audio.level": {"9"}, "local.paths": folders(t), "ui.mouse": {"true"},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"audio.level", "local.paths", "ui.mouse", "ui.theme"}, keys)
@@ -132,7 +132,7 @@ func TestSetAll(t *testing.T) {
 
 	paths, err := Get(ctx, s, Key[[]string]{name: "local.paths"})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/music/a", "/music/b"}, paths)
+	assert.Equal(t, folders(t), paths)
 
 	// tests lists the values that fail, each alongside a valid change that is not written either.
 	tests := []struct {

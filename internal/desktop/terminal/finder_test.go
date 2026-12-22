@@ -6,6 +6,7 @@ package terminal
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -25,7 +26,8 @@ type world struct {
 	system string
 }
 
-// newWorld returns empty user and system folders on the KDE desktop.
+// newWorld returns empty user and system folders on the KDE desktop. It skips the test on Windows,
+// which has neither desktop entries nor files marked as programs.
 //
 // Parameters:
 //   - t: the test.
@@ -34,6 +36,10 @@ type world struct {
 //   - *world: the world.
 func newWorld(t *testing.T) *world {
 	t.Helper()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no desktop entries")
+	}
 
 	root := t.TempDir()
 	w := &world{bin: filepath.Join(root, "bin"), home: filepath.Join(root, "home"), system: filepath.Join(root, "sys")}

@@ -71,7 +71,8 @@ func SGR(paint canvas.Style) string {
 	return run
 }
 
-// StyleAt returns the escape sequence in effect where text first starts on a rendered row.
+// StyleAt returns the escape sequence in effect where text first starts on a rendered row, whose
+// paths have slashes as [Slashes] gives them.
 //
 // Parameters:
 //   - t: the test.
@@ -82,6 +83,8 @@ func SGR(paint canvas.Style) string {
 //   - string: the last escape sequence before the text.
 func StyleAt(t *testing.T, row, text string) string {
 	t.Helper()
+
+	row = Slashes(row)
 
 	at := strings.Index(row, text)
 	require.GreaterOrEqual(t, at, 0, "%q is on the row", text)

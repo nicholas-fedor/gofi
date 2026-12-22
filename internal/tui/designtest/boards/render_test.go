@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -25,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	designsettings "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -109,12 +112,36 @@ func TestRenderMatchesDesign(t *testing.T) {
 			width, height := len([]rune(lines[0])), len(lines)
 
 			board := strings.TrimSuffix(filepath.Base(file), ".txt")
+			skipForeign(t, board, want)
+
 			build := designBoard(t, board)
 
 			synctest.Test(t, func(t *testing.T) {
-				assert.Equal(t, want, build(t, board, width, height).Screen().Frame().Plain())
+				frame := build(t, board, width, height).Screen().Frame()
+				assert.Equal(t, want, designtest.Slashes(frame.Plain()))
 			})
 		})
+	}
+}
+
+// skipForeign skips a board that shows what only Linux has:
+//   - the dialogs that name the system's keyring and its browsers.
+//   - on Windows, the boards with a folder that is no absolute path there.
+//
+// Parameters:
+//   - t: the board's test.
+//   - board: the board's name.
+//   - want: the board's text.
+func skipForeign(t *testing.T, board, want string) {
+	t.Helper()
+
+	linuxWords := []string{"flow-keyring-unavailable-120x36", "flow-add-youtube-120x36-browser-menu"}
+	if runtime.GOOS != "linux" && slices.Contains(linuxWords, board) {
+		t.Skip("the board has the words of Linux")
+	}
+
+	if runtime.GOOS == "windows" && strings.Contains(want, designsettings.BoardNASFolder) {
+		t.Skip("the board has a folder of Linux")
 	}
 }
 

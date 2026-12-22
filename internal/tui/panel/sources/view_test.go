@@ -121,7 +121,7 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 	area := layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 	s.Draw(cv, &area, nil, pal)
 
-	plain := strings.Split(cv.Plain(), "\n")
+	plain := strings.Split(designtest.Slashes(cv.Plain()), "\n")
 	region := make([]string, 0, area.Height)
 
 	for _, row := range plain[area.Row : area.Row+area.Height] {
@@ -182,7 +182,7 @@ func TestDrawSourcesDialog(t *testing.T) {
 
 	cv := panelCanvas(t, s, 96, 29)
 
-	assert.Equal(t, removePanel, cv.Plain())
+	assert.Equal(t, removePanel, designtest.Slashes(cv.Plain()))
 
 	rendered := strings.Split(cv.Render(), "\n")
 

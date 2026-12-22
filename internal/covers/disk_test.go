@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -216,12 +217,10 @@ func TestWrite(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "cover", string(data))
 
-	if runtime.GOOS != "windows" {
-		for path, want := range map[string]os.FileMode{dir: dirMode, filepath.Join(dir, "ok"+pngExt): 0o600} {
-			info, statErr := os.Stat(path)
-			require.NoError(t, statErr)
-			assert.Equal(t, want, info.Mode().Perm(), path)
-		}
+	for path, want := range map[string]os.FileMode{dir: dirMode, filepath.Join(dir, "ok"+pngExt): 0o600} {
+		info, statErr := os.Stat(path)
+		require.NoError(t, statErr)
+		dirstest.AssertMode(t, want, info, path)
 	}
 
 	err = cache.write("full"+pngExt, func(io.Writer) error { return errFill })
@@ -243,7 +242,8 @@ func TestWrite(t *testing.T) {
 	assert.ElementsMatch(t, []string{"ok" + pngExt, "taken" + pngExt}, names, "no temporary file is left")
 }
 
-// TestWriteNoDir covers a cache directory that cannot be created, or created but not written.
+// TestWriteNoDir covers a cache directory that cannot be created, or created but not written. Windows
+// lets a user write into a folder marked read-only.
 func TestWriteNoDir(t *testing.T) {
 	t.Parallel()
 
@@ -260,7 +260,7 @@ func TestWriteNoDir(t *testing.T) {
 	cache, err = New(Options{Dir: readOnly, Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
 
-	if os.Geteuid() != 0 {
+	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
 		require.Error(t, cache.write("x"+pngExt, func(io.Writer) error { return nil }))
 	}
 }

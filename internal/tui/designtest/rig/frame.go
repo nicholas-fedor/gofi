@@ -131,14 +131,15 @@ func (r *Rig) CaretFrame() string {
 	return cv.Plain()
 }
 
-// Lines returns the rows of the frame the TUI shows, as plain text, each as wide as the window.
+// Lines returns the rows of the frame the TUI shows, as plain text, each as wide as the window. The
+// paths on them have slashes, as [designtest.Slashes] gives them.
 //
 // Returns:
 //   - []string: the rows.
 func (r *Rig) Lines() []string {
 	rows := r.Rows()
 	for i, row := range rows {
-		rows[i] = ansi.Strip(row)
+		rows[i] = designtest.Slashes(ansi.Strip(row))
 	}
 
 	return rows
