@@ -19,6 +19,12 @@ import (
 )
 
 // migrationsFS returns an in-memory migrations folder with one numbered file per step, in order.
+//
+// Parameters:
+//   - steps: the SQL of each step.
+//
+// Returns:
+//   - fstest.MapFS: the folder.
 func migrationsFS(steps ...string) fstest.MapFS {
 	files := fstest.MapFS{}
 	for i, body := range steps {

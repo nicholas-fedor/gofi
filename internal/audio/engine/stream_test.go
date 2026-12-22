@@ -83,6 +83,13 @@ type blockingStream struct {
 }
 
 // Stream waits for release on its first call and then streams as seqStream does.
+//
+// Parameters:
+//   - samples: the frames to fill.
+//
+// Returns:
+//   - int: how many frames were filled.
+//   - bool: false at the end of the stream.
 func (b *blockingStream) Stream(samples [][2]float64) (int, bool) {
 	b.once.Do(func() { close(b.entered) })
 	<-b.release

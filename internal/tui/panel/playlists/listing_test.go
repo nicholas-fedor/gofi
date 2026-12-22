@@ -204,6 +204,13 @@ func TestKeepRow(t *testing.T) {
 }
 
 // lastSort returns the order a lister was last asked for.
+//
+// Parameters:
+//   - t: the test.
+//   - lister: the lister.
+//
+// Returns:
+//   - catalog.PlaylistSort: the order.
 func lastSort(t *testing.T, lister *playlists.PlaylistLister) catalog.PlaylistSort {
 	t.Helper()
 

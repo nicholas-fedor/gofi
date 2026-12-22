@@ -35,6 +35,9 @@ const boardPlexElapsed = plextest.LinkExpiresIn*time.Second - accounts.BoardPlex
 var errFake = errors.New("fake failure")
 
 // boardPlex returns the Plex server the Sources board lists, to sign in to again or edit.
+//
+// Returns:
+//   - *ask.Source: the server.
 func boardPlex() *ask.Source {
 	return &ask.Source{Key: accounts.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
 }
@@ -44,6 +47,16 @@ func boardPlex() *ask.Source {
 // The dialog is for a new server, or for the source passed in to sign in to again. It also returns
 // the time its countdown counts with, which the test moves, and the commands that wait for approval
 // and tick.
+//
+// Parameters:
+//   - t: the test.
+//   - linker: the fake Plex.
+//   - src: the source to sign in to again, or nil for a new server.
+//
+// Returns:
+//   - *Dialog: the dialog.
+//   - *time.Time: the time the countdown counts with.
+//   - []tea.Cmd: the commands.
 func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *time.Time, []tea.Cmd) {
 	t.Helper()
 
@@ -68,6 +81,12 @@ func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *ti
 
 // plexBoard returns the Link Plex dialog its board shows. The code waits for approval with 14:32
 // left by [library.BoardNow], and the focus is on Copy link.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func plexBoard(t *testing.T) *Dialog {
 	t.Helper()
 
@@ -82,6 +101,13 @@ func plexBoard(t *testing.T) *Dialog {
 }
 
 // drawn draws the dialog over the rows above the player at 120x36 and returns the frame.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//
+// Returns:
+//   - *canvas.Canvas: the frame.
 func drawn(t *testing.T, d *Dialog) *canvas.Canvas {
 	t.Helper()
 

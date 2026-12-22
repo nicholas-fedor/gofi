@@ -20,6 +20,13 @@ type stepFlow struct {
 }
 
 // Next hands out the step, or holds until ctx ends.
+//
+// Parameters:
+//   - ctx: ends the wait.
+//
+// Returns:
+//   - signin.Step: the step.
+//   - error: the context's error.
 func (f *stepFlow) Next(ctx context.Context) (signin.Step, error) {
 	if f.step != nil {
 		return f.step, nil
@@ -31,6 +38,9 @@ func (f *stepFlow) Next(ctx context.Context) (signin.Step, error) {
 }
 
 // Close closes nothing.
+//
+// Returns:
+//   - error: always nil.
 func (*stepFlow) Close() error {
 	return nil
 }

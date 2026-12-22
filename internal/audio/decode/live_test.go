@@ -67,11 +67,21 @@ type stopper struct {
 }
 
 // newFakeRedialer returns a [Redialer] that waits for the test.
+//
+// Returns:
+//   - *fakeRedialer: the redialer.
 func newFakeRedialer() *fakeRedialer {
 	return &fakeRedialer{feeds: make(chan Feed), errs: make(chan error)}
 }
 
 // Redial waits for the next feed or error from the test, or for ctx to end.
+//
+// Parameters:
+//   - ctx: ends the wait.
+//
+// Returns:
+//   - Feed: the feed.
+//   - error: the test's error, or ctx's.
 func (f *fakeRedialer) Redial(ctx context.Context) (Feed, error) {
 	f.mu.Lock()
 	f.calls++
@@ -88,6 +98,9 @@ func (f *fakeRedialer) Redial(ctx context.Context) (Feed, error) {
 }
 
 // redials returns how many times the stream redialed.
+//
+// Returns:
+//   - int: the count.
 func (f *fakeRedialer) redials() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -96,11 +109,19 @@ func (f *fakeRedialer) redials() int {
 }
 
 // Stream panics.
+//
+// Returns:
+//   - int: nothing, since it panics.
+//   - bool: nothing, since it panics.
 func (p *panicStream) Stream([][2]float64) (int, bool) {
 	panic("corrupt frame")
 }
 
 // Stream waits until the connection is stopped and then ends.
+//
+// Returns:
+//   - int: always 0.
+//   - bool: always false.
 func (b *blockedStream) Stream([][2]float64) (int, bool) {
 	<-b.stopped
 
@@ -109,6 +130,13 @@ func (b *blockedStream) Stream([][2]float64) (int, bool) {
 
 // Stream waits for the test to send a count of frames and then decodes that many, or ends once the
 // connection is stopped.
+//
+// Parameters:
+//   - samples: the frames to fill.
+//
+// Returns:
+//   - int: how many frames were filled.
+//   - bool: false once the connection is stopped.
 func (d *dripStream) Stream(samples [][2]float64) (int, bool) {
 	select {
 	case n := <-d.drips:
@@ -124,6 +152,9 @@ func (d *dripStream) Stream(samples [][2]float64) (int, bool) {
 }
 
 // Close closes the channel once.
+//
+// Returns:
+//   - error: always nil.
 func (s *stopper) Close() error {
 	s.once.Do(func() { close(s.ch) })
 
@@ -132,6 +163,15 @@ func (s *stopper) Close() error {
 
 // seqFeed returns a feed with a length in frames and a sample rate, whose right channel is the
 // feed's ID.
+//
+// Parameters:
+//   - id: the feed's ID.
+//   - frames: the length in frames.
+//   - rate: the sample rate in Hz.
+//
+// Returns:
+//   - Feed: the feed.
+//   - *seqStream: the stream behind it.
 func seqFeed(id float64, frames, rate int) (Feed, *seqStream) {
 	stream := &seqStream{id: id, frames: frames}
 
@@ -139,6 +179,13 @@ func seqFeed(id float64, frames, rate int) (Feed, *seqStream) {
 }
 
 // seqDecoded wraps stream as a decoder at rate.
+//
+// Parameters:
+//   - stream: the stream.
+//   - rate: the sample rate in Hz.
+//
+// Returns:
+//   - *Decoded: the decoder.
 func seqDecoded(stream beep.StreamSeekCloser, rate int) *Decoded {
 	return &Decoded{
 		Stream: stream, Format: beep.Format{SampleRate: beep.SampleRate(rate), NumChannels: 2, Precision: 2},

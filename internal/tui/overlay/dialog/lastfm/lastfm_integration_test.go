@@ -84,6 +84,13 @@ func (f closingOnce) Close() error {
 
 // opened opens the dialog over linker through its spec with its calls run at once under the test's
 // context.
+//
+// Parameters:
+//   - t: the test.
+//   - linker: the linker.
+//
+// Returns:
+//   - *account.Dialog: the dialog.
 func opened(t *testing.T, linker link.Linker) *account.Dialog {
 	t.Helper()
 
@@ -97,6 +104,9 @@ func opened(t *testing.T, linker link.Linker) *account.Dialog {
 }
 
 // typeAccount types the API account into the dialog's fields.
+//
+// Parameters:
+//   - d: the dialog.
 func typeAccount(d *account.Dialog) {
 	account := settings.LastfmAccount()
 
@@ -107,6 +117,13 @@ func typeAccount(d *account.Dialog) {
 
 // drawnLastfm draws the Link Last.fm dialog over the area above the 120x36 player and returns
 // its plain rows.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//
+// Returns:
+//   - []string: the rows.
 func drawnLastfm(t *testing.T, d *account.Dialog) []string {
 	t.Helper()
 
@@ -120,6 +137,14 @@ func drawnLastfm(t *testing.T, d *account.Dialog) []string {
 
 // waiting returns the dialog over linker with its sign-in started, waiting for the user to allow
 // gofi, and the wait's command, which the test runs when it chooses.
+//
+// Parameters:
+//   - t: the test.
+//   - linker: the linker.
+//
+// Returns:
+//   - *account.Dialog: the dialog.
+//   - tea.Cmd: the wait's command.
 func waiting(t *testing.T, linker link.Linker) (*account.Dialog, tea.Cmd) {
 	t.Helper()
 

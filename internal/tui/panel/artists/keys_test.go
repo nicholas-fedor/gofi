@@ -38,6 +38,9 @@ type failMsg struct {
 
 // artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each with its
 // place on the album.
+//
+// Returns:
+//   - []queue.Item: the items.
 func artistsMezzanineItems() []queue.Item {
 	return queue.Of(library.MezzanineTracks())
 }

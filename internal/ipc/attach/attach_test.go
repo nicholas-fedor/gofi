@@ -44,6 +44,13 @@ type fakeAttacher struct {
 }
 
 // Attach records term and returns what run returns.
+//
+// Parameters:
+//   - ctx: ends the attach.
+//   - term: the terminal.
+//
+// Returns:
+//   - error: what run returns.
 func (f *fakeAttacher) Attach(ctx context.Context, term *tty.Terminal) error {
 	f.mu.Lock()
 	f.got = *term
@@ -53,6 +60,9 @@ func (f *fakeAttacher) Attach(ctx context.Context, term *tty.Terminal) error {
 }
 
 // terminal returns the terminal the attach brought.
+//
+// Returns:
+//   - tty.Terminal: the terminal.
 func (f *fakeAttacher) terminal() tty.Terminal {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -63,6 +73,13 @@ func (f *fakeAttacher) terminal() tty.Terminal {
 // serveAttach runs a server on a Unix socket in a temporary folder. The server hosts terminals with
 // the [tty.Attacher] passed in, or hosts none when that is nil. serveAttach returns a greeted
 // client of the server, which stops when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - attacher: hosts the terminals, or nil for none.
+//
+// Returns:
+//   - *ipc.Client: the client.
 func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 	t.Helper()
 

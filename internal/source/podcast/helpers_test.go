@@ -135,6 +135,12 @@ func newHost(t *testing.T) *host {
 }
 
 // silentFrames returns n silent MPEG-1 layer III frames at 128 kbit/s and 44.1 kHz in mono.
+//
+// Parameters:
+//   - n: how many frames to return.
+//
+// Returns:
+//   - []byte: the frames.
 func silentFrames(n int) []byte {
 	frame := make([]byte, frameSize)
 	copy(frame, []byte{0xff, 0xfb, 0x90, 0xc0})

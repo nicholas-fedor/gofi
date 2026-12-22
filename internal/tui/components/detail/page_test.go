@@ -24,6 +24,13 @@ import (
 )
 
 // emptyPage returns a page of a list that loaded empty, with the hint and the empty row given.
+//
+// Parameters:
+//   - hint: the hint.
+//   - empty: the text of the empty row.
+//
+// Returns:
+//   - Page: the page.
 func emptyPage(hint, empty string) Page {
 	return Page{
 		Cover: nil, List: &List{Loaded: true},

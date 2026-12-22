@@ -27,7 +27,7 @@ import (
 //   - fake: the fake SoundCloud.
 //
 // Returns:
-//   - *Link: the sign-in, closed when the test ends.
+//   - *appSignIn: the sign-in, closed when the test ends.
 func startLink(t *testing.T, fake *soundcloudtest.Fake) *appSignIn {
 	t.Helper()
 
@@ -197,6 +197,13 @@ func TestLinkRefusals(t *testing.T) {
 }
 
 // mustQuery parses an address and returns its query.
+//
+// Parameters:
+//   - t: the test.
+//   - raw: the address.
+//
+// Returns:
+//   - url.Values: the query.
 func mustQuery(t *testing.T, raw string) url.Values {
 	t.Helper()
 
@@ -204,6 +211,13 @@ func mustQuery(t *testing.T, raw string) url.Values {
 }
 
 // mustURL parses an address.
+//
+// Parameters:
+//   - t: the test.
+//   - raw: the address.
+//
+// Returns:
+//   - *url.URL: the parsed address.
 func mustURL(t *testing.T, raw string) *url.URL {
 	t.Helper()
 
@@ -214,6 +228,14 @@ func mustURL(t *testing.T, raw string) *url.URL {
 }
 
 // storedRefreshOf returns the refresh token the store keeps for an account.
+//
+// Parameters:
+//   - t: the test.
+//   - creds: the credential store.
+//   - acct: the account.
+//
+// Returns:
+//   - string: the token.
 func storedRefreshOf(t *testing.T, creds secrets.Store, acct *accounts.Account) string {
 	t.Helper()
 

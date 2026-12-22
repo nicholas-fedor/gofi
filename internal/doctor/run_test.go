@@ -122,7 +122,7 @@ func TestRun(t *testing.T) {
 //   - backend: the secrets.backend value.
 //
 // Returns:
-//   - func(t *testing.T) Settings: makes the settings for a test.
+//   - func(*testing.T) Settings: makes the settings for a test.
 func reading(rate, backend string) func(t *testing.T) Settings {
 	return func(t *testing.T) Settings {
 		t.Helper()

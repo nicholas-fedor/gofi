@@ -40,6 +40,9 @@ func designBoard(t *testing.T, board string) boardBuild {
 // designMenu returns the sources that the boards of the source menu list. The local files and
 // Navidrome are connected with the counts the boards show, with Navidrome at its host. Jellyfin is
 // not checked yet, and Plex waits to be signed in to.
+//
+// Returns:
+//   - []sourcelist.Choice: the sources, in menu order.
 func designMenu() []sourcelist.Choice {
 	return []sourcelist.Choice{
 		{Key: source.LocalKey, Name: localName, Count: menuLocalCount, Status: source.StatusConnected, Counted: true},

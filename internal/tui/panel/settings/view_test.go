@@ -23,6 +23,12 @@ import (
 const settingsPanelWidth = 96
 
 // settingsBoardPanel returns the main panel cut from the settings board, one line per row.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the panel's text.
 func settingsBoardPanel(t *testing.T) string {
 	t.Helper()
 
@@ -33,6 +39,13 @@ func settingsBoardPanel(t *testing.T) string {
 
 // drawBoardSettings draws the Settings view the board shows, with the cursor moved to Catppuccin
 // Mocha, into a canvas the size of the board's main panel.
+//
+// Parameters:
+//   - t: the test.
+//   - rig: the rig.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func drawBoardSettings(t *testing.T, rig *settingsRig) *canvas.Canvas {
 	t.Helper()
 
@@ -45,6 +58,12 @@ func drawBoardSettings(t *testing.T, rig *settingsRig) *canvas.Canvas {
 }
 
 // boardCursorRig returns the board's Settings view with the cursor on Catppuccin Mocha.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settingsRig: the rig.
 func boardCursorRig(t *testing.T) *settingsRig {
 	t.Helper()
 

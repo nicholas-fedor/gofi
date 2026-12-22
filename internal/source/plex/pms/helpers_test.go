@@ -111,7 +111,7 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 //   - fake: the shared fake.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 func newFakeServer(t *testing.T, fake *plextest.Fake) *MediaServer {
 	t.Helper()
 
@@ -130,7 +130,7 @@ func newFakeServer(t *testing.T, fake *plextest.Fake) *MediaServer {
 //   - body: the body of every response.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 func cannedServer(t *testing.T, status int, body string) *MediaServer {
 	t.Helper()
 
@@ -154,7 +154,7 @@ func cannedServer(t *testing.T, status int, body string) *MediaServer {
 //   - t: the test.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 //   - <-chan url.URL: the URL of the request, once it is answered.
 func recordingServer(t *testing.T) (*MediaServer, <-chan url.URL) {
 	t.Helper()
@@ -186,7 +186,7 @@ func recordingServer(t *testing.T) (*MediaServer, <-chan url.URL) {
 //   - t: the test.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 func refusingServer(t *testing.T) *MediaServer {
 	t.Helper()
 

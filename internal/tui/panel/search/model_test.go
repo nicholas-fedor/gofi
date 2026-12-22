@@ -96,6 +96,13 @@ func (l *fakeLineup) Report(gen uint64, key string, err error) {
 }
 
 // newState returns a closed Search view over fixed sources, which asks them itself.
+//
+// Parameters:
+//   - t: the test.
+//   - members: the sources to search.
+//
+// Returns:
+//   - *State: the view.
 func newState(t *testing.T, members []search.Participant) *State {
 	t.Helper()
 
@@ -105,6 +112,14 @@ func newState(t *testing.T, members []search.Participant) *State {
 // newStateWith returns a closed Search view over fixed sources, which it searches itself, with the
 // player, the check of the tracks that do not play in full, the calls, and the loads rt gives, or
 // none for a nil rt.
+//
+// Parameters:
+//   - t: the test.
+//   - members: the sources to search.
+//   - rt: the runtime, or nil.
+//
+// Returns:
+//   - *State: the view.
 func newStateWith(t *testing.T, members []search.Participant, rt *view.Runtime) *State {
 	t.Helper()
 
@@ -124,17 +139,31 @@ func newStateWith(t *testing.T, members []search.Participant, rt *view.Runtime) 
 }
 
 // panelOf returns a Search panel with rows lines inside its border.
+//
+// Parameters:
+//   - rows: how many lines fit inside the border.
+//
+// Returns:
+//   - layout.Rect: the panel.
 func panelOf(rows int) layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: 80, Height: rows + style.BorderCells}
 }
 
 // openAt opens the view in a panel with rows lines inside its border.
+//
+// Parameters:
+//   - s: the view.
+//   - rows: how many lines fit inside the border.
 func openAt(s *State, rows int) {
 	s.Resize(panelOf(rows))
 	s.Open()
 }
 
 // resumeAt shows the view's results again in a panel with rows lines inside its border.
+//
+// Parameters:
+//   - s: the view.
+//   - rows: how many lines fit inside the border.
 func resumeAt(s *State, rows int) {
 	s.Resize(panelOf(rows))
 	s.Resume()
@@ -143,6 +172,13 @@ func resumeAt(s *State, rows int) {
 // boardState returns the search the 80x24 board shows for "boards". Local answered in 18 ms,
 // Jellyfin failed with HTTP 500, Navidrome is still searching, and Plex is out of search. The panel
 // is rows lines tall inside, or has no limit for 0.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many lines fit inside the border, or 0 for no limit.
+//
+// Returns:
+//   - *State: the view.
 func boardState(t *testing.T, rows int) *State {
 	t.Helper()
 
@@ -163,6 +199,13 @@ func boardState(t *testing.T, rows int) *State {
 
 // singleState returns a search scoped to Navidrome, which answered in 41 ms with one artist, three
 // albums, and twelve tracks. The panel is rows lines tall inside.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many lines fit inside the border.
+//
+// Returns:
+//   - *State: the view.
 func singleState(t *testing.T, rows int) *State {
 	t.Helper()
 
@@ -187,6 +230,13 @@ func singleState(t *testing.T, rows int) *State {
 }
 
 // tickOf runs a command that delivers a tickMsg and returns the tick.
+//
+// Parameters:
+//   - t: the test.
+//   - cmd: the command.
+//
+// Returns:
+//   - tickMsg: the tick.
 func tickOf(t *testing.T, cmd tea.Cmd) tickMsg {
 	t.Helper()
 	require.NotNil(t, cmd)
@@ -198,6 +248,13 @@ func tickOf(t *testing.T, cmd tea.Cmd) tickMsg {
 }
 
 // answersOf runs commands that each deliver an answerMsg and returns the answers.
+//
+// Parameters:
+//   - t: the test.
+//   - cmds: the commands.
+//
+// Returns:
+//   - []answerMsg: the answers, in order.
 func answersOf(t *testing.T, cmds []tea.Cmd) []answerMsg {
 	t.Helper()
 
@@ -263,6 +320,12 @@ func statuses(t *testing.T, s *State) map[string]string {
 }
 
 // selected returns the row under the cursor, or the zero row when there is none.
+//
+// Parameters:
+//   - s: the view.
+//
+// Returns:
+//   - results.RowKey: the row's key.
 func selected(s *State) results.RowKey {
 	row, _ := s.list.Selected()
 

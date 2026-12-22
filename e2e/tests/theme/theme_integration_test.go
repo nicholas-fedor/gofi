@@ -87,6 +87,15 @@ func rosePineMoon() string {
 }
 
 // isRGB reports whether c is the opaque color with the channels given.
+//
+// Parameters:
+//   - c: the color.
+//   - r: the red channel.
+//   - g: the green channel.
+//   - b: the blue channel.
+//
+// Returns:
+//   - bool: whether they match.
 func isRGB(c color.Color, r, g, b uint8) bool {
 	if c == nil {
 		return false

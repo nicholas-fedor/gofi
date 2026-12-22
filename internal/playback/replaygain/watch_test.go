@@ -38,6 +38,12 @@ type fakePlayer struct {
 var _ Player = (*fakePlayer)(nil)
 
 // SetReplayGain records gain, and fails while failures remain.
+//
+// Parameters:
+//   - gain: the settings.
+//
+// Returns:
+//   - error: the failure, while any remain.
 func (f *fakePlayer) SetReplayGain(_ context.Context, gain Settings) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -124,6 +130,13 @@ type fakeSettings struct {
 var _ settings.Watcher = (*fakeSettings)(nil)
 
 // Get returns key's stored text, or its default unless the key's reads still fail.
+//
+// Parameters:
+//   - key: the setting's key.
+//
+// Returns:
+//   - settings.Value: the value.
+//   - error: the failure, while the key's reads fail.
 func (f *fakeSettings) Get(_ context.Context, key string) (settings.Value, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -148,6 +161,9 @@ func (f *fakeSettings) Get(_ context.Context, key string) (settings.Value, error
 }
 
 // Changes returns the change channel, whatever keys are asked for.
+//
+// Returns:
+//   - <-chan struct{}: the channel.
 func (f *fakeSettings) Changes(context.Context, ...string) <-chan struct{} {
 	return f.changes
 }

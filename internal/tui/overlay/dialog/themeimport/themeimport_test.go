@@ -40,6 +40,12 @@ const (
 )
 
 // importedTheme returns a theme as an import keeps it, under an ID of its own.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *theme.Theme: the theme.
 func importedTheme(t *testing.T) *theme.Theme {
 	t.Helper()
 
@@ -50,6 +56,13 @@ func importedTheme(t *testing.T) *theme.Theme {
 }
 
 // storedTheme returns the ui.theme value a rig's session keeps.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//
+// Returns:
+//   - string: the value.
 func storedTheme(t *testing.T, r *rig.Rig) string {
 	t.Helper()
 

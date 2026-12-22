@@ -21,6 +21,12 @@ import (
 //   - ~/Music counted at 8,412 audio files.
 //   - gofi's theme follows the terminal, which is dark.
 //   - the folder in focus.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *firstRun: the dialog.
 func board(t *testing.T) *firstRun {
 	t.Helper()
 
@@ -120,6 +126,12 @@ func TestDialogGapsAreBlank(t *testing.T) {
 }
 
 // underlined returns style with its text underlined.
+//
+// Parameters:
+//   - paint: the style.
+//
+// Returns:
+//   - canvas.Style: the underlined style.
 func underlined(paint canvas.Style) canvas.Style {
 	paint.Underline = true
 

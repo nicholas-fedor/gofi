@@ -79,6 +79,12 @@ func TestContext(t *testing.T) {
 }
 
 // changingRig returns the detail of a server playlist the user can change, with four tracks.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func changingRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -86,6 +92,12 @@ func changingRig(t *testing.T) *rig {
 }
 
 // smartRig returns the detail of a smart server playlist, with four tracks.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func smartRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -148,6 +160,12 @@ func TestContextZones(t *testing.T) {
 }
 
 // ownRig returns Late Night's detail.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func ownRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -155,6 +173,12 @@ func ownRig(t *testing.T) *rig {
 }
 
 // favoritesRig returns the Favorites detail.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func favoritesRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -162,6 +186,12 @@ func favoritesRig(t *testing.T) *rig {
 }
 
 // recentRig returns the Recently played detail.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func recentRig(t *testing.T) *rig {
 	t.Helper()
 

@@ -36,7 +36,6 @@ var errCheck = errors.New("check failed")
 // Check marks the items titled in titles as [availability.SourceGone].
 //
 // Parameters:
-//   - _: the context.
 //   - items: the items.
 //
 // Returns:

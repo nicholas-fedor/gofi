@@ -27,11 +27,28 @@ const (
 
 // frameHeader returns an unprotected frame header with a version, a layer, a bitrate index, and a
 // sample rate index, and no padding.
+//
+// Parameters:
+//   - version: the version bits.
+//   - layer: the layer bits.
+//   - bitrate: the bitrate index.
+//   - rate: the sample rate index.
+//
+// Returns:
+//   - []byte: the 4 bytes of the header.
 func frameHeader(version, layer, bitrate, rate uint32) []byte {
 	return binary.BigEndian.AppendUint32(nil, 0x7ff<<21|version<<19|layer<<17|1<<16|bitrate<<12|rate<<10)
 }
 
 // frames returns n frames whose header is head, each filled to size bytes.
+//
+// Parameters:
+//   - head: the frame header.
+//   - size: the size of each frame in bytes.
+//   - n: how many frames to return.
+//
+// Returns:
+//   - []byte: the frames.
 func frames(head []byte, size, n int) []byte {
 	out := make([]byte, 0, size*n)
 

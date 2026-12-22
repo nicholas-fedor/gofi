@@ -318,12 +318,22 @@ func keysOf(all []Connection) []string {
 type keptStars struct{}
 
 // Star takes the change.
+//
+// Returns:
+//   - error: always nil.
 func (keptStars) Star(context.Context, StarRefs) error { return nil }
 
 // Starred lists no favorites.
+//
+// Returns:
+//   - Starred: always the zero Starred.
+//   - error: always nil.
 func (keptStars) Starred(context.Context) (Starred, error) { return Starred{}, nil }
 
 // Unstar takes the change.
+//
+// Returns:
+//   - error: always nil.
 func (keptStars) Unstar(context.Context, StarRefs) error { return nil }
 
 // TestRegistryStars covers finding the server that keeps a listed source's favorites. A source

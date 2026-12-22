@@ -45,7 +45,6 @@ var _ favorites.Checker = everyFavorite{}
 // Check marks every favorite available.
 //
 // Parameters:
-//   - _: unused.
 //   - favs: the favorites.
 //
 // Returns:

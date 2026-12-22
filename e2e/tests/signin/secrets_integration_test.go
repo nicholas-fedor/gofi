@@ -42,10 +42,10 @@ const (
 // Parameters:
 //   - t: the test.
 //   - env: the environment variables gofi runs with.
-//   - setup: prepares the sandbox further, or nil.
+//   - seed: prepares the sandbox further, or nil.
 //
 // Returns:
-//   - *e2e.TUI: gofi, which shows the Welcome dialog with its buttons.
+//   - *harness.TUI: gofi, which shows the Welcome dialog with its buttons.
 func startFirstRun(t *testing.T, env []string, seed func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
 	t.Helper()
 

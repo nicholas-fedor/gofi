@@ -23,6 +23,13 @@ type menuTag struct {
 }
 
 // plainRows returns rows of a menu without marks or labels, in the surface's text color.
+//
+// Parameters:
+//   - pal: the palette.
+//   - names: the rows' names.
+//
+// Returns:
+//   - []Row: the rows.
 func plainRows(pal *style.Palette, names ...string) []Row {
 	plain := pal.Style(theme.Text, theme.Surface, false)
 	rows := make([]Row, 0, len(names))
@@ -35,6 +42,14 @@ func plainRows(pal *style.Palette, names ...string) []Row {
 }
 
 // plainLayout returns the layout of a menu without marks or labels, its names under the picker.
+//
+// Parameters:
+//   - rows: the rows.
+//   - cursor: the row under the cursor.
+//   - rule: the row the rule is drawn above, or 0 for none.
+//
+// Returns:
+//   - Layout: the layout.
 func plainLayout(rows []Row, cursor, rule int) Layout {
 	return Layout{
 		BoxTag: menuTag{index: -1}, ItemTag: func(index int) any { return menuTag{index: index} }, Rows: rows,
@@ -141,6 +156,12 @@ func TestContent(t *testing.T) {
 }
 
 // gofiPalette returns the palette of the default built-in theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 

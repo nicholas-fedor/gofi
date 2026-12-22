@@ -17,6 +17,11 @@ import (
 )
 
 // copyFile copies a fixture file to a new path, creating its folder.
+//
+// Parameters:
+//   - t: the test.
+//   - from: the fixture file.
+//   - to: the new path.
 func copyFile(t *testing.T, from, to string) {
 	t.Helper()
 
@@ -27,6 +32,13 @@ func copyFile(t *testing.T, from, to string) {
 }
 
 // indexedPaths returns the path of each indexed track, in order.
+//
+// Parameters:
+//   - t: the test.
+//   - tracks: the tracks.
+//
+// Returns:
+//   - []string: the paths.
 func indexedPaths(t *testing.T, tracks []local.Track) []string {
 	t.Helper()
 

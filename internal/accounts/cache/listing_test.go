@@ -307,7 +307,6 @@ func TestWrapCopies(t *testing.T) {
 // Artists counts the call and returns the queried page, out of 1,000 artists.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page to return.
 //
 // Returns:
@@ -328,7 +327,6 @@ func (f *fakeBrowser) Artists(_ context.Context, q catalog.ArtistQuery) (catalog
 // Tracks counts the call and returns the queried page, out of 1,000 tracks.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page to return, in its order.
 //
 // Returns:
@@ -381,7 +379,6 @@ func newFakePlaylists() *fakePlaylists {
 // PlaylistTracks counts the call and returns two tracks of the playlist.
 //
 // Parameters:
-//   - _: unused.
 //   - playlist: the Ref of the playlist.
 //
 // Returns:
@@ -401,7 +398,6 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]ca
 // Playlists counts the call and returns the page of a listing of 1,000 playlists.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page to return.
 //
 // Returns:

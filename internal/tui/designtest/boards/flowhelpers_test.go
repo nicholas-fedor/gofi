@@ -29,6 +29,9 @@ const (
 // firstRunState returns the playback state the first run board shows.
 //
 // It is the history state with nothing queued and nothing playing, such as on a first start.
+//
+// Returns:
+//   - playback.State: the state.
 func firstRunState() playback.State {
 	st := designtest.HistoryState()
 
@@ -69,7 +72,7 @@ func noKeyring(cfg *rig.Config) {
 //   - names: the servers' names.
 //
 // Returns:
-//   - func(cfg *rig.Config): the change.
+//   - func(*rig.Config): the change.
 func plexServers(names ...string) func(cfg *rig.Config) {
 	return func(cfg *rig.Config) {
 		cfg.SignIn.Plex.Choices = make([]tv.Resource, 0, len(names))

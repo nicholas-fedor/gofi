@@ -78,7 +78,6 @@ func (*fakeModel) View() tea.View {
 //
 // Parameters:
 //   - ctx: cancellation.
-//   - _: unused.
 func (*fakeModel) Follow(ctx context.Context, _ func(tea.Msg)) {
 	<-ctx.Done()
 }

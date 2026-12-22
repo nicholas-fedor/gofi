@@ -55,6 +55,13 @@ type keysWatcher struct {
 var errNoSetting = errors.New("setting unavailable")
 
 // RoundTrip answers a request for a host's feed.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: always nil.
 func (m *memoryFeeds) RoundTrip(req *http.Request) (*http.Response, error) {
 	m.mu.Lock()
 	m.at[req.URL.Host] = append(m.at[req.URL.Host], time.Since(m.start))
@@ -72,6 +79,12 @@ func (m *memoryFeeds) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // times returns when a host was asked.
+//
+// Parameters:
+//   - host: the host's name.
+//
+// Returns:
+//   - []time.Duration: the time of each request since the test began.
 func (m *memoryFeeds) times(host string) []time.Duration {
 	m.mu.Lock()
 	defer m.mu.Unlock()

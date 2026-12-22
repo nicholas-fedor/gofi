@@ -47,7 +47,7 @@ type declaring struct {
 //   - kind: the kind.
 //
 // Returns:
-//   - accounts.Declaration: the declaration.
+//   - gofiaccounts.Declaration: the declaration.
 //   - error: the failure for a kind without a driver.
 func (declaring) Declaration(kind string) (gofiaccounts.Declaration, error) {
 	return (&accounts.Accounts{}).Declaration(kind)
@@ -56,6 +56,13 @@ func (declaring) Declaration(kind string) (gofiaccounts.Declaration, error) {
 // deps returns the dialogs' dependencies over the accounts passed in, with their calls run at once.
 // The kinds the dialogs open on are declared as their drivers declare them, even when the test
 // gives no accounts.
+//
+// Parameters:
+//   - t: the test.
+//   - accts: the accounts the dialogs call.
+//
+// Returns:
+//   - Deps: the dependencies.
 func deps(t *testing.T, accts call.Accounts) Deps {
 	t.Helper()
 
@@ -66,6 +73,13 @@ func deps(t *testing.T, accts call.Accounts) Deps {
 }
 
 // named returns the declaration of a kind by the name the accounts manager gives it.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the kind's name.
+//
+// Returns:
+//   - kind.Kind: the declaration.
 func named(t *testing.T, name string) kind.Kind {
 	t.Helper()
 
@@ -77,6 +91,13 @@ func named(t *testing.T, name string) kind.Kind {
 
 // subsonicOver returns a manager that sends its Subsonic calls to the fake passed in, and each
 // other kind's calls to a new fake of that kind.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//
+// Returns:
+//   - *accounts.Accounts: the manager.
 func subsonicOver(t *testing.T, fake *accounts.Subsonic) *accounts.Accounts {
 	t.Helper()
 
@@ -88,6 +109,13 @@ func subsonicOver(t *testing.T, fake *accounts.Subsonic) *accounts.Accounts {
 
 // jellyfinOver returns a manager that sends its Jellyfin calls to the fake passed in, and each
 // other kind's calls to a new fake of that kind.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//
+// Returns:
+//   - *accounts.Accounts: the manager.
 func jellyfinOver(t *testing.T, fake *accounts.Jellyfin) *accounts.Accounts {
 	t.Helper()
 
@@ -99,6 +127,13 @@ func jellyfinOver(t *testing.T, fake *accounts.Jellyfin) *accounts.Accounts {
 
 // plexOver returns a manager that sends its Plex calls to the fake passed in, and each other kind's
 // calls to a new fake of that kind.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//
+// Returns:
+//   - *accounts.Accounts: the manager.
 func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 	t.Helper()
 
@@ -110,6 +145,13 @@ func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 
 // soundcloudOver returns a manager that sends its SoundCloud calls to the fake passed in, and each
 // other kind's calls to a new fake of that kind.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//
+// Returns:
+//   - *accounts.Accounts: the manager.
 func soundcloudOver(t *testing.T, fake *accounts.SoundCloud) *accounts.Accounts {
 	t.Helper()
 
@@ -120,6 +162,12 @@ func soundcloudOver(t *testing.T, fake *accounts.SoundCloud) *accounts.Accounts 
 }
 
 // newSoundCloud returns a fake SoundCloud that adds the boards' source.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *accounts.SoundCloud: the fake.
 func newSoundCloud(t *testing.T) *accounts.SoundCloud {
 	t.Helper()
 
@@ -127,12 +175,22 @@ func newSoundCloud(t *testing.T) *accounts.SoundCloud {
 }
 
 // boardSoundCloud returns the boards' SoundCloud source, by key and name.
+//
+// Returns:
+//   - *ask.Source: the source.
 func boardSoundCloud() *ask.Source {
 	return &ask.Source{Key: accounts.SoundCloudKey, Name: "SoundCloud", URL: "", User: "", Method: ""}
 }
 
 // soundcloudForm returns Add SoundCloud over fake with the fake's app typed in and the focus on
 // the client secret.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func soundcloudForm(t *testing.T, fake *accounts.SoundCloud) *Dialog {
 	t.Helper()
 
@@ -148,6 +206,14 @@ func soundcloudForm(t *testing.T, fake *accounts.SoundCloud) *Dialog {
 
 // soundcloudStarted returns Add SoundCloud over fake with its sign-in started and waiting for the
 // browser, and the wait's command, which the test runs when it chooses.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//
+// Returns:
+//   - *Dialog: the dialog.
+//   - tea.Cmd: the wait's command.
 func soundcloudStarted(t *testing.T, fake *accounts.SoundCloud) (*Dialog, tea.Cmd) {
 	t.Helper()
 
@@ -168,6 +234,9 @@ func soundcloudStarted(t *testing.T, fake *accounts.SoundCloud) (*Dialog, tea.Cm
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user,
 // which signs in with a password.
+//
+// Returns:
+//   - *ask.Source: the server.
 func boardServer() *ask.Source {
 	return &ask.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick",
@@ -176,6 +245,10 @@ func boardServer() *ask.Source {
 }
 
 // typeInto types text into the dialog one key press at a time.
+//
+// Parameters:
+//   - d: the dialog.
+//   - text: the text.
 func typeInto(d *Dialog, text string) {
 	for _, char := range text {
 		d.Key(string(char), string(char))
@@ -184,6 +257,13 @@ func typeInto(d *Dialog, text string) {
 
 // filledDialog returns the dialog with the board's address, user, and password typed in, over
 // adder, with the focus on the password.
+//
+// Parameters:
+//   - t: the test.
+//   - adder: the accounts the dialog calls.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 	t.Helper()
 
@@ -202,6 +282,13 @@ func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 
 // editDialog returns the Edit dialog of the board's Navidrome server with editor, its address and
 // user filled in.
+//
+// Parameters:
+//   - t: the test.
+//   - editor: the accounts the dialog calls.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func editDialog(t *testing.T, editor call.Accounts) *Dialog {
 	t.Helper()
 

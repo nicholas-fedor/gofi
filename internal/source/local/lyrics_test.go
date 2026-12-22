@@ -72,6 +72,15 @@ func flacWithLyrics(t *testing.T, path, text string) {
 }
 
 // writeFile writes text to a file in dir and returns the file's path.
+//
+// Parameters:
+//   - t: the test.
+//   - dir: the folder.
+//   - name: the file's name.
+//   - text: its contents.
+//
+// Returns:
+//   - string: the path.
 func writeFile(t *testing.T, dir, name, text string) string {
 	t.Helper()
 

@@ -38,6 +38,12 @@ type fakePlayer struct {
 var _ Player = (*fakePlayer)(nil)
 
 // SetEqualizer records curve, and fails while failures remain.
+//
+// Parameters:
+//   - curve: the curve, or nil for none.
+//
+// Returns:
+//   - error: the failure, while any remain.
 func (f *fakePlayer) SetEqualizer(_ context.Context, curve *eq.Curve) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -71,6 +77,13 @@ type failingReader struct {
 }
 
 // Get fails for the failing key and returns the default of every other key.
+//
+// Parameters:
+//   - key: the setting's key.
+//
+// Returns:
+//   - settings.Value: the value.
+//   - error: the failure for the failing key.
 func (f failingReader) Get(_ context.Context, key string) (settings.Value, error) {
 	if key == f.key {
 		return settings.Value{}, errBroken
@@ -147,6 +160,13 @@ type failingSetter struct {
 }
 
 // Set fails for the failing key and accepts every other key.
+//
+// Parameters:
+//   - key: the setting's key.
+//
+// Returns:
+//   - settings.Value: always the zero Value.
+//   - error: the failure for the failing key.
 func (f failingSetter) Set(_ context.Context, key string, _ []string) (settings.Value, error) {
 	if key == f.key {
 		return settings.Value{}, errBroken

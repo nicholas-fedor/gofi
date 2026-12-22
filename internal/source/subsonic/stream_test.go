@@ -63,6 +63,10 @@ type rawFile struct {
 }
 
 // serve answers the stream and getOpenSubsonicExtensions calls.
+//
+// Parameters:
+//   - w: receives the answer.
+//   - r: the request.
 func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
@@ -147,6 +151,12 @@ func wav8(frames int) []byte {
 }
 
 // mp3Frames returns n silent MPEG-1 layer III frames.
+//
+// Parameters:
+//   - n: how many frames to return.
+//
+// Returns:
+//   - []byte: the frames.
 func mp3Frames(n int) []byte {
 	frame := make([]byte, 417)
 	copy(frame, []byte{0xff, 0xfb, 0x90, 0xc0})
@@ -155,6 +165,14 @@ func mp3Frames(n int) []byte {
 }
 
 // newSeekServer starts a fake server with a WAV song and an Ogg one.
+//
+// Parameters:
+//   - t: the test.
+//   - extensions: the answer that lists the server's extensions.
+//
+// Returns:
+//   - *seekServer: the fake server.
+//   - *player: the player that streams from it.
 func newSeekServer(t *testing.T, extensions string) (*seekServer, *player) {
 	t.Helper()
 

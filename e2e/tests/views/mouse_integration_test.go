@@ -163,6 +163,14 @@ func waitStatus(t *testing.T, tui *harness.TUI, text string) {
 }
 
 // lastRow returns the lowest row of a screen that holds text, failing the test when none does.
+//
+// Parameters:
+//   - t: the test.
+//   - screen: the screen's rows.
+//   - text: the text to find.
+//
+// Returns:
+//   - int: the row, from 0.
 func lastRow(t *testing.T, screen []string, text string) int {
 	t.Helper()
 

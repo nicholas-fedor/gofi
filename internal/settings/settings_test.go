@@ -15,6 +15,13 @@ import (
 
 // newSettings opens an empty store in a temporary folder. It returns Settings over a small registry
 // with one setting of each kind, along with the store, which is closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Settings: the settings.
+//   - *store.Store: the store.
 func newSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Helper()
 

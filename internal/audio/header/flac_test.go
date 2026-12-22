@@ -13,6 +13,15 @@ import (
 
 // flacFile returns the start of a FLAC stream whose first metadata block has blockType and length,
 // holding a STREAMINFO with rate and bits.
+//
+// Parameters:
+//   - blockType: the block's type.
+//   - length: the block's length in bytes.
+//   - rate: the sample rate in Hz.
+//   - bits: the bits per sample.
+//
+// Returns:
+//   - []byte: the start of the stream.
 func flacFile(blockType byte, length, rate, bits uint32) []byte {
 	out := append([]byte(flacMagic), blockType|0x80)
 	out = append(out, byte(length>>16), byte(length>>8), byte(length))

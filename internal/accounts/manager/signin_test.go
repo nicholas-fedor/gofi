@@ -121,7 +121,7 @@ func (*fakeKind) Methods() []signin.Method {
 //   - in: what the edit gives.
 //
 // Returns:
-//   - Account: the account after the edit.
+//   - accounts.Account: the account after the edit.
 //   - error: as [accounts.Readdress] returns.
 func (*fakeKind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	return accounts.Readdress(acct, in)

@@ -59,11 +59,22 @@ type stallingSource struct {
 }
 
 // Open always fails as offline.
+//
+// Returns:
+//   - *audio.Stream: always nil.
+//   - error: always the failure.
 func (failingSource) Open(context.Context, string) (*audio.Stream, error) {
 	return nil, errOffline
 }
 
 // Read sends what is left of the data and then waits until the body is closed.
+//
+// Parameters:
+//   - dst: the buffer.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: that the body closed.
 func (b *stallingBody) Read(dst []byte) (int, error) {
 	if b.data.Len() > 0 {
 		return b.data.Read(dst)
@@ -75,6 +86,9 @@ func (b *stallingBody) Read(dst []byte) (int, error) {
 }
 
 // Close ends a read that waits.
+//
+// Returns:
+//   - error: always nil.
 func (b *stallingBody) Close() error {
 	b.once.Do(func() { close(b.closed) })
 
@@ -82,6 +96,10 @@ func (b *stallingBody) Close() error {
 }
 
 // Open streams the body through a read-ahead.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (s stallingSource) Open(context.Context, string) (*audio.Stream, error) {
 	return &audio.Stream{
 		Body: readahead.New(s.body, 0), Redial: nil, Live: nil, Path: "", Codec: audio.CodecWAV, Start: 0, Length: 0,
@@ -89,6 +107,13 @@ func (s stallingSource) Open(context.Context, string) (*audio.Stream, error) {
 }
 
 // fixture returns the absolute path of a file in the audio package's testdata.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - string: the path.
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 
@@ -280,6 +305,12 @@ func TestOpenerRemoteStallPlaysSilence(t *testing.T) {
 
 // isSilent reports whether every frame is silence. No frames are not silence, since the device
 // pulled nothing.
+//
+// Parameters:
+//   - frames: the frames.
+//
+// Returns:
+//   - bool: whether they are silent.
 func isSilent(frames [][2]float64) bool {
 	if len(frames) == 0 {
 		return false

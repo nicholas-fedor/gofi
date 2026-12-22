@@ -22,6 +22,14 @@ import (
 
 // subsonicLook returns how Edit Navidrome shows on its password method with the focus on its name,
 // with name as the Name field.
+//
+// Parameters:
+//   - set: the fields.
+//   - k: the kind.
+//   - name: the Name field.
+//
+// Returns:
+//   - kind.Look: the look.
 func subsonicLook(set *Set, k *kind.Kind, name *form.Input) kind.Look {
 	return kind.Look{
 		Method: &k.Methods[0], Name: name, Input: set.Input, Status: form.Status{Text: "", Tone: form.ToneNone},

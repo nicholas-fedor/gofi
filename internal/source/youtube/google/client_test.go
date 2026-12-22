@@ -27,6 +27,10 @@ type failingTransport struct{}
 var errUnreachable = errors.New("connection refused")
 
 // RoundTrip fails the request.
+//
+// Returns:
+//   - *http.Response: always nil.
+//   - error: always the failure.
 func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errUnreachable
 }

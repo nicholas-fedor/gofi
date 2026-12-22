@@ -119,6 +119,9 @@ func TestRenderMatchesDesign(t *testing.T) {
 }
 
 // flacState is the history state played from FLAC files at 16 bits and 44.1 kHz.
+//
+// Returns:
+//   - playback.State: the state.
 func flacState() playback.State {
 	st := designtest.HistoryState()
 
@@ -131,6 +134,9 @@ func flacState() playback.State {
 
 // detailState is the history state whose Mezzanine tracks have the Refs of the album detail
 // board's tracks. With them the detail marks the playing track.
+//
+// Returns:
+//   - playback.State: the state.
 func detailState() playback.State {
 	st := designtest.HistoryState()
 	tracks := library.DetailTracks()
@@ -156,6 +162,12 @@ func detailState() playback.State {
 // The Playlists boards and the board of a playlist's detail play from Liked Music, but the
 // Navidrome board plays from Trip Hop Essentials on Navidrome. The loading boards show the
 // Playlists board's video and the 37x5 mini player's track opening from their start.
+//
+// Parameters:
+//   - file: the path of the board's file.
+//
+// Returns:
+//   - playback.State: the state.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
@@ -228,6 +240,14 @@ func stateFor(file string) playback.State {
 // boardRows builds the Albums board of the full layout at a size and returns its plain rows.
 //
 // It is called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the frame's width in cells.
+//   - height: the frame's height in cells.
+//
+// Returns:
+//   - []string: the rows.
 func boardRows(t *testing.T, width, height int) []string {
 	t.Helper()
 

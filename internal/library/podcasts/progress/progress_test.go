@@ -43,6 +43,10 @@ const showFeed = `<?xml version="1.0"?><rss version="2.0"><channel><title>Show</
 var errNoController = errors.New("controller stopped")
 
 // Subscribe returns the snapshots.
+//
+// Returns:
+//   - <-chan playback.State: the snapshots.
+//   - error: the failure set.
 func (f *fakeSubscriber) Subscribe(context.Context) (<-chan playback.State, error) {
 	if f.err != nil {
 		return nil, f.err

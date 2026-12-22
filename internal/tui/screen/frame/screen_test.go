@@ -33,6 +33,13 @@ import (
 
 // screenOf returns a screen that shows a playback state with the up next cursor on an entry, and an
 // empty main panel.
+//
+// Parameters:
+//   - st: the playback state.
+//   - cursor: the index of the entry under the up next cursor.
+//
+// Returns:
+//   - *Values: the screen.
 func screenOf(st *playback.State, cursor int) *Values {
 	return &Values{
 		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil,
@@ -49,6 +56,16 @@ func screenOf(st *playback.State, cursor int) *Values {
 
 // shown draws a frame of a size that shows a playback state with the up next cursor on an entry,
 // and returns the canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the frame's width in cells.
+//   - height: the frame's height in cells.
+//   - st: the playback state.
+//   - cursor: the index of the entry under the up next cursor.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func shown(t *testing.T, width, height int, st *playback.State, cursor int) *canvas.Canvas {
 	t.Helper()
 

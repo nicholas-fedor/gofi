@@ -26,6 +26,12 @@ const (
 
 // WaitLog waits until the gofi log holds text, failing the test with the log when it does not
 // within timeout.
+//
+// Parameters:
+//   - t: the test.
+//   - sb: the sandbox gofi runs in.
+//   - text: the text to wait for.
+//   - timeout: the longest wait.
 func WaitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Duration) {
 	t.Helper()
 
@@ -42,6 +48,11 @@ func WaitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Durati
 
 // NoLeaks quits gofi. Then it checks that the screen, the log, and the files of the sandbox contain
 // none of the credentials. The database and the caches are among those files.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi, which is quit.
+//   - credentials: the values to look for.
 func NoLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
 	t.Helper()
 

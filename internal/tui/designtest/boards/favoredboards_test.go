@@ -145,6 +145,9 @@ func favoriteMarked(build boardBuild) boardBuild {
 
 // boardFavoriteAlbums returns the local files' twelve favorite albums, each with its track count
 // and length.
+//
+// Returns:
+//   - []catalog.Album: the albums, in board order.
 func boardFavoriteAlbums() []catalog.Album {
 	order := []string{
 		"In Rainbows", "Mezzanine", "Selected Ambient Works 85–92", "Music Has the Right to Children", "Blue Lines",

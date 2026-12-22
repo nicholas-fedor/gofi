@@ -47,6 +47,10 @@ var _ Catalog = fakeCatalog{list: nil}
 var errRefused = errors.New("the player refused")
 
 // Active returns the first source.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: false when there is none.
 func (c fakeCatalog) Active() (source.Connection, bool) {
 	if len(c.list) == 0 {
 		return source.Connection{}, false
@@ -56,6 +60,9 @@ func (c fakeCatalog) Active() (source.Connection, bool) {
 }
 
 // Choices returns every source.
+//
+// Returns:
+//   - []sourcelist.Choice: the sources.
 func (c fakeCatalog) Choices() []sourcelist.Choice {
 	choices := make([]sourcelist.Choice, 0, len(c.list))
 	for i := range c.list {
@@ -71,6 +78,10 @@ func (c fakeCatalog) Choices() []sourcelist.Choice {
 func (fakeCatalog) Bump() {}
 
 // Generation returns the first generation.
+//
+// Returns:
+//   - context.Context: an empty context.
+//   - uint64: always 1.
 func (fakeCatalog) Generation() (context.Context, uint64) {
 	return context.TODO(), 1
 }
@@ -84,7 +95,6 @@ func (fakeCatalog) Tallied(string, int) {}
 // Add records items.
 //
 // Parameters:
-//   - ctx: unused.
 //   - items: the items.
 //
 // Returns:
@@ -98,7 +108,6 @@ func (p *recordingPlayer) Add(_ context.Context, items []queue.Item) error {
 // PlayNext records items.
 //
 // Parameters:
-//   - ctx: unused.
 //   - items: the items.
 //
 // Returns:

@@ -40,15 +40,33 @@ var _ view.Marks = favoriteRefs{}
 var gridBoardPanel = layout.Rect{Col: 24, Row: 1, Width: fullWidth, Height: fullHeight}
 
 // Album reports whether the album's Ref is a favorite.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
 
 // Artist reports that no artist is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (favoriteRefs) Artist(*catalog.Artist) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (favoriteRefs) Queued(*queue.Item) bool { return false }
 
 // Track reports whether the track's Ref is a favorite.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // drawPanel draws the view into a canvas the size of a panel, with the panel at its top left, the
@@ -78,6 +96,15 @@ func drawPanel(t *testing.T, s *State, width, height int, marks view.Marks) *can
 
 // listCanvas draws the view's list into a canvas the size of a panel, with the panel at its top
 // left and no favorites.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func listCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	t.Helper()
 

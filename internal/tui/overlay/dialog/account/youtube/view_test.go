@@ -52,6 +52,12 @@ type shown struct {
 }
 
 // titled returns the form as its dialog shows it, titled Add YouTube, or Edit YouTube for an edit.
+//
+// Parameters:
+//   - f: the form.
+//
+// Returns:
+//   - *shown: the titled form.
 func titled(f *Form) *shown {
 	if f.editing != "" {
 		return &shown{Form: f, title: "Edit YouTube"}
@@ -61,6 +67,11 @@ func titled(f *Form) *shown {
 }
 
 // Draw draws the form in the middle of area, titled as its dialog is.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the form in.
+//   - pal: the palette.
 func (s *shown) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	s.Form.Draw(cv, area, s.title, pal)
 }

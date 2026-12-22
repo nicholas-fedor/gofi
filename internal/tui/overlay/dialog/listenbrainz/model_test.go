@@ -31,6 +31,13 @@ import (
 )
 
 // deps returns the dialog's dependencies over linker, with its calls run at once.
+//
+// Parameters:
+//   - t: the test.
+//   - linker: the linker.
+//
+// Returns:
+//   - listenBrainzDeps: the dependencies.
 func deps(t *testing.T, linker link.Linker) listenBrainzDeps {
 	t.Helper()
 
@@ -38,6 +45,13 @@ func deps(t *testing.T, linker link.Linker) listenBrainzDeps {
 }
 
 // drawn returns the rows of the dialog as it draws over the board's dialog area.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//
+// Returns:
+//   - []string: the rows.
 func drawn(t *testing.T, d *listenBrainzDialog) []string {
 	t.Helper()
 

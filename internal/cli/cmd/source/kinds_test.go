@@ -41,6 +41,7 @@ const jellyfinToken = "jf-token-123"
 //
 // Parameters:
 //   - t: the test.
+//   - approve: whether Quick Connect reports the code as approved.
 //
 // Returns:
 //   - *httptest.Server: the server.
@@ -502,6 +503,9 @@ type soundCloudUser struct {
 }
 
 // asker returns the asker that plays the user.
+//
+// Returns:
+//   - secrets.Asker: the asker.
 func (u *soundCloudUser) asker() secrets.Asker {
 	return func(label string) secrets.Prompter {
 		return func(context.Context) (secrets.Secret, error) {
@@ -525,6 +529,9 @@ func (u *soundCloudUser) asker() secrets.Asker {
 }
 
 // approved opens the printed link in the browser and returns the address the browser ends on.
+//
+// Returns:
+//   - string: the address.
 func (u *soundCloudUser) approved() string {
 	u.t.Helper()
 
@@ -548,12 +555,24 @@ func (u *soundCloudUser) approved() string {
 }
 
 // paste is a step that pastes the address the browser ends on.
+//
+// Parameters:
+//   - user: the user.
+//
+// Returns:
+//   - string: the address.
 func paste(user *soundCloudUser) string {
 	return user.approved()
 }
 
 // arrive is a step that sends the browser's request to the loopback listener and then presses
 // enter.
+//
+// Parameters:
+//   - user: the user.
+//
+// Returns:
+//   - string: always empty, for an enter with nothing pasted.
 func arrive(user *soundCloudUser) string {
 	req, err := http.NewRequestWithContext(user.t.Context(), http.MethodGet, user.approved(), http.NoBody)
 	require.NoError(user.t, err)
@@ -566,6 +585,14 @@ func arrive(user *soundCloudUser) string {
 }
 
 // soundCloudOptions returns options that sign in to fake as user, with store.
+//
+// Parameters:
+//   - fake: the fake to sign in to.
+//   - store: the credential store.
+//   - user: the user.
+//
+// Returns:
+//   - *options: the options.
 func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, user *soundCloudUser) *options {
 	return &options{
 		Secrets: func(ctx context.Context) (secrets.Store, error) {
@@ -584,6 +611,10 @@ func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, use
 }
 
 // assertNoSoundCloudSecrets checks that a text has none of the fake's secrets in it.
+//
+// Parameters:
+//   - t: the test.
+//   - text: the text to check.
 func assertNoSoundCloudSecrets(t *testing.T, text string) {
 	t.Helper()
 

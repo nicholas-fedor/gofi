@@ -29,6 +29,13 @@ type gateStream struct {
 }
 
 // Stream waits at the gate frame until the gate opens and then decodes on.
+//
+// Parameters:
+//   - samples: the frames to fill.
+//
+// Returns:
+//   - int: how many frames were filled.
+//   - bool: false at the end of the stream.
 func (g *gateStream) Stream(samples [][2]float64) (int, bool) {
 	if g.pos >= g.gate {
 		<-g.open
@@ -40,6 +47,9 @@ func (g *gateStream) Stream(samples [][2]float64) (int, bool) {
 }
 
 // Close opens the gate.
+//
+// Returns:
+//   - error: always nil.
 func (g *gateStream) Close() error {
 	g.once.Do(func() { close(g.open) })
 

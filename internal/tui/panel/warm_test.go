@@ -79,7 +79,6 @@ const (
 // Playlists returns the query's page of the playlists.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page.
 //
 // Returns:
@@ -115,7 +114,6 @@ func (w *warmLister) Unavailable(ref string) bool {
 // Warm records the warm.
 //
 // Parameters:
-//   - _: unused.
 //   - ref: the video.
 //
 // Returns:

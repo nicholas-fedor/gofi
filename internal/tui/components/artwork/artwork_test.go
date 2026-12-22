@@ -445,7 +445,6 @@ func TestLoads(t *testing.T) {
 // taken returns whether a cover message was taken in, leaving out the command it started.
 //
 // Parameters:
-//   - cmd: the command, ignored.
 //   - ok: whether the message was taken in.
 //
 // Returns:

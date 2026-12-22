@@ -29,6 +29,14 @@ type delayOpener struct {
 }
 
 // Open opens item after the delay.
+//
+// Parameters:
+//   - ctx: ends the wait and the open.
+//   - item: the item to open.
+//
+// Returns:
+//   - *decode.Decoded: the decoder.
+//   - error: the open failure, or ctx's end.
 func (d *delayOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	select {
 	case <-time.After(d.delay):

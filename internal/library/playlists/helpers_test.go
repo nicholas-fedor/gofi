@@ -28,7 +28,6 @@ var testNow = time.Date(2026, time.October, 13, 9, 30, 0, 0, time.UTC)
 // Check reports every item available.
 //
 // Parameters:
-//   - _: the context.
 //   - items: the items.
 //
 // Returns:

@@ -85,8 +85,8 @@ func (s *fakeStream) fail(err error) {
 // state returns whether the stream stopped and closed.
 //
 // Returns:
-//   - bool: whether it stopped.
-//   - bool: whether it closed.
+//   - stopped: whether it stopped.
+//   - closed: whether it closed.
 func (s *fakeStream) state() (stopped, closed bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

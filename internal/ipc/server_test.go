@@ -245,6 +245,10 @@ type stoppingListener struct {
 }
 
 // Accept stops the server, hands over the connection the first time, and fails after that.
+//
+// Returns:
+//   - net.Conn: the connection.
+//   - error: the failure of every call after the first.
 func (l *stoppingListener) Accept() (net.Conn, error) {
 	l.stop()
 
@@ -259,6 +263,9 @@ func (l *stoppingListener) Accept() (net.Conn, error) {
 }
 
 // Close records that the server closed the listener.
+//
+// Returns:
+//   - error: always nil.
 func (l *stoppingListener) Close() error {
 	l.closed.Store(true)
 

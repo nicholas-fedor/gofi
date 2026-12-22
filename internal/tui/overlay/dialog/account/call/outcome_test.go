@@ -30,15 +30,31 @@ var _ dialog.Dialog = (*shown)(nil)
 func (*shown) Draw(*canvas.Canvas, *layout.Rect, *style.Palette) {}
 
 // Key handles no key.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (*shown) Key(string, string) (tea.Cmd, bool) { return nil, false }
 
 // Click handles no click.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (*shown) Click(int) (tea.Cmd, bool) { return nil, false }
 
 // Paste takes no paste.
+//
+// Returns:
+//   - tea.Cmd: always nil.
 func (*shown) Paste(string) tea.Cmd { return nil }
 
 // Land takes nothing in.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
+//   - bool: always false.
 func (*shown) Land(tea.Msg) (tea.Cmd, bool, bool) { return nil, false, false }
 
 // Release releases nothing.

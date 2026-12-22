@@ -29,6 +29,12 @@ import (
 )
 
 // openStore opens a store in a temporary directory and closes it when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *store.Store: the database.
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 
@@ -47,6 +53,12 @@ type player struct {
 
 // newPlayer starts a controller backed by the local source and a fake sink, and stops it when the
 // test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *player: the player.
 func newPlayer(t *testing.T) *player {
 	t.Helper()
 
@@ -74,6 +86,13 @@ func newPlayer(t *testing.T) *player {
 }
 
 // fixtures returns a local queue item for each file name in the audio package testdata.
+//
+// Parameters:
+//   - t: the test.
+//   - names: the files' names.
+//
+// Returns:
+//   - []queue.Item: the items.
 func fixtures(t *testing.T, names ...string) []queue.Item {
 	t.Helper()
 
@@ -91,6 +110,12 @@ func fixtures(t *testing.T, names ...string) []queue.Item {
 }
 
 // refs returns the base names of the queue entries in play order.
+//
+// Parameters:
+//   - st: the state.
+//
+// Returns:
+//   - []string: the names.
 func refs(st *playback.State) []string {
 	out := make([]string, 0, len(st.Queue))
 	for _, e := range st.Queue {
@@ -101,6 +126,12 @@ func refs(st *playback.State) []string {
 }
 
 // current returns the base name of the entry being heard, or "" when none.
+//
+// Parameters:
+//   - st: the state.
+//
+// Returns:
+//   - string: the name, or empty.
 func current(st *playback.State) string {
 	if i := st.Index(); i >= 0 {
 		return filepath.Base(st.Queue[i].Item.Ref)

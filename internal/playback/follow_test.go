@@ -176,6 +176,13 @@ func TestUnknownLengthUsesMetadata(t *testing.T) {
 }
 
 // Open returns a live stream whose first connection has no frames.
+//
+// Parameters:
+//   - ctx: bounds the stream.
+//
+// Returns:
+//   - *decode.Decoded: the decoder.
+//   - error: always nil.
 func (l *liveOpener) Open(ctx context.Context, _ *queue.Item) (*decode.Decoded, error) {
 	l.mu.Lock()
 	l.opened++
@@ -193,11 +200,22 @@ func (l *liveOpener) Open(ctx context.Context, _ *queue.Item) (*decode.Decoded, 
 }
 
 // Redial gives up.
+//
+// Returns:
+//   - decode.Feed: always the zero Feed.
+//   - error: always the failure.
 func (failingRedialer) Redial(context.Context) (decode.Feed, error) {
 	return decode.Feed{}, errMissing
 }
 
 // Redial waits until ctx ends.
+//
+// Parameters:
+//   - ctx: ends the wait.
+//
+// Returns:
+//   - decode.Feed: always the zero Feed.
+//   - error: the context's error.
 func (waitingRedialer) Redial(ctx context.Context) (decode.Feed, error) {
 	<-ctx.Done()
 

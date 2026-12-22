@@ -21,6 +21,13 @@ const wavRate = 8000
 // makeWAV returns a WAV file of 16-bit stereo audio with the requested number of frames. Each
 // frame's left sample is the frame index, and its right is its negative. A LIST chunk of odd length
 // comes before the data, and an ID3v1 tag after it.
+//
+// Parameters:
+//   - frames: how many frames the file has.
+//
+// Returns:
+//   - []byte: the file.
+//   - int64: the offset of the audio data in bytes.
 func makeWAV(frames int) ([]byte, int64) {
 	var data bytes.Buffer
 

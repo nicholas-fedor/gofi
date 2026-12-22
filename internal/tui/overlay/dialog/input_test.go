@@ -27,6 +27,12 @@ type scrollingDialog struct {
 }
 
 // Scroll records the step.
+//
+// Parameters:
+//   - key: the key's name.
+//
+// Returns:
+//   - tea.Cmd: always nil.
 func (d *scrollingDialog) Scroll(key string) tea.Cmd {
 	d.steps = append(d.steps, key)
 
@@ -44,11 +50,17 @@ type hoveringDialog struct {
 }
 
 // Hover records the place.
+//
+// Parameters:
+//   - at: the control's place in the focus order.
 func (d *hoveringDialog) Hover(at int) {
 	d.hovers = append(d.hovers, at)
 }
 
 // MenuOpen reports whether the dialog's menu shows.
+//
+// Returns:
+//   - bool: whether it shows.
 func (d *hoveringDialog) MenuOpen() bool {
 	return d.open
 }
@@ -60,6 +72,11 @@ type typingDialog struct {
 }
 
 // Draw draws the box with the caret in it.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the box in.
+//   - pal: the palette.
 func (d *typingDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	d.fakeDialog.Draw(cv, area, pal)
 

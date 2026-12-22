@@ -11,6 +11,14 @@ import (
 
 // reportOf returns a report of one service as linked and on, with plays waiting and failing as
 // given.
+//
+// Parameters:
+//   - queued: how many plays wait.
+//   - failing: whether the service is failing.
+//   - refused: whether the service refused the account.
+//
+// Returns:
+//   - *Report: the report.
 func reportOf(queued int, failing, refused bool) *Report {
 	return &Report{Stream: "", Entry: 0, Services: []ServiceReport{{
 		Service: Lastfm, Queued: queued, Play: 0, Linked: true, On: true, Failing: failing, Refused: refused,

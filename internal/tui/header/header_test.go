@@ -16,6 +16,15 @@ import (
 )
 
 // header draws the header on a row of a width, in a layout, and returns the canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the row's width in cells.
+//   - crumbs: the path the header shows.
+//   - mode: the layout.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func header(t *testing.T, width int, crumbs []string, mode layout.Mode) *canvas.Canvas {
 	t.Helper()
 
@@ -28,6 +37,14 @@ func header(t *testing.T, width int, crumbs []string, mode layout.Mode) *canvas.
 }
 
 // zoneOf returns the zone a canvas has for a tag.
+//
+// Parameters:
+//   - t: the test.
+//   - cv: the canvas.
+//   - tag: the tag.
+//
+// Returns:
+//   - canvas.Zone: the zone.
 func zoneOf(t *testing.T, cv *canvas.Canvas, tag any) canvas.Zone {
 	t.Helper()
 

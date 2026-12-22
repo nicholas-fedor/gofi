@@ -100,9 +100,6 @@ func TestSearchEverySource(t *testing.T) {
 //
 // Parameters:
 //   - ctx: the search's context.
-//   - _: unused.
-//   - _: unused.
-//   - _: unused.
 //
 // Returns:
 //   - catalog.Results: the source's matches, or none on an error.

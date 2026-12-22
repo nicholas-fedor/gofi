@@ -35,6 +35,13 @@ type fakeSettings struct {
 var _ Settings = (*fakeSettings)(nil)
 
 // Get returns a setting's stored text, or its default.
+//
+// Parameters:
+//   - key: the setting's key.
+//
+// Returns:
+//   - settings.Value: the value.
+//   - error: that no setting has the key.
 func (f *fakeSettings) Get(_ context.Context, key string) (settings.Value, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -53,6 +60,14 @@ func (f *fakeSettings) Get(_ context.Context, key string) (settings.Value, error
 }
 
 // Set stores a setting's text as the registry checks it, or fails while writes are refused.
+//
+// Parameters:
+//   - key: the setting's key.
+//   - args: the value's arguments.
+//
+// Returns:
+//   - settings.Value: the value as stored.
+//   - error: the refusal, or why the value is not valid.
 func (f *fakeSettings) Set(_ context.Context, key string, args []string) (settings.Value, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

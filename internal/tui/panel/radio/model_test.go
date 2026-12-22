@@ -100,9 +100,6 @@ func TestMain(m *testing.M) {
 
 // Stations returns the rows as the stations keep them, or err.
 //
-// Parameters:
-//   - ctx: unused.
-//
 // Returns:
 //   - []stations.Station: the stations.
 //   - error: err.
@@ -127,10 +124,6 @@ func (f *fakeLister) Stations(context.Context) ([]stations.Station, error) {
 }
 
 // FavoriteStations marks the rows that are favorites.
-//
-// Parameters:
-//   - ctx: unused.
-//   - ids: unused.
 //
 // Returns:
 //   - map[int64]bool: true for the ID of each favorite row.
@@ -159,7 +152,6 @@ func (f *fakeLineup) Generation() (context.Context, uint64) {
 // Report records a report.
 //
 // Parameters:
-//   - gen: unused.
 //   - key: the source.
 //   - err: the failure.
 func (f *fakeLineup) Report(_ uint64, key string, err error) {
@@ -207,7 +199,7 @@ func (c *clock) now() time.Time {
 // what the board says decodes each.
 //
 // Returns:
-//   - []Station: the stations.
+//   - []listedStation: the stations.
 func boardStations() []listedStation {
 	stored := radio.BoardStations()
 	listed := make([]listedStation, 0, len(stored))

@@ -301,11 +301,20 @@ func TestBesideAlbum(t *testing.T) {
 }
 
 // newTestQueue returns an empty queue with a fixed random seed.
+//
+// Returns:
+//   - *Queue: the queue.
 func newTestQueue() *Queue {
 	return New(rand.New(rand.NewPCG(7, 7)))
 }
 
 // queueRefs returns the refs of the queue entries in play order.
+//
+// Parameters:
+//   - q: the queue.
+//
+// Returns:
+//   - []string: the refs.
 func queueRefs(q *Queue) []string {
 	entries := q.Ordered()
 	out := make([]string, 0, len(entries))
@@ -318,6 +327,12 @@ func queueRefs(q *Queue) []string {
 }
 
 // items returns one queue item from the test source for each ref.
+//
+// Parameters:
+//   - refs: the refs.
+//
+// Returns:
+//   - []Item: the items.
 func items(refs ...string) []Item {
 	out := make([]Item, 0, len(refs))
 	for _, ref := range refs {

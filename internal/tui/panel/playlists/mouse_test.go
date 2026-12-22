@@ -323,6 +323,12 @@ func TestDetailZones(t *testing.T) {
 }
 
 // second returns the second of two results, whether a zone was the view's.
+//
+// Parameters:
+//   - handled: whether the zone was the view's.
+//
+// Returns:
+//   - bool: the same value.
 func second[T any](_ T, handled bool) bool {
 	return handled
 }

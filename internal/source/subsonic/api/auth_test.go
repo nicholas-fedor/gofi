@@ -79,6 +79,13 @@ func TestFieldsRoundTrip(t *testing.T) {
 }
 
 // passwordAuth returns the credentials of nick made from password.
+//
+// Parameters:
+//   - t: the test.
+//   - password: the password.
+//
+// Returns:
+//   - Auth: the credentials.
 func passwordAuth(t *testing.T, password string) Auth {
 	t.Helper()
 

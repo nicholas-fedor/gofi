@@ -54,6 +54,12 @@ var tracksBoardArea = layout.Rect{
 // boardTrackView returns the Tracks view the 120x36 board shows. It lists the local files with the
 // board's first page loaded, of a total of 8,412 tracks, and the cursor on Reckoner. gofi keeps
 // favorites, and the top border offers their toggle.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
 func boardTrackView(t *testing.T) *State {
 	t.Helper()
 
@@ -74,6 +80,15 @@ func boardTrackView(t *testing.T) *State {
 
 // tracksCanvas draws the Tracks panel alone on a canvas the size of area, with the panel filling
 // it, while no track is a favorite.
+//
+// Parameters:
+//   - t: the test.
+//   - area: the panel's area.
+//   - st: the playback state.
+//   - state: the view.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *State) *canvas.Canvas {
 	t.Helper()
 
@@ -87,19 +102,37 @@ func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *Sta
 }
 
 // Album reports that no album is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Album(*catalog.Album) bool { return false }
 
 // Artist reports that no artist is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track reports that no track is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Queued(*queue.Item) bool { return false }
 
 // emptyTracks returns a browser of a server that lists no tracks yet, for the views that take in
 // their pages as a test says.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - source.Browser: the browser.
 func emptyTracks(t *testing.T) source.Browser {
 	t.Helper()
 

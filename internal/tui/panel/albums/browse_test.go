@@ -20,6 +20,14 @@ import (
 
 // shelfState returns the Albums view of the board's local albums with the first page loaded, and a
 // source that lists its genres and decades.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
+//   - *library.AlbumsBrowser: the browser of the local files.
+//   - *fakeLineup: the lineup it lists under.
 func shelfState(t *testing.T) (*State, *library.AlbumsBrowser, *fakeLineup) {
 	t.Helper()
 

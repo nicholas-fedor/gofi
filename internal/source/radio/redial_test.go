@@ -59,6 +59,10 @@ type flakyStation struct {
 }
 
 // RoundTrip records the request and answers it.
+//
+// Returns:
+//   - *http.Response: the scripted response.
+//   - error: the scripted failure.
 func (s *scriptedTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	s.mu.Lock()
 	n := len(s.at)
@@ -69,6 +73,9 @@ func (s *scriptedTransport) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 // times returns when each request came.
+//
+// Returns:
+//   - []time.Duration: the time of each request since the test began.
 func (s *scriptedTransport) times() []time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -77,6 +84,10 @@ func (s *scriptedTransport) times() []time.Duration {
 }
 
 // serve answers one listener.
+//
+// Parameters:
+//   - w: receives the answer.
+//   - r: the request.
 func (f *flakyStation) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	f.conns++
@@ -109,6 +120,9 @@ func (f *flakyStation) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // connections returns how many listeners connected.
+//
+// Returns:
+//   - int: the count.
 func (f *flakyStation) connections() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -117,6 +131,12 @@ func (f *flakyStation) connections() int {
 }
 
 // silentFrames returns n silent MPEG-1 layer III frames at 128 kbit/s and 44.1 kHz in mono.
+//
+// Parameters:
+//   - n: how many frames to return.
+//
+// Returns:
+//   - []byte: the frames.
 func silentFrames(n int) []byte {
 	frame := make([]byte, 417)
 	copy(frame, []byte{0xff, 0xfb, 0x90, 0xc0})
@@ -125,6 +145,12 @@ func silentFrames(n int) []byte {
 }
 
 // audioResponse is a station's answer with body as its audio.
+//
+// Parameters:
+//   - body: the audio.
+//
+// Returns:
+//   - *http.Response: the response.
 func audioResponse(body io.ReadCloser) *http.Response {
 	header := http.Header{}
 	header.Set("Content-Type", "audio/mpeg")
@@ -133,6 +159,12 @@ func audioResponse(body io.ReadCloser) *http.Response {
 }
 
 // scripted returns a source whose requests transport answers.
+//
+// Parameters:
+//   - transport: answers the requests.
+//
+// Returns:
+//   - *Source: the source.
 func scripted(transport *scriptedTransport) *Source {
 	return NewSource(&http.Client{Transport: transport})
 }

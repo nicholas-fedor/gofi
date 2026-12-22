@@ -25,6 +25,12 @@ import (
 
 // runCall returns a call whose command runs the controller call at once and requires it to
 // succeed.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - ask.Call: the call.
 func runCall(t *testing.T) ask.Call {
 	t.Helper()
 
@@ -38,6 +44,12 @@ func runCall(t *testing.T) ask.Call {
 }
 
 // press runs the command of a transport key, which must be one.
+//
+// Parameters:
+//   - t: the test.
+//   - keys: the transport keys.
+//   - key: the key's name.
+//   - st: the playback state.
 func press(t *testing.T, keys *Keys, key string, st *playback.State) {
 	t.Helper()
 

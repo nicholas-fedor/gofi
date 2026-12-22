@@ -48,9 +48,6 @@ var _ radio.StationLister = (*stationLister)(nil)
 
 // Stations returns the stations.
 //
-// Parameters:
-//   - ctx: unused.
-//
 // Returns:
 //   - []stations.Station: the stations.
 //   - error: nil.

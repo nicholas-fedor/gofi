@@ -56,6 +56,10 @@ type rawFile struct {
 }
 
 // serve answers the static stream and universal calls.
+//
+// Parameters:
+//   - w: receives the answer.
+//   - r: the request.
 func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -121,6 +125,12 @@ func (s *stalledTranscode) RoundTrip(req *http.Request) (*http.Response, error) 
 }
 
 // wav8 returns a mono WAV file with 8-bit samples at 1 kHz, as long as the frame count passed in.
+//
+// Parameters:
+//   - frames: the length in frames.
+//
+// Returns:
+//   - []byte: the file.
 func wav8(frames int) []byte {
 	var out bytes.Buffer
 
@@ -140,6 +150,13 @@ func wav8(frames int) []byte {
 }
 
 // newSeekSource starts a fake server with a WAV item and an Ogg one.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *seekServer: the fake server.
+//   - *player: the player that streams from it.
 func newSeekSource(t *testing.T) (*seekServer, *player) {
 	t.Helper()
 

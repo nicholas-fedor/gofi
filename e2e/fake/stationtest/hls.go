@@ -127,7 +127,6 @@ func (s *HLS) URL() string {
 //
 // Parameters:
 //   - resp: the response.
-//   - _: the request.
 func (s *HLS) live(resp http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 
@@ -167,7 +166,6 @@ func (s *HLS) live(resp http.ResponseWriter, _ *http.Request) {
 //
 // Parameters:
 //   - w: the response.
-//   - _: the request.
 func (s *HLS) master(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", playlistType)
 
@@ -180,7 +178,6 @@ func (s *HLS) master(w http.ResponseWriter, _ *http.Request) {
 //
 // Parameters:
 //   - resp: the response.
-//   - _: the request.
 func (s *HLS) segment(resp http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 

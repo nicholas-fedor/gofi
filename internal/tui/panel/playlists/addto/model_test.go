@@ -28,11 +28,23 @@ var errRefused = errors.New("refused")
 
 // addToLibrary returns gofi's own playlists as the Add to playlist menu lists them, which are Late
 // Night and Road Trip 2026.
+//
+// Returns:
+//   - *playliststest.PlaylistLibrary: the playlists.
 func addToLibrary() *playliststest.PlaylistLibrary {
 	return &playliststest.PlaylistLibrary{Listed: []playlists.Playlist{{Name: "Late Night"}, {Name: "Road Trip 2026"}}}
 }
 
 // itemsRequest returns the request that adds items, under a title and an artist.
+//
+// Parameters:
+//   - title: the title.
+//   - artist: the artist.
+//   - album: whether the items are an album.
+//   - items: the items to add.
+//
+// Returns:
+//   - addRequest: the request.
 func itemsRequest(title, artist string, album bool, items ...queue.Item) addRequest {
 	return addRequest{
 		Load:  func(context.Context) ([]queue.Item, error) { return items, nil },
@@ -41,6 +53,14 @@ func itemsRequest(title, artist string, album bool, items ...queue.Item) addRequ
 }
 
 // shownMenu returns the menu open on gofi's own playlists for a request.
+//
+// Parameters:
+//   - t: the test.
+//   - lib: the playlists the menu lists.
+//   - request: what the menu adds.
+//
+// Returns:
+//   - *Menu: the menu.
 func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request addRequest) *Menu {
 	t.Helper()
 
@@ -56,6 +76,13 @@ func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request addRequ
 
 // newMenu returns the menu, closed, over gofi's own playlists in lib, with its work run at once,
 // and with no source.
+//
+// Parameters:
+//   - t: the test.
+//   - lib: the playlists the menu lists.
+//
+// Returns:
+//   - *Menu: the menu.
 func newMenu(t *testing.T, lib Library) *Menu {
 	t.Helper()
 
@@ -65,9 +92,6 @@ func newMenu(t *testing.T, lib Library) *Menu {
 }
 
 // noSources finds no source.
-//
-// Parameters:
-//   - key: the source's key.
 //
 // Returns:
 //   - source.Connection: the zero connection.

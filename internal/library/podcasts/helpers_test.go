@@ -96,11 +96,18 @@ func newFeedServer(t *testing.T, body string) *feedServer {
 }
 
 // URL returns the feed's address.
+//
+// Returns:
+//   - string: the address.
 func (f *feedServer) URL() string {
 	return f.server.URL + "/feed.xml"
 }
 
 // counts returns how many requests came and how many of them were conditional.
+//
+// Returns:
+//   - int: how many requests came.
+//   - int: how many were conditional.
 func (f *feedServer) counts() (int, int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -109,6 +116,10 @@ func (f *feedServer) counts() (int, int) {
 }
 
 // set replaces the feed and its entity tag.
+//
+// Parameters:
+//   - body: the feed.
+//   - etag: its entity tag.
 func (f *feedServer) set(body, etag string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -117,6 +128,9 @@ func (f *feedServer) set(body, etag string) {
 }
 
 // fail makes the feed answer with status.
+//
+// Parameters:
+//   - status: the HTTP status.
 func (f *feedServer) fail(status int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -125,6 +139,10 @@ func (f *feedServer) fail(status int) {
 }
 
 // serve answers a request for the feed.
+//
+// Parameters:
+//   - w: receives the answer.
+//   - r: the request.
 func (f *feedServer) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -212,21 +230,33 @@ func newPrivateHost(t *testing.T) *privateHost {
 }
 
 // QueryURL returns the feed's address with the token in its query string.
+//
+// Returns:
+//   - string: the address.
 func (h *privateHost) QueryURL() string {
 	return h.server.URL + "/feed.xml?token=" + testToken
 }
 
 // PathURL returns the feed's address with the token in its path.
+//
+// Returns:
+//   - string: the address.
 func (h *privateHost) PathURL() string {
 	return h.server.URL + "/p/" + testToken + "/feed.xml"
 }
 
 // AuthURL returns the feed's address with the token as the password of its user info.
+//
+// Returns:
+//   - string: the address.
 func (h *privateHost) AuthURL() string {
 	return strings.Replace(h.server.URL, "http://", "http://member:"+testToken+"@", 1) + "/auth.xml"
 }
 
 // Requests returns how many requests the feed got.
+//
+// Returns:
+//   - int: the count.
 func (h *privateHost) Requests() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -235,6 +265,9 @@ func (h *privateHost) Requests() int {
 }
 
 // set replaces the feed.
+//
+// Parameters:
+//   - body: the feed.
 func (h *privateHost) set(body string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -243,6 +276,9 @@ func (h *privateHost) set(body string) {
 }
 
 // fail makes the feed answer with status.
+//
+// Parameters:
+//   - status: the HTTP status.
 func (h *privateHost) fail(status int) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -251,6 +287,10 @@ func (h *privateHost) fail(status int) {
 }
 
 // serve answers a request for the feed, the audio, or the cover art.
+//
+// Parameters:
+//   - w: receives the answer.
+//   - r: the request.
 func (h *privateHost) serve(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

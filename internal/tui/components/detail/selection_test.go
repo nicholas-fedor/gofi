@@ -14,6 +14,12 @@ import (
 )
 
 // titles returns the titles of tracks.
+//
+// Parameters:
+//   - tracks: the tracks.
+//
+// Returns:
+//   - []string: the titles, in order.
 func titles(tracks []catalog.Track) []string {
 	out := make([]string, 0, len(tracks))
 	for _, track := range tracks {

@@ -38,7 +38,6 @@ var errPickerDown = errors.New("down")
 // SetInSearch answers the name, or fails it, and records the call.
 //
 // Parameters:
-//   - _: unused.
 //   - name: the source's name.
 //   - on: whether the source is in search.
 //

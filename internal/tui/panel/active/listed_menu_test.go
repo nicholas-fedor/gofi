@@ -238,6 +238,12 @@ func TestMenuLiveUpdates(t *testing.T) {
 }
 
 // ctrlKey builds the key press for ctrl and a letter.
+//
+// Parameters:
+//   - r: the letter.
+//
+// Returns:
+//   - tea.KeyPressMsg: the key press.
 func ctrlKey(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Mod: tea.ModCtrl}
 }
@@ -246,6 +252,9 @@ func ctrlKey(r rune) tea.KeyPressMsg {
 // loaded.
 //
 // It is called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
 //
 // Returns:
 //   - *rig.Rig: the TUI.

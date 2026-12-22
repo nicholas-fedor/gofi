@@ -12,6 +12,12 @@ import (
 )
 
 // awkwardPath returns a database path whose directory needs URI escaping.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the path.
 func awkwardPath(t *testing.T) string {
 	t.Helper()
 
@@ -19,6 +25,14 @@ func awkwardPath(t *testing.T) string {
 }
 
 // pragma returns the value of the named SQLite pragma on db.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - name: the pragma's name.
+//
+// Returns:
+//   - string: its value.
 func pragma(t *testing.T, db *sql.DB, name string) string {
 	t.Helper()
 

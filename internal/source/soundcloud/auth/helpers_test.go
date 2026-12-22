@@ -17,6 +17,13 @@ type roundTrip func(req *http.Request) (*http.Response, error)
 const testRedirect = "http://127.0.0.1:8765/callback"
 
 // RoundTrip sends the request.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: the function's failure.
 func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }

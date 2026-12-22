@@ -45,6 +45,13 @@ var (
 )
 
 // Warm records the warm, and while held, waits for its context to end.
+//
+// Parameters:
+//   - ctx: ends a held warm.
+//   - ref: the item's ref.
+//
+// Returns:
+//   - error: the context's error.
 func (w *fakeWarmer) Warm(ctx context.Context, ref string) error {
 	w.mu.Lock()
 	w.warmed = append(w.warmed, ref)
@@ -66,6 +73,12 @@ func (w *fakeWarmer) Warm(ctx context.Context, ref string) error {
 }
 
 // Unavailable reports whether the test marked the item.
+//
+// Parameters:
+//   - ref: the item's ref.
+//
+// Returns:
+//   - bool: whether it is unavailable.
 func (w *fakeWarmer) Unavailable(ref string) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -74,6 +87,10 @@ func (w *fakeWarmer) Unavailable(ref string) bool {
 }
 
 // seen returns the refs warmed and canceled so far.
+//
+// Returns:
+//   - warmed: a copy of the refs warmed.
+//   - canceled: a copy of the refs whose warm was canceled.
 func (w *fakeWarmer) seen() (warmed, canceled []string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -82,6 +99,13 @@ func (w *fakeWarmer) seen() (warmed, canceled []string) {
 }
 
 // Warmer returns the fake warmer for the key tube.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Warmer: the warmer.
+//   - bool: false for any other key.
 func (f fakeWarmers) Warmer(key string) (source.Warmer, bool) {
 	if key != "tube" {
 		return nil, false
@@ -91,6 +115,14 @@ func (f fakeWarmers) Warmer(key string) (source.Warmer, bool) {
 }
 
 // newRig returns warms over the fake warmer, and the time the tests start at.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Warms: the warms.
+//   - *fakeWarmer: the fake warmer.
+//   - time.Time: the start time.
 func newRig(t *testing.T) (*Warms, *fakeWarmer, time.Time) {
 	t.Helper()
 
@@ -100,11 +132,23 @@ func newRig(t *testing.T) (*Warms, *fakeWarmer, time.Time) {
 }
 
 // rowAt returns what the frame shows with a row of the tube source under the cursor.
+//
+// Parameters:
+//   - ref: the item's ref.
+//
+// Returns:
+//   - *Shown: what the frame shows.
 func rowAt(ref string) *Shown {
 	return &Shown{Row: Target{Source: "tube", Ref: ref}, Opened: Target{}, First: Target{}, Loaded: false}
 }
 
 // dueOf returns the end of the dwell with a number.
+//
+// Parameters:
+//   - gen: the number of the dwell.
+//
+// Returns:
+//   - Landed: its end.
 func dueOf(gen uint64) Landed {
 	return Landed{due: &due{gen: gen}, warmed: nil}
 }

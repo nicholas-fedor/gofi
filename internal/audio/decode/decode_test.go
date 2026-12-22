@@ -26,6 +26,9 @@ type trackingCloser struct {
 }
 
 // Close counts the call and always succeeds.
+//
+// Returns:
+//   - error: always nil.
 func (t *trackingCloser) Close() error {
 	t.closed++
 
@@ -38,9 +41,19 @@ type streamOnly struct {
 }
 
 // Close always succeeds.
+//
+// Returns:
+//   - error: always nil.
 func (streamOnly) Close() error { return nil }
 
 // fixture reads a file from testdata by its name, and fails the test when it cannot.
+//
+// Parameters:
+//   - tb: the test or benchmark.
+//   - name: the file's name.
+//
+// Returns:
+//   - []byte: the file's bytes.
 func fixture(tb testing.TB, name string) []byte {
 	tb.Helper()
 
@@ -51,6 +64,14 @@ func fixture(tb testing.TB, name string) []byte {
 }
 
 // drain streams dec to the end and returns the frame count and peak amplitude.
+//
+// Parameters:
+//   - t: the test.
+//   - dec: the decoder.
+//
+// Returns:
+//   - int: the frame count.
+//   - float64: the largest absolute sample.
 func drain(t *testing.T, dec *Decoded) (int, float64) {
 	t.Helper()
 

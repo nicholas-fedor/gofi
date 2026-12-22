@@ -198,6 +198,12 @@ func TestPlaylistOrigin(t *testing.T) {
 }
 
 // toAny returns the messages as values of any, for comparing them with a literal list.
+//
+// Parameters:
+//   - msgs: the messages.
+//
+// Returns:
+//   - []any: the values, in order.
 func toAny[T any](msgs []T) []any {
 	all := make([]any, 0, len(msgs))
 	for _, msg := range msgs {
@@ -209,6 +215,15 @@ func toAny[T any](msgs []T) []any {
 
 // viewKey hands a key press of the listing to the view before the global keys, and returns whether
 // it took it and the messages its command delivers once they settle.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - key: the key's name.
+//
+// Returns:
+//   - bool: whether the view took it.
+//   - []tea.Msg: the messages, in order.
 func viewKey(t *testing.T, r *rig, key string) (bool, []tea.Msg) {
 	t.Helper()
 

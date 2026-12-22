@@ -21,11 +21,18 @@ import (
 type heldFlow struct{}
 
 // Next hands out no step.
+//
+// Returns:
+//   - signin.Step: always nil.
+//   - error: always [signin.ErrNeedsUser].
 func (heldFlow) Next(context.Context) (signin.Step, error) {
 	return nil, signin.ErrNeedsUser
 }
 
 // Close closes nothing.
+//
+// Returns:
+//   - error: always nil.
 func (heldFlow) Close() error {
 	return nil
 }

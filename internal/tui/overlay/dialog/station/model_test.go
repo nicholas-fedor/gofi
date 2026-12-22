@@ -29,6 +29,13 @@ var errRefusedURL = refusal.New("stream URL must start with http:// or https://"
 
 // deps returns the dialogs' dependencies over editor, which adds, saves, and removes stations, with
 // their calls run at once.
+//
+// Parameters:
+//   - t: the test.
+//   - editor: the editor.
+//
+// Returns:
+//   - keepers: the dependencies.
 func deps(t *testing.T, editor *radio.Stations) keepers {
 	t.Helper()
 
@@ -36,6 +43,9 @@ func deps(t *testing.T, editor *radio.Stations) keepers {
 }
 
 // ntsRadio returns NTS Radio 1, which the Radio board lists under the cursor.
+//
+// Returns:
+//   - listedStation: the station.
 func ntsRadio() listedStation {
 	return listedStation{
 		Name: "NTS Radio 1", URL: "https://radio.example/NTS-Radio-1", Genre: "Eclectic", Country: "UK",
@@ -44,6 +54,10 @@ func ntsRadio() listedStation {
 }
 
 // typeInto types text into a dialog's control in focus, one key press per character.
+//
+// Parameters:
+//   - d: the dialog.
+//   - text: the text.
 func typeInto(d dialog.Dialog, text string) {
 	for _, char := range text {
 		d.Key(string(char), string(char))
@@ -51,6 +65,12 @@ func typeInto(d dialog.Dialog, text string) {
 }
 
 // zoneTags returns the tags of the zones marked on a canvas, in the order they were marked.
+//
+// Parameters:
+//   - cv: the canvas.
+//
+// Returns:
+//   - []any: the tags.
 func zoneTags(cv *canvas.Canvas) []any {
 	zones := cv.Zones()
 	tags := make([]any, 0, len(zones))

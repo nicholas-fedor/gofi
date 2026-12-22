@@ -18,6 +18,13 @@ import (
 
 // subsonic returns the fields of Navidrome / Subsonic, the address, user, password, and API key,
 // with the address and user filled in from the boards' server.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - Set: the fields.
+//   - kind.Kind: the kind they belong to.
 func subsonic(t *testing.T) (Set, kind.Kind) {
 	t.Helper()
 

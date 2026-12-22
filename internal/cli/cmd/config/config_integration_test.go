@@ -31,12 +31,25 @@ var errWrite = errors.New("write refused")
 type failWriter struct{}
 
 // Write refuses every write.
+//
+// Returns:
+//   - int: always 0.
+//   - error: always the refusal.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
 
 // runTo runs the config command with arguments against a data directory, writing its output to a
 // writer.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - out: where the output goes.
+//   - args: the command's arguments.
+//
+// Returns:
+//   - error: the command's failure.
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
@@ -49,6 +62,15 @@ func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 }
 
 // run runs the config command with arguments against a data directory and returns its output.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - args: the command's arguments.
+//
+// Returns:
+//   - string: the output.
+//   - error: the command's failure.
 func run(t *testing.T, dataDir string, args ...string) (string, error) {
 	t.Helper()
 
@@ -59,6 +81,14 @@ func run(t *testing.T, dataDir string, args ...string) (string, error) {
 }
 
 // mustRun runs the config command and fails the test when it fails.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - args: the command's arguments.
+//
+// Returns:
+//   - string: the output.
 func mustRun(t *testing.T, dataDir string, args ...string) string {
 	t.Helper()
 

@@ -27,6 +27,10 @@ type stalledBody struct {
 }
 
 // Read waits until the body is closed.
+//
+// Returns:
+//   - int: always 0.
+//   - error: always [io.ErrUnexpectedEOF].
 func (b *stalledBody) Read([]byte) (int, error) {
 	<-b.closed
 
@@ -34,6 +38,9 @@ func (b *stalledBody) Read([]byte) (int, error) {
 }
 
 // Close ends the wait.
+//
+// Returns:
+//   - error: always nil.
 func (b *stalledBody) Close() error {
 	select {
 	case <-b.closed:
@@ -137,6 +144,13 @@ type rangeHeaders struct {
 }
 
 // RoundTrip adds the Content-Range of a partial response.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: the request's failure.
 func (r rangeHeaders) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp, err := r.next.RoundTrip(req)
 	if err != nil {
@@ -227,6 +241,10 @@ func TestFragments(t *testing.T) {
 type failing struct{}
 
 // RoundTrip fails, and the client wraps the failure in a URL error with the address.
+//
+// Returns:
+//   - *http.Response: always nil.
+//   - error: always the failure.
 func (failing) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errBroken
 }

@@ -56,6 +56,14 @@ var errFake = errors.New("fake failure")
 // Current returns the favorite of a queue item, which for a stream is the station's.
 //
 // The marks look up only a track's favorite, so the kind is not read.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - item: the queue item.
+//
+// Returns:
+//   - favorites.Favorite: the favorite.
+//   - error: the resolve failure.
 func (*fakeLibrary) Current(ctx context.Context, item *queue.Item, _ favorites.Kind) (favorites.Favorite, error) {
 	if item.Source == source.RadioKey {
 		return favorites.FromStation(&stations.Station{ID: 9, Name: item.Title}), nil
@@ -65,6 +73,13 @@ func (*fakeLibrary) Current(ctx context.Context, item *queue.Item, _ favorites.K
 }
 
 // Toggle marks every favorite, or unmarks them all when each is one already.
+//
+// Parameters:
+//   - favs: the favorites.
+//
+// Returns:
+//   - bool: whether they are marked now.
+//   - error: the failure set.
 func (l *fakeLibrary) Toggle(_ context.Context, favs []favorites.Favorite) (bool, error) {
 	if l.err != nil {
 		return false, l.err
@@ -84,6 +99,13 @@ func (l *fakeLibrary) Toggle(_ context.Context, favs []favorites.Favorite) (bool
 }
 
 // Remove unmarks a favorite.
+//
+// Parameters:
+//   - key: the favorite's key.
+//
+// Returns:
+//   - bool: whether it was marked.
+//   - error: the failure set, or nil.
 func (l *fakeLibrary) Remove(_ context.Context, key favorites.Key) (bool, error) {
 	was := l.kept[key]
 	delete(l.kept, key)
@@ -92,16 +114,36 @@ func (l *fakeLibrary) Remove(_ context.Context, key favorites.Key) (bool, error)
 }
 
 // Find returns the station with an ID.
+//
+// Parameters:
+//   - ref: the station's ID.
+//
+// Returns:
+//   - stations.Station: the station.
+//   - error: the failure set, or nil.
 func (s fakeStations) Find(_ context.Context, ref string) (stations.Station, error) {
 	return stations.Station{ID: 7, Name: "FIP " + ref}, s.err
 }
 
 // Keep returns the entry as a kept station.
+//
+// Parameters:
+//   - entry: the entry.
+//
+// Returns:
+//   - stations.Station: the station.
+//   - error: the failure set, or nil.
 func (s fakeStations) Keep(_ context.Context, entry *stations.Entry, _ stations.Details) (stations.Station, error) {
 	return stations.Station{ID: 8, Name: entry.Name, URL: entry.URL}, s.err
 }
 
 // now runs work at once, under the test's context.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - ask.Run: runs the work.
 func now(t *testing.T) ask.Run {
 	t.Helper()
 
@@ -111,6 +153,12 @@ func now(t *testing.T) ask.Run {
 }
 
 // asks runs the commands of a batch and returns what they deliver.
+//
+// Parameters:
+//   - cmd: the batch, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages, in order.
 func asks(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
 		return nil

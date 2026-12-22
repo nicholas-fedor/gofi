@@ -38,6 +38,14 @@ type resumingKind struct {
 }
 
 // ResumeAt returns where the ref resumes, after the gate when there is one.
+//
+// Parameters:
+//   - ctx: ends the wait at the gate.
+//   - item: the item.
+//
+// Returns:
+//   - time.Duration: the position.
+//   - bool: false when the ref does not resume.
 func (f *fakeResumer) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration, bool) {
 	f.mu.Lock()
 	gate, starts := f.gate, f.starts
@@ -315,6 +323,10 @@ func TestSlowResumer(t *testing.T) {
 }
 
 // set makes a ref resume at a position.
+//
+// Parameters:
+//   - ref: the track's ref.
+//   - at: the position.
 func (f *fakeResumer) set(ref string, at time.Duration) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -327,6 +339,12 @@ func (f *fakeResumer) set(ref string, at time.Duration) {
 }
 
 // lookups returns how many times where ref resumes was asked.
+//
+// Parameters:
+//   - ref: the track's ref.
+//
+// Returns:
+//   - int: the count.
 func (f *fakeResumer) lookups(ref string) int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -336,6 +354,9 @@ func (f *fakeResumer) lookups(ref string) int {
 
 // resumingKinds lists the kinds of opener an item that resumes can come from. A local file seeks in
 // place, and a server's stream opens partway through.
+//
+// Returns:
+//   - []resumingKind: the kinds.
 func resumingKinds() []resumingKind {
 	return []resumingKind{
 		{
@@ -359,6 +380,15 @@ func resumingKinds() []resumingKind {
 }
 
 // newResuming starts a harness of one kind of opener that resumes b at 2 seconds.
+//
+// Parameters:
+//   - t: the test.
+//   - kind: the kind of opener.
+//   - frames: the length in frames of each track, by ref.
+//
+// Returns:
+//   - *harness: the harness.
+//   - *fakeResumer: the resumer.
 func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harness, *fakeResumer) {
 	t.Helper()
 
@@ -370,6 +400,12 @@ func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harne
 
 // assertStartsAt checks that a ref is current and heard from a position. Its first frame heard
 // must be the one at that position.
+//
+// Parameters:
+//   - t: the test.
+//   - h: the harness.
+//   - ref: the track's ref.
+//   - at: the position.
 func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 	t.Helper()
 
@@ -384,6 +420,9 @@ func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 
 // reopened waits until no seek waits for its track to reopen, since the state shows the target of a
 // seek before its track plays there.
+//
+// Parameters:
+//   - t: the test.
 func (h *harness) reopened(t *testing.T) {
 	t.Helper()
 

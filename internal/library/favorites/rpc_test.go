@@ -80,9 +80,6 @@ func newRPCRig(t *testing.T) *rpcRig {
 
 // saved reads the rig's queue, or fails with queueErr.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - queue.Saved: the queue.
 //   - error: queueErr.

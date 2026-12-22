@@ -267,6 +267,12 @@ func TestTrackKeyFollowsSource(t *testing.T) {
 
 // twoSources returns an open Tracks view over the local files and the Navidrome server, with the
 // local files active and their tracks loaded.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
 func twoSources(t *testing.T) *State {
 	t.Helper()
 
@@ -281,6 +287,13 @@ func twoSources(t *testing.T) *State {
 }
 
 // drawn returns the Tracks panel drawn at 120x36.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func drawn(t *testing.T, state *State) *canvas.Canvas {
 	t.Helper()
 
@@ -414,6 +427,13 @@ func TestTrackSortsSide(t *testing.T) {
 }
 
 // lastQuery returns the last track query a browser was asked.
+//
+// Parameters:
+//   - t: the test.
+//   - browser: the browser.
+//
+// Returns:
+//   - catalog.TrackQuery: the query.
 func lastQuery(t *testing.T, browser *library.TracksBrowser) catalog.TrackQuery {
 	t.Helper()
 
@@ -423,6 +443,13 @@ func lastQuery(t *testing.T, browser *library.TracksBrowser) catalog.TrackQuery 
 }
 
 // headerOf returns the header row of the Tracks panel drawn at 120x36.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view.
+//
+// Returns:
+//   - string: the row's text.
 func headerOf(t *testing.T, state *State) string {
 	t.Helper()
 

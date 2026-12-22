@@ -104,6 +104,14 @@ func run(cmd tea.Cmd) []pageMsg {
 
 // listingPage returns one page of a listing as a source with pages of [catalog.DefaultPageSize]
 // albums returns it.
+//
+// Parameters:
+//   - albums: the whole listing.
+//   - index: the page's index, from 0.
+//   - total: the total the source reports.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the page.
 func listingPage(albums []catalog.Album, index, total int) catalog.Page[catalog.Album] {
 	first := min(index*catalog.DefaultPageSize, len(albums))
 	last := min(first+catalog.DefaultPageSize, len(albums))

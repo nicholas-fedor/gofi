@@ -36,6 +36,12 @@ func FuzzSplitExec(f *testing.F) {
 
 // requote quotes arguments as an Exec line, each in double quotes with its reserved characters
 // escaped and its percent signs doubled.
+//
+// Parameters:
+//   - args: the arguments.
+//
+// Returns:
+//   - string: the line.
 func requote(args []string) string {
 	quoted := make([]string, 0, len(args))
 

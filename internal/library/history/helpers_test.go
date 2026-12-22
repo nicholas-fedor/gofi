@@ -58,9 +58,6 @@ var errRecord = errors.New("disk full")
 
 // Subscribe returns the subscription, or the fake's failure.
 //
-// Parameters:
-//   - _: unused.
-//
 // Returns:
 //   - <-chan playback.State: the subscription.
 //   - error: the fake's failure, or nil.
@@ -75,7 +72,6 @@ func (f *fakeController) Subscribe(context.Context) (<-chan playback.State, erro
 // Record keeps a play in memory, or fails as the fake says.
 //
 // Parameters:
-//   - _: unused.
 //   - heard: the play.
 //
 // Returns:

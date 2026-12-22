@@ -18,6 +18,9 @@ const boardFlow = "jellyfin"
 
 // board returns the No keyring available dialog as its board shows it, for adding a Jellyfin server
 // with the encrypted file chosen.
+//
+// Returns:
+//   - *noKeyring[string]: the dialog.
 func board() *noKeyring[string] {
 	return newNoKeyring(boardFlow, fileControl, wordsFor("linux"))
 }

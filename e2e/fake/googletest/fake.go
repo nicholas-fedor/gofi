@@ -217,6 +217,10 @@ func (f *Fake) URL() string {
 }
 
 // claim answers a check of the device sign-in.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, whose form holds the device code.
 func (f *Fake) claim(resp http.ResponseWriter, req *http.Request) {
 	switch {
 	case req.PostFormValue("device_code") != DeviceCode:
@@ -242,6 +246,10 @@ func (f *Fake) claim(resp http.ResponseWriter, req *http.Request) {
 }
 
 // device starts a device sign-in.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, whose form holds the client ID and the scope.
 func (f *Fake) device(resp http.ResponseWriter, req *http.Request) {
 	switch {
 	case req.PostFormValue("client_id") != ClientID:
@@ -271,6 +279,10 @@ func (f *Fake) issue() string {
 }
 
 // serve answers one request.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, which is recorded.
 func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -289,6 +301,10 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 }
 
 // token answers a check of the sign-in, or a renewal.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, whose form holds the client and the grant.
 func (f *Fake) token(resp http.ResponseWriter, req *http.Request) {
 	if req.PostFormValue("client_id") != ClientID || req.PostFormValue("client_secret") != ClientSecret {
 		oauthError(resp, http.StatusUnauthorized, "invalid_client", "Unauthorized")

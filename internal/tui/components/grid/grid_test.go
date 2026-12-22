@@ -19,6 +19,9 @@ import (
 var boardGrid = gridSize{cols: 5, rows: 2}
 
 // newBoardGrid returns a grid shaped like the board's.
+//
+// Returns:
+//   - *State: the grid.
 func newBoardGrid() *State {
 	g := New()
 	g.size = boardGrid

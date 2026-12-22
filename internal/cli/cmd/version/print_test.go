@@ -15,6 +15,13 @@ import (
 )
 
 // described returns a description with a fixed toolchain and platform.
+//
+// Parameters:
+//   - commitSHA: the commit.
+//   - buildTime: the build time.
+//
+// Returns:
+//   - build.Info: the description.
 func described(commitSHA, buildTime string) build.Info {
 	return build.Info{
 		Name: build.Name, Version: "v1.2.3", CommitSHA: commitSHA, BuildTime: buildTime,

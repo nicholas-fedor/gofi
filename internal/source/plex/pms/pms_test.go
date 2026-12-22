@@ -26,7 +26,7 @@ import (
 //   - token: the server token.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 func newTestServer(t *testing.T, fake *fakePlex, token string) *MediaServer {
 	t.Helper()
 

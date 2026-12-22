@@ -14,11 +14,17 @@ import (
 )
 
 // boardBox returns where the help overlay board draws the overlay, border included.
+//
+// Returns:
+//   - layout.Rect: the box.
 func boardBox() layout.Rect {
 	return layout.Rect{Col: 14, Row: 5, Width: 92, Height: 20}
 }
 
 // boardArea returns the area the overlay centers in on the board, the window above the player.
+//
+// Returns:
+//   - layout.Rect: the area.
 func boardArea() layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 }

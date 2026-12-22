@@ -137,6 +137,13 @@ func TestBuiltinRadio(t *testing.T) {
 }
 
 // indexOf returns where key is in keys, or -1.
+//
+// Parameters:
+//   - keys: the keys.
+//   - key: the key to find.
+//
+// Returns:
+//   - int: the index, or -1.
 func indexOf(keys []string, key string) int {
 	for i, k := range keys {
 		if k == key {

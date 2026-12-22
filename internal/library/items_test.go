@@ -34,10 +34,6 @@ var _ OwnItems = ownItems{err: nil, items: nil}
 
 // Items returns the items, or the failure.
 //
-// Parameters:
-//   - _: unused.
-//   - _: unused.
-//
 // Returns:
 //   - []queue.Item: the items.
 //   - int: 0.

@@ -10,6 +10,9 @@ import (
 )
 
 // everyKind returns one match of every kind.
+//
+// Returns:
+//   - Results: the matches.
 func everyKind() Results {
 	return Results{
 		Artists: []Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},

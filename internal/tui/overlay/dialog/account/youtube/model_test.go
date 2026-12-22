@@ -24,12 +24,26 @@ import (
 
 // word words a failure as a dialog's kind would, in a line no other part of the form writes. The
 // line shows a test that the form passed the failure to its dialog.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - form.Status: the status line.
 func word(err error) form.Status {
 	return form.Status{Text: "worded: " + err.Error(), Tone: form.ToneFailed}
 }
 
 // ytDeps returns the form's dependencies, whose YouTube calls go to the adder, with the adder's
 // yt-dlp and browsers. The login is how the edited source signs in.
+//
+// Parameters:
+//   - t: the test.
+//   - adder: the adder.
+//   - login: how the edited source signs in.
+//
+// Returns:
+//   - Deps: the dependencies.
 func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Deps {
 	t.Helper()
 
@@ -41,6 +55,12 @@ func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Dep
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno. It starts its sign-ins
 // against a fresh fake Google and adds the boards' YouTube source.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *accounts.YouTube: the adder.
 func newFakeYouTube(t *testing.T) *accounts.YouTube {
 	t.Helper()
 
@@ -48,12 +68,23 @@ func newFakeYouTube(t *testing.T) *accounts.YouTube {
 }
 
 // boardYouTube returns the boards' YouTube source, by key and name.
+//
+// Returns:
+//   - *ask.Source: the source.
 func boardYouTube() *ask.Source {
 	return &ask.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: "", Method: ""}
 }
 
 // ytAdd returns the form an add opens over adder, with a status line of its own, the rows mode
 // names checked, and the focus in the Client ID field once the Google account row is.
+//
+// Parameters:
+//   - t: the test.
+//   - adder: the adder.
+//   - mode: the rows to check.
+//
+// Returns:
+//   - *Form: the form.
 func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Form {
 	t.Helper()
 
@@ -76,6 +107,14 @@ func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Form {
 //
 // The source signs in as the login says, and keeps a Google sign-in when the login has one. The
 // outcomes of what the form starts as it opens have been delivered to it.
+//
+// Parameters:
+//   - t: the test.
+//   - adder: the adder.
+//   - login: how the source signs in.
+//
+// Returns:
+//   - *Form: the form.
 func ytEdit(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) *Form {
 	t.Helper()
 
@@ -88,11 +127,18 @@ func ytEdit(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) *Fo
 }
 
 // boardCookiesLogin returns the sign-in of the Edit YouTube board's source, Brave's cookies alone.
+//
+// Returns:
+//   - youtubelogin.Login: the sign-in.
 func boardCookiesLogin() youtubelogin.Login {
 	return youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
 }
 
 // landOpen runs what a form starts as it opens and hands it the outcomes, which it must take.
+//
+// Parameters:
+//   - t: the test.
+//   - f: the form.
 func landOpen(t *testing.T, f *Form) {
 	t.Helper()
 
@@ -118,6 +164,12 @@ func landOpen(t *testing.T, f *Form) {
 // youtubeFormBoard returns the Add YouTube form its board shows. yt-dlp is checked, and the
 // Google account row is checked with the client ID and secret typed in. The Browser cookies row is
 // unchecked, and the focus is on the secret.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Form: the form.
 func youtubeFormBoard(t *testing.T) *Form {
 	t.Helper()
 
@@ -133,6 +185,12 @@ func youtubeFormBoard(t *testing.T) *Form {
 
 // browserMenuBoard returns the Add YouTube form of the browser menu board, with the Browser cookies
 // row checked, the browsers found, and the browser picker's menu open.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Form: the form.
 func browserMenuBoard(t *testing.T) *Form {
 	t.Helper()
 

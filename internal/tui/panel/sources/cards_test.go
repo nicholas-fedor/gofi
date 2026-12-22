@@ -287,6 +287,12 @@ func TestCardCopy(t *testing.T) {
 
 // soundcloudSource returns the SoundCloud source of the SoundCloud card board, connected and in
 // search. Its tests go to test, and it has no test when test is nil.
+//
+// Parameters:
+//   - test: tests the source, or is nil.
+//
+// Returns:
+//   - sourcecard.Source: the source.
 func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
 		Test: test, Err: nil, Key: accountstest.SoundCloudKey, Name: "SoundCloud",

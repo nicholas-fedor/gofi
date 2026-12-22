@@ -35,7 +35,7 @@ var testAccount = lastfmtest.Account{
 //   - t: the test.
 //
 // Returns:
-//   - *Client: the client.
+//   - *apiClient: the client.
 //   - *lastfmtest.Fake: the fake.
 func newTestClient(t *testing.T) (*apiClient, *lastfmtest.Fake) {
 	t.Helper()

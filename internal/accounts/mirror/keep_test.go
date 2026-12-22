@@ -283,6 +283,12 @@ type syncs struct {
 }
 
 // SyncServer records the source.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - error: always nil.
 func (s *syncs) SyncServer(_ context.Context, key string, _ source.Starrer) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -297,6 +303,9 @@ func (s *syncs) SyncServer(_ context.Context, key string, _ source.Starrer) erro
 }
 
 // take returns the sources synced since the last call.
+//
+// Returns:
+//   - []string: the source keys, in the order synced.
 func (s *syncs) take() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()

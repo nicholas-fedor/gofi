@@ -142,6 +142,13 @@ func TestMP3Failures(t *testing.T) {
 }
 
 // readFixture reads a fixture.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - []byte: the file's bytes.
 func readFixture(t *testing.T, name string) []byte {
 	t.Helper()
 
@@ -152,6 +159,13 @@ func readFixture(t *testing.T, name string) []byte {
 }
 
 // openFixture opens a fixture, which the stream that decodes it closes.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - *os.File: the open file.
 func openFixture(t *testing.T, name string) *os.File {
 	t.Helper()
 
@@ -162,6 +176,13 @@ func openFixture(t *testing.T, name string) *os.File {
 }
 
 // decoded reads a decoder to its end.
+//
+// Parameters:
+//   - t: the test.
+//   - decoder: the decoder.
+//
+// Returns:
+//   - [][2]float64: the frames.
 func decoded(t *testing.T, decoder *mp3.Decoder) [][2]float64 {
 	t.Helper()
 

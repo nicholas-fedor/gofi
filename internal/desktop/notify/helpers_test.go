@@ -58,7 +58,6 @@ var errNoDaemon = errors.New("no notification daemon")
 // send records a send.
 //
 // Parameters:
-//   - _: the unused context.
 //   - summary: the title line.
 //   - body: the body.
 //

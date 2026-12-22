@@ -29,10 +29,6 @@ var errRefused = errors.New("refused")
 
 // AlbumTracks fails as a server does that needs signing in to again.
 //
-// Parameters:
-//   - _: unused.
-//   - _: unused.
-//
 // Returns:
 //   - []catalog.Track: always nil.
 //   - error: an error wrapping [source.ErrSignIn].

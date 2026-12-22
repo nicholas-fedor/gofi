@@ -32,6 +32,9 @@ import (
 var errRefused = errors.New("refused")
 
 // boardJellyfin returns the Jellyfin server the boards list, with its address and user.
+//
+// Returns:
+//   - *ask.Source: the server.
 func boardJellyfin() *ask.Source {
 	return &ask.Source{
 		Key: accounts.JellyfinKey, Name: "Jellyfin", URL: accounts.BoardJellyfinURL, User: "nick",
@@ -40,6 +43,15 @@ func boardJellyfin() *ask.Source {
 
 // land hands the dialog the message a command delivers. It fails the test when it is not the
 // dialog's, and returns the command and whether the dialog closed.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//   - cmd: the command.
+//
+// Returns:
+//   - tea.Cmd: the dialog's next command.
+//   - bool: whether the dialog closed.
 func land(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	t.Helper()
 

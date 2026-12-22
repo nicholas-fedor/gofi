@@ -11,11 +11,24 @@ import (
 )
 
 // line returns a lyric line sung at a time in milliseconds.
+//
+// Parameters:
+//   - text: the line's text.
+//   - millis: when it is sung, in milliseconds.
+//
+// Returns:
+//   - LyricLine: the line.
 func line(text string, millis int) LyricLine {
 	return LyricLine{Text: text, Start: time.Duration(millis) * time.Millisecond}
 }
 
 // plainLines returns the lines of lyrics that are not synced.
+//
+// Parameters:
+//   - texts: the text of each line.
+//
+// Returns:
+//   - []LyricLine: the lines.
 func plainLines(texts ...string) []LyricLine {
 	lines := make([]LyricLine, 0, len(texts))
 

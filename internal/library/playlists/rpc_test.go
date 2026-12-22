@@ -50,7 +50,6 @@ var errRefused = errors.New("refused")
 // Check marks the first item missing and the others available.
 //
 // Parameters:
-//   - _: unused.
 //   - items: the items.
 //
 // Returns:
@@ -108,9 +107,6 @@ func newRPCRig(t *testing.T) *rpcRig {
 }
 
 // saved reads the rig's queue, or fails with queueErr.
-//
-// Parameters:
-//   - _: unused.
 //
 // Returns:
 //   - queue.Saved: the queue.

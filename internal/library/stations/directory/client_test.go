@@ -54,9 +54,6 @@ func (r rewrite) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // keepOrder leaves the servers in the order they are given, so a test knows which is asked first.
-//
-// Parameters:
-//   - servers: the servers.
 func keepOrder([]string) {}
 
 // newClient returns a client of fixed servers, asked in the order given.
@@ -103,6 +100,12 @@ func failing(t *testing.T, status int) (string, *atomic.Int32) {
 // unreachable returns the address of a server that drops every connection before it answers. The
 // server listens on its port for the whole test. No other test's server can take the port and
 // answer in its place.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the address.
 func unreachable(t *testing.T) string {
 	t.Helper()
 

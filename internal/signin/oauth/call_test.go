@@ -23,6 +23,13 @@ import (
 type roundTrip func(req *http.Request) (*http.Response, error)
 
 // RoundTrip sends the request.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: the function's failure.
 func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }

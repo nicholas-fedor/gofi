@@ -150,6 +150,13 @@ func (f *quickConnectFake) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // handlerServer starts a server that runs one handler, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - handle: the handler.
+//
+// Returns:
+//   - *httptest.Server: the server.
 func handlerServer(t *testing.T, handle http.HandlerFunc) *httptest.Server {
 	t.Helper()
 
@@ -160,6 +167,9 @@ func handlerServer(t *testing.T, handle http.HandlerFunc) *httptest.Server {
 }
 
 // noToken returns the empty token of a client that has not signed in.
+//
+// Returns:
+//   - secrets.Secret: the empty token.
 func noToken() secrets.Secret {
 	return secrets.Secret{}
 }

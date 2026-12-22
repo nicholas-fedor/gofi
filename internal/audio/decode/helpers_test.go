@@ -28,6 +28,13 @@ type seqStream struct {
 
 // Stream writes the next frames and stops at the end or the failure point, and writes nothing while
 // stalled.
+//
+// Parameters:
+//   - samples: the frames to fill.
+//
+// Returns:
+//   - int: how many frames were filled.
+//   - bool: false at the end of the stream.
 func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 	if s.stalled {
 		return 0, true
@@ -57,15 +64,27 @@ func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 }
 
 // Err returns the error set when the stream failed.
+//
+// Returns:
+//   - error: the failure, or nil.
 func (s *seqStream) Err() error { return s.err }
 
 // Len returns the stream length in frames.
+//
+// Returns:
+//   - int: the length in frames.
 func (s *seqStream) Len() int { return s.frames }
 
 // Position returns the next frame index.
+//
+// Returns:
+//   - int: the frame index.
 func (s *seqStream) Position() int { return s.pos }
 
 // Close records that the stream was closed.
+//
+// Returns:
+//   - error: always nil.
 func (s *seqStream) Close() error {
 	s.closed = true
 
@@ -73,6 +92,12 @@ func (s *seqStream) Close() error {
 }
 
 // Seek moves to frame p.
+//
+// Parameters:
+//   - p: the frame to move to.
+//
+// Returns:
+//   - error: always nil.
 func (s *seqStream) Seek(p int) error {
 	s.pos = p
 

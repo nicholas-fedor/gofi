@@ -120,6 +120,11 @@ type onlyFocus struct {
 }
 
 // Draw draws the dialog with the focus on its control.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the dialog in.
+//   - pal: the palette.
 func (o onlyFocus) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	o.d.focus.At = o.at
 	o.d.Draw(cv, area, pal)

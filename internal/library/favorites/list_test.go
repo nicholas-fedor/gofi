@@ -44,7 +44,6 @@ func titles(page catalog.Page[Favorite]) []string {
 // Check marks every favorite available, counting them.
 //
 // Parameters:
-//   - _: unused.
 //   - favs: the favorites.
 //
 // Returns:

@@ -17,6 +17,9 @@ type counter struct {
 }
 
 // Stream fills the frames with the next indexes.
+//
+// Parameters:
+//   - dst: the frames to fill.
 func (c *counter) Stream(dst [][2]float64) {
 	for i := range dst {
 		dst[i] = [2]float64{c.next, c.next}

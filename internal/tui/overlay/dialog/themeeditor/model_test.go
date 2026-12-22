@@ -22,6 +22,13 @@ import (
 
 // newBoardEditor returns the editor of a copy of one of the built-in themes, which saves with a
 // fake keeper and paints nothing.
+//
+// Parameters:
+//   - t: the test.
+//   - id: the theme's ID.
+//
+// Returns:
+//   - *editor: the editor.
 func newBoardEditor(t *testing.T, id string) *editor {
 	t.Helper()
 
@@ -33,6 +40,12 @@ func newBoardEditor(t *testing.T, id string) *editor {
 
 // boardDeps returns what the boards' editors call at once, which is a fake keeper and a paint that
 // does nothing.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - editorDeps: the dependencies.
 func boardDeps(t *testing.T) editorDeps {
 	t.Helper()
 
@@ -42,6 +55,13 @@ func boardDeps(t *testing.T) editorDeps {
 // editorBoard returns the theme editor as the boards show it. It is a copy of gofi Dark with the
 // cursor moved down to the accent. Enter is pressed to edit it, and accent is typed over its
 // color.
+//
+// Parameters:
+//   - t: the test.
+//   - accent: the color to type over the accent.
+//
+// Returns:
+//   - *editor: the editor.
 func editorBoard(t *testing.T, accent string) *editor {
 	t.Helper()
 

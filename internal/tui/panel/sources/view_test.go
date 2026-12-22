@@ -83,6 +83,15 @@ const (
 )
 
 // panelCanvas draws a Sources view in a panel of a width and a height, and returns the canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	t.Helper()
 

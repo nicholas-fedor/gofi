@@ -71,6 +71,13 @@ type panicReopener struct {
 
 // Open returns a stream for the item's ref, seekable unless the ref is remote, or errMissing for
 // an unknown ref.
+//
+// Parameters:
+//   - item: the item to open.
+//
+// Returns:
+//   - *decode.Decoded: the decoder.
+//   - error: that the ref is unknown.
 func (c *countingOpener) Open(_ context.Context, item *queue.Item) (*decode.Decoded, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -107,6 +114,10 @@ func (*countingOpener) OpenAt(context.Context, *queue.Item, time.Duration) (*dec
 func (*countingOpener) CanOpenAt(*queue.Item) bool { return false }
 
 // counts returns how many tracks were opened and closed.
+//
+// Returns:
+//   - int: how many were opened.
+//   - int: how many were closed.
 func (c *countingOpener) counts() (int, int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -115,18 +126,37 @@ func (c *countingOpener) counts() (int, int) {
 }
 
 // Stream yields nothing, since the jobs never read the frames.
+//
+// Returns:
+//   - int: always 0.
+//   - bool: always false.
 func (*frameStream) Stream([][2]float64) (int, bool) { return 0, false }
 
 // Err reports no failure.
+//
+// Returns:
+//   - error: always nil.
 func (*frameStream) Err() error { return nil }
 
 // Len returns the track length in frames.
+//
+// Returns:
+//   - int: the length in frames.
 func (s *frameStream) Len() int { return s.frames }
 
 // Position returns the read position in frames.
+//
+// Returns:
+//   - int: the frame index.
 func (s *frameStream) Position() int { return s.pos }
 
 // Seek moves the read position to frame p.
+//
+// Parameters:
+//   - p: the frame to move to.
+//
+// Returns:
+//   - error: always nil.
 func (s *frameStream) Seek(p int) error {
 	s.pos = p
 
@@ -134,6 +164,9 @@ func (s *frameStream) Seek(p int) error {
 }
 
 // Close counts the close on the opener that produced the stream.
+//
+// Returns:
+//   - error: always nil.
 func (s *frameStream) Close() error {
 	s.opener.mu.Lock()
 	defer s.opener.mu.Unlock()
@@ -144,9 +177,20 @@ func (s *frameStream) Close() error {
 }
 
 // Seek fails.
+//
+// Returns:
+//   - error: always the failure.
 func (f *failingSeek) Seek(int) error { return errSeek }
 
 // Open returns a seekable stream whose seeks fail.
+//
+// Parameters:
+//   - ctx: bounds the open.
+//   - item: the item to open.
+//
+// Returns:
+//   - *decode.Decoded: the decoder.
+//   - error: the open failure.
 func (s *seekFailOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	dec, err := s.countingOpener.Open(ctx, item)
 	if err != nil {

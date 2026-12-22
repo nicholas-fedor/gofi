@@ -80,6 +80,15 @@ func TestMain(m *testing.M) {
 //
 // The view keeps picks in the rig and runs its calls at once under the test's context. Each change
 // edits what the view reads, writes, and drives before it is built.
+//
+// Parameters:
+//   - t: the test.
+//   - themes: the themes to list.
+//   - kept: the kept pick.
+//   - changes: edit the view's dependencies.
+//
+// Returns:
+//   - *settingsRig: the rig.
 func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick, changes ...func(deps *Deps)) *settingsRig {
 	t.Helper()
 
@@ -110,6 +119,13 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick, change
 // auto.
 //
 // Each change edits what the view reads, writes, and drives before it is built.
+//
+// Parameters:
+//   - t: the test.
+//   - changes: edit the view's dependencies.
+//
+// Returns:
+//   - *settingsRig: the rig.
 func newBoardRig(t *testing.T, changes ...func(deps *Deps)) *settingsRig {
 	t.Helper()
 
@@ -117,6 +133,13 @@ func newBoardRig(t *testing.T, changes ...func(deps *Deps)) *settingsRig {
 }
 
 // pressAll sends key presses to the view and returns the last result.
+//
+// Parameters:
+//   - keys: the keys' names.
+//
+// Returns:
+//   - tea.Cmd: the last key's command.
+//   - bool: whether the view took the last key.
 func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 	var (
 		cmd     tea.Cmd
@@ -132,6 +155,13 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 
 // newSectionRig returns the Settings view a settings section board shows, writing to a parsing
 // store. Its calls run at once under the test's context.
+//
+// Parameters:
+//   - t: the test.
+//   - board: the board's name.
+//
+// Returns:
+//   - *sectionRig: the rig.
 func newSectionRig(t *testing.T, board string) *sectionRig {
 	t.Helper()
 
@@ -149,6 +179,13 @@ func newSectionRig(t *testing.T, board string) *sectionRig {
 
 // press sends keys to the view one after another and runs what each starts. It gives the view the
 // outcomes of the writes and reads, and returns every other message the keys led to.
+//
+// Parameters:
+//   - t: the test.
+//   - keys: the keys' names.
+//
+// Returns:
+//   - []tea.Msg: the other messages, in order.
 func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	t.Helper()
 
@@ -164,6 +201,13 @@ func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 
 // land runs a command and gives the view the outcomes of its writes and reads, and returns every
 // other message the command led to.
+//
+// Parameters:
+//   - t: the test.
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the other messages, in order.
 func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
@@ -186,6 +230,13 @@ func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 
 // keptRowStyle returns the style the board's Settings view draws the name of the kept theme in,
 // with the theme list's cursor on it.
+//
+// Parameters:
+//   - t: the test.
+//   - rig: the rig.
+//
+// Returns:
+//   - string: the style's escape sequence.
 func keptRowStyle(t *testing.T, rig *settingsRig) string {
 	t.Helper()
 
@@ -193,6 +244,12 @@ func keptRowStyle(t *testing.T, rig *settingsRig) string {
 }
 
 // themesFocused returns the style of the theme list's cursor row while the list has focus.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the style's escape sequence.
 func themesFocused(t *testing.T) string {
 	t.Helper()
 
@@ -201,6 +258,12 @@ func themesFocused(t *testing.T) string {
 
 // themesAway returns the style of the theme list's cursor row while no control of the Appearance
 // section has focus.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the style's escape sequence.
 func themesAway(t *testing.T) string {
 	t.Helper()
 

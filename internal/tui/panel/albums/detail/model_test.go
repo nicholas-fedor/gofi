@@ -33,12 +33,24 @@ type detailBrowser struct {
 var errDetailGone = errors.New("album gone")
 
 // Albums lists nothing, since the tests exercise the detail alone.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: always an empty page.
+//   - error: always nil.
 func (*detailBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{}, nil
 }
 
 // AlbumTracks records the album and returns the tracks, or the failure, or the context's error once
 // the context ends.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - album: the album's Ref.
+//
+// Returns:
+//   - []catalog.Track: the tracks.
+//   - error: the failure, or ctx's end.
 func (b *detailBrowser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	b.asked = append(b.asked, album)
 

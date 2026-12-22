@@ -382,6 +382,9 @@ func (f *pageFlow) Next(context.Context) (signin.Step, error) {
 }
 
 // targetKind returns a kind with one secret field, linked through a target.
+//
+// Returns:
+//   - kind.Kind: the kind.
 func targetKind() kind.Kind {
 	return kind.Kind{
 		Name: "service", Label: "", Title: "Link service", Action: "Link", Busy: "", Relink: "",
@@ -397,6 +400,13 @@ func targetKind() kind.Kind {
 }
 
 // targetDeps returns the dependencies of a dialog over target, with its calls run at once.
+//
+// Parameters:
+//   - t: the test.
+//   - target: the target.
+//
+// Returns:
+//   - Deps: the dependencies.
 func targetDeps(t *testing.T, target *kind.Target) Deps {
 	t.Helper()
 

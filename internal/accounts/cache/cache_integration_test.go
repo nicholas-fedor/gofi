@@ -63,7 +63,6 @@ func newServer() *server {
 // AlbumTracks counts the call and returns the album's two tracks.
 //
 // Parameters:
-//   - _: unused.
 //   - album: the Ref of the album.
 //
 // Returns:
@@ -78,7 +77,6 @@ func (s *server) AlbumTracks(_ context.Context, album string) ([]catalog.Track, 
 // Albums counts the call and returns the queried page of the listing of 500 albums.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page to return.
 //
 // Returns:

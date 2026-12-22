@@ -20,6 +20,13 @@ import (
 
 // shown draws the compact player of an 80x24 window that shows a playback state, and returns the
 // canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - st: the playback state.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func shown(t *testing.T, st *playback.State) *canvas.Canvas {
 	t.Helper()
 

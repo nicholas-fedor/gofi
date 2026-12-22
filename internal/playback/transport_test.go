@@ -48,9 +48,22 @@ type boundSeqStream struct {
 const eventually = 5 * time.Second
 
 // CanOpenAt reports whether the opener can open items partway through.
+//
+// Returns:
+//   - bool: whether it can.
 func (r *remoteOpener) CanOpenAt(*queue.Item) bool { return !r.refuse }
 
 // OpenAt opens item with its stream moved to offset, after the gate when there is one.
+//
+// Parameters:
+//   - ctx: bounds the open.
+//   - item: the item to open.
+//   - offset: the position to open at.
+//
+// Returns:
+//   - *decode.Decoded: the decoder.
+//   - time.Duration: the position the stream starts at.
+//   - error: the open failure, or ctx's end.
 func (r *remoteOpener) OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	r.started <- offset
 
@@ -85,6 +98,13 @@ func (r *remoteOpener) OpenAt(ctx context.Context, item *queue.Item, offset time
 }
 
 // Stream stops once the context ends.
+//
+// Parameters:
+//   - samples: the frames to fill.
+//
+// Returns:
+//   - int: how many frames were filled.
+//   - bool: false once the track or the context ends.
 func (b *boundSeqStream) Stream(samples [][2]float64) (int, bool) {
 	if b.ctx.Err() != nil {
 		return 0, false
@@ -94,6 +114,9 @@ func (b *boundSeqStream) Stream(samples [][2]float64) (int, bool) {
 }
 
 // Err returns the context's error once it ends.
+//
+// Returns:
+//   - error: the context's error, or nil.
 func (b *boundSeqStream) Err() error { return b.ctx.Err() }
 
 // TestSeekReopensRemote covers a seek in a track that cannot seek in place:
@@ -324,6 +347,12 @@ func TestResumeRemoteSlowly(t *testing.T) {
 }
 
 // newRemote returns an opener of remote tracks with the lengths in frames passed in.
+//
+// Parameters:
+//   - frames: the length in frames of each track, by ref.
+//
+// Returns:
+//   - *remoteOpener: the opener.
 func newRemote(frames map[string]int) *remoteOpener {
 	fake := &fakeOpener{frames: frames, remote: make(map[string]bool, len(frames))}
 	for ref := range frames {
@@ -334,6 +363,13 @@ func newRemote(frames map[string]int) *remoteOpener {
 }
 
 // startRemote plays remote tracks a and b from the start and plays 100 ms of a.
+//
+// Parameters:
+//   - t: the test.
+//   - remote: the opener.
+//
+// Returns:
+//   - *harness: the harness.
 func startRemote(t *testing.T, remote *remoteOpener) *harness {
 	t.Helper()
 
@@ -345,6 +381,14 @@ func startRemote(t *testing.T, remote *remoteOpener) *harness {
 }
 
 // seekAsync seeks on a goroutine of its own and returns the channel its result arrives on.
+//
+// Parameters:
+//   - t: the test.
+//   - h: the harness.
+//   - pos: the position to seek to.
+//
+// Returns:
+//   - <-chan error: the channel.
 func seekAsync(t *testing.T, h *harness, pos time.Duration) <-chan error {
 	t.Helper()
 

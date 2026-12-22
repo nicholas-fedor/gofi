@@ -31,6 +31,12 @@ func TestToastTag(t *testing.T) {
 }
 
 // gofiPalette returns the palette of the default built-in theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 

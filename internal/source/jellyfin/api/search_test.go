@@ -399,7 +399,6 @@ func TestSearchWithin(t *testing.T) {
 //
 // Parameters:
 //   - w: the response.
-//   - _: the request.
 func answerEmptyRequest(w http.ResponseWriter, _ *http.Request) {
 	answerEmpty(w)
 }

@@ -51,6 +51,14 @@ var errFake = errors.New("fake failure")
 // terminal.
 //
 // The section keeps picks in the rig and runs its calls at once under the test's context.
+//
+// Parameters:
+//   - t: the test.
+//   - themes: the themes to list.
+//   - kept: the kept pick.
+//
+// Returns:
+//   - *settingsRig: the rig.
 func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *settingsRig {
 	t.Helper()
 
@@ -70,6 +78,12 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 
 // newBoardRig returns the Appearance section the board shows, with the board's themes and gofi kept
 // on auto.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settingsRig: the rig.
 func newBoardRig(t *testing.T) *settingsRig {
 	t.Helper()
 
@@ -78,6 +92,12 @@ func newBoardRig(t *testing.T) *settingsRig {
 
 // boardCursorRig returns the board's Appearance section, fitted to the board's panel, with the
 // cursor on Catppuccin Mocha.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settingsRig: the rig.
 func boardCursorRig(t *testing.T) *settingsRig {
 	t.Helper()
 
@@ -89,6 +109,13 @@ func boardCursorRig(t *testing.T) *settingsRig {
 }
 
 // pressAll sends key presses to the section and returns the last result.
+//
+// Parameters:
+//   - keys: the keys' names.
+//
+// Returns:
+//   - tea.Cmd: the last key's command.
+//   - bool: whether the section took the last key.
 func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 	var (
 		cmd     tea.Cmd

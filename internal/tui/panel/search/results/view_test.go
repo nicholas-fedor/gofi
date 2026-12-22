@@ -38,15 +38,33 @@ type fakeMarks struct {
 var _ view.Marks = fakeMarks{album: nil, track: nil}
 
 // Album reports what the album predicate says.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether it is a favorite.
 func (f fakeMarks) Album(album *catalog.Album) bool { return f.album(album) }
 
 // Artist reports that no artist is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (fakeMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track reports what the track predicate says.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is a favorite.
 func (f fakeMarks) Track(track *catalog.Track) bool { return f.track(track) }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (fakeMarks) Queued(*queue.Item) bool { return false }
 
 // Expected panels.
@@ -93,6 +111,14 @@ const (
 )
 
 // styleOf returns the escape sequence of the style run that text is drawn in, on one rendered row.
+//
+// Parameters:
+//   - t: the test.
+//   - row: the rendered row.
+//   - text: the text to find in it.
+//
+// Returns:
+//   - string: the escape sequence.
 func styleOf(t *testing.T, row, text string) string {
 	t.Helper()
 
@@ -107,6 +133,15 @@ func styleOf(t *testing.T, row, text string) string {
 
 // drawn draws a list of results in a Search panel that fills a canvas of a width and a height, and
 // returns the canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - l: the list.
+//   - width: the canvas's width in cells.
+//   - height: the canvas's height in cells.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func drawn(t *testing.T, l *List, width, height int) *canvas.Canvas {
 	t.Helper()
 
@@ -118,6 +153,13 @@ func drawn(t *testing.T, l *List, width, height int) *canvas.Canvas {
 
 // drawPanel draws l in a Search panel over area, with the counts in its title and the rows that
 // show in its bottom border. The marks call the favorites, or call none when nil.
+//
+// Parameters:
+//   - t: the test.
+//   - cv: the canvas.
+//   - l: the list.
+//   - area: the panel's area.
+//   - look: marks the favorites, or is nil.
 func drawPanel(t *testing.T, cv *canvas.Canvas, l *List, area *layout.Rect, look view.Marks) {
 	t.Helper()
 

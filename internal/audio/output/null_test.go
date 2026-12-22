@@ -20,6 +20,9 @@ type frameCounter struct {
 }
 
 // Stream counts the frames as pulled and fills them with silence.
+//
+// Parameters:
+//   - dst: the frames to fill.
 func (c *frameCounter) Stream(dst [][2]float64) {
 	clear(dst)
 	c.frames.Add(int64(len(dst)))

@@ -20,6 +20,9 @@ import (
 
 // boardSidebar returns the sidebar the 120x36 Albums board shows, with 18 entries queued, the
 // Albums view open, and Local selected among four sources.
+//
+// Returns:
+//   - Values: the sidebar.
 func boardSidebar() Values {
 	return Values{
 		Views: []View{
@@ -42,6 +45,9 @@ func boardSidebar() Values {
 }
 
 // boardLists returns gofi's built-in lists as the full layout boards list them.
+//
+// Returns:
+//   - []List: the lists.
 func boardLists() []List {
 	return []List{
 		{Icon: style.GlyphStarOutline, Title: "Favorites", Ref: "favorites"},
@@ -51,6 +57,15 @@ func boardLists() []List {
 
 // sidebarRows draws a sidebar in a window of a height and returns its rows, as plain text or as
 // rendered.
+//
+// Parameters:
+//   - t: the test.
+//   - height: the window's height in cells.
+//   - side: the sidebar.
+//
+// Returns:
+//   - plain: the rows as plain text.
+//   - rendered: the rows with their escape sequences.
 func sidebarRows(t *testing.T, height int, side *Values) (plain, rendered []string) {
 	t.Helper()
 

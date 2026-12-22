@@ -42,7 +42,7 @@ func BenchmarkSnapshot(b *testing.B) {
 //   - n: how many tracks to return.
 //
 // Returns:
-//   - []Item: the tracks.
+//   - []queue.Item: the tracks.
 func benchItems(n int) []queue.Item {
 	out := make([]queue.Item, 0, n)
 

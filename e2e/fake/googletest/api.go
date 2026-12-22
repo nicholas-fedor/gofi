@@ -68,6 +68,10 @@ func VideoID(playlist, n int) string {
 }
 
 // api answers a request of the YouTube Data API.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, whose bearer token is checked.
 func (f *Fake) api(resp http.ResponseWriter, req *http.Request) {
 	switch {
 	case f.access == "" || req.Header.Get("Authorization") != "Bearer "+f.access:
@@ -84,6 +88,11 @@ func (f *Fake) api(resp http.ResponseWriter, req *http.Request) {
 }
 
 // resource answers a request for one resource of the API.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, whose query chooses the items and the page.
+//   - resource: the resource's name, such as playlists.
 func (f *Fake) resource(resp http.ResponseWriter, req *http.Request, resource string) {
 	query := req.URL.Query()
 
@@ -108,6 +117,9 @@ func (f *Fake) resource(resp http.ResponseWriter, req *http.Request, resource st
 }
 
 // channels answers channels.list for the account.
+//
+// Parameters:
+//   - resp: receives the answer.
 func (f *Fake) channels(resp http.ResponseWriter) {
 	items := []any{}
 
@@ -122,6 +134,10 @@ func (f *Fake) channels(resp http.ResponseWriter) {
 }
 
 // playlistsByID answers playlists.list for playlists named by ID.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - ids: the playlist IDs. One the account does not have is left out.
 func (f *Fake) playlistsByID(resp http.ResponseWriter, ids []string) {
 	items := []any{}
 
@@ -143,6 +159,11 @@ func (f *Fake) playlistsByID(resp http.ResponseWriter, ids []string) {
 
 // ownPlaylists answers one page of playlists.list for the account's own playlists. An account
 // without a channel gets the 404 the API answers for it.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - from: the index of the page's first playlist.
+//   - size: the most playlists on the page.
 func (f *Fake) ownPlaylists(resp http.ResponseWriter, from, size int) {
 	if f.opts.Channel == "" {
 		apiError(resp, http.StatusNotFound, "channelNotFound", "The channel specified in the channelId parameter "+
@@ -162,6 +183,12 @@ func (f *Fake) ownPlaylists(resp http.ResponseWriter, from, size int) {
 }
 
 // items answers one page of playlistItems.list.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - playlist: the playlist's ID.
+//   - from: the index of the page's first item.
+//   - size: the most items on the page.
 func (f *Fake) items(resp http.ResponseWriter, playlist string, from, size int) {
 	number := f.own(playlist)
 
@@ -201,6 +228,10 @@ func (f *Fake) items(resp http.ResponseWriter, playlist string, from, size int) 
 
 // videos answers videos.list with every video's length, leaving out the videos the options name
 // gone.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - ids: the video IDs.
 func (f *Fake) videos(resp http.ResponseWriter, ids []string) {
 	items := make([]any, 0, len(ids))
 

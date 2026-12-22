@@ -20,6 +20,16 @@ import (
 
 // lyricsCanvas draws the view on its lyrics page alone on a canvas the size of its panel, holding
 // shown.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//   - st: the playback state.
+//   - shown: the lyrics.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func lyricsCanvas(t *testing.T, width, height int, st *playback.State, shown *words) *canvas.Canvas {
 	t.Helper()
 
@@ -34,6 +44,12 @@ func lyricsCanvas(t *testing.T, width, height int, st *playback.State, shown *wo
 }
 
 // plainLyrics returns n lines of lyrics that are not synced, each with its number.
+//
+// Parameters:
+//   - n: how many lines to return.
+//
+// Returns:
+//   - catalog.Lyrics: the lyrics.
 func plainLyrics(n int) catalog.Lyrics {
 	lines := make([]catalog.LyricLine, 0, n)
 	for i := range n {

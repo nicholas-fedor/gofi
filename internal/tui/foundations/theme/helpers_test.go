@@ -10,6 +10,12 @@ import (
 )
 
 // builtins loads the built-in themes, failing the test when they do not parse.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - []*Theme: the themes.
 func builtins(t *testing.T) []*Theme {
 	t.Helper()
 

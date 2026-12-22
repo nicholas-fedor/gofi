@@ -22,11 +22,18 @@ type stubFlow struct {
 }
 
 // Next hands out no step.
+//
+// Returns:
+//   - signin.Step: always nil.
+//   - error: always [signin.ErrNeedsUser].
 func (*stubFlow) Next(context.Context) (signin.Step, error) {
 	return nil, signin.ErrNeedsUser
 }
 
 // Close records that the sign-in closed.
+//
+// Returns:
+//   - error: always nil.
 func (f *stubFlow) Close() error {
 	f.closed = true
 

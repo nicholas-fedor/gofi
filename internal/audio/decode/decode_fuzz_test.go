@@ -137,8 +137,8 @@ func codecIndex(codec audio.Codec) uint8 {
 //   - codec: its codec.
 //
 // Returns:
-//   - *Decoded: the decoder, or nil on failure.
-//   - error: the open failure, or a failure with the panic's value when the open panicked.
+//   - dec: the decoder, or nil on failure.
+//   - err: the open failure, or a failure with the panic's value when the open panicked.
 func openRecovered(ctx context.Context, src io.ReadCloser, codec audio.Codec) (dec *Decoded, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {

@@ -43,7 +43,7 @@ type fakeConnector struct {
 // Current returns the server in use.
 //
 // Returns:
-//   - *Server: the server.
+//   - *pms.MediaServer: the server.
 //   - error: the failure of a connector that cannot connect to the server, when failing.
 func (c *fakeConnector) Current(context.Context) (*pms.MediaServer, error) {
 	if c.fail {
@@ -60,7 +60,7 @@ func (c *fakeConnector) Current(context.Context) (*pms.MediaServer, error) {
 // Refresh switches to the fresh server.
 //
 // Returns:
-//   - *Server: the fresh server.
+//   - *pms.MediaServer: the fresh server.
 //   - error: the failure of a connector that cannot connect to the server, when failing.
 func (c *fakeConnector) Refresh(context.Context) (*pms.MediaServer, error) {
 	c.refreshes++

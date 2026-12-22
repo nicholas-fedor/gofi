@@ -33,6 +33,11 @@ type fakeDialog struct {
 var _ Dialog = (*fakeDialog)(nil)
 
 // Draw draws the box, with each row's number at its left inside the border.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the box in.
+//   - pal: the palette.
 func (d *fakeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, "Fake", d.width, d.height, pal)
 
@@ -44,15 +49,31 @@ func (d *fakeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 }
 
 // Key closes the dialog on any key.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always true.
 func (d *fakeDialog) Key(string, string) (tea.Cmd, bool) { return nil, true }
 
 // Land takes in no outcome.
+//
+// Returns:
+//   - cmd: always nil.
+//   - closed: always false.
+//   - ok: always false.
 func (d *fakeDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) { return nil, false, false }
 
 // Click does nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (d *fakeDialog) Click(int) (tea.Cmd, bool) { return nil, false }
 
 // Paste ignores pasted text.
+//
+// Returns:
+//   - tea.Cmd: always nil.
 func (d *fakeDialog) Paste(string) tea.Cmd { return nil }
 
 // Release drops nothing.
@@ -64,6 +85,9 @@ type fullDialog struct {
 }
 
 // FullOnly names the dialog.
+//
+// Returns:
+//   - string: the name.
 func (fullDialog) FullOnly() string { return "Wide dialog" }
 
 // panelDialog is a fakeDialog that shows over the main panel.
@@ -112,6 +136,10 @@ type fakeOutcome struct {
 var _ Outcome = fakeOutcome{owner: nil, gen: 0}
 
 // Call returns the dialog that asked and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the number.
 func (o fakeOutcome) Call() (any, uint64) {
 	return o.owner, o.gen
 }

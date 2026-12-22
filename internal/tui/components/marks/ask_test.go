@@ -38,7 +38,6 @@ var _ Lookup = (*fakeLookup)(nil)
 // Is answers from the fake's set of favorites.
 //
 // Parameters:
-//   - _: unused.
 //   - keys: the keys.
 //
 // Returns:

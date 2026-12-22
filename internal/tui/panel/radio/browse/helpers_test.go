@@ -60,6 +60,13 @@ var (
 )
 
 // Play records the call.
+//
+// Parameters:
+//   - items: the items to play.
+//   - start: the index of the first item to play.
+//
+// Returns:
+//   - error: the failure set, or nil.
 func (f *fakePlayer) Play(_ context.Context, items []queue.Item, start int) error {
 	f.played = append(f.played, items)
 	f.starts = append(f.starts, start)
@@ -68,6 +75,12 @@ func (f *fakePlayer) Play(_ context.Context, items []queue.Item, start int) erro
 }
 
 // Add records the call.
+//
+// Parameters:
+//   - items: the items to add.
+//
+// Returns:
+//   - error: the failure set, or nil.
 func (f *fakePlayer) Add(_ context.Context, items []queue.Item) error {
 	f.added = append(f.added, items)
 
@@ -75,11 +88,19 @@ func (f *fakePlayer) Add(_ context.Context, items []queue.Item) error {
 }
 
 // Generation returns the test's context in generation 1.
+//
+// Returns:
+//   - context.Context: the test's context.
+//   - uint64: always 1.
 func (f *fakeLineup) Generation() (context.Context, uint64) {
 	return f.ctx, 1
 }
 
 // Report records a report.
+//
+// Parameters:
+//   - key: the source's key.
+//   - err: the failure, or nil.
 func (f *fakeLineup) Report(_ uint64, key string, err error) {
 	f.keys = append(f.keys, key)
 	f.errs = append(f.errs, err)
@@ -87,6 +108,15 @@ func (f *fakeLineup) Report(_ uint64, key string, err error) {
 
 // runtimeOf returns the runtime of Browse that drives player, reads the time from now, reports to
 // lineup, and turns a failure of its calls into a failMsg.
+//
+// Parameters:
+//   - t: the test.
+//   - player: the player.
+//   - now: tells the time.
+//   - lineup: the lineup.
+//
+// Returns:
+//   - *view.Runtime: the runtime.
 func runtimeOf(t *testing.T, player view.Player, now func() time.Time, lineup view.Catalog) *view.Runtime {
 	t.Helper()
 
@@ -106,6 +136,12 @@ func runtimeOf(t *testing.T, player view.Player, now func() time.Time, lineup vi
 }
 
 // asks runs a command and the commands of the batches it returns, and returns what they deliver.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages, in order.
 func asks(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
 		return nil

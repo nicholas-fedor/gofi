@@ -34,7 +34,7 @@ import (
 //   - t: the test.
 //
 // Returns:
-//   - *e2e.TUI: the running gofi.
+//   - *harness.TUI: the running gofi.
 func startYouTubeSources(t *testing.T) *harness.TUI {
 	t.Helper()
 

@@ -14,6 +14,13 @@ import (
 )
 
 // oggPage returns a first Ogg page with a stream structure version and one packet.
+//
+// Parameters:
+//   - version: the stream structure version.
+//   - packet: the packet.
+//
+// Returns:
+//   - []byte: the page.
 func oggPage(version byte, packet []byte) []byte {
 	page := append([]byte(OggMagic), version, 0x02)
 	page = append(page, make([]byte, oggSegmentsAt-len(page))...)
@@ -33,6 +40,13 @@ func oggPage(version byte, packet []byte) []byte {
 }
 
 // vorbisPacket returns a Vorbis identification header with version and rate.
+//
+// Parameters:
+//   - version: the Vorbis version.
+//   - rate: the sample rate in Hz.
+//
+// Returns:
+//   - []byte: the packet.
 func vorbisPacket(version, rate uint32) []byte {
 	packet := binary.LittleEndian.AppendUint32([]byte(vorbisMagic), version)
 	packet = append(packet, 2)
@@ -42,6 +56,13 @@ func vorbisPacket(version, rate uint32) []byte {
 }
 
 // opusPacket returns an Opus identification header with version and input rate.
+//
+// Parameters:
+//   - version: the Opus version.
+//   - input: the input sample rate in Hz.
+//
+// Returns:
+//   - []byte: the packet.
 func opusPacket(version byte, input uint32) []byte {
 	packet := append([]byte(opusMagic), version, 2, 0x38, 0x01)
 	packet = binary.LittleEndian.AppendUint32(packet, input)

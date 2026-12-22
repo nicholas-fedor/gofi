@@ -38,6 +38,13 @@ type hostedScreen struct {
 
 // ptyTerminal returns a pseudo-terminal as an attached terminal, and the screen that keeps what is
 // drawn on it, both of which close when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *tty.Terminal: the attached terminal.
+//   - *hostedScreen: the screen.
 func ptyTerminal(t *testing.T) (*tty.Terminal, *hostedScreen) {
 	t.Helper()
 
@@ -64,6 +71,9 @@ func ptyTerminal(t *testing.T) (*tty.Terminal, *hostedScreen) {
 }
 
 // pump keeps what the program draws until the terminal closes.
+//
+// Parameters:
+//   - ptmx: the side of the pseudo-terminal that reads what is drawn.
 func (s *hostedScreen) pump(ptmx *os.File) {
 	buf := make([]byte, 4096)
 
@@ -81,6 +91,10 @@ func (s *hostedScreen) pump(ptmx *os.File) {
 }
 
 // waitDrawn waits until the program has drawn text, failing the test after 10 seconds.
+//
+// Parameters:
+//   - t: the test.
+//   - text: the text.
 func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 	t.Helper()
 
@@ -94,6 +108,14 @@ func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 
 // newFakeHost returns a host whose models are fakes. It records each model it builds, and it
 // resumes while the flag passed in is true.
+//
+// Parameters:
+//   - t: the test.
+//   - resume: whether the host resumes.
+//
+// Returns:
+//   - *Host: the host.
+//   - *[]*fakeModel: the models built, in order.
 func newFakeHost(t *testing.T, resume *bool) (*Host, *[]*fakeModel) {
 	t.Helper()
 

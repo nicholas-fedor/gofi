@@ -30,6 +30,13 @@ type sourcesOf map[string]source.Connection
 var _ Sources = sourcesOf(nil)
 
 // ByKey returns the connection with a key.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Connection: the connection.
+//   - bool: false when no source has the key.
 func (s sourcesOf) ByKey(key string) (source.Connection, bool) {
 	conn, ok := s[key]
 
@@ -39,6 +46,15 @@ func (s sourcesOf) ByKey(key string) (source.Connection, bool) {
 // lyricsPart returns the Now playing view over st, on its lyrics page, and its fetches run at once
 // under the test's context. The current track's source gives its lyrics through give, and asked
 // counts the fetches.
+//
+// Parameters:
+//   - t: the test.
+//   - st: the playback state.
+//   - give: gives the lyrics.
+//   - asked: the count of the fetches.
+//
+// Returns:
+//   - *State: the view.
 func lyricsPart(
 	t *testing.T, st *playback.State, give func(context.Context, *catalog.Track) (catalog.Lyrics, error),
 	asked *int,
@@ -71,6 +87,10 @@ func lyricsPart(
 }
 
 // settle hands the view each message its commands deliver, until none is left.
+//
+// Parameters:
+//   - s: the view.
+//   - cmd: the first command, or nil.
 func settle(s *State, cmd tea.Cmd) {
 	for cmd != nil {
 		msg := cmd()

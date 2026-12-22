@@ -17,6 +17,12 @@ import (
 )
 
 // kinds returns the kind of each line from the top down.
+//
+// Parameters:
+//   - lines: the lines.
+//
+// Returns:
+//   - []lineKind: the kinds.
 func kinds(lines []Line) []lineKind {
 	out := make([]lineKind, 0, len(lines))
 	for _, line := range lines {

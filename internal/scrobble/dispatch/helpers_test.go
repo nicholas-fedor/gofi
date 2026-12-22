@@ -182,7 +182,7 @@ var builtin = scrobble.Services{listenbrainz.NewService(listenbrainz.DefaultURL)
 //   - name: the service's name.
 //
 // Returns:
-//   - Service: the service.
+//   - scrobble.Service: the service.
 func named(t *testing.T, name string) scrobble.Service {
 	t.Helper()
 

@@ -292,7 +292,6 @@ func (c Catalog) ping(resp http.ResponseWriter, _ url.Values) {
 //
 // Parameters:
 //   - resp: the response.
-//   - _: unused.
 func (c Catalog) scanStatus(resp http.ResponseWriter, _ url.Values) {
 	WriteReply(resp, "scanStatus", map[string]any{
 		"scanning": c.Scanning, "count": c.Albums * songsPerAlbum, "lastScan": CatalogScanned,

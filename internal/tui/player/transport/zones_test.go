@@ -58,6 +58,13 @@ func TestMarkTransport(t *testing.T) {
 }
 
 // overlap reports whether two zones share a cell.
+//
+// Parameters:
+//   - a: the first zone.
+//   - b: the second zone.
+//
+// Returns:
+//   - bool: whether they do.
 func overlap(a, b *canvas.Zone) bool {
 	ar, br := a.Cells, b.Cells
 

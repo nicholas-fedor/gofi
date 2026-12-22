@@ -44,6 +44,15 @@ type flacOptions struct {
 // encodeFLAC encodes a file of verbatim frames, one for each block, after any extra metadata
 // blocks. Each frame's left sample is the sample index, and its right is its negative. It returns
 // the file with the offset of each frame from the first.
+//
+// Parameters:
+//   - t: the test.
+//   - blocks: how many blocks to encode.
+//   - extra: the metadata blocks to add.
+//
+// Returns:
+//   - []byte: the file.
+//   - []uint64: the offsets in bytes.
 func encodeFLAC(t *testing.T, blocks int, extra []*meta.Block) ([]byte, []uint64) {
 	t.Helper()
 
@@ -90,6 +99,14 @@ func encodeFLAC(t *testing.T, blocks int, extra []*meta.Block) ([]byte, []uint64
 }
 
 // makeFLAC returns a test FLAC file and where its frames start.
+//
+// Parameters:
+//   - t: the test.
+//   - opts: what to put in the file.
+//
+// Returns:
+//   - []byte: the file.
+//   - int64: the offset of the first frame in bytes.
 func makeFLAC(t *testing.T, opts flacOptions) ([]byte, int64) {
 	t.Helper()
 
@@ -139,6 +156,13 @@ func makeFLAC(t *testing.T, opts flacOptions) ([]byte, int64) {
 
 // mustEncodeFrames returns the frames alone of a test FLAC file with the requested number of
 // blocks.
+//
+// Parameters:
+//   - t: the test.
+//   - blocks: how many blocks to encode.
+//
+// Returns:
+//   - []byte: the frames.
 func mustEncodeFrames(t *testing.T, blocks int) []byte {
 	t.Helper()
 

@@ -38,6 +38,13 @@ type counted struct {
 var errCount = errors.New("count failed")
 
 // Albums returns a page of the albums, with how many the shelf holds.
+//
+// Parameters:
+//   - query: the page asked for, which is recorded.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the page.
+//   - error: always nil.
 func (s *shelf) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	s.queries = append(s.queries, query)
 
@@ -47,6 +54,10 @@ func (s *shelf) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Pag
 }
 
 // AlbumPlays returns the plays, or the failure.
+//
+// Returns:
+//   - map[string]int: the plays by album.
+//   - error: the failure set.
 func (c counted) AlbumPlays(context.Context, string) (map[string]int, error) {
 	if c.err != nil {
 		return nil, c.err

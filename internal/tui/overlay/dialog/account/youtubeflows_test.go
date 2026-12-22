@@ -31,6 +31,14 @@ import (
 
 // approveGoogle delivers the start of a Google sign-in, whose code must show alone, and then its
 // approval, and reports whether the dialog closed.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//   - start: starts the sign-in.
+//
+// Returns:
+//   - bool: whether the dialog closed.
 func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 	t.Helper()
 
@@ -48,6 +56,11 @@ func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 
 // pickProfile opens the profile picker of the dialog's form and chooses another entry by key. The
 // entry is the number of steps passed in below the one chosen, or above it for a negative number.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//   - steps: how many entries down to go.
 func pickProfile(t *testing.T, d *Dialog, steps int) {
 	t.Helper()
 
@@ -372,6 +385,12 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 //
 // It gets there through the keys a user would give it. The Browser cookies row is checked with the
 // browsers found, and the browser picker's menu is open.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func browserMenuBoard(t *testing.T) *Dialog {
 	t.Helper()
 

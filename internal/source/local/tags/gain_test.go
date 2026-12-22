@@ -87,6 +87,9 @@ type fakeMeta struct {
 }
 
 // Raw returns the raw tags the test set.
+//
+// Returns:
+//   - map[string]any: the tags, by name.
 func (m fakeMeta) Raw() map[string]any { return m.raw }
 
 // TestReadGainShapes covers tag shapes beyond the fixtures:

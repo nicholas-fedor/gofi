@@ -62,9 +62,16 @@ var (
 func (*failing) Helper() {}
 
 // Name names the test in the failures it records.
+//
+// Returns:
+//   - string: the name.
 func (*failing) Name() string { return "failing" }
 
 // Errorf records a failure.
+//
+// Parameters:
+//   - format: the format.
+//   - args: its values.
 func (f *failing) Errorf(format string, args ...any) {
 	f.errors = append(f.errors, fmt.Sprintf(format, args...))
 }
@@ -73,6 +80,11 @@ func (f *failing) Errorf(format string, args ...any) {
 func (f *failing) FailNow() { f.stopped = true }
 
 // Draw draws the box and the warning.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the box in.
+//   - pal: the palette.
 func (warnDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, "Warn", box.FormWidth, form.Height(3), pal)
 
@@ -80,6 +92,11 @@ func (warnDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 }
 
 // Draw draws the form in the middle of area.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the form in.
+//   - pal: the palette.
 func (d *formDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	labels := d.labels
 	if labels == nil {
@@ -117,24 +134,49 @@ func (d *formDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 }
 
 // Gaps returns the rows the fake names as blank.
+//
+// Returns:
+//   - []int: the rows.
 func (d *formDialog) Gaps() []int { return d.gaps }
 
 // Key does nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (*formDialog) Key(string, string) (tea.Cmd, bool) { return nil, false }
 
 // Land takes nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
+//   - bool: always false.
 func (*formDialog) Land(tea.Msg) (tea.Cmd, bool, bool) { return nil, false, false }
 
 // Click does nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (*formDialog) Click(int) (tea.Cmd, bool) { return nil, false }
 
 // Paste does nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
 func (*formDialog) Paste(string) tea.Cmd { return nil }
 
 // Release does nothing.
 func (*formDialog) Release() {}
 
 // focuses reports whether the control at a place draws in focus.
+//
+// Parameters:
+//   - at: the control's place in the focus order.
+//
+// Returns:
+//   - bool: whether it does.
 func (d *formDialog) focuses(at int) bool {
 	return slices.Contains(d.focused, at)
 }

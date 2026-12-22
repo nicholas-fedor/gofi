@@ -41,7 +41,7 @@ var angel = trackPlay{
 //   - t: the test.
 //
 // Returns:
-//   - *Client: the client.
+//   - *apiClient: the client.
 //   - *listenbrainztest.Fake: the fake.
 func newTestClient(t *testing.T) (*apiClient, *listenbrainztest.Fake) {
 	t.Helper()

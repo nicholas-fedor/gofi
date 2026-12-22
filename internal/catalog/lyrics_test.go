@@ -12,6 +12,9 @@ import (
 
 // syncedVerse returns synced lyrics of three lines, sung at 1, 3, and 3 seconds, the last two at
 // once.
+//
+// Returns:
+//   - Lyrics: the lyrics.
 func syncedVerse() Lyrics {
 	return Lyrics{Lines: []LyricLine{
 		{Text: "Did you realize", Start: time.Second},

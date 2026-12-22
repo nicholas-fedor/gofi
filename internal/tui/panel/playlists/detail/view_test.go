@@ -33,6 +33,14 @@ import (
 
 // detailRows draws a detail in a canvas the size of the full layout's main panel and returns its
 // rows. It draws a frame without playback or covers, with the favorite marks passed in.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the detail.
+//   - marks: marks the favorites.
+//
+// Returns:
+//   - []string: the rows.
 func detailRows(t *testing.T, s *Detail, marks view.Marks) []string {
 	t.Helper()
 

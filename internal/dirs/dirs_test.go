@@ -22,6 +22,10 @@ func TestMain(m *testing.M) {
 
 // setXDG points the XDG base directories at root and reloads the xdg package. It sets environment
 // variables and package globals, so tests using it cannot run in parallel.
+//
+// Parameters:
+//   - t: the test.
+//   - root: the folder the directories are in.
 func setXDG(t *testing.T, root string) {
 	t.Helper()
 

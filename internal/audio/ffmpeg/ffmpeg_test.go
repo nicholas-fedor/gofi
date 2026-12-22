@@ -260,9 +260,16 @@ type failingInput struct {
 }
 
 // Read fails.
+//
+// Returns:
+//   - int: always 0.
+//   - error: the input's failure.
 func (f failingInput) Read([]byte) (int, error) { return 0, f.err }
 
 // Close does nothing.
+//
+// Returns:
+//   - error: always nil.
 func (failingInput) Close() error { return nil }
 
 // TestFFmpegInputFailure covers a stream whose input fails before ffmpeg read any audio. The decode

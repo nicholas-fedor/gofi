@@ -35,6 +35,13 @@ import (
 
 // handedOver runs the dialog's add or save, which must hand over to the secrets store, and returns
 // the ask.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//
+// Returns:
+//   - secretsMsg: the ask.
 func handedOver(t *testing.T, d *Dialog) secretsMsg {
 	t.Helper()
 

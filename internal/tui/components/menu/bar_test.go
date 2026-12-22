@@ -18,6 +18,12 @@ import (
 )
 
 // texts returns the texts of a panel's pickers.
+//
+// Parameters:
+//   - menus: the pickers.
+//
+// Returns:
+//   - []string: the texts, in order.
 func texts(menus []style.Segment) []string {
 	all := make([]string, 0, len(menus))
 	for _, seg := range menus {
@@ -142,6 +148,12 @@ func TestBarSegments(t *testing.T) {
 }
 
 // styles returns the styles of a panel's pickers.
+//
+// Parameters:
+//   - menus: the pickers.
+//
+// Returns:
+//   - []canvas.Style: the styles, in order.
 func styles(menus []style.Segment) []canvas.Style {
 	all := make([]canvas.Style, 0, len(menus))
 	for _, seg := range menus {

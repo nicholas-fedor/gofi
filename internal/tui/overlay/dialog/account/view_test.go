@@ -30,6 +30,12 @@ const plainWarning = "× Not encrypted · use https"
 // board returns the dialog its board shows. The server's address and user are filled in, and the
 // twelve characters of the password are typed with the focus on it. A test connected to Navidrome
 // 0.58 with 2,104 albums.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func board(t *testing.T) *Dialog {
 	t.Helper()
 
@@ -264,6 +270,14 @@ func TestDialogGapsAreBlank(t *testing.T) {
 //   - the twelve characters of the password typed.
 //   - a test that connected to Navidrome 0.58 with 2,104 albums.
 //   - the focus on the control given, by its name.
+//
+// Parameters:
+//   - t: the test.
+//   - address: the server's address.
+//   - focus: the name of the control in focus.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func subsonicWith(t *testing.T, address, focus string) *Dialog {
 	t.Helper()
 
@@ -289,6 +303,12 @@ func subsonicWith(t *testing.T, address, focus string) *Dialog {
 // jellyfinBoard returns the Add Jellyfin dialog its Quick Connect board shows.
 //
 // It holds the server's address and the code waiting for approval, with the focus on Use password.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func jellyfinBoard(t *testing.T) *Dialog {
 	t.Helper()
 

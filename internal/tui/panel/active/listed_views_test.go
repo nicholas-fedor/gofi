@@ -56,7 +56,8 @@ func testCall(t *testing.T) ask.Call {
 //   - t: the test.
 //
 // Returns:
-//   - func: the load.
+//   - func(string, uint64, func(context.Context) ([]queue.Item, error), func(context.Context,
+//     []queue.Item) error) tea.Cmd: the load.
 func noLoad(t *testing.T) func(
 	string, uint64, func(ctx context.Context) ([]queue.Item, error), func(ctx context.Context, items []queue.Item) error,
 ) tea.Cmd {

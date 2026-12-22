@@ -84,7 +84,6 @@ func (f *Fake) guarded(next http.HandlerFunc) http.HandlerFunc {
 //
 // Parameters:
 //   - resp: the response.
-//   - req: the request.
 func (f *Fake) me(resp http.ResponseWriter, _ *http.Request) {
 	user := f.user()
 

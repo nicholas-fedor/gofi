@@ -16,6 +16,13 @@ import (
 )
 
 // deps returns the dialog's dependencies over importer, with its calls run at once.
+//
+// Parameters:
+//   - t: the test.
+//   - importer: the importer.
+//
+// Returns:
+//   - importDeps: the dependencies.
 func deps(t *testing.T, importer Importer) importDeps {
 	t.Helper()
 
@@ -23,6 +30,10 @@ func deps(t *testing.T, importer Importer) importDeps {
 }
 
 // typeInto types text into the dialog one key press at a time.
+//
+// Parameters:
+//   - d: the dialog.
+//   - text: the text.
 func typeInto(d *importDialog, text string) {
 	for _, char := range text {
 		d.Key(string(char), string(char))
@@ -36,7 +47,7 @@ func typeInto(d *importDialog, text string) {
 //   - t: the test.
 //
 // Returns:
-//   - *Dialog: the dialog.
+//   - *importDialog: the dialog.
 //   - *radio.Stations: the editor.
 func readBoardPlaylist(t *testing.T) (*importDialog, *radio.Stations) {
 	t.Helper()

@@ -32,6 +32,12 @@ func TestMain(m *testing.M) {
 }
 
 // gofiPalette returns the palette of the default built-in theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 
@@ -44,12 +50,22 @@ func gofiPalette(t *testing.T) *style.Palette {
 }
 
 // mmss returns a duration of m minutes and s seconds.
+//
+// Parameters:
+//   - m: the minutes.
+//   - s: the seconds.
+//
+// Returns:
+//   - time.Duration: the duration.
 func mmss(m, s int) time.Duration {
 	return time.Duration(m)*time.Minute + time.Duration(s)*time.Second
 }
 
 // designState is the sample playback state the design boards show, Mezzanine queued, its first
 // track current and playing.
+//
+// Returns:
+//   - playback.State: the state.
 func designState() playback.State {
 	// tracks lists the Mezzanine album tracks the design boards show, in queue order.
 	tracks := []struct {

@@ -31,7 +31,6 @@ type goneTitles map[string]bool
 // Check marks the items whose titles g holds as gone.
 //
 // Parameters:
-//   - _: the context.
 //   - items: the items.
 //
 // Returns:
@@ -75,7 +74,7 @@ func songItem(title string) queue.Item {
 //   - names: the playlists' names.
 //
 // Returns:
-//   - *Source: the source.
+//   - *ownPlaylists: the source.
 //   - *playlists.Library: its library.
 func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library) {
 	t.Helper()

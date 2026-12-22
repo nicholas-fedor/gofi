@@ -97,16 +97,28 @@ var (
 )
 
 // Choices returns the entries.
+//
+// Returns:
+//   - []SourceEntry: the entries.
 func (f fakeSources) Choices() []SourceEntry {
 	return f.entries
 }
 
 // Choose reports the source chosen.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: reports the source.
 func (fakeSources) Choose(key string) tea.Cmd {
 	return func() tea.Msg { return chosenMsg{key: key} }
 }
 
 // Listed returns the key of the first entry, or "" for none.
+//
+// Returns:
+//   - string: the key, or empty.
 func (f fakeSources) Listed() string {
 	if len(f.entries) == 0 {
 		return ""
@@ -116,26 +128,47 @@ func (f fakeSources) Listed() string {
 }
 
 // Step reports the places stepped.
+//
+// Parameters:
+//   - by: how many places to step.
+//
+// Returns:
+//   - tea.Cmd: reports the step.
 func (fakeSources) Step(by int) tea.Cmd {
 	return func() tea.Msg { return steppedMsg{by: by} }
 }
 
 // InUse returns the entry in use.
+//
+// Returns:
+//   - int: the entry's index.
 func (s fakeSorts) InUse() int {
 	return s.inUse
 }
 
 // Names returns the entries.
+//
+// Returns:
+//   - []string: the names.
 func (s fakeSorts) Names() []string {
 	return s.names
 }
 
 // Rule shows a rule above the last entry.
+//
+// Returns:
+//   - int: the index of the last entry.
 func (s fakeSorts) Rule() int {
 	return max(len(s.names)-1, 0)
 }
 
 // Sort records the entry and reports it.
+//
+// Parameters:
+//   - at: the entry's index.
+//
+// Returns:
+//   - tea.Cmd: reports the entry.
 func (s fakeSorts) Sort(at int) tea.Cmd {
 	*s.sorted = append(*s.sorted, at)
 
@@ -147,6 +180,10 @@ func (s fakeSorts) Sort(at int) tea.Cmd {
 //
 // Their sort menu has two orders, and the second is in use. It also returns the entries chosen in
 // the sort menu.
+//
+// Returns:
+//   - *Pickers: the pickers.
+//   - *[]int: the indexes of the entries chosen, in order.
 func testPickers() (*Pickers, *[]int) {
 	var sorted []int
 

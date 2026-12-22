@@ -31,11 +31,19 @@ type fakeTakeover struct {
 }
 
 // Accept returns the refusal.
+//
+// Returns:
+//   - *Error: the refusal, or nil to accept.
 func (f *fakeTakeover) Accept(json.RawMessage) *Error {
 	return f.refuse
 }
 
 // Take records params, sends the two notifications, and records the client's next line.
+//
+// Parameters:
+//   - params: the request's parameters.
+//   - lines: reads the client's lines.
+//   - note: sends a notification.
 func (f *fakeTakeover) Take(
 	_ context.Context, _ *net.UnixConn, params json.RawMessage, lines *bufio.Scanner,
 	note func(method string, params any) error,
@@ -52,6 +60,13 @@ func (f *fakeTakeover) Take(
 
 // serveTakeover runs a server with takeover on a Unix socket in a temporary folder until the test
 // ends, and returns a greeted client of it.
+//
+// Parameters:
+//   - t: the test.
+//   - takeover: the takeover.
+//
+// Returns:
+//   - *Client: the client.
 func serveTakeover(t *testing.T, takeover Takeover) *Client {
 	t.Helper()
 

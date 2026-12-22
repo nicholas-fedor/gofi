@@ -50,6 +50,12 @@ const (
 )
 
 // serviceName names a scrobbling service as the caller does.
+//
+// Parameters:
+//   - service: the service.
+//
+// Returns:
+//   - string: its name.
 func serviceName(service string) string {
 	if service == scrobble.Lastfm {
 		return lastfmName
@@ -60,6 +66,12 @@ func serviceName(service string) string {
 
 // boardSource names a source as the board's sidebar names it, for the caller to name the current
 // track's source. A server it lists shows with the server's host, and any other source by its kind.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - string: its name.
 func boardSource(key string) string {
 	switch key {
 	case designtest.ServerKey:
@@ -75,6 +87,13 @@ func boardSource(key string) string {
 
 // nowViewFrom returns the audio output and the scrobbler's report, which the view reads beside the
 // current track. A nil report reads as a report of nothing linked.
+//
+// Parameters:
+//   - device: the audio output.
+//   - report: the scrobbler's report, or nil.
+//
+// Returns:
+//   - *beside: both of them.
 func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 	if report == nil {
 		report = &scrobble.Report{Stream: "", Services: nil, Entry: 0}
@@ -86,6 +105,16 @@ func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 // nowViewCanvasFrom draws the view alone on a canvas the size of its panel, with the panel at the
 // canvas's origin, reading from beside the current track. The current track's source is named as
 // the board's sidebar names it.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//   - st: the playback state.
+//   - from: the audio output and the scrobbler's report.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from *beside) *canvas.Canvas {
 	t.Helper()
 
@@ -103,6 +132,15 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 // nowViewCanvas draws the view alone on a canvas the size of its panel, with the panel at the
 // canvas's origin. It uses the board's sources in the sidebar and the board's audio output. The
 // play is sent to Last.fm and ListenBrainz.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//   - st: the playback state.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
@@ -112,6 +150,16 @@ func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.
 // nowViewCanvasOn draws the view alone on a canvas the size of its panel, with the panel at the
 // canvas's origin and the board's sources in the sidebar. It shows device in place of the board's
 // audio output, with no scrobbling service linked.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//   - st: the playback state.
+//   - device: the audio output.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, device output.Device) *canvas.Canvas {
 	t.Helper()
 
@@ -120,6 +168,15 @@ func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, device
 
 // nowViewRows draws the view alone on a canvas the size of its panel, with the board's sources and
 // audio output, and returns its plain rows. The play is sent to Last.fm and ListenBrainz.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//   - st: the playback state.
+//
+// Returns:
+//   - []string: the rows.
 func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 	t.Helper()
 
@@ -128,6 +185,12 @@ func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 
 // nowViewBoard returns the main panel of the now playing board. Those are its rows below the header
 // and above the Now playing panel, from the column right of the sidebar.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - []string: the rows.
 func nowViewBoard(t *testing.T) []string {
 	t.Helper()
 
@@ -138,6 +201,12 @@ func nowViewBoard(t *testing.T) []string {
 
 // nowViewWords returns the words of a plain row from the info column to the right border, one space
 // apart. A check can then compare a row's text without its exact spacing.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - string: the words.
 func nowViewWords(row string) string {
 	runes := []rune(row)
 

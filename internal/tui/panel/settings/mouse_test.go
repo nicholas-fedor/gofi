@@ -28,6 +28,13 @@ const rescanButton = 1
 
 // zoneRig returns the Settings view of a settings section board over a parsing store, with the
 // section list in focus.
+//
+// Parameters:
+//   - t: the test.
+//   - board: the board's name.
+//
+// Returns:
+//   - *sectionRig: the rig.
 func zoneRig(t *testing.T, board string) *sectionRig {
 	t.Helper()
 
@@ -38,6 +45,13 @@ func zoneRig(t *testing.T, board string) *sectionRig {
 }
 
 // click clicks a zone of the view and requires the view to take it.
+//
+// Parameters:
+//   - t: the test.
+//   - tag: the zone's tag.
+//
+// Returns:
+//   - []tea.Msg: the messages the click led to, in order.
 func (r *sectionRig) click(t *testing.T, tag any) []tea.Msg {
 	t.Helper()
 

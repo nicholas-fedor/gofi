@@ -205,6 +205,13 @@ func TestReplyTo(t *testing.T) {
 
 // serveQuit runs a server for one in-memory connection until the test ends, and returns a greeted
 // client of it. The server's quit is quit, which is nil for a gofi that runs its own TUI.
+//
+// Parameters:
+//   - t: the test.
+//   - quit: quits gofi, or nil for a gofi that runs its own TUI.
+//
+// Returns:
+//   - *Client: the client.
 func serveQuit(t *testing.T, quit func()) *Client {
 	t.Helper()
 

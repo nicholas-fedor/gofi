@@ -225,8 +225,8 @@ func (f *Fake) tokens(resp http.ResponseWriter) {
 // The caller holds the lock.
 //
 // Returns:
-//   - string: the access token.
-//   - string: the refresh token.
+//   - access: the access token.
+//   - refresh: the refresh token.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (f *Fake) newTokens() (access, refresh string) {

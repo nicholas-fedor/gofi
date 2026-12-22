@@ -20,6 +20,13 @@ var errRefused = errors.New("refused")
 
 // offered returns the options of an approval that offers the servers named, and the places the
 // choices recorded.
+//
+// Parameters:
+//   - names: the servers' names.
+//
+// Returns:
+//   - State: the options.
+//   - *[]int: the places chosen, in order.
 func offered(names ...string) (State, *[]int) {
 	picked := &[]int{}
 	state := State{pick: nil, options: nil, chosen: 0}

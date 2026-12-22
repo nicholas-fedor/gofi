@@ -79,35 +79,65 @@ var (
 )
 
 // Album reports whether the album's Ref is held.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Album(album *catalog.Album) bool {
 	return f[album.Ref]
 }
 
 // Artist reports no artist as a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (favoriteRefs) Artist(*catalog.Artist) bool {
 	return false
 }
 
 // Queued reports whether the item's Ref is held.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Queued(item *queue.Item) bool {
 	return f[item.Ref]
 }
 
 // Track reports whether the track's Ref is held.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Track(track *catalog.Track) bool {
 	return f[track.Ref]
 }
 
 // Cover returns no cover, which makes the placeholder show.
+//
+// Returns:
+//   - *artwork.Tile: always nil.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // youtubeLister returns the YouTube board's playlists, each with Liked Music's videos.
+//
+// Returns:
+//   - *playliststest.PlaylistLister: the lister.
 func youtubeLister() *playliststest.PlaylistLister {
 	return &playliststest.PlaylistLister{Listing: playliststest.YouTubePlaylistRows(), Tracks: playliststest.LikedTracks()}
 }
 
 // ownLister returns gofi's own lists as the gofi boards list them, with the boards' favorites and
 // plays.
+//
+// Returns:
+//   - *playliststest.PlaylistLister: the lister.
 func ownLister() *playliststest.PlaylistLister {
 	return &playliststest.PlaylistLister{
 		Listing: playliststest.OwnPlaylistRows(), Favs: playliststest.BoardFavorites(), Plays: playliststest.BoardPlays(),
@@ -115,6 +145,9 @@ func ownLister() *playliststest.PlaylistLister {
 }
 
 // ownLibrary returns gofi's own playlists, of which Late Night holds its boards' entries.
+//
+// Returns:
+//   - *playliststest.PlaylistLibrary: the playlists.
 func ownLibrary() *playliststest.PlaylistLibrary {
 	return &playliststest.PlaylistLibrary{
 		Rows: map[int64][]playlists.Entry{playliststest.LateNightID: playliststest.LateNightEntries()},
@@ -122,6 +155,12 @@ func ownLibrary() *playliststest.PlaylistLibrary {
 }
 
 // sourceName names a source as the sidebar lists it.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - string: its name.
 func sourceName(key string) string {
 	switch kind, _, _ := strings.Cut(key, ":"); kind {
 	case source.LocalKey:
@@ -140,6 +179,12 @@ func sourceName(key string) string {
 // testCall runs a controller call at once under the test's context.
 //
 // It delivers a calledMsg when the call fails.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(func(context.Context) error) tea.Cmd: the caller.
 func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -156,6 +201,13 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 }
 
 // settled runs a command and every command it leads to, and returns the messages they deliver.
+//
+// Parameters:
+//   - t: the test.
+//   - cmd: the first command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages, in order.
 func settled(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
@@ -190,6 +242,14 @@ func settled(t *testing.T, cmd tea.Cmd) []tea.Msg {
 //   - the sources' names, and the kinds of source the drivers declare.
 //   - an ask before a delete that delivers a deleteAskedMsg.
 //   - an edit that runs at once and delivers its EditedMsg.
+//
+// Parameters:
+//   - t: the test.
+//   - lib: gofi's own playlists, or nil for none.
+//   - kept: the kept stations, or nil for none.
+//
+// Returns:
+//   - *Deps: the dependencies.
 func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 	t.Helper()
 
@@ -206,6 +266,15 @@ func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 
 // newRig returns the detail of a playlist fitted to the full layout's main panel, with its rows
 // loaded and stored.
+//
+// Parameters:
+//   - t: the test.
+//   - playlist: the playlist.
+//   - rows: where its rows load from.
+//   - deps: the detail's dependencies.
+//
+// Returns:
+//   - *rig: the rig.
 func newRig(t *testing.T, playlist *catalog.Playlist, rows *Rows, deps *Deps) *rig {
 	t.Helper()
 
@@ -225,6 +294,12 @@ func newRig(t *testing.T, playlist *catalog.Playlist, rows *Rows, deps *Deps) *r
 
 // likedRig returns Liked Music's detail, as the playlist board shows it, with its 412 videos loaded
 // and the cursor on the first.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func likedRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -237,6 +312,13 @@ func likedRig(t *testing.T) *rig {
 // played at row 1, or Late Night at playliststest.OwnCursor.
 //
 // gofi's own playlists are those ownLibrary returns, and it keeps no stations.
+//
+// Parameters:
+//   - t: the test.
+//   - row: the row of the list.
+//
+// Returns:
+//   - *rig: the rig.
 func builtinRig(t *testing.T, row int) *rig {
 	t.Helper()
 
@@ -245,6 +327,14 @@ func builtinRig(t *testing.T, row int) *rig {
 
 // stationsRig returns the detail of one of gofi's own lists, as builtinRig does, which plays the
 // stations in kept.
+//
+// Parameters:
+//   - t: the test.
+//   - row: the row of the list.
+//   - kept: the kept stations, or nil for none.
+//
+// Returns:
+//   - *rig: the rig.
 func stationsRig(t *testing.T, row int, kept StationFinder) *rig {
 	t.Helper()
 
@@ -265,6 +355,9 @@ func stationsRig(t *testing.T, row int, kept StationFinder) *rig {
 //   - smart: whether the playlist is smart.
 //   - readOnly: whether the user cannot change the playlist.
 //   - editor: the source's editor, or nil for a source without one.
+//
+// Returns:
+//   - *rig: the rig.
 func serverRig(t *testing.T, smart, readOnly bool, editor *playliststest.PlaylistEditor) *rig {
 	t.Helper()
 
@@ -288,6 +381,12 @@ func serverRig(t *testing.T, smart, readOnly bool, editor *playliststest.Playlis
 }
 
 // soundCloudAvailability reports the preview and the blocked track.
+//
+// Parameters:
+//   - ref: the track's ref.
+//
+// Returns:
+//   - catalog.Availability: how much of it plays.
 func soundCloudAvailability(_, ref string) catalog.Availability {
 	switch ref {
 	case previewRef:
@@ -301,6 +400,12 @@ func soundCloudAvailability(_, ref string) catalog.Availability {
 
 // soundCloudDetail returns the detail of a SoundCloud account's Likes, whose first track is a
 // preview and whose second is blocked.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Detail: the detail.
 func soundCloudDetail(t *testing.T) *Detail {
 	t.Helper()
 

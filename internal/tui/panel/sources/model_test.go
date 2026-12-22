@@ -123,6 +123,9 @@ func (f *fakeLineup) Noted(key string, err error) {
 }
 
 // Sources returns the sources, in display order.
+//
+// Returns:
+//   - []sourcecard.Source: a copy of the sources.
 func (f *fakeLineup) Sources() []sourcecard.Source {
 	return slices.Clone(f.list)
 }
@@ -180,6 +183,12 @@ func (f *fakeLineup) Tallied(key string, total int) {
 }
 
 // newFakeLineup returns a lineup of list that counts nothing, with the first source active.
+//
+// Parameters:
+//   - list: the sources.
+//
+// Returns:
+//   - *fakeLineup: the lineup.
 func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	lineup := &fakeLineup{
 		reported: map[string]error{}, albums: map[string]int{}, playlists: map[string]int{}, active: "",
@@ -203,6 +212,15 @@ type admin interface {
 
 // newViewOf returns the Sources view of a fake lineup. Its calls go to admin and run at once under
 // the test's context, and its failures go to log.
+//
+// Parameters:
+//   - t: the test.
+//   - lineup: the lineup.
+//   - admin: the admin the calls go to.
+//   - log: the log.
+//
+// Returns:
+//   - *State: the view.
 func newViewOf(t *testing.T, lineup *fakeLineup, admin admin, log *zerolog.Logger) *State {
 	t.Helper()
 
@@ -213,6 +231,9 @@ func newViewOf(t *testing.T, lineup *fakeLineup, admin admin, log *zerolog.Logge
 }
 
 // boardKinds returns the kinds the add source menu's board lists, in its order.
+//
+// Returns:
+//   - []AddKind: the kinds.
 func boardKinds() []AddKind {
 	return []AddKind{
 		{Name: accounts.KindJellyfin, Label: "Jellyfin"},
@@ -226,6 +247,16 @@ func boardKinds() []AddKind {
 // newTestState returns the Sources view of list with a fake lineup that counts nothing and an
 // admin that answers nothing. The view's calls run at once under the test's context. It also
 // returns the buffer the view's failures are logged to.
+//
+// Parameters:
+//   - t: the test.
+//   - list: the sources.
+//
+// Returns:
+//   - *State: the view.
+//   - *fakeLineup: the lineup.
+//   - *accountstest.SourceAdmin: the admin.
+//   - *bytes.Buffer: the log's buffer.
 func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, *accountstest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
@@ -242,6 +273,13 @@ func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, 
 // testState returns the Sources view of list with a fake lineup that counts nothing and an admin
 // that answers nothing, without handing back its fakes. The view's calls run at once under the
 // test's context, and it logs nowhere.
+//
+// Parameters:
+//   - t: the test.
+//   - list: the sources.
+//
+// Returns:
+//   - *State: the view.
 func testState(t *testing.T, list []sourcecard.Source) *State {
 	t.Helper()
 
@@ -253,6 +291,12 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 // boardList returns the sources that the Sources board lists. The local files, Jellyfin, and
 // Navidrome are connected and in search, and Plex is out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
+//
+// Parameters:
+//   - server: answers the servers' tests.
+//
+// Returns:
+//   - []sourcecard.Source: the sources.
 func boardList(server *accountstest.TestedServer) []sourcecard.Source {
 	return []sourcecard.Source{
 		{
@@ -279,6 +323,13 @@ func boardList(server *accountstest.TestedServer) []sourcecard.Source {
 // boardState returns the Sources view the board shows. It holds the board's sources with their
 // album counts and the details the board's admin reads. The music folders are being scanned and
 // watched, and Navidrome is focused.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
+//   - *fakeLineup: the lineup.
 func boardState(t *testing.T) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -301,6 +352,12 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 }
 
 // numbered returns n sources named source 0, source 1, and so on, none of them connected.
+//
+// Parameters:
+//   - n: how many sources to return.
+//
+// Returns:
+//   - []sourcecard.Source: the sources.
 func numbered(n int) []sourcecard.Source {
 	list := make([]sourcecard.Source, 0, n)
 

@@ -27,6 +27,13 @@ import (
 // The desktop check is done as the board reports it, and the board's terminals are read.
 //
 // It has no probe, and runs its calls at once under the test's context.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the section.
+//   - *settingstest.Host: the host it reads and writes through.
 func boardSection(t *testing.T) (*State, *settingstest.Host) {
 	t.Helper()
 

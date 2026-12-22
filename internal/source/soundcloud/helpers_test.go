@@ -22,6 +22,9 @@ import (
 )
 
 // testAccount is the account the tests' sources belong to.
+//
+// Returns:
+//   - accounts.Account: the account.
 func testAccount() accounts.Account {
 	acct := newAccount(name, soundcloudtest.DefaultUser, auth.RedirectURI)
 	acct.ID = 7

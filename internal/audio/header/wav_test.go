@@ -12,6 +12,13 @@ import (
 )
 
 // chunk returns a RIFF chunk with id and body, padded to an even size.
+//
+// Parameters:
+//   - id: the chunk's ID.
+//   - body: its body.
+//
+// Returns:
+//   - []byte: the chunk.
 func chunk(id string, body []byte) []byte {
 	out := binary.LittleEndian.AppendUint32([]byte(id), uint32(len(body)))
 	out = append(out, body...)
@@ -24,6 +31,14 @@ func chunk(id string, body []byte) []byte {
 }
 
 // fmtBody returns the plain 16-byte body of a fmt chunk for stereo audio.
+//
+// Parameters:
+//   - tag: the format tag.
+//   - rate: the sample rate in Hz.
+//   - bits: the bits per sample.
+//
+// Returns:
+//   - []byte: the body.
 func fmtBody(tag uint16, rate uint32, bits uint16) []byte {
 	body := binary.LittleEndian.AppendUint16(nil, tag)
 	body = binary.LittleEndian.AppendUint16(body, 2)
@@ -35,6 +50,15 @@ func fmtBody(tag uint16, rate uint32, bits uint16) []byte {
 }
 
 // extensibleBody returns the body of a 40-byte fmt chunk in the WAVE_FORMAT_EXTENSIBLE form.
+//
+// Parameters:
+//   - sub: the format tag of the subformat.
+//   - rate: the sample rate in Hz.
+//   - bits: the bits each sample takes.
+//   - valid: how many bits of each sample are audio.
+//
+// Returns:
+//   - []byte: the body.
 func extensibleBody(sub uint16, rate uint32, bits, valid uint16) []byte {
 	body := fmtBody(formatExtensible, rate, bits)
 	body = binary.LittleEndian.AppendUint16(body, 22)
@@ -46,6 +70,12 @@ func extensibleBody(sub uint16, rate uint32, bits, valid uint16) []byte {
 }
 
 // wavFile returns a WAV file of chunks after its RIFF WAVE header.
+//
+// Parameters:
+//   - chunks: the chunks.
+//
+// Returns:
+//   - []byte: the file.
 func wavFile(chunks ...[]byte) []byte {
 	var body []byte
 

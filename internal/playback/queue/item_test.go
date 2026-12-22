@@ -300,12 +300,22 @@ func TestListQueue(t *testing.T) {
 }
 
 // minSec builds a length from minutes and seconds.
+//
+// Parameters:
+//   - minutes: the whole minutes.
+//   - seconds: the seconds past them.
+//
+// Returns:
+//   - time.Duration: the length.
 func minSec(minutes, seconds int) time.Duration {
 	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
 }
 
 // detailTracks returns the eleven tracks of Mezzanine as the board of the album detail lists them,
 // from the local files as 16-bit FLAC at 44.1 kHz.
+//
+// Returns:
+//   - []catalog.Track: the tracks, in album order.
 func detailTracks() []catalog.Track {
 	// rows lists the board's track titles and lengths, in album order.
 	rows := []struct {

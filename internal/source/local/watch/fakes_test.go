@@ -117,16 +117,35 @@ func (f *fakeIndexer) MusicRoots(ctx context.Context) ([]string, error) {
 }
 
 // ScanAll records a full rescan.
+//
+// Parameters:
+//   - roots: the music folders.
+//
+// Returns:
+//   - []string: the folders reported as missing.
+//   - error: the scan failure set, or nil.
 func (f *fakeIndexer) ScanAll(_ context.Context, roots []string) ([]string, error) {
 	return f.record(call{root: "", paths: nil, roots: slices.Clone(roots)}, roots)
 }
 
 // ScanDirs records a rescan of paths.
+//
+// Parameters:
+//   - root: the music folder.
+//   - paths: the folders to rescan.
+//
+// Returns:
+//   - []string: the music folder when it is missing.
+//   - error: the scan failure set, or nil.
 func (f *fakeIndexer) ScanDirs(_ context.Context, root string, paths []string) ([]string, error) {
 	return f.record(call{root: root, paths: slices.Clone(paths), roots: nil}, []string{root})
 }
 
 // lost sets whether a rescan finds a music folder missing.
+//
+// Parameters:
+//   - root: the music folder.
+//   - gone: whether it is missing.
 func (f *fakeIndexer) lost(root string, gone bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -139,6 +158,10 @@ func (f *fakeIndexer) lost(root string, gone bool) {
 }
 
 // record keeps a call, panicking when told to.
+//
+// Parameters:
+//   - made: the call.
+//   - roots: the music folders it scans.
 //
 // Returns:
 //   - []string: the folders of roots the fake finds missing.
@@ -171,6 +194,9 @@ func (f *fakeIndexer) record(made call, roots []string) ([]string, error) {
 }
 
 // take returns the calls made since the last take.
+//
+// Returns:
+//   - []call: the calls, in order.
 func (f *fakeIndexer) take() []call {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -184,7 +210,6 @@ func (f *fakeIndexer) take() []call {
 // Changes records the keys and returns the change signal.
 //
 // Parameters:
-//   - _: unused.
 //   - keys: the settings followed.
 //
 // Returns:
@@ -201,7 +226,6 @@ func (s *fakeSettings) Changes(_ context.Context, keys ...string) <-chan struct{
 // Get returns one of the library settings.
 //
 // Parameters:
-//   - _: unused.
 //   - key: local.paths, local.watch, or local.poll_minutes.
 //
 // Returns:
@@ -240,6 +264,9 @@ func (s *fakeSettings) Get(_ context.Context, key string) (settings.Value, error
 }
 
 // set changes the settings.
+//
+// Parameters:
+//   - change: makes the change.
 func (s *fakeSettings) set(change func(s *fakeSettings)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -248,6 +275,9 @@ func (s *fakeSettings) set(change func(s *fakeSettings)) {
 }
 
 // newFakeNotifier returns a notifier that watches nothing yet.
+//
+// Returns:
+//   - *fakeNotifier: the notifier.
 func newFakeNotifier() *fakeNotifier {
 	return &fakeNotifier{
 		fail: map[string]error{}, watched: map[string]bool{}, events: make(chan fsnotify.Event),
@@ -256,6 +286,12 @@ func newFakeNotifier() *fakeNotifier {
 }
 
 // Add watches a folder, or fails as told.
+//
+// Parameters:
+//   - name: the folder.
+//
+// Returns:
+//   - error: the failure set for the folder, or nil.
 func (n *fakeNotifier) Add(name string) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -270,21 +306,36 @@ func (n *fakeNotifier) Add(name string) error {
 }
 
 // Close closes nothing, since the test owns the channels.
+//
+// Returns:
+//   - error: always nil.
 func (n *fakeNotifier) Close() error {
 	return nil
 }
 
 // Errors returns the failures the test sends.
+//
+// Returns:
+//   - <-chan error: the channel.
 func (n *fakeNotifier) Errors() <-chan error {
 	return n.errors
 }
 
 // Events returns the changes the test sends.
+//
+// Returns:
+//   - <-chan fsnotify.Event: the channel.
 func (n *fakeNotifier) Events() <-chan fsnotify.Event {
 	return n.events
 }
 
 // Remove drops the watch of a folder.
+//
+// Parameters:
+//   - name: the folder.
+//
+// Returns:
+//   - error: that the folder is not watched.
 func (n *fakeNotifier) Remove(name string) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -299,6 +350,9 @@ func (n *fakeNotifier) Remove(name string) error {
 }
 
 // folders returns the watched folders, in order.
+//
+// Returns:
+//   - []string: the folders.
 func (n *fakeNotifier) folders() []string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -315,6 +369,10 @@ func (n *fakeNotifier) folders() []string {
 }
 
 // failAdd makes Add fail for a folder.
+//
+// Parameters:
+//   - name: the folder.
+//   - err: the failure.
 func (n *fakeNotifier) failAdd(name string, err error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -323,6 +381,9 @@ func (n *fakeNotifier) failAdd(name string, err error) {
 }
 
 // report records a status.
+//
+// Parameters:
+//   - status: the status.
 func (r *recorder) report(status source.WatchStatus) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -331,6 +392,9 @@ func (r *recorder) report(status source.WatchStatus) {
 }
 
 // last returns the status reported last.
+//
+// Returns:
+//   - source.WatchStatus: the status, or the zero WatchStatus before the first.
 func (r *recorder) last() source.WatchStatus {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -344,6 +408,12 @@ func (r *recorder) last() source.WatchStatus {
 
 // brief returns a status without its list of folders, for the tests that check only the fields that
 // describe the folders as a whole.
+//
+// Parameters:
+//   - status: the status.
+//
+// Returns:
+//   - source.WatchStatus: the status without its folders.
 func brief(status source.WatchStatus) source.WatchStatus {
 	status.Folders = nil
 
@@ -351,6 +421,9 @@ func brief(status source.WatchStatus) source.WatchStatus {
 }
 
 // count returns how many statuses were reported.
+//
+// Returns:
+//   - int: the count.
 func (r *recorder) count() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -359,6 +432,13 @@ func (r *recorder) count() int {
 }
 
 // Write appends to the log.
+//
+// Parameters:
+//   - p: the bytes.
+//
+// Returns:
+//   - int: how many bytes were written.
+//   - error: always nil.
 func (b *syncBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -367,6 +447,9 @@ func (b *syncBuffer) Write(p []byte) (int, error) {
 }
 
 // String returns the log.
+//
+// Returns:
+//   - string: the text written so far.
 func (b *syncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()

@@ -55,6 +55,12 @@ func TestListing(t *testing.T) {
 
 // openedDetail returns the Albums view of the local files with the album detail of the board's
 // album open and its tracks loaded.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
 func openedDetail(t *testing.T) *State {
 	t.Helper()
 

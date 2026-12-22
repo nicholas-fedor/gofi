@@ -41,6 +41,10 @@ type fakeUnit struct {
 }
 
 // Installed reports what the fake is set to.
+//
+// Returns:
+//   - bool: whether the unit is installed.
+//   - error: the check failure, or nil.
 func (u *fakeUnit) Installed(context.Context) (bool, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -49,6 +53,10 @@ func (u *fakeUnit) Installed(context.Context) (bool, error) {
 }
 
 // Enabled reports what the fake is set to.
+//
+// Returns:
+//   - bool: whether the unit is enabled.
+//   - error: the check failure, or nil.
 func (u *fakeUnit) Enabled(context.Context) (bool, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -57,16 +65,29 @@ func (u *fakeUnit) Enabled(context.Context) (bool, error) {
 }
 
 // Enable records the call and enables the unit, unless it fails.
+//
+// Returns:
+//   - error: the change failure, or nil.
 func (u *fakeUnit) Enable(context.Context) error {
 	return u.change("enable", true)
 }
 
 // Disable records the call and disables the unit, unless it fails.
+//
+// Returns:
+//   - error: the change failure, or nil.
 func (u *fakeUnit) Disable(context.Context) error {
 	return u.change("disable", false)
 }
 
 // change records a call and sets enabled, unless changeErr fails it.
+//
+// Parameters:
+//   - call: the change to record.
+//   - on: whether the unit becomes enabled.
+//
+// Returns:
+//   - error: the change failure, or nil.
 func (u *fakeUnit) change(call string, on bool) error {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -83,6 +104,9 @@ func (u *fakeUnit) change(call string, on bool) error {
 }
 
 // made returns the changes asked for.
+//
+// Returns:
+//   - []string: a copy of the changes, in order.
 func (u *fakeUnit) made() []string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -91,6 +115,12 @@ func (u *fakeUnit) made() []string {
 }
 
 // newSettings returns gofi's settings over a fresh database, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settings.Settings: the settings.
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 
@@ -102,6 +132,12 @@ func newSettings(t *testing.T) *settings.Settings {
 }
 
 // watchUnit runs Watch over the settings and the unit until the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - cfg: the settings.
+//   - unit: the unit.
+//   - log: where failures are logged.
 func watchUnit(t *testing.T, cfg settings.Watcher, unit Unit, log *zerolog.Logger) {
 	t.Helper()
 
@@ -118,6 +154,12 @@ func watchUnit(t *testing.T, cfg settings.Watcher, unit Unit, log *zerolog.Logge
 }
 
 // waitUnit waits until the condition is true of the unit, failing the test after 5 seconds.
+//
+// Parameters:
+//   - t: the test.
+//   - unit: the unit.
+//   - what: what the wait is for, shown when it fails.
+//   - cond: the condition.
 func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) bool) {
 	t.Helper()
 
@@ -229,6 +271,10 @@ type enabledFails struct {
 }
 
 // Enabled fails.
+//
+// Returns:
+//   - bool: always false.
+//   - error: always the failure.
 func (enabledFails) Enabled(context.Context) (bool, error) {
 	return false, errBus
 }

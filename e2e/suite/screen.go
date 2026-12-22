@@ -52,6 +52,15 @@ func SameColor(first, second color.Color) bool {
 }
 
 // BackgroundAt returns the background of a cell, failing the test when the cell is off screen.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi.
+//   - x: the cell's column, from 0.
+//   - y: the cell's row, from 0.
+//
+// Returns:
+//   - color.Color: the background.
 func BackgroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 
@@ -62,6 +71,12 @@ func BackgroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 }
 
 // ContainsAll returns a condition that holds when the screen shows every text.
+//
+// Parameters:
+//   - texts: the texts.
+//
+// Returns:
+//   - func([]string) bool: the condition.
 func ContainsAll(texts ...string) func(screen []string) bool {
 	return func(screen []string) bool {
 		for _, text := range texts {

@@ -34,6 +34,13 @@ type realRig struct {
 }
 
 // newRealRig starts a watcher of root through fsnotify and waits for its startup rescan.
+//
+// Parameters:
+//   - t: the test.
+//   - root: the music folder.
+//
+// Returns:
+//   - *realRig: the running watcher.
 func newRealRig(t *testing.T, root string) *realRig {
 	t.Helper()
 
@@ -58,6 +65,10 @@ func newRealRig(t *testing.T, root string) *realRig {
 
 // expect waits until the rescans have included each of the paths, and fails the test when they have
 // not within 5 seconds.
+//
+// Parameters:
+//   - what: what the wait is for, shown when it fails.
+//   - paths: the folders to wait for.
 func (r *realRig) expect(what string, paths ...string) {
 	r.t.Helper()
 
@@ -75,6 +86,9 @@ func (r *realRig) expect(what string, paths ...string) {
 }
 
 // write creates or changes a file.
+//
+// Parameters:
+//   - path: the file's path.
 func (r *realRig) write(path string) {
 	r.t.Helper()
 

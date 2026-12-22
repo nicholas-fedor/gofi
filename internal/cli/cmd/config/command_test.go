@@ -60,6 +60,12 @@ var (
 
 // newSettings returns settings with the builtin registry, backed by a store in a temporary
 // directory that is closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settings.Settings: the settings.
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 

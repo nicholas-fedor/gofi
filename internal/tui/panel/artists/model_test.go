@@ -63,7 +63,6 @@ var errWindowLoad = errors.New("connection refused")
 // Albums records the query and returns no albums.
 //
 // Parameters:
-//   - ctx: unused.
 //   - q: the page.
 //
 // Returns:
@@ -76,10 +75,6 @@ func (b *albumsBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog
 }
 
 // AlbumTracks returns no tracks.
-//
-// Parameters:
-//   - ctx: unused.
-//   - album: unused.
 //
 // Returns:
 //   - []catalog.Track: nil.
@@ -275,6 +270,12 @@ func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State,
 }
 
 // columnsPanel returns a panel whose columns show rows list rows each.
+//
+// Parameters:
+//   - rows: how many rows each column shows.
+//
+// Returns:
+//   - layout.Rect: the panel.
 func columnsPanel(rows int) layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: 96, Height: rows + style.BorderCells + table.HeaderRows + 1}
 }
@@ -282,6 +283,14 @@ func columnsPanel(rows int) layout.Rect {
 // artistsBoardState returns the Artists view as the board shows it. The local files are listed,
 // with Massive Attack under the artist cursor, and Mezzanine under the album cursor with the Albums
 // column in focus.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
+//   - *viewmocks.MockPlayer: the player it drives.
+//   - *library.ArtistsBrowser: the browser of the local files.
 func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *library.ArtistsBrowser) {
 	t.Helper()
 

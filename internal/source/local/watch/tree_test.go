@@ -28,12 +28,21 @@ type dirEntry struct {
 }
 
 // Name returns the entry's name.
+//
+// Returns:
+//   - string: the name.
 func (e dirEntry) Name() string { return e.name }
 
 // IsDir reports whether the entry is a folder.
+//
+// Returns:
+//   - bool: whether it is.
 func (e dirEntry) IsDir() bool { return e.dir }
 
 // Type returns the entry's type bits.
+//
+// Returns:
+//   - fs.FileMode: the type bits.
 func (e dirEntry) Type() fs.FileMode {
 	if e.dir {
 		return fs.ModeDir
@@ -43,6 +52,10 @@ func (e dirEntry) Type() fs.FileMode {
 }
 
 // Info returns no file info, which no test reads.
+//
+// Returns:
+//   - fs.FileInfo: always nil.
+//   - error: always [fs.ErrInvalid].
 func (e dirEntry) Info() (fs.FileInfo, error) { return nil, fs.ErrInvalid }
 
 // TestPassEntry covers the entries a walk that watches folders passes over, which are files,
@@ -127,6 +140,12 @@ func TestRootOf(t *testing.T) {
 }
 
 // unmounted returns a music folder that is the empty mount point of a share not mounted yet.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the folder.
 func unmounted(t *testing.T) string {
 	t.Helper()
 
@@ -137,6 +156,10 @@ func unmounted(t *testing.T) string {
 }
 
 // mount fills the mount point of a share.
+//
+// Parameters:
+//   - t: the test.
+//   - root: the mount point.
 func mount(t *testing.T, root string) {
 	t.Helper()
 

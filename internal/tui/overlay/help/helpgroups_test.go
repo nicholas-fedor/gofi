@@ -90,6 +90,13 @@ func (c boardCovers) Picture(context.Context, source.ArtFetcher, string, string,
 // cutRows returns the part of each row inside box.
 //
 // Each row has one cell per rune.
+//
+// Parameters:
+//   - rows: the rows.
+//   - box: the box.
+//
+// Returns:
+//   - []string: the cut rows.
 func cutRows(rows []string, box layout.Rect) []string {
 	cut := make([]string, 0, box.Height)
 
@@ -104,6 +111,13 @@ func cutRows(rows []string, box layout.Rect) []string {
 //
 // A test then compares two frames by what they show around the box, with one cell per rune in each
 // row.
+//
+// Parameters:
+//   - rows: the rows.
+//   - box: the box.
+//
+// Returns:
+//   - []string: the blanked rows.
 func outsideBox(rows []string, box layout.Rect) []string {
 	out := make([]string, 0, len(rows))
 
@@ -124,6 +138,13 @@ func outsideBox(rows []string, box layout.Rect) []string {
 //
 // Its title marks the top-left corner. The top-right corner ends that row, and the bottom-left
 // corner ends the column below.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows.
+//
+// Returns:
+//   - layout.Rect: the box.
 func overlayBox(t *testing.T, rows []string) layout.Rect {
 	t.Helper()
 
@@ -150,6 +171,13 @@ func overlayBox(t *testing.T, rows []string) layout.Rect {
 }
 
 // overlayInside returns the rows of the help overlay on a frame inside its border.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows.
+//
+// Returns:
+//   - []string: the overlay's rows.
 func overlayInside(t *testing.T, rows []string) []string {
 	t.Helper()
 
@@ -159,6 +187,13 @@ func overlayInside(t *testing.T, rows []string) []string {
 }
 
 // headings returns the titles of the groups the help overlay on a frame shows, from the left.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows.
+//
+// Returns:
+//   - []string: the titles.
 func headings(t *testing.T, rows []string) []string {
 	t.Helper()
 
@@ -177,6 +212,14 @@ func headings(t *testing.T, rows []string) []string {
 //
 // Each entry is its keys and what they do joined with a space, and the group is the rightmost
 // column.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows.
+//   - title: the group's heading.
+//
+// Returns:
+//   - []string: the entries, from the top.
 func groupEntries(t *testing.T, rows []string, title string) []string {
 	t.Helper()
 
@@ -211,6 +254,9 @@ func groupEntries(t *testing.T, rows []string, title string) []string {
 
 // boundGroups returns the global table with the keys the TUI binds. Those are a key for each view,
 // v for the grid, and the seek distances of the arrow keys and of shift with an arrow.
+//
+// Returns:
+//   - []keymap.Group: the groups.
 func boundGroups() []keymap.Group {
 	tabs := panelview.AllTabs()
 	views := make([]string, 0, len(tabs))
@@ -227,6 +273,15 @@ func boundGroups() []keymap.Group {
 
 // drawnGroups returns the plain rows of a blank window of a size with the help overlay drawn over
 // it, listing groups.
+//
+// Parameters:
+//   - t: the test.
+//   - groups: the groups.
+//   - width: the window's width in cells.
+//   - height: the window's height in cells.
+//
+// Returns:
+//   - []string: the rows.
 func drawnGroups(t *testing.T, groups []keymap.Group, width, height int) []string {
 	t.Helper()
 
@@ -242,6 +297,12 @@ func drawnGroups(t *testing.T, groups []keymap.Group, width, height int) []strin
 // sourcesRig returns a rig of 120x36 on the Sources view over the local files and a Navidrome server.
 //
 // The cards change the sources through a fake admin. It is called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig.Rig: the rig.
 func sourcesRig(t *testing.T) *rig.Rig {
 	t.Helper()
 
@@ -268,6 +329,12 @@ func sourcesRig(t *testing.T) *rig.Rig {
 //
 // The local files list the Albums board's albums. gofi keeps favorites, playlists, and plays. It is
 // called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig.Rig: the rig.
 func listsRig(t *testing.T) *rig.Rig {
 	t.Helper()
 

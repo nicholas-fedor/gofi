@@ -17,6 +17,9 @@ import (
 )
 
 // available reports every track as playing in full.
+//
+// Returns:
+//   - catalog.Availability: always [catalog.Available].
 func available(*catalog.Track) catalog.Availability {
 	return catalog.Available
 }
@@ -24,6 +27,15 @@ func available(*catalog.Track) catalog.Availability {
 // restarted returns a list fitted to a panel rows lines tall, or with no limit for 0, and
 // restarted for a search of members in scope. The members are ordered and narrowed to the scope
 // as the Search view orders and narrows them.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many lines the panel holds, or 0 for no limit.
+//   - scope: the key of the source to search, or empty for every source.
+//   - members: the sources to search.
+//
+// Returns:
+//   - *List: the list.
 func restarted(t *testing.T, rows int, scope string, members []search.Participant) *List {
 	t.Helper()
 
@@ -45,6 +57,13 @@ func restarted(t *testing.T, rows int, scope string, members []search.Participan
 // boardList returns the results the 80x24 board shows for "boards". Local answered in 18 ms,
 // Jellyfin failed with HTTP 500, Navidrome is still searching, and Plex is out of search. The panel
 // is rows lines tall inside, or has no limit for 0.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many lines fit inside the border, or 0 for no limit.
+//
+// Returns:
+//   - *List: the list.
 func boardList(t *testing.T, rows int) *List {
 	t.Helper()
 
@@ -57,6 +76,13 @@ func boardList(t *testing.T, rows int) *List {
 
 // singleList returns the results of a search scoped to Navidrome, which answered in 41 ms with one
 // artist, three albums, and twelve tracks. The panel is rows lines tall inside.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many lines fit inside the border.
+//
+// Returns:
+//   - *List: the list.
 func singleList(t *testing.T, rows int) *List {
 	t.Helper()
 

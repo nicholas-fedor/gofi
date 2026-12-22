@@ -22,7 +22,7 @@ import (
 // different order. The albums include two never played, and names and artists differ in case.
 //
 // Returns:
-//   - []Album: the albums.
+//   - []fixture.Album: the albums.
 func sortFixture() []fixture.Album {
 	track := []fixture.Track{{Title: "One", Length: time.Minute}}
 

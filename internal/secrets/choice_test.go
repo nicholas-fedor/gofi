@@ -27,6 +27,10 @@ type memChoice struct {
 var _ Choice = (*memChoice)(nil)
 
 // Backend returns the chosen backend, or the failure set.
+//
+// Returns:
+//   - string: the backend's name.
+//   - error: the failure set, or nil.
 func (c *memChoice) Backend(context.Context) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -35,6 +39,12 @@ func (c *memChoice) Backend(context.Context) (string, error) {
 }
 
 // SetBackend records backend, or returns the failure set.
+//
+// Parameters:
+//   - backend: the backend's name.
+//
+// Returns:
+//   - error: the failure set, or nil.
 func (c *memChoice) SetBackend(_ context.Context, backend string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()

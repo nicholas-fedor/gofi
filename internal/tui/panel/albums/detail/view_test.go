@@ -33,6 +33,12 @@ const narrowestInside = 16
 
 // detailBoard returns the album detail as the board shows it, with the album's tracks loaded and
 // the cursor on Man Next Door.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Detail: the detail.
 func detailBoard(t *testing.T) *Detail {
 	t.Helper()
 
@@ -43,6 +49,16 @@ func detailBoard(t *testing.T) *Detail {
 }
 
 // detailCanvas draws the detail in a panel at the origin of a canvas, both of the size passed in.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the detail.
+//   - st: the playback state.
+//   - width: the panel's width in cells.
+//   - height: the panel's height in cells.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int) *canvas.Canvas {
 	t.Helper()
 

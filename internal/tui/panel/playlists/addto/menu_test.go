@@ -18,6 +18,12 @@ import (
 )
 
 // trackRow returns the row of a local track with a title.
+//
+// Parameters:
+//   - title: the track's title.
+//
+// Returns:
+//   - view.Row: the row.
 func trackRow(title string) view.Row {
 	row := view.RowOf(favorites.KindTrack)
 	row.Track = catalog.Track{Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title}

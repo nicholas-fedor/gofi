@@ -75,6 +75,12 @@ const (
 
 // newRig returns the Welcome dialog over ~/Music, with gofi's theme following a dark terminal. Its
 // counts find 8,412 audio files, it keeps the theme and the dismissal, and its calls run at once.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func newRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -104,6 +110,13 @@ func newRig(t *testing.T) *rig {
 }
 
 // CountFiles records the folders and returns what the rig finds.
+//
+// Parameters:
+//   - folders: the folders.
+//
+// Returns:
+//   - source.FileCount: the count.
+//   - error: the failure set, or nil.
 func (r *rig) CountFiles(_ context.Context, folders []string) (source.FileCount, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -114,6 +127,12 @@ func (r *rig) CountFiles(_ context.Context, folders []string) (source.FileCount,
 }
 
 // KeepFolders records the folders kept.
+//
+// Parameters:
+//   - folders: the folders.
+//
+// Returns:
+//   - error: the failure set, or nil.
 func (r *rig) KeepFolders(_ context.Context, folders []string) error {
 	r.kept = append(r.kept, folders)
 
@@ -121,6 +140,10 @@ func (r *rig) KeepFolders(_ context.Context, folders []string) error {
 }
 
 // Scan counts the scan.
+//
+// Returns:
+//   - source.ScanResult: always the zero ScanResult.
+//   - error: always nil.
 func (r *rig) Scan(context.Context) (source.ScanResult, error) {
 	r.scans++
 
@@ -128,6 +151,14 @@ func (r *rig) Scan(context.Context) (source.ScanResult, error) {
 }
 
 // Set counts a record of the first run dismissed.
+//
+// Parameters:
+//   - key: the setting's key.
+//   - args: the value's arguments.
+//
+// Returns:
+//   - settings.Value: always the zero Value.
+//   - error: the failure set, or nil.
 func (r *rig) Set(_ context.Context, key string, args []string) (settings.Value, error) {
 	if key == settings.FirstRunKey && slices.Equal(args, []string{"false"}) {
 		r.dismissals++
@@ -137,6 +168,10 @@ func (r *rig) Set(_ context.Context, key string, args []string) (settings.Value,
 }
 
 // focusOn moves the focus to the first control of a kind.
+//
+// Parameters:
+//   - t: the test.
+//   - control: the kind of control.
 func (r *rig) focusOn(t *testing.T, control control) {
 	t.Helper()
 
@@ -152,6 +187,14 @@ func (r *rig) focusOn(t *testing.T, control control) {
 }
 
 // resolve finds the theme a pick paints with under a dark terminal, falling back on gofi's family.
+//
+// Parameters:
+//   - themes: the themes to choose from.
+//   - pick: the pick.
+//
+// Returns:
+//   - *theme.Theme: the theme.
+//   - bool: whether the pick itself was found.
 func resolve(themes []*theme.Theme, pick theme.Pick) (*theme.Theme, bool) {
 	return (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve(pick)
 }

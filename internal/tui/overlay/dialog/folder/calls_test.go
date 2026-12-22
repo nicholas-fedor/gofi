@@ -21,6 +21,13 @@ import (
 
 // folderRig returns the Add folder dialog over the music folders setting's own check, with the
 // folders it adds recorded and its checks run at once.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *folderDialog: the dialog.
+//   - *[]string: the folders added, in order.
 func folderRig(t *testing.T) (*folderDialog, *[]string) {
 	t.Helper()
 

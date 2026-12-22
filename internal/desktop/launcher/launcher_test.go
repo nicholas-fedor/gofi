@@ -44,6 +44,13 @@ type fakeTerminals struct {
 }
 
 // StartTransient records the unit, or fails.
+//
+// Parameters:
+//   - name: the unit's name.
+//   - argv: the command and its arguments.
+//
+// Returns:
+//   - error: the start failure, or nil.
 func (f *fakeStarter) StartTransient(_ context.Context, name, _ string, argv []string) error {
 	if f.err != nil {
 		return f.err
@@ -56,6 +63,10 @@ func (f *fakeStarter) StartTransient(_ context.Context, name, _ string, argv []s
 }
 
 // Default returns Konsole, or fails with none installed.
+//
+// Returns:
+//   - terminal.Entry: the terminal.
+//   - error: that no terminal is installed.
 func (f fakeTerminals) Default() (terminal.Entry, error) {
 	if f.none {
 		return terminal.Entry{}, errNoTerminal
@@ -65,6 +76,13 @@ func (f fakeTerminals) Default() (terminal.Entry, error) {
 }
 
 // Find returns kitty, or fails for any other ID.
+//
+// Parameters:
+//   - id: the desktop entry's ID.
+//
+// Returns:
+//   - terminal.Entry: the terminal.
+//   - error: that no terminal has the ID.
 func (fakeTerminals) Find(id string) (terminal.Entry, error) {
 	if id != "kitty.desktop" {
 		return terminal.Entry{}, errNoTerminal
@@ -75,6 +93,16 @@ func (fakeTerminals) Find(id string) (terminal.Entry, error) {
 
 // Command runs argv after the terminal's program, with its window named, failing for a terminal
 // called broken.
+//
+// Parameters:
+//   - entry: the terminal.
+//   - appID: the window's app ID.
+//   - title: the window's title.
+//   - argv: the command to run and its arguments.
+//
+// Returns:
+//   - []string: the full command.
+//   - error: that the terminal is broken.
 func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []string) ([]string, error) {
 	if entry.Name == "broken" {
 		return nil, errNoTerminal
@@ -84,6 +112,13 @@ func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []
 }
 
 // Which finds the programs whose names start with k or f.
+//
+// Parameters:
+//   - name: the program's name.
+//
+// Returns:
+//   - string: the program's path.
+//   - error: that the program is not installed.
 func (fakeTerminals) Which(name string) (string, error) {
 	if !strings.HasPrefix(name, "k") && !strings.HasPrefix(name, "f") {
 		return "", errNoTerminal
@@ -94,6 +129,13 @@ func (fakeTerminals) Which(name string) (string, error) {
 
 // newSettings returns gofi's settings over a fresh database with desktop.terminal set to choice, or
 // left at the default for "".
+//
+// Parameters:
+//   - t: the test.
+//   - choice: the terminal's ID, or empty for the default.
+//
+// Returns:
+//   - *settings.Settings: the settings.
 func newSettings(t *testing.T, choice string) *settings.Settings {
 	t.Helper()
 

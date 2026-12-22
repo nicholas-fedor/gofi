@@ -32,6 +32,14 @@ const (
 
 // upNextCanvas draws the Up next panel alone on a canvas as wide as it. The panel starts from the
 // canvas's second row down.
+//
+// Parameters:
+//   - t: the test.
+//   - height: the canvas's height in cells.
+//   - st: the playback state.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
@@ -73,6 +81,13 @@ func TestUpNextPanel(t *testing.T) {
 
 // longQueue returns a playing queue of entries Track 1 to Track n, three minutes each, with the one
 // at position current playing.
+//
+// Parameters:
+//   - n: how many entries the queue has.
+//   - current: the index of the entry that plays.
+//
+// Returns:
+//   - playback.State: the state.
 func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
 	for i := range n {

@@ -26,6 +26,12 @@ const focusHeight = 36
 
 // runCall returns a call whose command runs the controller call at once and requires it to
 // succeed.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - ask.Call: the call.
 func runCall(t *testing.T) ask.Call {
 	t.Helper()
 
@@ -40,6 +46,15 @@ func runCall(t *testing.T) ask.Call {
 
 // newPanel returns a panel over st, whose Up next panel's keys drive player and whose Mini player's
 // queue plays through ctrl.
+//
+// Parameters:
+//   - t: the test.
+//   - st: the playback state.
+//   - player: the player the Up next panel's keys drive.
+//   - ctrl: what the Mini player's queue plays through.
+//
+// Returns:
+//   - *Panel: the panel.
 func newPanel(t *testing.T, st *playback.State, player table.QueuePlayer, ctrl Jumper) *Panel {
 	t.Helper()
 

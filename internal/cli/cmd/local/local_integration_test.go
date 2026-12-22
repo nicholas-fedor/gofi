@@ -31,11 +31,24 @@ var errWrite = errors.New("write refused")
 type failWriter struct{}
 
 // Write refuses every write.
+//
+// Returns:
+//   - int: always 0.
+//   - error: always the refusal.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
 
 // runTo runs gofi with arguments on a data directory and writes its output to a writer.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - out: where the output goes.
+//   - args: gofi's arguments.
+//
+// Returns:
+//   - error: the command's failure.
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
@@ -48,6 +61,14 @@ func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 }
 
 // mustRun runs gofi with arguments on a data directory and returns its output.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - args: gofi's arguments.
+//
+// Returns:
+//   - string: the output.
 func mustRun(t *testing.T, dataDir string, args ...string) string {
 	t.Helper()
 
@@ -59,6 +80,12 @@ func mustRun(t *testing.T, dataDir string, args ...string) string {
 
 // scannedLibrary returns a data directory whose local.paths holds a copy of the fixture, after one
 // scan.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the data directory.
 func scannedLibrary(t *testing.T) string {
 	t.Helper()
 

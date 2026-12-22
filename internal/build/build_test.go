@@ -16,6 +16,12 @@ import (
 )
 
 // setBuild stamps the build values for one test and restores them after it.
+//
+// Parameters:
+//   - t: the test.
+//   - stampVersion: the version.
+//   - stampCommit: the commit.
+//   - stampDate: the build date.
 func setBuild(t *testing.T, stampVersion, stampCommit, stampDate string) {
 	t.Helper()
 

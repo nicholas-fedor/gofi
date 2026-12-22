@@ -40,6 +40,12 @@ var errRefused = errors.New("refused")
 
 // callNow returns a Call that runs a controller call in its command under the test's context. The
 // command delivers the call's failure, or nil.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(func(context.Context) error) tea.Cmd: the caller.
 func callNow(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -50,6 +56,13 @@ func callNow(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 
 // loadNow returns a load that loads the items and hands them on at once, under the test's context,
 // and delivers the failure of either as its message.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(string, uint64, func(context.Context) ([]queue.Item, error), func(context.Context,
+//     []queue.Item) error) tea.Cmd: the loader.
 func loadNow(t *testing.T) func(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -76,6 +89,13 @@ func loadNow(t *testing.T) func(
 }
 
 // lineupOf returns the view's lineup fake.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//
+// Returns:
+//   - *fakeLineup: the lineup.
 func lineupOf(t *testing.T, s *State) *fakeLineup {
 	t.Helper()
 
@@ -86,6 +106,13 @@ func lineupOf(t *testing.T, s *State) *fakeLineup {
 }
 
 // run runs a command and returns its message.
+//
+// Parameters:
+//   - t: the test.
+//   - cmd: the command.
+//
+// Returns:
+//   - tea.Msg: the message.
 func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 	t.Helper()
 	require.NotNil(t, cmd)
@@ -95,6 +122,13 @@ func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 
 // navidromeState returns a search scoped to no source, with the controller ctrl. Navidrome answered
 // it with an artist, an album, and two tracks.
+//
+// Parameters:
+//   - t: the test.
+//   - ctrl: the player.
+//
+// Returns:
+//   - *State: the view.
 func navidromeState(t *testing.T, ctrl view.Player) *State {
 	t.Helper()
 
@@ -111,6 +145,12 @@ func navidromeState(t *testing.T, ctrl view.Player) *State {
 }
 
 // previewGone reports the preview as held back and every other track as playing in full.
+//
+// Parameters:
+//   - ref: the track's ref.
+//
+// Returns:
+//   - catalog.Availability: how much of it plays.
 func previewGone(_, ref string) catalog.Availability {
 	if ref == previewRef {
 		return catalog.PreviewOnly
@@ -121,6 +161,14 @@ func previewGone(_, ref string) catalog.Availability {
 
 // heldState returns a search of SoundCloud that found the preview and then a track that plays.
 // The tracks are checked with gone, and the player and its calls are those rt gives.
+//
+// Parameters:
+//   - t: the test.
+//   - gone: tells how much of a track plays.
+//   - rt: gives the player and its calls.
+//
+// Returns:
+//   - *State: the view.
 func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt *view.Runtime) *State {
 	t.Helper()
 

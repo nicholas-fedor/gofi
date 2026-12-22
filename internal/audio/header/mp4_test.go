@@ -13,6 +13,13 @@ import (
 )
 
 // mp4Box returns a box of type typ whose body is the parts in order.
+//
+// Parameters:
+//   - typ: the box's type.
+//   - parts: the parts of its body.
+//
+// Returns:
+//   - []byte: the box.
 func mp4Box(typ string, parts ...[]byte) []byte {
 	body := slices.Concat(parts...)
 
@@ -20,6 +27,13 @@ func mp4Box(typ string, parts ...[]byte) []byte {
 }
 
 // largeBox returns a box of type typ with a 64-bit size.
+//
+// Parameters:
+//   - typ: the box's type.
+//   - body: its body.
+//
+// Returns:
+//   - []byte: the box.
 func largeBox(typ string, body []byte) []byte {
 	head := binary.BigEndian.AppendUint32(nil, sizeLarge)
 	head = append(head, typ...)
@@ -30,6 +44,15 @@ func largeBox(typ string, body []byte) []byte {
 
 // sampleEntry returns the fields of an audio sample entry with a sound description version, a
 // sample size, and a 16-bit sample rate, followed by extra fields of a size in bytes.
+//
+// Parameters:
+//   - version: the sound description version.
+//   - bits: the sample size in bits.
+//   - rate: the sample rate in Hz.
+//   - extra: how many bytes follow the fields.
+//
+// Returns:
+//   - []byte: the fields.
 func sampleEntry(version, bits uint16, rate uint32, extra int) []byte {
 	fields := make([]byte, entrySize+extra)
 	binary.BigEndian.PutUint16(fields[6:], 1)
@@ -42,6 +65,13 @@ func sampleEntry(version, bits uint16, rate uint32, extra int) []byte {
 }
 
 // alacConfig returns an ALAC configuration box.
+//
+// Parameters:
+//   - bits: the sample size in bits.
+//   - rate: the sample rate in Hz.
+//
+// Returns:
+//   - []byte: the box.
 func alacConfig(bits byte, rate uint32) []byte {
 	body := make([]byte, alacConfigSize)
 	binary.BigEndian.PutUint32(body[4:], 4096)
@@ -52,6 +82,12 @@ func alacConfig(bits byte, rate uint32) []byte {
 }
 
 // track returns a track box whose sample description holds entry.
+//
+// Parameters:
+//   - entry: the sample entry.
+//
+// Returns:
+//   - []byte: the track box.
 func track(entry []byte) []byte {
 	stsd := mp4Box("stsd", []byte{0, 0, 0, 0, 0, 0, 0, 1}, entry)
 
@@ -60,6 +96,12 @@ func track(entry []byte) []byte {
 }
 
 // m4a returns an MP4 file whose audio data comes before its movie box of tracks.
+//
+// Parameters:
+//   - tracks: the track boxes.
+//
+// Returns:
+//   - []byte: the file.
 func m4a(tracks ...[]byte) []byte {
 	ftyp := mp4Box("ftyp", []byte("M4A \x00\x00\x02\x00M4A isom"))
 	moov := mp4Box("moov", append([][]byte{mp4Box("mvhd", make([]byte, 100))}, tracks...)...)

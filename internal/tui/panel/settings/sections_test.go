@@ -55,6 +55,9 @@ var (
 )
 
 // Report returns the latest report.
+//
+// Returns:
+//   - scrobble.Report: the report.
 func (f *fakeReports) Report() scrobble.Report {
 	return f.report
 }
@@ -63,15 +66,30 @@ func (f *fakeReports) Report() scrobble.Report {
 func (*listLineup) Add(*source.Connection) {}
 
 // Albums counts nothing.
+//
+// Returns:
+//   - int: always 0.
+//   - bool: always false.
 func (*listLineup) Albums(string) (int, bool) { return 0, false }
 
 // Connection finds no source, since the sections list no connection.
+//
+// Returns:
+//   - source.Connection: always the zero Connection.
+//   - bool: always false.
 func (*listLineup) Connection(string) (source.Connection, bool) { return source.Connection{}, false }
 
 // Drop removes nothing.
+//
+// Returns:
+//   - bool: always false.
 func (*listLineup) Drop(string) bool { return false }
 
 // MarkInSearch records whether a search of every source includes the source with a key.
+//
+// Parameters:
+//   - key: the source's key.
+//   - on: whether a search includes it.
 func (l *listLineup) MarkInSearch(key string, on bool) {
 	for i := range l.list {
 		if l.list[i].Key == key {
@@ -84,12 +102,22 @@ func (l *listLineup) MarkInSearch(key string, on bool) {
 func (*listLineup) Noted(string, error) {}
 
 // Playlists counts nothing.
+//
+// Returns:
+//   - int: always 0.
+//   - bool: always false.
 func (*listLineup) Playlists(string) (int, bool) { return 0, false }
 
 // Replace replaces nothing and reports no active source.
+//
+// Returns:
+//   - bool: always false.
 func (*listLineup) Replace(*source.Connection) bool { return false }
 
 // Sources returns the sources, in display order.
+//
+// Returns:
+//   - []sourcecard.Source: a copy of the sources.
 func (l *listLineup) Sources() []sourcecard.Source { return slices.Clone(l.list) }
 
 // Tallied counts nothing.
@@ -102,6 +130,14 @@ func (*listLineup) Tallied(string, int) {}
 // keeps as the boards show it, such as the sources of the Sources board.
 //
 // Each change edits what the view reads, writes, and drives before it is built.
+//
+// Parameters:
+//   - t: the test.
+//   - board: the board's name.
+//   - changes: edit the view's dependencies.
+//
+// Returns:
+//   - *State: the view.
 func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps)) *State {
 	t.Helper()
 
@@ -148,6 +184,11 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 // ListenBrainz is linked as nick and Last.fm is not, except on the board that links ListenBrainz.
 // The scrobbler has reported nothing, and the output is a device with an empty backend. gofi's
 // directories are under the home directory, and the log level is info.
+//
+// Parameters:
+//   - t: the test.
+//   - deps: the dependencies to fill.
+//   - board: the board's name.
 func boardLive(t *testing.T, deps *Deps, board string) {
 	t.Helper()
 
@@ -181,6 +222,9 @@ func boardLive(t *testing.T, deps *Deps, board string) {
 // boardSources returns the sources that the Sources board lists. The local files and Navidrome are
 // connected and in search, Jellyfin is in search and not checked yet, and Plex is out of search
 // with its credentials missing.
+//
+// Returns:
+//   - []sourcecard.Source: the sources.
 func boardSources() []sourcecard.Source {
 	return []sourcecard.Source{
 		{
@@ -204,6 +248,12 @@ func boardSources() []sourcecard.Source {
 }
 
 // serviceName names a scrobbling service as the boards do.
+//
+// Parameters:
+//   - service: the service.
+//
+// Returns:
+//   - string: its name.
 func serviceName(service string) string {
 	switch service {
 	case scrobble.Lastfm:
@@ -219,6 +269,13 @@ func serviceName(service string) string {
 const statusLabel = "Status"
 
 // labelOf returns the first line with a label, and panics when there is none.
+//
+// Parameters:
+//   - lines: the lines.
+//   - label: the label.
+//
+// Returns:
+//   - pane.Line: the line.
 func labelOf(lines []pane.Line, label string) pane.Line {
 	for _, line := range lines {
 		if line.Label == label {

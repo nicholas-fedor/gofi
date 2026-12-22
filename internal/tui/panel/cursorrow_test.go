@@ -40,7 +40,6 @@ import (
 //
 // Parameters:
 //   - t: the test.
-//   - r: the rig.
 //
 // Returns:
 //   - favorites.Favorite: the favorite the key marked.
@@ -63,7 +62,6 @@ func (r *listsRig) favoredRow(t *testing.T) favorites.Favorite {
 //
 // Parameters:
 //   - t: the test.
-//   - r: the rig.
 //
 // Returns:
 //   - bool: whether the key did nothing.

@@ -32,6 +32,13 @@ const testKey = "youtube:1"
 var errNoNetwork = errors.New("the test reaches no network")
 
 // RoundTrip sends the request.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: the function's failure.
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }

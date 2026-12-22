@@ -17,6 +17,12 @@ import (
 
 // board returns the Import theme dialog as its board shows it. The file is named and read, and
 // the field has focus.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *importTheme: the dialog.
 func board(t *testing.T) *importTheme {
 	t.Helper()
 
@@ -29,6 +35,13 @@ func board(t *testing.T) *importTheme {
 
 // keeperDeps returns the dialog's dependencies over keeper, which reads the files and keeps the
 // themes, with its calls run at once.
+//
+// Parameters:
+//   - t: the test.
+//   - keeper: the keeper.
+//
+// Returns:
+//   - deps: the dependencies.
 func keeperDeps(t *testing.T, keeper *settings.ThemeFiles) deps {
 	t.Helper()
 

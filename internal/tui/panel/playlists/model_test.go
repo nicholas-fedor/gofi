@@ -129,6 +129,10 @@ func TestMain(m *testing.M) {
 }
 
 // Active returns no source, since the Playlists view lists its own.
+//
+// Returns:
+//   - source.Connection: always the zero Connection.
+//   - bool: always false.
 func (*fakeLineup) Active() (source.Connection, bool) {
 	return source.Connection{}, false
 }
@@ -139,49 +143,92 @@ func (l *fakeLineup) Bump() {
 }
 
 // Choices returns no source, since the Playlists view offers its own.
+//
+// Returns:
+//   - []sourcelist.Choice: always nil.
 func (*fakeLineup) Choices() []sourcelist.Choice {
 	return nil
 }
 
 // Generation returns the current generation.
+//
+// Returns:
+//   - context.Context: the generation's context.
+//   - uint64: its number.
 func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
 // Report records an outcome.
+//
+// Parameters:
+//   - gen: the generation it belongs to.
+//   - key: the source's key.
+//   - err: the failure, or nil.
 func (l *fakeLineup) Report(gen uint64, key string, err error) {
 	l.reports = append(l.reports, report{err: err, key: key, gen: gen})
 }
 
 // Tallied records a count.
+//
+// Parameters:
+//   - key: the source's key.
+//   - total: the count.
 func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
 // Album reports whether the album's Ref is marked.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Album(album *catalog.Album) bool {
 	return f[album.Ref]
 }
 
 // Artist reports that no artist is marked.
+//
+// Returns:
+//   - bool: always false.
 func (favoriteRefs) Artist(*catalog.Artist) bool {
 	return false
 }
 
 // Queued reports whether the item's Ref is marked.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Queued(item *queue.Item) bool {
 	return f[item.Ref]
 }
 
 // Track reports whether the track's Ref is marked.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Track(track *catalog.Track) bool {
 	return f[track.Ref]
 }
 
 // Cover returns no cover, and the placeholder shows in its place.
+//
+// Returns:
+//   - *artwork.Tile: always nil.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // open opens the view on its first source and delivers the pages it requests.
+//
+// Parameters:
+//   - t: the test.
 //
 // Returns:
 //   - []tea.Msg: the messages the view did not take.
@@ -193,6 +240,10 @@ func (r *rig) open(t *testing.T) []tea.Msg {
 
 // openAt puts the list's cursor on a row, opens its detail with enter, and delivers the detail's
 // tracks.
+//
+// Parameters:
+//   - t: the test.
+//   - row: the row, from 0.
 func (r *rig) openAt(t *testing.T, row int) {
 	t.Helper()
 
@@ -250,6 +301,14 @@ func (f listedSources) PlaylistTotal(key string) (int, bool) {
 //
 // gofi's own playlists are in lib, or there are none when lib is nil. The built-in lists are those
 // of the listed source of gofi's own playlists, if any.
+//
+// Parameters:
+//   - t: the test.
+//   - lib: gofi's own playlists, or nil for none.
+//   - listed: the sources, in menu order.
+//
+// Returns:
+//   - *rig: the rig.
 func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSource) *rig {
 	t.Helper()
 
@@ -290,22 +349,40 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSo
 }
 
 // youtubeLister returns the YouTube board's playlists, each with Liked Music's videos.
+//
+// Returns:
+//   - *playliststest.PlaylistLister: the lister.
 func youtubeLister() *playliststest.PlaylistLister {
 	return &playliststest.PlaylistLister{Listing: playliststest.YouTubePlaylistRows(), Tracks: playliststest.LikedTracks()}
 }
 
 // youtubeSource returns the YouTube source of the boards, which lists playlists through lister.
+//
+// Parameters:
+//   - lister: the lister.
+//
+// Returns:
+//   - listedSource: the source.
 func youtubeSource(lister *playliststest.PlaylistLister) listedSource {
 	return listedSource{Lists: lister, Key: accounts.YouTubeKey, Name: "YouTube"}
 }
 
 // serverSource returns the Navidrome server of the boards, which lists playlists through lister.
+//
+// Parameters:
+//   - lister: the lister.
+//
+// Returns:
+//   - listedSource: the source.
 func serverSource(lister *playliststest.PlaylistLister) listedSource {
 	return listedSource{Lists: lister, Key: designtest.ServerKey, Name: "Navidrome"}
 }
 
 // ownLister returns gofi's own lists as the gofi boards list them, with the boards' favorites and
 // plays.
+//
+// Returns:
+//   - *playliststest.PlaylistLister: the lister.
 func ownLister() *playliststest.PlaylistLister {
 	return &playliststest.PlaylistLister{
 		Listing: playliststest.OwnPlaylistRows(), Favs: playliststest.BoardFavorites(), Plays: playliststest.BoardPlays(),
@@ -313,6 +390,9 @@ func ownLister() *playliststest.PlaylistLister {
 }
 
 // ownLibrary returns gofi's own playlists, of which Late Night holds its boards' entries.
+//
+// Returns:
+//   - *playliststest.PlaylistLibrary: the playlists.
 func ownLibrary() *playliststest.PlaylistLibrary {
 	return &playliststest.PlaylistLibrary{
 		Rows: map[int64][]playlists.Entry{playliststest.LateNightID: playliststest.LateNightEntries()},
@@ -320,11 +400,25 @@ func ownLibrary() *playliststest.PlaylistLibrary {
 }
 
 // ownSource returns the source of gofi's own lists, which lists them through lister.
+//
+// Parameters:
+//   - lister: the lister.
+//
+// Returns:
+//   - listedSource: the source.
 func ownSource(lister *playliststest.PlaylistLister) listedSource {
 	return listedSource{Lists: lister, Key: source.PlaylistsKey, Name: "gofi"}
 }
 
 // ownRig returns the view open on gofi's own lists, with Late Night's entries in its library.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
+//   - *playliststest.PlaylistLister: the lister of gofi's own lists.
+//   - *playliststest.PlaylistLibrary: gofi's own playlists.
 func ownRig(t *testing.T) (*rig, *playliststest.PlaylistLister, *playliststest.PlaylistLibrary) {
 	t.Helper()
 
@@ -336,6 +430,12 @@ func ownRig(t *testing.T) (*rig, *playliststest.PlaylistLister, *playliststest.P
 }
 
 // sourceName names a source as the sidebar lists it.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - string: its name.
 func sourceName(key string) string {
 	switch kind, _, _ := strings.Cut(key, ":"); kind {
 	case source.LocalKey:
@@ -353,6 +453,12 @@ func sourceName(key string) string {
 
 // testCall runs a controller call at once under the test's context, delivering a calledMsg when the
 // call fails.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(func(context.Context) error) tea.Cmd: the caller.
 func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -370,6 +476,13 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 
 // testLoad loads the items and acts on them at once under the test's context, delivering how both
 // went as a loadedMsg.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(string, uint64, func(context.Context) ([]queue.Item, error), func(context.Context,
+//     []queue.Item) error) tea.Cmd: the loader.
 func testLoad(t *testing.T) func(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -393,6 +506,11 @@ func testLoad(t *testing.T) func(
 
 // settle runs a command and every command it leads to, and passes each message to the view. The
 // view then has the pages and the tracks it requested.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cmd: the first command, or nil.
 //
 // Returns:
 //   - []tea.Msg: the messages the view did not take.
@@ -592,6 +710,12 @@ func TestSourceOf(t *testing.T) {
 
 // twoSourcesRig returns the view open on the Navidrome server, with YouTube after it in its source
 // menu.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func twoSourcesRig(t *testing.T) *rig {
 	t.Helper()
 

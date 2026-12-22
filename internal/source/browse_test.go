@@ -37,7 +37,6 @@ var errAlbumRefused = errors.New("refused")
 // Albums records the query and returns its page of the albums.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page asked for.
 //
 // Returns:
@@ -59,7 +58,6 @@ func (b *artistBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog
 // AlbumTracks returns one track titled after the album.
 //
 // Parameters:
-//   - _: unused.
 //   - album: the album's Ref.
 //
 // Returns:
@@ -130,26 +128,48 @@ var (
 )
 
 // Albums reports the album count.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: a page of no albums with the total.
+//   - error: the failure when albums is the failing listing.
 func (b *countedBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{Items: nil, Total: b.albums}, b.fails("albums")
 }
 
 // AlbumTracks lists nothing.
+//
+// Returns:
+//   - []catalog.Track: always nil.
+//   - error: always nil.
 func (*countedBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, nil
 }
 
 // Artists reports the artist count.
+//
+// Returns:
+//   - catalog.Page[catalog.Artist]: a page of no artists with the total.
+//   - error: the failure when artists is the failing listing.
 func (b *countedBrowser) Artists(context.Context, catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	return catalog.Page[catalog.Artist]{Items: nil, Total: b.artists}, b.fails("artists")
 }
 
 // Tracks reports the track count.
+//
+// Returns:
+//   - catalog.Page[catalog.Track]: a page of no tracks with the total.
+//   - error: the failure when tracks is the failing listing.
 func (b *countedBrowser) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	return catalog.Page[catalog.Track]{Items: nil, Total: b.tracks}, b.fails("tracks")
 }
 
 // fails returns err for the listing that fails.
+//
+// Parameters:
+//   - listing: the listing's name.
+//
+// Returns:
+//   - error: the failure, or nil for any other listing.
 func (b *countedBrowser) fails(listing string) error {
 	if listing == b.failing {
 		return b.err
@@ -159,11 +179,19 @@ func (b *countedBrowser) fails(listing string) error {
 }
 
 // Albums reports the album count.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: a page of no albums with the total.
+//   - error: always nil.
 func (b albumsOnly) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{Items: nil, Total: b.albums}, nil
 }
 
 // AlbumTracks lists nothing.
+//
+// Returns:
+//   - []catalog.Track: always nil.
+//   - error: always nil.
 func (albumsOnly) AlbumTracks(context.Context, string) ([]catalog.Track, error) {
 	return nil, nil
 }

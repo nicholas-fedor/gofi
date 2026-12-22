@@ -106,6 +106,9 @@ func lineupOf(a *State) *fakeLineup {
 // addingTest returns an add over the Artists board's local files, in generation 1, where each of
 // Massive Attack's five albums has one track of its own.
 //
+// Parameters:
+//   - t: the test.
+//
 // Returns:
 //   - *State: the add.
 //   - *viewmocks.MockPlayer: the controller mock.

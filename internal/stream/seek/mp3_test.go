@@ -55,6 +55,9 @@ type mp3Options struct {
 }
 
 // mp3Frame returns one silent frame.
+//
+// Returns:
+//   - []byte: the frame.
 func mp3Frame() []byte {
 	frame := make([]byte, mp3FrameSize)
 	copy(frame, []byte{0xff, 0xfb, 0x90, 0xc0})
@@ -63,6 +66,13 @@ func mp3Frame() []byte {
 }
 
 // makeMP3 returns a test MP3 file and where its first frame starts.
+//
+// Parameters:
+//   - opts: what to put in the file.
+//
+// Returns:
+//   - []byte: the file.
+//   - int64: the offset of the first frame in bytes.
 func makeMP3(opts mp3Options) ([]byte, int64) {
 	var out bytes.Buffer
 

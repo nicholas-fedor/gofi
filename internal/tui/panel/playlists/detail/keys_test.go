@@ -41,7 +41,6 @@ type fakeStations struct {
 // Find returns the fake's station for the station's ID.
 //
 // Parameters:
-//   - _: unused.
 //   - ref: the station's ID.
 //
 // Returns:

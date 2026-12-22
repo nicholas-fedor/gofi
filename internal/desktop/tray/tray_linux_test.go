@@ -89,6 +89,12 @@ func TestMain(m *testing.M) {
 }
 
 // RegisterStatusNotifierItem records the item.
+//
+// Parameters:
+//   - service: the item's bus name.
+//
+// Returns:
+//   - *dbus.Error: always nil.
 func (w *fakeWatcher) RegisterStatusNotifierItem(service string) *dbus.Error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -99,6 +105,9 @@ func (w *fakeWatcher) RegisterStatusNotifierItem(service string) *dbus.Error {
 }
 
 // registered returns the items registered.
+//
+// Returns:
+//   - []string: a copy of the items, in order.
 func (w *fakeWatcher) registered() []string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -107,6 +116,13 @@ func (w *fakeWatcher) registered() []string {
 }
 
 // Subscribe returns a subscription with the latest snapshot in it, closed once the context ends.
+//
+// Parameters:
+//   - ctx: the lifetime of the subscription.
+//
+// Returns:
+//   - <-chan playback.State: the snapshots.
+//   - error: always nil.
 func (c *fakeCtrl) Subscribe(ctx context.Context) (<-chan playback.State, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -127,6 +143,9 @@ func (c *fakeCtrl) Subscribe(ctx context.Context) (<-chan playback.State, error)
 }
 
 // publish hands a snapshot to every subscription, in place of one it has not taken yet.
+//
+// Parameters:
+//   - st: the snapshot.
 func (c *fakeCtrl) publish(st *playback.State) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -144,30 +163,63 @@ func (c *fakeCtrl) publish(st *playback.State) {
 }
 
 // Toggle records the call.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) Toggle(context.Context) error { return c.record("Toggle") }
 
 // Next records the call.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) Next(context.Context) error { return c.record("Next") }
 
 // Prev records the call.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) Prev(context.Context) error { return c.record("Prev") }
 
 // SetShuffle records the call.
+//
+// Parameters:
+//   - on: whether to shuffle.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) SetShuffle(_ context.Context, on bool) error {
 	return c.record(fmt.Sprintf("SetShuffle %t", on))
 }
 
 // SetRepeat records the call.
+//
+// Parameters:
+//   - mode: the repeat mode.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) SetRepeat(_ context.Context, mode queue.Repeat) error {
 	return c.record(fmt.Sprintf("SetRepeat %d", mode))
 }
 
 // SetVolume records the call.
+//
+// Parameters:
+//   - volume: the volume.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) SetVolume(_ context.Context, volume float64) error {
 	return c.record(fmt.Sprintf("SetVolume %.2f", volume))
 }
 
 // record keeps a call.
+//
+// Parameters:
+//   - call: the call.
+//
+// Returns:
+//   - error: always nil.
 func (c *fakeCtrl) record(call string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -178,6 +230,9 @@ func (c *fakeCtrl) record(call string) error {
 }
 
 // made returns the calls.
+//
+// Returns:
+//   - []string: a copy of the calls, in order.
 func (c *fakeCtrl) made() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -186,6 +241,9 @@ func (c *fakeCtrl) made() []string {
 }
 
 // Raise records the call.
+//
+// Returns:
+//   - error: always nil.
 func (a *fakeApp) Raise(context.Context) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -204,6 +262,9 @@ func (a *fakeApp) Quit() {
 }
 
 // made returns the calls.
+//
+// Returns:
+//   - []string: a copy of the calls, in order.
 func (a *fakeApp) made() []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -213,6 +274,13 @@ func (a *fakeApp) made() []string {
 
 // startRig runs a tray as gofi does, behind desktop.tray, on a private bus with a tray watcher.
 // startRig waits until the item registers.
+//
+// Parameters:
+//   - t: the test.
+//   - first: the first snapshot the player publishes.
+//
+// Returns:
+//   - *rig: the running tray.
 func startRig(t *testing.T, first *playback.State) *rig {
 	t.Helper()
 
@@ -259,6 +327,9 @@ func startRig(t *testing.T, first *playback.State) *rig {
 }
 
 // startWatcher puts a tray watcher on the bus.
+//
+// Parameters:
+//   - t: the test.
 func (r *rig) startWatcher(t *testing.T) {
 	t.Helper()
 
@@ -271,6 +342,10 @@ func (r *rig) startWatcher(t *testing.T) {
 }
 
 // waitRegistered waits until the watcher has n registrations.
+//
+// Parameters:
+//   - t: the test.
+//   - n: how many registrations to wait for.
 func (r *rig) waitRegistered(t *testing.T, n int) {
 	t.Helper()
 
@@ -279,16 +354,26 @@ func (r *rig) waitRegistered(t *testing.T, n int) {
 }
 
 // item returns the item as the test's connection sees it.
+//
+// Returns:
+//   - dbus.BusObject: the item.
 func (r *rig) item() dbus.BusObject {
 	return r.client.Object(r.watcher.registered()[0], itemPath)
 }
 
 // menuObject returns the menu as the test's connection sees it.
+//
+// Returns:
+//   - dbus.BusObject: the menu.
 func (r *rig) menuObject() dbus.BusObject {
 	return r.client.Object(r.watcher.registered()[0], menuPath)
 }
 
 // waitSignal waits for a signal of name from the tray.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the signal's name.
 func (r *rig) waitSignal(t *testing.T, name string) {
 	t.Helper()
 

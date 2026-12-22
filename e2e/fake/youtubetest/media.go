@@ -171,6 +171,10 @@ func (m *Media) StallAfter(n int) {
 }
 
 // serve answers one request.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request, which is recorded.
 func (m *Media) serve(resp http.ResponseWriter, req *http.Request) {
 	sig := req.URL.Query().Get("sig")
 

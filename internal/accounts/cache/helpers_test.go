@@ -71,7 +71,6 @@ func newFakeBrowser() *fakeBrowser {
 // AlbumTracks counts the call and returns the album's two tracks.
 //
 // Parameters:
-//   - _: unused.
 //   - album: the Ref of the album.
 //
 // Returns:
@@ -91,7 +90,6 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Tr
 // Albums counts the call and returns the queried page, out of 1,000 albums.
 //
 // Parameters:
-//   - _: unused.
 //   - q: the page to return.
 //
 // Returns:

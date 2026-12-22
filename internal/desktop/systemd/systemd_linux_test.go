@@ -60,6 +60,10 @@ func TestMain(m *testing.M) {
 }
 
 // GetUnitFileState answers enabled or disabled for an installed unit, and a missing file otherwise.
+//
+// Returns:
+//   - string: the unit's state.
+//   - *dbus.Error: that the unit has no file.
 func (f *fakeManager) GetUnitFileState(string) (string, *dbus.Error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -75,6 +79,14 @@ func (f *fakeManager) GetUnitFileState(string) (string, *dbus.Error) {
 }
 
 // StartUnit records the unit and the mode, and returns a job.
+//
+// Parameters:
+//   - name: the unit's name.
+//   - mode: the job mode.
+//
+// Returns:
+//   - dbus.ObjectPath: the job.
+//   - *dbus.Error: always nil.
 func (f *fakeManager) StartUnit(name, mode string) (dbus.ObjectPath, *dbus.Error) {
 	f.record("StartUnit " + name + " " + mode)
 
@@ -82,6 +94,16 @@ func (f *fakeManager) StartUnit(name, mode string) (dbus.ObjectPath, *dbus.Error
 }
 
 // EnableUnitFiles enables the unit and records the call.
+//
+// Parameters:
+//   - files: the unit files.
+//   - runtime: whether the change lasts only until the next boot.
+//   - force: whether to replace files in the way.
+//
+// Returns:
+//   - bool: always true, for a unit with install information.
+//   - []unitChange: the link made.
+//   - *dbus.Error: always nil.
 func (f *fakeManager) EnableUnitFiles(files []string, runtime, force bool) (bool, []unitChange, *dbus.Error) {
 	f.mu.Lock()
 	f.enabled = true
@@ -93,6 +115,14 @@ func (f *fakeManager) EnableUnitFiles(files []string, runtime, force bool) (bool
 }
 
 // DisableUnitFiles disables the unit and records the call.
+//
+// Parameters:
+//   - files: the unit files.
+//   - runtime: whether the change is only for this boot.
+//
+// Returns:
+//   - []unitChange: the link removed.
+//   - *dbus.Error: always nil.
 func (f *fakeManager) DisableUnitFiles(files []string, runtime bool) ([]unitChange, *dbus.Error) {
 	f.mu.Lock()
 	f.enabled = false
@@ -104,6 +134,15 @@ func (f *fakeManager) DisableUnitFiles(files []string, runtime bool) ([]unitChan
 }
 
 // StartTransientUnit records the unit's name, its command, and its other properties.
+//
+// Parameters:
+//   - name: the unit's name.
+//   - mode: the job mode.
+//   - properties: the unit's properties, one of which is its command.
+//
+// Returns:
+//   - dbus.ObjectPath: the job.
+//   - *dbus.Error: always nil.
 func (f *fakeManager) StartTransientUnit(
 	name, mode string, properties []wireProperty, _ []wireAux,
 ) (dbus.ObjectPath, *dbus.Error) {
@@ -133,6 +172,9 @@ func (f *fakeManager) StartTransientUnit(
 }
 
 // Reload records the call.
+//
+// Returns:
+//   - *dbus.Error: always nil.
 func (f *fakeManager) Reload() *dbus.Error {
 	f.record("Reload")
 
@@ -140,6 +182,9 @@ func (f *fakeManager) Reload() *dbus.Error {
 }
 
 // record keeps a call.
+//
+// Parameters:
+//   - call: the call.
 func (f *fakeManager) record(call string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -148,6 +193,9 @@ func (f *fakeManager) record(call string) {
 }
 
 // made returns the calls made of the fake.
+//
+// Returns:
+//   - []string: a copy of the calls, in order.
 func (f *fakeManager) made() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -157,6 +205,13 @@ func (f *fakeManager) made() []string {
 
 // runManager starts a private bus with fake on it as the systemd manager and returns the bus
 // address.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake manager.
+//
+// Returns:
+//   - string: the address.
 func runManager(t *testing.T, fake *fakeManager) string {
 	t.Helper()
 

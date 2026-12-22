@@ -84,7 +84,6 @@ var _ StationFavorites = (*stationFavoritesFake)(nil)
 // From returns the page of the held favorites of a kind from the source with key.
 //
 // Parameters:
-//   - _: unused.
 //   - kind: the kind.
 //   - key: the source's key.
 //   - query: the page.
@@ -119,7 +118,6 @@ func (f *favoritesFake) From(
 //
 // Parameters:
 //   - ctx: bounds the wait.
-//   - _: unused.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -141,10 +139,6 @@ func (f *overlapFake) AlbumTracks(ctx context.Context, _ string) ([]catalog.Trac
 
 // AlbumTracks returns the tracks, or the failure.
 //
-// Parameters:
-//   - _: unused.
-//   - _: unused.
-//
 // Returns:
 //   - []catalog.Track: the tracks.
 //   - error: f.err.
@@ -153,10 +147,6 @@ func (f *tracksFake) AlbumTracks(context.Context, string) ([]catalog.Track, erro
 }
 
 // Albums lists nothing.
-//
-// Parameters:
-//   - _: unused.
-//   - _: unused.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: an empty page.
@@ -262,7 +252,6 @@ func TestFavoriteBrowserLookups(t *testing.T) {
 // FavoriteStations reports which of the stations with ids the fake holds.
 //
 // Parameters:
-//   - _: unused.
 //   - ids: the stations' IDs.
 //
 // Returns:

@@ -21,6 +21,9 @@ import (
 
 // keyServer returns the Navidrome server of the API key boards, which signs in with an API key and
 // so has no user.
+//
+// Returns:
+//   - *ask.Source: the server.
 func keyServer() *ask.Source {
 	return &ask.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",

@@ -23,6 +23,15 @@ type buttonTag struct {
 
 // confirmCanvas draws a confirmation over an empty area of the size passed in and returns the
 // canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - ask: the confirmation.
+//   - width: the area's width in cells.
+//   - height: the area's height in cells.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func confirmCanvas(t *testing.T, ask *Confirm, width, height int) *canvas.Canvas {
 	t.Helper()
 
@@ -108,6 +117,12 @@ func TestDrawConfirmNarrow(t *testing.T) {
 }
 
 // sgrOf returns the escape sequence that starts a cell drawn in paint.
+//
+// Parameters:
+//   - paint: the style.
+//
+// Returns:
+//   - string: the escape sequence.
 func sgrOf(paint canvas.Style) string {
 	out := canvas.New(1, 1, paint).Render()
 

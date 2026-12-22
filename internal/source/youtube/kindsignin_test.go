@@ -457,7 +457,7 @@ func TestGoogleLinkFails(t *testing.T) {
 // sourcesQuery returns the first page of a listing.
 //
 // Returns:
-//   - catalog.ListQuery: the page.
+//   - catalog.PlaylistQuery: the page.
 func sourcesQuery() catalog.PlaylistQuery {
 	return catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder}
 }

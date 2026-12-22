@@ -47,6 +47,14 @@ var _ dialog.Dialog = (*keyDialog)(nil)
 func (*keyDialog) Draw(*canvas.Canvas, *layout.Rect, *style.Palette) {}
 
 // Key records the key and its text.
+//
+// Parameters:
+//   - key: the key's name.
+//   - text: the text it types.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (d *keyDialog) Key(key, text string) (tea.Cmd, bool) {
 	d.keys = append(d.keys, key+"="+text)
 
@@ -54,6 +62,14 @@ func (d *keyDialog) Key(key, text string) (tea.Cmd, bool) {
 }
 
 // Land takes every message, and closes on done.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: whether the message was done.
+//   - bool: always true.
 func (*keyDialog) Land(msg tea.Msg) (tea.Cmd, bool, bool) {
 	_, closed := msg.(done)
 
@@ -61,9 +77,16 @@ func (*keyDialog) Land(msg tea.Msg) (tea.Cmd, bool, bool) {
 }
 
 // Click does nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
+//   - bool: always false.
 func (*keyDialog) Click(int) (tea.Cmd, bool) { return nil, false }
 
 // Paste does nothing.
+//
+// Returns:
+//   - tea.Cmd: always nil.
 func (*keyDialog) Paste(string) tea.Cmd { return nil }
 
 // Release does nothing.

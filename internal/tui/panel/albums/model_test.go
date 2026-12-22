@@ -113,6 +113,10 @@ func TestMain(m *testing.M) {
 }
 
 // Active returns the first source, which is the active one.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: false when there is none.
 func (l *fakeLineup) Active() (source.Connection, bool) {
 	if len(l.list) == 0 {
 		return source.Connection{}, false
@@ -127,6 +131,9 @@ func (l *fakeLineup) Bump() {
 }
 
 // Choices returns every source with no count.
+//
+// Returns:
+//   - []sourcelist.Choice: the sources.
 func (l *fakeLineup) Choices() []sourcelist.Choice {
 	choices := make([]sourcelist.Choice, 0, len(l.list))
 	for i := range l.list {
@@ -139,41 +146,75 @@ func (l *fakeLineup) Choices() []sourcelist.Choice {
 }
 
 // Generation returns the current generation.
+//
+// Returns:
+//   - context.Context: the generation's context.
+//   - uint64: its number.
 func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
 // Report records an outcome.
+//
+// Parameters:
+//   - gen: the generation it belongs to.
+//   - key: the source's key.
+//   - err: the failure, or nil.
 func (l *fakeLineup) Report(gen uint64, key string, err error) {
 	l.reports = append(l.reports, report{err: err, key: key, gen: gen})
 }
 
 // Tallied records a count.
+//
+// Parameters:
+//   - key: the source's key.
+//   - total: the count.
 func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
 // Cover returns no cover, which makes the placeholder show.
+//
+// Returns:
+//   - *artwork.Tile: always nil.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // Album reports that no album is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Album(*catalog.Album) bool { return false }
 
 // Artist reports that no artist is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Queued(*queue.Item) bool { return false }
 
 // Track reports that no track is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Track(*catalog.Track) bool { return false }
 
 // localSorts returns the orders the local files list albums in.
+//
+// Returns:
+//   - []catalog.AlbumSort: the orders.
 func localSorts() []catalog.AlbumSort {
 	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
 }
 
 // serverSorts returns the orders a server lists albums in.
+//
+// Returns:
+//   - []catalog.AlbumSort: the orders.
 func serverSorts() []catalog.AlbumSort {
 	return []catalog.AlbumSort{
 		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays, catalog.SortRandom,
@@ -185,6 +226,15 @@ func serverSorts() []catalog.AlbumSort {
 // The local files come from the first browser and offer the local orders. The favorites toggle is
 // offered and lists the favorites of the second browser. The view shows the source but has loaded
 // nothing.
+//
+// Parameters:
+//   - t: the test.
+//   - files: the browser of the local files.
+//   - favs: the browser of the favorites, or nil.
+//
+// Returns:
+//   - *State: the view.
+//   - *fakeLineup: the lineup it lists under.
 func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -213,6 +263,13 @@ func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLi
 
 // boardState returns the Albums view of the full layout boards, with the local files' albums loaded
 // around the cursor and Moon Safari, the third album, under it.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the view.
+//   - *fakeLineup: the lineup it lists under.
 func boardState(t *testing.T) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -226,11 +283,24 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 }
 
 // panel returns a panel of a width and a height at the origin.
+//
+// Parameters:
+//   - width: the width in cells.
+//   - height: the height in cells.
+//
+// Returns:
+//   - layout.Rect: the panel.
 func panel(width, height int) layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 }
 
 // lineupOf returns the fake lineup a test view lists under.
+//
+// Parameters:
+//   - s: the view.
+//
+// Returns:
+//   - *fakeLineup: the lineup.
 func lineupOf(s *State) *fakeLineup {
 	lineup, _ := s.rt.Lineup.(*fakeLineup)
 
@@ -239,6 +309,12 @@ func lineupOf(s *State) *fakeLineup {
 
 // testCall returns a caller that runs each player call at once under the test's context, and
 // delivers its failure as a failedMsg.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(func(context.Context) error) tea.Cmd: the caller.
 func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -255,6 +331,15 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 }
 
 // testLoad loads the items and acts on them at once, and delivers how both went as a loadedMsg.
+//
+// Parameters:
+//   - key: the key of the source the items belong to.
+//   - gen: the generation the load belongs to.
+//   - items: loads the items.
+//   - act: acts on the items.
+//
+// Returns:
+//   - tea.Cmd: loads the items and acts on them.
 func testLoad(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -271,6 +356,11 @@ func testLoad(
 
 // settle runs a command and every command it leads to, and gives each message to the view. The view
 // takes in the pages it requested.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cmd: the first command, or nil.
 //
 // Returns:
 //   - []tea.Msg: the messages the view did not take.

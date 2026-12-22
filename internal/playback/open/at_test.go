@@ -74,6 +74,13 @@ type eventSource struct {
 
 // wavFrom returns a WAV file of 8-bit mono samples at 1,000 Hz, one frame per millisecond. The
 // sample of each frame is one more than the last, starting at the first value passed in.
+//
+// Parameters:
+//   - from: the value of the first sample.
+//   - frames: how many frames the file has.
+//
+// Returns:
+//   - []byte: the file.
 func wavFrom(from, frames int) []byte {
 	var out bytes.Buffer
 
@@ -96,11 +103,21 @@ func wavFrom(from, frames int) []byte {
 }
 
 // sample is the value that an 8-bit sample of a WAV file decodes to.
+//
+// Parameters:
+//   - value: the sample, of which only the low 8 bits count.
+//
+// Returns:
+//   - float64: the value, from -1 to 1.
 func sample(value int) float64 {
 	return float64(value%256)/(1<<8)*2 - 1
 }
 
 // Open serves the stream from its start.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (s *seekingSource) Open(context.Context, string) (*audio.Stream, error) {
 	frames := int(s.length / time.Millisecond)
 
@@ -108,6 +125,13 @@ func (s *seekingSource) Open(context.Context, string) (*audio.Stream, error) {
 }
 
 // OpenAt serves the stream from lead before offset.
+//
+// Parameters:
+//   - offset: the position to open at.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (s *seekingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*audio.Stream, error) {
 	start := offset - s.lead
 	from := int(start / time.Millisecond)
@@ -119,11 +143,18 @@ func (s *seekingSource) OpenAt(_ context.Context, _ string, offset time.Duration
 }
 
 // Open serves a short stream.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (plainSource) Open(context.Context, string) (*audio.Stream, error) {
 	return &audio.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 10))), Codec: audio.CodecWAV}, nil
 }
 
 // Prime records the call.
+//
+// Returns:
+//   - error: always nil.
 func (b *primedBody) Prime(context.Context, int) error {
 	b.primed.Add(1)
 
@@ -131,6 +162,10 @@ func (b *primedBody) Prime(context.Context, int) error {
 }
 
 // Open serves the first connection, which redials when it ends.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (l *liveSource) Open(context.Context, string) (*audio.Stream, error) {
 	return &audio.Stream{
 		Body: io.NopCloser(bytes.NewReader(l.first)), Codec: audio.CodecWAV, Redial: l.redial, Live: l.feed,
@@ -138,6 +173,10 @@ func (l *liveSource) Open(context.Context, string) (*audio.Stream, error) {
 }
 
 // redial hands out the next queued connection.
+//
+// Returns:
+//   - *audio.Stream: the connection.
+//   - error: that the station is gone.
 func (l *liveSource) redial(context.Context) (*audio.Stream, error) {
 	select {
 	case body := <-l.redials:
@@ -148,11 +187,19 @@ func (l *liveSource) redial(context.Context) (*audio.Stream, error) {
 }
 
 // Open serves the first connection, which redials to the second.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (e *eventSource) Open(context.Context, string) (*audio.Stream, error) {
 	return &audio.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 50))), Codec: audio.CodecWAV, Redial: e.again}, nil
 }
 
 // again serves the second connection, whose own redial ends the stream.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (e *eventSource) again(context.Context) (*audio.Stream, error) {
 	e.dials.Add(1)
 
@@ -244,11 +291,26 @@ type primingSource struct {
 }
 
 // Open serves a short stream.
+//
+// Parameters:
+//   - ctx: bounds the open.
+//   - ref: the item's ref.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (p primingSource) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return plainSource{}.Open(ctx, ref)
 }
 
 // OpenAt serves a stream that starts at offset.
+//
+// Parameters:
+//   - offset: the position to open at.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: always nil.
 func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*audio.Stream, error) {
 	body := &primedBody{ReadCloser: io.NopCloser(bytes.NewReader(wavFrom(0, 100))), primed: p.primed}
 

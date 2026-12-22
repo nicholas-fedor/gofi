@@ -23,6 +23,12 @@ const (
 )
 
 // confirmed returns a confirm dialog that counts how often its action was taken.
+//
+// Parameters:
+//   - taken: the count to add to.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func confirmed(taken *int) *Dialog {
 	return New("Remove ~/Music", removeCopy, []Line{
 		{Text: noScanCopy, Tone: theme.TextMuted}, {Text: leaveCopy, Tone: theme.TextDim},

@@ -22,9 +22,16 @@ type noTerminals struct{}
 var errNoTerminal = errors.New("terminal not found")
 
 // Default finds none.
+//
+// Returns:
+//   - terminal.Entry: always the zero Entry.
+//   - error: always the failure.
 func (noTerminals) Default() (terminal.Entry, error) { return terminal.Entry{}, errNoTerminal }
 
 // Terminals lists none.
+//
+// Returns:
+//   - []terminal.Entry: always nil.
 func (noTerminals) Terminals() []terminal.Entry { return nil }
 
 // TestPickerText covers what the closed picker reads:

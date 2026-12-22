@@ -166,9 +166,12 @@ func TestIndexerWatched(t *testing.T) {
 // watchedIndexer returns an indexer of the fixture's folder, with no music folder kept, and a wait
 // for the changes of the index its Scanned hears of.
 //
+// Parameters:
+//   - t: the test.
+//
 // Returns:
 //   - *Indexer: the indexer.
-//   - func(what string, want int): waits until Scanned heard want changes of the index.
+//   - func(string, int): waits until Scanned heard want changes of the index.
 //   - string: the fixture's folder.
 func watchedIndexer(t *testing.T) (*Indexer, func(what string, want int), string) {
 	t.Helper()

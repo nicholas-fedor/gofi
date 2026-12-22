@@ -30,12 +30,20 @@ type watched struct {
 var _ Activity = (*watched)(nil)
 
 // Local returns what the local files are doing.
+//
+// Returns:
+//   - sourcecard.LocalActivity: the activity.
 func (w *watched) Local() sourcecard.LocalActivity {
 	return w.local
 }
 
 // boardSection returns the Library section the Library board shows, with ~/Music watched and the
 // NAS folder checked every 15 minutes.
+//
+// Returns:
+//   - *State: the section.
+//   - *settingstest.Host: the host it reads and writes through.
+//   - *watched: the local files' activity.
 func boardSection() (*State, *settingstest.Host, *watched) {
 	host := settingstest.NewHost()
 	sources := &watched{local: sourcecard.LocalActivity{

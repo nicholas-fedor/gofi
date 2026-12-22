@@ -150,7 +150,7 @@ func TestMetadataArt(t *testing.T) {
 //   - t: the test.
 //
 // Returns:
-//   - *Server: the client.
+//   - *MediaServer: the client.
 //   - func() []string: the path and query of each recorded request joined by a question mark.
 func playReports(t *testing.T) (*MediaServer, func() []string) {
 	t.Helper()

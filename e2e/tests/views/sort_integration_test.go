@@ -64,7 +64,7 @@ func rowOf(screen []string, text string) int {
 //   - texts: the texts, from the top.
 //
 // Returns:
-//   - func(screen []string) bool: the condition.
+//   - func([]string) bool: the condition.
 func inOrder(texts ...string) func(screen []string) bool {
 	return func(screen []string) bool {
 		above := -1

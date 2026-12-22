@@ -253,6 +253,12 @@ func TestReadTheme(t *testing.T) {
 }
 
 // builtins loads the built-in themes, failing the test when they do not parse.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - []*theme.Theme: the themes.
 func builtins(t *testing.T) []*theme.Theme {
 	t.Helper()
 

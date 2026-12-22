@@ -67,6 +67,12 @@ func TestPlaylistsBoards(t *testing.T) {
 }
 
 // readOnlyTitles returns the titles of the read-only playlists among rows, in order.
+//
+// Parameters:
+//   - rows: the playlists.
+//
+// Returns:
+//   - []string: the titles.
 func readOnlyTitles(rows []catalog.Playlist) []string {
 	var titles []string
 

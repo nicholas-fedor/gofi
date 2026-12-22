@@ -28,7 +28,6 @@ var _ Player[string] = (*fakePlayer)(nil)
 // SetShuffle records the call, or fails.
 //
 // Parameters:
-//   - _: unused.
 //   - on: whether shuffle turns on.
 //
 // Returns:
@@ -44,9 +43,7 @@ func (f *fakePlayer) SetShuffle(_ context.Context, on bool) error {
 // Play records the call and its items, or fails.
 //
 // Parameters:
-//   - _: unused.
 //   - items: the items.
-//   - _: unused.
 //
 // Returns:
 //   - error: f.err.

@@ -28,6 +28,14 @@ const (
 
 // box draws a search box from col up to column 60 on a row 80 columns wide and returns the
 // canvas.
+//
+// Parameters:
+//   - t: the test.
+//   - col: the column the box starts at.
+//   - b: the box.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func box(t *testing.T, col int, b *Box) *canvas.Canvas {
 	t.Helper()
 
@@ -40,11 +48,26 @@ func box(t *testing.T, col int, b *Box) *canvas.Canvas {
 }
 
 // cells returns the cells of a row from col up to column 60.
+//
+// Parameters:
+//   - row: the row, with one cell per rune.
+//   - col: the first column.
+//
+// Returns:
+//   - string: the cells.
 func cells(row string, col int) string {
 	return string([]rune(row)[col:boxEnd])
 }
 
 // input returns the open box with the input in focus, showing a query, a scope, and a find's kind.
+//
+// Parameters:
+//   - query: the query.
+//   - scope: the scope.
+//   - kind: the kind of find.
+//
+// Returns:
+//   - Box: the box.
 func input(query, scope, kind string) Box {
 	return Box{Query: query, Scope: scope, Kind: kind, ScopeTag: scopeTag{}, Open: true, Typing: true}
 }

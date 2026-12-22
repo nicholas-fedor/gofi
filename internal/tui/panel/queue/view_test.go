@@ -22,6 +22,9 @@ import (
 )
 
 // boardArea returns the Queue panel's area on the 120x36 board, border included.
+//
+// Returns:
+//   - layout.Rect: the area.
 func boardArea() layout.Rect {
 	return layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 }

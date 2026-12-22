@@ -23,11 +23,22 @@ var errWrite = errors.New("write refused")
 type failWriter struct{}
 
 // Write refuses every write.
+//
+// Returns:
+//   - int: always 0.
+//   - error: always the refusal.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
 
 // render returns what write writes for the running binary.
+//
+// Parameters:
+//   - t: the test.
+//   - write: the printer.
+//
+// Returns:
+//   - string: the output.
 func render(t *testing.T, write printer) string {
 	t.Helper()
 

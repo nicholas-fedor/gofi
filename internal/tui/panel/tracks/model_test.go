@@ -179,6 +179,14 @@ func (l *fakeLineup) refresh() {
 
 // trackSource returns a connected source with key and name that browses through browser, and lists
 // its tracks when browser does.
+//
+// Parameters:
+//   - key: the source's key.
+//   - name: the source's name.
+//   - browser: the source's browser.
+//
+// Returns:
+//   - source.Connection: the connection.
 func trackSource(key, name string, browser source.Browser) source.Connection {
 	lister, _ := browser.(source.TrackBrowser)
 
@@ -188,6 +196,15 @@ func trackSource(key, name string, browser source.Browser) source.Connection {
 }
 
 // listingTracks returns a browser that lists n tracks of the source with key and reports total.
+//
+// Parameters:
+//   - t: the test.
+//   - key: the source's key.
+//   - n: how many tracks it lists.
+//   - total: the total it reports.
+//
+// Returns:
+//   - *library.TracksBrowser: the browser.
 func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowser {
 	t.Helper()
 
@@ -202,6 +219,16 @@ func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowse
 //
 // The first source is active, in generation 1. Its player is a mock with no expectations, and gofi
 // keeps no favorites. The view has not been opened, so it lists nothing yet.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many rows show at once.
+//   - srcs: the sources, in order.
+//
+// Returns:
+//   - *State: the view.
+//   - *fakeLineup: the lineup.
+//   - *viewmocks.MockPlayer: the player.
 func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 	*State, *fakeLineup, *viewmocks.MockPlayer,
 ) {
@@ -254,6 +281,12 @@ func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 
 // rowsPanel returns a panel of the full layout's width with room for the track rows asked for
 // below the table's header.
+//
+// Parameters:
+//   - rows: how many track rows fit.
+//
+// Returns:
+//   - layout.Rect: the panel.
 func rowsPanel(rows int) layout.Rect {
 	return layout.Rect{
 		Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth,
@@ -262,6 +295,12 @@ func rowsPanel(rows int) layout.Rect {
 }
 
 // lineupOf returns the fake lineup a test view lists under.
+//
+// Parameters:
+//   - state: the view.
+//
+// Returns:
+//   - *fakeLineup: the lineup.
 func lineupOf(state *State) *fakeLineup {
 	lineup, _ := state.rt.Lineup.(*fakeLineup)
 
@@ -269,11 +308,25 @@ func lineupOf(state *State) *fakeLineup {
 }
 
 // openActive opens a test view on its lineup's active source.
+//
+// Parameters:
+//   - state: the view.
+//
+// Returns:
+//   - tea.Cmd: loads the first page.
 func openActive(state *State) tea.Cmd {
 	return state.Open()
 }
 
 // press hands a key to a test view, which acts on its lineup's active source.
+//
+// Parameters:
+//   - state: the view.
+//   - key: the key's name.
+//
+// Returns:
+//   - tea.Cmd: the key's command.
+//   - bool: whether the view took the key.
 func press(state *State, key string) (tea.Cmd, bool) {
 	return state.Key(key, "")
 }
@@ -281,6 +334,16 @@ func press(state *State, key string) (tea.Cmd, bool) {
 // shownTracks returns an open Tracks view with the rows of the 120x36 board and every page the view
 // requested loaded. It lists the local files from a browser with as many tracks as asked for, which
 // reports the total asked for.
+//
+// Parameters:
+//   - t: the test.
+//   - n: how many tracks the browser lists.
+//   - total: the total it reports.
+//
+// Returns:
+//   - *State: the view.
+//   - *library.TracksBrowser: the browser.
+//   - *viewmocks.MockPlayer: the player.
 func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *viewmocks.MockPlayer) {
 	t.Helper()
 
@@ -294,6 +357,11 @@ func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *v
 
 // landTrackPages runs a command and every command the pages it delivers start, until no command is
 // left, unpacking batches. The view takes in each page.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view.
+//   - cmd: the first command, or nil.
 func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 	t.Helper()
 
@@ -318,9 +386,19 @@ func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 }
 
 // noFavorite marks no track as a favorite.
+//
+// Returns:
+//   - bool: always false.
 func noFavorite(*catalog.Track) bool { return false }
 
 // firstTrackRow returns the text of the first row the Tracks view shows at 120x36.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view.
+//
+// Returns:
+//   - string: the text.
 func firstTrackRow(t *testing.T, state *State) string {
 	t.Helper()
 
@@ -331,6 +409,12 @@ func firstTrackRow(t *testing.T, state *State) string {
 }
 
 // rowText returns the first cell of a table row and then its note.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - string: the text.
 func rowText(row *table.Row) string {
 	var text strings.Builder
 
@@ -642,6 +726,14 @@ func TestListing(t *testing.T) {
 }
 
 // pressOf hands a key the view takes to a test view, with its lineup's active source.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view.
+//   - key: the key's name.
+//
+// Returns:
+//   - tea.Cmd: the key's command.
 func pressOf(t *testing.T, state *State, key string) tea.Cmd {
 	t.Helper()
 

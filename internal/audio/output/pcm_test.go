@@ -19,6 +19,9 @@ type rampSource struct {
 }
 
 // Stream fills the frames with the next values of the ramp.
+//
+// Parameters:
+//   - dst: the frames to fill.
 func (r *rampSource) Stream(dst [][2]float64) {
 	for i := range dst {
 		dst[i] = [2]float64{r.next, -r.next}

@@ -27,7 +27,6 @@ var testNow = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 // Check marks every favorite available.
 //
 // Parameters:
-//   - _: unused.
 //   - favs: the favorites.
 //
 // Returns:

@@ -74,6 +74,14 @@ func TestDialogLand(t *testing.T) {
 
 // testDialog returns a New playlist dialog whose save answers with err and records the name it
 // saved, and whose done records the name that went through.
+//
+// Parameters:
+//   - t: the test.
+//   - err: the save's failure, or nil.
+//
+// Returns:
+//   - *nameDialog: the dialog.
+//   - *[]string: the names saved, in order.
 func testDialog(t *testing.T, err error) (*nameDialog, *[]string) {
 	t.Helper()
 

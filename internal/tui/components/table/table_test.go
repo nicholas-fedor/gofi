@@ -24,6 +24,12 @@ type rowTag struct {
 
 // testTable returns a table of three columns, the last right-aligned, with a playing row, the
 // cursor's row, a favorite, and a note row.
+//
+// Parameters:
+//   - pal: the palette.
+//
+// Returns:
+//   - Table: the table.
 func testTable(pal *style.Palette) Table {
 	return Table{
 		Columns: []Column{
@@ -104,6 +110,12 @@ func TestMarkRows(t *testing.T) {
 }
 
 // gofiPalette returns the palette of the default built-in theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 

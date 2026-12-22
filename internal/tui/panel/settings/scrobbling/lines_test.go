@@ -34,6 +34,9 @@ type fakeReports struct {
 var errFake = errors.New("fake failure")
 
 // Report returns the latest report.
+//
+// Returns:
+//   - scrobble.Report: the report.
 func (f *fakeReports) Report() scrobble.Report {
 	return f.report
 }
@@ -44,6 +47,12 @@ func (f *fakeReports) Report() scrobble.Report {
 //
 // It has nothing to read or unlink the links with, and runs its calls at once under the test's
 // context.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the section.
 func boardSection(t *testing.T) *State {
 	t.Helper()
 

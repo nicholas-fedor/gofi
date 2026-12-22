@@ -188,11 +188,7 @@ type checkedKind struct {
 // Check checks the source as the test's check does.
 //
 // Parameters:
-//   - _: the context, which the test's check does not need.
-//   - _: the account, which the test's check does not need.
-//   - _: the stored credential fields, which the test's check does not need.
 //   - creds: the secrets store the check is given.
-//   - _: the HTTP client, which the test's check does not need.
 //
 // Returns:
 //   - signin.Result: what the test's check found.

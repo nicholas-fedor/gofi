@@ -26,6 +26,12 @@ type world struct {
 }
 
 // newWorld returns empty user and system folders on the KDE desktop.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *world: the world.
 func newWorld(t *testing.T) *world {
 	t.Helper()
 
@@ -46,6 +52,10 @@ func newWorld(t *testing.T) *world {
 }
 
 // program installs a runnable program.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the program's name.
 func (w *world) program(t *testing.T, name string) {
 	t.Helper()
 
@@ -53,6 +63,13 @@ func (w *world) program(t *testing.T, name string) {
 }
 
 // entry writes a terminal's desktop entry into a data folder, its program installed.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data folder.
+//   - id: the entry's ID.
+//   - program: the program the entry runs.
+//   - extra: more lines for the entry.
 func (w *world) entry(t *testing.T, dataDir, id, program, extra string) {
 	t.Helper()
 
@@ -68,6 +85,11 @@ func (w *world) entry(t *testing.T, dataDir, id, program, extra string) {
 }
 
 // file writes a file, making its folder.
+//
+// Parameters:
+//   - t: the test.
+//   - path: the file's path.
+//   - text: its contents.
 func (w *world) file(t *testing.T, path, text string) {
 	t.Helper()
 
@@ -76,11 +98,20 @@ func (w *world) file(t *testing.T, path, text string) {
 }
 
 // finder returns a finder of the world.
+//
+// Returns:
+//   - *Finder: the finder.
 func (w *world) finder() *Finder {
 	return NewFinder(&w.dirs)
 }
 
 // ids returns the IDs of entries.
+//
+// Parameters:
+//   - entries: the entries.
+//
+// Returns:
+//   - []string: the IDs, in order.
 func ids(entries []Entry) []string {
 	out := make([]string, 0, len(entries))
 

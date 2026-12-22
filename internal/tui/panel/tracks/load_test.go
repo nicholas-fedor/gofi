@@ -41,7 +41,6 @@ var _ view.FavoriteLister = (*favoritesFake)(nil)
 // From records what it was asked and returns the page, or err.
 //
 // Parameters:
-//   - _: unused.
 //   - kind: the kind.
 //   - key: the source's key.
 //   - query: the page asked for.

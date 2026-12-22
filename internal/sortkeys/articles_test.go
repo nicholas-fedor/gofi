@@ -36,7 +36,6 @@ type fakeStore struct {
 // Rekey records the articles.
 //
 // Parameters:
-//   - ctx: unused.
 //   - articles: the articles.
 //
 // Returns:

@@ -29,6 +29,11 @@ type fakeDialog struct {
 var _ Drawer = (*fakeDialog)(nil)
 
 // Draw draws the box, with each row's number at its left inside the border.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - area: the area to center the box in.
+//   - pal: the palette.
 func (d *fakeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := DrawBox(cv, area, "Fake", d.width, d.height, pal)
 
@@ -45,15 +50,27 @@ type gappedDialog struct {
 }
 
 // Gaps returns the gaps the test chose.
+//
+// Returns:
+//   - []int: the rows.
 func (d *gappedDialog) Gaps() []int { return d.gaps }
 
 // DrawOver records the box it draws over.
+//
+// Parameters:
+//   - rect: the box.
 func (d *gappedDialog) DrawOver(_ *canvas.Canvas, _, rect *layout.Rect, _ *style.Palette) {
 	shown := *rect
 	d.over = &shown
 }
 
 // gofiPalette returns the palette of the default built-in theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 

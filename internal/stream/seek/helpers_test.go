@@ -39,6 +39,14 @@ type fakeFile struct {
 }
 
 // Fetch answers a range with the bytes asked for and a Content-Range, or the whole file.
+//
+// Parameters:
+//   - first: the first byte asked for.
+//   - last: the last byte asked for.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: always nil.
 func (f *fakeFile) Fetch(_ context.Context, first, last int64) (*http.Response, error) {
 	f.mu.Lock()
 	f.asked = append(f.asked, first)
@@ -69,6 +77,9 @@ func (f *fakeFile) Fetch(_ context.Context, first, last int64) (*http.Response, 
 }
 
 // requests returns the first byte of each range asked for.
+//
+// Returns:
+//   - []int64: a copy of the offsets, in order.
 func (f *fakeFile) requests() []int64 {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -77,6 +88,15 @@ func (f *fakeFile) requests() []int64 {
 }
 
 // decodeAll decodes a spliced stream with codec and returns its frames.
+//
+// Parameters:
+//   - t: the test.
+//   - stream: the stream.
+//   - codec: the codec of the audio.
+//
+// Returns:
+//   - [][2]float64: the frames.
+//   - *decode.Decoded: the decoder.
 func decodeAll(t *testing.T, stream *audio.Stream, codec audio.Codec) ([][2]float64, *decode.Decoded) {
 	t.Helper()
 

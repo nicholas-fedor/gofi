@@ -25,7 +25,7 @@ import (
 //   - stuck: the full path of the file whose read blocks.
 //
 // Returns:
-//   - func(context.Context, *os.Root, job) (Track, error): the reader.
+//   - func(context.Context, *os.Root, job) (local.Track, error): the reader.
 func stuckReader(t *testing.T, scanner *Scanner, stuck string) func(context.Context, *os.Root, job) (local.Track, error) {
 	t.Helper()
 

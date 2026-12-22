@@ -217,7 +217,6 @@ type textReader struct {
 // Get returns the fixed text.
 //
 // Parameters:
-//   - _: unused.
 //   - key: the setting.
 //
 // Returns:

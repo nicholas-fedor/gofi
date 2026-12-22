@@ -26,6 +26,14 @@ import (
 
 // choosing returns Link Plex over linker once the user approved its code for an account with the
 // servers named, listed to choose from.
+//
+// Parameters:
+//   - t: the test.
+//   - linker: the fake Plex.
+//   - names: the servers' names.
+//
+// Returns:
+//   - *Dialog: the dialog.
 func choosing(t *testing.T, linker *accounts.Plex, names ...string) *Dialog {
 	t.Helper()
 

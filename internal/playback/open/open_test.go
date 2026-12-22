@@ -87,6 +87,10 @@ type recorder struct {
 }
 
 // Record keeps the record.
+//
+// Parameters:
+//   - item: the item.
+//   - live: what its stream says about itself.
 func (r *recorder) Record(_ context.Context, item *queue.Item, live audio.Live) {
 	r.refs = append(r.refs, item.Ref)
 	r.lives = append(r.lives, live)

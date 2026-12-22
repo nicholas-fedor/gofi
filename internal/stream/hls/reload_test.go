@@ -22,6 +22,13 @@ const liveTarget = 6
 
 // growing is a live playlist page that lists three segments and gains one on each load. On its Nth
 // load it lists segments N to N+2.
+//
+// Parameters:
+//   - hit: the number of the load, from 1.
+//
+// Returns:
+//   - int: the HTTP status.
+//   - []byte: the playlist.
 func growing(hit int, _ *http.Request) (int, []byte) {
 	return http.StatusOK, []byte(livePlaylist(hit, 3, liveTarget))
 }

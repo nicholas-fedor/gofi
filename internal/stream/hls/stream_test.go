@@ -123,6 +123,13 @@ type breaking struct {
 }
 
 // RoundTrip answers a request, with a body that breaks for path.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response.
+//   - error: the request's failure.
 func (b breaking) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp, err := b.next.RoundTrip(req)
 	if err != nil {

@@ -24,6 +24,12 @@ import (
 )
 
 // testRuntime returns a runtime that runs work at once under the test's context.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *dialog.Runtime: the runtime.
 func testRuntime(t *testing.T) *dialog.Runtime {
 	t.Helper()
 

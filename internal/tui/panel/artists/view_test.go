@@ -30,6 +30,9 @@ import (
 
 // artistsPlaying returns the playback state of the Artists board, Dissolved Girl playing from the
 // local files.
+//
+// Returns:
+//   - playback.State: the state.
 func artistsPlaying() playback.State {
 	item := queue.ItemOf(library.MezzanineTracks()[5])
 
@@ -71,27 +74,63 @@ const (
 )
 
 // Album reports no favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noFavorites) Album(*catalog.Album) bool { return false }
 
 // Artist reports no favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noFavorites) Artist(*catalog.Artist) bool { return false }
 
 // Track reports no favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noFavorites) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noFavorites) Queued(*queue.Item) bool { return false }
 
 // Album reports whether the album's Ref is a favorite.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
 
 // Artist reports whether the artist's Ref is a favorite.
+//
+// Parameters:
+//   - artist: the artist.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Artist(artist *catalog.Artist) bool { return f[artist.Ref] }
 
 // Track reports whether the track's Ref is a favorite.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // Queued reports whether a queue entry's Ref is a favorite.
+//
+// Parameters:
+//   - item: the queue entry.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Queued(item *queue.Item) bool { return f[item.Ref] }
 
 // boardMenus returns the source picker the board's top border shows, with the local files named in
@@ -128,6 +167,15 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 // artistsCanvasWith draws the Artists panel alone at the canvas origin, at the size of the full
 // layout's main panel at 120x36, with the board's source picker and the marks passed in marking the
 // favorites.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - st: the playback state.
+//   - favs: marks the favorites.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs view.Marks) *canvas.Canvas {
 	t.Helper()
 

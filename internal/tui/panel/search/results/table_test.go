@@ -41,6 +41,12 @@ var (
 )
 
 // previewGone reports the preview as held back and every other track as playing in full.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - catalog.Availability: how much of it plays.
 func previewGone(track *catalog.Track) catalog.Availability {
 	if track.Ref == previewRef {
 		return catalog.PreviewOnly
@@ -51,6 +57,12 @@ func previewGone(track *catalog.Track) catalog.Availability {
 
 // heldState returns the results of a search of SoundCloud that found the preview and then a track
 // that plays, with the preview held back.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *List: the list.
 func heldState(t *testing.T) *List {
 	t.Helper()
 

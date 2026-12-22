@@ -20,11 +20,20 @@ import (
 )
 
 // keyRune builds the key press of a printable key, with its text.
+//
+// Parameters:
+//   - r: the character.
+//
+// Returns:
+//   - tea.KeyPressMsg: the key press.
 func keyRune(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Text: string(r)}
 }
 
 // shiftA is the key press of A as a terminal reports it, with the shift modifier and the text.
+//
+// Returns:
+//   - tea.KeyPressMsg: the key press.
 func shiftA() tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: 'a', ShiftedCode: 'A', Mod: tea.ModShift, Text: "A"}
 }

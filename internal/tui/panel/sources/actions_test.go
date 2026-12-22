@@ -33,6 +33,14 @@ var (
 )
 
 // landed runs a command of the view and hands the message it delivers back to the view.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cmd: the command.
+//
+// Returns:
+//   - tea.Cmd: the view's next command.
 func landed(t *testing.T, s *State, cmd tea.Cmd) tea.Cmd {
 	t.Helper()
 

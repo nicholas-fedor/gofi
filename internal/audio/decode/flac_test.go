@@ -32,6 +32,12 @@ const flacLength = 22_050
 var errFLACSource = errors.New("connection reset")
 
 // playAll streams to the end and returns the audio.
+//
+// Parameters:
+//   - stream: the stream.
+//
+// Returns:
+//   - [][2]float64: the frames.
 func playAll(stream beep.Streamer) [][2]float64 {
 	var played [][2]float64
 
@@ -50,6 +56,13 @@ func playAll(stream beep.Streamer) [][2]float64 {
 }
 
 // openFLAC decodes a FLAC file held in memory.
+//
+// Parameters:
+//   - t: the test.
+//   - data: the FLAC file.
+//
+// Returns:
+//   - *Decoded: the decoder.
 func openFLAC(t *testing.T, data []byte) *Decoded {
 	t.Helper()
 
@@ -62,6 +75,13 @@ func openFLAC(t *testing.T, data []byte) *Decoded {
 }
 
 // frameOffsets returns where each frame of an intact FLAC file starts, and the file's size last.
+//
+// Parameters:
+//   - t: the test.
+//   - data: the FLAC file.
+//
+// Returns:
+//   - []int64: the offsets in bytes.
 func frameOffsets(t *testing.T, data []byte) []int64 {
 	t.Helper()
 
@@ -172,6 +192,14 @@ func TestFLACDamage(t *testing.T) {
 
 // longFLAC encodes a FLAC file of whole uncompressed blocks, in which each sample is told apart from
 // its neighbors, and returns it with where each block starts.
+//
+// Parameters:
+//   - t: the test.
+//   - blocks: how many blocks to encode.
+//
+// Returns:
+//   - []byte: the file.
+//   - []int: the offset of each block in bytes.
 func longFLAC(t *testing.T, blocks int) ([]byte, []int) {
 	t.Helper()
 

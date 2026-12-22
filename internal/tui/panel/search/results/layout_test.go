@@ -24,6 +24,12 @@ import (
 // a row is the kind's letter and the index, and a blank line is -.
 //
 // The letters are a for artists, b for albums, t for tracks, and p for playlists.
+//
+// Parameters:
+//   - lines: the lines.
+//
+// Returns:
+//   - string: the text.
 func describe(lines []resultLine) string {
 	letters := map[resultKind]string{kindArtist: "a", kindAlbum: "b", kindTrack: "t", kindPlaylist: "p"}
 	parts := make([]string, 0, len(lines))
@@ -45,6 +51,13 @@ func describe(lines []resultLine) string {
 }
 
 // rowsOf writes count rows of one kind.
+//
+// Parameters:
+//   - letter: the kind's letter.
+//   - count: how many rows to write.
+//
+// Returns:
+//   - string: the text.
 func rowsOf(letter string, count int) string {
 	parts := make([]string, 0, count)
 	for i := range count {
@@ -59,6 +72,13 @@ func rowsOf(letter string, count int) string {
 // Local answered in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed
 // out, and Plex is out of search. YouTube answered in 2.8 s with ten videos and ten playlists. The
 // panel is rows lines tall inside.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: how many lines fit inside the border.
+//
+// Returns:
+//   - *List: the list.
 func youtubeState(t *testing.T, rows int) *List {
 	t.Helper()
 

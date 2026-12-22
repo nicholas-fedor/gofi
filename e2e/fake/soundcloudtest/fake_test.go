@@ -19,6 +19,16 @@ import (
 )
 
 // send sends a request through a client and returns its status and body.
+//
+// Parameters:
+//   - t: the test.
+//   - client: the client.
+//   - req: the request.
+//
+// Returns:
+//   - int: the status code.
+//   - string: the body.
+//   - http.Header: the header.
 func send(t *testing.T, client *http.Client, req *http.Request) (int, string, http.Header) {
 	t.Helper()
 
@@ -34,6 +44,14 @@ func send(t *testing.T, client *http.Client, req *http.Request) (int, string, ht
 }
 
 // get builds a GET request with an optional access token.
+//
+// Parameters:
+//   - t: the test.
+//   - target: the address.
+//   - access: the access token, or empty for none.
+//
+// Returns:
+//   - *http.Request: the request.
 func get(t *testing.T, target, access string) *http.Request {
 	t.Helper()
 
@@ -48,6 +66,14 @@ func get(t *testing.T, target, access string) *http.Request {
 }
 
 // post builds a form POST to the token endpoint.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake the request goes to.
+//   - form: the form.
+//
+// Returns:
+//   - *http.Request: the request.
 func post(t *testing.T, fake *Fake, form url.Values) *http.Request {
 	t.Helper()
 

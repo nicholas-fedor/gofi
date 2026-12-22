@@ -184,6 +184,9 @@ func TestOutputVolume(t *testing.T) {
 
 // snapshot returns a state of three entries, the second of them current, whose live stream has a
 // title on air.
+//
+// Returns:
+//   - State: the state.
 func snapshot() State {
 	return State{
 		Queue: []queue.Entry{

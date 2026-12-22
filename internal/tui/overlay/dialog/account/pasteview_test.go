@@ -25,6 +25,14 @@ import (
 
 // drawnBox draws the dialog over the area above the 120x36 player and returns the canvas and the
 // dialog's box.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
+//   - layout.Rect: the box.
 func drawnBox(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	t.Helper()
 

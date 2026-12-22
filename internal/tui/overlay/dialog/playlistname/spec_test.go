@@ -27,7 +27,6 @@ var _ Library = (*fakeLibrary)(nil)
 // Create returns the playlist named name.
 //
 // Parameters:
-//   - _: unused.
 //   - name: the playlist's name.
 //
 // Returns:
@@ -40,8 +39,6 @@ func (*fakeLibrary) Create(_ context.Context, name string) (playlists.Playlist, 
 // Rename returns the playlist renamed newName.
 //
 // Parameters:
-//   - _: unused.
-//   - _: unused.
 //   - newName: the playlist's new name.
 //
 // Returns:

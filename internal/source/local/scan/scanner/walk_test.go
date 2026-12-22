@@ -268,12 +268,21 @@ type namedEntry struct {
 }
 
 // Name returns the entry's name.
+//
+// Returns:
+//   - string: the name.
 func (e namedEntry) Name() string { return e.name }
 
 // IsDir reports whether the entry is a folder.
+//
+// Returns:
+//   - bool: whether it is.
 func (e namedEntry) IsDir() bool { return e.dir }
 
 // Type returns the mode of a folder or of a regular file.
+//
+// Returns:
+//   - fs.FileMode: the mode bits.
 func (e namedEntry) Type() fs.FileMode {
 	if e.dir {
 		return fs.ModeDir
@@ -283,6 +292,10 @@ func (e namedEntry) Type() fs.FileMode {
 }
 
 // Info returns nothing, since no test reads it.
+//
+// Returns:
+//   - fs.FileInfo: always nil.
+//   - error: always [fs.ErrInvalid].
 func (namedEntry) Info() (fs.FileInfo, error) { return nil, fs.ErrInvalid }
 
 // dirEntries returns the entries of a folder by name.

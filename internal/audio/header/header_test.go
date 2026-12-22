@@ -44,6 +44,14 @@ type failAfter struct {
 var errDisk = errors.New("disk failure")
 
 // ReadAt reads from the bytes and counts the request.
+//
+// Parameters:
+//   - p: the buffer.
+//   - off: the offset to read from.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: the read failure.
 func (r *countingReader) ReadAt(p []byte, off int64) (int, error) {
 	r.asked += len(p)
 
@@ -51,11 +59,23 @@ func (r *countingReader) ReadAt(p []byte, off int64) (int, error) {
 }
 
 // ReadAt fails.
+//
+// Returns:
+//   - int: always 0.
+//   - error: the reader's failure.
 func (r failingReader) ReadAt([]byte, int64) (int, error) {
 	return 0, r.err
 }
 
 // ReadAt reads from the bytes until the reads run out and then fails.
+//
+// Parameters:
+//   - p: the buffer.
+//   - off: the offset to read from.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: the failure once the reads run out.
 func (r *failAfter) ReadAt(p []byte, off int64) (int, error) {
 	if r.reads == 0 {
 		return 0, errDisk
@@ -67,11 +87,24 @@ func (r *failAfter) ReadAt(p []byte, off int64) (int, error) {
 }
 
 // newCounting returns a counting reader over data.
+//
+// Parameters:
+//   - data: the bytes.
+//
+// Returns:
+//   - *countingReader: the reader.
 func newCounting(data []byte) *countingReader {
 	return &countingReader{data: bytes.NewReader(data), asked: 0}
 }
 
 // fixture returns the bytes of an audio fixture shared with the audio package.
+//
+// Parameters:
+//   - tb: the test or benchmark.
+//   - name: the file's name.
+//
+// Returns:
+//   - []byte: the file's bytes.
 func fixture(tb testing.TB, name string) []byte {
 	tb.Helper()
 
@@ -82,6 +115,14 @@ func fixture(tb testing.TB, name string) []byte {
 }
 
 // probeBytes probes data and checks the probe asked for no more than 8 KiB.
+//
+// Parameters:
+//   - t: the test.
+//   - data: the start of the file.
+//
+// Returns:
+//   - Info: what the probe found.
+//   - error: the probe's failure.
 func probeBytes(t *testing.T, data []byte) (Info, error) {
 	t.Helper()
 

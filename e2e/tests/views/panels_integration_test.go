@@ -28,6 +28,15 @@ const (
 )
 
 // foregroundAt returns the foreground of a cell, failing the test when the cell is off screen.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi.
+//   - x: the cell's column, from 0.
+//   - y: the cell's row, from 0.
+//
+// Returns:
+//   - color.Color: the foreground.
 func foregroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 

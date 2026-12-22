@@ -17,6 +17,14 @@ import (
 )
 
 // songTrack returns the track of a catalog song, by the song's ID, artist, and title.
+//
+// Parameters:
+//   - id: the song's ID.
+//   - artist: its artist.
+//   - title: its title.
+//
+// Returns:
+//   - *catalog.Track: the track.
 func songTrack(id, artist, title string) *catalog.Track {
 	return &catalog.Track{Source: serverKey, Ref: id, Artist: artist, Title: title}
 }

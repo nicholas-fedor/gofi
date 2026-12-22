@@ -28,6 +28,12 @@ func TestDrawTooSmall(t *testing.T) {
 }
 
 // trimmed returns the rows of a plain frame without their trailing spaces.
+//
+// Parameters:
+//   - plain: the frame's plain text.
+//
+// Returns:
+//   - []string: the rows.
 func trimmed(plain string) []string {
 	rows := strings.Split(strings.TrimSuffix(plain, "\n"), "\n")
 

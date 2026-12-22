@@ -20,6 +20,13 @@ import (
 
 // drawnSettingsBoard draws the Settings view of a settings section board into a canvas the
 // size of the board's main panel.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
 func drawnSettingsBoard(t *testing.T, state *State) *canvas.Canvas {
 	t.Helper()
 

@@ -66,6 +66,10 @@ var (
 )
 
 // Active returns the first source, which is the active one.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - bool: false when there is none.
 func (l *fakeLineup) Active() (source.Connection, bool) {
 	if len(l.list) == 0 {
 		return source.Connection{}, false
@@ -75,32 +79,62 @@ func (l *fakeLineup) Active() (source.Connection, bool) {
 }
 
 // Generation returns the current generation.
+//
+// Returns:
+//   - context.Context: the generation's context.
+//   - uint64: its number.
 func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
 // Report records an outcome.
+//
+// Parameters:
+//   - gen: the generation it belongs to.
+//   - key: the source's key.
+//   - err: the failure, or nil.
 func (l *fakeLineup) Report(gen uint64, key string, err error) {
 	l.reports = append(l.reports, report{err: err, key: key, gen: gen})
 }
 
 // Album reports that no album is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Album(*catalog.Album) bool { return false }
 
 // Artist reports that no artist is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Artist(*catalog.Artist) bool { return false }
 
 // Track reports that no track is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Track(*catalog.Track) bool { return false }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (noMarks) Queued(*queue.Item) bool { return false }
 
 // Cover returns no cover, which makes the placeholder show.
+//
+// Returns:
+//   - *artwork.Tile: always nil.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // testCall returns a caller that runs each player call at once under the test's context, and
 // delivers its failure as a failedMsg.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(func(context.Context) error) tea.Cmd: the caller.
 func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	t.Helper()
 
@@ -116,6 +150,12 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 }
 
 // lineupOf returns the fake lineup a test detail lists under.
+//
+// Parameters:
+//   - d: the detail.
+//
+// Returns:
+//   - *fakeLineup: the lineup.
 func lineupOf(d *Detail) *fakeLineup {
 	lineup, _ := d.rt.Lineup.(*fakeLineup)
 
@@ -123,12 +163,24 @@ func lineupOf(d *Detail) *fakeLineup {
 }
 
 // listFrom sets the active source's browser, which the album detail loads its tracks from.
+//
+// Parameters:
+//   - d: the detail.
+//   - browser: the browser.
 func listFrom(d *Detail, browser source.Browser) {
 	lineupOf(d).list[0].Browser = browser
 }
 
 // newDetail returns the detail of the board's album open over the local files in generation 1. It
 // is as tall as the full layout's main panel and has no tracks loaded, and drives ctrl.
+//
+// Parameters:
+//   - t: the test.
+//   - ctrl: the player the detail drives.
+//
+// Returns:
+//   - *Detail: the detail.
+//   - *fakeLineup: the lineup it lists under.
 func newDetail(t *testing.T, ctrl view.Player) (*Detail, *fakeLineup) {
 	t.Helper()
 
@@ -150,6 +202,14 @@ func newDetail(t *testing.T, ctrl view.Player) (*Detail, *fakeLineup) {
 
 // loadedDetail returns the album detail of the board's album with its tracks loaded in
 // generation 1, the cursor on the first track, and room for the number of tracks passed in.
+//
+// Parameters:
+//   - t: the test.
+//   - ctrl: the player the detail drives.
+//   - rows: how many tracks show at once.
+//
+// Returns:
+//   - *Detail: the detail.
 func loadedDetail(t *testing.T, ctrl view.Player, rows int) *Detail {
 	t.Helper()
 
@@ -171,13 +231,31 @@ type favoriteRefs map[string]bool
 var _ view.Marks = favoriteRefs{}
 
 // Album reports whether the album's Ref is a favorite.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }
 
 // Artist reports that no artist is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (favoriteRefs) Artist(*catalog.Artist) bool { return false }
 
 // Track reports whether the track's Ref is a favorite.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether it is.
 func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 
 // Queued reports that no queue entry is a favorite.
+//
+// Returns:
+//   - bool: always false.
 func (favoriteRefs) Queued(*queue.Item) bool { return false }

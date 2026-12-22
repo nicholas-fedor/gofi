@@ -110,6 +110,13 @@ func forget(tb testing.TB, db *store.Store, titles ...string) {
 }
 
 // trackCount returns the number of rows in the tracks table.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//
+// Returns:
+//   - int: the count.
 func trackCount(t *testing.T, db *store.Store) int {
 	t.Helper()
 
@@ -122,6 +129,14 @@ func trackCount(t *testing.T, db *store.Store) int {
 
 // byTitle returns the indexed track that has a title, and fails the test unless exactly one track
 // has it.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - title: the title.
+//
+// Returns:
+//   - local.Track: the track.
 func byTitle(t *testing.T, db *store.Store, title string) local.Track {
 	t.Helper()
 

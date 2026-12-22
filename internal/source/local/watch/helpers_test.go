@@ -39,6 +39,13 @@ type rig struct {
 
 // newRig returns a watcher over fakes of the music folders roots, watched, with checks every 15
 // minutes. The folders in network lie on a network file system.
+//
+// Parameters:
+//   - roots: the music folders.
+//   - network: the folders on a network file system.
+//
+// Returns:
+//   - *rig: the watcher and its fakes.
 func newRig(roots []string, network ...string) *rig {
 	log := &syncBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 	logger := zerolog.New(log)
@@ -74,6 +81,12 @@ func newRig(roots []string, network ...string) *rig {
 }
 
 // start runs the watcher until the returned stop, which waits for it to return.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - func(): stops the watcher.
 func (r *rig) start(t *testing.T) func() {
 	t.Helper()
 
@@ -93,12 +106,21 @@ func (r *rig) start(t *testing.T) func() {
 }
 
 // change changes the settings and signals it.
+//
+// Parameters:
+//   - change: makes the change.
 func (r *rig) change(change func(s *fakeSettings)) {
 	r.cfg.set(change)
 	r.cfg.changes <- struct{}{}
 }
 
 // musicFolder returns a music folder holding Artist/Album with one file.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the folder.
 func musicFolder(t *testing.T) string {
 	t.Helper()
 
@@ -113,16 +135,33 @@ func musicFolder(t *testing.T) string {
 }
 
 // countOf returns how many times text shows in a log.
+//
+// Parameters:
+//   - log: the log.
+//   - text: the text to count.
+//
+// Returns:
+//   - int: the count.
 func countOf(log, text string) int {
 	return strings.Count(log, text)
 }
 
 // mkdir creates a folder and the folders above it.
+//
+// Parameters:
+//   - path: the folder.
+//
+// Returns:
+//   - error: the failure to create it.
 func mkdir(path string) error {
 	return os.MkdirAll(path, 0o700)
 }
 
 // onShare sets whether a folder lies on a network file system.
+//
+// Parameters:
+//   - path: the folder.
+//   - share: whether it lies on one.
 func (r *rig) onShare(path string, share bool) {
 	r.kinds.Lock()
 	defer r.kinds.Unlock()
@@ -131,6 +170,12 @@ func (r *rig) onShare(path string, share bool) {
 }
 
 // minutes returns n minutes.
+//
+// Parameters:
+//   - n: the number of minutes.
+//
+// Returns:
+//   - time.Duration: the duration.
 func minutes(n int) time.Duration {
 	return time.Duration(n) * time.Minute
 }

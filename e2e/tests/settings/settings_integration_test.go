@@ -34,6 +34,12 @@ const (
 
 // openSection opens the Settings view, goes from its Appearance section to another through the
 // section list, with the keys as the steps up or down it, and opens the section's controls.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi.
+//   - crumb: the path in the title bar once the section is open.
+//   - keys: the steps through the section list.
 func openSection(t *testing.T, tui *harness.TUI, crumb string, keys ...string) {
 	t.Helper()
 
@@ -46,6 +52,12 @@ func openSection(t *testing.T, tui *harness.TUI, crumb string, keys ...string) {
 }
 
 // settingIs waits for gofi config get to print a setting's value.
+//
+// Parameters:
+//   - t: the test.
+//   - sb: the sandbox gofi runs in.
+//   - key: the setting's key.
+//   - want: the value to wait for.
 func settingIs(t *testing.T, sb *harness.Sandbox, key, want string) {
 	t.Helper()
 

@@ -223,6 +223,12 @@ func (c *counter) total() int {
 }
 
 // openStore opens an empty database in the test's directory, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *store.Store: the database.
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 

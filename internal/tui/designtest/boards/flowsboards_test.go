@@ -235,7 +235,7 @@ func subsonicPassword(r *rig.Rig) {
 //   - back: how many controls the focus moves back.
 //
 // Returns:
-//   - func(r *rig.Rig): the fill.
+//   - func(*rig.Rig): the fill.
 func subsonicWith(address string, back int) func(r *rig.Rig) {
 	return func(r *rig.Rig) {
 		subsonicTested(r, address)

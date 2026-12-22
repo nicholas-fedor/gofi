@@ -75,7 +75,7 @@ func (connectKind) Methods() []signin.Method {
 //   - acct: the account.
 //
 // Returns:
-//   - Account: the account.
+//   - accounts.Account: the account.
 //   - error: nil.
 func (connectKind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
 	return *acct, nil

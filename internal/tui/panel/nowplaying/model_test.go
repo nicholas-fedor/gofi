@@ -37,6 +37,9 @@ type fixedReports struct {
 var _ Reporter = fixedReports{report: scrobble.Report{Stream: "", Services: nil, Entry: 0}}
 
 // Report returns the report.
+//
+// Returns:
+//   - scrobble.Report: the report.
 func (f fixedReports) Report() scrobble.Report {
 	return f.report
 }
@@ -49,6 +52,14 @@ func TestMain(m *testing.M) {
 
 // partOf returns the Now playing view over st, whose double-clicks go to player at once under the
 // test's context.
+//
+// Parameters:
+//   - t: the test.
+//   - st: the playback state.
+//   - player: the player the double-clicks go to.
+//
+// Returns:
+//   - *State: the view.
 func partOf(t *testing.T, st *playback.State, player view.Player) *State {
 	t.Helper()
 

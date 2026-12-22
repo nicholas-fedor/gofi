@@ -15,8 +15,6 @@ import (
 //
 // Parameters:
 //   - t: the test.
-//   - control: the controlling side of the pseudo-terminal.
-//   - side: the terminal side pty.Open returned with it.
 //
 // Returns:
 //   - bool: true.

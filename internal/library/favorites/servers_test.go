@@ -47,6 +47,12 @@ type fakeStars struct {
 var _ source.Starrer = (*fakeStars)(nil)
 
 // newFakeStars returns a server that keeps starred and knows every ref.
+//
+// Parameters:
+//   - starred: the favorites the server starts with.
+//
+// Returns:
+//   - *fakeStars: the server.
 func newFakeStars(starred source.Starred) *fakeStars {
 	return &fakeStars{
 		starred: starred, unknown: map[string]bool{}, calls: nil, mu: sync.Mutex{}, down: false, downOnRefusal: false,
@@ -54,6 +60,12 @@ func newFakeStars(starred source.Starred) *fakeStars {
 }
 
 // Star marks the refs, each kept with its ref as its title.
+//
+// Parameters:
+//   - refs: the refs to mark.
+//
+// Returns:
+//   - error: that the server is down, or does not know a ref.
 func (f *fakeStars) Star(_ context.Context, refs source.StarRefs) error {
 	return f.change("star", refs, func() {
 		for _, ref := range refs.Tracks {
@@ -77,6 +89,10 @@ func (f *fakeStars) Star(_ context.Context, refs source.StarRefs) error {
 }
 
 // Starred returns the favorites the server keeps.
+//
+// Returns:
+//   - source.Starred: the favorites.
+//   - error: that the server is down.
 func (f *fakeStars) Starred(context.Context) (source.Starred, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -92,6 +108,12 @@ func (f *fakeStars) Starred(context.Context) (source.Starred, error) {
 }
 
 // Unstar unmarks the refs.
+//
+// Parameters:
+//   - refs: the refs to unmark.
+//
+// Returns:
+//   - error: that the server is down, or does not know a ref.
 func (f *fakeStars) Unstar(_ context.Context, refs source.StarRefs) error {
 	return f.change("unstar", refs, func() {
 		f.starred.Tracks = slices.DeleteFunc(f.starred.Tracks, func(m source.Marked[catalog.Track]) bool {
@@ -108,6 +130,14 @@ func (f *fakeStars) Unstar(_ context.Context, refs source.StarRefs) error {
 
 // change records one change and makes it, or fails while the server is down or for a ref it does
 // not know.
+//
+// Parameters:
+//   - verb: the change's name, as it is recorded.
+//   - refs: the refs it changes.
+//   - apply: makes the change.
+//
+// Returns:
+//   - error: that the server is down, or does not know a ref.
 func (f *fakeStars) change(verb string, refs source.StarRefs, apply func()) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -139,6 +169,9 @@ func (f *fakeStars) change(verb string, refs source.StarRefs, apply func()) erro
 }
 
 // sent returns the changes the server took, and forgets them.
+//
+// Returns:
+//   - []string: the changes, in order.
 func (f *fakeStars) sent() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -150,6 +183,9 @@ func (f *fakeStars) sent() []string {
 }
 
 // set changes what the fake keeps or whether it answers.
+//
+// Parameters:
+//   - change: makes the change.
 func (f *fakeStars) set(change func()) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -158,6 +194,13 @@ func (f *fakeStars) set(change func()) {
 }
 
 // serverSong returns the queue item of a track of the test server.
+//
+// Parameters:
+//   - ref: the track's ref.
+//   - title: its title.
+//
+// Returns:
+//   - queue.Item: the item.
 func serverSong(ref, title string) queue.Item {
 	return queue.ItemOf(catalog.Track{
 		Source: starServer, Ref: ref, Title: title, Artist: "Massive Attack", ArtistRef: "ar1", Album: "Mezzanine",
@@ -166,6 +209,15 @@ func serverSong(ref, title string) queue.Item {
 }
 
 // isFavorite reports whether the library keeps a track of the test server as a favorite.
+//
+// Parameters:
+//   - t: the test.
+//   - lib: the library.
+//   - kind: what the ref refers to.
+//   - ref: the track's ref.
+//
+// Returns:
+//   - bool: whether it is a favorite.
 func isFavorite(t *testing.T, lib *Library, kind Kind, ref string) bool {
 	t.Helper()
 

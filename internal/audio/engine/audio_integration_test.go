@@ -37,6 +37,13 @@ const (
 )
 
 // openTrack decodes the named testdata file into a track, failing the test on error.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - *engine.Track: the track.
 func openTrack(t *testing.T, name string) *engine.Track {
 	t.Helper()
 
@@ -51,6 +58,13 @@ func openTrack(t *testing.T, name string) *engine.Track {
 
 // openRemote decodes the named testdata file as a remote track, which cannot seek and decodes ahead
 // of the audio thread, failing the test on error.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - *engine.Track: the track.
 func openRemote(t *testing.T, name string) *engine.Track {
 	t.Helper()
 
@@ -69,6 +83,13 @@ func openRemote(t *testing.T, name string) *engine.Track {
 }
 
 // closeFinished closes every track the engine has finished and returns how many it closed.
+//
+// Parameters:
+//   - t: the test.
+//   - eng: the engine.
+//
+// Returns:
+//   - int: the count.
 func closeFinished(t *testing.T, eng *engine.Engine) int {
 	t.Helper()
 
@@ -82,6 +103,12 @@ func closeFinished(t *testing.T, eng *engine.Engine) int {
 
 // elapsedFrames converts a position to frames at the 44.1 kHz output rate, rounding to the nearest
 // frame.
+//
+// Parameters:
+//   - p: the position.
+//
+// Returns:
+//   - int: the frame count.
 func elapsedFrames(p engine.Position) int {
 	return int((p.Elapsed*outRate + time.Second/2) / time.Second)
 }

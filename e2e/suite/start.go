@@ -30,6 +30,14 @@ const (
 )
 
 // StartLibrary starts gofi at a size with the default library and waits for its albums.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the screen's width in cells.
+//   - height: the screen's height in cells.
+//
+// Returns:
+//   - *harness.TUI: the running gofi.
 func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 	t.Helper()
 
@@ -54,6 +62,13 @@ func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 // gofi reaches the fakes the environment names, and starts without unlocking the file, since
 // nothing is linked yet. The sandbox is kept after gofi quits so its files can be read, and is
 // removed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - env: the environment variables to add, each as NAME=value.
+//
+// Returns:
+//   - *harness.TUI: the running gofi.
 func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 	t.Helper()
 
@@ -75,6 +90,14 @@ func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 
 // StartFull starts gofi at the 120x36 board's size with the default library, after setup, and waits
 // for its albums.
+//
+// Parameters:
+//   - t: the test.
+//   - passphrase: unlocks the secrets file, or is empty for none.
+//   - seed: prepares the sandbox further, or is nil.
+//
+// Returns:
+//   - *harness.TUI: the running gofi.
 func StartFull(
 	t *testing.T, passphrase string, seed func(ctx context.Context, sb *harness.Sandbox) error,
 ) *harness.TUI {
@@ -102,6 +125,10 @@ func StartFull(
 }
 
 // PlayMezzanine opens Mezzanine, the newest album, and plays it from its first track.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi, on its albums.
 func PlayMezzanine(t *testing.T, tui *harness.TUI) {
 	t.Helper()
 

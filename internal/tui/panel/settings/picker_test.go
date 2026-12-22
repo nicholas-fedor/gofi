@@ -55,6 +55,10 @@ const terminalStop = 5
 
 // typeKeys hands key presses to the field being edited and lands what they lead to, each press
 // typing the text a printable key types.
+//
+// Parameters:
+//   - t: the test.
+//   - keys: the keys' names.
 func (r *sectionRig) typeKeys(t *testing.T, keys ...string) {
 	t.Helper()
 
@@ -72,6 +76,9 @@ func (r *sectionRig) typeKeys(t *testing.T, keys ...string) {
 
 // openCustom opens the Terminal menu and chooses Custom command, which edits the command in the
 // row's field.
+//
+// Parameters:
+//   - t: the test.
 func (r *sectionRig) openCustom(t *testing.T) {
 	t.Helper()
 
@@ -217,6 +224,14 @@ func TestTerminalMenu(t *testing.T) {
 }
 
 // mustClick clicks a zone of the view, which must take it, and returns what the click starts.
+//
+// Parameters:
+//   - t: the test.
+//   - rig: the rig.
+//   - tag: the zone's tag.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil.
 func mustClick(t *testing.T, rig *sectionRig, tag any) tea.Cmd {
 	t.Helper()
 

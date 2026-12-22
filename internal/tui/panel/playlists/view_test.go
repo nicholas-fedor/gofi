@@ -31,6 +31,13 @@ import (
 
 // boardLook returns what the Playlists boards draw the listing with. It has the pickers of a source
 // in its own order, with their labels, and no covers.
+//
+// Parameters:
+//   - pal: the palette.
+//   - source: the name of the source in the picker.
+//
+// Returns:
+//   - *look: the look.
 func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
@@ -51,6 +58,16 @@ func boardLook(pal *style.Palette, source string) *look {
 //
 // It draws in the playback state of the YouTube boards, with an empty set of favorites and
 // placeholders for the covers.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - drawn: what to draw the listing with.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
+//   - style.Panel: the panel's frame.
+//   - bool: whether the view drew its listing.
 func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel, bool) {
 	t.Helper()
 
@@ -64,6 +81,12 @@ func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel
 }
 
 // zoneTags returns the tags of the zones marked on a canvas.
+//
+// Parameters:
+//   - cv: the canvas.
+//
+// Returns:
+//   - map[any]bool: the set of tags.
 func zoneTags(cv *canvas.Canvas) map[any]bool {
 	found := map[any]bool{}
 	for _, zone := range cv.Zones() {
@@ -74,6 +97,12 @@ func zoneTags(cv *canvas.Canvas) map[any]bool {
 }
 
 // rowText returns the first cell of a table row and then its note.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - string: the text.
 func rowText(row *table.Row) string {
 	var text strings.Builder
 

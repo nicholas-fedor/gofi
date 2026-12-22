@@ -18,6 +18,12 @@ import (
 )
 
 // readCloser returns a body that reads text.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - io.ReadCloser: the body.
 func readCloser(text string) io.ReadCloser {
 	return io.NopCloser(strings.NewReader(text))
 }

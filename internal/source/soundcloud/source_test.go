@@ -21,6 +21,9 @@ import (
 )
 
 // fakeHTTP returns an HTTP client for tests that send nothing.
+//
+// Returns:
+//   - *http.Client: the client.
 func fakeHTTP() *http.Client {
 	return &http.Client{}
 }

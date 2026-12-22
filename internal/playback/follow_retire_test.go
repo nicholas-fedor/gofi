@@ -83,6 +83,14 @@ func TestRetiredTrackHoldsThroughTail(t *testing.T) {
 }
 
 // Open opens the fake's track and notes the context it opens under.
+//
+// Parameters:
+//   - ctx: the context to note.
+//   - item: the item to open.
+//
+// Returns:
+//   - *decode.Decoded: the decoder.
+//   - error: the open failure.
 func (c *contextOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	dec, err := c.fakeOpener.Open(ctx, item)
 	if err != nil {
@@ -104,6 +112,9 @@ func (c *contextOpener) Open(ctx context.Context, item *queue.Item) (*decode.Dec
 }
 
 // Close notes whether the stream's context was still live and then closes the stream.
+//
+// Returns:
+//   - error: the stream's close failure.
 func (s *contextStream) Close() error {
 	s.notes.mu.Lock()
 	s.notes.live[s.ref] = s.ctx.Err() == nil
@@ -187,6 +198,14 @@ func (h *harness) tracked(t *testing.T, track *engine.Track) (uint64, replaygain
 
 // closed reports whether ref's stream has closed, whether its context was live then, and whether
 // that context has ended now.
+//
+// Parameters:
+//   - ref: the track's ref.
+//
+// Returns:
+//   - bool: whether the stream has closed.
+//   - bool: whether the context was live at the close.
+//   - bool: whether the context has ended now.
 func (c *contextOpener) closed(ref string) (bool, bool, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

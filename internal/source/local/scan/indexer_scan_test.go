@@ -133,6 +133,13 @@ func TestMeter(t *testing.T) {
 }
 
 // trackCount returns the number of rows in the tracks table.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//
+// Returns:
+//   - int: the count.
 func trackCount(t *testing.T, db *store.Store) int {
 	t.Helper()
 

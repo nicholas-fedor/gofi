@@ -321,6 +321,10 @@ func (y *Fake) script() (string, error) {
 }
 
 // serve answers a media request with the bytes in its range.
+//
+// Parameters:
+//   - resp: receives the answer.
+//   - req: the request. Any path but a video's gets a 404.
 func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	if !strings.HasSuffix(req.URL.Path, "/videoplayback") {
 		resp.WriteHeader(http.StatusNotFound)

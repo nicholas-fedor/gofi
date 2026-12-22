@@ -55,6 +55,12 @@ type hlsStation struct {
 const hlsFrames = 38
 
 // growingPlaylist returns a live playlist of three one-second segments from sequence hit.
+//
+// Parameters:
+//   - hit: the sequence number of the first segment.
+//
+// Returns:
+//   - string: the playlist.
 func growingPlaylist(hit int) string {
 	var b strings.Builder
 
@@ -68,6 +74,10 @@ func growingPlaylist(hit int) string {
 }
 
 // serve answers the station's requests.
+//
+// Parameters:
+//   - w: receives the answer.
+//   - r: the request.
 func (h *hlsStation) serve(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 
@@ -105,6 +115,9 @@ func (h *hlsStation) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // playlistLoads returns how many times the playlist was loaded.
+//
+// Returns:
+//   - int: the count.
 func (h *hlsStation) playlistLoads() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -113,6 +126,13 @@ func (h *hlsStation) playlistLoads() int {
 }
 
 // newHLSStation starts a fake HLS station.
+//
+// Parameters:
+//   - t: the test.
+//   - station: the fake station, which answers the requests.
+//
+// Returns:
+//   - *httptest.Server: the server.
 func newHLSStation(t *testing.T, station *hlsStation) *httptest.Server {
 	t.Helper()
 
@@ -127,6 +147,12 @@ func newHLSStation(t *testing.T, station *hlsStation) *httptest.Server {
 }
 
 // id3Title returns an ID3v2.4 tag that gives a title in UTF-8 in its TIT2 frame.
+//
+// Parameters:
+//   - title: the title, in ASCII and short enough for a one-byte size.
+//
+// Returns:
+//   - []byte: the tag.
 func id3Title(title string) []byte {
 	body := append([]byte{3}, title...)
 	frame := append([]byte("TIT2"), 0, 0, 0, byte(len(body)), 0, 0)

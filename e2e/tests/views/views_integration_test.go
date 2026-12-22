@@ -160,6 +160,9 @@ func TestSourcesView(t *testing.T) {
 }
 
 // longAlbum returns one album of 120 tracks from Song 001 on, which is more than a page of tracks.
+//
+// Returns:
+//   - []fixture.Album: the album.
 func longAlbum() []fixture.Album {
 	tracks := make([]fixture.Track, 0, longTracks)
 	for i := range longTracks {
@@ -170,6 +173,13 @@ func longAlbum() []fixture.Album {
 }
 
 // progressRow returns the row of the Now playing panel's progress bar, which holds the position.
+//
+// Parameters:
+//   - t: the test.
+//   - screen: the screen's rows.
+//
+// Returns:
+//   - string: the row, or empty when the screen has none.
 func progressRow(t *testing.T, screen []string) string {
 	t.Helper()
 

@@ -54,11 +54,18 @@ func TestMain(m *testing.M) {
 }
 
 // Installed reports what the fake is set to.
+//
+// Returns:
+//   - bool: whether the service is installed.
+//   - error: the check failure, or nil.
 func (s *fakeService) Installed(context.Context) (bool, error) {
 	return s.installed, s.checkErr
 }
 
 // Start runs serve, or fails.
+//
+// Returns:
+//   - error: the start failure, or nil.
 func (s *fakeService) Start(context.Context) error {
 	if s.startErr != nil {
 		return s.startErr
@@ -72,6 +79,12 @@ func (s *fakeService) Start(context.Context) error {
 }
 
 // Attach records the terminal and returns err.
+//
+// Parameters:
+//   - term: the terminal.
+//
+// Returns:
+//   - error: the failure set, or nil.
 func (a *fakeAttacher) Attach(_ context.Context, term *tty.Terminal) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -82,6 +95,9 @@ func (a *fakeAttacher) Attach(_ context.Context, term *tty.Terminal) error {
 }
 
 // terminal returns the terminal of the last attach.
+//
+// Returns:
+//   - tty.Terminal: the terminal.
 func (a *fakeAttacher) terminal() tty.Terminal {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -91,6 +107,14 @@ func (a *fakeAttacher) terminal() tty.Terminal {
 
 // serveOn returns a function that runs an IPC server on the socket of the data directory, stopped
 // when the test ends. The server hosts terminals with the [tty.Attacher], or none when it is nil.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - attacher: hosts the terminals, or nil for none.
+//
+// Returns:
+//   - func(): starts the server.
 func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	t.Helper()
 
@@ -127,6 +151,12 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 }
 
 // ptyFiles returns the terminal side of a new pseudo-terminal of 100x30, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *os.File: the terminal side.
 func ptyFiles(t *testing.T) *os.File {
 	t.Helper()
 

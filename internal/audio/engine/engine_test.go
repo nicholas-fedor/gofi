@@ -264,6 +264,13 @@ func TestTrackClose(t *testing.T) {
 type waitingRedialer struct{}
 
 // Redial waits for ctx to end.
+//
+// Parameters:
+//   - ctx: ends the wait.
+//
+// Returns:
+//   - decode.Feed: always the zero Feed.
+//   - error: the context's error.
 func (waitingRedialer) Redial(ctx context.Context) (decode.Feed, error) {
 	<-ctx.Done()
 

@@ -29,9 +29,6 @@ type failingWriter struct{}
 
 // Write fails.
 //
-// Parameters:
-//   - _: the bytes, which go nowhere.
-//
 // Returns:
 //   - int: zero.
 //   - error: the failure of a full disk.

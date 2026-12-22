@@ -27,12 +27,27 @@ var (
 )
 
 // Warm warms nothing.
+//
+// Returns:
+//   - error: always nil.
 func (goneWarmer) Warm(context.Context, string) error { return nil }
 
 // Unavailable reports whether the item is gone.
+//
+// Parameters:
+//   - ref: the item's ref.
+//
+// Returns:
+//   - bool: whether it is gone.
 func (goneWarmer) Unavailable(ref string) bool { return ref == "gone" }
 
 // Availability says the item preview plays a preview.
+//
+// Parameters:
+//   - ref: the item's ref.
+//
+// Returns:
+//   - catalog.Availability: whether it plays in full or as a preview.
 func (heldChecker) Availability(ref string) catalog.Availability {
 	if ref == "preview" {
 		return catalog.PreviewOnly

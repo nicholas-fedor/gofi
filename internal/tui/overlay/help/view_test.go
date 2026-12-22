@@ -17,6 +17,12 @@ import (
 )
 
 // gofiPalette returns the palette of the default built-in theme.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *style.Palette: the palette.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 
@@ -30,6 +36,13 @@ func gofiPalette(t *testing.T) *style.Palette {
 
 // outsideArea returns the cells of a plain canvas, one cell per rune, that lie outside an area, row
 // by row.
+//
+// Parameters:
+//   - plain: the canvas's plain text.
+//   - area: the area.
+//
+// Returns:
+//   - string: the cells outside it.
 func outsideArea(plain string, area *layout.Rect) string {
 	var out strings.Builder
 

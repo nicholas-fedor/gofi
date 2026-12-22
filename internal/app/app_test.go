@@ -20,6 +20,13 @@ func TestMain(m *testing.M) {
 }
 
 // captureFile returns a temporary file to use in place of a standard stream.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - *os.File: the file, open for writing.
 func captureFile(t *testing.T, name string) *os.File {
 	t.Helper()
 
@@ -31,6 +38,13 @@ func captureFile(t *testing.T, name string) *os.File {
 }
 
 // readFile returns what was written to file.
+//
+// Parameters:
+//   - t: the test.
+//   - file: the file.
+//
+// Returns:
+//   - string: its contents.
 func readFile(t *testing.T, file *os.File) string {
 	t.Helper()
 

@@ -26,21 +26,40 @@ type closingStream struct {
 }
 
 // Stream yields nothing.
+//
+// Returns:
+//   - int: always 0.
+//   - bool: always false.
 func (*closingStream) Stream([][2]float64) (int, bool) { return 0, false }
 
 // Err reports no failure.
+//
+// Returns:
+//   - error: always nil.
 func (*closingStream) Err() error { return nil }
 
 // Len reports no frames.
+//
+// Returns:
+//   - int: always 0.
 func (*closingStream) Len() int { return 0 }
 
 // Position reports the start.
+//
+// Returns:
+//   - int: always 0.
 func (*closingStream) Position() int { return 0 }
 
 // Seek does nothing.
+//
+// Returns:
+//   - error: always nil.
 func (*closingStream) Seek(int) error { return nil }
 
 // Close notes whether the stream's context was still live.
+//
+// Returns:
+//   - error: always nil.
 func (s *closingStream) Close() error {
 	s.live <- s.ctx.Err() == nil
 

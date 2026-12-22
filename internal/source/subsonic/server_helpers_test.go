@@ -339,6 +339,12 @@ type artCase struct {
 var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 
 // openStore opens an empty database in the test's directory, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *store.Store: the database.
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 

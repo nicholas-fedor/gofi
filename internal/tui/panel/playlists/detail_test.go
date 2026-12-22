@@ -26,6 +26,12 @@ import (
 
 // likedRig returns the view open on Liked Music's detail, as the playlist board shows it, with its
 // 412 videos loaded and the cursor on the first.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *rig: the rig.
 func likedRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -38,6 +44,13 @@ func likedRig(t *testing.T) *rig {
 
 // builtinRig returns the view open on the detail of one of gofi's own lists. That is Favorites at
 // row 0, Recently played at row 1, or Late Night at playliststest.OwnCursor.
+//
+// Parameters:
+//   - t: the test.
+//   - row: the row of the list.
+//
+// Returns:
+//   - *rig: the rig.
 func builtinRig(t *testing.T, row int) *rig {
 	t.Helper()
 
@@ -48,6 +61,11 @@ func builtinRig(t *testing.T, row int) *rig {
 }
 
 // pointDetail puts the cursor of the open detail on a row.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - row: the row, from 0.
 func pointDetail(t *testing.T, r *rig, row int) {
 	t.Helper()
 
@@ -58,6 +76,12 @@ func pointDetail(t *testing.T, r *rig, row int) {
 
 // focusedTitle returns the title of the track under the open detail's cursor, or "" when the cursor
 // is on no loaded row.
+//
+// Parameters:
+//   - r: the rig.
+//
+// Returns:
+//   - string: the title.
 func focusedTitle(r *rig) string {
 	row, ok := r.s.Focused()
 	if !ok {
@@ -69,6 +93,13 @@ func focusedTitle(r *rig) string {
 
 // drawnDetail draws the view in a canvas the size of the full layout's main panel and returns its
 // text.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//
+// Returns:
+//   - string: the text.
 func drawnDetail(t *testing.T, r *rig) string {
 	t.Helper()
 

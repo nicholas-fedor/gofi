@@ -211,8 +211,8 @@ func flacWithComments(comments ...string) []byte {
 //   - data: the file.
 //
 // Returns:
-//   - [tag.Metadata]: the tags, or nil on failure.
-//   - error: the read failure, or a failure that says the tag reader panicked.
+//   - meta: the tags, or nil on failure.
+//   - err: the read failure, or a failure that says the tag reader panicked.
 func readTagsRecovered(data []byte) (meta tag.Metadata, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {

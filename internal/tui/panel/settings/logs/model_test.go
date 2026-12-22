@@ -22,6 +22,10 @@ type growing struct {
 }
 
 // Entries returns the entries written so far and their count.
+//
+// Returns:
+//   - []logging.Entry: a copy of the entries.
+//   - int: the count.
 func (g *growing) Entries() ([]logging.Entry, int) {
 	return slices.Clone(g.entries), len(g.entries)
 }

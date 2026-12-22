@@ -42,7 +42,7 @@ func (r *reports) add(report scrobble.Report) {
 //   - t: the test.
 //
 // Returns:
-//   - Report: the report.
+//   - scrobble.Report: the report.
 func (r *reports) latest(t *testing.T) scrobble.Report {
 	t.Helper()
 
@@ -64,7 +64,7 @@ func (r *reports) latest(t *testing.T) scrobble.Report {
 //   - report: the report.
 //
 // Returns:
-//   - map[string]PlayState: the states by service.
+//   - map[string]scrobble.PlayState: the states by service.
 func playsOf(report *scrobble.Report) map[string]scrobble.PlayState {
 	plays := map[string]scrobble.PlayState{}
 	for _, service := range report.Services {

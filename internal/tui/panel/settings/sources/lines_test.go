@@ -33,14 +33,26 @@ type listed struct {
 var _ Sources = (*listed)(nil)
 
 // Badge marks every source as ready.
+//
+// Returns:
+//   - sourcecard.Badge: the badge.
 func (*listed) Badge(*sourcecard.Source) sourcecard.Badge {
 	return sourcecard.Badge{Mark: "●", Word: "ready", Tone: theme.Success}
 }
 
 // Sources returns the sources, in display order.
+//
+// Returns:
+//   - []sourcecard.Source: the sources.
 func (l *listed) Sources() []sourcecard.Source { return l.list }
 
 // ToggleSearch delivers a toggledMsg for key.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: delivers the message.
 func (*listed) ToggleSearch(key string) tea.Cmd {
 	return func() tea.Msg { return toggledMsg{key: key} }
 }

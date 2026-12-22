@@ -262,7 +262,7 @@ func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 //   - gain: the gain data.
 //
 // Returns:
-//   - Item: the item.
+//   - queue.Item: the item.
 func onAlbum(ref, album string, gain audio.Gain) queue.Item {
 	return queue.Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
 }
@@ -274,7 +274,7 @@ func onAlbum(ref, album string, gain audio.Gain) queue.Item {
 //   - album: the album gain.
 //
 // Returns:
-//   - Gain: the gain data.
+//   - audio.Gain: the gain data.
 func dbGain(track, album float64) audio.Gain {
 	return audio.Gain{TrackGain: track, AlbumGain: album, TrackGainKnown: true, AlbumGainKnown: true}
 }
