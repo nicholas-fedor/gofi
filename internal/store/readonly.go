@@ -26,6 +26,8 @@ var (
 	// ErrSchemaOutdated is returned by [OpenReadOnly] for a database an older gofi wrote, whose
 	// schema needs the migrations only [Open] runs before this gofi can read it.
 	ErrSchemaOutdated = errors.New("database needs migrating")
+	// errNotFolder is returned for a database whose folder is a file.
+	errNotFolder = errors.New("not a directory")
 )
 
 // OpenReadOnly opens the database at a path for reading only, such as for a command that reads the
@@ -51,6 +53,8 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 	_, err = os.Stat(abs)
 
 	switch {
+	case errors.Is(err, fs.ErrNotExist) && underFile(abs):
+		return nil, fmt.Errorf("open database: %s: %w", filepath.Dir(abs), errNotFolder)
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, fmt.Errorf("%w: %s", ErrNoDatabase, abs)
 	case err != nil:
@@ -72,6 +76,20 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 	}
 
 	return &Store{writer: nil, reader: reader, tightened: nil, path: abs}, nil
+}
+
+// underFile reports whether a path's folder is a file. Windows reports a path under a file as
+// missing, as it does a path whose file is not there.
+//
+// Parameters:
+//   - path: the path.
+//
+// Returns:
+//   - bool: whether the folder is a file.
+func underFile(path string) bool {
+	info, err := os.Stat(filepath.Dir(path))
+
+	return err == nil && !info.IsDir()
 }
 
 // checkReadable checks that this gofi can read the schema of a database it does not migrate.

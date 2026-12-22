@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"net/url"
 	"path/filepath"
+	"strings"
 
 	// Registers the pure-Go "sqlite" driver.
 	_ "modernc.org/sqlite"
@@ -235,19 +236,27 @@ func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
 // dsn builds a driver connection string for path. The path is URI-encoded, so spaces and other
 // special characters survive.
 //
+// A Windows path gets a slash before its drive, as in file:///C:/gofi.db. SQLite takes what follows
+// two slashes as a host otherwise. See https://www.sqlite.org/uri.html.
+//
 // Parameters:
-//   - path: the database file.
+//   - path: the absolute path of the database file.
 //   - params: the connection's query parameters, already encoded.
 //
 // Returns:
 //   - string: the connection string.
 func dsn(path, params string) string {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+
 	uri := url.URL{
 		Scheme:      "file",
 		Opaque:      "",
 		User:        nil,
 		Host:        "",
-		Path:        filepath.ToSlash(path),
+		Path:        path,
 		RawPath:     "",
 		OmitHost:    false,
 		ForceQuery:  false,

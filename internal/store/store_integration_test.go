@@ -6,7 +6,6 @@ package store_test
 import (
 	"database/sql"
 	"os"
-	"path"
 	"path/filepath"
 	"testing"
 	"testing/fstest"
@@ -67,7 +66,7 @@ func shippedUpTo(t *testing.T, version int) fstest.MapFS {
 		body, readErr := os.ReadFile(name)
 		require.NoError(t, readErr)
 
-		files[path.Base(name)] = &fstest.MapFile{Data: body}
+		files[filepath.Base(name)] = &fstest.MapFile{Data: body}
 	}
 
 	return files

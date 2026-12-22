@@ -6,6 +6,7 @@ package store
 import (
 	"database/sql"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -21,7 +22,13 @@ import (
 func awkwardPath(t *testing.T) string {
 	t.Helper()
 
-	return filepath.Join(t.TempDir(), "Application Support #1 %20 ?x", "gofi.db")
+	folder := "Application Support #1 %20 ?x"
+	if runtime.GOOS == "windows" {
+		// Windows allows no ? in a name.
+		folder = "Application Support #1 %20 x"
+	}
+
+	return filepath.Join(t.TempDir(), folder, "gofi.db")
 }
 
 // pragma returns the value of the named SQLite pragma on db.

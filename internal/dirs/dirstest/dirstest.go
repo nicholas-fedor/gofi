@@ -5,10 +5,14 @@ package dirstest
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"testing"
 
 	"github.com/adrg/xdg"
+	"github.com/stretchr/testify/assert"
 )
 
 // Runner runs a package's tests and returns their exit code.
@@ -26,8 +30,8 @@ const homePattern = "gofi-test-"
 // busAddress is the variable with the address of the desktop's session bus.
 const busAddress = "DBUS_SESSION_BUS_ADDRESS"
 
-// RunIsolated runs the tests with HOME, the XDG base directories, the music folder, and the Windows
-// application data folders pointed at a fresh temporary directory.
+// RunIsolated runs the tests with the home directory, the XDG base directories, the music folder, and
+// the Windows application data folders pointed at a fresh temporary directory.
 //
 // It also clears the session bus address, to run the tests away from the real home directory and
 // the desktop's bus. The directories the variables point at do not exist until a test makes them.
@@ -52,7 +56,25 @@ func RunIsolated(tests Runner) int {
 	return tests.Run()
 }
 
-// isolate points HOME and every directory gofi resolves at home. It clears the session bus
+// AssertMode checks a file's permission bits. It checks nothing on Windows, where a file has none
+// and takes the access list of its folder.
+//
+// Parameters:
+//   - t: the test.
+//   - want: the permission bits.
+//   - info: the file's information.
+//   - note: what a failure says, as for [assert.Equal].
+func AssertMode(t *testing.T, want fs.FileMode, info fs.FileInfo, note ...any) {
+	t.Helper()
+
+	if runtime.GOOS == "windows" {
+		return
+	}
+
+	assert.Equal(t, want, info.Mode().Perm(), note...)
+}
+
+// isolate points the home directory and every directory gofi resolves at home. It clears the session bus
 // address and makes xdg read the new variables.
 //
 // Parameters:
@@ -65,6 +87,9 @@ func isolate(home string) {
 	_ = os.Unsetenv(busAddress)
 
 	xdg.Reload()
+
+	// xdg asks Windows for the home directory, which no variable changes.
+	xdg.Home = home
 }
 
 // variables returns the directory variables isolate sets, each under home.
@@ -77,6 +102,7 @@ func isolate(home string) {
 func variables(home string) map[string]string {
 	return map[string]string{
 		"HOME":            home,
+		"USERPROFILE":     home,
 		"XDG_DATA_HOME":   filepath.Join(home, "data"),
 		"XDG_CONFIG_HOME": filepath.Join(home, "config"),
 		"XDG_CACHE_HOME":  filepath.Join(home, "cache"),

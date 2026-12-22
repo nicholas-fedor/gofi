@@ -15,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
 // errAbort is the error a write callback returns to force a rollback.
@@ -41,7 +43,7 @@ func TestOpenCreatesDatabaseAtExactPath(t *testing.T) {
 
 	info, err := os.Stat(filepath.Dir(path))
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(dirMode), info.Mode().Perm())
+	dirstest.AssertMode(t, dirMode, info)
 
 	assert.Equal(t, "wal", pragma(t, s.writer, "journal_mode"))
 	assert.Equal(t, "1", pragma(t, s.writer, "foreign_keys"))
@@ -241,4 +243,13 @@ func TestOpenCanceled(t *testing.T) {
 
 	_, err := Open(ctx, awkwardPath(t), Options{})
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+// TestDSN covers the connection string of a path, which has three slashes before a Windows drive and
+// encodes the characters a URI gives a meaning.
+func TestDSN(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "file:///C:/Users/me/gofi.db?mode=ro", dsn("C:/Users/me/gofi.db", "mode=ro"))
+	assert.Equal(t, "file:///home/me/a%20%231%20%3F/gofi.db?mode=ro", dsn("/home/me/a #1 ?/gofi.db", "mode=ro"))
 }
