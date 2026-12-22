@@ -26,7 +26,7 @@
 │                      ││  Discovery                               Daft Punk              ╭─ i 3 scrobbles queued ─────│
 │                      ││  Heaven or Las Vegas                     Cocteau Twins          │ Sent when Last.fm is reacha│
 │                      ││  Pink Moon                               Nick Drake             ╰────────────────────────────│
-│  ⚙ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44▐│
+│  ⛭ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44▐│
 ╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–25 of 1,046 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │

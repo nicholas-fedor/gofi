@@ -68,7 +68,7 @@ func TestBoardZonesFull(t *testing.T) {
 		{name: "source row", text: "server 1", check: func(_ *testing.T, r *mouseRig) bool {
 			return strings.Contains(r.Frame(), "▎ ● server 1")
 		}},
-		{name: "settings", text: "⚙ Settings", check: func(_ *testing.T, r *mouseRig) bool {
+		{name: "settings", text: "⛭ Settings", check: func(_ *testing.T, r *mouseRig) bool {
 			return strings.HasPrefix(crumb(r.Rig), "Settings")
 		}},
 	}...)

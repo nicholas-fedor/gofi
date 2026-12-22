@@ -337,7 +337,7 @@ func TestSettingsInModel(t *testing.T) {
 		require.Contains(t, frame[fullTop], "╮╭─ Settings ")
 
 		assert.Equal(t, []string{caption.SettingsLabel, caption.AppearanceCopy}, crumbs(t, r))
-		assert.True(t, strings.HasPrefix(frame[layout.PanelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
+		assert.True(t, strings.HasPrefix(frame[layout.PanelHeight(36)-1], "│▎ ⛭ Settings"), "the Settings row is selected")
 		assert.Equal(t, "gofi-dark", shownTheme(t, r))
 
 		r.Press(keymap.Down)

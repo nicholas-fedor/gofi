@@ -178,7 +178,7 @@ func TestWelcomeClicks(t *testing.T) {
 		assert.Contains(t, fr.Frame(), "Catppuccin", "a click on the picker picks the next theme")
 
 		header := welcomeHeader(fr.Rig)
-		fr.Click(fr.Cell("⚙ Settings"))
+		fr.Click(fr.Cell("⛭ Settings"))
 		assert.Equal(t, header, welcomeHeader(fr.Rig), "a click on the sidebar is dropped")
 		assert.Contains(t, fr.Frame(), welcomeTitle)
 

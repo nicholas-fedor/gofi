@@ -26,7 +26,7 @@
 │                      │││ 2 h           │                 Daft Punk                Discovery                     4:58▐│
 │                      │││ End of track  │ Funk            Cocteau Twins            Heaven or Las Vegas           3:12▐│
 │                      │││ Off           │                 Nick Drake               Pink Moon                     2:04▐│
-│  ⚙ Settings          ││╰───────────────╯                 Miles Davis              Kind of Blue                  9:22▐│
+│  ⛭ Settings          ││╰───────────────╯                 Miles Davis              Kind of Blue                  9:22▐│
 ╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–25 of 8,412 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │

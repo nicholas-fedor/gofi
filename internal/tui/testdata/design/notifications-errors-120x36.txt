@@ -26,7 +26,7 @@
 │                      ││  Discovery                                ╭─ i 3 scrobbles queued ─────────────────────────╮ │
 │                      ││  Heaven or Las Vegas                      │ Sent when Last.fm is reachable                 │ │
 │                      ││  Pink Moon                                ╰────────────────────────────────────────────────╯ │
-│  ⚙ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44▐│
+│  ⛭ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44▐│
 ╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–25 of 1,046 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │

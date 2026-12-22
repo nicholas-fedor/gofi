@@ -123,7 +123,7 @@ func TestFirstRun(t *testing.T) {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "Add station")
 	}, suite.ScreenTimeout)
 
-	tui.ClickText("⚙ Settings")
+	tui.ClickText("⛭ Settings")
 	tui.ClickText("Light")
 	tui.ClickText("Start ▸")
 	tui.WaitForFunc(t, "the scanned albums", suite.ContainsAll("gofi › Albums", "Albums 3", "Mezzanine"), suite.StartTimeout)

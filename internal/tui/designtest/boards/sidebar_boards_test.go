@@ -78,7 +78,7 @@ func TestSidebarSelection(t *testing.T) {
 				13: "│  ● Jellyfin          │",
 				15: "│  ▲ Plex      sign in │",
 				16: "│  + Add source        │",
-				28: "│  ⚙ Settings          │",
+				28: "│  ⛭ Settings          │",
 				29: "╰──────────────────────╯",
 			},
 		},

@@ -72,7 +72,7 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 		r.clickText(t, "♫ Artists", 0)
 		assert.Equal(t, "Artists", crumb(r.Rig), "the Now playing view closes")
 
-		r.clickText(t, "⚙ Settings", 0)
+		r.clickText(t, "⛭ Settings", 0)
 		require.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"))
 
 		kept := ground(t, r.Rig)
@@ -135,15 +135,15 @@ func TestSettingsZone(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 
 		r.clickText(t, "Search artists", 0)
-		r.clickText(t, "⚙ Settings", 0)
+		r.clickText(t, "⛭ Settings", 0)
 		require.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"), "the Settings view shows in the search's place")
 
-		r.clickText(t, "⚙ Settings", 0)
+		r.clickText(t, "⛭ Settings", 0)
 		assert.Equal(t, "Albums", crumb(r.Rig))
 
 		r.clickText(t, "Dissolved Girl", 0)
 		require.Equal(t, "Now playing", crumb(r.Rig))
-		r.clickText(t, "⚙ Settings", 0)
+		r.clickText(t, "⛭ Settings", 0)
 		assert.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"), "the Settings view shows in the Now playing view's place")
 	})
 }
@@ -156,7 +156,7 @@ func TestSettingsCrumb(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 
-		r.clickText(t, "⚙ Settings", 0)
+		r.clickText(t, "⛭ Settings", 0)
 		require.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"))
 
 		r.clickText(t, "Settings", 0)

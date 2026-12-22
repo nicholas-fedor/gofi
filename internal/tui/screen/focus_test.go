@@ -320,7 +320,7 @@ func TestSidebarFocusKeys(t *testing.T) {
 
 		// The views, then Local and server 1, then the add source row, and Settings.
 		r.Press("G")
-		assert.True(t, cursorOn("⚙ Settings"))
+		assert.True(t, cursorOn("⛭ Settings"))
 
 		r.Press("enter")
 		require.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"), "enter on Settings opens the Settings view")

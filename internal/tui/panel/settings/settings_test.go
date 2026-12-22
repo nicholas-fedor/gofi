@@ -638,7 +638,7 @@ func TestSettingsZones(t *testing.T) {
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.State()))
-		r.Click(r.Cell("⚙ Settings"))
+		r.Click(r.Cell("⛭ Settings"))
 		require.Contains(t, r.Frame(), settingsTitle)
 
 		col, row := r.Cell("Catppuccin Latte")
@@ -661,7 +661,7 @@ func TestSettingsZones(t *testing.T) {
 
 		assert.True(t, paints(t, r, "catppuccin-latte"), "the double-click keeps the theme")
 
-		r.Click(r.Cell("⚙ Settings"))
+		r.Click(r.Cell("⛭ Settings"))
 
 		_, choice := r.Cell("Auto")
 		pill := func(label string) int {

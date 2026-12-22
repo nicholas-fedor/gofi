@@ -53,7 +53,7 @@ func TestNowViewZone(t *testing.T) {
 		r.clickText(t, "Massive Attack", top)
 		assert.NotEqual(t, "Now playing", crumb(r.Rig), "a second click closes the view")
 
-		r.clickText(t, "⚙ Settings", 0)
+		r.clickText(t, "⛭ Settings", 0)
 		r.ClickAlone(artCol, top+1)
 		assert.Equal(t, "Now playing", crumb(r.Rig), "the Now playing view shows in the Settings view's place")
 
@@ -337,7 +337,7 @@ func TestDoubleClickToggles(t *testing.T) {
 		r.DoubleClick(r.cellOf(t, "Mezzanine · 1998", top))
 		assert.Equal(t, "Now playing", crumb(r.Rig), "the Now playing view opens and stays open")
 
-		r.DoubleClick(r.cellOf(t, "⚙ Settings", 0))
+		r.DoubleClick(r.cellOf(t, "⛭ Settings", 0))
 		assert.Equal(t, "Settings › Appearance", crumb(r.Rig), "the Settings view opens and stays open")
 	})
 }

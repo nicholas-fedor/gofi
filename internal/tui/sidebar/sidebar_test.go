@@ -87,7 +87,7 @@ func TestDrawSidebar(t *testing.T) {
 				11: "│  ● Jellyfin          │",
 				13: "│  ▲ Plex      sign in │",
 				14: "│  + Add source        │",
-				28: "│  ⚙ Settings          │",
+				28: "│  ⛭ Settings          │",
 				29: "╰──────────────────────╯",
 			},
 		},
@@ -104,7 +104,7 @@ func TestDrawSidebar(t *testing.T) {
 		{
 			name:   "Settings",
 			change: func(side *Values) { side.Settings = true },
-			wants:  map[int]string{28: "│▎ ⚙ Settings          │"},
+			wants:  map[int]string{28: "│▎ ⛭ Settings          │"},
 		},
 		{
 			name:   "gofi's built-in lists follow the views",
@@ -165,7 +165,7 @@ func TestSidebarFit(t *testing.T) {
 	assert.Equal(t, "│▎ ● a very lo…  1,046 │", rows[10], "the name keeps two cells before the count")
 	assert.Equal(t, "│  ● another very lon… │", rows[11])
 	assert.Equal(t, "│  ● server 5          │", rows[19], "the last source that fits")
-	assert.Equal(t, "│  ⚙ Settings          │", rows[20])
+	assert.Equal(t, "│  ⛭ Settings          │", rows[20])
 	assert.NotContains(t, strings.Join(rows, "\n"), caption.AddSourceLabel)
 }
 
@@ -202,7 +202,7 @@ func TestSidebarColors(t *testing.T) {
 		{text: "2,104", row: 12, style: pal.Style(theme.TextDim, theme.Surface, false)},
 		{text: "sign in", row: 13, style: pal.Style(theme.Warning, theme.Surface, false)},
 		{text: "Add source", row: 14, style: pal.Style(theme.TextDim, theme.Surface, false)},
-		{text: "⚙", row: 28, style: pal.Style(theme.TextMuted, theme.Surface, false)},
+		{text: "⛭", row: 28, style: pal.Style(theme.TextMuted, theme.Surface, false)},
 	}
 
 	for _, tt := range tests {

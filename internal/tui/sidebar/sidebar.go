@@ -64,7 +64,7 @@ const (
 	// noSourcesCopy stands in the sidebar for the sources while the first run shows none.
 	noSourcesCopy = "none yet"
 	// glyphSettings marks the settings row.
-	glyphSettings = "⚙"
+	glyphSettings = "⛭"
 	// sourcesGap is the blank rows between the views and the SOURCES header.
 	sourcesGap = 1
 	// sidebarEnds is how many rows the sidebar's cursor stops on after the sources. The rows are
