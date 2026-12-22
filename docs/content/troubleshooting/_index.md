@@ -59,6 +59,15 @@ gofi cannot reach your keyring. Check it with `gofi auth status`. If you use an 
 
 `gofi: open secrets: no secrets file` means the encrypted file is missing. Restore it from a backup. You can also create a new one and sign in again.
 
+### Forgotten Passphrase
+
+gofi cannot recover the passphrase of an encrypted file. Start a new one:
+
+1. Quit gofi.
+2. Delete `secrets.age` from the [database directory](../usage/files/).
+3. Run `gofi auth init --backend file`.
+4. Sign in to your sources and scrobbling services again. Add private podcasts again too.
+
 ### Local Tracks Are Missing
 
 - Check the folders with `gofi config get local.paths`.
@@ -87,7 +96,7 @@ Draw covers with characters instead. Please report your terminal and its version
 gofi config set ui.cover_art blocks
 ```
 
-## Startup and Commands
+## Startup and Desktop
 
 ### gofi Is Already Running
 
@@ -96,6 +105,20 @@ Only one gofi can run at a time. Look for it in another terminal or a tmux sessi
 ### gofi Is Not Running
 
 Playback commands need a running gofi. If you started it with `--data-dir`, pass the same directory to the command.
+
+### The Background Service Does Not Start
+
+`systemctl --user status gofi` shows the reason. Some systems need changes to the [service sandbox](../usage/service/#service-sandbox).
+
+### Notifications Do Not Show
+
+On Linux, run `gofi doctor` to check for a notification service.
+
+When your terminal shows the notifications:
+
+- Switch to another window. gofi sends none while the terminal has focus.
+- Check the [setup your terminal needs](../usage/desktop/#notifications).
+- Allow notifications from the terminal in your system's settings.
 
 ### Database From a Newer Version
 

@@ -43,7 +43,7 @@ gofi --data-dir ~/gofi-test status
 
 To reset only the settings, run `gofi config reset`.
 
-To remove everything on Linux, close gofi and delete its directories.
+To remove everything, close gofi and delete the directories in the table at the top. This does it on Linux.
 
 ```bash
 rm -r ~/.local/share/gofi ~/.config/gofi ~/.cache/gofi ~/.local/state/gofi

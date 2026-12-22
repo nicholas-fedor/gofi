@@ -60,6 +60,29 @@ Download the archive for your system from the [latest release](https://github.co
 
 The Linux archives include the desktop files and the systemd service under `lib/` and `share/`. Copy them into `/usr` if you want them. They expect the binary at `/usr/bin/gofi`.
 
+### Unsigned Binaries
+
+The macOS and Windows binaries are unsigned. Your system may block one you downloaded with a browser.
+
+[Verify the download](#verify-a-download) before you unblock it.
+
+{{< tabs >}}
+{{< tab name="macOS" >}}
+
+```bash
+xattr -d com.apple.quarantine gofi
+```
+
+{{< /tab >}}
+{{< tab name="Windows" >}}
+
+```powershell
+Unblock-File gofi.exe
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
 ## Go
 
 ```bash
@@ -78,7 +101,7 @@ cd gofi
 task install
 ```
 
-On Linux, this also installs the desktop files, the systemd user service, and the Plasma widget where your system supports them. `task uninstall` removes everything it installed.
+On Linux, this also installs the desktop files, the systemd user service, and the Plasma widget where your system supports them.
 
 ## Optional Dependencies
 
@@ -110,6 +133,8 @@ cosign verify-blob \
   checksums.txt
 sha256sum --ignore-missing -c checksums.txt
 ```
+
+On macOS, use `shasum -a 256` in place of `sha256sum`. On Windows, compare the output of `Get-FileHash` with the line in `checksums.txt`.
 
 You can also check the build provenance with the GitHub CLI.
 
@@ -172,3 +197,28 @@ After you upgrade the package, restart the Plasma shell to load the new version.
 ```bash
 systemctl --user restart plasma-plasmashell.service
 ```
+
+## Uninstall
+
+Run `gofi quit` first. If you use the systemd service, turn it off too.
+
+```bash
+systemctl --user disable --now gofi
+```
+
+Then remove gofi the way you installed it.
+
+| Installed with  | Remove with                                                 |
+|-----------------|-------------------------------------------------------------|
+| Debian, Ubuntu  | `sudo apt remove gofi`                                      |
+| Fedora, RHEL    | `sudo dnf remove gofi`                                      |
+| openSUSE        | `sudo zypper remove gofi`                                   |
+| Alpine          | `sudo apk del gofi`                                         |
+| Arch, Manjaro   | `sudo pacman -R gofi`                                       |
+| Release archive | Delete the files you copied                                 |
+| Go              | Delete `gofi` from `$GOBIN` or from `bin` in your `$GOPATH` |
+| Source          | `task uninstall`                                            |
+
+If you installed the Plasma widget package, add `gofi-plasma-widget` to the command.
+
+Your settings and library stay. [Starting Over](../../usage/files/#starting-over) covers how to delete them.
