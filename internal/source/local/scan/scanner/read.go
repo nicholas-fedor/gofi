@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/dhowden/tag"
 
@@ -25,10 +24,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
+// trackFile is an open audio file. Its header is read at offsets, and its tags and samples in order.
+type trackFile interface {
+	io.ReadSeekCloser
+	io.ReaderAt
+}
+
 // readTrack reads the format, tags, and duration of the open file at path, and closes file.
 //
-// Tags are optional, and so is the format. A file that cannot be decoded is an error, because it
-// cannot be played.
+// Tags are optional, and so is the format. A file whose tags cannot be read fails, because a later
+// read may find them. A file that cannot be decoded fails, because it cannot be played.
 //
 // Parameters:
 //   - ctx: bounds the reads, and ffmpeg for the formats only it reads.
@@ -41,7 +46,7 @@ import (
 //   - local.Track: the track, with no root yet.
 //   - error: the read or decode failure.
 func readTrack(
-	ctx context.Context, file *os.File, path string, info os.FileInfo, ff *ffmpeg.Decoder,
+	ctx context.Context, file trackFile, path string, info os.FileInfo, ff *ffmpeg.Decoder,
 ) (local.Track, error) {
 	// The probe reads at offsets, so the tag reader below still starts at the beginning.
 	format, err := probe(ctx, file)
@@ -76,125 +81,20 @@ func readTrack(
 		SortNames:   catalog.SortNames{Title: "", Artist: "", Album: "", AlbumArtist: ""},
 	}
 
-	// Missing or unreadable tags only lose the tags, since tag parsers reject some valid audio.
+	// Missing or malformed tags only lose the tags, since tag parsers reject some valid audio.
 	meta, err := tags.Read(file)
-	if err == nil {
-		applyTags(&track, meta)
-	}
 
-	return readLength(ctx, file, &track, format, ff)
-}
-
-// readLength fills in a track's length and closes its file. The length comes from ffmpeg for the
-// formats only it reads, from the stream header when it counts the samples, or else from a decoder.
-//
-// Parameters:
-//   - ctx: bounds ffmpeg and the decoder.
-//   - file: the open file, closed here.
-//   - track: the track so far, with its tags, which gains its length.
-//   - format: the stream header.
-//   - ff: ffmpeg, or nil when it is not used.
-//
-// Returns:
-//   - local.Track: the track with its length.
-//   - error: the read or decode failure.
-func readLength(
-	ctx context.Context, file *os.File, track *local.Track, format header.Info, ff *ffmpeg.Decoder,
-) (local.Track, error) {
-	codec, path := audio.CodecForName(track.Path), track.Path
-
-	// ffmpeg reports the length from the file's header, so nothing is decoded.
-	if codec != audio.CodecUnknown && !decode.Native(codec) {
-		return ffmpegLength(ctx, file, track, ff)
-	}
-
-	// A header that counts the stream's samples gives its length without a decoder, which would
-	// read every frame of an MP3 to count them.
-	if length, ok := headerLength(codec, format); ok {
-		track.Duration = length
-
-		err := file.Close()
-		if err != nil {
-			return local.Track{}, readError(path, err)
-		}
-
-		return *track, nil
-	}
-
-	_, err := file.Seek(0, io.SeekStart)
-	if err != nil {
+	switch {
+	case errors.Is(err, tags.ErrUnreadable):
 		_ = file.Close()
 
 		return local.Track{}, readError(path, err)
+	case err == nil:
+		applyTags(&track, meta)
+	default:
 	}
 
-	// Decode takes ownership of file and closes it on error.
-	dec, err := decode.Decode(ctx, file, codec)
-	if err != nil {
-		return local.Track{}, readError(path, err)
-	}
-
-	track.Duration = dec.Duration()
-
-	err = dec.Stream.Close()
-	if err != nil {
-		return local.Track{}, readError(path, err)
-	}
-
-	return *track, nil
-}
-
-// headerLength returns a track's length from the samples its stream header counts. That header is
-// the STREAMINFO block of a FLAC file, or the Xing, Info, or VBRI header of an MP3 one.
-//
-// The header must be that of the stream the file's name says it holds, the one it would be decoded
-// as.
-//
-// Parameters:
-//   - codec: the codec the file's name gives.
-//   - format: the stream header.
-//
-// Returns:
-//   - [time.Duration]: the length.
-//   - bool: whether the header gave one.
-func headerLength(codec audio.Codec, format header.Info) (time.Duration, bool) {
-	counted := codec == audio.CodecMP3 || codec == audio.CodecFLAC
-	if !counted || !strings.EqualFold(format.Codec, codec.String()) || format.Samples <= 0 || format.SampleRate <= 0 {
-		return 0, false
-	}
-
-	length, _ := audio.FrameTime(format.Samples, format.SampleRate)
-
-	return length, true
-}
-
-// ffmpegLength fills in a track's length from ffmpeg and closes its file.
-//
-// Parameters:
-//   - ctx: bounds ffmpeg.
-//   - file: the open file, closed here.
-//   - track: the track so far, with its tags, which gains its length.
-//   - ff: ffmpeg, or nil when it is not installed.
-//
-// Returns:
-//   - local.Track: the track with its length.
-//   - error: [decode.ErrNeedsFFmpeg], or the length failure.
-func ffmpegLength(ctx context.Context, file *os.File, track *local.Track, ff *ffmpeg.Decoder) (local.Track, error) {
-	err := file.Close()
-	if err != nil {
-		return local.Track{}, readError(track.Path, err)
-	}
-
-	if ff == nil {
-		return local.Track{}, readError(track.Path, decode.ErrNeedsFFmpeg)
-	}
-
-	track.Duration, err = ff.Length(ctx, track.Path)
-	if err != nil {
-		return local.Track{}, readError(track.Path, err)
-	}
-
-	return *track, nil
+	return readLength(ctx, file, &track, format, ff)
 }
 
 // probe reads how file is encoded from its stream header, without decoding it. A header the probe
@@ -346,8 +246,8 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 //   - local.Track: the track's path, and its format or its gain data and sort names as queued asks, with
 //     the other fields unset.
 //   - error: the open or read failure, or ctx's error. A header the probe does not recognize is not
-//     an error, so the file is recorded as probed with no format. Tags that do not parse are not an
-//     error either, so the file is recorded with no gain data or sort names.
+//     an error, so the file is recorded as probed with no format. Missing or malformed tags are not
+//     an error either, so the file is recorded with no gain data or sort names.
 func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	file, err := local.OpenRegularIn(dir, queued.rel)
 	if err != nil {
@@ -373,9 +273,14 @@ func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, er
 
 	if queued.refresh.tags {
 		meta, tagErr := tags.Read(file)
-		if tagErr == nil {
+
+		switch {
+		case errors.Is(tagErr, tags.ErrUnreadable):
+			return local.Track{}, readError(queued.path, tagErr)
+		case tagErr == nil:
 			track.Gain = tags.Gain(meta)
 			track.SortNames = tags.SortNames(meta)
+		default:
 		}
 	}
 

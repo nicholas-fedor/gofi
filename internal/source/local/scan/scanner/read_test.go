@@ -4,12 +4,14 @@
 package scanner
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,8 +22,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
+	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// errShare is the failure of a read from a share that is away.
+var errShare = errors.New("stale file handle")
 
 // gainTagged is the gain data of every fixture that has ReplayGain tags.
 var gainTagged = audio.Gain{
@@ -126,41 +132,74 @@ func TestReadFailures(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrClosed)
 }
 
-// TestHeaderLength covers the lengths a stream header gives:
-//   - a FLAC and an MP3 header that count their samples.
-//   - a stream too long for nanoseconds in one product.
-//   - no length from a header without a count, without a rate, of another codec than the file's
-//     name says, or of a codec whose header is not trusted for it.
-func TestHeaderLength(t *testing.T) {
+// awayFile is a file on a share that goes away once its stream header is read.
+type awayFile struct {
+	*bytes.Reader
+
+	// closed is whether the file was closed.
+	closed bool
+}
+
+// Close records that the file was closed.
+//
+// Returns:
+//   - error: always nil.
+func (f *awayFile) Close() error {
+	f.closed = true
+
+	return nil
+}
+
+// Read fails.
+//
+// Returns:
+//   - int: always 0.
+//   - error: the failure.
+func (*awayFile) Read([]byte) (int, error) { return 0, errShare }
+
+// TestReadTrackUnreadableTags covers a file whose header gives its length but whose tags cannot be
+// read. The file fails, so it is not indexed without its tags, and it is closed.
+func TestReadTrackUnreadableTags(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
-		codec  audio.Codec
-		format header.Info
-		want   time.Duration
-		ok     bool
-	}{
-		"flac": {
-			codec: audio.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 44_100, Samples: 66_150},
-			want: 1500 * time.Millisecond, ok: true,
-		},
-		"mp3": {
-			codec: audio.CodecMP3, format: header.Info{Codec: "MP3", SampleRate: 22_050, Samples: 22 * 576},
-			want: 574_693_877 * time.Nanosecond, ok: true,
-		},
-		"long": {
-			codec: audio.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 192_000, Samples: 1 << 35},
-			want: 178_956*time.Second + 970_666_666*time.Nanosecond, ok: true,
-		},
-		"no count":    {codec: audio.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 44_100}},
-		"no rate":     {codec: audio.CodecMP3, format: header.Info{Codec: "MP3", Samples: 1}},
-		"other codec": {codec: audio.CodecMP3, format: header.Info{Codec: "FLAC", SampleRate: 44_100, Samples: 1}},
-		"wav":         {codec: audio.CodecWAV, format: header.Info{Codec: "WAV", SampleRate: 44_100, Samples: 1}},
-	} {
-		got, ok := headerLength(tc.codec, tc.format)
-		assert.Equal(t, tc.ok, ok, name)
-		assert.Equal(t, tc.want, got, name)
+	path := filepath.Join("..", "testdata", "music", "Massive Attack", "Mezzanine", "01 Angel.flac")
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+
+	file := &awayFile{Reader: bytes.NewReader(data), closed: false}
+
+	_, err = readTrack(t.Context(), file, path, info, nil)
+	require.ErrorIs(t, err, tags.ErrUnreadable)
+	require.ErrorIs(t, err, errShare)
+	require.ErrorContains(t, err, path)
+	assert.True(t, file.closed)
+}
+
+// TestRefreshUnreadableTags covers an unchanged file whose loudness and sort tags cannot be read.
+// The file fails, so the index does not record those tags as read.
+//
+// The file is the process's own memory, a regular file on Linux that opens and has nothing to read
+// at its start.
+func TestRefreshUnreadableTags(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS != "linux" {
+		t.Skip("needs /proc")
 	}
+
+	dir, err := os.OpenRoot("/proc/self")
+	require.NoError(t, err)
+
+	defer dir.Close()
+
+	queued := job{rel: "mem", path: "/proc/self/mem", existed: true, refresh: refresh{header: false, tags: true}}
+
+	_, err = refreshFile(t.Context(), dir, queued)
+	require.ErrorIs(t, err, tags.ErrUnreadable)
 }
 
 // gainLibrary copies the fixture tree to a temporary folder with the ReplayGain-tagged FLAC and the
