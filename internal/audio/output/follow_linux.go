@@ -141,8 +141,9 @@ func (s *Following) run(ctx context.Context) {
 			continue
 		}
 
-		if s.fill() != 0 {
-			s.switchRate(ctx, ticker.C)
+		// The device plays out the frames in the ring before the rate changes.
+		if s.fill() != 0 && s.ring.len() == 0 {
+			s.switchRate(ctx)
 		}
 	}
 }
@@ -156,37 +157,24 @@ func (s *Following) shutdown() {
 	s.release()
 }
 
-// switchRate lets the device play the frames in the ring and in the device, then replaces the
-// stream with one at the rate the source requests.
+// switchRate lets the device play the frames it has taken, then replaces the stream with one at the
+// rate the source requests. The ring must be empty.
 //
 // A device that refuses the rate keeps the old one, and the source resamples to it.
 //
-// A flush while the ring drains, such as a skip, may change the rate the source requests, which the
-// switch then follows. The streams change outside the lock, so a sound server that never starts the
-// new stream stops the sound and holds up no flush. The pump then wakes at once to fill the ring.
+// The streams change outside the lock, so a sound server that never starts the new stream stops the
+// sound and holds up no flush. The pump then wakes at once to fill the ring.
 //
 // Parameters:
-//   - ctx: ends the wait for the ring to drain.
-//   - tick: wakes the wait while nothing else does.
-func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
-	for s.ring.len() > 0 {
-		select {
-		case <-ctx.Done():
-			return
-		case <-s.wake:
-		case <-tick:
-		}
-	}
-
+//   - ctx: ends the wait for the device.
+func (s *Following) switchRate(ctx context.Context) {
 	s.mu.Lock()
 
 	want := s.wantRate()
 	s.mu.Unlock()
 
+	// A flush since the pump last asked, such as a skip, may have replaced the track that requested the rate.
 	if want == 0 {
-		// The wait above took the flush's wake, and the ring it emptied still needs frames.
-		s.poke()
-
 		return
 	}
 

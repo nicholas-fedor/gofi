@@ -248,6 +248,34 @@ func TestFollowingOutputRefills(t *testing.T) {
 	})
 }
 
+// TestFollowingOutputLostWhileDraining covers a device that fails while it plays out the frames before
+// a rate switch. The output reports the failure and opens no other stream.
+func TestFollowingOutputLostWhileDraining(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		device := output.NewFakeDevice(nil)
+		first, _ := seqTrack(1, 100, cdRate)
+		second, _ := seqTrack(2, hiRate, hiRate)
+		eng, out := openFollowing(t.Context(), t, device)
+
+		out.Flush(func() { eng.Load(first, 0) })
+		eng.EnqueueAt(second, 0)
+		out.Play()
+		synctest.Wait()
+		require.Equal(t, hiRate, eng.WantRate(), "the ring drains for the second track")
+		require.Positive(t, out.Buffered())
+
+		device.Last().Fail(output.ErrLost)
+		time.Sleep(time.Second)
+		synctest.Wait()
+
+		require.ErrorIs(t, out.Err(), output.ErrDevice)
+		require.ErrorIs(t, out.Err(), output.ErrLost)
+		assert.Equal(t, 1, device.Streams())
+	})
+}
+
 // TestFollowingOutputRefusedRate covers a device that refuses the rate a track requests. The
 // output reopens at the old rate, and the track plays resampled to it.
 func TestFollowingOutputRefusedRate(t *testing.T) {
