@@ -6,7 +6,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/lint.yaml
-      - .github/workflows/lint-packaging.yaml
+      - .github/workflows/lint-plasmoid.yaml
       - .github/workflows/pull-request.yaml
       - .github/workflows/test.yaml
       - build/golangci-lint/**
@@ -32,9 +32,9 @@ jobs:
     permissions:
       contents: read # For code checkout
 
-  lint-packaging:
-    name: Lint Packaging
-    uses: ./.github/workflows/lint-packaging.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+  lint-plasmoid:
+    name: Lint Plasma Widget
+    uses: ./.github/workflows/lint-plasmoid.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
     permissions:
       contents: read # For code checkout
 

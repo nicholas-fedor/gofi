@@ -1,0 +1,37 @@
+---
+name: Lint GoReleaser Configuration
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: &config-paths
+      - .github/workflows/lint-goreleaser.yaml
+      - build/goreleaser/**
+  pull_request:
+    paths: *config-paths
+
+permissions:
+  contents: read # Set default read-only permissions
+
+jobs:
+  goreleaser:
+    name: Run goreleaser check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the Runner (Step Security)
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run goreleaser check
+        uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: check --config build/goreleaser/goreleaser.yaml
