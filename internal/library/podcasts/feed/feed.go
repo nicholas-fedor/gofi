@@ -14,7 +14,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cause"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
+	"github.com/mmcdole/gofeed/v2/ext/itunes"
 
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -63,8 +64,8 @@ const (
 	cdataEnd = "]]>"
 	// maxTags is the most tags a feed may have.
 	//
-	// The parser keeps maps for every element it does not know, so a feed of tiny empty elements
-	// would take far more memory than its bytes. A feed of thousands of episodes has a few hundred
+	// The parser keeps every element it does not know, so a feed of tiny empty elements would take far
+	// more memory than its bytes. A feed of thousands of episodes has a few hundred
 	// thousand tags.
 	maxTags = 512 << 10
 	// maxItems is the most episodes a feed may have. The parser builds a whole item for each, which
@@ -301,23 +302,20 @@ func startsItem(tag []byte) bool {
 //   - *Feed: what the feed says, cleaned.
 //   - error: [ErrNotFeed] for a document that is not a feed.
 func parse(body io.Reader) (*Feed, error) {
-	parser := gofeed.NewParser()
-
-	// The first picture of an episode's show notes is often an advertisement or a tracking pixel, so
-	// it is never taken as the episode's image.
-	parser.RSSTranslator = &gofeed.DefaultRSSTranslator{DisableContentImageScan: true}
-
-	raw, err := parser.Parse(body)
+	raw, err := gofeed.Parse(body)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotFeed, err)
 	}
 
+	show, _ := itunes.DecodeFeed(raw.Extensions)
+
 	parsed := &Feed{
-		Title: cleanText(raw.Title, maxTitle), Author: feedAuthor(raw), Image: feedImage(raw), Items: nil,
+		Title: cleanText(raw.Title, maxTitle), Author: feedAuthor(raw, &show),
+		Image: firstImage(show.Image, raw.Image.URL), Items: nil,
 	}
 
-	for _, entry := range raw.Items {
-		item, ok := itemOf(entry)
+	for i := range raw.Items {
+		item, ok := itemOf(&raw.Items[i])
 		if ok {
 			parsed.Items = append(parsed.Items, item)
 		}
@@ -330,16 +328,17 @@ func parse(body io.Reader) (*Feed, error) {
 //
 // Parameters:
 //   - raw: the parsed feed.
+//   - show: its iTunes tags.
 //
 // Returns:
 //   - string: the author, cleaned, or "".
-func feedAuthor(raw *gofeed.Feed) string {
-	if raw.ITunesExt != nil && raw.ITunesExt.Author != "" {
-		return cleanText(raw.ITunesExt.Author, maxTitle)
+func feedAuthor(raw *gofeed.Feed, show *itunes.Feed) string {
+	if show.Author != "" {
+		return cleanText(show.Author, maxTitle)
 	}
 
 	for _, person := range raw.Authors {
-		if person != nil && person.Name != "" {
+		if person.Name != "" {
 			return cleanText(person.Name, maxTitle)
 		}
 	}
@@ -347,40 +346,19 @@ func feedAuthor(raw *gofeed.Feed) string {
 	return ""
 }
 
-// feedImage returns the address of a podcast's cover art, which is its iTunes image or else the
-// feed's image.
-//
-// Parameters:
-//   - raw: the parsed feed.
-//
-// Returns:
-//   - string: the address, or "" when the feed gives none gofi fetches.
-func feedImage(raw *gofeed.Feed) string {
-	itunes := ""
-	if raw.ITunesExt != nil {
-		itunes = raw.ITunesExt.Image
-	}
-
-	return firstImage(itunes, raw.Image)
-}
-
 // firstImage returns the first address gofi fetches of an iTunes image and the image of the feed
 // format's own tags.
 //
 // Parameters:
-//   - itunes: the address of the iTunes image, or "".
-//   - other: the other image, or nil.
+//   - primary: the address of the iTunes image, or "".
+//   - other: the address of the other image, or "".
 //
 // Returns:
 //   - string: the address, or "" when gofi fetches neither.
-func firstImage(itunes string, other *gofeed.Image) string {
-	if image := cleanURL(itunes); image != "" {
+func firstImage(primary, other string) string {
+	if image := cleanURL(primary); image != "" {
 		return image
 	}
 
-	if other != nil {
-		return cleanURL(other.URL)
-	}
-
-	return ""
+	return cleanURL(other)
 }

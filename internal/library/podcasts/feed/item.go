@@ -4,18 +4,15 @@
 package feed
 
 import (
-	"math"
 	"mime"
 	"net/url"
 	"path"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/mmcdole/gofeed"
-
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/mmcdole/gofeed/v2"
+	"github.com/mmcdole/gofeed/v2/ext/itunes"
 )
 
 // Item is an episode a feed lists with its audio, cleaned.
@@ -41,12 +38,8 @@ type Item struct {
 	Duration time.Duration
 }
 
-// Reading an item's duration.
+// Reading an item.
 const (
-	// clockParts is the most parts of a duration such as 1:02:03.
-	clockParts = 3
-	// clockBase is how many of each part make one of the part before it.
-	clockBase = 60
 	// maxDuration is the longest duration taken as real.
 	maxDuration = 1000 * time.Hour
 	// audioPrefix starts the media type of audio.
@@ -71,11 +64,13 @@ func itemOf(raw *gofeed.Item) (Item, bool) {
 		return Item{}, false
 	}
 
+	episode, _ := itunes.DecodeItem(raw.Extensions)
+
 	item := Item{
-		Published: itemTime(raw), GUID: cleanText(raw.GUID, maxTitle), Title: cleanText(raw.Title, maxTitle),
+		Published: itemTime(raw), GUID: cleanText(raw.ID, maxTitle), Title: cleanText(raw.Title, maxTitle),
 		EnclosureURL: cleanURL(enclosure.URL), EnclosureType: enclosureType(enclosure.Type),
-		Description: plainText(itemDescription(raw), maxDescription), Size: max(parseInt(enclosure.Length), 0),
-		Duration: 0, Image: itemImage(raw),
+		Description: plainText(itemDescription(raw, &episode), maxDescription), Size: max(enclosure.Length, 0),
+		Duration: 0, Image: firstImage(episode.Image, raw.Image.URL),
 	}
 
 	if item.GUID == "" {
@@ -86,8 +81,8 @@ func itemOf(raw *gofeed.Item) (Item, bool) {
 		item.Title = cleanText(fileTitle(item.EnclosureURL), maxTitle)
 	}
 
-	if raw.ITunesExt != nil {
-		item.Duration = parseDuration(raw.ITunesExt.Duration)
+	if episode.Duration <= maxDuration {
+		item.Duration = episode.Duration
 	}
 
 	return item, true
@@ -102,9 +97,11 @@ func itemOf(raw *gofeed.Item) (Item, bool) {
 // Returns:
 //   - *gofeed.Enclosure: the enclosure.
 //   - bool: false when the item has none.
-func audioEnclosure(enclosures []*gofeed.Enclosure) (*gofeed.Enclosure, bool) {
-	for _, enclosure := range enclosures {
-		if enclosure == nil || cleanURL(enclosure.URL) == "" {
+func audioEnclosure(enclosures []gofeed.Enclosure) (*gofeed.Enclosure, bool) {
+	for i := range enclosures {
+		enclosure := &enclosures[i]
+
+		if cleanURL(enclosure.URL) == "" {
 			continue
 		}
 
@@ -190,12 +187,13 @@ func fileTitle(raw string) string {
 //
 // Parameters:
 //   - item: the item.
+//   - episode: its iTunes tags.
 //
 // Returns:
 //   - string: the description, as HTML or plain text.
-func itemDescription(item *gofeed.Item) string {
-	if item.ITunesExt != nil && item.ITunesExt.Summary != "" {
-		return item.ITunesExt.Summary
+func itemDescription(item *gofeed.Item, episode *itunes.Item) string {
+	if episode.Summary != "" {
+		return episode.Summary
 	}
 
 	if item.Description != "" {
@@ -203,23 +201,6 @@ func itemDescription(item *gofeed.Item) string {
 	}
 
 	return item.Content
-}
-
-// itemImage returns the address of an episode's own image, which is its iTunes image or else the one
-// its media tags or an image enclosure name.
-//
-// Parameters:
-//   - item: the item.
-//
-// Returns:
-//   - string: the address, or "" when the item gives none gofi fetches.
-func itemImage(item *gofeed.Item) string {
-	itunes := ""
-	if item.ITunesExt != nil {
-		itunes = item.ITunesExt.Image
-	}
-
-	return firstImage(itunes, item.Image)
 }
 
 // itemTime returns when an item came out, which is its publication date or else its update date.
@@ -230,62 +211,9 @@ func itemImage(item *gofeed.Item) string {
 // Returns:
 //   - [time.Time]: the time, or the zero time when the feed gives neither.
 func itemTime(item *gofeed.Item) time.Time {
-	switch {
-	case item.PublishedParsed != nil:
-		return *item.PublishedParsed
-	case item.UpdatedParsed != nil:
-		return *item.UpdatedParsed
-	default:
-		return time.Time{}
-	}
-}
-
-// parseDuration reads an iTunes duration in seconds, such as 3723 or 3723.5, or as a clock, such as
-// 1:02:03 or 62:03.
-//
-// Parameters:
-//   - raw: the duration as the feed gives it.
-//
-// Returns:
-//   - [time.Duration]: the duration, or 0 when it does not parse or is not real.
-func parseDuration(raw string) time.Duration {
-	parts := strings.Split(strings.TrimSpace(raw), ":")
-	if len(parts) > clockParts {
-		return 0
+	if !item.Published.IsZero() {
+		return item.Published
 	}
 
-	var seconds float64
-
-	for i, part := range parts {
-		// The comparison refuses NaN too. A part before the seconds must be a whole number.
-		value, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
-		if err != nil || !(value >= 0) || (i < len(parts)-1 && value != math.Trunc(value)) {
-			return 0
-		}
-
-		seconds = seconds*clockBase + value
-	}
-
-	duration, ok := audio.SecondsTime(seconds)
-	if !ok || duration == 0 || duration > maxDuration {
-		return 0
-	}
-
-	return duration
-}
-
-// parseInt reads a decimal integer, such as an enclosure's length.
-//
-// Parameters:
-//   - raw: the text.
-//
-// Returns:
-//   - int64: the number, or 0 when it does not parse.
-func parseInt(raw string) int64 {
-	value, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-	if err != nil {
-		return 0
-	}
-
-	return value
+	return item.Updated
 }

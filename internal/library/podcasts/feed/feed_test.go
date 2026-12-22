@@ -95,12 +95,17 @@ func TestParseFeedFallbacks(t *testing.T) {
 	assert.Empty(t, parsed.Items[1].EnclosureType)
 }
 
-// TestParseFeedRefuses covers a document that is not a feed.
+// TestParseFeedRefuses covers documents that are not a feed, such as the JSON answer of another
+// service and a web page.
 func TestParseFeedRefuses(t *testing.T) {
 	t.Parallel()
 
-	_, err := parse(strings.NewReader("{not a feed"))
-	require.ErrorIs(t, err, ErrNotFeed)
+	for _, document := range []string{
+		"", "{not a feed", `{"error":"not found"}`, "<!DOCTYPE html><html><body>A show</body></html>",
+	} {
+		_, err := parse(strings.NewReader(document))
+		require.ErrorIs(t, err, ErrNotFeed, document)
+	}
 }
 
 // TestCountTags covers counting the tags of a feed. The tags inside CDATA sections and an

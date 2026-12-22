@@ -8,20 +8,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
+	"github.com/mmcdole/gofeed/v2/ext/itunes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseDuration covers the iTunes durations feeds give. Seconds, with or without a fraction,
+// TestItemDuration covers the iTunes durations feeds give. Seconds, with or without a fraction,
 // and clocks of minutes or hours read, and these are unknown:
 //   - text.
 //   - negative parts.
 //   - fractions before the seconds.
 //   - too many parts.
 //   - lengths past any episode's, even past the longest Duration.
-//   - NaN and infinities, which a float parse accepts.
-func TestParseDuration(t *testing.T) {
+//   - NaN and infinities.
+func TestItemDuration(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -53,7 +54,12 @@ func TestParseDuration(t *testing.T) {
 		t.Run(tt.raw, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, parseDuration(tt.raw))
+			parsed, err := parse(strings.NewReader(`<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+				<item><itunes:duration>` + tt.raw + `</itunes:duration>
+				<enclosure url="https://cdn.example/a.mp3" type="audio/mpeg"/></item></channel></rss>`))
+			require.NoError(t, err)
+			require.Len(t, parsed.Items, 1)
+			assert.Equal(t, tt.want, parsed.Items[0].Duration)
 		})
 	}
 }
@@ -64,20 +70,20 @@ func TestParseDuration(t *testing.T) {
 func TestAudioEnclosure(t *testing.T) {
 	t.Parallel()
 
-	video := &gofeed.Enclosure{URL: "https://cdn.example/a.mp4", Length: "", Type: "video/mp4"}
-	octet := &gofeed.Enclosure{URL: "https://cdn.example/b.MP3?x=1", Length: "", Type: "application/octet-stream"}
-	audio := &gofeed.Enclosure{URL: "https://cdn.example/c", Length: "", Type: "audio/mpeg; charset=binary"}
-	page := &gofeed.Enclosure{URL: "https://cdn.example/d.html", Length: "", Type: ""}
+	video := gofeed.Enclosure{URL: "https://cdn.example/a.mp4", Type: "video/mp4"}
+	octet := gofeed.Enclosure{URL: "https://cdn.example/b.MP3?x=1", Type: "application/octet-stream"}
+	audio := gofeed.Enclosure{URL: "https://cdn.example/c", Type: "audio/mpeg; charset=binary"}
+	page := gofeed.Enclosure{URL: "https://cdn.example/d.html", Type: ""}
 
-	got, ok := audioEnclosure([]*gofeed.Enclosure{nil, video, octet, audio})
+	got, ok := audioEnclosure([]gofeed.Enclosure{{}, video, octet, audio})
 	assert.True(t, ok)
-	assert.Same(t, octet, got)
+	assert.Equal(t, octet, *got)
 
-	got, ok = audioEnclosure([]*gofeed.Enclosure{video, audio})
+	got, ok = audioEnclosure([]gofeed.Enclosure{video, audio})
 	assert.True(t, ok)
-	assert.Same(t, audio, got)
+	assert.Equal(t, audio, *got)
 
-	_, ok = audioEnclosure([]*gofeed.Enclosure{video, page})
+	_, ok = audioEnclosure([]gofeed.Enclosure{video, page})
 	assert.False(t, ok)
 
 	assert.Equal(t, "audio/mpeg", enclosureType("Audio/MPEG; charset=binary"))
@@ -95,11 +101,10 @@ func TestItemTime(t *testing.T) {
 	published := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC)
 	updated := published.Add(time.Hour)
 
-	assert.Equal(t, published, itemTime(&gofeed.Item{PublishedParsed: &published, UpdatedParsed: &updated}))
-	assert.Equal(t, updated, itemTime(&gofeed.Item{UpdatedParsed: &updated}))
+	assert.Equal(t, published, itemTime(&gofeed.Item{Published: published, Updated: updated}))
+	assert.Equal(t, updated, itemTime(&gofeed.Item{Updated: updated}))
 	assert.True(t, itemTime(&gofeed.Item{}).IsZero())
-	assert.Equal(t, "content", itemDescription(&gofeed.Item{Content: "content"}))
-	assert.Equal(t, int64(0), parseInt("12 bytes"))
+	assert.Equal(t, "content", itemDescription(&gofeed.Item{Content: "content"}, &itunes.Item{}))
 }
 
 // TestItemImage covers an episode's own image. The iTunes image comes first, then the media tags and
