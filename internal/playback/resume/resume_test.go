@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // openStore opens a store in a temporary directory and closes it when the test ends.
@@ -38,9 +39,7 @@ import (
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	return db
 }

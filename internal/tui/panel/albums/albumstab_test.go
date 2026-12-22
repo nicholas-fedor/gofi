@@ -5,7 +5,6 @@ package albums_test
 
 import (
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -24,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
@@ -758,9 +757,7 @@ func compactRig(t *testing.T) (*rig.Rig, *library.AlbumsBrowser) {
 func favoritesOf(t *testing.T) *favorites.Library {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 

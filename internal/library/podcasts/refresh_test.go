@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -25,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // memoryFeeds answers feed requests from memory, without a network, which lets the refresher run in
@@ -172,10 +172,7 @@ func TestRunRefresher(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-		require.NoError(t, err)
-
-		defer func() { _ = db.Close() }()
+		db := storetest.Open(t)
 
 		feeds := &memoryFeeds{
 			feeds: map[string]string{"good.example": rssWith("Good", "A=a")}, at: map[string][]time.Duration{},
@@ -183,7 +180,7 @@ func TestRunRefresher(t *testing.T) {
 		}
 		lib := NewLibrary(db, &http.Client{Transport: feeds})
 
-		_, err = lib.Add(t.Context(), "https://good.example/feed.xml")
+		_, err := lib.Add(t.Context(), "https://good.example/feed.xml")
 		require.NoError(t, err)
 
 		// The broken feed was added once and has gone since.

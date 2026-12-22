@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestNoSecretsLeak covers everything a SoundCloud source hands out through its exported API alone.
@@ -38,10 +37,7 @@ func TestNoSecretsLeak(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{PageSize: 2})
 	creds := secretstest.NewMemory()
 
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	app := &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
 		signin.FieldClientID:     secrets.New(soundcloudtest.ClientID),

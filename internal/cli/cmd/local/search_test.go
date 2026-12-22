@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestSearch covers printing matches, a search without matches, and a failed search or write.
@@ -50,7 +51,7 @@ func TestSearch(t *testing.T) {
 func TestSearchClosedStore(t *testing.T) {
 	t.Parallel()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 	require.NoError(t, sess.Store.Close())
 

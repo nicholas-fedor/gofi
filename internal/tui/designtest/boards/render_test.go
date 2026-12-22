@@ -4,7 +4,6 @@
 package boards
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -22,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
@@ -45,51 +43,9 @@ const (
 	artWidth = 8
 )
 
-// templateData is the data directory of a session whose store is migrated, which [TestMain] makes
-// and each design board's session starts as a copy of.
-var templateData string
-
-// templateRunner runs the tests after it makes the data directory every board's session copies. The
-// copy is already migrated, and each board skips the migrations.
-type templateRunner struct {
-	// m runs the tests.
-	m *testing.M
-}
-
-// Run makes the template's data directory, runs the tests, and removes the directory.
-//
-// Returns:
-//   - int: the tests' exit code, or 1 when the template cannot be made.
-func (r templateRunner) Run() int {
-	dir, err := os.MkdirTemp("", "gofi-boards-")
-	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
-
-		return 1
-	}
-
-	defer func() { _ = os.RemoveAll(dir) }()
-
-	sess, err := session.Open(context.Background(), dir)
-	if err == nil {
-		err = sess.Close()
-	}
-
-	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
-
-		return 1
-	}
-
-	templateData = dir
-
-	return r.m.Run()
-}
-
-// TestMain runs the tests away from the real home directory and the desktop's session bus, over a
-// template session each board copies.
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
 func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(templateRunner{m: m}))
+	os.Exit(dirstest.RunIsolated(m))
 }
 
 // TestRenderMatchesDesign covers the TUI reproducing each plain-text design board under

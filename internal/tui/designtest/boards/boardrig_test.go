@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -148,8 +149,7 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // library of its own playlists in one session. With both libraries empty, every view offers the
 // favorites toggle and the sidebar lists gofi's built-in lists.
 //
-// The session's data directory starts as a copy of the template [TestMain] makes, whose store is
-// already migrated. The TUI reads the accounts of the Sources board and signs in through fakes of
+// The TUI reads the accounts of the Sources board and signs in through fakes of
 // Subsonic, Jellyfin, and Plex.
 //
 // Parameters:
@@ -161,10 +161,7 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 func designConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 	t.Helper()
 
-	data := t.TempDir()
-	require.NoError(t, os.CopyFS(data, os.DirFS(templateData)))
-
-	sess, err := session.Open(t.Context(), data)
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 

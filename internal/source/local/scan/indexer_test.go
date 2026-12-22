@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // indexerHeard is what the hooks of an indexer heard, in order.
@@ -60,9 +61,7 @@ func TestMain(m *testing.M) {
 func indexerFixture(t *testing.T, opts func(*IndexerOptions)) (*Indexer, *indexerHeard, *store.Store, string) {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	// The folder is in the test home, unlike t.TempDir, which lets a ~ path refer to it, one for
 	// each test.

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // indexRow is a track row a test writes straight into the index, with full control over the tags,
@@ -53,9 +53,7 @@ const testKey = "files"
 func newStore(tb testing.TB) *store.Store {
 	tb.Helper()
 
-	db, err := store.Open(tb.Context(), filepath.Join(tb.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(tb, err)
-	tb.Cleanup(func() { assert.NoError(tb, db.Close()) })
+	db := storetest.Open(tb)
 
 	return db
 }

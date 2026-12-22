@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	librarytest "github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
@@ -101,9 +101,7 @@ func TestOwnSource(t *testing.T) {
 func testStore(t *testing.T) *store.Store {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	return db
 }

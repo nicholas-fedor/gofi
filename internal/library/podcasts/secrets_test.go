@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +25,7 @@ import (
 	secretsmocks "github.com/nicholas-fedor/gofi/internal/secrets/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // writingStore is an in-memory secrets store whose Set writes to the database first.
@@ -502,9 +502,7 @@ func TestStart(t *testing.T) {
 	ctx := t.Context()
 	token := "tok-55c0e1d7a2"
 
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	var logged bytes.Buffer
 

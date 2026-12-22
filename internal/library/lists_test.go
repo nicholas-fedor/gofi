@@ -5,7 +5,6 @@ package library
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -21,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // everyFavorite is a check that finds every favorite available, so the tests do not depend on the
@@ -65,9 +65,7 @@ func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]avai
 func newListsRig(t *testing.T) *listsRig {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	own := playlists.NewLibrary(db, queuetest.Empty, goneTitles{"B": true})
 

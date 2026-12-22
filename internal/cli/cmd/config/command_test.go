@@ -6,17 +6,14 @@ package config
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/store"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -69,9 +66,7 @@ var (
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	return settings.New(st, settings.Builtin())
 }

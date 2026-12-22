@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -26,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // serverKey is the source key of the Subsonic server the tests connect to.
@@ -348,10 +348,7 @@ var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	return db
 }

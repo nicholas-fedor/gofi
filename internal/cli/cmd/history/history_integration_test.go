@@ -22,6 +22,7 @@ import (
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // started is when the tests' first play starts.
@@ -94,7 +95,7 @@ func at(minutes int) string {
 func TestHistoryCommands(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
+	data := storetest.DataDir(t)
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)

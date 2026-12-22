@@ -6,20 +6,17 @@ package rig
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -115,10 +112,7 @@ func BenchmarkScrollbarJump(b *testing.B) {
 func BenchmarkPlayingTickLoaded(b *testing.B) {
 	for _, loaded := range []int{100, 50_000} {
 		b.Run(fmt.Sprintf("loaded=%d", loaded), func(b *testing.B) {
-			db, err := store.Open(b.Context(), filepath.Join(b.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-			require.NoError(b, err)
-
-			defer func() { require.NoError(b, db.Close()) }()
+			db := storetest.Open(b)
 
 			favs := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
 			r := New(b, &Config{Sources: Over(ListingBrowser(source.LocalKey, 100_000, 100_000)), Favorites: favs})

@@ -5,7 +5,6 @@ package stations
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestMain runs the tests with the home and XDG directories in a temporary directory. The
@@ -32,10 +32,7 @@ func TestMain(m *testing.M) {
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	return db
 }

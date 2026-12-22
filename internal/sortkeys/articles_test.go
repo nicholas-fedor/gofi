@@ -6,7 +6,6 @@ package sortkeys
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -17,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // errRekey is the failure of a store that cannot key its names again.
@@ -71,9 +70,7 @@ func (f *fakeStore) calls() []catalog.Articles {
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	return settings.New(st, settings.Builtin())
 }

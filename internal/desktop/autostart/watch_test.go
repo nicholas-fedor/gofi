@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -18,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // errBus is the failure of the fake unit.
@@ -124,9 +123,7 @@ func (u *fakeUnit) made() []string {
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	return settings.New(st, settings.Builtin())
 }
@@ -284,8 +281,7 @@ func (enabledFails) Enabled(context.Context) (bool, error) {
 func TestWatchUnreadable(t *testing.T) {
 	t.Parallel()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
+	st := storetest.Open(t)
 
 	cfg := settings.New(st, settings.Builtin())
 	require.NoError(t, st.Close())

@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -114,7 +115,7 @@ type world struct {
 func fixture(t *testing.T, term *terminal) *world {
 	t.Helper()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = sess.Close() })

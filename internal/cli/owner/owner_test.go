@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // errRefused is the refusal the locking tests give.
@@ -51,7 +52,7 @@ func command(run func(*cobra.Command, []string) error) *cobra.Command {
 func TestReading(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
+	data := storetest.DataDir(t)
 
 	held, err := session.Open(t.Context(), data)
 	require.NoError(t, err)

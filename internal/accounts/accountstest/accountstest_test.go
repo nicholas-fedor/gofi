@@ -4,7 +4,6 @@
 package accountstest
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestAdd covers storing an account in search with its credentials, and one left out of search with
@@ -21,10 +20,7 @@ import (
 func TestAdd(t *testing.T) {
 	t.Parallel()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	creds := secretstest.NewMemory()
 

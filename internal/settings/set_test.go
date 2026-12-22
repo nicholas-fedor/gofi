@@ -6,7 +6,6 @@ package settings
 import (
 	"context"
 	"database/sql"
-	"path/filepath"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -14,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestSetGetReset covers Get, Set, Int, and Reset on one key:
@@ -266,10 +265,7 @@ func TestBoolGate(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-		require.NoError(t, err)
-
-		defer func() { _ = st.Close() }()
+		st := storetest.Open(t)
 
 		s := New(st, Builtin())
 		gate := NewBoolGate(s, Tray)

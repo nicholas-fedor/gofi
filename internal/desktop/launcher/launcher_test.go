@@ -6,7 +6,6 @@ package launcher
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // Failures of the fakes.
@@ -139,14 +138,12 @@ func (fakeTerminals) Which(name string) (string, error) {
 func newSettings(t *testing.T, choice string) *settings.Settings {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	cfg := settings.New(st, settings.Builtin())
 
 	if choice != "" {
-		_, err = cfg.Set(t.Context(), settings.TerminalKey, []string{choice})
+		_, err := cfg.Set(t.Context(), settings.TerminalKey, []string{choice})
 		require.NoError(t, err)
 	}
 

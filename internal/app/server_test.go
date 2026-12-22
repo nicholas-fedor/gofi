@@ -6,7 +6,6 @@ package app
 import (
 	"context"
 	"net/http"
-	"path/filepath"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -24,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // counter is an HTTP transport that counts the requests it is asked to send, and sends none.
@@ -61,10 +60,7 @@ func TestServers(t *testing.T) {
 
 	ctx := t.Context()
 
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	creds := secretstest.NewMemory()
 	add := func(acct *accounts.Account, fields map[string]secrets.Secret) accounts.Account {

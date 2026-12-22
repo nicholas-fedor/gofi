@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestUnknownSource covers test and remove naming a source that does not exist, and the secrets
@@ -57,7 +58,7 @@ func TestTestSource(t *testing.T) {
 	t.Parallel()
 
 	fake := soundcloudtest.New(t, nil)
-	rootFlags := &root.Flags{DataDir: t.TempDir()}
+	rootFlags := &root.Flags{DataDir: storetest.DataDir(t)}
 
 	sess, err := session.Open(t.Context(), rootFlags.DataDir)
 	require.NoError(t, err)

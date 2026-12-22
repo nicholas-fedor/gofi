@@ -9,14 +9,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -25,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // host is a fake podcast host that serves a public feed and a private one, and their episodes, some
@@ -163,9 +162,7 @@ func silentFrames(n int) []byte {
 func subscribed(t *testing.T, served *host) (*Source, *store.Store, map[string]podcasts.Episode) {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	lib := podcasts.NewLibrary(db, httpx.NewClient())
 
@@ -209,9 +206,7 @@ const privateFeed = `<?xml version="1.0"?>
 func subscribedPrivate(t *testing.T, served *host) (*Source, podcasts.Podcast, map[string]podcasts.Episode) {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	creds := secretstest.NewMemory()
 	opener := func(context.Context) (secrets.Store, error) { return creds, nil }

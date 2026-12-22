@@ -5,7 +5,6 @@ package panel_test
 
 import (
 	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -23,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -178,9 +177,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 		youtube.Searcher = &library.Searcher{Reply: library.AnswerWith(0, found, nil)}
 		youtube.Key, youtube.Name, youtube.Kind = accountstest.YouTubeKey, "YouTube", "youtube"
 
-		db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = db.Close() })
+		db := storetest.Open(t)
 
 		favs, own := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))
 

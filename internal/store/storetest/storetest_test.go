@@ -4,15 +4,60 @@
 package storetest
 
 import (
+	"database/sql"
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// TestOpen covers a database at the latest schema, which a read-only open takes, and a second one
+// that shares no rows with the first.
+func TestOpen(t *testing.T) {
+	t.Parallel()
+
+	first, second := Open(t), Open(t)
+
+	require.NoError(t, first.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), `INSERT INTO settings (key, value, updated_at) VALUES ('ui.theme', 'nord', 0)`)
+
+		return err
+	}))
+
+	for db, want := range map[*store.Store]int{first: 1, second: 0} {
+		var rows int
+
+		require.NoError(t, db.Read().QueryRowContext(t.Context(), `SELECT count(*) FROM settings`).Scan(&rows))
+		assert.Equal(t, want, rows)
+	}
+
+	reader, err := store.OpenReadOnly(t.Context(), File(t, first))
+	require.NoError(t, err)
+	require.NoError(t, reader.Close())
+
+	require.NoError(t, second.Close(), "a test may close it before it ends")
+}
+
+// TestDataDir covers a data directory whose database needs no migration and is private to the user.
+func TestDataDir(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(DataDir(t), "gofi.db")
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	dirstest.AssertMode(t, databaseMode, info)
+
+	db, err := store.OpenReadOnly(t.Context(), path)
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+}
 
 // TestOutdated covers the database one migration behind:
 //   - a read-only open refuses it as outdated.

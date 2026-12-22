@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestParse covers what Def.Parse does for each kind and Lookup of an unknown key. Parsing trims,
@@ -114,9 +114,7 @@ func TestExpandFolder(t *testing.T) {
 func newBuiltinSettings(t *testing.T) *Settings {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	return New(st, Builtin())
 }

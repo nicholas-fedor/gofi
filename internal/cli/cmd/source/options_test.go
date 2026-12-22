@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // errNoAnswer is what the test asker returns when it runs out of answers.
@@ -55,7 +56,7 @@ func answers(replies ...string) secrets.Asker {
 func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Memory, *options) {
 	t.Helper()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = sess.Close() })

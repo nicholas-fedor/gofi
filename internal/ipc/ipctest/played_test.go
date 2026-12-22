@@ -6,7 +6,6 @@ package ipctest
 import (
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
@@ -20,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // playedFeed is a podcast of two episodes, the newest first.
@@ -45,10 +44,7 @@ func TestPlayed(t *testing.T) {
 	}))
 	t.Cleanup(feed.Close)
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	podcast, err := podcasts.NewLibrary(db, httpx.NewClient()).Add(t.Context(), feed.URL)
 	require.NoError(t, err)

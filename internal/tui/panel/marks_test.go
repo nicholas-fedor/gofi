@@ -4,7 +4,6 @@
 package panel_test
 
 import (
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -27,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -142,9 +141,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = db.Close() })
+		db := storetest.Open(t)
 
 		favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
@@ -232,13 +229,11 @@ func TestPickedSharedKeys(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = db.Close() })
+		db := storetest.Open(t)
 
 		own := playlists.NewLibrary(db, queuetest.Empty, playliststest.RefChecker{})
 		favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
-		_, err = own.Create(t.Context(), "Late Night")
+		_, err := own.Create(t.Context(), "Late Night")
 		require.NoError(t, err)
 
 		tracks := &library.TracksBrowser{

@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestScan covers a scan of the fixture with a missing folder. The summary counts the four readable
@@ -70,7 +71,7 @@ func TestScanErrors(t *testing.T) {
 	t.Run("closed store", func(t *testing.T) {
 		t.Parallel()
 
-		sess, err := session.Open(t.Context(), t.TempDir())
+		sess, err := session.Open(t.Context(), storetest.DataDir(t))
 		require.NoError(t, err)
 		require.NoError(t, sess.Store.Close())
 
@@ -131,7 +132,7 @@ func TestScanNoMusicDir(t *testing.T) {
 func TestScanWithoutInstance(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
+	data := storetest.DataDir(t)
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)

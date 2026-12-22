@@ -5,7 +5,6 @@ package queue_test
 
 import (
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -328,9 +327,7 @@ func queueRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, 
 func keptRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, stations.Station) {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	lib := &kept{own: playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), favs: favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), stations: stations.NewLibrary(db)}
 

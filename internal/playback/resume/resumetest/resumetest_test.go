@@ -4,7 +4,6 @@
 package resumetest
 
 import (
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestSave covers a saved queue left in a database, which reads back as it was given. That holds
@@ -37,10 +36,7 @@ func TestSave(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-			require.NoError(t, err)
-
-			t.Cleanup(func() { _ = db.Close() })
+			db := storetest.Open(t)
 
 			Save(t, db, &saved)
 

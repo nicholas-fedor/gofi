@@ -1502,7 +1502,7 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/secrets/secretstest$
               desc: test support fakes the secrets store, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/store/storetest$
-              desc: test support leaves databases as an older gofi left them, and production code never imports it
+              desc: test support creates the databases tests start from, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest
               desc: test support draws the design boards and fakes the TUI's services, and production code never imports it
         # The rig runs the whole TUI for tests, so only tests import it.

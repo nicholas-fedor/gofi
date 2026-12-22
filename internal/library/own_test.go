@@ -6,7 +6,6 @@ package library
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -21,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // goneTitles answers that the items with the titles it holds cannot play because their source is
@@ -81,14 +80,12 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 
 	ctx := t.Context()
 
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	lib := playlists.NewLibrary(db, queuetest.Empty, goneTitles{"B": true})
 
 	for _, name := range names {
-		_, err = lib.Create(ctx, name)
+		_, err := lib.Create(ctx, name)
 		require.NoError(t, err)
 		_, err = lib.Add(ctx, name, []queue.Item{songItem("A"), songItem("B"), songItem("C")})
 		require.NoError(t, err)
@@ -191,10 +188,9 @@ func TestRefs(t *testing.T) {
 func TestPlaylistsFail(t *testing.T) {
 	t.Parallel()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
+	db := storetest.Open(t)
 	require.NoError(t, db.Close())
 
-	_, err = newOwnPlaylists(playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
+	_, err := newOwnPlaylists(playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
 	require.Error(t, err)
 }

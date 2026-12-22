@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // builtinSettings returns gofi's own settings over a store in a temporary directory, and the store.
@@ -33,9 +34,7 @@ import (
 func builtinSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = st.Close() })
+	st := storetest.Open(t)
 
 	return New(st, Builtin()), st
 }

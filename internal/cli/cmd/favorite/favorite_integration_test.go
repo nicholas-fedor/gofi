@@ -28,6 +28,7 @@ import (
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // gofi runs the root command with arguments against a data directory, with no terminal on its
@@ -75,7 +76,7 @@ func angel() queue.Item {
 func TestFavoriteCommands(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
+	data := storetest.DataDir(t)
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)

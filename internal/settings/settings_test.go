@@ -4,13 +4,13 @@
 package settings
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // newSettings opens an empty store in a temporary folder. It returns Settings over a small registry
@@ -25,9 +25,7 @@ import (
 func newSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	return New(st, testRegistry()), st
 }

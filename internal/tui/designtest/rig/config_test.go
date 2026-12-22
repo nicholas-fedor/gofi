@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -33,7 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -93,9 +92,7 @@ func TestNewFavorites(t *testing.T) {
 				var favs *favorites.Library
 
 				if tt.favorites {
-					db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "favorites.db"), store.Options{Migrations: nil})
-					require.NoError(t, err)
-					t.Cleanup(func() { assert.NoError(t, db.Close()) })
+					db := storetest.Open(t)
 
 					favs = favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
 				}
@@ -281,13 +278,11 @@ func TestNewOwnLists(t *testing.T) {
 				cfg := &Config{Sources: Over(ListingBrowser(source.LocalKey, 10, 10))}
 
 				if tt.own {
-					db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "lists.db"), store.Options{Migrations: nil})
-					require.NoError(t, err)
-					t.Cleanup(func() { assert.NoError(t, db.Close()) })
+					db := storetest.Open(t)
 
 					cfg.Playlists, cfg.History = playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), history.NewLog(db)
 
-					_, err = cfg.Playlists.Create(t.Context(), "Late Night")
+					_, err := cfg.Playlists.Create(t.Context(), "Late Night")
 					require.NoError(t, err)
 
 					item := queue.Item{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Duration: time.Minute}
@@ -383,7 +378,7 @@ func TestNewSession(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		sess, err := session.Open(t.Context(), t.TempDir())
+		sess, err := session.Open(t.Context(), storetest.DataDir(t))
 		require.NoError(t, err)
 
 		r := New(t, &Config{Session: sess, Settings: map[string]string{settings.MouseKey: "false"}})

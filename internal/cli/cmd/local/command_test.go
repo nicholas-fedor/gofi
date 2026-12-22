@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -51,7 +52,7 @@ func (failWriter) Write([]byte) (int, error) {
 func openSession(t *testing.T) *session.Session {
 	t.Helper()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 

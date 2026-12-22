@@ -6,7 +6,6 @@ package radio
 import (
 	"bytes"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -21,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
@@ -107,10 +106,7 @@ func TestRadioFocused(t *testing.T) {
 func TestStationRows(t *testing.T) {
 	t.Parallel()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	lib := stations.NewLibrary(db)
 	deps := &Deps{
@@ -184,8 +180,7 @@ func TestStationRows(t *testing.T) {
 	assert.True(t, marked[0].Favorite)
 	assert.False(t, marked[1].Favorite)
 
-	gone, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gone.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
+	gone := storetest.Open(t)
 
 	broken := favorites.NewLibrary(gone, queuetest.Empty, favorites.NewStoreChecker(gone, os.Stat))
 	require.NoError(t, gone.Close())

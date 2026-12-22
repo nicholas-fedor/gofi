@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -45,7 +46,7 @@ var errFake = errors.New("fake failure")
 func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Options) {
 	t.Helper()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 

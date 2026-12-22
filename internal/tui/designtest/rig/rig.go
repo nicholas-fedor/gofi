@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -74,7 +75,7 @@ func New(tb testing.TB, cfg *Config) *Rig {
 
 	sess := cfg.Session
 	if sess == nil {
-		opened, err := session.Open(ctx, tb.TempDir())
+		opened, err := session.Open(ctx, storetest.DataDir(tb))
 		require.NoError(tb, err)
 		tb.Cleanup(func() { assert.NoError(tb, opened.Close()) })
 

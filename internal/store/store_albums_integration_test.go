@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // The queries that count the rows in which the albums table and a grouping of the tracks differ, in
@@ -70,10 +71,7 @@ func TestAlbumsFollowTracks(t *testing.T) {
 
 	ctx := t.Context()
 
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-
-	defer db.Close()
+	db := storetest.Open(t)
 
 	rng := rand.New(rand.NewPCG(1, 2))
 	pick := func(of ...string) string { return of[rng.IntN(len(of))] }

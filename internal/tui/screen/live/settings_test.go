@@ -6,7 +6,6 @@ package live
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -16,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
@@ -49,9 +48,7 @@ func TestForwardSettings(t *testing.T) {
 
 	ctx := t.Context()
 
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+	db := storetest.Open(t)
 
 	cfg := settings.New(db, settings.Builtin())
 	changes := make(chan struct{}, 1)
@@ -65,7 +62,7 @@ func TestForwardSettings(t *testing.T) {
 		forwardSettings(ctx, cfg, changes, func(msg tea.Msg) { sent <- msg }, &log)
 	}()
 
-	_, err = cfg.Set(ctx, settings.ThemeKey, []string{"nord"})
+	_, err := cfg.Set(ctx, settings.ThemeKey, []string{"nord"})
 	require.NoError(t, err)
 
 	changes <- struct{}{}

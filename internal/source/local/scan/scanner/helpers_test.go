@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // testKey is the source key the tests give the catalog.
@@ -48,9 +48,7 @@ func newLibrary(t *testing.T) (*store.Store, string) {
 func newStore(tb testing.TB) *store.Store {
 	tb.Helper()
 
-	db, err := store.Open(tb.Context(), filepath.Join(tb.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(tb, err)
-	tb.Cleanup(func() { assert.NoError(tb, db.Close()) })
+	db := storetest.Open(tb)
 
 	return db
 }

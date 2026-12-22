@@ -310,7 +310,7 @@ func TestSourceAddYouTubeFlags(t *testing.T) {
 func TestSourceEditCommand(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
+	data := storetest.DataDir(t)
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)

@@ -5,7 +5,6 @@ package resume
 
 import (
 	"fmt"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // benchQueues are the queue lengths the benchmarks use, for an album, a long playlist, and a whole
@@ -57,9 +57,7 @@ func benchState(n int) playback.State {
 func benchStore(b *testing.B) *store.Store {
 	b.Helper()
 
-	db, err := store.Open(b.Context(), filepath.Join(b.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(b, err)
-	b.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(b)
 
 	return db
 }

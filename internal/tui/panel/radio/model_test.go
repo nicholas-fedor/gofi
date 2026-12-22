@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -25,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -478,15 +477,12 @@ func boardView(t *testing.T, st *playback.State) *State {
 func boardLibrary(t *testing.T) *stations.Library {
 	t.Helper()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	lib := stations.NewLibrary(db)
 
 	for _, station := range radio.BoardStations() {
-		_, err = lib.AddStation(t.Context(), station.Name, station.URL, stations.Details{
+		_, err := lib.AddStation(t.Context(), station.Name, station.URL, stations.Details{
 			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", Logo: station.Logo,
 			UUID: "", Kbps: station.Kbps, Variable: station.Variable,
 		})

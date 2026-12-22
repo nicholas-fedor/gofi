@@ -4,7 +4,6 @@
 package index
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // teardrop is the index row of an MP3 whose header declares its sample rate.
@@ -88,10 +88,7 @@ func TestCatalogFileTracks(t *testing.T) {
 func TestNewConnection(t *testing.T) {
 	t.Parallel()
 
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
+	db := storetest.Open(t)
 
 	src := NewConnection(db)
 
@@ -109,7 +106,7 @@ func TestNewConnection(t *testing.T) {
 	assert.IsType(t, &local.Source{}, src.Open, "the files open from their paths")
 	require.NotNil(t, src.Lyrics, "the files keep lyrics")
 
-	_, err = src.Lyrics(t.Context(), &catalog.Track{Source: source.LocalKey, Ref: "relative.flac"})
+	_, err := src.Lyrics(t.Context(), &catalog.Track{Source: source.LocalKey, Ref: "relative.flac"})
 	require.Error(t, err, "the lyrics come from the file the Ref names")
 
 	page, err := src.Browser.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})

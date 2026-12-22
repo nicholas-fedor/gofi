@@ -228,9 +228,7 @@ func serveInstance(t *testing.T, dataDir string, cfg *settings.Settings) {
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+	st := storetest.Open(t)
 
 	return settings.New(st, settings.Builtin())
 }

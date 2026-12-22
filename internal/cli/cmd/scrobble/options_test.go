@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestNewOptions covers the options the scrobble commands run with. Those are the services they are
@@ -20,7 +21,7 @@ import (
 func TestNewOptions(t *testing.T) {
 	t.Parallel()
 
-	sess, err := session.Open(t.Context(), t.TempDir())
+	sess, err := session.Open(t.Context(), storetest.DataDir(t))
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = sess.Close() })

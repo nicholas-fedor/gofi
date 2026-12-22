@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // failingWriter fails every write.
@@ -26,7 +27,7 @@ var errFull = errors.New("disk full")
 func TestList(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
+	data := storetest.DataDir(t)
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
