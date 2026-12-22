@@ -10,13 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fsnotify/fsnotify"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// Timing of the tests that watch real folders, which fsnotify reads on a goroutine of its own, so
-// they run in real time.
+// Timing of the tests that watch real folders, whose changes the system reports, so they run in
+// real time.
 const (
 	// realDebounce is how long the watcher waits after a change, long enough that two files written
 	// one after the other are always part of one burst.
@@ -25,7 +24,7 @@ const (
 	realTimeout = 5 * time.Second
 )
 
-// realRig is a watcher of real folders through fsnotify, with a short debounce.
+// realRig is a watcher of real folders, with a short debounce.
 type realRig struct {
 	*rig
 
@@ -33,7 +32,7 @@ type realRig struct {
 	t *testing.T
 }
 
-// newRealRig starts a watcher of root through fsnotify and waits for its startup rescan.
+// newRealRig starts a watcher of root through the system's notifier and waits for its startup rescan.
 //
 // Parameters:
 //   - t: the test.
@@ -95,7 +94,7 @@ func (r *realRig) write(path string) {
 	require.NoError(r.t, os.WriteFile(path, []byte("x"), 0o600))
 }
 
-// TestWatchRealFolders covers watching real folders through fsnotify:
+// TestWatchRealFolders covers watching real folders through the system's notifier:
 //   - new, renamed, and removed files and folders are rescanned.
 //   - two files written at once are rescanned together once the burst settles.
 //   - a folder created or renamed while watched is watched under its new name, so files written
@@ -163,35 +162,4 @@ func TestHidden(t *testing.T) {
 	assert.False(t, hidden(filepath.Join("Artist", "Album", "a.flac")))
 	assert.True(t, hidden(filepath.Join(".cache", "a.flac")))
 	assert.True(t, hidden(filepath.Join("Artist", ".a.flac.part")))
-}
-
-// TestFSNotifier covers the notifier backed by fsnotify:
-//   - a watched folder reports a new file.
-//   - a watch dropped twice says it is gone.
-//   - closing it closes its channels.
-func TestFSNotifier(t *testing.T) {
-	t.Parallel()
-
-	n, err := openFS()
-	require.NoError(t, err)
-
-	dir := t.TempDir()
-	require.NoError(t, n.Add(dir))
-
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.flac"), []byte("x"), 0o600))
-
-	select {
-	case event := <-n.Events():
-		assert.Equal(t, filepath.Join(dir, "a.flac"), event.Name)
-		assert.True(t, event.Has(fsnotify.Create))
-	case <-time.After(5 * time.Second):
-		t.Fatal("no change reported")
-	}
-
-	require.NoError(t, n.Remove(dir))
-	require.ErrorIs(t, n.Remove(dir), fsnotify.ErrNonExistentWatch)
-	require.NoError(t, n.Close())
-
-	_, open := <-n.Errors()
-	assert.False(t, open)
 }
