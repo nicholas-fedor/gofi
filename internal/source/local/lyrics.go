@@ -27,7 +27,7 @@ const maxSidecar = 1 << 20
 // ©lyr atom, as plain text or LRC text.
 //
 // Synced lyrics come first, from the sidecar and then the tags, and then plain lyrics in the same
-// order. ID3v2 SYLT frames are not read.
+// order. ID3v2 SYLT frames are not read. A track that cannot be read gets its sidecar's lyrics.
 //
 // Parameters:
 //   - ctx: checked before the files are read.
@@ -36,8 +36,8 @@ const maxSidecar = 1 << 20
 // Returns:
 //   - catalog.Lyrics: the lyrics, or the zero Lyrics for a track with neither a sidecar nor lyrics
 //     in its tags.
-//   - error: an error for a Ref that is not an absolute path, or the failure to open the track or
-//     to read its sidecar.
+//   - error: an error for a Ref that is not an absolute path, the failure to read the sidecar, or
+//     the failure to open or read a track whose sidecar has no lyrics.
 func Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error) {
 	err := ctx.Err()
 	if err != nil {
@@ -58,12 +58,8 @@ func Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error) {
 	}
 
 	tagged, err := taggedLyrics(track.Ref)
-	if err != nil {
-		return catalog.Lyrics{}, err
-	}
-
 	if tagged.Synced || len(sidecar.Lines) == 0 {
-		return tagged, nil
+		return tagged, err
 	}
 
 	return sidecar, nil
@@ -100,15 +96,14 @@ func sidecarLyrics(path string) (catalog.Lyrics, error) {
 	return catalog.ParseLyrics(string(text)), nil
 }
 
-// taggedLyrics reads the lyrics in a track's tags. Tags that cannot be read hold none, because the
-// sidecar may still hold lyrics.
+// taggedLyrics reads the lyrics in a track's tags. Missing or malformed tags hold none.
 //
 // Parameters:
 //   - path: the track's file.
 //
 // Returns:
 //   - catalog.Lyrics: the lyrics, or the zero Lyrics when the tags hold none.
-//   - error: the failure to open the track.
+//   - error: the failure to open or read the track.
 func taggedLyrics(path string) (catalog.Lyrics, error) {
 	file, err := OpenRegular(path)
 	if err != nil {
@@ -118,6 +113,10 @@ func taggedLyrics(path string) (catalog.Lyrics, error) {
 	defer func() { _ = file.Close() }()
 
 	meta, err := tags.Read(file)
+	if errors.Is(err, tags.ErrUnreadable) {
+		return catalog.Lyrics{}, fmt.Errorf("lyrics: %w", err)
+	}
+
 	if err != nil {
 		return catalog.Lyrics{}, nil
 	}

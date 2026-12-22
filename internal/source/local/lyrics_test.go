@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
 // The lyrics in the local fixtures.
@@ -221,6 +223,40 @@ func TestLyricsFailures(t *testing.T) {
 			assert.Equal(t, catalog.Lyrics{}, got)
 		})
 	}
+}
+
+// TestLyricsUnreadableTags covers a track that opens but whose tags cannot be read. It fails without
+// a sidecar and gets the sidecar's lyrics with one. A track that is gone gets them too.
+//
+// The track links to the process's own memory, a regular file on Linux that opens and has nothing to
+// read at its start.
+func TestLyricsUnreadableTags(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS != "linux" {
+		t.Skip("needs /proc")
+	}
+
+	path := filepath.Join(t.TempDir(), "Roads.mp3")
+	require.NoError(t, os.Symlink("/proc/self/mem", path))
+
+	track := &catalog.Track{Source: source.LocalKey, Ref: path}
+
+	got, err := Lyrics(t.Context(), track)
+	require.ErrorIs(t, err, tags.ErrUnreadable)
+	assert.Equal(t, catalog.Lyrics{}, got)
+
+	writeFile(t, filepath.Dir(path), "Roads.lrc", plainText)
+
+	got, err = Lyrics(t.Context(), track)
+	require.NoError(t, err)
+	assert.Equal(t, catalog.ParseLyrics(plainText), got)
+
+	require.NoError(t, os.Remove(path))
+
+	got, err = Lyrics(t.Context(), track)
+	require.NoError(t, err)
+	assert.Equal(t, catalog.ParseLyrics(plainText), got)
 }
 
 // TestLyricsSidecarLimit covers a sidecar past 1 MiB, of which only the first MiB is read.
