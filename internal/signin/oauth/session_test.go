@@ -292,6 +292,39 @@ func TestSessionStoreDown(t *testing.T) {
 	assert.Equal(t, latest, stored(t, creds), "the store caught up")
 }
 
+// TestSessionSavesLater covers a refresh token the store could not take while the access token still
+// works. Each later call writes it again without a renewal, until the store takes it.
+func TestSessionSavesLater(t *testing.T) {
+	t.Parallel()
+
+	endpoint := newRotating(time.Hour)
+	sess, creds := session(t, endpoint)
+	spent := stored(t, creds)
+
+	creds.SetDown(true)
+
+	access, err := sess.Access(t.Context(), secrets.Secret{})
+	require.NoError(t, err)
+	require.Error(t, sess.Unsaved())
+
+	same, err := sess.Access(t.Context(), secrets.Secret{})
+	require.NoError(t, err)
+	require.Error(t, sess.Unsaved(), "the store is still down")
+	assert.Equal(t, access.Reveal(), same.Reveal())
+
+	creds.SetDown(false)
+	require.Equal(t, spent, stored(t, creds), "the store missed the renewal")
+
+	same, err = sess.Access(t.Context(), secrets.Secret{})
+	require.NoError(t, err)
+	require.NoError(t, sess.Unsaved())
+	assert.Equal(t, access.Reveal(), same.Reveal())
+
+	latest, refreshes := endpoint.state()
+	assert.Equal(t, 1, refreshes, "no renewal ran again")
+	assert.Equal(t, latest, stored(t, creds), "the store caught up")
+}
+
 // TestSessionCrashBeforeWrite covers the moment gofi cannot cover, a crash between the service's
 // answer and the write. The store keeps the spent token, and a session built from it is refused as
 // signed out, which signing in again fixes.
