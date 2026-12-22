@@ -16,6 +16,7 @@ import (
 //   - prefix and multi-word matches.
 //   - the LIKE fallback for CJK text.
 //   - quoting and LIKE wildcards in queries.
+//   - a NUL character, which separates words.
 //   - blank queries.
 //   - the result limit.
 func TestSearch(t *testing.T) {
@@ -54,6 +55,8 @@ func TestSearch(t *testing.T) {
 		{query: "駆け yoasobi", want: []string{"夜に駆ける"}},
 		{query: `"angel`, want: []string{"Angel"}},
 		{query: "50%", want: nil},
+		{query: "massive\x00attack", want: []string{"Angel", "Teardrop"}},
+		{query: "\x00", want: nil},
 		{query: "nothing matches", want: nil},
 		{query: "   ", want: nil},
 	}

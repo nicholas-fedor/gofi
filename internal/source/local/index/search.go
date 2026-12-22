@@ -59,7 +59,8 @@ func Search(ctx context.Context, db *store.Store, query string, limit int) ([]lo
 }
 
 // ftsQuery turns words into an FTS5 query that requires every word as a prefix, with each word
-// quoted. That makes FTS5 match any of its own syntax in the user's input as plain text.
+// quoted. That makes FTS5 match any of its own syntax in the user's input as plain text. FTS5 ends a
+// query at a NUL character. Each one becomes a space.
 //
 // Parameters:
 //   - words: the words of the query.
@@ -67,9 +68,11 @@ func Search(ctx context.Context, db *store.Store, query string, limit int) ([]lo
 // Returns:
 //   - string: the FTS5 query.
 func ftsQuery(words []string) string {
+	quoted := strings.NewReplacer(`"`, `""`, "\x00", " ")
+
 	terms := make([]string, 0, len(words))
 	for _, w := range words {
-		terms = append(terms, `"`+strings.ReplaceAll(w, `"`, `""`)+`"*`)
+		terms = append(terms, `"`+quoted.Replace(w)+`"*`)
 	}
 
 	return strings.Join(terms, " ")
