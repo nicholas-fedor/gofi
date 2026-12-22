@@ -196,6 +196,58 @@ func TestFollowingOutputSwitchesRate(t *testing.T) {
 	})
 }
 
+// TestFollowingOutputRefills covers the ring filling as soon as a rate switch ends, before the device
+// reads again:
+//   - a switch to the rate of a track, once the device has played what it took.
+//   - a switch that a skip to a track at the current rate ends while the ring drains.
+func TestFollowingOutputRefills(t *testing.T) {
+	t.Parallel()
+
+	t.Run("switched", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			device := output.NewFakeDevice(nil)
+			track, _ := seqTrack(1, hiRate, hiRate)
+			eng, out := openFollowing(t.Context(), t, device)
+
+			out.Flush(func() { eng.Load(track, 0) })
+			out.Play()
+
+			time.Sleep(device.Last().Latency())
+			synctest.Wait()
+
+			require.Equal(t, hiRate, out.SampleRate())
+			assert.Equal(t, audio.FrameCount(10*time.Millisecond, hiRate), out.Buffered())
+		})
+	})
+
+	t.Run("skipped", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			device := output.NewFakeDevice(nil)
+			first, _ := seqTrack(1, 100, cdRate)
+			second, _ := seqTrack(2, hiRate, hiRate)
+			third, _ := seqTrack(3, cdRate, cdRate)
+			eng, out := openFollowing(t.Context(), t, device)
+
+			out.Flush(func() { eng.Load(first, 0) })
+			eng.EnqueueAt(second, 0)
+			out.Play()
+			synctest.Wait()
+			require.Equal(t, hiRate, eng.WantRate(), "the ring drains for the second track")
+
+			out.Flush(func() { eng.Load(third, 0) })
+			synctest.Wait()
+
+			assert.Equal(t, 1, device.Streams())
+			assert.Equal(t, audio.FrameCount(10*time.Millisecond, cdRate), out.Buffered())
+			assert.Equal(t, []float32{0, 3, 1, 3}, output.Take(device, 2))
+		})
+	})
+}
+
 // TestFollowingOutputRefusedRate covers a device that refuses the rate a track requests. The
 // output reopens at the old rate, and the track plays resampled to it.
 func TestFollowingOutputRefusedRate(t *testing.T) {

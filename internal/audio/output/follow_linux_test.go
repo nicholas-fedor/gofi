@@ -10,8 +10,10 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,7 +28,9 @@ type fakeStream struct {
 	fill func(samples []float32)
 	// rate is the stream's rate.
 	rate int
-	// mu guards err, stopped, and closed, which the test and the output's pump share.
+	// checks is how many times the output's pump asked for the failure, once each time it woke.
+	checks int
+	// mu guards err, checks, stopped, and closed, which the test and the output's pump share.
 	mu sync.Mutex
 	// stopped reports whether the stream stopped asking for frames.
 	stopped bool
@@ -68,7 +72,20 @@ func (s *fakeStream) Err() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	s.checks++
+
 	return s.err
+}
+
+// checked returns how many times the output's pump asked for the failure.
+//
+// Returns:
+//   - int: the times.
+func (s *fakeStream) checked() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.checks
 }
 
 // fail makes the device fail.
@@ -131,7 +148,7 @@ func (d *fakeDevice) open(rate int, fill func(samples []float32)) (deviceStream,
 		return nil, errRefused
 	}
 
-	stream := &fakeStream{err: nil, fill: fill, rate: rate, mu: sync.Mutex{}, stopped: false, closed: false}
+	stream := &fakeStream{err: nil, fill: fill, rate: rate, checks: 0, mu: sync.Mutex{}, stopped: false, closed: false}
 	d.streams = append(d.streams, stream)
 
 	return stream, nil
@@ -201,3 +218,23 @@ type frameSilence struct{}
 // Parameters:
 //   - dst: where the frames go.
 func (*frameSilence) Stream(dst [][2]float64) { clear(dst) }
+
+// TestFollowingOutputIdle covers a paused output, whose pump wakes no more than five times a second
+// and still notices a device that fails.
+func TestFollowingOutputIdle(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		device := &fakeDevice{refuse: nil, streams: nil, mu: sync.Mutex{}, released: false}
+		out := openFake(t.Context(), t, device, &frameSilence{}, cdRate)
+
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		assert.LessOrEqual(t, device.last().checked(), 50)
+
+		device.last().fail(errLost)
+		time.Sleep(time.Second)
+		synctest.Wait()
+		require.ErrorIs(t, out.Err(), errLost)
+	})
+}

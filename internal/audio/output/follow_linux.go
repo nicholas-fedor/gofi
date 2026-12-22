@@ -163,7 +163,7 @@ func (s *Following) shutdown() {
 //
 // A flush while the ring drains, such as a skip, may change the rate the source requests, which the
 // switch then follows. The streams change outside the lock, so a sound server that never starts the
-// new stream stops the sound and holds up no flush.
+// new stream stops the sound and holds up no flush. The pump then wakes at once to fill the ring.
 //
 // Parameters:
 //   - ctx: ends the wait for the ring to drain.
@@ -184,6 +184,9 @@ func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 	s.mu.Unlock()
 
 	if want == 0 {
+		// The wait above took the flush's wake, and the ring it emptied still needs frames.
+		s.poke()
+
 		return
 	}
 
@@ -213,6 +216,7 @@ func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 	defer s.mu.Unlock()
 
 	s.use(stream)
+	s.poke()
 }
 
 // use makes stream the device stream, sized to its rate.

@@ -73,8 +73,9 @@ type Following struct {
 const (
 	// followBuffer is how much audio the ring holds when the options set no length.
 	followBuffer = 150 * time.Millisecond
-	// followTick is how often the pump looks for room in the ring without being woken.
-	followTick = 10 * time.Millisecond
+	// followTick is how often the pump checks the device stream, which gives no sign when it fails.
+	// Everything that makes room in the ring wakes the pump itself.
+	followTick = 250 * time.Millisecond
 	// followChunk is the most frames one pull reads, which keeps the lock under the audio thread
 	// limit.
 	followChunk = 1024
