@@ -17,14 +17,18 @@ func TestFitAndWidth(t *testing.T) {
 	assert.Equal(t, "Massi…", Fit("Massive Attack", 6))
 	assert.Equal(t, "Air", Fit("Air", 6))
 	assert.Empty(t, Fit("Air", 0))
+	assert.Equal(t, "…", Fit("夜に", 2))
+	assert.Equal(t, "a…", Fit("a1\ufe0f\u20e3 b", 3), "a keycap emoji is two cells wide")
 	assert.Equal(t, 4, Width("夜に"))
 	assert.Equal(t, 8, New(8, 3, Style{}).Width())
 	assert.Equal(t, 3, New(8, 3, Style{}).Height())
 	assert.Equal(t, 0, New(-1, -1, Style{}).Width())
 }
 
-// TestFitTail covers FitTail keeping the end of text that is too wide behind an ellipsis, and text
-// that fits whole.
+// TestFitTail covers FitTail:
+//   - text that fits is returned unchanged.
+//   - text that is too wide keeps its end behind an ellipsis.
+//   - a wide grapheme the cut goes through is dropped.
 func TestFitTail(t *testing.T) {
 	t.Parallel()
 
@@ -42,6 +46,8 @@ func TestFitTail(t *testing.T) {
 		{name: "fits", text: "boards", want: "boards", width: 6},
 		{name: "cut", text: "boards of canada", want: "…canada", width: 7},
 		{name: "wide graphemes", text: "夜に駆ける", want: "…ける", width: 5},
+		{name: "cut through a wide grapheme", text: "夜に駆ける", want: "…ける", width: 6},
+		{name: "room for the ellipsis alone", text: "夜に", want: "…", width: 2},
 		{name: "no room", text: "boards", want: "", width: 0},
 	}
 
@@ -57,8 +63,8 @@ func TestFitTail(t *testing.T) {
 	}
 }
 
-// TestWrap covers lines broken between words, a word longer than a line broken inside it, wide
-// characters counted by their cells, empty text, and a width with no room.
+// TestWrap covers lines broken between words, a word or a run of hyphens longer than a line broken
+// inside it, wide characters counted by their cells, empty text, and a width with no room.
 func TestWrap(t *testing.T) {
 	t.Parallel()
 
@@ -76,7 +82,10 @@ func TestWrap(t *testing.T) {
 		{name: "fits", text: "under the pale lamp", width: 30, want: []string{"under the pale lamp"}},
 		{name: "between words", text: "under the pale lamp", width: 10, want: []string{"under the", "pale lamp"}},
 		{name: "long word", text: "wonderwonderwonder", width: 8, want: []string{"wonderwo", "nderwond", "er"}},
+		{name: "hyphens", text: "one ---------- two", width: 8, want: []string{"one ----", "------", "two"}},
+		{name: "keycap emoji", text: "ab1\ufe0f\u20e3", width: 2, want: []string{"ab", "1\ufe0f\u20e3"}},
 		{name: "wide", text: "夜に駆ける 夜", width: 10, want: []string{"夜に駆ける", "夜"}},
+		{name: "blank line", text: "one\n\ntwo", width: 10, want: []string{"one", "", "two"}},
 		{name: "empty", text: "", width: 10, want: []string{""}},
 		{name: "no room", text: "word", width: 0, want: nil},
 	}

@@ -13,20 +13,24 @@ import (
 // ellipsis marks truncated text.
 const ellipsis = "…"
 
-// Fit truncates s to width cells, ending with an ellipsis when it was cut.
+// Fit truncates text to width cells, ending with an ellipsis when it was cut.
 //
 // Parameters:
-//   - s: the text.
+//   - text: the text.
 //   - width: the most cells it may take.
 //
 // Returns:
 //   - string: the text, or empty for a width of 0 or less.
-func Fit(s string, width int) string {
+func Fit(text string, width int) string {
 	if width <= 0 {
 		return ""
 	}
 
-	return ansi.Truncate(s, width, ellipsis)
+	if Width(text) <= width {
+		return text
+	}
+
+	return firstCells(text, width-Width(ellipsis)) + ellipsis
 }
 
 // FitTail truncates text to its last width cells, starting with an ellipsis when it was cut. The
@@ -48,7 +52,16 @@ func FitTail(text string, width int) string {
 		return text
 	}
 
-	return ansi.TruncateLeft(text, over+Width(ellipsis), ellipsis)
+	// The ellipsis takes a cell as well. A wide grapheme goes whole when only half of it is over.
+	for over += Width(ellipsis); over > 0 && text != ""; {
+		cluster, cells := firstCluster(text)
+
+		text = text[len(cluster):]
+
+		over -= cells
+	}
+
+	return ellipsis + text
 }
 
 // Wrap breaks text into lines of at most width cells, between words where it can and inside a word
@@ -65,9 +78,21 @@ func Wrap(text string, width int) []string {
 		return nil
 	}
 
-	lines := strings.Split(ansi.Wrap(text, width, ""), "\n")
-	for i := range lines {
-		lines[i] = strings.TrimSpace(lines[i])
+	var lines []string
+
+	for line := range strings.SplitSeq(ansi.Wrap(text, width, ""), "\n") {
+		// The word wrap leaves a run of hyphens longer than a line whole.
+		for Width(line) > width {
+			head := firstCells(line, width)
+			if head == "" {
+				break
+			}
+
+			lines = append(lines, strings.TrimSpace(head))
+			line = line[len(head):]
+		}
+
+		lines = append(lines, strings.TrimSpace(line))
 	}
 
 	return lines
@@ -138,6 +163,31 @@ func Width(s string) int {
 	}
 
 	return ansi.StringWidth(s)
+}
+
+// firstCells returns the grapheme clusters at the start of a text that fit a width together.
+//
+// Parameters:
+//   - text: the text.
+//   - width: the most cells they may take.
+//
+// Returns:
+//   - string: the start of the text, or "" when its first cluster is wider.
+func firstCells(text string, width int) string {
+	end := 0
+
+	for filled := 0; end < len(text); {
+		cluster, cells := firstCluster(text[end:])
+
+		filled += cells
+		if filled > width {
+			break
+		}
+
+		end += len(cluster)
+	}
+
+	return text[:end]
 }
 
 // firstCluster returns the first grapheme cluster of text and its width. A printable ASCII
