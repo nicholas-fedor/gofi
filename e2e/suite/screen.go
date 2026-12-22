@@ -60,7 +60,7 @@ func SameColor(first, second color.Color) bool {
 //   - y: the cell's row, from 0.
 //
 // Returns:
-//   - color.Color: the background.
+//   - [color.Color]: the background.
 func BackgroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 
