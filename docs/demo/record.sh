@@ -123,6 +123,7 @@ main() {
     ffmpeg -loglevel error -y -i "$RAW" -vf fps=10,scale=1200:-1:flags=lanczos \
         -c:v libwebp_anim -quality 80 -compression_level 6 -loop 0 -an "$README_DEMO"
     rm -f "$RAW"
+    docs/demo/social.sh
 }
 
 main "$@"

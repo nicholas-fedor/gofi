@@ -168,9 +168,9 @@ tasks:
       - docs/demo/record.sh
 
   docs:root:
-    desc: "Copy gofi's logo beside the docs site's root pages"
+    desc: "Copy gofi's logo and link preview image beside the docs site's root pages"
     cmds:
-      - cp .github/assets/logo.svg docs/root/logo.svg
+      - cp .github/assets/logo.svg .github/assets/social.png docs/root/
 
   docs:build:
     desc: "Build the docs site without versions into docs/public"

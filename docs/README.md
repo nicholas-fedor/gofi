@@ -54,6 +54,8 @@ The home page shows a recording of gofi from `static/images/`. The project's REA
 
 The recording plays a track from your own library out loud and replaces your queue.
 
+It also draws `.github/assets/social.png`, the preview image of a shared link. `docs/demo/social.sh` draws that image alone.
+
 ## Writing Pages
 
 - Say each thing once on the page where a reader looks for it. Link to it from elsewhere.

@@ -98,6 +98,10 @@ module:
 params:
   description: "Terminal music player for local files, Navidrome, Jellyfin, Plex, YouTube, SoundCloud, internet radio and podcasts"
 
+  # The preview image of a shared link, which docs/demo/social.sh draws.
+  images:
+    - images/social.png
+
   displayUpdatedDate: true
   dateFormat: "January 2, 2006"
 

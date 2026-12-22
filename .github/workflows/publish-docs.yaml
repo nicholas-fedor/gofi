@@ -84,8 +84,8 @@ jobs:
       - name: Setup Task
         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
 
-      # The root pages show gofi's logo, which task docs:root copies beside
-      # them, as the preview tasks do.
+      # The root pages use gofi's logo and link preview image, which task
+      # docs:root copies beside them, as the preview tasks do.
       - name: Prepare Root Pages
         run: task docs:root
 
