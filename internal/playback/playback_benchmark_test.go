@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
@@ -78,6 +79,7 @@ func benchItems(n int) []queue.Item {
 func benchController(n int) *Controller {
 	c := &Controller{
 		queue:   queue.New(rand.New(rand.NewPCG(1, 2))),
+		sink:    audiotest.NewSink(nil, testRate, testAhead),
 		streams: open.NewStreams(),
 		state:   startState(),
 	}
