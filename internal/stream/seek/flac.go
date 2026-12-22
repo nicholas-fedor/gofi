@@ -24,6 +24,8 @@ type seekPoint struct {
 	sample uint64
 	// offset is the frame's offset from the first frame.
 	offset uint64
+	// samples is how many samples the frame has.
+	samples uint16
 }
 
 // A FLAC file has the fLaC signature, then metadata blocks of a 4-byte header and a body, then the
@@ -45,6 +47,8 @@ const (
 	seekTableType = 3
 	// streamInfoSize is the size of a STREAMINFO body.
 	streamInfoSize = 34
+	// blockSizeAt is the offset in STREAMINFO of the largest block size.
+	blockSizeAt = 2
 	// packedAt is the offset in STREAMINFO of the 32 bits that hold the 20-bit sample rate, the
 	// channels, the bit depth, and the top 4 bits of the 36-bit sample count.
 	packedAt = 10
@@ -60,6 +64,8 @@ const (
 	seekPointSize = 18
 	// seekOffsetAt is the offset in a SEEKTABLE entry of the frame's offset.
 	seekOffsetAt = 8
+	// seekSamplesAt is the offset in a SEEKTABLE entry of the frame's sample count.
+	seekSamplesAt = 16
 	// placeholder is the sample number of a SEEKTABLE entry that points nowhere.
 	placeholder = math.MaxUint64
 	// maxBlocks is the most metadata blocks read before the frames.
@@ -76,9 +82,9 @@ const (
 
 // flac plans a FLAC splice.
 //
-// The SEEKTABLE gives the last frame at or before the offset, and the STREAMINFO block goes in
-// front. That lets a decoder read the range as a stream of its own. The plan starts at that frame,
-// and the caller drops the samples up to the offset.
+// The SEEKTABLE gives the last frame at or before the offset. The STREAMINFO block and a SEEKTABLE of
+// that frame alone go in front, which lets a decoder read the range as a stream of its own. The plan
+// starts at that frame, and the caller drops the samples up to the offset.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.
@@ -109,7 +115,7 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 	}
 
 	// The first frame starts at sample 0, so it serves when no point lies before the target.
-	point := seekPoint{sample: 0, offset: 0}
+	point := seekPoint{sample: 0, offset: 0, samples: binary.BigEndian.Uint16(info[blockSizeAt:])}
 	usable := false
 
 	for _, entry := range points {
@@ -128,11 +134,17 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 		return nil, fmt.Errorf("%w: FLAC file has no SEEKTABLE", ErrUnspliceable)
 	}
 
-	prefix := make([]byte, 0, len(flacMagic)+blockHeaderSize+streamInfoSize)
+	// The table's one point says where the range starts, which a decoder needs when the header of the
+	// range's first frame is damaged.
+	prefix := make([]byte, 0, len(flacMagic)+blockHeaderSize+streamInfoSize+blockHeaderSize+seekPointSize)
 
 	prefix = append(prefix, flacMagic...)
-	prefix = append(prefix, lastBlock|streamInfoType, 0, 0, streamInfoSize)
+	prefix = append(prefix, streamInfoType, 0, 0, streamInfoSize)
 	prefix = append(prefix, info...)
+	prefix = append(prefix, lastBlock|seekTableType, 0, 0, seekPointSize)
+	prefix = binary.BigEndian.AppendUint64(prefix, point.sample)
+	prefix = binary.BigEndian.AppendUint64(prefix, 0)
+	prefix = binary.BigEndian.AppendUint16(prefix, point.samples)
 
 	// Offsets and sample counts of a real file fit, and a bad point fails the sync check.
 	first := dataStart + int64(point.offset) //nolint:gosec // See above.
@@ -219,8 +231,9 @@ func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, err
 
 	for at := 0; at+seekPointSize <= len(table); at += seekPointSize {
 		points = append(points, seekPoint{
-			sample: binary.BigEndian.Uint64(table[at:]),
-			offset: binary.BigEndian.Uint64(table[at+seekOffsetAt:]),
+			sample:  binary.BigEndian.Uint64(table[at:]),
+			offset:  binary.BigEndian.Uint64(table[at+seekOffsetAt:]),
+			samples: binary.BigEndian.Uint16(table[at+seekSamplesAt:]),
 		})
 	}
 

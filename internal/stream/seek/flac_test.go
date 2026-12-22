@@ -229,6 +229,33 @@ func TestFLAC(t *testing.T) {
 	}
 }
 
+// TestFLACDamagedHeader covers a seek to a frame whose header is damaged. The frame plays as silence,
+// and everything after it plays at its own time to the end of the track.
+func TestFLACDamagedHeader(t *testing.T) {
+	t.Parallel()
+
+	const (
+		blocks = 40
+		target = 20
+	)
+
+	file, dataStart := makeFLAC(t, flacOptions{blocks: blocks, seekTable: true})
+	_, offsets := encodeFLAC(t, blocks, nil)
+
+	// The byte after the sync code says the block size and the sample rate.
+	file[dataStart+int64(offsets[target])+syncSize] ^= 0xff
+
+	stream, err := Open(t.Context(), &fakeFile{contentType: "audio/flac", data: file}, 3*time.Second)
+	require.NoError(t, err)
+	assert.Equal(t, time.Duration(target*flacBlock)*time.Second/flacRate, stream.Start)
+
+	frames, dec := decodeAll(t, stream, audio.CodecFLAC)
+	require.Len(t, frames, (blocks-target)*flacBlock)
+	assert.Equal(t, make([][2]float64, flacBlock), frames[:flacBlock])
+	assert.InDelta(t, float64((target+1)*flacBlock%30000)/32768, frames[flacBlock][0], 1e-9)
+	assert.Equal(t, int64(flacBlock), dec.Damaged.Load())
+}
+
 // TestFLACWithoutSeekTable covers a FLAC file with no SEEKTABLE, which cannot be spliced, so its
 // source can fall back to a time offset.
 func TestFLACWithoutSeekTable(t *testing.T) {

@@ -94,6 +94,8 @@ func openFlacFrames(src io.Reader) (*flacFrames, error) {
 	// buffered is the start of the audio.
 	buffered := bufio.NewReader(src)
 
+	point := flacPoint(buffered)
+
 	stream, err := flac.New(buffered)
 	if err != nil {
 		return nil, fmt.Errorf("read metadata: %w", err)
@@ -106,7 +108,7 @@ func openFlacFrames(src io.Reader) (*flacFrames, error) {
 
 	seeker, seeks := src.(io.Seeker)
 	if !seeks {
-		frames.origin = frames.begins()
+		frames.origin = frames.begins(point)
 
 		return frames, nil
 	}
@@ -123,19 +125,22 @@ func openFlacFrames(src io.Reader) (*flacFrames, error) {
 		return nil, err
 	}
 
-	frames.origin = frames.begins()
+	frames.origin = frames.begins(point)
 
 	return frames, nil
 }
 
 // begins reads the header of the next frame and leaves its bytes in place.
 //
+// Parameters:
+//   - fallback: the sample the frame starts at when its header does not read.
+//
 // Returns:
-//   - int64: the first sample of the frame, or 0 when its header does not read.
-func (f *flacFrames) begins() int64 {
+//   - int64: the first sample of the frame.
+func (f *flacFrames) begins(fallback int64) int64 {
 	header, err := frame.New(&flacCursor{frames: f, read: 0, limit: flacHeaderLimit})
 	if err != nil {
-		return 0
+		return fallback
 	}
 
 	return f.first(header)
