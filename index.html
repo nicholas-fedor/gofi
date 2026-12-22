@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gofi Documentation</title>
+  <meta name="description" content="Terminal music player for local files, music servers, streaming, internet radio, and podcasts">
+  <meta property="og:title" content="gofi">
+  <meta property="og:description" content="Terminal music player for local files, music servers, streaming, internet radio, and podcasts">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://gofi.nickfedor.com/">
+  <meta property="og:image" content="https://gofi.nickfedor.com/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="/latest/">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <!-- Fires only when the script below can't run, such as with scripts blocked. -->
+  <noscript><meta http-equiv="refresh" content="0; url=/latest/"></noscript>
+  <!-- The script comes before the stylesheet, which would otherwise hold it back. -->
+  <script>
+    // Goes to the version that holds the latest alias, or before the first
+    // release to the first version listed, such as nightly. The query string
+    // and anchor come along.
+    fetch("/versions.json")
+      .then(function (response) {
+        return response.json();
+      })
+      .then(function (versions) {
+        var latest = versions.find(function (entry) {
+          return (entry.aliases || []).indexOf("latest") !== -1;
+        });
+        return latest ? "latest" : versions[0].version;
+      })
+      .catch(function () {
+        return "latest";
+      })
+      .then(function (version) {
+        location.replace("/" + version + "/" + location.search + location.hash);
+      });
+  </script>
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <main>
+    <img class="logo" src="/logo.svg" alt="gofi logo">
+    <h1>gofi Documentation</h1>
+    <p>Taking you to the latest documentation…</p>
+    <a class="button" href="/latest/">Go to the documentation</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# gofi
+
+> Terminal music player for local files, Navidrome, Jellyfin, Plex, YouTube, SoundCloud, internet radio and podcasts
+
+## Getting Started
+
+- [Getting Started](https://gofi.nickfedor.com/nightly/getting-started/): Installing gofi and the first run
+- [Installation](https://gofi.nickfedor.com/nightly/getting-started/installation/): Install gofi and its optional dependencies on Linux, macOS, or Windows
+- [First Run](https://gofi.nickfedor.com/nightly/getting-started/first-run/): Set up your music and play your first track
+
+## Usage
+
+- [Usage](https://gofi.nickfedor.com/nightly/usage/): Sources, playback, settings, and desktop integration
+- [The TUI](https://gofi.nickfedor.com/nightly/usage/tui/): gofi's layouts, views, mouse controls, and cover art
+- [Keys](https://gofi.nickfedor.com/nightly/usage/keys/): The keys that control playback, lists, and the library
+- [Sources](https://gofi.nickfedor.com/nightly/usage/sources/): Add and manage your music folders, servers, and streaming services
+- [Library and Search](https://gofi.nickfedor.com/nightly/usage/library/): Search every source and sort your library
+- [Queue and Playback](https://gofi.nickfedor.com/nightly/usage/queue/): The queue, shuffle, repeat, seeking, and the sleep timer
+- [Playlists and Favorites](https://gofi.nickfedor.com/nightly/usage/playlists/): Playlists, favorites, and playback history
+- [Settings](https://gofi.nickfedor.com/nightly/usage/settings/): Every setting and its default
+- [Audio](https://gofi.nickfedor.com/nightly/usage/audio/): Output, sample rate, volume, formats, ReplayGain, and the equalizer
+- [Themes](https://gofi.nickfedor.com/nightly/usage/themes/): Choose, import, or make a theme
+- [Credentials](https://gofi.nickfedor.com/nightly/usage/credentials/): Where gofi stores your sign-ins
+- [Files and Paths](https://gofi.nickfedor.com/nightly/usage/files/): Where gofi keeps its database, themes, cache, and log
+- [Background Service](https://gofi.nickfedor.com/nightly/usage/service/): Run gofi without an open terminal
+- [Desktop Integration](https://gofi.nickfedor.com/nightly/usage/desktop/): Media keys, notifications, the tray icon, and the Plasma widget
+- [Scrobbling](https://gofi.nickfedor.com/nightly/usage/scrobbling/): Send your plays to ListenBrainz, Last.fm, and your music servers
+- [Remote Control](https://gofi.nickfedor.com/nightly/usage/remote-control/): Control gofi from the shell and read its state as JSON
+- [CLI Reference](https://gofi.nickfedor.com/nightly/usage/cli-reference/): Every gofi command and flag
+
+## Troubleshooting
+
+- [Troubleshooting](https://gofi.nickfedor.com/nightly/troubleshooting/): Check your system, read the log, and fix common problems
+
+---
+Site: https://gofi.nickfedor.com/nightly/
