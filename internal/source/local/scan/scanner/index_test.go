@@ -96,6 +96,18 @@ func TestIndexFailures(t *testing.T) {
 			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{tagged}) },
 		},
 		{
+			name: "regroup read", broken: "DROP TABLE tracks",
+			call: func(ctx context.Context, s *Scanner) error { return s.regroup(ctx, "/music") },
+		},
+		{
+			name: "regroup row",
+			broken: `INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album)
+					VALUES ('/music', CAST('/music/a.flac' AS BLOB), 1, 1, 'flac', 'a', 'Air', 'Hits'),
+						('/music', CAST('/music/b.flac' AS BLOB), 1, 1, 'flac', 'b', 'Blur', 'Hits');
+				CREATE TRIGGER refuse BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`,
+			call: func(ctx context.Context, s *Scanner) error { return s.regroup(ctx, "/music") },
+		},
+		{
 			name: "entries", broken: "DROP TABLE tracks",
 			call: func(ctx context.Context, s *Scanner) error {
 				_, err := s.entriesUnder("/music", ".").peek(ctx)

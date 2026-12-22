@@ -30,6 +30,9 @@ type Track struct {
 	Album string
 	// AlbumArtist is the album artist tag.
 	AlbumArtist string
+	// FiledArtist is the artist the track's folder files its album under, such as the one for
+	// compilations, or "" when the tags decide it.
+	FiledArtist string
 	// Genre is the genre tag.
 	Genre string
 	// Codec names the decoder that plays the file, such as "flac", or "ffmpeg" for the formats only
@@ -85,13 +88,15 @@ func (t *Track) AlbumRef() string {
 	return AlbumRef(t.ArtistRef(), t.Album)
 }
 
-// ArtistRef returns the ref of the artist the catalog files the track's album under, which is the
-// album artist tag, or the artist tag when that is empty.
+// ArtistRef returns the ref of the artist the catalog files the track's album under.
+//
+// That is the album artist tag. Without one it is the artist the track's folder gives, or else the
+// artist tag.
 //
 // Returns:
-//   - string: the ref, or "" for a track with neither tag.
+//   - string: the ref, or "" for a track with none of them.
 func (t *Track) ArtistRef() string {
-	return cmp.Or(t.AlbumArtist, t.Artist)
+	return cmp.Or(t.AlbumArtist, t.FiledArtist, t.Artist)
 }
 
 // AsTrack returns the track that plays the track's file from its path, with all its metadata. That
@@ -136,7 +141,7 @@ func (t *Track) Format() audio.Format {
 // separator.
 //
 // Parameters:
-//   - artist: the album artist, or the track artist of tracks without one.
+//   - artist: the artist the album is filed under.
 //   - title: the album title.
 //
 // Returns:
@@ -151,7 +156,7 @@ func AlbumRef(artist, title string) string {
 //   - ref: the album ref.
 //
 // Returns:
-//   - artist: the album artist, which may be empty.
+//   - artist: the artist the album is filed under, which may be empty.
 //   - title: the album title.
 //   - ok: false when the ref lacks a separator or a title, which every album's ref has.
 //

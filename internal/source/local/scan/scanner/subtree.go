@@ -100,7 +100,30 @@ func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (so
 	return res, nil
 }
 
-// scanTree walks one tree and indexes the files that changed.
+// scanTree indexes the files of one tree that changed, and then files the albums of its folders
+// under their artists.
+//
+// Parameters:
+//   - ctx: stops the walk, the reads, and the writes.
+//   - at: the tree, with the index's entry for every track in it.
+//   - res: the result the counts and errors are added to.
+//   - found: is called for each audio file the walk comes to.
+//
+// Returns:
+//   - error: the walk or write failure.
+func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult, found func()) error {
+	// The folder is found before the walk, because a share that stalls during it would block here.
+	folder := at.folder()
+
+	err := s.indexTree(ctx, at, res, found)
+	if err != nil {
+		return err
+	}
+
+	return s.regroup(ctx, folder)
+}
+
+// indexTree walks one tree and indexes the files that changed.
 //
 // Workers read them while one writer saves what they read. Once the walk has seen every file, the
 // known tracks it did not see are removed. A file whose read stalls stops the walk and the reads,
@@ -114,7 +137,7 @@ func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (so
 //
 // Returns:
 //   - error: the walk or write failure.
-func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult, found func()) error {
+func (s *Scanner) indexTree(ctx context.Context, at *tree, res *source.ScanResult, found func()) error {
 	jobs := make(chan job)
 	// A batch of room lets the workers keep reading while the writer commits the last batch.
 	outcomes := make(chan outcome, batchSize)

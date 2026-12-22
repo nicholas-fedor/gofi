@@ -14,15 +14,15 @@ import (
 // Rekey keys the names of every indexed track again under articles, from the names and sort tags
 // the index keeps, and writes the tracks whose keys change.
 //
-// It runs as one write, so no scan writes between the read and the keys. Call it once the articles
-// in force change.
+// The artist a folder files its albums under is keyed again too. It runs as one write, so no scan
+// writes between the read and the keys. Call it once the articles in force change.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - articles: the articles names sort without.
 //
 // Returns:
-//   - int: how many tracks have new keys.
+//   - int: how many tracks have new keys for their own names.
 //   - error: the read or write failure.
 func (s *Scanner) Rekey(ctx context.Context, articles catalog.Articles) (int, error) {
 	changed := 0
@@ -58,7 +58,7 @@ func (s *Scanner) Rekey(ctx context.Context, articles catalog.Articles) (int, er
 
 		changed = len(rekeyed)
 
-		return nil
+		return regroupTracks(ctx, tx, "", articles)
 	})
 	if err != nil {
 		return 0, fmt.Errorf("key names again: %w", err)

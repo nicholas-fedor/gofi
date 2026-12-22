@@ -400,3 +400,54 @@ func TestCatalogSearchFormats(t *testing.T) {
 		})
 	}
 }
+
+// TestCatalogCompilation covers a compilation whose files have no album artist, filed under one
+// artist by its folder:
+//   - it lists as one album, whose ref lists its tracks.
+//   - its artist lists it, and the artists of its tracks have no page of their own.
+//   - a search by its artist finds it, through the full-text index and in a script without words.
+//   - each track shows its own artist, and its refs are those of the compilation.
+func TestCatalogCompilation(t *testing.T) {
+	t.Parallel()
+
+	db := newStore(t)
+	insertRows(t, db, []indexRow{
+		{
+			path: "/music/Hits/1.flac", title: "Lola", artist: "The Kinks", album: "ヒット Hits",
+			filedArtist: "Various Artists", trackNo: 1,
+		},
+		{
+			path: "/music/Hits/2.flac", title: "Needles and Pins", artist: "The Searchers", album: "ヒット Hits",
+			filedArtist: "Various Artists", trackNo: 2,
+		},
+	})
+
+	lib := NewCatalog(db, testKey)
+
+	const ref = "Various Artists\x1fヒット Hits"
+
+	albums, err := lib.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, albums.Items, 1)
+	assert.Equal(t, ref, albums.Items[0].Ref)
+	assert.Equal(t, 2, albums.Items[0].Tracks)
+
+	artists, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, artists.Items, 1)
+	assert.Equal(t, "Various Artists", artists.Items[0].Name)
+
+	tracks, err := lib.AlbumTracks(t.Context(), ref)
+	require.NoError(t, err)
+	require.Len(t, tracks, 2)
+	assert.Equal(t, "The Kinks", tracks[0].Artist)
+	assert.Equal(t, "Various Artists", tracks[0].ArtistRef)
+	assert.Equal(t, ref, tracks[1].AlbumRef)
+
+	for _, query := range []string{"various", "ヒット various"} {
+		found, err := lib.Search(t.Context(), query, catalog.KindAll, 10)
+		require.NoError(t, err)
+		assert.Len(t, found.Albums, 1, query)
+		assert.Len(t, found.Tracks, 2, query)
+	}
+}

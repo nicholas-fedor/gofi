@@ -63,12 +63,15 @@ func TestTrackAlbumRef(t *testing.T) {
 }
 
 // TestTrackArtistRef covers the ref of the artist a track's album is filed under. That is its album
-// artist, or its artist when it has no album artist, or none.
+// artist, or the artist its folder gives, or its own artist, or none.
 func TestTrackArtistRef(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, "Massive Attack",
 		(&Track{Artist: "Massive Attack feat. Elizabeth Fraser", AlbumArtist: "Massive Attack"}).ArtistRef())
+	assert.Equal(t, "Massive Attack",
+		(&Track{Artist: "Tricky", AlbumArtist: "Massive Attack", FiledArtist: "Various Artists"}).ArtistRef())
+	assert.Equal(t, "Various Artists", (&Track{Artist: "The Kinks", FiledArtist: "Various Artists"}).ArtistRef())
 	assert.Equal(t, "Björk", (&Track{Artist: "Björk"}).ArtistRef())
 	assert.Empty(t, (&Track{}).ArtistRef())
 }

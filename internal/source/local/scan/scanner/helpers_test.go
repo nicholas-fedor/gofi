@@ -102,7 +102,7 @@ func tracksWhere(t *testing.T, db *store.Store, where string, args ...any) []loc
 	t.Helper()
 
 	rows, err := db.Read().QueryContext(t.Context(), `
-		SELECT id, root, path, size, mtime, codec, title, artist, album, album_artist, genre, track_no,
+		SELECT id, root, path, size, mtime, codec, title, artist, album, album_artist, filed_artist, genre, track_no,
 			disc_no, year, duration_ms, COALESCE(stream_codec, ''), COALESCE(bit_depth, 0),
 			COALESCE(sample_rate, 0), track_gain, track_peak, album_gain, album_peak
 		FROM tracks WHERE `+where+` ORDER BY path`, args...)
@@ -123,7 +123,8 @@ func tracksWhere(t *testing.T, db *store.Store, where string, args ...any) []loc
 
 		require.NoError(t, rows.Scan(
 			&track.ID, &track.Root, &path, &track.Size, &mtime, &track.Codec, &track.Title, &track.Artist,
-			&track.Album, &track.AlbumArtist, &track.Genre, &track.TrackNo, &track.DiscNo, &track.Year, &duration,
+			&track.Album, &track.AlbumArtist, &track.FiledArtist, &track.Genre, &track.TrackNo, &track.DiscNo, &track.Year,
+			&duration,
 			&track.StreamCodec, &track.BitDepth, &track.SampleRate, &gain[0], &gain[1], &gain[2], &gain[3],
 		))
 

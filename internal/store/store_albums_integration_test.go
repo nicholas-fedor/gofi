@@ -22,7 +22,7 @@ const (
 	// albumsDiffer compares each album's totals.
 	albumsDiffer = `
 	WITH grouped AS (
-		SELECT CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END, t.album,
+		SELECT t.who, t.album,
 			MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)
 		FROM tracks t GROUP BY 1, 2
 	), listed AS (
@@ -33,8 +33,7 @@ const (
 	// keysDiffer compares the least keys each album sorts under.
 	keysDiffer = `
 	WITH grouped AS (
-		SELECT CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END, t.album,
-			MIN(CASE WHEN t.album_artist != '' THEN t.album_artist_key ELSE t.artist_key END), MIN(t.album_key)
+		SELECT t.who, t.album, MIN(t.who_key), MIN(t.album_key)
 		FROM tracks t GROUP BY 1, 2
 	), listed AS (
 		SELECT who, album, who_key, album_key FROM albums
@@ -86,38 +85,40 @@ func TestAlbumsFollowTracks(t *testing.T) {
 			args := []any{
 				pick("A", "B", "C"), pick("", "", "A", "D"), pick("X", "Y", "Z", ""), rng.IntN(5) + 2000,
 				rng.IntN(300_000), pick("Rock", "Jazz", ""), rng.Int64N(1_000), pick("k", "l"), pick("k", "l"),
-				pick("k", "l"),
+				pick("k", "l"), pick("", "", "A", "F"), pick("k", "l"),
 			}
 
 			switch op := rng.IntN(10); {
 			case op < 5 || i < 50:
 				stmt = `INSERT INTO tracks (artist, album_artist, album, year, duration_ms, genre, mtime, artist_key,
-					album_artist_key, album_key, root, path, size, codec, title)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '/m', CAST(? AS BLOB), 1, 'flac', 't')`
+					album_artist_key, album_key, filed_artist, filed_artist_key, root, path, size, codec, title)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '/m', CAST(? AS BLOB), 1, 'flac', 't')`
 				args = append(args, fmt.Sprintf("/m/%d.flac", i))
 			case op < 7:
 				stmt = `DELETE FROM tracks WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)
 					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL
-					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL`
+					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL
+					AND ? IS NOT NULL AND ? IS NOT NULL`
 			case op < 9:
 				// Moves, lowers, and raises.
 				stmt = `UPDATE tracks SET artist = ?, album_artist = ?, album = ?, year = ?, duration_ms = ?, genre = ?,
-					mtime = ?, artist_key = ?, album_artist_key = ?, album_key = ?
+					mtime = ?, artist_key = ?, album_artist_key = ?, album_key = ?, filed_artist = ?, filed_artist_key = ?
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			case op < 10 && rng.IntN(2) == 0:
 				// A touch moves the change time on and changes nothing else.
-				stmt = `UPDATE tracks SET mtime = mtime + 1 + 0 * (? || ? || ? || ? || ? || ? || ? || ? || ? || ?)
+				stmt = `UPDATE tracks SET mtime = mtime + 1 + 0 * (? || ? || ? || ? || ? || ? || ? || ? || ? || ? || ? || ?)
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			case rng.IntN(3) == 0:
 				// A change of sort tags alone changes a key and nothing else.
-				stmt = `UPDATE tracks SET artist_key = ?8, album_artist_key = ?9, album_key = ?10
+				stmt = `UPDATE tracks SET artist_key = ?8, album_artist_key = ?9, album_key = ?10,
+						filed_artist_key = ?12
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)
-					AND 0 * (?1 || ?2 || ?3 || ?4 || ?5 || ?6 || ?7) = 0`
+					AND 0 * (?1 || ?2 || ?3 || ?4 || ?5 || ?6 || ?7 || ?11) = 0`
 			default:
 				// A change of tags that keeps the track in its album, so its length changes and
 				// nothing drops.
 				stmt = `UPDATE tracks SET duration_ms = ?5, year = max(year, ?4), genre = max(genre, ?6),
-					mtime = mtime + ?7 + 0 * (?1 || ?2 || ?3 || ?8 || ?9 || ?10)
+					mtime = mtime + ?7 + 0 * (?1 || ?2 || ?3 || ?8 || ?9 || ?10 || ?11 || ?12)
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			}
 
@@ -155,11 +156,7 @@ func TestAlbumsMigration(t *testing.T) {
 
 	defer db.Close()
 
-	assert.Zero(t, differing(t, db, albumsDiffer))
-
-	var tracks, duration int
-	require.NoError(t, db.Read().QueryRowContext(ctx,
-		"SELECT tracks, duration_ms FROM albums WHERE who = 'A' AND album = 'X'").Scan(&tracks, &duration))
-	assert.Equal(t, 2, tracks)
-	assert.Equal(t, 300, duration)
+	assert.Equal(t, []string{"A|X|2001|2|300|Rock|9", "C||0|1|300|Jazz|1"}, textRows(t, db, `
+		SELECT who || '|' || album || '|' || year || '|' || tracks || '|' || duration_ms || '|' || genre || '|' || added
+		FROM albums ORDER BY who`))
 }

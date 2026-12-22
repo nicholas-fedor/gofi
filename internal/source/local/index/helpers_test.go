@@ -23,6 +23,8 @@ type indexRow struct {
 	path string
 	// title, artist, album, albumArtist, and genre are the tags.
 	title, artist, album, albumArtist, genre string
+	// filedArtist is the artist the file's folder gives its album, or "".
+	filedArtist string
 	// mtime is the change time in nanoseconds, which orders recently added albums.
 	mtime int64
 	// durationMS is the length in milliseconds.
@@ -73,8 +75,8 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 		stmt, err := tx.PrepareContext(tb.Context(), `INSERT INTO tracks
 			(root, path, size, mtime, codec, title, artist, album, album_artist, genre, disc_no,
 			 track_no, year, duration_ms, stream_codec, bit_depth, sample_rate, probed, title_key,
-			 artist_key, album_key, album_artist_key)
-			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`)
+			 artist_key, album_key, album_artist_key, filed_artist, filed_artist_key)
+			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return err
 		}
@@ -92,7 +94,8 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 				sql.NullInt64{Int64: int64(row.bitDepth), Valid: row.bitDepth > 0},
 				sql.NullInt64{Int64: int64(row.sampleRate), Valid: row.sampleRate > 0},
 				articles.SortKey(row.title, row.sorts.Title), articles.SortKey(row.artist, row.sorts.Artist),
-				articles.SortKey(row.album, row.sorts.Album), articles.SortKey(row.albumArtist, row.sorts.AlbumArtist))
+				articles.SortKey(row.album, row.sorts.Album), articles.SortKey(row.albumArtist, row.sorts.AlbumArtist),
+				row.filedArtist, articles.SortKey(row.filedArtist, ""))
 			if err != nil {
 				return err
 			}

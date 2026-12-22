@@ -25,8 +25,8 @@ const (
 // The orders are by name, by how many albums each has, and by its latest album. Names compare
 // ignoring ASCII case, and then exactly, which also breaks the ties of the other orders.
 //
-// An artist is the album artist of an album, or its track artist when it has none, and its ref is
-// its name. Artists without an album are left out, and so are albums without any artist.
+// An artist is one that albums are filed under, and its ref is its name. Artists without an album
+// are left out, and so are albums without any artist.
 //
 // Parameters:
 //   - ctx: bounds the queries.

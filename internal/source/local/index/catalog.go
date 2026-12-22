@@ -20,9 +20,10 @@ import (
 // Catalog is the [source.Browser] of the local files in the index. It lists their artists, albums,
 // and tracks a page at a time and searches their tags.
 //
-// An album groups the tracks that share an album title and an album artist, or a track artist for
-// tracks without one. Its ref is that artist and the title joined by the ASCII unit separator. A
-// track's ref is its file path, and an artist's ref is its name. It is safe for concurrent use.
+// An album groups the tracks that share an album title and the artist they are filed under, as
+// [local.Track.ArtistRef] gives it. Its ref is that artist and the title joined by the ASCII unit
+// separator. A track's ref is its file path, and an artist's ref is its name. It is safe for
+// concurrent use.
 type Catalog struct {
 	// db is the index.
 	db *store.Store
@@ -33,11 +34,6 @@ type Catalog struct {
 }
 
 const (
-	// albumArtist groups a track under its album artist, or its artist when that is not set.
-	albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
-	// byArtist selects the tracks grouped under one artist, given the artist twice. The IN test
-	// lets SQLite find the rows through the tracks_album index.
-	byArtist = "t.album_artist IN (?, '') AND " + albumArtist + " = ?"
 	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case. Then it
 	// orders by the exact names, so every page of a listing is stable.
 	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
@@ -88,8 +84,8 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 
 	rows, err := c.db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t
-		WHERE t.album = ? AND `+byArtist+`
-		ORDER BY t.disc_no, t.track_no, t.path`, title, artist, artist)
+		WHERE t.who = ? AND t.album = ?
+		ORDER BY t.disc_no, t.track_no, t.path`, artist, title)
 	if err != nil {
 		return nil, fmt.Errorf("list album tracks: %w", err)
 	}

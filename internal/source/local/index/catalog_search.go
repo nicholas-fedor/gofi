@@ -30,17 +30,10 @@ const (
 	// ftsArtists selects through the full-text index every local track filed under an artist whose
 	// name matches.
 	//
-	// It selects the artist as who and the track's album. An artist's name is the album artist, or
-	// the track artist on tracks without one. The first half of the union matches the album artist
-	// column, and the second half matches the track artist column.
+	// It selects the artist as who and the track's album.
 	ftsArtists = `
-		SELECT t.album_artist AS who, t.album AS album FROM tracks t
-		WHERE t.album_artist != ''
-			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)
-		UNION ALL
-		SELECT t.artist, t.album FROM tracks t
-		WHERE t.album_artist = ''
-			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)`
+		SELECT t.who AS who, t.album AS album FROM tracks t
+		WHERE t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)`
 	// ftsAlbums defines through the full-text index the hits table of the best matching local
 	// albums, with the columns who, album, and score.
 	//
@@ -49,7 +42,7 @@ const (
 	// for the query then come before albums by an artist named for it.
 	ftsAlbums = `
 		matches AS MATERIALIZED (
-			SELECT ` + albumArtist + ` AS who, t.album AS album,
+			SELECT t.who AS who, t.album AS album,
 				bm25(tracks_fts, 1, 1, 10, 1, 1) AS score
 			FROM tracks_fts f JOIN tracks t ON t.id = f.rowid
 			WHERE tracks_fts MATCH ? AND t.album != ''
@@ -170,12 +163,11 @@ func (c *Catalog) Search(ctx context.Context, query string, kind catalog.Kind, l
 //   - []catalog.Album: the albums.
 //   - error: the query failure.
 func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]catalog.Album, error) {
-	// The join tests the artist with an IN test, and reads each album through the album index.
 	rows, err := c.db.Read().QueryContext(ctx, `
 		WITH `+find.albums+`
 		SELECT h.who, h.album, `+albumTotals+`
 		FROM hits h JOIN tracks t
-			ON t.album = h.album AND t.album_artist IN (h.who, '') AND `+albumArtist+` = h.who
+			ON t.who = h.who AND t.album = h.album
 		GROUP BY h.who, h.album
 		ORDER BY MIN(h.score), h.who COLLATE NOCASE, h.album COLLATE NOCASE, h.who, h.album`,
 		find.albumArgs...)
@@ -283,8 +275,8 @@ func ftsFinder(words []string, limit int) finder {
 		artists:    ftsArtists,
 		albums:     ftsAlbums,
 		tracks:     ftsTracks,
-		artistArgs: []any{ftsColumns("album_artist", terms), ftsColumns("artist", terms), limit},
-		albumArgs:  []any{ftsColumns("{album album_artist artist}", terms), limit},
+		artistArgs: []any{ftsColumns("who", terms), limit},
+		albumArgs:  []any{ftsColumns("{album who artist}", terms), limit},
 		trackArgs:  []any{terms, limit},
 	}
 }
@@ -299,17 +291,17 @@ func ftsFinder(words []string, limit int) finder {
 // Returns:
 //   - finder: the search.
 func likeFinder(words []string, limit int) finder {
-	artistMatch, artistArgs := likeMatch(words, albumArtist)
-	albumMatch, albumArgs := likeMatch(words, "t.album", "t.album_artist", "t.artist")
-	trackMatch, trackArgs := likeMatch(words, "t.title", "t.artist", "t.album", "t.album_artist", "t.genre")
+	artistMatch, artistArgs := likeMatch(words, "t.who")
+	albumMatch, albumArgs := likeMatch(words, "t.album", "t.who", "t.artist")
+	trackMatch, trackArgs := likeMatch(words, "t.title", "t.artist", "t.album", "t.who", "t.genre")
 
 	return finder{
 		artists: `
-			SELECT ` + albumArtist + ` AS who, t.album AS album FROM tracks t
+			SELECT t.who AS who, t.album AS album FROM tracks t
 			WHERE ` + artistMatch,
 		albums: `
 			hits AS (
-				SELECT ` + albumArtist + ` AS who, t.album AS album, 0 AS score FROM tracks t
+				SELECT t.who AS who, t.album AS album, 0 AS score FROM tracks t
 				WHERE t.album != '' AND ` + albumMatch + `
 				GROUP BY who, t.album
 				ORDER BY ` + albumOrder + `
@@ -318,7 +310,7 @@ func likeFinder(words []string, limit int) finder {
 		tracks: `
 			SELECT ` + trackColumns + ` FROM tracks t
 			WHERE ` + trackMatch + `
-			ORDER BY ` + albumArtist + ` COLLATE NOCASE, t.album COLLATE NOCASE, t.disc_no,
+			ORDER BY t.who COLLATE NOCASE, t.album COLLATE NOCASE, t.disc_no,
 				t.track_no, t.path
 			LIMIT ?`,
 		artistArgs: append(artistArgs, limit),

@@ -19,7 +19,7 @@ import (
 // format column the header did not give reads as an empty string or 0, and a gain column the tags
 // did not give as NULL.
 const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t.artist,
-	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms,
+	t.album, t.album_artist, t.filed_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms,
 	COALESCE(t.stream_codec, ''), COALESCE(t.bit_depth, 0), COALESCE(t.sample_rate, 0),
 	t.track_gain, t.track_peak, t.album_gain, t.album_peak`
 
@@ -84,7 +84,7 @@ func ftsQuery(words []string) string {
 //   - limit: the most tracks to return.
 //
 // Returns:
-//   - []local.Track: the tracks, by album artist, album, and place on the album.
+//   - []local.Track: the tracks, by the artist they are filed under, album, and place on the album.
 //   - error: the read failure.
 func likeSearch(ctx context.Context, db *store.Store, words []string, limit int) ([]local.Track, error) {
 	match, args := likeMatch(words, "t.title", "t.artist", "t.album")
@@ -92,7 +92,7 @@ func likeSearch(ctx context.Context, db *store.Store, words []string, limit int)
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t
 		WHERE `+match+`
-		ORDER BY t.album_artist, t.album, t.disc_no, t.track_no LIMIT ?`, append(args, limit)...)
+		ORDER BY t.who, t.album, t.disc_no, t.track_no LIMIT ?`, append(args, limit)...)
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}
@@ -192,6 +192,7 @@ func collectTracks(rows *sql.Rows) ([]local.Track, error) {
 		&track.Artist,
 		&track.Album,
 		&track.AlbumArtist,
+		&track.FiledArtist,
 		&track.Genre,
 		&track.TrackNo,
 		&track.DiscNo,

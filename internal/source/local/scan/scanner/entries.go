@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"math"
 	"path/filepath"
 	"strings"
 
@@ -66,19 +67,10 @@ const entryPage = 500
 func (s *Scanner) entriesUnder(root, start string) *entries {
 	at := filepath.Join(root, filepath.FromSlash(start))
 
-	// A folder that is a filesystem root ends with the separator already.
-	prefix := at
-	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
-		prefix += string(filepath.Separator)
-	}
-
-	// Paths stored as blobs compare byte by byte. The paths under the start then sort after the
-	// start with a separator, and before the start with the byte that follows the separator.
-	before := []byte(prefix)
-	before[len(before)-1]++
+	after, before := pathsUnder(at)
 
 	held := &entries{
-		db: s.db, root: root, exact: nil, after: []byte(prefix), before: before, page: nil, gone: nil, next: 0,
+		db: s.db, root: root, exact: nil, after: after, before: before, page: nil, gone: nil, next: 0,
 		done: false,
 	}
 
@@ -226,4 +218,33 @@ func (e *entries) take(ctx context.Context, path string) (indexed, bool, error) 
 
 		e.gone = append(e.gone, current.path)
 	}
+}
+
+// pathsUnder returns the bounds of the paths inside a folder, as the index stores them.
+//
+// Parameters:
+//   - dir: the folder's path, or "" for every path.
+//
+// Returns:
+//   - after: the bytes every path inside the folder sorts after.
+//   - before: the bytes every path inside the folder sorts before.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func pathsUnder(dir string) (after, before []byte) {
+	if dir == "" {
+		return []byte{0}, []byte{math.MaxUint8}
+	}
+
+	// A folder that is a filesystem root ends with the separator already.
+	prefix := dir
+	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
+		prefix += string(filepath.Separator)
+	}
+
+	// Paths stored as blobs compare byte by byte. The paths under the folder then sort after the
+	// folder with a separator, and before the folder with the byte that follows the separator.
+	before = []byte(prefix)
+	before[len(before)-1]++
+
+	return []byte(prefix), before
 }

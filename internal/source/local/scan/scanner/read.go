@@ -60,6 +60,7 @@ func readTrack(
 		Artist:      "",
 		Album:       "",
 		AlbumArtist: "",
+		FiledArtist: "",
 		Genre:       "",
 		Codec:       indexCodec(codec),
 		StreamCodec: format.Codec,

@@ -39,7 +39,8 @@ A scan skips files that need ffmpeg while it is missing. After you install it, r
 
 ## Tags, Covers, and Lyrics
 
-- Albums are grouped by title and album artist. Files without an album artist use the artist.
+- Albums are grouped by title and album artist.
+- Files without an album artist are grouped with the files of the same album in their folder. An album by several artists is listed under `Various Artists`.
 - gofi looks for a cover in the album's tracks in order. It uses the picture in a track's tags or an image named `cover`, `folder`, or `front` in the track's folder.
 - Lyrics come from the track's tags or from an `.lrc` file with the track's name.
 
