@@ -251,11 +251,10 @@ func TestSearchCanceled(t *testing.T) {
 	canceled := make(chan string, 3)
 
 	server := jellyfintest.NewServer(t, func(_ http.ResponseWriter, r *http.Request) {
-		if gate.wait(r) {
-			<-r.Context().Done()
+		gate.wait(r)
+		<-r.Context().Done()
 
-			canceled <- searchKind(r)
-		}
+		canceled <- searchKind(r)
 	})
 	client := newClient(t, server, jellyfintest.ServerToken)
 
