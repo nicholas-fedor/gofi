@@ -37,6 +37,9 @@ type flacFrames struct {
 	at int64
 	// start is the offset in the file of the first frame.
 	start int64
+	// origin is the sample the first frame starts at. It is past 0 for audio that starts partway
+	// through a track, such as a stream after a seek.
+	origin int64
 	// lost is the sample after the last one of the damaged frames passed over whose header still
 	// reads, or 0.
 	lost int64
@@ -97,11 +100,14 @@ func openFlacFrames(src io.Reader) (*flacFrames, error) {
 	}
 
 	frames := &flacFrames{
-		src: buffered, seeker: nil, err: nil, info: stream.Info, buf: nil, off: 0, at: 0, start: 0, lost: 0,
+		src: buffered, seeker: nil, err: nil, info: stream.Info, buf: nil, off: 0, at: 0, start: 0, origin: 0,
+		lost: 0,
 	}
 
 	seeker, seeks := src.(io.Seeker)
 	if !seeks {
+		frames.origin = frames.begins()
+
 		return frames, nil
 	}
 
@@ -117,7 +123,22 @@ func openFlacFrames(src io.Reader) (*flacFrames, error) {
 		return nil, err
 	}
 
+	frames.origin = frames.begins()
+
 	return frames, nil
+}
+
+// begins reads the header of the next frame and leaves its bytes in place.
+//
+// Returns:
+//   - int64: the first sample of the frame, or 0 when its header does not read.
+func (f *flacFrames) begins() int64 {
+	header, err := frame.New(&flacCursor{frames: f, read: 0, limit: flacHeaderLimit})
+	if err != nil {
+		return 0
+	}
+
+	return f.first(header)
 }
 
 // fill reads until the buffer has enough bytes of the next frame, or the source ends.
@@ -316,7 +337,7 @@ func (f *flacFrames) seek(target int64) (int64, error) {
 		return 0, fmt.Errorf("find the end: %w", err)
 	}
 
-	low, high, first := f.start, size, int64(0)
+	low, high, first := f.start, size, f.origin
 
 	for high-low > flacSeekSpan {
 		middle := low + (high-low)/2 //nolint:mnd // The middle.

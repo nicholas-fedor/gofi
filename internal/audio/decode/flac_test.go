@@ -270,6 +270,54 @@ func TestFLACTruncated(t *testing.T) {
 	require.NoError(t, dec.Stream.Err())
 }
 
+// TestFLACMiddle covers audio that starts partway through a track, such as a stream after a seek. It
+// plays from its first frame to the track's end, with silence only in place of damaged frames.
+func TestFLACMiddle(t *testing.T) {
+	t.Parallel()
+
+	const (
+		blocks = 10
+		start  = 4
+	)
+
+	intact, starts := longFLAC(t, blocks)
+	whole := playAll(openFLAC(t, intact).Stream)
+
+	tests := map[string][]int{"intact": nil, "first frame damaged": {start}, "later frame damaged": {start + 2}}
+
+	for name, damaged := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			data := bytes.Clone(intact)
+			want := append([][2]float64(nil), whole...)
+
+			for _, block := range damaged {
+				data[starts[block]+100] ^= 0xff
+				clear(want[block*flacBlock : (block+1)*flacBlock])
+			}
+
+			data = append(data[:starts[0]:starts[0]], data[starts[start]:]...)
+
+			live, err := Decode(t.Context(), streamOnly{Reader: bytes.NewReader(data)}, audio.CodecFLAC)
+			require.NoError(t, err)
+			assert.Equal(t, start*flacBlock, live.Stream.Position())
+			assert.Equal(t, want[start*flacBlock:], playAll(live.Stream))
+			require.NoError(t, live.Stream.Err())
+			assert.Equal(t, blocks*flacBlock, live.Stream.Position())
+
+			dec := openFLAC(t, data)
+
+			for _, target := range []int{start * flacBlock, (start+3)*flacBlock + 5} {
+				require.NoError(t, dec.Stream.Seek(target))
+				assert.Equal(t, target, dec.Stream.Position())
+				assert.Equal(t, want[target:], playAll(dec.Stream), "from sample %d", target)
+				require.NoError(t, dec.Stream.Err())
+			}
+		})
+	}
+}
+
 // TestFLACReadFailure covers a source that fails while it plays, which ends the track with the
 // source's failure rather than as damage.
 func TestFLACReadFailure(t *testing.T) {

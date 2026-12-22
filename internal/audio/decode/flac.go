@@ -65,7 +65,7 @@ func decodeFLAC(src io.ReadCloser) (*flacStream, beep.Format, error) {
 	depth := frames.info.BitsPerSample
 	stream := &flacStream{
 		closer: src, frames: frames, block: nil, err: nil, damaged: &atomic.Int64{},
-		scale: 1 / float64(uint64(1)<<(depth-1)), position: 0, silence: 0, used: 0, ended: false,
+		scale: 1 / float64(uint64(1)<<(depth-1)), position: frames.origin, silence: 0, used: 0, ended: false,
 	}
 
 	stream.load()
