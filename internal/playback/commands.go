@@ -175,12 +175,12 @@ func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
 
 		c.ended = nil
 		c.state.Err = nil
-		c.state.Current = 0
+		c.state.Current, c.state.Duration = 0, 0
 		c.state.Position = 0
 		c.resumeAt = open.AtResume
 
 		if saved.Current >= 0 && saved.Current < len(ids) {
-			c.state.Current = ids[saved.Current]
+			c.state.Current, c.state.Duration = ids[saved.Current], saved.Items[saved.Current].Duration
 			c.state.Position = max(saved.Position, 0)
 		}
 
@@ -323,7 +323,7 @@ func (c *Controller) removeCurrent(ctx context.Context) error {
 
 		c.ended = nil
 		c.state.Err = nil
-		c.state.Current = 0
+		c.state.Current, c.state.Duration = 0, 0
 
 		return nil
 	}

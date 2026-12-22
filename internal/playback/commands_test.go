@@ -336,6 +336,33 @@ func TestMute(t *testing.T) {
 	assert.InDelta(t, 0.027, h.sink.Volume(), 1e-12)
 }
 
+// TestRestoreLength covers the length shown before playback starts. It is the current entry's, and 0
+// for a queue without a current entry or once the entry is removed.
+func TestRestoreLength(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, uniform(1000, "a"))
+
+	saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: time.Second, Volume: 1}
+	saved.Items[0].Duration = time.Minute
+	require.NoError(t, h.c.Restore(ctx, saved))
+
+	st := h.settle(t)
+	assert.Equal(t, StatusStopped, st.Status)
+	assert.Equal(t, time.Second, st.Position)
+	assert.Equal(t, time.Minute, st.Duration)
+
+	require.NoError(t, h.c.RemoveEntries(ctx, []uint64{st.Current}))
+	assert.Zero(t, h.settle(t).Duration, "a removed entry leaves no length")
+
+	require.NoError(t, h.c.Restore(ctx, saved))
+
+	saved.Current = -1
+	require.NoError(t, h.c.Restore(ctx, saved))
+	assert.Zero(t, h.settle(t).Duration, "no entry is current")
+}
+
 // TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where the
 // entry starts, whatever its item says. A queue saved at the entry's start starts the entry where
 // its item resumes.
