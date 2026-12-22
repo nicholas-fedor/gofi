@@ -22,11 +22,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # qmllint reads only the modules' type files, so the KDE packages skip their dependencies.
+      # qmllint reads only the modules' type files, so these packages skip their dependencies.
       - name: Install qmllint and the Plasma QML Modules
         run: |
           pacman -Syu --noconfirm --needed qt6-declarative
-          pacman -Sdd --noconfirm --needed kirigami libplasma plasma-workspace
+          pacman -Sdd --noconfirm --needed \
+            kdeclarative kirigami libplasma plasma-workspace qt6-5compat
 
       - name: Run qmllint
         # i18n() is injected by Plasma at runtime, so unqualified-access warnings are noise.
