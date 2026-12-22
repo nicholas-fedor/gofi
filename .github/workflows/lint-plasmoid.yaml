@@ -15,7 +15,7 @@ jobs:
     # Arch ships the current Plasma 6, whose QML modules the widget imports. Ubuntu's runners do not.
     # Harden-Runner does not support container jobs, so this job runs without it.
     container:
-      image: archlinux:latest@sha256:e43f1fd80e073992c5f173efbbbf65144170bf60aeb7369940087d63eacea8f4
+      image: archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
