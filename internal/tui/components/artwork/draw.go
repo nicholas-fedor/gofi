@@ -10,48 +10,52 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // paintedBlank is the text of a cell an image is painted over, the blank braille pattern. Like a
 // space it shows nothing, but it differs from one.
 const paintedBlank = "\u2800"
 
-// DrawCover fills the area with the cover art placeholder and draws the cover over it.
+// DrawCover fills the area with the cover art placeholder and draws the tile over it.
 //
-// A nil cover leaves the placeholder.
+// The tile is a cover or the note, or it says that the cover is loading. A nil tile leaves the
+// placeholder.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - area: the placeholder, where the cover goes.
-//   - tile: the cover, or nil.
+//   - area: the placeholder, where the tile goes.
+//   - tile: the tile, or nil.
 //   - pal: the styles to draw with.
 func DrawCover(cv *canvas.Canvas, area *layout.Rect, tile *Tile, pal *style.Palette) {
 	cv.Fill(area.Col, area.Row, area.Width, area.Height, pal.Art)
-	DrawTile(cv, area, tile)
+
+	switch {
+	case tile == nil, tile.mark == markBlank:
+	case tile.mark == markLoading:
+		drawLoading(cv, area, pal)
+	case tile.mark == markNote:
+		drawNote(cv, area, pal)
+	default:
+		DrawTile(cv, area, tile)
+	}
 }
 
-// DrawNowPlaying draws the art of the track st plays.
+// DrawNowPlaying draws the art of the track st plays, as DrawCover draws a cover.
 //
-// It fills the cover art placeholder and draws the cover over it once it has loaded. While no
-// track is current the placeholder shows the note glyph in its middle.
+// While no track is current, it draws the note, even in a terminal that shows no covers.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: the placeholder, where the cover goes.
 //   - st: the playback state, which says whether a track is current.
-//   - tile: the current track's cover, or nil while the placeholder shows.
+//   - tile: the current track's tile, or nil.
 //   - pal: the styles to draw with.
 func DrawNowPlaying(cv *canvas.Canvas, area *layout.Rect, st *playback.State, tile *Tile, pal *style.Palette) {
-	DrawCover(cv, area, tile, pal)
-
-	if _, ok := st.NowPlaying(); ok {
-		return
+	if _, ok := st.NowPlaying(); !ok && tile == nil {
+		tile = marked(markNote)
 	}
 
-	note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
-
-	cv.Text(area.Col+(area.Width-1)/layout.Halves, area.Row+(area.Height-1)/layout.Halves, style.GlyphNote, note, 1)
+	DrawCover(cv, area, tile, pal)
 }
 
 // DrawTile draws a cover over its placeholder, from the tile's top left corner and cut to the area.

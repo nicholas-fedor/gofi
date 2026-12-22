@@ -302,7 +302,8 @@ func TestArt(t *testing.T) {
 		wanted[0])
 	assert.Equal(t, layout.MainPanel(120, 36), asked)
 
-	assert.Len(t, wantedArt(120, 36, &playback.State{}, panel), 1, "nothing plays")
+	assert.Equal(t, artwork.Want{BG: theme.Surface, Size: full.PlayerTile()},
+		wantedArt(120, 36, &playback.State{}, panel)[0], "nothing plays, which shows the note")
 
 	onAir := st
 	onAir.StreamArt = "https://x.example/mezzanine.jpg"

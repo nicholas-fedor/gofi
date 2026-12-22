@@ -107,7 +107,8 @@ func TestPart(t *testing.T) {
 		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: artwork.TileSize{Cols: 28, Rows: 14}},
 	}, s.Art(layout.MainPanel(80, 24)), "a shorter panel asks for a smaller square cover")
 	assert.Nil(t, s.Art(layout.Rect{}), "a panel with no room shows no cover")
-	assert.Nil(t, partOf(t, &playback.State{}, nil).Art(layout.MainPanel(120, 36)), "nothing current shows no cover")
+	assert.Equal(t, []artwork.Want{{BG: theme.Background, Size: artwork.TileSize{Cols: 32, Rows: 16}}},
+		partOf(t, &playback.State{}, nil).Art(layout.MainPanel(120, 36)), "nothing current shows the note")
 
 	row, ok := s.Focused()
 	require.True(t, ok)

@@ -24,6 +24,7 @@ Each screen has its own page. A board is named for its size and state, such as `
 - Every color is a solid color from the tokens, without opacity, gradients, or shadows.
 - `pages/00-foundations/glyph-inventory.png` shows every glyph the TUI uses. Emoji and Nerd Font glyphs are not allowed.
 - The boards show cover art as half blocks. Terminals with a graphics protocol draw it at full resolution.
+- The boards show the note of an album without a cover at full resolution. Other terminals draw it as half blocks.
 - A focused text input shows the terminal's cursor as a blinking bar in `accent`. The Terminal theme uses the terminal's own cursor color.
 
 The boards on page **09 Desktop** follow Plasma's Breeze Dark theme instead of the grid and the tokens.

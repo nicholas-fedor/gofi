@@ -101,11 +101,8 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	end, _, _ := designtest.Locate([]string{tui.Term().Screen()[row]}, angelLength)
 
 	require.NoError(t, tui.Term().Drag(knob, row, (knob+end)/2, row))
-	tui.WaitForFunc(t, "the seek to the middle of Angel", func(screen []string) bool {
-		elapsed := strings.Fields(screen[row])
-
-		return len(elapsed) > 1 && (strings.HasPrefix(elapsed[1], "3:") || strings.HasPrefix(elapsed[1], "2:5"))
-	}, suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the seek to the middle of Angel",
+		suite.ElapsedAtLeast(2*time.Minute+50*time.Second, 4*time.Minute), suite.ScreenTimeout)
 }
 
 // TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal.

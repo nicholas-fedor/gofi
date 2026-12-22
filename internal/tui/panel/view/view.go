@@ -146,8 +146,8 @@ type TabKeyMsg struct{}
 
 // Covers holds the album covers the TUI has loaded for the terminal's graphics.
 type Covers interface {
-	// Cover returns the cover of an album at a size on a background, or nil while it has not loaded
-	// and the placeholder shows.
+	// Cover returns what the art tile of an album shows at a size on a background, or nil for the art
+	// placeholder alone.
 	Cover(source, album string, size artwork.TileSize, bg color.Color) *artwork.Tile
 }
 

@@ -21,7 +21,7 @@ import (
 type Cards[T any] struct {
 	// Rows is the listing the cards show.
 	Rows *list.List[T]
-	// Cover returns the cover of a card's row, or nil while the placeholder shows.
+	// Cover returns the art tile of a card's row, or nil for the art placeholder alone.
 	Cover func(row *T) *artwork.Tile
 	// Tag returns the tag of a card's zone, by the card's place in the listing.
 	Tag func(index int) any
@@ -52,8 +52,7 @@ const (
 )
 
 // DrawCards draws a grid's cards inside a panel:
-//   - a loaded row shows its cover once loaded, or the art placeholder until then, with its title,
-//     artist, and year below.
+//   - a loaded row shows its art tile, with its title, artist, and year below.
 //   - a row still loading shows the placeholder and a dim ellipsis.
 //   - the loading and failure notes take the place of the first card that did not load.
 //
@@ -187,7 +186,7 @@ func Art[T any](
 //   - data: the album's table row, whose cells are the title, the artist, and the year.
 //   - styles: the styles of the card's lines, with the title in the accent while the card is under
 //     the cursor.
-//   - cover: the album's cover, or nil while the placeholder shows.
+//   - cover: the album's art tile, or nil for the art placeholder alone.
 //   - pal: the styles to draw with.
 func drawCard(
 	cv *canvas.Canvas, box *layout.Rect, data *table.Row, styles *table.Styles, cover *artwork.Tile, pal *style.Palette,

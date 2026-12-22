@@ -218,7 +218,8 @@ func (a *Artwork) release() tea.Cmd {
 	return tea.Raw(deletes)
 }
 
-// loadCover loads a tile's cover and draws it into the tile.
+// loadCover loads a tile's cover and draws it into the tile. A tile without an album is the note,
+// which it draws.
 //
 // A tile that shows a kitty graphics image sends the PNG file the art cache keeps of its cover as
 // it is, when that file is the tile's own picture. The cover of such a tile is sent without being
@@ -242,6 +243,10 @@ func loadCover(
 	ctx context.Context, loader CoverLoader, src source.ArtFetcher, key *tileKey, size image.Point, id graphics.ID,
 	term graphics.Terminal,
 ) (*Tile, string, error) {
+	if key.album == "" {
+		return paintNote(key, id, term)
+	}
+
 	if key.protocol == graphics.Kitty && size != (image.Point{}) {
 		file, err := loader.Picture(ctx, src, key.source, key.album, size)
 		if err != nil {
@@ -250,7 +255,9 @@ func loadCover(
 
 		upload, ok := graphics.UploadPicture(id, file, size, key.size.Cols, key.size.Rows, term)
 		if ok {
-			return &Tile{ink: inkOf(id, key.profile), painted: "", cells: nil, size: key.size, image: id}, upload, nil
+			tile := &Tile{ink: inkOf(id, key.profile), painted: "", cells: nil, size: key.size, mark: 0, image: id}
+
+			return tile, upload, nil
 		}
 	}
 
@@ -279,7 +286,7 @@ func loadCover(
 //   - string: the kitty graphics upload, or "".
 //   - error: the encoding failure.
 func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Terminal) (*Tile, string, error) {
-	tile := &Tile{ink: nil, painted: "", cells: nil, size: key.size, image: 0}
+	tile := &Tile{ink: nil, painted: "", cells: nil, size: key.size, mark: 0, image: 0}
 
 	switch key.protocol {
 	case graphics.Kitty:

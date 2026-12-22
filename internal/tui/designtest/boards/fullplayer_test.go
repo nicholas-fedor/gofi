@@ -62,10 +62,10 @@ func TestNowPlaying(t *testing.T) {
 		{
 			name: "idle", st: &playback.State{Volume: 1},
 			wants: map[int]string{
-				31: "│           Nothing playing                             ╭─────╮                                                        │",
-				32: "│    ♪                                          ⇄   ▏◀  │  ▶  │  ▶▕  ↻   ☆                                             │",
-				33: "│           Pick something from your library            ╰─────╯                                                        │",
-				34: "│                ───────────────────────────────────────────────────────────────────────────────────────────────       │",
+				31: "│    ▄      Nothing playing                             ╭─────╮                                                        │",
+				32: "│    █▀▄                                        ⇄   ▏◀  │  ▶  │  ▶▕  ↻   ☆                                             │",
+				33: "│  ▄▄█ ▀    Pick something from your library            ╰─────╯                                                        │",
+				34: "│  ▀▀            ───────────────────────────────────────────────────────────────────────────────────────────────       │",
 			},
 		},
 		{

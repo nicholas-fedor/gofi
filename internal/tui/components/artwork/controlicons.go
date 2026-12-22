@@ -290,7 +290,7 @@ func (a *Artwork) paintControlIcon(key *controlIconKey, cell graphics.Size, made
 			return nil, ""
 		}
 
-		return &Tile{ink: nil, painted: seq, cells: nil, size: controlIconTile, image: 0}, ""
+		return &Tile{ink: nil, painted: seq, cells: nil, size: controlIconTile, mark: 0, image: 0}, ""
 	}
 
 	id := a.images.take(made.profile)
@@ -306,5 +306,7 @@ func (a *Artwork) paintControlIcon(key *controlIconKey, cell graphics.Size, made
 		return nil, ""
 	}
 
-	return &Tile{ink: inkOf(id, made.profile), painted: "", cells: nil, size: controlIconTile, image: id}, upload
+	tile := &Tile{ink: inkOf(id, made.profile), painted: "", cells: nil, size: controlIconTile, mark: 0, image: id}
+
+	return tile, upload
 }

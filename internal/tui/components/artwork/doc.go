@@ -9,6 +9,8 @@
 //   - as half-block cells, two pixels to a cell, in truecolor or the nearest colors of the xterm
 //     256-color palette.
 //
+// A tile whose cover is still loading says so. A tile without a cover shows a note.
+//
 // It probes the terminal for the protocol. It draws the pictures of the player's shuffle and
 // repeat icons with the same graphics. What the frame shows and where is its caller's.
 package artwork

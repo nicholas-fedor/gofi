@@ -1,6 +1,6 @@
 # Design reference frames
 
-Plain-text frames reconstructed from the locked Penpot boards (file "tui", boards named `screen / ...`). Each cell holds the character the board shows. Cover art cells are spaces, because the golden tests load no covers, so every tile shows its placeholder.
+Plain-text frames reconstructed from the locked Penpot boards (file "tui", boards named `screen / ...`). Each cell holds the character the board shows. Cover art cells are spaces, because the golden tests load no covers, so every tile shows its placeholder. The player's note while nothing plays is in half blocks, as the tests draw no images. The board `grid / 120x36 / no-cover` has no frame. `TestArtTilesPlaceholder` and `TestArtTilesDrawn` check what its tiles show.
 
 The TUI golden tests render the same sample state and must match these files exactly. Change the design in Penpot first, then regenerate these files from the boards.
 

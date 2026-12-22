@@ -52,7 +52,7 @@ const (
 	GlyphAscending = "↑"
 	// GlyphDescending marks the column a list is ordered by, highest value first.
 	GlyphDescending = "↓"
-	// GlyphNote marks the track that plays.
+	// GlyphNote marks the volume.
 	GlyphNote = "♪"
 	// GlyphMuted takes the note's place before the volume while the output is muted.
 	GlyphMuted = "×"

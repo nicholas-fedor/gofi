@@ -26,9 +26,11 @@ const (
 	Star
 	// StarOutline is the outline of a star, for what is no favorite.
 	StarOutline
+	// Note is an eighth note, for what has no cover art.
+	Note
 )
 
-// Icon geometry, from the Material Design outlines and the design's player boards.
+// Icon geometry, from the Material Design outlines and the design's boards.
 const (
 	// viewBox is the side of the square the outlines are drawn in.
 	viewBox = 24
@@ -38,7 +40,8 @@ const (
 	halves = 2
 )
 
-// outlines are the Material Design outlines of the icons, as SVG path data in a 24 by 24 box.
+// outlines are the outlines of the icons, as SVG path data in a 24 by 24 box. The note is the
+// design's own, and the others are Material Design's.
 var outlines = map[Shape]string{
 	Shuffle: "M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 " +
 		"20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
@@ -47,6 +50,9 @@ var outlines = map[Shape]string{
 	Star:      "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
 	StarOutline: "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 " +
 		"9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z",
+	Note: "M12 3.6h1.2C13.5 6.9 18.3 8.1 16.8 14.1 16.8 10.8 15 9.9 13.2 9.3v8.1H12z" +
+		"M13.1 16.41C13.6 17.64 12.57 19.21 10.8 19.93 9.03 20.64 7.2 20.22 6.7 18.99 6.2 17.76 7.23 16.19 9 15.47 " +
+		"10.77 14.76 12.6 15.18 13.1 16.41z",
 }
 
 // Draw paints an icon in one color on another, in the middle of a picture of width by height

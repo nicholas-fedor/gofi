@@ -42,6 +42,10 @@ func TestDraw(t *testing.T) {
 		{name: "shuffle", shape: Shuffle, ink: map[[2]float32]bool{{12, 12}: true, {2, 22}: false, {22, 2}: false}},
 		{name: "star", shape: Star, ink: map[[2]float32]bool{{12, 12}: true, {12, 4}: true, {12, 20}: false}},
 		{name: "star outline", shape: StarOutline, ink: map[[2]float32]bool{{12, 12}: false, {12, 4}: true, {3, 9.5}: true}},
+		{
+			name: "note", shape: Note,
+			ink: map[[2]float32]bool{{12.6, 6}: true, {15.5, 9}: true, {10, 17.7}: true, {15.5, 16}: false, {8, 8}: false},
+		},
 	}
 
 	for _, tt := range tests {

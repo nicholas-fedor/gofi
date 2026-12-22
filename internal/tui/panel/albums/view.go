@@ -24,7 +24,7 @@ import (
 type look struct {
 	// favorites reports which albums are favorites.
 	favorites view.Marks
-	// cover returns the cover of a card's album, or nil while the placeholder shows.
+	// cover returns the art tile of a card's album, or nil for the art placeholder alone.
 	cover func(album *catalog.Album) *artwork.Tile
 	// menus are the source and sort pickers, the sort picker last, and their labels in a wide
 	// panel.

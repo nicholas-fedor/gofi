@@ -6,14 +6,12 @@ package artwork
 import (
 	"context"
 	"image"
-	"image/color"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/paint"
@@ -89,6 +87,8 @@ type Artwork struct {
 	// waits holds when each album whose cover failed to load for another reason than having
 	// none may be tried again.
 	waits map[coverAlbum]time.Time
+	// artless holds the keys of the sources asked for a cover that fetch none.
+	artless map[string]bool
 	// now reads the clock the waits count from.
 	now func() time.Time
 	// painter draws the sixel and iTerm2 images the frame places once it is on the screen.
@@ -145,32 +145,9 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]loading{}, loads: 0, waits: map[coverAlbum]time.Time{},
-		now: time.Now, gen: 1, profile: 0, gfx: gfx, painter: paint.New(),
+		artless: map[string]bool{}, now: time.Now, gen: 1, profile: 0, gfx: gfx, painter: paint.New(),
 		icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, uploading: controlIconsFor{},
 	}
-}
-
-// Cover returns a cover tile drawn so far, for drawing, and changes nothing.
-//
-// Parameters:
-//   - sourceKey: the key of the album's source.
-//   - album: the album's Ref, or "" when unknown.
-//   - size: the tile's size.
-//   - bg: the color of the panel behind the tile.
-//
-// Returns:
-//   - *Tile: the tile, or nil while the placeholder shows. The placeholder shows before the cover
-//     loads and for an album without one. It also shows wherever key keeps it and for a nil
-//     Artwork.
-func (a *Artwork) Cover(sourceKey, album string, size TileSize, bg color.Color) *Tile {
-	key, ok := a.key(sourceKey, album, size, bg)
-	if !ok {
-		return nil
-	}
-
-	tile, _ := a.memo.get(key)
-
-	return tile
 }
 
 // Loads reports whether the artwork loads covers at all.
@@ -199,25 +176,6 @@ func (a *Artwork) PlanPaint(msg tea.Msg) tea.Cmd {
 	}
 
 	return a.painter.Plan()
-}
-
-// Playing returns the cover tile of the entry being heard, for drawing, and changes nothing.
-//
-// Parameters:
-//   - st: the playback state.
-//   - size: the tile's size.
-//   - bg: the color of the panel behind the tile.
-//
-// Returns:
-//   - *Tile: the tile, or nil while the placeholder shows as Cover gives it and when no entry is
-//     current.
-func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Tile {
-	key, ref := st.Cover()
-	if key == "" {
-		return nil
-	}
-
-	return a.Cover(key, ref, size, bg)
 }
 
 // Reattach forgets the terminal the covers were drawn on, such as when the TUI of gofi serve opens
@@ -264,7 +222,8 @@ func (a *Artwork) ShowPictures(pictures []canvas.Picture) {
 //   - the ui.cover_art setting after a change.
 //   - the paint of the frame's sixel and iTerm2 images.
 //   - the terminal's color depth and the tiles loads drew. A load that failed for another reason
-//     than the album having no cover is logged, and its tile keeps the placeholder.
+//     than the album having no cover is logged, and its tile shows the note.
+//   - a source found to fetch no covers.
 //
 // Parameters:
 //   - msg: the message.
@@ -290,6 +249,9 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 	case coverMsg:
 		a.land(&msg)
 
+		return nil, true
+	case artlessMsg:
+		// The frame drawn after the message shows the note.
 		return nil, true
 	case tea.RawMsg:
 		return a.written(msg)
@@ -352,46 +314,4 @@ func (a *Artwork) follow(th *theme.Theme) {
 		a.theme = th
 		a.bump()
 	}
-}
-
-// key returns the key of a tile the current generation can draw.
-//
-// The tile needs an album with a ref and a color depth of 256 colors or more. It needs a panel of a
-// fixed color behind it, and the protocol it draws with must be known.
-//
-// A theme that uses the terminal's own background, such as the Terminal theme, keeps the
-// placeholder. A tile drawn as a picture is drawn for the terminal's cell size.
-//
-// Parameters:
-//   - sourceKey: the key of the album's source.
-//   - album: the album's Ref, or "" when unknown.
-//   - size: the tile's size.
-//   - bg: the color of the panel behind the tile.
-//
-// Returns:
-//   - tileKey: the key.
-//   - bool: false when the tile keeps the placeholder.
-func (a *Artwork) key(sourceKey, album string, size TileSize, bg color.Color) (tileKey, bool) {
-	back, fixed := bg.(color.RGBA)
-	if a == nil || a.loader == nil || album == "" || !fixed {
-		return tileKey{}, false
-	}
-
-	if a.profile == 0 || a.gfx.protocol == 0 {
-		return tileKey{}, false
-	}
-
-	key := tileKey{
-		source: sourceKey, album: album, size: size, profile: a.profile, bg: back, protocol: a.gfx.protocol,
-		cell: graphics.Size{Width: 0, Height: 0},
-	}
-
-	if key.protocol.Pixels() {
-		key.cell = a.gfx.answers.Cell
-		if !key.cell.Known() {
-			key.cell = defaultCell
-		}
-	}
-
-	return key, true
 }

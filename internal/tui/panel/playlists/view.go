@@ -23,7 +23,7 @@ import (
 
 // look is what the Playlists listing draws with beside the playback state and its own state.
 type look struct {
-	// cover returns the cover of a grid's card, or nil while the placeholder shows.
+	// cover returns the art tile of a grid's card, or nil for the art placeholder alone.
 	cover func(playlist *catalog.Playlist) *artwork.Tile
 	// menus are the source and sort pickers of the listing's top border.
 	menus []style.Segment

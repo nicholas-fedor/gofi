@@ -12,11 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
-// Tile is a cover drawn into a tile.
+// Tile is what an art tile shows over the art placeholder.
 //
-// It holds the tile's half-block cells row by row, or a kitty graphics image its placeholders show.
-// Otherwise it holds a sixel or iTerm2 image painted over its cells. A nil *Tile is an album without a cover,
-// whose tile keeps the art placeholder.
+// For a cover, it holds the tile's half-block cells row by row, or a kitty graphics image its
+// placeholders show. Otherwise it holds a sixel or iTerm2 image painted over its cells. A tile
+// without a picture has a mark, and a nil *Tile shows the art placeholder alone.
 type Tile struct {
 	// ink is the foreground color by which the placeholders identify the image, or nil for cells.
 	ink color.Color
@@ -26,9 +26,14 @@ type Tile struct {
 	cells [][]render.Cell
 	// size is the tile's size, which an image's placeholders fill.
 	size TileSize
+	// mark is what the tile shows in place of a picture, or 0 for a picture.
+	mark tileMark
 	// image is the kitty graphics image the placeholders show, or 0 for cells.
 	image graphics.ID
 }
+
+// tileMark is what a tile without a picture shows.
+type tileMark int
 
 // TileSize is the size of a cover tile in cells. Each cell stacks two pixels, so a tile twice as
 // wide as it is tall is square.
@@ -44,7 +49,7 @@ type TileSize struct {
 type tileKey struct {
 	// source is the key of the album's source, such as "local" or "subsonic:3".
 	source string
-	// album is the album's Ref in its source.
+	// album is the album's Ref in its source, or "" for the note.
 	album string
 	// size is the tile's size.
 	size TileSize
@@ -52,6 +57,8 @@ type tileKey struct {
 	profile render.Profile
 	// bg is the color of the panel behind the tile, which transparent pixels show.
 	bg color.RGBA
+	// ink is the color of the note, or the zero color for a cover.
+	ink color.RGBA
 	// protocol is how the terminal draws the tile.
 	protocol graphics.Protocol
 	// cell is the size of a cell in pixels for a tile drawn as a picture, which sets how many
@@ -79,6 +86,16 @@ type memoEntry struct {
 	// used is the clock reading of the tile's last use.
 	used uint64
 }
+
+// The marks.
+const (
+	// markLoading says that the album's cover is still loading.
+	markLoading tileMark = iota + 1
+	// markNote is the note in half blocks, for a tile without a cover.
+	markNote
+	// markBlank is nothing, for a tile without an album until the note's picture is drawn.
+	markBlank
+)
 
 // memoTiles is how many cover tiles the memo keeps at least, a few screens of album cards.
 const memoTiles = 64

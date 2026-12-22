@@ -226,7 +226,7 @@ func assertTile(t *testing.T, rows []string, col, row int, want [][]render.Cell)
 }
 
 // assertPlaceholder checks that a frame shows the art placeholder of a theme in a tile with its
-// top left cell at col and row.
+// top left cell at col and row, and what is drawn on it.
 //
 // Parameters:
 //   - t: the test.
@@ -235,16 +235,29 @@ func assertTile(t *testing.T, rows []string, col, row int, want [][]render.Cell)
 //   - row: the tile's first row.
 //   - size: the tile's size.
 //   - th: the theme the frame was painted in.
-func assertPlaceholder(t *testing.T, rows []string, col, row int, size artwork.TileSize, th *theme.Theme) {
+//   - shows: the tile's text row by row, or nil for a blank tile.
+func assertPlaceholder(
+	t *testing.T, rows []string, col, row int, size artwork.TileSize, th *theme.Theme, shows []string,
+) {
 	t.Helper()
 
 	placeholder := designtest.SGR(canvas.Style{FG: nil, BG: th.Color(theme.ArtPlaceholder)})
 
 	for y := range size.Rows {
+		var text strings.Builder
+
 		for x := range size.Cols {
 			assert.Equal(t, backgroundOf(t, placeholder), backgroundOf(t, designtest.CellStyle(t, rows[row+y], col+x)),
 				"the placeholder at %d,%d", col+x, row+y)
-			assert.NotEqual(t, render.HalfBlock, designtest.CellText(t, rows[row+y], col+x))
+
+			text.WriteString(designtest.CellText(t, rows[row+y], col+x))
 		}
+
+		want := strings.Repeat(" ", size.Cols)
+		if shows != nil {
+			want = shows[y]
+		}
+
+		assert.Equal(t, want, text.String(), "row %d of the tile", y)
 	}
 }

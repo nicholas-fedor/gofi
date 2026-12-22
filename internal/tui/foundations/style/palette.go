@@ -151,7 +151,7 @@ func (pal *Palette) CaretColor() color.Color {
 // art. A nil theme color is the terminal's default, so text in the Terminal theme's default
 // foreground dims too. Under a theme without a default color, a nil foreground stays as it is.
 //
-// The art placeholder and the note drawn on it keep their background. They keep it even under a
+// The art placeholder and what is drawn on it keep their background. They keep it even under a
 // theme whose art placeholder shares the cursor row's color.
 //
 // Returns:
@@ -169,7 +169,7 @@ func (pal *Palette) Dimmer() func(canvas.Style) canvas.Style {
 	dim, alt, art := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt), th.Color(theme.ArtPlaceholder)
 
 	return func(paint canvas.Style) canvas.Style {
-		// The art placeholder has no text. The dim note glyph is the one thing drawn on it.
+		// The note and the loading text are drawn on the art placeholder in the dim color.
 		placeholder := paint.BG == art && (paint.FG == nil || paint.FG == dim)
 
 		if themed[paint.FG] {

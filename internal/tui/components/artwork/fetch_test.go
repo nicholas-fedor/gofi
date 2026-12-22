@@ -400,7 +400,7 @@ func TestFetch(t *testing.T) {
 
 	unlisted := []Want{{Source: "subsonic:3", Album: coverstest.CoverRef, BG: theme.Surface, Size: playerSize}}
 	collect(t, a, a.Fetch(th, unlisted, fetcher))
-	assert.Len(t, covers.Loads, 2, "a source without covers keeps the placeholder")
+	assert.Len(t, covers.Loads, 2, "a source without covers loads none")
 
 	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverstest.CoverRef), fetcher))
 }

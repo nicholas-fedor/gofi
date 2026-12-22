@@ -27,7 +27,7 @@ type Playing struct {
 	State *playback.State
 	// Icons are the pictures of the control icons, or nil to keep the glyphs.
 	Icons *artwork.ControlIcons
-	// Cover is the current track's cover, or nil while the placeholder shows.
+	// Cover is the current track's art tile, or nil for the art placeholder alone.
 	Cover *artwork.Tile
 	// Source names the current item's source, with its status mark.
 	Source SourceName

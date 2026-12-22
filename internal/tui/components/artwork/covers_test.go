@@ -4,6 +4,7 @@
 package artwork_test
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -97,6 +98,22 @@ const (
 	cellHeight = 20
 )
 
+// errLoad is a cover that could not be loaded.
+var errLoad = errors.New("server is down")
+
+// What an art tile shows without a cover, from the boards.
+var (
+	// playerLoading is the player's tile while its cover loads.
+	playerLoading = []string{"        ", "loading…", "        ", "        "}
+	// playerNote is the player's note in half blocks.
+	playerNote = []string{"   ▄    ", "   █▀▄  ", " ▄▄█ ▀  ", " ▀▀     "}
+	// cardNote is the note of an album card in half blocks.
+	cardNote = []string{
+		"                ", "        ▄       ", "        ██▄     ", "        █ ▀█    ",
+		"        █  ▀    ", "    ▄████       ", "     ▀▀▀        ", "                ",
+	}
+)
+
 // sixelImage matches where a sixel paint moves the cursor and the raster size of the image it
 // draws there.
 var sixelImage = regexp.MustCompile(`\x1b\[\d+;\d+H\x1bP0;1q"1;1;\d+;\d+`)
@@ -104,7 +121,7 @@ var sixelImage = regexp.MustCompile(`\x1b\[\d+;\d+H\x1bP0;1q"1;1;\d+;\d+`)
 // tilesOf reads the cover tiles a frame shows, the player's first and then the main panel's in
 // reading order.
 //
-// Each tile is a rectangle of upper half blocks. Its album and panel are the album of the listing
+// Each tile is a rectangle of upper half blocks. The note's half blocks are no cover. Its album and panel are the album of the listing
 // and the panel whose cover the tile shows.
 //
 // Parameters:
@@ -140,6 +157,11 @@ func tilesOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []shownTile {
 	}
 
 	th := darkTheme(t, "gofi")
+	note := designtest.SGR(canvas.Style{FG: th.Color(theme.TextDim), BG: th.Color(theme.ArtPlaceholder)})
+
+	tiles = slices.DeleteFunc(tiles, func(tile shownTile) bool {
+		return designtest.CellStyle(t, rows[tile.row], tile.col) == note
+	})
 
 	for i := range tiles {
 		tiles[i].album, tiles[i].bg = tileAlbum(t, rows, &tiles[i], th, albums)
@@ -444,7 +466,7 @@ func TestLoadArt(t *testing.T) {
 		none := artModel(t, 120, 36, covers, "gofi", bare)
 		truecolor(t, none)
 		none.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
-		assert.Len(t, covers.Loads, 2, "a source without covers keeps the placeholder")
+		assert.Len(t, covers.Loads, 2, "a source without covers loads none")
 
 		unloaded := artModel(t, 120, 36, nil, "gofi", src)
 		truecolor(t, unloaded)
@@ -513,24 +535,21 @@ func TestArtTilesDrawn(t *testing.T) {
 				assertTile(t, rows, tt.col, tt.row, render.Render(coverstest.Quadrants(), tt.size.Cols, tt.size.Rows, render.TrueColor, bg))
 
 				if tt.name == "album grid" {
-					assertPlaceholder(t, rows, tt.col+nextCardCol, tt.row, grid.CardTile(), th)
+					assertPlaceholder(t, rows, tt.col+nextCardCol, tt.row, grid.CardTile(), th, cardNote)
 				}
 			})
 		})
 	}
 }
 
-// TestArtTilesPlaceholder covers the player's cover keeping the placeholder.
+// TestArtTilesPlaceholder covers what the player's art tile shows without a cover:
+//   - "loading…" while the cover loads.
+//   - the note for an album without a cover, for one whose cover fails to load, for a radio station
+//     without art, and for a source that fetches no covers.
+//   - nothing without a loader, under the Terminal theme, which uses the terminal's own colors, and
+//     in a terminal of fewer than 256 colors.
 //
-// It keeps it in these cases:
-//   - while it loads.
-//   - for an album without a cover.
-//   - for a radio station.
-//   - without a loader.
-//   - under the Terminal theme, which uses the terminal's own colors.
-//   - in a terminal of fewer than 256 colors.
-//
-// Only the first two cases start a load of the cover.
+// Only an album of a source with covers starts a load.
 func TestArtTilesPlaceholder(t *testing.T) {
 	t.Parallel()
 
@@ -546,6 +565,10 @@ func TestArtTilesPlaceholder(t *testing.T) {
 		album string
 		// wantLoads are the loads the loader receives.
 		wantLoads []string
+		// shows is the tile's text row by row, or nil for a blank tile.
+		shows []string
+		// err fails every load when set.
+		err error
 		// profile is the terminal's color profile.
 		profile colorprofile.Profile
 		// loader reports whether the TUI has a loader.
@@ -555,15 +578,23 @@ func TestArtTilesPlaceholder(t *testing.T) {
 	}{
 		{
 			name: "loading", theme: "gofi", source: source.LocalKey, album: coverstest.CoverRef, profile: colorprofile.TrueColor,
-			loader: true, land: false, wantLoads: nil,
+			loader: true, land: false, wantLoads: nil, shows: playerLoading,
 		},
 		{
 			name: "no cover", theme: "gofi", source: source.LocalKey, album: coverstest.BareRef, profile: colorprofile.TrueColor,
-			loader: true, land: true, wantLoads: []string{"local/" + coverstest.BareRef},
+			loader: true, land: true, wantLoads: []string{"local/" + coverstest.BareRef}, shows: playerNote,
+		},
+		{
+			name: "failed", theme: "gofi", source: source.LocalKey, album: coverstest.CoverRef, profile: colorprofile.TrueColor,
+			loader: true, land: true, wantLoads: []string{"local/" + coverstest.CoverRef}, shows: playerNote, err: errLoad,
+		},
+		{
+			name: "source without covers", theme: "gofi", source: "subsonic:3", album: coverstest.CoverRef,
+			profile: colorprofile.TrueColor, loader: true, land: true, wantLoads: nil, shows: playerNote,
 		},
 		{
 			name: "radio", theme: "gofi", source: source.RadioKey, album: "", profile: colorprofile.TrueColor,
-			loader: true, land: true, wantLoads: nil,
+			loader: true, land: true, wantLoads: nil, shows: playerNote,
 		},
 		{
 			name: "no loader", theme: "gofi", source: source.LocalKey, album: coverstest.CoverRef, profile: colorprofile.TrueColor,
@@ -585,6 +616,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				covers := coverstest.Known()
+				covers.Err = tt.err
 
 				var loader artwork.CoverLoader
 				if tt.loader {
@@ -599,7 +631,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 					r.Run(cmd)
 				}
 
-				assertPlaceholder(t, r.Rows(), playerArtCol, playerArtRow, full.PlayerTile(), darkTheme(t, tt.theme))
+				assertPlaceholder(t, r.Rows(), playerArtCol, playerArtRow, full.PlayerTile(), darkTheme(t, tt.theme), tt.shows)
 				assert.Equal(t, tt.wantLoads, covers.Loads)
 			})
 		})
@@ -1033,9 +1065,9 @@ func TestSixelCovered(t *testing.T) {
 		icon := artwork.TileSize{Cols: artwork.ControlIconWidth, Rows: 1}
 		open := lastPaint(r.Send(r.Key("?")))
 		assert.Equal(t, []string{
-			sixelAt(shuffleIconCol, controlIconRow, icon), sixelAt(repeatIconCol, controlIconRow, icon),
+			sixelAt(playerArtCol, playerArtRow, full.PlayerTile()), sixelAt(shuffleIconCol, controlIconRow, icon), sixelAt(repeatIconCol, controlIconRow, icon),
 			sixelAt(starIconCol, controlIconRow, icon),
-		}, open, "the paint leaves out the covers under the overlay")
+		}, open, "the paint leaves out the covers under the overlay and keeps the player's note and icons")
 		assert.Less(t, len(open), shown)
 
 		assert.Len(t, lastPaint(r.Send(r.Key("?"))), shown)

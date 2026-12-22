@@ -113,8 +113,8 @@ func New(rt *view.Runtime, deps Deps) *State {
 	}
 }
 
-// Art returns the art tile of the current item's cover, or none while nothing is current or no
-// cover fits that the view shows.
+// Art returns the art tile of the current item's cover, or of the note while nothing is current. It
+// returns none where no cover fits.
 //
 // Parameters:
 //   - area: where the view's panel goes, including its border.
@@ -122,15 +122,12 @@ func New(rt *view.Runtime, deps Deps) *State {
 // Returns:
 //   - []artwork.Want: the tile, or nil.
 func (s *State) Art(area layout.Rect) []artwork.Want {
-	key, ref := s.rt.State().Cover()
-	if key == "" {
-		return nil
-	}
-
 	size := tile(area)
 	if size.Rows == 0 {
 		return nil
 	}
+
+	key, ref := s.rt.State().Cover()
 
 	return []artwork.Want{{Source: key, Album: ref, BG: theme.Background, Size: size, Sized: false, Ahead: false}}
 }

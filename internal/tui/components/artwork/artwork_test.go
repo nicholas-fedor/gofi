@@ -127,11 +127,10 @@ func truecolorArt(t *testing.T, covers CoverLoader) *Artwork {
 	return a
 }
 
-// TestArtworkKey covers which tiles draw a cover. A tile draws for an album with a ref over a panel
-// of a fixed color, once the terminal's color depth and protocol are known. A tile never draws:
+// TestArtworkKey covers which tiles show a cover or say why they have none. A tile does over a
+// panel of a fixed color, once the terminal's color depth and protocol are known. A tile never does:
 //   - without covers or a loader.
 //   - without a known depth or protocol.
-//   - without an album ref.
 //   - over the terminal's own background or one of its 16 colors.
 func TestArtworkKey(t *testing.T) {
 	t.Parallel()
@@ -160,7 +159,7 @@ func TestArtworkKey(t *testing.T) {
 		{name: "no loader", covers: unloaded, album: coverstest.CoverRef, bg: panelColor, ok: false},
 		{name: "no color depth yet", covers: unknown, album: coverstest.CoverRef, bg: panelColor, ok: false},
 		{name: "no protocol yet", covers: unprobed, album: coverstest.CoverRef, bg: panelColor, ok: false},
-		{name: "no album ref", covers: drawing, album: "", bg: panelColor, ok: false},
+		{name: "no album ref", covers: drawing, album: "", bg: panelColor, ok: true},
 		{name: "terminal background", covers: drawing, album: coverstest.CoverRef, bg: nil, ok: false},
 		{name: "terminal color", covers: drawing, album: coverstest.CoverRef, bg: ansi.BrightBlack, ok: false},
 	}
@@ -171,11 +170,11 @@ func TestArtworkKey(t *testing.T) {
 
 			key, ok := tt.covers.key(source.LocalKey, tt.album, cardSize, tt.bg)
 			assert.Equal(t, tt.ok, ok)
-			assert.Nil(t, tt.covers.Cover(source.LocalKey, tt.album, cardSize, tt.bg), "nothing is drawn yet")
+			assert.Equal(t, tt.ok, tt.covers.Cover(source.LocalKey, tt.album, cardSize, tt.bg) != nil)
 
 			if tt.ok {
 				assert.Equal(t, tileKey{
-					source: source.LocalKey, album: coverstest.CoverRef, size: cardSize, profile: render.TrueColor, bg: panelColor,
+					source: source.LocalKey, album: tt.album, size: cardSize, profile: render.TrueColor, bg: panelColor,
 					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
@@ -373,8 +372,8 @@ func TestArtworkFollow(t *testing.T) {
 	assert.Equal(t, gen+2, a.gen)
 }
 
-// TestArtworkPlaying covers the current entry's tile, which is the tile of its album once drawn. It
-// is nil without a current entry.
+// TestArtworkPlaying covers the current entry's tile, which is the tile of its album. It is the note
+// without a current entry.
 func TestArtworkPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -383,13 +382,13 @@ func TestArtworkPlaying(t *testing.T) {
 	key, ok := a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	require.True(t, ok)
 
-	assert.Nil(t, a.Playing(&st, playerSize, panelColor), "nothing is drawn before the cover loads")
+	assert.Equal(t, marked(markLoading), a.Playing(&st, playerSize, panelColor))
 
 	a.memo.put(key, oneCell(panelColor))
 	assert.Equal(t, oneCell(panelColor), a.Playing(&st, playerSize, panelColor))
 
 	idle := playback.State{}
-	assert.Nil(t, a.Playing(&idle, playerSize, panelColor))
+	assert.Equal(t, marked(markNote), a.Playing(&idle, playerSize, panelColor))
 }
 
 // TestTake covers the covers' messages:

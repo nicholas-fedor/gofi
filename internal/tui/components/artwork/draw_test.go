@@ -5,6 +5,7 @@ package artwork
 
 import (
 	"image/color"
+	"strings"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
@@ -109,8 +110,8 @@ func TestDrawCover(t *testing.T) {
 	assert.Equal(t, pal.Art, cv.StyleAt(1, 1), "a nil cover leaves the placeholder")
 }
 
-// TestDrawIdle covers the note glyph the placeholder shows in its middle while no track is current,
-// and the placeholder alone while a track's cover loads.
+// TestDrawIdle covers the note, which shows while no track is current even without covers. A
+// current track without a tile shows the placeholder alone.
 func TestDrawIdle(t *testing.T) {
 	t.Parallel()
 
@@ -119,16 +120,17 @@ func TestDrawIdle(t *testing.T) {
 
 	pal := style.New(themes[0])
 
-	cv := canvas.New(5, 3, canvas.Style{})
-	DrawNowPlaying(cv, &layout.Rect{Col: 0, Row: 0, Width: 5, Height: 3}, &playback.State{}, nil, &pal)
+	area := layout.Rect{Col: 0, Row: 0, Width: playerSize.Cols, Height: playerSize.Rows}
 
-	assert.Equal(t, style.GlyphNote, textAt(t, cv, 2, 1))
-	assert.Equal(t, pal.Style(theme.TextDim, theme.ArtPlaceholder, false), cv.StyleAt(2, 1))
+	cv := canvas.New(playerSize.Cols, playerSize.Rows, canvas.Style{})
+	DrawNowPlaying(cv, &area, &playback.State{}, nil, &pal)
+
+	assert.Equal(t, strings.Join(smallNote, "\n"), cv.Plain())
 
 	playing := &playback.State{Queue: []queue.Entry{{ID: 1}}, Current: 1}
-	loading := canvas.New(5, 3, canvas.Style{})
-	DrawNowPlaying(loading, &layout.Rect{Col: 0, Row: 0, Width: 5, Height: 3}, playing, nil, &pal)
+	plain := canvas.New(playerSize.Cols, playerSize.Rows, canvas.Style{})
+	DrawNowPlaying(plain, &area, playing, nil, &pal)
 
-	assert.Equal(t, " ", textAt(t, loading, 2, 1), "a current track shows no note")
-	assert.Equal(t, pal.Art, loading.StyleAt(2, 1))
+	assert.Empty(t, strings.TrimSpace(plain.Plain()))
+	assert.Equal(t, pal.Art, plain.StyleAt(2, 1))
 }

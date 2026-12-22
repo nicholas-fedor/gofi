@@ -42,17 +42,31 @@ type tracer struct {
 const (
 	// minContour is the fewest points a contour encloses an area with.
 	minContour = 3
-	// contourPoints is the room a contour starts with, enough for the outlines' longest.
+	// contourPoints is the room a contour starts with, enough for most of the outlines.
 	contourPoints = 16
+	// curveLines is how many straight lines draw a curve.
+	curveLines = 16
 )
 
 // errBadPath is returned for path data that holds a command the outlines do not use, or a command
 // without its numbers.
 var errBadPath = errors.New("unreadable path data")
 
-// parse reads SVG path data made of straight lines. It reads the move, line, horizontal, vertical,
-// and close commands in their absolute and relative forms. The numbers of a repeated command may
-// follow without its letter.
+// toward returns the point part of the way to another.
+//
+// Parameters:
+//   - to: the other point.
+//   - share: how much of the way, from 0 to 1.
+//
+// Returns:
+//   - point: the point.
+func (p point) toward(to point, share float32) point {
+	return point{x: p.x + (to.x-p.x)*share, y: p.y + (to.y-p.y)*share}
+}
+
+// parse reads SVG path data. It reads the move, line, horizontal, vertical, and close commands in
+// their absolute and relative forms, and the absolute cubic curve, which it draws as 16 lines. The
+// numbers of a repeated command may follow without its letter.
 //
 // Parameters:
 //   - data: the path data.
@@ -108,6 +122,10 @@ func (t *tracer) apply(reader *pathReader, command byte) (byte, error) {
 		return 0, nil
 	}
 
+	if command == 'C' {
+		return command, t.curve(reader)
+	}
+
 	to, err := reader.step(command, t.pen)
 	if err != nil {
 		return 0, err
@@ -150,6 +168,42 @@ func (t *tracer) close() {
 	t.contour, t.pen = nil, t.start
 }
 
+// curve extends the contour along a cubic Bézier curve, reading its two control points and its end.
+//
+// Parameters:
+//   - reader: the path data, at the curve's numbers.
+//
+// Returns:
+//   - error: an error when the numbers are missing.
+func (t *tracer) curve(reader *pathReader) error {
+	from := t.pen
+
+	var controls [3]point
+
+	for i := range controls {
+		at, err := reader.pair(point{x: 0, y: 0})
+		if err != nil {
+			return err
+		}
+
+		controls[i] = at
+	}
+
+	for i := range curveLines {
+		along := float32(i+1) / curveLines
+
+		// Each round takes the points between neighbors, until one point of the curve is left.
+		first, second, third := from.toward(controls[0], along), controls[0].toward(controls[1], along),
+			controls[1].toward(controls[2], along)
+
+		first, second = first.toward(second, along), second.toward(third, along)
+
+		t.line(first.toward(second, along))
+	}
+
+	return nil
+}
+
 // line extends the contour straight to a point.
 //
 // Parameters:
@@ -178,7 +232,7 @@ func (t *tracer) move(to point) {
 func (r *pathReader) command() (byte, bool) {
 	r.skip()
 
-	if r.done() || !strings.ContainsRune("MmLlHhVvZz", rune(r.data[r.at])) {
+	if r.done() || !strings.ContainsRune("MmLlHhVvCZz", rune(r.data[r.at])) {
 		return 0, false
 	}
 

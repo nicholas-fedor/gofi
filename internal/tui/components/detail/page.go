@@ -15,7 +15,7 @@ import (
 // Page is a detail panel as it draws, with the cover and the text of its head and the table of its
 // tracks. The album detail draws its album as one, and the playlist detail its playlist.
 type Page struct {
-	// Cover is the cover, or nil while the placeholder shows.
+	// Cover is the art tile, or nil for the art placeholder alone.
 	Cover *artwork.Tile
 	// List holds the tracks, the cursor, and whether they loaded.
 	List *List

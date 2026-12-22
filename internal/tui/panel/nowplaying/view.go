@@ -25,7 +25,7 @@ import (
 //   - the name of its source.
 //   - how the scrobbler stands with it.
 type extras struct {
-	// Cover is the current track's cover, or nil while the placeholder shows.
+	// Cover is the art tile, or nil for the art placeholder alone.
 	Cover *artwork.Tile
 	// Scrobble is the scrobbler's latest report, which the Scrobble row shows.
 	Scrobble *scrobble.Report
@@ -131,15 +131,15 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.TileSize, pal *style.Palette) extras {
 	shown := extras{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
 
-	item, ok := st.NowPlaying()
-	if !ok {
-		return shown
-	}
-
 	if covers != nil {
 		key, ref := st.Cover()
 
 		shown.Cover = covers.Cover(key, ref, size, pal.Theme.Color(theme.Background))
+	}
+
+	item, ok := st.NowPlaying()
+	if !ok {
+		return shown
 	}
 
 	if s.deps.Reports != nil {
@@ -231,14 +231,14 @@ func tile(area layout.Rect) artwork.TileSize {
 	return artwork.TileSize{Cols: rows * artWidth / artHeight, Rows: rows}
 }
 
-// drawArt fills the cover art placeholder and draws the current track's cover over it once it has
-// loaded. Without a current track the placeholder shows the note glyph in its middle.
+// drawArt fills the cover art placeholder and draws the current track's tile over it. Without a
+// current track that is the note.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state.
-//   - cover: the current track's cover, or nil while the placeholder shows.
+//   - cover: the art tile, or nil for the art placeholder alone.
 //   - size: the size of the cover in the panel.
 //   - pal: the styles to draw with.
 func drawArt(

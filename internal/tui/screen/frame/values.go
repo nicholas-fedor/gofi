@@ -131,7 +131,7 @@ func (r *Regions) Focus() Focus {
 
 // LoadArt loads the covers of the art tiles a frame shows, each from its album's source.
 //
-// [artwork.Artwork.Fetch] picks the sources, and one that fetches no covers keeps the placeholder.
+// [artwork.Artwork.Fetch] picks the sources, and an album of one that fetches no covers shows the note.
 //
 // Parameters:
 //   - width: the window width.
@@ -277,7 +277,8 @@ func (r *Regions) stripTabs() []tabstrip.Tab {
 // wantedArt returns the art tiles a frame of a size shows.
 //
 // Those are the covers of the main panel, in the full and compact layouts, and the current entry's
-// cover in the full layout's Now playing panel. The mini layouts draw no cover.
+// cover in the full layout's Now playing panel, or the note while no entry is current. The mini
+// layouts draw no cover.
 //
 // Parameters:
 //   - width: the window width.
@@ -295,7 +296,9 @@ func wantedArt(width, height int, st *playback.State, shown func(area layout.Rec
 
 	var wanted []artwork.Want
 
-	if key, ref := st.Cover(); key != "" && mode == layout.Full {
+	if mode == layout.Full {
+		key, ref := st.Cover()
+
 		wanted = append(wanted, artwork.Want{
 			Source: key, Album: ref, BG: theme.Surface, Size: full.PlayerTile(), Sized: false, Ahead: false,
 		})

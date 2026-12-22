@@ -412,7 +412,7 @@ func TestNowPlayingViewStates(t *testing.T) {
 // TestNowPlayingViewArt covers the cover art placeholder:
 //   - 32 cells by 16 rows.
 //   - two blank cells right of the border and a blank row above.
-//   - the note glyph in its middle while nothing is current.
+//   - the note while nothing is current.
 func TestNowPlayingViewArt(t *testing.T) {
 	t.Parallel()
 
@@ -430,8 +430,8 @@ func TestNowPlayingViewArt(t *testing.T) {
 
 	idle := nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &playback.State{Volume: 1})
 
-	assert.Equal(t, style.GlyphNote, string([]rune(idle[9])[18]), "the note in the middle of the art")
-	assert.Equal(t, " ", string([]rune(nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st)[9])[18]), "no note")
+	assert.Equal(t, "██", string([]rune(idle[7])[19:21]), "the note's stem")
+	assert.Equal(t, "  ", string([]rune(nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st)[7])[19:21]), "no note")
 }
 
 // TestNowPlayingViewFits covers the view in the other main panels it may fill, which are the full
