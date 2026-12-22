@@ -5,14 +5,10 @@ package playback
 
 import (
 	"context"
-	"math"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/eq"
-	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
@@ -43,47 +39,8 @@ type Transport interface {
 // restartThreshold is how far into a track Prev restarts it instead of going back.
 const restartThreshold = 3 * time.Second
 
-// The playback controller applies the settings the ReplayGain and equalizer watches read, and takes
-// the transport commands.
-var (
-	_ replaygain.Player = (*Controller)(nil)
-	_ equalizer.Player  = (*Controller)(nil)
-	_ Transport         = (*Controller)(nil)
-)
-
-// SetReplayGain changes the ReplayGain settings. The track being decoded moves to its new gain over
-// a short ramp, which avoids a click. The track queued after it takes its new gain at once.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - settings: the new settings. A preamp or fallback that is not finite counts as 0 dB.
-//
-// Returns:
-//   - error: the controller has stopped or ctx ended.
-func (c *Controller) SetReplayGain(ctx context.Context, settings replaygain.Settings) error {
-	return c.do(ctx, func(context.Context) error {
-		c.gains.Set(settings)
-
-		return nil
-	})
-}
-
-// SetEqualizer changes the equalizer's curve, from the next chunk of output on.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - curve: the curve, which the controller keeps and the caller must leave unchanged, or nil to
-//     turn the equalizer off.
-//
-// Returns:
-//   - error: the controller has stopped or ctx ended.
-func (c *Controller) SetEqualizer(ctx context.Context, curve *eq.Curve) error {
-	return c.do(ctx, func(context.Context) error {
-		c.engine.SetCurve(curve)
-
-		return nil
-	})
-}
+// The playback controller takes the transport commands.
+var _ Transport = (*Controller)(nil)
 
 // Jump plays the queue entry with id without changing the queue, where its item resumes.
 func (c *Controller) Jump(ctx context.Context, id uint64) error {
@@ -264,27 +221,6 @@ func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	})
 }
 
-// SetMuted mutes the output, or brings it back to the volume. A mute leaves the volume as it is.
-func (c *Controller) SetMuted(ctx context.Context, muted bool) error {
-	return c.do(ctx, func(context.Context) error {
-		c.state.Muted = muted
-		c.sink.SetVolume(c.state.OutputVolume())
-
-		return nil
-	})
-}
-
-// SetVolume sets the volume, clamped to the range 0 to 1, and ends a mute. A volume that is not a
-// number, such as one sent over D-Bus, leaves the volume as it is.
-func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
-	return c.do(ctx, func(context.Context) error {
-		c.state.Volume, c.state.Muted = volumeOr(volume, c.state.Volume), false
-		c.sink.SetVolume(c.state.OutputVolume())
-
-		return nil
-	})
-}
-
 // Stop stops output and releases the current track, but keeps the queue.
 func (c *Controller) Stop(ctx context.Context) error {
 	return c.do(ctx, func(context.Context) error {
@@ -333,21 +269,4 @@ func (c *Controller) removeCurrent(ctx context.Context) error {
 	}
 
 	return c.begin(ctx, next, open.AtResume, StatusPlaying)
-}
-
-// volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so NaN
-// gives fallback instead.
-//
-// Parameters:
-//   - volume: the volume asked for.
-//   - fallback: the volume NaN gives.
-//
-// Returns:
-//   - float64: the volume, from 0 to 1.
-func volumeOr(volume, fallback float64) float64 {
-	if math.IsNaN(volume) {
-		return fallback
-	}
-
-	return min(max(volume, 0), 1)
 }
