@@ -105,19 +105,21 @@ func TestConfigFlow(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
+	first, second := filepath.Join(data, "a"), filepath.Join(data, "b")
 
 	assert.Regexp(t, `(?m)^audio\.sample_rate +auto +default$`, mustRun(t, data, "list"))
 
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
 		mustRun(t, data, "set", "audio.sample_rate", "48000"))
-	assert.Equal(t, "local.paths = /a, /b\n", mustRun(t, data, "set", "local.paths", "/a", "/b"))
+	assert.Equal(t, "local.paths = "+first+", "+second+"\n",
+		mustRun(t, data, "set", "local.paths", first, second))
 	assert.Equal(t, "48000\n", mustRun(t, data, "get", "audio.sample_rate"))
 	assert.Contains(t, mustRun(t, data, "list"), "48000")
 
 	assert.Equal(t, "audio.sample_rate = auto (takes effect after a restart)\n",
 		mustRun(t, data, "reset", "audio.sample_rate"))
 	assert.Equal(t, "auto\n", mustRun(t, data, "get", "audio.sample_rate"))
-	assert.Equal(t, "/a\n/b\n", mustRun(t, data, "get", "local.paths"))
+	assert.Equal(t, first+"\n"+second+"\n", mustRun(t, data, "get", "local.paths"))
 
 	assert.Equal(t, "local.paths = (none)\n", mustRun(t, data, "reset"))
 	assert.Empty(t, mustRun(t, data, "get", "local.paths"), "reset restores every key")

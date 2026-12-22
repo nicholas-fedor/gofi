@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -110,6 +111,10 @@ func TestWalkerQueue(t *testing.T) {
 
 	t.Run("vanished", func(t *testing.T) {
 		t.Parallel()
+
+		if runtime.GOOS == "windows" {
+			t.Skip("Windows keeps a file's details from the listing of its folder")
+		}
 
 		walk := newWalker(root, heldEntries(t, root, nil), make(chan job), func(string) bool { return true }, func() {})
 

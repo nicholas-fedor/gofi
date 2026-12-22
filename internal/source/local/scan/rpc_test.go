@@ -155,8 +155,9 @@ func TestRPCScan(t *testing.T) {
 	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 }
 
-// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans. The
-// next progress note fails and cancels the scan.
+// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans. A
+// progress note fails and cancels the scan. The scan sends notes until then, because a system may
+// still take the first note after the hang-up.
 func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 	t.Parallel()
 
@@ -166,14 +167,19 @@ func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 		close(started)
 		<-left
 
-		progress(1, 1)
+		for range 1000 {
+			progress(1, 1)
 
-		select {
-		case <-ctx.Done():
-			stopped <- ctx.Err()
-		case <-time.After(time.Minute):
-			stopped <- errScanDown
+			select {
+			case <-ctx.Done():
+				stopped <- ctx.Err()
+
+				return source.ScanResult{}, ctx.Err()
+			case <-time.After(10 * time.Millisecond):
+			}
 		}
+
+		stopped <- errScanDown
 
 		return source.ScanResult{}, ctx.Err()
 	}})

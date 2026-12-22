@@ -372,6 +372,10 @@ func TestReceiveTerminalWithout(t *testing.T) {
 func TestReceiveTerminalNotTerminal(t *testing.T) {
 	t.Parallel()
 
+	if !CanAttach() {
+		t.Skip("this system attaches no terminal")
+	}
+
 	path := filepath.Join(t.TempDir(), "s")
 	var listener net.ListenConfig
 

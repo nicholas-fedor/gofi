@@ -127,7 +127,7 @@ func TestRPCSettings(t *testing.T) {
 	assert.Equal(t, wireSetting{Key: "audio.replaygain", Value: "track", Default: false}, value)
 
 	keys, err := ipc.Call(ctx, client, importMethod, importParams{Values: map[string][]string{
-		"ui.theme": {"nord"}, "local.paths": {"/music/a", "/music/b"},
+		"ui.theme": {"nord"}, "local.paths": folders(t),
 	}})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"local.paths", "ui.theme"}, keys.Keys)
@@ -135,7 +135,7 @@ func TestRPCSettings(t *testing.T) {
 
 	paths, err := Get(ctx, cfg, LocalPaths)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"/music/a", "/music/b"}, paths)
+	assert.Equal(t, folders(t), paths)
 
 	_, err = ipc.Call(ctx, client, resetMethod, keyParams{Key: "ui.theme"})
 	require.NoError(t, err)
@@ -249,11 +249,11 @@ func TestRemoteSendsCanonicalValues(t *testing.T) {
 	ctx := t.Context()
 	live, _ := builtinSettings(t)
 	cfg := Remote{Client: serveSettings(t, live), Registry: Builtin()}
-	absolute := []string{filepath.Join(cwd, "rel", "dir"), "/music/a"}
+	absolute := []string{filepath.Join(cwd, "rel", "dir"), folders(t)[0]}
 
-	value, err := cfg.Set(ctx, "local.paths", []string{"rel/dir", "/music/a", "rel/dir"})
+	value, err := cfg.Set(ctx, "local.paths", []string{"rel/dir", absolute[1], "rel/dir"})
 	require.NoError(t, err)
-	assert.Equal(t, absolute[0]+"\n/music/a", value.Display())
+	assert.Equal(t, strings.Join(absolute, "\n"), value.Display())
 	assert.Equal(t, "local.paths", value.Def.Key)
 
 	paths, err := Get(ctx, live, LocalPaths)
@@ -303,7 +303,7 @@ func TestRemoteReads(t *testing.T) {
 	ctx := t.Context()
 	live, _ := builtinSettings(t)
 
-	_, err := live.Set(ctx, "local.paths", []string{"/a", "/b"})
+	_, err := live.Set(ctx, "local.paths", folders(t))
 	require.NoError(t, err)
 
 	// This gofi defines every setting the instance does but ui.mouse.
@@ -318,7 +318,7 @@ func TestRemoteReads(t *testing.T) {
 
 	value, err := cfg.Get(ctx, "local.paths")
 	require.NoError(t, err)
-	assert.Equal(t, "/a\n/b", value.Display())
+	assert.Equal(t, strings.Join(folders(t), "\n"), value.Display())
 
 	_, err = cfg.Get(ctx, MouseKey)
 	require.ErrorIs(t, err, ErrUnknownKey, "a key this gofi does not define fails before any call")
