@@ -1,10 +1,10 @@
 name: Publish Documentation
 
-# Pull requests build the site as a check. A push to main publishes it to the
-# cf-pages branch as nightly. The release workflow calls this workflow with its
-# tag, which publishes the tag's checkout as that version. The cf-pages branch
-# holds the published multi-version site, and Cloudflare Pages deploys each
-# push to it.
+# Pull requests build the site as a check. A run started by hand on main
+# publishes it to the cf-pages branch as nightly. The release workflow calls
+# this workflow with its tag, which publishes the tag's checkout as that
+# version. The cf-pages branch holds the published multi-version site, and
+# Cloudflare Pages deploys each push to it.
 
 on:
   workflow_call:
@@ -19,16 +19,13 @@ on:
         description: "Version to publish, such as v0.1.0. Empty publishes nightly."
         required: false
         type: string
-  push:
-    branches: [main]
-    paths: &docs-paths
+  pull_request:
+    paths:
       - docs/**
       - .github/assets/**
       - .github/actions/build-versioned-docs/**
       - .github/actions/publish-versioned-docs/**
       - .github/workflows/publish-docs.yaml
-  pull_request:
-    paths: *docs-paths
 
 permissions:
   contents: read # Set default read-only permissions

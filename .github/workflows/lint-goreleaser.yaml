@@ -3,13 +3,10 @@ name: Lint GoReleaser Configuration
 
 on:
   workflow_dispatch: {}
-  push:
-    branches: [main]
-    paths: &config-paths
+  pull_request:
+    paths:
       - .github/workflows/lint-goreleaser.yaml
       - build/goreleaser/**
-  pull_request:
-    paths: *config-paths
 
 permissions:
   contents: read # Set default read-only permissions
