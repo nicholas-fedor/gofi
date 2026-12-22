@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -75,4 +76,25 @@ func TestFakeCommand(t *testing.T) {
 
 	err = yt.Command()(t.Context(), "/usr/bin/yt-dlp", "--version").Run()
 	require.Error(t, err)
+}
+
+// TestFakeCommandCoverage covers each process getting a coverage folder of its own, which exists.
+func TestFakeCommandCoverage(t *testing.T) {
+	t.Parallel()
+
+	command := New(t).Command()
+	folders := map[string]bool{}
+
+	for range 3 {
+		// The last value of a variable is the one a process gets.
+		env := command(t.Context(), "yt-dlp").Env
+		folder, found := strings.CutPrefix(env[len(env)-1], coverDirEnv+"=")
+
+		require.True(t, found)
+		assert.DirExists(t, folder)
+
+		folders[folder] = true
+	}
+
+	assert.Len(t, folders, 3)
 }

@@ -67,6 +67,9 @@ const (
 	fakeAsEnv = "GOFI_FAKE_AS"
 )
 
+// coverDirEnv names the folder a program built for coverage writes its report to when it exits.
+const coverDirEnv = "GOCOVERDIR"
+
 // exitAtOnce ends a run as soon as it has answered. A program built with the race detector waits a
 // second for late reports otherwise.
 const exitAtOnce = "GORACE=atexit_sleep_ms=0"
@@ -99,7 +102,9 @@ func New(t *testing.T, rules ...Rule) *Fake {
 // Command returns the factory of the fake's processes, for code that takes one in place of a
 // runner, such as a probe of the tools on PATH.
 //
-// Each process runs the test binary as the fake of the program it names.
+// Each process runs the test binary as the fake of the program it names. It writes its coverage
+// report to a folder of its own, since the names Go gives the files can clash when two processes exit
+// at once.
 //
 // Returns:
 //   - ytdlp.CommandFunc: the factory.
@@ -108,7 +113,12 @@ func (f *Fake) Command() ytdlp.CommandFunc {
 		//nolint:gosec // The fake runs the test binary itself, with arguments the test's own code built.
 		cmd := exec.CommandContext(ctx, os.Args[0], args...)
 
-		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name), exitAtOnce)
+		// A process whose folder cannot be made fails to start with that error.
+		var cover string
+
+		cover, cmd.Err = os.MkdirTemp(filepath.Dir(f.path), "cover")
+		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name), exitAtOnce,
+			coverDirEnv+"="+cover)
 
 		return cmd
 	}
