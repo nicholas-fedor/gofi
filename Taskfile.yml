@@ -23,9 +23,10 @@ vars:
   PKGS:
     sh: go list ./... | grep -v /mocks$ | tr '\n' ' '
   # RACE turns on the race detector, which needs cgo. Set GOFI_RACE to an empty value where no C
-  # toolchain exists, such as the Windows CI runners.
+  # toolchain exists, such as the Windows CI runners. The race detector also turns on Go's checks of
+  # unsafe pointers, which take most of the time in SQLite's translated C, so SQLite does without them.
   RACE:
-    sh: echo "${GOFI_RACE--race}"
+    sh: race="${GOFI_RACE--race}"; echo "${race:+$race -gcflags=modernc.org/...=-d=checkptr=0}"
   # NICE runs the heavy steps at a low priority where nice exists, so the tests and the linters
   # leave the rest of the machine responsive.
   NICE:
