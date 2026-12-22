@@ -132,6 +132,7 @@ github.com/mitchellh/reflectwalk v1.0.2 h1:G2LzWKi524PWgd3mLHV8Y5k7s6XUvT0Gef6zx
 github.com/mitchellh/reflectwalk v1.0.2/go.mod h1:mSTlrgnPZtwu0c4WaC2kGObEpuNDbx0jmZXqmk4esnw=
 github.com/mmcdole/gofeed v1.7.0 h1:6cSF38623TkZTt6bqXhPZE5FsdIzoEq27rWzUPu1+80=
 github.com/mmcdole/gofeed v1.7.0/go.mod h1:xw/F0ufZxHkrBV6sHpGxmF00D3TORGFlezYDj8mLUj0=
+github.com/mmcdole/gofeed/v2 v2.0.1/go.mod h1:50OR4bwSWl4S9vn4uNdGGx8hhCnCax72cI7NxYBScEM=
 github.com/mmcdole/goxpp/v2 v2.1.0 h1:gK7is18vZ6ocTfD0DY18fl90vCuK9Jgeglh8CUpDMX8=
 github.com/mmcdole/goxpp/v2 v2.1.0/go.mod h1:CUduYMnO9JB6Z/uqDn9Ormk/r8E9BsLQxHPWDZ961Os=
 github.com/muesli/cancelreader v0.2.2 h1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=
