@@ -43,7 +43,7 @@ type loading struct {
 	serial uint64
 }
 
-// coverMsg delivers a tile a load drew in cells or as sixel, or why it drew none.
+// coverMsg delivers a tile a load drew in cells or as a painted image, or why it drew none.
 type coverMsg struct {
 	// err is why the cover could not be loaded, or nil.
 	err error
@@ -172,7 +172,7 @@ func (a *Artwork) keepLoading(shown map[tileKey]struct{}) {
 	}
 }
 
-// land keeps the tile a load drew in cells or as sixel.
+// land keeps the tile a load drew in cells or as a painted image.
 //
 // It remembers an album without a cover as having none to show, so the album is not loaded again
 // while the memo keeps it.

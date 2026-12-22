@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/paint"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -91,8 +91,8 @@ type Artwork struct {
 	waits map[coverAlbum]time.Time
 	// now reads the clock the waits count from.
 	now func() time.Time
-	// sixel draws the sixel images the frame places once it is on the screen.
-	sixel sixel.Painter
+	// painter draws the sixel and iTerm2 images the frame places once it is on the screen.
+	painter paint.Painter
 	// icons are the pictures of the player's shuffle, repeat, and favorite icons.
 	icons ControlIcons
 	// uploading says what the control icon pictures being written to the terminal are drawn for, or
@@ -145,7 +145,7 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]loading{}, loads: 0, waits: map[coverAlbum]time.Time{},
-		now: time.Now, gen: 1, profile: 0, gfx: gfx, sixel: sixel.New(),
+		now: time.Now, gen: 1, profile: 0, gfx: gfx, painter: paint.New(),
 		icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, uploading: controlIconsFor{},
 	}
 }
@@ -181,24 +181,24 @@ func (a *Artwork) Loads() bool {
 	return a != nil && a.loader != nil
 }
 
-// PlanSixels schedules a paint of the sixel images the frame places and paints them again after a
-// resize, which redraws the screen whole.
+// PlanPaint schedules a paint of the sixel and iTerm2 images the frame places and paints them again
+// after a resize, which redraws the screen whole.
 //
 // Parameters:
 //   - msg: the message the TUI handled.
 //
 // Returns:
 //   - tea.Cmd: the paint's timer, or nil, such as for a nil Artwork.
-func (a *Artwork) PlanSixels(msg tea.Msg) tea.Cmd {
+func (a *Artwork) PlanPaint(msg tea.Msg) tea.Cmd {
 	if a == nil {
 		return nil
 	}
 
 	if _, resized := msg.(tea.WindowSizeMsg); resized {
-		a.sixel.Redrawn()
+		a.painter.Redrawn()
 	}
 
-	return a.sixel.Plan()
+	return a.painter.Plan()
 }
 
 // Playing returns the cover tile of the entry being heard, for drawing, and changes nothing.
@@ -241,28 +241,28 @@ func (a *Artwork) Reattach() {
 	a.waits = map[coverAlbum]time.Time{}
 	a.profile = 0
 	a.icons, a.uploading = ControlIcons{tiles: nil, made: controlIconsFor{}}, controlIconsFor{}
-	a.sixel = sixel.New()
+	a.painter = paint.New()
 }
 
-// ShowSixels takes the sixel images the frame on screen places, for the next plan and paint.
+// ShowPictures takes the images the frame on screen places, for the next plan and paint.
 //
 // A nil Artwork takes none.
 //
 // Parameters:
 //   - pictures: the pictures or nil for none.
-func (a *Artwork) ShowSixels(pictures []canvas.Picture) {
+func (a *Artwork) ShowPictures(pictures []canvas.Picture) {
 	if a == nil {
 		return
 	}
 
-	a.sixel.Show(pictures)
+	a.painter.Show(pictures)
 }
 
 // Update handles the messages of the covers:
 //   - the probe that finds how the terminal draws covers, with the terminal's answers and the end
 //     of the wait for them.
 //   - the ui.cover_art setting after a change.
-//   - the paint of the frame's sixel images.
+//   - the paint of the frame's sixel and iTerm2 images.
 //   - the terminal's color depth and the tiles loads drew. A load that failed for another reason
 //     than the album having no cover is logged, and its tile keeps the placeholder.
 //
@@ -281,8 +281,8 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case ModeMsg:
 		return a.useMode(msg.Mode), true
-	case sixel.PaintMsg:
-		return a.sixel.Paint(msg), true
+	case paint.Msg:
+		return a.painter.Paint(msg), true
 	case tea.ColorProfileMsg:
 		a.depth(msg.Profile)
 
@@ -298,13 +298,13 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// UsesCellSize reports whether covers draw as kitty graphics or sixel, whose pictures are as large
-// as their cells and are redrawn as the cell size changes.
+// UsesCellSize reports whether covers draw as pictures of the terminal's pixels, which are as large as
+// their cells and are redrawn as the cell size changes.
 //
 // Returns:
 //   - bool: whether they do, false for a nil Artwork and before the probe settles.
 func (a *Artwork) UsesCellSize() bool {
-	return a != nil && a.gfx.protocol != graphics.Blocks && a.gfx.protocol != 0
+	return a != nil && a.gfx.protocol.Pixels()
 }
 
 // bump starts a new generation. It cancels the loads in flight, whose tiles are dropped when they
@@ -360,7 +360,7 @@ func (a *Artwork) follow(th *theme.Theme) {
 // fixed color behind it, and the protocol it draws with must be known.
 //
 // A theme that uses the terminal's own background, such as the Terminal theme, keeps the
-// placeholder. A kitty graphics or sixel tile is drawn for the terminal's cell size.
+// placeholder. A tile drawn as a picture is drawn for the terminal's cell size.
 //
 // Parameters:
 //   - sourceKey: the key of the album's source.
@@ -386,7 +386,7 @@ func (a *Artwork) key(sourceKey, album string, size TileSize, bg color.Color) (t
 		cell: graphics.Size{Width: 0, Height: 0},
 	}
 
-	if key.protocol != graphics.Blocks {
+	if key.protocol.Pixels() {
 		key.cell = a.gfx.answers.Cell
 		if !key.cell.Known() {
 			key.cell = defaultCell

@@ -242,7 +242,7 @@ func TestArtworkReattach(t *testing.T) {
 	a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0}
 	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
 	a.waits[coverAlbum{source: "local", album: "a"}] = time.Now()
-	a.ShowSixels(sixelPictures())
+	a.ShowPictures(paintedPictures())
 
 	a.Reattach()
 
@@ -254,7 +254,7 @@ func TestArtworkReattach(t *testing.T) {
 	assert.Equal(t, graphics.ParseMode("sixel"), a.gfx.mode)
 	assert.Equal(t, render.Profile(0), a.profile)
 	assert.Empty(t, a.Farewell(), "no image is left to delete")
-	assert.Nil(t, a.PlanSixels(nil), "the sixel painter forgets the terminal before")
+	assert.Nil(t, a.PlanPaint(nil), "the painter forgets the terminal before")
 }
 
 // TestGraphicsMsgWithoutArtwork covers a TUI drawing no covers leaving the messages, the paints,
@@ -271,45 +271,45 @@ func TestGraphicsMsgWithoutArtwork(t *testing.T) {
 	assert.False(t, ok)
 
 	assert.False(t, a.UsesCellSize(), "no question without covers")
-	assert.Nil(t, a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36}), "no paint without covers")
+	assert.Nil(t, a.PlanPaint(tea.WindowSizeMsg{Width: 120, Height: 36}), "no paint without covers")
 	assert.NotPanics(t, func() {
-		a.ShowSixels(sixelPictures())
+		a.ShowPictures(paintedPictures())
 		a.Reattach()
 	}, "nothing to show or forget without covers")
 }
 
-// sixelPictures returns a frame's one sixel image, a 2 by 1 cell tile at the top left.
+// paintedPictures returns a frame's one sixel image, a 2 by 1 cell tile at the top left.
 //
 // Returns:
 //   - []canvas.Picture: the pictures.
-func sixelPictures() []canvas.Picture {
-	tile := &Tile{ink: nil, sixel: "<s>", cells: nil, size: TileSize{Cols: 2, Rows: 1}, image: 0}
+func paintedPictures() []canvas.Picture {
+	tile := &Tile{ink: nil, painted: "<s>", cells: nil, size: TileSize{Cols: 2, Rows: 1}, image: 0}
 
 	return []canvas.Picture{{Col: 0, Row: 0, Tag: tile}}
 }
 
-// TestSixelStalePaint covers a paint that a later plan replaced drawing nothing, and the paint of a
+// TestStalePaint covers a paint that a later plan replaced drawing nothing, and the paint of a
 // frame that no longer places an image being dropped.
 //
 // The stale paint arrives while the later plan's image shows, so only its generation keeps it from
 // drawing.
-func TestSixelStalePaint(t *testing.T) {
+func TestStalePaint(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		a := newArt(t, nil)
 
-		a.ShowSixels(sixelPictures())
-		plan := a.PlanSixels(nil)
+		a.ShowPictures(paintedPictures())
+		plan := a.PlanPaint(nil)
 		require.NotNil(t, plan, "a frame with an image plans a paint")
 
 		stale := plan()
 
-		moved := sixelPictures()
+		moved := paintedPictures()
 		moved[0].Col = 2
 
-		a.ShowSixels(moved)
-		plan = a.PlanSixels(nil)
+		a.ShowPictures(moved)
+		plan = a.PlanPaint(nil)
 		require.NotNil(t, plan, "a frame that places its image elsewhere plans another paint")
 
 		cmd, ok := a.Update(stale)
@@ -318,31 +318,31 @@ func TestSixelStalePaint(t *testing.T) {
 
 		due := plan()
 
-		a.ShowSixels(nil)
+		a.ShowPictures(nil)
 
 		cmd, ok = a.Update(due)
 		assert.True(t, ok)
 		assert.Nil(t, cmd, "nothing to draw")
-		assert.Nil(t, a.PlanSixels(nil), "a frame without images plans no paint")
+		assert.Nil(t, a.PlanPaint(nil), "a frame without images plans no paint")
 	})
 }
 
-// TestPlanSixelsAfterResize covers a resize painting the same images again, since it redraws the
+// TestPlanPaintAfterResize covers a resize painting the same images again, since it redraws the
 // screen whole, while the same frame again paints nothing.
 //
 // The paint draws the image.
-func TestPlanSixelsAfterResize(t *testing.T) {
+func TestPlanPaintAfterResize(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		a := newArt(t, nil)
 
-		a.ShowSixels(sixelPictures())
-		require.NotNil(t, a.PlanSixels(nil))
+		a.ShowPictures(paintedPictures())
+		require.NotNil(t, a.PlanPaint(nil))
 
-		assert.Nil(t, a.PlanSixels(nil), "the same frame again")
+		assert.Nil(t, a.PlanPaint(nil), "the same frame again")
 
-		again := a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36})
+		again := a.PlanPaint(tea.WindowSizeMsg{Width: 120, Height: 36})
 		require.NotNil(t, again, "a resize paints again")
 
 		paint, ok := a.Update(again())

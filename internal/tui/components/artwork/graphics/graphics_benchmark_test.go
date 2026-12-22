@@ -15,7 +15,7 @@ func BenchmarkEncodeSixel(b *testing.B) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		_, _ = EncodeSixel(img)
+		_, _ = encodeSixel(img)
 	}
 }
 

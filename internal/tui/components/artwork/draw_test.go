@@ -55,7 +55,7 @@ func TestDrawPlaceholders(t *testing.T) {
 	t.Parallel()
 
 	under := canvas.Style{FG: nil, BG: ansi.BrightBlack}
-	tile := &Tile{ink: graphics.ID(0x123456), sixel: "", cells: nil, size: TileSize{Cols: 3, Rows: 2}, image: 0x123456}
+	tile := &Tile{ink: graphics.ID(0x123456), painted: "", cells: nil, size: TileSize{Cols: 3, Rows: 2}, image: 0x123456}
 
 	cv := canvas.New(5, 3, under)
 	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 2, Height: 5}, tile)
@@ -66,14 +66,14 @@ func TestDrawPlaceholders(t *testing.T) {
 	assert.Equal(t, canvas.Style{FG: graphics.ID(0x123456), BG: ansi.BrightBlack}, cv.StyleAt(1, 1))
 }
 
-// TestPlaceSixelCut covers a sixel tile in an area too small for it, where the placeholder stays
+// TestPlacePaintedCut covers a sixel tile in an area too small for it, where the placeholder stays
 // and nothing is placed, since the image cannot be cut.
-func TestPlaceSixelCut(t *testing.T) {
+func TestPlacePaintedCut(t *testing.T) {
 	t.Parallel()
 
 	plain := canvas.Style{FG: nil, BG: nil, Bold: false, Italic: false, Underline: false}
 	cv := canvas.New(10, 6, plain)
-	tile := &Tile{ink: nil, sixel: "<s>", cells: nil, size: TileSize{Cols: 4, Rows: 2}, image: 0}
+	tile := &Tile{ink: nil, painted: "<s>", cells: nil, size: TileSize{Cols: 4, Rows: 2}, image: 0}
 
 	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 3, Height: 2}, tile)
 	assert.Empty(t, cv.Pictures())
@@ -81,7 +81,7 @@ func TestPlaceSixelCut(t *testing.T) {
 
 	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 4, Height: 2}, tile)
 	assert.Len(t, cv.Pictures(), 1)
-	assert.Equal(t, sixelBlank, textAt(t, cv, 4, 2))
+	assert.Equal(t, paintedBlank, textAt(t, cv, 4, 2))
 }
 
 // TestDrawCover covers a cover drawn over its placeholder:

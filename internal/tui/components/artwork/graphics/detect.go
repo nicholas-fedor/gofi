@@ -153,6 +153,7 @@ func (a *Answers) Version(name string) {
 // Choose picks the protocol covers draw with. A forced mode is taken as it is, and auto takes the
 // first that fits:
 //   - kitty graphics for a terminal known to draw its placeholders that took the query.
+//   - iTerm2 inline images for iTerm2 outside tmux, which does not pass them on.
 //   - sixel for a terminal that lists it and gave its cell size. When gofi runs inside tmux,
 //     tmux must list sixel too.
 //   - blocks otherwise.
@@ -191,27 +192,43 @@ func chooseAuto(term Terminal, answers *Answers) Protocol {
 	switch {
 	case term.Hidden:
 		return Blocks
-	case answers.Kitty && drawsPlaceholders(answers.Name):
+	case answers.Kitty && named(answers.Name, placeholderTerminals...):
 		return Kitty
-	case answers.Sixel && answers.Cell.Known() && (!term.Tmux || answers.muxSixel):
+	case !term.Tmux && named(answers.Name, iterm2Text):
+		// iTerm2 also lists sixel, but some of its versions report the size of a cell in points and
+		// draw sixel in pixels, which are half as large on a Retina display. Its own protocol takes
+		// a size in cells.
+		return ITerm2
+	case drawsSixel(term, answers):
 		return Sixel
 	default:
 		return Blocks
 	}
 }
 
-// drawsPlaceholders reports whether a terminal's name is that of one known to draw kitty
-// graphics Unicode placeholders.
+// drawsSixel reports whether a terminal draws sixel images at the size of a tile. That takes the
+// size of a cell, and in tmux, tmux must draw them too.
 //
 // Parameters:
-//   - name: the terminal's name and version.
+//   - term: where gofi runs.
+//   - answers: what the terminal answered.
 //
 // Returns:
 //   - bool: whether it draws them.
-func drawsPlaceholders(name string) bool {
-	lower := strings.ToLower(name)
+func drawsSixel(term Terminal, answers *Answers) bool {
+	return answers.Sixel && answers.Cell.Known() && (!term.Tmux || answers.muxSixel)
+}
 
-	return slices.ContainsFunc(placeholderTerminals, func(prefix string) bool {
-		return strings.HasPrefix(lower, prefix)
-	})
+// named reports whether a terminal is one of those with a name.
+//
+// Parameters:
+//   - version: the terminal's name and version, such as kitty(0.42.1).
+//   - names: the names in lower case.
+//
+// Returns:
+//   - bool: whether the version starts with one of the names, in any case.
+func named(version string, names ...string) bool {
+	lower := strings.ToLower(version)
+
+	return slices.ContainsFunc(names, func(name string) bool { return strings.HasPrefix(lower, name) })
 }

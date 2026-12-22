@@ -134,6 +134,7 @@ func TestImagePoolFarewell(t *testing.T) {
 //   - kitty graphics draw a picture of the tile's size in pixels, uploaded under the tile's ID,
 //     with the ID as the placeholders' ink.
 //   - sixel draws a picture a whole number of sixel bands tall.
+//   - iTerm2 draws an image sized in the tile's cells.
 func TestPaintCover(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +162,15 @@ func TestPaintCover(t *testing.T) {
 	tile, upload, err = paintCover(coverstest.Quadrants(), &sixel, 0, plainTerm)
 	require.NoError(t, err)
 	assert.Empty(t, upload)
-	assert.True(t, strings.HasPrefix(tile.sixel, "\x1bP0;1q\"1;1;80;72"), "8x4 cells of 10x19, %.30q", tile.sixel)
+	assert.True(t, strings.HasPrefix(tile.painted, "\x1bP0;1q\"1;1;80;72"), "8x4 cells of 10x19, %.30q", tile.painted)
+
+	iterm := sixel
+	iterm.protocol = graphics.ITerm2
+
+	tile, upload, err = paintCover(coverstest.Quadrants(), &iterm, 0, plainTerm)
+	require.NoError(t, err)
+	assert.Empty(t, upload)
+	assert.Contains(t, tile.Sequence(), "width=8;height=4;", "%.60q", tile.painted)
 }
 
 // TestInkOf covers the placeholders' ink, which is the ID's own color in truecolor and a palette

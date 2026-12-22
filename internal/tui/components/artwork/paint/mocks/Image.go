@@ -47,12 +47,12 @@ func (_m *MockImage) EXPECT() *MockImage_Expecter {
 	return &MockImage_Expecter{mock: &_m.Mock}
 }
 
-// Sixel provides a mock function for the type MockImage
-func (_mock *MockImage) Sixel() string {
+// Sequence provides a mock function for the type MockImage
+func (_mock *MockImage) Sequence() string {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for Sixel")
+		panic("no return value specified for Sequence")
 	}
 
 	var r0 string
@@ -64,29 +64,29 @@ func (_mock *MockImage) Sixel() string {
 	return r0
 }
 
-// MockImage_Sixel_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Sixel'
-type MockImage_Sixel_Call struct {
+// MockImage_Sequence_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Sequence'
+type MockImage_Sequence_Call struct {
 	*mock.Call
 }
 
-// Sixel is a helper method to define mock.On call
-func (_e *MockImage_Expecter) Sixel() *MockImage_Sixel_Call {
-	return &MockImage_Sixel_Call{Call: _e.mock.On("Sixel")}
+// Sequence is a helper method to define mock.On call
+func (_e *MockImage_Expecter) Sequence() *MockImage_Sequence_Call {
+	return &MockImage_Sequence_Call{Call: _e.mock.On("Sequence")}
 }
 
-func (_c *MockImage_Sixel_Call) Run(run func()) *MockImage_Sixel_Call {
+func (_c *MockImage_Sequence_Call) Run(run func()) *MockImage_Sequence_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *MockImage_Sixel_Call) Return(s string) *MockImage_Sixel_Call {
+func (_c *MockImage_Sequence_Call) Return(s string) *MockImage_Sequence_Call {
 	_c.Call.Return(s)
 	return _c
 }
 
-func (_c *MockImage_Sixel_Call) RunAndReturn(run func() string) *MockImage_Sixel_Call {
+func (_c *MockImage_Sequence_Call) RunAndReturn(run func() string) *MockImage_Sequence_Call {
 	_c.Call.Return(run)
 	return _c
 }

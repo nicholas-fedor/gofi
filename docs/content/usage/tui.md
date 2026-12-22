@@ -14,7 +14,7 @@ Run `gofi` to open the terminal interface.
 | `2` | Albums      | Albums as a list or a grid of covers     |
 | `3` | Tracks      | Every track of the source                |
 | `4` | Playlists   | Your playlists and those of your sources |
-| `5` | Queue       | Past, current, and upcoming tracks        |
+| `5` | Queue       | Past, current, and upcoming tracks       |
 | `6` | Radio       | Your stations                            |
 | `7` | Sources     | Your music folders and servers           |
 | `/` | Search      | Results from every source                |
@@ -67,11 +67,12 @@ Lyrics come from your [local files](../sources/local/#tags-covers-and-lyrics) or
 
 gofi draws covers with the best method your terminal supports:
 
-| Terminal                   | Method         |
-|----------------------------|----------------|
-| kitty, Ghostty             | Kitty graphics |
-| Konsole, WezTerm, VS Code  | Sixel          |
-| Others, zellij, GNU screen | Half blocks    |
+| Terminal                                                    | Method         |
+|-------------------------------------------------------------|----------------|
+| kitty, Ghostty                                              | Kitty graphics |
+| iTerm2                                                      | iTerm2 images  |
+| Terminals with Sixel, such as Konsole, WezTerm, and VS Code | Sixel          |
+| Others, zellij, GNU screen                                  | Half blocks    |
 
 - In tmux, add `set -g allow-passthrough on` to its configuration.
 - In VS Code, turn on `terminal.integrated.enableImages`.

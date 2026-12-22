@@ -48,8 +48,8 @@ const (
 	narrowLast = 255
 )
 
-// The cell size assumed for a kitty graphics or sixel image when the terminal gave none, that of a
-// common monospace font at its usual size.
+// The cell size assumed for a picture when the terminal gave none, that of a common monospace font at
+// its usual size.
 const (
 	// defaultCellWidth is the cell's width in pixels.
 	defaultCellWidth = 10
@@ -57,8 +57,7 @@ const (
 	defaultCellHeight = 20
 )
 
-// defaultCell is the cell size assumed for a kitty graphics or sixel image when the terminal gave
-// none.
+// defaultCell is the cell size assumed for a picture when the terminal gave none.
 var defaultCell = graphics.Size{Width: defaultCellWidth, Height: defaultCellHeight}
 
 // newImagePool returns a pool whose 24-bit IDs start at a random place, which keeps them apart from
@@ -251,7 +250,7 @@ func loadCover(
 
 		upload, ok := graphics.UploadPicture(id, file, size, key.size.Cols, key.size.Rows, term)
 		if ok {
-			return &Tile{ink: inkOf(id, key.profile), sixel: "", cells: nil, size: key.size, image: id}, upload, nil
+			return &Tile{ink: inkOf(id, key.profile), painted: "", cells: nil, size: key.size, image: id}, upload, nil
 		}
 	}
 
@@ -266,8 +265,8 @@ func loadCover(
 // paintCover draws a loaded cover into its tile.
 //
 // For blocks it draws half-block cells, and otherwise a picture of the tile's size in pixels. Kitty
-// graphics upload the picture under the tile's image ID. Sixel encodes it a whole number of sixel
-// bands tall, to draw over the tile's cells.
+// graphics upload the picture under the tile's image ID. Sixel and iTerm2 encode it to paint over
+// the tile's cells.
 //
 // Parameters:
 //   - img: the cover.
@@ -280,11 +279,11 @@ func loadCover(
 //   - string: the kitty graphics upload, or "".
 //   - error: the encoding failure.
 func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Terminal) (*Tile, string, error) {
-	tile := &Tile{ink: nil, sixel: "", cells: nil, size: key.size, image: 0}
-	width, height := key.size.Cols*key.cell.Width, key.size.Rows*key.cell.Height
+	tile := &Tile{ink: nil, painted: "", cells: nil, size: key.size, image: 0}
 
 	switch key.protocol {
 	case graphics.Kitty:
+		width, height := key.size.Cols*key.cell.Width, key.size.Rows*key.cell.Height
 		pixmap := render.Pixmap(img, width, height, key.bg)
 
 		upload, err := graphics.Upload(id, pixmap, key.size.Cols, key.size.Rows, term)
@@ -295,13 +294,14 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 		tile.ink, tile.image = inkOf(id, key.profile), id
 
 		return tile, upload, nil
-	case graphics.Sixel:
-		seq, err := graphics.EncodeSixel(render.Pixmap(img, width, height-height%graphics.SixelBand, key.bg))
+	case graphics.Sixel, graphics.ITerm2:
+		seq, err := graphics.EncodePainted(key.protocol, key.size.Cols, key.size.Rows, key.cell,
+			func(width, height int) image.Image { return render.Pixmap(img, width, height, key.bg) })
 		if err != nil {
 			return nil, "", fmt.Errorf("draw cover: %w", err)
 		}
 
-		tile.sixel = seq
+		tile.painted = seq
 
 		return tile, "", nil
 	default:

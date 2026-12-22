@@ -8,20 +8,20 @@ import (
 	"image/color"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/paint"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 )
 
 // Tile is a cover drawn into a tile.
 //
 // It holds the tile's half-block cells row by row, or a kitty graphics image its placeholders show.
-// Otherwise it holds a sixel image drawn over its cells. A nil *Tile is an album without a cover,
+// Otherwise it holds a sixel or iTerm2 image painted over its cells. A nil *Tile is an album without a cover,
 // whose tile keeps the art placeholder.
 type Tile struct {
 	// ink is the foreground color by which the placeholders identify the image, or nil for cells.
 	ink color.Color
-	// sixel is the sixel image, or "" for cells and kitty graphics.
-	sixel string
+	// painted is the sequence of a sixel or iTerm2 image, or "" for cells and kitty graphics.
+	painted string
 	// cells are the cover's half-block cells row by row, or nil for an image.
 	cells [][]render.Cell
 	// size is the tile's size, which an image's placeholders fill.
@@ -54,7 +54,7 @@ type tileKey struct {
 	bg color.RGBA
 	// protocol is how the terminal draws the tile.
 	protocol graphics.Protocol
-	// cell is the size of a cell in pixels for a kitty graphics or sixel image, which sets how many
+	// cell is the size of a cell in pixels for a tile drawn as a picture, which sets how many
 	// pixels the picture has, or the zero size for cells.
 	cell graphics.Size
 }
@@ -83,15 +83,15 @@ type memoEntry struct {
 // memoTiles is how many cover tiles the memo keeps at least, a few screens of album cards.
 const memoTiles = 64
 
-// A tile is the tag of the sixel image it places, which the painter paints.
-var _ sixel.Image = (*Tile)(nil)
+// A tile is the tag of the image it places, which the painter paints.
+var _ paint.Image = (*Tile)(nil)
 
-// Sixel returns the tile's sixel image, for the painter to draw over its cells.
+// Sequence returns the tile's sixel or iTerm2 image, for the painter to draw over its cells.
 //
 // Returns:
-//   - string: the sixel sequence, or "" for cells and kitty graphics.
-func (t *Tile) Sixel() string {
-	return t.sixel
+//   - string: the sequence, or "" for cells and kitty graphics.
+func (t *Tile) Sequence() string {
+	return t.painted
 }
 
 // picture returns the tile's size in the terminal's pixels, which is the size its cover is drawn

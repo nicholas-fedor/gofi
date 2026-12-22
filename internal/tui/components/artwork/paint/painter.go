@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sixel
+package paint
 
 import (
 	"fmt"
@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// Painter draws the sixel images the frame places once the frame is on the screen.
+// Painter draws the images the frame places once the frame is on the screen.
 //
-// The screen's renderer does not handle the images. The painter draws them again whenever the frame
+// The screen's renderer does not draw the images. The painter draws them again whenever the frame
 // places others or places them elsewhere, and after the screen is redrawn whole. Only the update
 // loop may use it.
 type Painter struct {
@@ -32,15 +32,15 @@ type Painter struct {
 
 // Image is a picture's tag the painter paints, such as a cover tile drawn as a sixel image.
 type Image interface {
-	// Sixel returns the image's sixel sequence.
+	// Sequence returns the sequence that draws the image at the cursor.
 	//
 	// Returns:
 	//   - string: the sequence, or "" for a picture drawn some other way.
-	Sixel() string
+	Sequence() string
 }
 
-// PaintMsg draws the frame's sixel images, once the frame has had time to reach the screen.
-type PaintMsg struct {
+// Msg draws the frame's images, once the frame has had time to reach the screen.
+type Msg struct {
 	// gen is the paint's generation.
 	gen uint64
 }
@@ -58,14 +58,14 @@ func New() Painter {
 	return Painter{shown: nil, planned: "", gen: 0, epoch: 0}
 }
 
-// Paint draws the sixel images the frame places, unless a later paint was scheduled.
+// Paint draws the images the frame places, unless a later paint was scheduled.
 //
 // Parameters:
 //   - msg: the paint.
 //
 // Returns:
 //   - tea.Cmd: the sequences that draw the images, or nil.
-func (p *Painter) Paint(msg PaintMsg) tea.Cmd {
+func (p *Painter) Paint(msg Msg) tea.Cmd {
 	if msg.gen != p.gen {
 		return nil
 	}
@@ -73,8 +73,8 @@ func (p *Painter) Paint(msg PaintMsg) tea.Cmd {
 	places := make([]graphics.Place, 0, len(p.shown))
 
 	for _, pic := range p.shown {
-		if img, ok := pic.Tag.(Image); ok && img.Sixel() != "" {
-			places = append(places, graphics.Place{Image: img.Sixel(), Col: pic.Col, Row: pic.Row})
+		if img, ok := pic.Tag.(Image); ok && img.Sequence() != "" {
+			places = append(places, graphics.Place{Image: img.Sequence(), Col: pic.Col, Row: pic.Row})
 		}
 	}
 
@@ -87,7 +87,7 @@ func (p *Painter) Paint(msg PaintMsg) tea.Cmd {
 }
 
 // Plan schedules a paint when one of these holds:
-//   - the frame places other sixel images than the last paint drew.
+//   - the frame places other images than the last paint drew.
 //   - the frame places them elsewhere.
 //   - the screen was redrawn whole since the last paint.
 //
@@ -119,7 +119,7 @@ func (p *Painter) Redrawn() {
 	p.epoch++
 }
 
-// Show takes the sixel images the frame on screen places, for the next plan and paint.
+// Show takes the images the frame on screen places, for the next plan and paint.
 //
 // Parameters:
 //   - pictures: the pictures or nil for none.
@@ -131,9 +131,9 @@ func (p *Painter) Show(pictures []canvas.Picture) {
 // plan replaces it.
 //
 // Returns:
-//   - PaintMsg: the paint.
-func (p *Painter) due() PaintMsg {
-	return PaintMsg{gen: p.gen}
+//   - Msg: the paint.
+func (p *Painter) due() Msg {
+	return Msg{gen: p.gen}
 }
 
 // signature identifies the pictures the frame places, where it places them, and the screen they are

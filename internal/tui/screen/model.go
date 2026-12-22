@@ -68,7 +68,7 @@ type Model struct {
 	// dialogs holds the dialog open over the screen, such as Add Navidrome / Subsonic, and the
 	// first run's Welcome dialog beneath the others.
 	dialogs *dialog.Host
-	// art holds the album covers the art tiles draw and the sixel images the frame places.
+	// art holds the album covers the art tiles draw and the images the frame places over its cells.
 	art *artwork.Artwork
 	// themes holds the themes the TUI paints with, the pick it shows, and the styles in use.
 	themes *themes.Themes
@@ -267,9 +267,9 @@ func (m *Model) Init() tea.Cmd {
 
 // Reattach makes the model ready for another terminal.
 //
-// The covers, the sixel pictures, and the clock of the animations forget the terminal before. The
-// mouse forgets its zones, its clicks, and its drag. No key has been pressed yet, and what q does
-// stays as the settings last said.
+// The covers, the images painted over the frame, and the clock of the animations forget the terminal
+// before. The mouse forgets its zones, its clicks, and its drag. No key has been pressed yet, and
+// what q does stays as the settings last said.
 func (m *Model) Reattach() {
 	m.art.Reattach()
 	m.motion.Reset()

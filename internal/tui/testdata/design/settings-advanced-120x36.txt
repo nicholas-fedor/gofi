@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Off leaves the mouse to the terminal. Applies after a restart.            │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Cover art                                  Auto   Kitty   Sixel   Blocks  │
-│  ☆ Favorites         ││  Desktop         │ Auto uses kitty graphics or sixel where the terminal has them.            │
+│  ☆ Favorites         ││  Desktop         │ Auto picks the best method the terminal has.                              │
 │  ↺ Recently played   ││▎ Advanced        │                                                                           │
 │                      ││  Log             │ Motion                                                          On   Off  │
 │  SOURCES           7 ││                  │ Off shows every change at once, without animation.                        │

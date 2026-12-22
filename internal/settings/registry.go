@@ -182,7 +182,7 @@ func interfaceDefs() []Def {
 		},
 		{
 			Key:     CoverArtKey,
-			Doc:     "How covers draw: auto picks kitty graphics or sixel where the terminal has them, else blocks",
+			Doc:     "How covers draw, with the terminal's best method for auto",
 			Kind:    kindString,
 			Default: textAuto,
 			Choices: []string{textAuto, "kitty", "sixel", "blocks"},

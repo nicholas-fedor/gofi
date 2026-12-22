@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
@@ -88,16 +87,16 @@ func (m *Model) View() tea.View {
 // keepFrame draws the frame the model now shows and keeps what the next messages need of it.
 //
 // It keeps the frame for View to render, with its zones, where the next mouse message is looked up,
-// and the sixel images it places. While ui.mouse is off, the terminal sends no mouse message and
-// the model keeps no zones.
+// and the images it places. While ui.mouse is off, the terminal sends no mouse message and the
+// model keeps no zones.
 //
 // Returns:
 //   - tea.Cmd: the frame the next move of a scrolling title needs, or nil.
 func (m *Model) keepFrame() tea.Cmd {
-	sixel := m.art.Protocol() == graphics.Sixel
+	painted := m.art.Protocol().Painted()
 	mouseOn := m.mouse.On()
 
-	m.art.ShowSixels(nil)
+	m.art.ShowPictures(nil)
 
 	cv := m.Frame()
 
@@ -107,8 +106,8 @@ func (m *Model) keepFrame() tea.Cmd {
 		m.mouse.Keep(cv.Zones(), cv.Cuts())
 	}
 
-	if sixel {
-		m.art.ShowSixels(cv.Pictures())
+	if painted {
+		m.art.ShowPictures(cv.Pictures())
 	}
 
 	return m.motion.Drawn()
@@ -118,7 +117,7 @@ func (m *Model) keepFrame() tea.Cmd {
 //   - the covers it shows, and the covers to keep warm.
 //   - the player's control icons.
 //   - which of its rows are favorites.
-//   - the sixel pictures a resize paints again.
+//   - the sixel and iTerm2 images a resize paints again.
 //
 // While a drag moves a scrollbar's thumb, the covers wait for the thumb to rest, since each is read
 // from a file or a server.
@@ -130,13 +129,13 @@ func (m *Model) keepFrame() tea.Cmd {
 //   - tea.Cmd: the loads, or nil.
 func (m *Model) frameLoads(msg tea.Msg) tea.Cmd {
 	th := m.themes.Palette().Theme
-	icons, sixels, warm := m.art.DrawControlIcons(th), m.art.PlanSixels(msg), m.panel.FollowWarm(m.dialogs.Covers())
+	icons, paint, warm := m.art.DrawControlIcons(th), m.art.PlanPaint(msg), m.panel.FollowWarm(m.dialogs.Covers())
 
 	marks := m.panel.LoadMarks(m.state)
 
 	if m.mouse.Scrolling() {
-		return tea.Batch(icons, marks, sixels, warm)
+		return tea.Batch(icons, marks, paint, warm)
 	}
 
-	return tea.Batch(m.regions.LoadArt(m.width, m.height, m.state, th), icons, marks, sixels, warm)
+	return tea.Batch(m.regions.LoadArt(m.width, m.height, m.state, th), icons, marks, paint, warm)
 }

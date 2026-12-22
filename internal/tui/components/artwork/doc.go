@@ -5,7 +5,7 @@
 // outside the update loop and keeps the tiles drawn most recently. It draws each tile the way the
 // terminal draws pictures:
 //   - as kitty graphics images, whose IDs it hands out and takes back.
-//   - as sixel images, which it paints once the frame is on the screen.
+//   - as sixel or iTerm2 images, which it paints once the frame is on the screen.
 //   - as half-block cells, two pixels to a cell, in truecolor or the nearest colors of the xterm
 //     256-color palette.
 //

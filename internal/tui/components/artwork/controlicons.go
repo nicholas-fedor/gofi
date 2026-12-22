@@ -214,7 +214,7 @@ func (a *Artwork) useIcons(next ControlIcons) tea.Cmd {
 //   - string: the kitty graphics uploads, or "" for none.
 func (a *Artwork) drawIcons(icons *ControlIcons) string {
 	made := &icons.made
-	if made.profile == 0 || (made.protocol != graphics.Kitty && made.protocol != graphics.Sixel) {
+	if made.profile == 0 || !made.protocol.Pixels() {
 		return ""
 	}
 
@@ -269,7 +269,7 @@ func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, icons *Con
 }
 
 // paintControlIcon draws one control icon picture. It is a kitty graphics image uploaded under an
-// ID of its own, or a sixel image a whole number of sixel bands tall.
+// ID of its own, or a sixel or iTerm2 image.
 //
 // Parameters:
 //   - key: the icon and its colors.
@@ -280,17 +280,17 @@ func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, icons *Con
 //   - *Tile: the picture, or nil when no ID is free or it cannot be encoded.
 //   - string: the kitty graphics upload, or "".
 func (a *Artwork) paintControlIcon(key *controlIconKey, cell graphics.Size, made *controlIconsFor) (*Tile, string) {
-	width, height := ControlIconWidth*cell.Width, cell.Height
+	draw := func(width, height int) image.Image {
+		return icon.Draw(key.shape, width, height, key.ink, key.bg)
+	}
 
-	if made.protocol == graphics.Sixel {
-		picture := icon.Draw(key.shape, width, height-height%graphics.SixelBand, key.ink, key.bg)
-
-		seq, err := graphics.EncodeSixel(picture)
+	if made.protocol.Painted() {
+		seq, err := graphics.EncodePainted(made.protocol, controlIconTile.Cols, controlIconTile.Rows, cell, draw)
 		if err != nil {
 			return nil, ""
 		}
 
-		return &Tile{ink: nil, sixel: seq, cells: nil, size: controlIconTile, image: 0}, ""
+		return &Tile{ink: nil, painted: seq, cells: nil, size: controlIconTile, image: 0}, ""
 	}
 
 	id := a.images.take(made.profile)
@@ -298,14 +298,13 @@ func (a *Artwork) paintControlIcon(key *controlIconKey, cell graphics.Size, made
 		return nil, ""
 	}
 
-	var picture image.Image = icon.Draw(key.shape, width, height, key.ink, key.bg)
-
-	upload, err := graphics.Upload(id, picture, controlIconTile.Cols, controlIconTile.Rows, a.gfx.term)
+	upload, err := graphics.Upload(id, draw(controlIconTile.Cols*cell.Width, controlIconTile.Rows*cell.Height),
+		controlIconTile.Cols, controlIconTile.Rows, a.gfx.term)
 	if err != nil {
 		a.images.free(id)
 
 		return nil, ""
 	}
 
-	return &Tile{ink: inkOf(id, made.profile), sixel: "", cells: nil, size: controlIconTile, image: id}, upload
+	return &Tile{ink: inkOf(id, made.profile), painted: "", cells: nil, size: controlIconTile, image: id}, upload
 }

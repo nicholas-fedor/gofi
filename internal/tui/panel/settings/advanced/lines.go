@@ -33,7 +33,7 @@ const (
 	// coverArtCopy labels how covers draw.
 	coverArtCopy = "Cover art"
 	// coverArtHintCopy follows how covers draw.
-	coverArtHintCopy = "Auto uses kitty graphics or sixel where the terminal has them."
+	coverArtHintCopy = "Auto picks the best method the terminal has."
 	// mouseCopy labels the mouse setting.
 	mouseCopy = "Mouse"
 	// mouseHintCopy follows the mouse setting.

@@ -18,12 +18,14 @@ const (
 	Kitty
 	// Sixel draws covers as sixel images over cells the frame keeps blank.
 	Sixel
+	// ITerm2 draws covers as iTerm2 inline images over cells the frame keeps blank.
+	ITerm2
 )
 
 // Modes.
 const (
-	// Auto picks the kitty graphics protocol or sixel where the terminal has them, and blocks
-	// elsewhere.
+	// Auto picks the kitty graphics protocol, iTerm2 inline images, or sixel where the terminal
+	// has them, and blocks elsewhere.
 	Auto Mode = iota + 1
 	// forceKitty draws with kitty graphics whatever the terminal answers.
 	forceKitty
@@ -44,6 +46,9 @@ const (
 	// blocksText is the value of [ForceBlocks], and the name of [Blocks].
 	blocksText = "blocks"
 )
+
+// iterm2Text is the name of [ITerm2], which only the auto mode picks, and of the terminal it is for.
+const iterm2Text = "iterm2"
 
 // ParseMode reads a ui.cover_art value. A value it does not know is auto, so a setting written by a
 // newer gofi still draws covers.
@@ -66,7 +71,24 @@ func ParseMode(text string) Mode {
 	}
 }
 
-// String returns the protocol's name, which is kitty, sixel, or blocks.
+// Painted reports whether the protocol draws images over cells the frame keeps blank, once the frame
+// is on the screen, rather than as the text of its cells.
+//
+// Returns:
+//   - bool: true for [Sixel] and [ITerm2].
+func (p Protocol) Painted() bool {
+	return p == Sixel || p == ITerm2
+}
+
+// Pixels reports whether the protocol draws pictures at the terminal's own pixel resolution.
+//
+// Returns:
+//   - bool: false for [Blocks] and before a protocol is known.
+func (p Protocol) Pixels() bool {
+	return p == Kitty || p.Painted()
+}
+
+// String returns the protocol's name, which is kitty, sixel, iterm2, or blocks.
 //
 // Returns:
 //   - string: the name.
@@ -76,6 +98,8 @@ func (p Protocol) String() string {
 		return kittyText
 	case Sixel:
 		return sixelText
+	case ITerm2:
+		return iterm2Text
 	case Blocks:
 		return blocksText
 	default:

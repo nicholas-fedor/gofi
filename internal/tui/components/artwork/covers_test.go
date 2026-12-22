@@ -956,6 +956,32 @@ func TestSixelCovers(t *testing.T) {
 	})
 }
 
+// TestITerm2Cover covers a cover drawn in iTerm2, which auto draws as an inline image even when the
+// terminal tells no cell size. A paint draws it at the player tile's first cell, over all its cells.
+func TestITerm2Cover(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := coverRig(t, coverstest.Known(), "auto", "gofi", false, coverstest.Source(t, coverstest.Albums(0)))
+
+		r.Update(tea.EnvMsg{})
+		r.Update(tea.TerminalVersionMsg{Name: "iTerm2 3.7.10"})
+		r.Update(uv.PrimaryDeviceAttributesEvent{62, 4})
+		r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+		r.Size(120, 36)
+
+		paint := r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+
+		at := ansi.SaveCursor + ansi.CursorPosition(playerArtCol+1, playerArtRow+1) + "\x1b]1337;File="
+		require.True(t, strings.HasPrefix(paint, at), "%.60q", paint)
+
+		options, _, _ := strings.Cut(strings.TrimPrefix(paint, at), ":")
+		assert.Contains(t, options, fmt.Sprintf("width=%d;height=%d;", full.PlayerTile().Cols, full.PlayerTile().Rows))
+		assert.NotContains(t, paint, "\x1bP", "no sixel")
+		assert.Equal(t, 4, strings.Count(paint, "1337;File="), "the cover, then the shuffle, repeat, and favorite icons")
+	})
+}
+
 // TestSixelAfterBlocks covers cover art that draws as blocks for a while and then as sixel again.
 //
 // No paint draws a sixel image over the frames drawn as blocks, even after a resize, and the view

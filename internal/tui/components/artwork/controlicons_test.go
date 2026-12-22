@@ -136,7 +136,7 @@ func TestDrawControlIconsSixel(t *testing.T) {
 
 	for key, tile := range a.icons.tiles {
 		assert.Zero(t, tile.image, "%v", key)
-		assert.NotEmpty(t, tile.sixel, "%v", key)
+		assert.NotEmpty(t, tile.painted, "%v", key)
 	}
 }
 

@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// sixelBlank is the text of a cell a sixel image is drawn over, the blank braille pattern. Like a
+// paintedBlank is the text of a cell an image is painted over, the blank braille pattern. Like a
 // space it shows nothing, but it differs from one.
-const sixelBlank = "\u2800"
+const paintedBlank = "\u2800"
 
 // DrawCover fills the area with the cover art placeholder and draws the cover over it.
 //
@@ -63,7 +63,7 @@ func DrawNowPlaying(cv *canvas.Canvas, area *layout.Rect, st *playback.State, ti
 // that identifies the image. The terminal then shows in each cell the part of the image that the
 // cell's placeholder selects.
 //
-// A sixel image reserves its cells and places itself over them, when the area is large enough for
+// A sixel or iTerm2 image reserves its cells and places itself over them, when the area is large enough for
 // the whole tile.
 //
 // A nil tile leaves the placeholder as it is.
@@ -77,8 +77,8 @@ func DrawTile(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 	case tile == nil:
 	case tile.image != 0:
 		drawPlaceholders(cv, area, tile)
-	case tile.sixel != "":
-		placeSixel(cv, area, tile)
+	case tile.painted != "":
+		placePainted(cv, area, tile)
 	default:
 		drawCells(cv, area, tile.cells)
 	}
@@ -118,7 +118,7 @@ func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 	}
 }
 
-// placeSixel reserves the cells of a sixel image and places the image over them, for the model to
+// placePainted reserves the cells of a sixel or iTerm2 image and places the image over them, for the model to
 // draw once the frame is on the screen.
 //
 // The reserved cells are drawn with a blank that differs from the placeholder's. A frame that draws
@@ -128,8 +128,8 @@ func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
-//   - tile: the cover, as a sixel image.
-func placeSixel(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
+//   - tile: the cover, as a painted image.
+func placePainted(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 	if area.Width < tile.size.Cols || area.Height < tile.size.Rows {
 		return
 	}
@@ -139,7 +139,7 @@ func placeSixel(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 			at := cv.StyleAt(area.Col+col, area.Row+row)
 			blank := canvas.Style{FG: nil, BG: at.BG, Bold: false, Italic: false, Underline: false}
 
-			cv.Text(area.Col+col, area.Row+row, sixelBlank, blank, 1)
+			cv.Text(area.Col+col, area.Row+row, paintedBlank, blank, 1)
 		}
 	}
 

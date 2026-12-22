@@ -31,7 +31,7 @@ func TestEncodeSixel(t *testing.T) {
 		}
 	}
 
-	seq, err := EncodeSixel(img)
+	seq, err := encodeSixel(img)
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(seq, "\x1bP0;1q"), "%.20q", seq)
 	require.True(t, strings.HasSuffix(seq, "\x1b\\"))
@@ -47,17 +47,4 @@ func TestEncodeSixel(t *testing.T) {
 
 	r, _, b, _ = got.At(9, 9).RGBA()
 	assert.Greater(t, b, r, "blue on the right")
-}
-
-// TestPaint covers drawing sixel images at their cells:
-//   - the cursor is saved first and put back last.
-//   - each image follows a move to its top left cell, counted from 1.
-//   - no image draws nothing.
-func TestPaint(t *testing.T) {
-	t.Parallel()
-
-	places := []Place{{Image: "<a>", Col: 0, Row: 2}, {Image: "<b>", Col: 26, Row: 3}}
-
-	assert.Equal(t, "\x1b7\x1b[3;1H<a>\x1b[4;27H<b>\x1b8", Paint(places))
-	assert.Empty(t, Paint(nil))
 }

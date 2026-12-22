@@ -36,7 +36,7 @@ func answered(name string, kitty bool, cell Size, attrs ...int) *Answers {
 // TestChooseAuto covers auto against the terminals the spike checked, from what each answered.
 //
 // kitty and Ghostty draw kitty graphics. Konsole, WezTerm, and VS Code take the kitty query but
-// draw sixel. A terminal that answered nothing draws blocks, and so does one that listed sixel
+// draw sixel. iTerm2 draws its own inline images, with a cell size or without. A terminal that answered nothing draws blocks, and so does one that listed sixel
 // without a cell size and any terminal inside GNU screen or zellij.
 func TestChooseAuto(t *testing.T) {
 	t.Parallel()
@@ -58,6 +58,8 @@ func TestChooseAuto(t *testing.T) {
 			name: "wezterm", answers: answered("WezTerm 20260716-195552-76b606ec", true, cell, 65, 4, 6, 18, 22, 52),
 			term: plain, want: Sixel,
 		},
+		{name: "iterm2", answers: answered("iTerm2 3.7.10", true, cell, 64, 1, 2, 4, 6, 17, 18, 21, 22), term: plain, want: ITerm2},
+		{name: "iterm2 without a cell size", answers: answered("iTerm2 3.5.0", false, none, 62, 4), term: plain, want: ITerm2},
 		{name: "vs code", answers: answered("xterm.js(6.1.0-beta.304)", true, cell, 62, 4, 9, 22), term: plain, want: Sixel},
 		{name: "vs code without images", answers: answered("xterm.js(6.1.0-beta.304)", false, none, 1, 2), term: plain, want: Blocks},
 		{name: "kitty without the query", answers: answered("kitty(0.49.2)", false, cell, 62), term: plain, want: Blocks},
@@ -109,6 +111,13 @@ func TestChooseInTmux(t *testing.T) {
 	plainTmux.Attributes([]int{1, 2})
 	plainTmux.Attributes([]int{62, 1, 4})
 	assert.Equal(t, Blocks, Choose(Auto, muxed, &plainTmux), "tmux without sixel")
+
+	iterm := NewAnswers(true)
+	iterm.CellSize(10, 20)
+	iterm.Attributes([]int{1, 2, 4})
+	iterm.Version("iTerm2 3.7.10")
+	iterm.Attributes([]int{62, 4})
+	assert.Equal(t, Sixel, Choose(Auto, muxed, &iterm), "tmux passes no inline image on")
 
 	closed := NewAnswers(true)
 	closed.CellSize(10, 20)
