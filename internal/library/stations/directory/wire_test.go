@@ -5,6 +5,7 @@ package directory
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -33,6 +34,26 @@ func TestFlexInt(t *testing.T) {
 
 		require.Error(t, json.Unmarshal([]byte(raw), &got), raw)
 	}
+}
+
+// TestFlexIntRange covers a number past 32 bits. It reads whole on a 64-bit system and fails on a
+// 32-bit system.
+func TestFlexIntRange(t *testing.T) {
+	t.Parallel()
+
+	const large int64 = 1<<32 + 1
+
+	var got flexInt
+
+	err := json.Unmarshal([]byte(strconv.FormatInt(large, 10)), &got)
+	if strconv.IntSize == 32 {
+		require.ErrorIs(t, err, strconv.ErrRange)
+
+		return
+	}
+
+	require.NoError(t, err)
+	assert.Equal(t, large, int64(got))
 }
 
 // TestWireStation covers turning a station as sent into a station:

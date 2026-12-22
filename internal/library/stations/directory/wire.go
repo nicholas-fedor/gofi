@@ -81,7 +81,7 @@ const (
 //   - data: the JSON value.
 //
 // Returns:
-//   - error: a value that is not a whole number, a boolean, or null.
+//   - error: a value that is not a whole number, a boolean, or null, or a number too large for an int.
 func (n *flexInt) UnmarshalJSON(data []byte) error {
 	text := string(bytes.TrimSpace(data))
 
@@ -108,7 +108,7 @@ func (n *flexInt) UnmarshalJSON(data []byte) error {
 		text = strings.TrimSpace(quoted)
 	}
 
-	value, err := strconv.ParseInt(text, 10, 64)
+	value, err := strconv.Atoi(text)
 	if err != nil {
 		return fmt.Errorf("read number: %w", err)
 	}
