@@ -188,10 +188,10 @@ func addSource(
 
 // checkAdd checks what an add takes before anything is asked.
 //
-// The manager first refuses a kind that is not ready, such as YouTube without yt-dlp, and a name no
-// source may take or another source has. The addition then fills the fields the arguments and the
-// flags give, and refuses what they leave out. checkAdd warns about a server at plain http outside
-// a private network.
+// The addition first fills the fields the arguments and the flags give, and refuses what they leave
+// out or get wrong. The manager then refuses a kind that is not ready, such as YouTube without
+// yt-dlp, and a name no source may take or another source has. checkAdd warns about a server at
+// plain http outside a private network.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
@@ -204,37 +204,32 @@ func addSource(
 //
 // Returns:
 //   - *addRequest: the add to make.
-//   - error: the kind's or the name's refusal, what the addition refuses, or the warning's
+//   - error: what the addition refuses, the kind's or the name's refusal, or the warning's
 //     failure.
 func checkAdd(
 	ctx context.Context, out io.Writer, accts *manager.Manager, add *addition, name string, args []string,
 	af *sourceflags.AddFlags,
 ) (*addRequest, error) {
-	decl, declErr := accts.Declaration(add.kind)
-
-	newName, err := accts.CheckNew(ctx, add.kind, name)
+	decl, err := accts.Declaration(add.kind)
 	if err != nil {
-		if declErr != nil {
-			return nil, declErr
-		}
-
-		return nil, addRefused(add, cmp.Or(name, decl.DefaultName), err)
+		return nil, err
 	}
-
-	if declErr != nil {
-		return nil, declErr
-	}
-
-	name = newName
 
 	method, err := signin.MethodNamed(decl.Methods, add.method(af))
 	if err != nil {
 		return nil, err //nolint:wrapcheck // signin names the method it does not know.
 	}
 
-	values, err := add.fill(name, method, args, af)
+	shown := cmp.Or(name, decl.DefaultName)
+
+	values, err := add.fill(shown, method, args, af)
 	if err != nil {
 		return nil, err
+	}
+
+	name, err = accts.CheckNew(ctx, add.kind, name)
+	if err != nil {
+		return nil, addRefused(add, shown, err)
 	}
 
 	if rawURL := values[signin.FieldURL]; rawURL != "" {
