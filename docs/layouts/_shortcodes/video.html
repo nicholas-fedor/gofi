@@ -9,7 +9,7 @@
 {{- $name := .Get "name" -}}
 {{- $poster := printf "images/%s.webp" $name | relURL -}}
 <figure class="gofi-demo">
-  <video loop muted playsinline preload="metadata" width="1588" height="860" poster="{{ $poster }}" aria-label="{{ .Get "alt" }}">
+  <video loop muted playsinline preload="metadata" width="1588" height="960" poster="{{ $poster }}" aria-label="{{ .Get "alt" }}">
     <source src="{{ printf "images/%s.webm" $name | relURL }}" type="video/webm">
     <source src="{{ printf "images/%s.mp4" $name | relURL }}" type="video/mp4">
     <img src="{{ $poster }}" alt="{{ .Get "alt" }}">

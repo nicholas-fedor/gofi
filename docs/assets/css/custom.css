@@ -440,7 +440,7 @@ article:has(> #content) {
  * a desktop screen without scrolling.
  */
 .gofi-home {
-  --gofi-window: min(100%, calc((100svh - 24.25rem) * 1588 / 860), 72rem);
+  --gofi-window: min(100%, calc((100svh - 24.25rem) * 1588 / 960), 72rem);
   display: flex;
   flex-direction: column;
   align-items: center;

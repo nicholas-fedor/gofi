@@ -47,12 +47,11 @@ The navbar logo and the favicons are gofi's logo in `.github/assets/`. `hugo.yam
 
 The home page shows a recording of gofi from `static/images/`. The project's README shows the same recording from `.github/assets/demo.webp`. To record both again:
 
-1. Install Xwayland, Ghostty, xdotool, and ffmpeg.
-2. Run `task build`.
-3. Quit gofi.
-4. Run `task docs:demo`.
+1. Install Xwayland, Ghostty, xdotool, ffmpeg, SQLite, PipeWire, and WirePlumber.
+2. Run `task docs:demo`.
+3. Watch the whole recording. Every album needs its cover, and nothing may look broken.
 
-The recording plays a track from your own library out loud and replaces your queue.
+The recording shows a copy of your own library. It leaves your queue alone and plays without sound.
 
 It also draws `.github/assets/social.png`, the preview image of a shared link. `docs/demo/social.sh` draws that image alone.
 
