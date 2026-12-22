@@ -25,9 +25,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
-// secretShown is how many dots of the masked client secret show before the caret in its field,
-// which the secret is too long for.
-const secretShown = 20
+const (
+	// clientShown is the start of the client ID, which its field shows.
+	clientShown = "123-fake"
+	// secretShown is how many dots of the masked client secret show before the caret in its field,
+	// which the secret is too long for.
+	secretShown = 20
+)
 
 // TestYouTubeBoth covers a YouTube source with browser cookies and a Google account together. It is
 // added with "gofi source add youtube --cookies-from-browser firefox --google" against a fake
@@ -172,8 +176,13 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 	tui.Press("tab")
 	typeClient(t, tui)
 	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
-	tui.WaitForFunc(t, "the Edit YouTube dialog again", suite.ContainsAll("╭─ Edit YouTube ─", "■ Browser cookies",
-		"■ Google account"), suite.ScreenTimeout)
+
+	// The first dialog shows the typed client until the secrets file is open. A new dialog with empty
+	// client fields then takes its place, and typing before that is lost.
+	reopened := suite.ContainsAll("╭─ Edit YouTube ─", "■ Browser cookies", "■ Google account")
+	tui.WaitForFunc(t, "the Edit YouTube dialog again", func(screen []string) bool {
+		return reopened(screen) && !terminal.Contains(screen, clientShown)
+	}, suite.StartTimeout)
 	tui.Snapshot("edit-youtube-google-on")
 
 	typeClient(t, tui)
