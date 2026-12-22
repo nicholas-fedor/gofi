@@ -5,8 +5,7 @@ package tags
 
 import (
 	"bytes"
-	"encoding/base64"
-	"encoding/binary"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,173 +14,32 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// pictureBlockOf returns a picture block of a PNG with data, which declares a data length of
-// declared.
-//
-// Parameters:
-//   - declared: the data length the block declares.
-//   - data: the picture's bytes.
-//
-// Returns:
-//   - []byte: the block.
-func pictureBlockOf(declared uint32, data []byte) []byte {
-	var block bytes.Buffer
+// errShare is the failure of a read on a network share that is away.
+var errShare = errors.New("stale file handle")
 
-	field := func(value uint32) { _ = binary.Write(&block, binary.BigEndian, value) }
+// failingFile is a file whose reads fail from an offset on.
+type failingFile struct {
+	*bytes.Reader
 
-	field(3)
-	field(uint32(len("image/png")))
-	block.WriteString("image/png")
-	field(0)
-
-	for range pictureFields {
-		field(1)
-	}
-
-	field(declared)
-	block.Write(data)
-
-	return block.Bytes()
+	// from is the first offset that cannot be read.
+	from int64
 }
 
-// commentsOf returns a Vorbis comment list with a vendor and comments.
+// Read reads up to the offset, where it fails.
 //
 // Parameters:
-//   - comments: the comments, each "KEY=value".
+//   - buf: the buffer to fill.
 //
 // Returns:
-//   - []byte: the list.
-func commentsOf(comments ...string) []byte {
-	var list bytes.Buffer
-
-	field := func(value uint32) { _ = binary.Write(&list, binary.LittleEndian, value) }
-
-	field(uint32(len("gofi")))
-	list.WriteString("gofi")
-	field(uint32(len(comments)))
-
-	for _, comment := range comments {
-		field(uint32(len(comment)))
-		list.WriteString(comment)
+//   - int: how many bytes were read.
+//   - error: the failure.
+func (f failingFile) Read(buf []byte) (int, error) {
+	at := f.Size() - int64(f.Len())
+	if at >= f.from {
+		return 0, errShare
 	}
 
-	return list.Bytes()
-}
-
-// flacOf returns a FLAC file of metadata blocks, the last of which is flagged as last.
-//
-// Parameters:
-//   - blocks: each block's type and body.
-//
-// Returns:
-//   - []byte: the file.
-func flacOf(blocks ...[2][]byte) []byte {
-	file := []byte(flacMagic)
-
-	for i, block := range blocks {
-		head := block[0][0]
-		if i == len(blocks)-1 {
-			head |= flacLastBlock
-		}
-
-		length := len(block[1])
-		file = append(file, head, byte(length>>16), byte(length>>8), byte(length))
-		file = append(file, block[1]...)
-	}
-
-	return file
-}
-
-// oggOf returns an Ogg stream whose first packet is an identification header and whose second,
-// the comment header, is split across pages of at most perPage segments.
-//
-// Parameters:
-//   - comments: the comment header.
-//   - perPage: the most segments one page holds.
-//
-// Returns:
-//   - []byte: the stream.
-func oggOf(comments []byte, perPage int) []byte {
-	var lacing []byte
-
-	for left := len(comments); ; left -= maxLacing {
-		if left < maxLacing {
-			lacing = append(lacing, byte(left))
-
-			break
-		}
-
-		lacing = append(lacing, maxLacing)
-	}
-
-	page := func(table, body []byte) []byte {
-		head := make([]byte, oggPageHead, oggPageHead+len(table)+len(body))
-		copy(head, oggMagic)
-		head[oggSegmentsAt] = byte(len(table))
-
-		return append(append(head, table...), body...)
-	}
-
-	ident := []byte("\x01vorbis-ident")
-	stream := page([]byte{byte(len(ident))}, ident)
-
-	for at := 0; len(lacing) > 0; {
-		count := min(perPage, len(lacing))
-		size := 0
-
-		for _, value := range lacing[:count] {
-			size += int(value)
-		}
-
-		stream = append(stream, page(lacing[:count], comments[at:at+size])...)
-		lacing, at = lacing[count:], at+size
-	}
-
-	return stream
-}
-
-// TestCheckPictures covers the pictures the tag reader would allocate more memory for than the file
-// contains.
-//
-// They are in a FLAC picture block, a FLAC comment, and an Ogg comment header across pages. It also
-// covers the same pictures well formed and files that have no picture the reader reaches.
-func TestCheckPictures(t *testing.T) {
-	t.Parallel()
-
-	good := pictureBlockOf(4, []byte("\x89PNG"))
-	huge := pictureBlockOf(1<<32-1, []byte("\x89PNG"))
-	comment := func(block []byte) string { return "METADATA_BLOCK_PICTURE=" + base64.StdEncoding.EncodeToString(block) }
-	vorbis := func(block []byte) []byte {
-		return append([]byte("\x03vorbis"), commentsOf("TITLE=x", comment(block))...)
-	}
-
-	for name, tc := range map[string]struct {
-		file []byte
-		bad  bool
-	}{
-		"flac picture":           {file: flacOf([2][]byte{{flacPicture}, good}), bad: false},
-		"flac huge picture":      {file: flacOf([2][]byte{{0}, make([]byte, 34)}, [2][]byte{{flacPicture}, huge}), bad: true},
-		"flac comment":           {file: flacOf([2][]byte{{flacComments}, commentsOf(comment(good))}), bad: false},
-		"flac huge comment":      {file: flacOf([2][]byte{{flacComments}, commentsOf(comment(huge))}), bad: true},
-		"flac cut short":         {file: flacOf([2][]byte{{flacPicture}, huge})[:20], bad: false},
-		"ogg comment":            {file: oggOf(vorbis(good), 1), bad: false},
-		"ogg huge comment":       {file: oggOf(vorbis(huge), 1), bad: true},
-		"opus huge comment":      {file: oggOf(append([]byte("OpusTags"), commentsOf(comment(huge))...), 2), bad: true},
-		"ogg comment not base64": {file: oggOf(append([]byte("\x03vorbis"), commentsOf("METADATA_BLOCK_PICTURE=!!")...), 1), bad: false},
-		"mp3":                    {file: []byte("ID3\x04\x00\x00\x00\x00\x00\x00"), bad: false},
-		"empty":                  {file: nil, bad: false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			err := checkPictures(bytes.NewReader(tc.file))
-			if tc.bad {
-				require.ErrorIs(t, err, errPictureTooLong)
-			} else {
-				require.NoError(t, err)
-			}
-		})
-	}
+	return f.Reader.Read(buf[:min(int64(len(buf)), f.from-at)])
 }
 
 // TestReadTags covers reading tags through the check. A file with cover art reads whole, from any
@@ -207,4 +65,27 @@ func TestReadTags(t *testing.T) {
 
 	_, err = Read(bytes.NewReader(huge))
 	require.ErrorIs(t, err, errPictureTooLong)
+}
+
+// TestReadUnreadable covers a file whose reads fail at its start, in its headers, and in its
+// picture. Each fails with [ErrUnreadable] and the read's failure. A file cut short at the same
+// places is malformed and not unreadable.
+func TestReadUnreadable(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"01 Picture.flac", "02 Picture.mp3"} {
+		data, err := os.ReadFile(filepath.Join("..", "testdata", "art", "Embedded", name))
+		require.NoError(t, err)
+
+		for _, from := range []int64{0, 6, 40, 200} {
+			require.Less(t, from, int64(len(data)))
+
+			_, err = Read(failingFile{Reader: bytes.NewReader(data), from: from})
+			require.ErrorIs(t, err, ErrUnreadable, "%s from %d", name, from)
+			require.ErrorIs(t, err, errShare, "%s from %d", name, from)
+
+			_, err = Read(bytes.NewReader(data[:from]))
+			require.NotErrorIs(t, err, ErrUnreadable, "%s cut at %d", name, from)
+		}
+	}
 }

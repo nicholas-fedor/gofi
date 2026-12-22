@@ -5,7 +5,9 @@ package index
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -32,6 +34,9 @@ var _ source.ArtFetcher = (*Catalog)(nil)
 // front in the track's folder, in any case and in that order of preference. A folder image is
 // returned as an open file, which the caller closes.
 //
+// A track or folder that cannot be read may have a cover, so an album without another one fails with
+// the reason.
+//
 // Parameters:
 //   - ctx: bounds the index query and the search through the tracks.
 //   - album: the album's ref.
@@ -40,15 +45,19 @@ var _ source.ArtFetcher = (*Catalog)(nil)
 //   - [io.ReadCloser]: the image.
 //   - string: the image's media type, from the tag or the file's extension, or "" when unknown.
 //   - error: [source.ErrNoArt] when the album has no cover or is not in the index, an error
-//     for a malformed ref, or the query or open failure.
+//     for a malformed ref, or the failure of the query or of reading the files.
 func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	tracks, err := c.AlbumTracks(ctx, album)
 	if err != nil {
 		return nil, "", err
 	}
 
-	// The folder is read once for the tracks in a row that share it.
-	folder := ""
+	var (
+		// folder is read once for the tracks in a row that share it.
+		folder string
+		// unread is the first failure to read a track or a folder.
+		unread error
+	)
 
 	for _, track := range tracks[:min(len(tracks), maxArtTracks)] {
 		err = ctx.Err()
@@ -56,9 +65,12 @@ func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string,
 			return nil, "", fmt.Errorf("album cover: %w", err)
 		}
 
-		if data, mediaType, ok := embeddedCover(track.Ref); ok {
+		data, mediaType, readErr := embeddedCover(track.Ref)
+		if len(data) > 0 {
 			return io.NopCloser(bytes.NewReader(data)), mediaType, nil
 		}
+
+		unread = cmp.Or(unread, readErr)
 
 		if filepath.Dir(track.Ref) == folder {
 			continue
@@ -66,12 +78,15 @@ func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string,
 
 		folder = filepath.Dir(track.Ref)
 
-		if path, ok := folderCover(folder); ok {
+		path, readErr := folderCover(folder)
+		if path != "" {
 			return openCover(path)
 		}
+
+		unread = cmp.Or(unread, readErr)
 	}
 
-	return nil, "", fmt.Errorf("album cover: %w", source.ErrNoArt)
+	return nil, "", fmt.Errorf("album cover: %w", cmp.Or(unread, source.ErrNoArt))
 }
 
 // openCover opens a folder's cover image.
@@ -115,32 +130,36 @@ func imageTypes() map[string]string {
 	}
 }
 
-// embeddedCover reads the picture in a track's tags. A file that cannot be opened or whose tags
-// cannot be read has none, because the folder may still contain a cover.
+// embeddedCover reads the picture in a track's tags. A file whose tags are missing or malformed has
+// none.
 //
 // Parameters:
 //   - path: the track's file.
 //
 // Returns:
-//   - []byte: the picture.
+//   - []byte: the picture, or nil for none.
 //   - string: its media type, from the tag or its extension, or "" when the tag names neither.
-//   - bool: whether the tags include a picture.
-func embeddedCover(path string) ([]byte, string, bool) {
+//   - error: the failure to open or read the file.
+func embeddedCover(path string) ([]byte, string, error) {
 	file, err := local.OpenRegular(path)
 	if err != nil {
-		return nil, "", false
+		return nil, "", err //nolint:wrapcheck // Art says what it read.
 	}
 
 	defer func() { _ = file.Close() }()
 
 	meta, err := tags.Read(file)
+	if errors.Is(err, tags.ErrUnreadable) {
+		return nil, "", err //nolint:wrapcheck // Art says what it read.
+	}
+
 	if err != nil {
-		return nil, "", false
+		return nil, "", nil
 	}
 
 	picture := meta.Picture()
 	if picture == nil || len(picture.Data) == 0 {
-		return nil, "", false
+		return nil, "", nil
 	}
 
 	mediaType := picture.MIMEType
@@ -148,7 +167,7 @@ func embeddedCover(path string) ([]byte, string, bool) {
 		mediaType = imageTypes()["."+strings.ToLower(picture.Ext)]
 	}
 
-	return picture.Data, mediaType, true
+	return picture.Data, mediaType, nil
 }
 
 // folderCover finds the cover image in an album's folder. That is a regular file named cover,
@@ -159,12 +178,12 @@ func embeddedCover(path string) ([]byte, string, bool) {
 //   - dir: the album's folder.
 //
 // Returns:
-//   - string: the image's path.
-//   - bool: whether the folder holds one, false also when it cannot be read.
-func folderCover(dir string) (string, bool) {
+//   - string: the image's path, or "" for none.
+//   - error: the failure to read the folder.
+func folderCover(dir string) (string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return "", false
+		return "", err //nolint:wrapcheck // Art says what it read.
 	}
 
 	names, types := coverNames(), imageTypes()
@@ -186,8 +205,8 @@ func folderCover(dir string) (string, bool) {
 	}
 
 	if best == "" {
-		return "", false
+		return "", nil
 	}
 
-	return filepath.Join(dir, best), true
+	return filepath.Join(dir, best), nil
 }

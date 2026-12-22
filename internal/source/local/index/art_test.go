@@ -11,6 +11,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -234,7 +235,6 @@ func copyFixture(t *testing.T, fixture, path string) {
 
 // TestArtMissing covers the albums without a cover, which all match [source.ErrNoArt]:
 //   - no picture and no folder image.
-//   - a track whose file and folder are gone.
 //   - an album that is not in the index.
 //
 // A malformed ref and an ended context are other failures.
@@ -243,7 +243,7 @@ func TestArtMissing(t *testing.T) {
 
 	catalog, _ := newArtLibrary(t)
 
-	for _, album := range []string{"None", "Missing", "Unknown"} {
+	for _, album := range []string{"None", "Unknown"} {
 		_, _, err := catalog.Art(t.Context(), local.AlbumRef(artArtist, album))
 		require.ErrorIs(t, err, source.ErrNoArt, album)
 	}
@@ -259,10 +259,75 @@ func TestArtMissing(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+// TestArtUnreadable covers the albums with a file that cannot be read. One without another cover
+// fails with the reason and not with [source.ErrNoArt], which would be remembered:
+//   - the only file and its folder are gone.
+//   - the first file is gone, and the second has no picture.
+//
+// Another cover is still found, in the folder or in a later track.
+func TestArtUnreadable(t *testing.T) {
+	t.Parallel()
+
+	catalog, _ := newArtLibrary(t)
+
+	_, _, err := catalog.Art(t.Context(), local.AlbumRef(artArtist, "Missing"))
+	require.ErrorIs(t, err, fs.ErrNotExist)
+	require.NotErrorIs(t, err, source.ErrNoArt)
+
+	art := filepath.Join("..", "testdata", "art")
+
+	// tests lists what each album has beside its first track, whose file is gone.
+	tests := []struct {
+		// name names the case.
+		name string
+		// fixture is copied into the album's folder.
+		fixture string
+		// file is the copy's name. The second track is the file 02.flac.
+		file string
+		// wantType is the cover's media type, or "" for a failure.
+		wantType string
+	}{
+		{name: "nothing", fixture: filepath.Join("None", "01 Plain.flac"), file: "02.flac", wantType: ""},
+		{name: "later track", fixture: filepath.Join("Embedded", "01 Picture.flac"), file: "02.flac", wantType: "image/png"},
+		{name: "folder image", fixture: filepath.Join("Folder", "Front.JPG"), file: "Front.JPG", wantType: "image/jpeg"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir, db := t.TempDir(), newStore(t)
+			copyFixture(t, filepath.Join(art, tt.fixture), filepath.Join(dir, tt.file))
+
+			row := func(file string, trackNo int) indexRow {
+				return indexRow{
+					path: filepath.Join(dir, file), title: "Track", artist: artArtist, album: "Album",
+					albumArtist: artArtist, discNo: 1, trackNo: trackNo,
+				}
+			}
+
+			insertRows(t, db, []indexRow{row("01.flac", 1), row("02.flac", 2)})
+			catalog := NewCatalog(db, testKey)
+
+			if tt.wantType == "" {
+				_, _, artErr := catalog.Art(t.Context(), local.AlbumRef(artArtist, "Album"))
+				require.ErrorIs(t, artErr, fs.ErrNotExist)
+				require.NotErrorIs(t, artErr, source.ErrNoArt)
+
+				return
+			}
+
+			data, mediaType := readArt(t, catalog, "Album")
+			assert.Equal(t, tt.wantType, mediaType)
+			assert.NotEmpty(t, data)
+		})
+	}
+}
+
 // TestFolderCover covers choosing the cover in a folder:
 //   - cover before folder before front, in any case and with any image extension.
 //   - skipping other names, other extensions, and folders named like images.
-//   - a folder that cannot be read.
+//   - a folder that cannot be read, which fails.
 func TestFolderCover(t *testing.T) {
 	t.Parallel()
 
@@ -301,34 +366,37 @@ func TestFolderCover(t *testing.T) {
 				require.NoError(t, os.Mkdir(filepath.Join(dir, name), 0o700))
 			}
 
-			path, ok := folderCover(dir)
+			path, err := folderCover(dir)
+			require.NoError(t, err)
 
 			if tt.want == "" {
-				assert.False(t, ok)
+				assert.Empty(t, path)
 
 				return
 			}
 
-			require.True(t, ok)
 			assert.Equal(t, filepath.Join(dir, tt.want), path)
 		})
 	}
 
-	_, ok := folderCover(filepath.Join(t.TempDir(), "gone"))
-	assert.False(t, ok, "a folder that cannot be read holds no cover")
+	_, err := folderCover(filepath.Join(t.TempDir(), "gone"))
+	require.ErrorIs(t, err, fs.ErrNotExist)
 }
 
-// TestEmbeddedCover covers files without a picture. The tags of one have none, the tags of another
-// cannot be read, and the last does not exist.
+// TestEmbeddedCover covers files without a picture. The tags of one have none, and the tags of
+// another cannot be understood. A file that does not exist fails.
 func TestEmbeddedCover(t *testing.T) {
 	t.Parallel()
 
 	for _, path := range []string{
 		filepath.Join("..", "testdata", "art", "None", "01 Plain.flac"),
 		filepath.Join("..", "scan", "testdata", "music", "Loose", "notes.txt"),
-		filepath.Join("..", "testdata", "art", "gone.flac"),
 	} {
-		_, _, ok := embeddedCover(path)
-		assert.False(t, ok, path)
+		data, _, err := embeddedCover(path)
+		require.NoError(t, err, path)
+		assert.Empty(t, data, path)
 	}
+
+	_, _, err := embeddedCover(filepath.Join("..", "testdata", "art", "gone.flac"))
+	require.ErrorIs(t, err, fs.ErrNotExist)
 }
