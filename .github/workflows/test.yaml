@@ -38,7 +38,11 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           cache: true
-          cache-dependency-path: "**/go.sum"
+          # The Taskfile holds the build flags of the tests. Naming it gives the unit tests a cache of
+          # their own, since a cache built with other flags saves them little.
+          cache-dependency-path: |
+            **/go.sum
+            Taskfile.yml
           go-version-file: go.mod
 
       - name: Setup Task
