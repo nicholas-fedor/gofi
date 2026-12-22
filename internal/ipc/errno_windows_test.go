@@ -39,6 +39,7 @@ func TestRefused(t *testing.T) {
 
 	for errno, want := range map[syscall.Errno]bool{
 		windows.WSAECONNREFUSED: true,
+		windows.WSAENETDOWN:     true,
 		windows.WSAECONNRESET:   false,
 		syscall.ECONNREFUSED:    false,
 	} {

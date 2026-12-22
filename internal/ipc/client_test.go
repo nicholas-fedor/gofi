@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -27,6 +28,9 @@ func TestDialNotRunning(t *testing.T) {
 
 	_, err := Dial(t.Context(), socketPath(t))
 	require.ErrorIs(t, err, ErrNotRunning, "no socket")
+
+	_, err = Dial(t.Context(), filepath.Join(filepath.Dir(socketPath(t)), "d", "s"))
+	require.ErrorIs(t, err, ErrNotRunning, "no directory")
 
 	path := socketPath(t)
 
