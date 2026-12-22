@@ -64,9 +64,11 @@ func TestAbsolutePaths(t *testing.T) {
 	wd, err := os.Getwd()
 	require.NoError(t, err)
 
-	got, err := absolutePaths([]string{"b", "/music/missing.flac", "~/x.flac", "~"})
+	missing := filepath.Join(wd, "music", "missing.flac")
+
+	got, err := absolutePaths([]string{"b", missing, "~/x.flac", "~"})
 	require.NoError(t, err)
 	assert.Equal(t, []string{
-		filepath.Join(wd, "b"), "/music/missing.flac", filepath.Join(home, "x.flac"), home,
+		filepath.Join(wd, "b"), missing, filepath.Join(home, "x.flac"), home,
 	}, got)
 }

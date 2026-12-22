@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -100,7 +101,13 @@ func TestInitFile(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, showStatus(t.Context(), &out, sess, keyring))
-	assert.Equal(t, "backend  file\nstore    "+sess.Dirs.SecretsFile()+" (mode 0600)\n", out.String())
+
+	kept := sess.Dirs.SecretsFile()
+	if runtime.GOOS != "windows" {
+		kept += " (mode 0600)"
+	}
+
+	assert.Equal(t, "backend  file\nstore    "+kept+"\n", out.String())
 
 	require.NoError(t, os.Remove(sess.Dirs.SecretsFile()))
 

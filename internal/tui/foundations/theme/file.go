@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 // The extension of a theme file, the largest size gofi reads, and the prefix of a home path.
@@ -19,7 +18,7 @@ const (
 	// maxFileSize is the size of the largest theme file that gofi reads, in bytes, far above the
 	// few kilobytes theme files have.
 	maxFileSize = 1 << 20
-	// homePrefix starts a path in the user's home directory.
+	// homePrefix starts a path in the user's home directory. Windows also takes a backslash in it.
 	homePrefix = "~/"
 )
 
@@ -63,8 +62,7 @@ func ReadCapped(path string) ([]byte, error) {
 //   - string: the path, with the home directory in place of ~/.
 //   - error: the failure to find the home directory.
 func ExpandHome(path string) (string, error) {
-	rest, ok := strings.CutPrefix(path, homePrefix)
-	if !ok {
+	if len(path) < len(homePrefix) || path[0] != '~' || !os.IsPathSeparator(path[1]) {
 		return path, nil
 	}
 
@@ -73,5 +71,5 @@ func ExpandHome(path string) (string, error) {
 		return "", fmt.Errorf("find the home directory: %w", err)
 	}
 
-	return filepath.Join(home, rest), nil
+	return filepath.Join(home, path[len(homePrefix):]), nil
 }

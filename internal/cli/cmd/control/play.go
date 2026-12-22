@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
@@ -90,7 +89,7 @@ func absolutePaths(args []string) ([]string, error) {
 //   - string: the absolute path.
 //   - error: the failure to look up the home or working directory.
 func absolute(arg string) (string, error) {
-	if arg == "~" || strings.HasPrefix(arg, "~"+string(filepath.Separator)) {
+	if arg == "~" || len(arg) > 1 && arg[0] == '~' && os.IsPathSeparator(arg[1]) {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return "", fmt.Errorf("find home directory: %w", err)

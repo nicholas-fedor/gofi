@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"runtime"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -52,13 +53,14 @@ func showStatus(ctx context.Context, out io.Writer, sess *session.Session, keyri
 	return err
 }
 
-// fileStatus returns the path of the secrets file with its permissions, without unlocking it.
+// fileStatus returns the path of the secrets file with its permissions, without unlocking it. On
+// Windows it returns the path alone, because a file there takes the access list of its folder.
 //
 // Parameters:
 //   - path: the secrets file.
 //
 // Returns:
-//   - string: the path and its permissions.
+//   - string: the path and any permissions.
 //   - error: [secrets.ErrNoFile] when it is missing, or the stat failure.
 func fileStatus(path string) (string, error) {
 	info, err := os.Stat(path)
@@ -68,6 +70,10 @@ func fileStatus(path string) (string, error) {
 
 	if err != nil {
 		return path, fmt.Errorf("check secrets file: %w", err)
+	}
+
+	if runtime.GOOS == "windows" {
+		return path, nil
 	}
 
 	return fmt.Sprintf("%s (mode %04o)", path, info.Mode().Perm()), nil

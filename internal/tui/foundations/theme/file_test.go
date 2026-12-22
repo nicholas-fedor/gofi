@@ -48,6 +48,10 @@ func TestExpandHome(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join(home, "themes", "mine.toml"), path)
 
+	path, err = ExpandHome(filepath.FromSlash(homePrefix) + "mine.toml")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(home, "mine.toml"), path)
+
 	path, err = ExpandHome("/abs/path")
 	require.NoError(t, err)
 	assert.Equal(t, "/abs/path", path)
