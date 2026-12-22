@@ -113,6 +113,7 @@ Follow the [Uber](https://github.com/uber-go/guide/blob/master/style.md) and [Ad
 ### Comments
 
 - Write a Go doc comment above each declaration.
+- List a function's parameters under `Parameters:` and its results under `Returns:`.
 - Do not put quotes around identifiers.
 - Link only exported identifiers.
 
