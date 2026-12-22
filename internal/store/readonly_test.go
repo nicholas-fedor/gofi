@@ -115,6 +115,10 @@ func TestOpenReadOnlyRefuses(t *testing.T) {
 	require.Error(t, err)
 	require.NotErrorIs(t, err, ErrNoDatabase, "a path under a file is a failure")
 
+	_, err = OpenReadOnly(ctx, filepath.Join(empty, "data", "gofi.db"))
+	require.Error(t, err)
+	require.NotErrorIs(t, err, ErrNoDatabase, "a path further under a file is a failure")
+
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
 

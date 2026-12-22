@@ -78,18 +78,25 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 	return &Store{writer: nil, reader: reader, tightened: nil, path: abs}, nil
 }
 
-// underFile reports whether a path's folder is a file. Windows reports a path under a file as
-// missing, as it does a path whose file is not there.
+// underFile reports whether a path lies under a file. Windows reports such a path as missing, as it
+// does a path whose file is not there.
 //
 // Parameters:
 //   - path: the path.
 //
 // Returns:
-//   - bool: whether the folder is a file.
+//   - bool: whether the nearest parent that exists is a file.
 func underFile(path string) bool {
-	info, err := os.Stat(filepath.Dir(path))
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		info, err := os.Stat(dir)
+		if err == nil {
+			return !info.IsDir()
+		}
 
-	return err == nil && !info.IsDir()
+		if dir == filepath.Dir(dir) {
+			return false
+		}
+	}
 }
 
 // checkReadable checks that this gofi can read the schema of a database it does not migrate.
