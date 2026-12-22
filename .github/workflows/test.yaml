@@ -2,7 +2,11 @@
 name: Run Tests
 
 on:
-  workflow_call: {}
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        description: "Token for uploading the coverage report to Codecov"
+        required: false
   workflow_dispatch: {}
 
 permissions:
@@ -56,6 +60,14 @@ jobs:
         env:
           GOFI_RACE: ${{ runner.os != 'Windows' && '-race' || '' }}
         run: task test
+
+      # Codecov merges the reports of the three platforms, which cover the code only one of them runs.
+      - name: Upload Coverage Report to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          disable_search: true
+          files: coverage.out
+          token: ${{ secrets.CODECOV_TOKEN }}
 
   e2e:
     name: Run End-to-End Tests
