@@ -18,17 +18,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
+// maxArtTracks is how many of an album's tracks Art looks at for a cover. Opening a file for each
+// track is slow on a network share.
+const maxArtTracks = 25
+
 // The catalog fetches the cover art of the local albums.
 var _ source.ArtFetcher = (*Catalog)(nil)
 
 // Art returns the cover of a local album.
 //
-// That is the picture embedded in the tags of its first track, in disc and track order. Without
-// one, it is an image named cover, folder, or front in that track's folder, in any case and in that
-// order of preference. A folder image is returned as an open file, which the caller closes.
+// It looks at the album's first 25 tracks, in disc and track order, until one has a cover. That is
+// the picture embedded in the track's tags. Without one, it is an image named cover, folder, or
+// front in the track's folder, in any case and in that order of preference. A folder image is
+// returned as an open file, which the caller closes.
 //
 // Parameters:
-//   - ctx: bounds the index query. The local files are read after it, without waiting.
+//   - ctx: bounds the index query and the search through the tracks.
 //   - album: the album's ref.
 //
 // Returns:
@@ -42,21 +47,43 @@ func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string,
 		return nil, "", err
 	}
 
-	if len(tracks) == 0 {
-		return nil, "", fmt.Errorf("album cover: %w: the album has no tracks", source.ErrNoArt)
+	// The folder is read once for the tracks in a row that share it.
+	folder := ""
+
+	for _, track := range tracks[:min(len(tracks), maxArtTracks)] {
+		err = ctx.Err()
+		if err != nil {
+			return nil, "", fmt.Errorf("album cover: %w", err)
+		}
+
+		if data, mediaType, ok := embeddedCover(track.Ref); ok {
+			return io.NopCloser(bytes.NewReader(data)), mediaType, nil
+		}
+
+		if filepath.Dir(track.Ref) == folder {
+			continue
+		}
+
+		folder = filepath.Dir(track.Ref)
+
+		if path, ok := folderCover(folder); ok {
+			return openCover(path)
+		}
 	}
 
-	first := tracks[0].Ref
+	return nil, "", fmt.Errorf("album cover: %w", source.ErrNoArt)
+}
 
-	if data, mediaType, ok := embeddedCover(first); ok {
-		return io.NopCloser(bytes.NewReader(data)), mediaType, nil
-	}
-
-	path, ok := folderCover(filepath.Dir(first))
-	if !ok {
-		return nil, "", fmt.Errorf("album cover: %w", source.ErrNoArt)
-	}
-
+// openCover opens a folder's cover image.
+//
+// Parameters:
+//   - path: the image's path.
+//
+// Returns:
+//   - [io.ReadCloser]: the open file, which the caller closes.
+//   - string: the media type of the file's extension.
+//   - error: the open failure.
+func openCover(path string) (io.ReadCloser, string, error) {
 	file, err := local.OpenRegular(path)
 	if err != nil {
 		return nil, "", fmt.Errorf("album cover: %w", err)

@@ -6,12 +6,14 @@ package index
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"image/png"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -140,6 +142,94 @@ func TestArtFolder(t *testing.T) {
 	want, err := os.ReadFile(filepath.Join(root, "Folder", "Front.JPG"))
 	require.NoError(t, err)
 	assert.Equal(t, want, data)
+}
+
+// TestArtLaterTrack covers the albums whose first track has no cover:
+//   - a later track in the same folder has a picture.
+//   - the folder of the second disc has an image.
+//   - a picture is found in track 25 but not in track 26.
+func TestArtLaterTrack(t *testing.T) {
+	t.Parallel()
+
+	art := filepath.Join("..", "testdata", "art")
+	plain := filepath.Join(art, "None", "01 Plain.flac")
+	pictured := filepath.Join(art, "Embedded", "01 Picture.flac")
+	front := filepath.Join(art, "Folder", "Front.JPG")
+
+	// tests lists each album's files in track order and the media type of the cover found.
+	tests := []struct {
+		// name names the case.
+		name string
+		// wantType is the cover's media type, or "" for an album without one.
+		wantType string
+		// tracks are the fixtures the tracks are copies of.
+		tracks []string
+		// images are the fixtures copied beside the last track.
+		images []string
+	}{
+		{name: "picture", wantType: "image/png", tracks: []string{plain, plain, pictured}, images: nil},
+		{name: "folder", wantType: "image/jpeg", tracks: []string{plain, plain}, images: []string{front}},
+		{name: "last looked at", wantType: "image/png", tracks: append(slices.Repeat([]string{plain}, 24), pictured), images: nil},
+		{name: "too far", wantType: "", tracks: append(slices.Repeat([]string{plain}, 25), pictured), images: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root, db := t.TempDir(), newStore(t)
+			rows := make([]indexRow, 0, len(tt.tracks))
+
+			for i, fixture := range tt.tracks {
+				// Each track is in the folder of its own disc when the album has folder images.
+				dir := root
+				if tt.images != nil {
+					dir = filepath.Join(root, fmt.Sprintf("CD%d", i+1))
+				}
+
+				path := filepath.Join(dir, fmt.Sprintf("%02d.flac", i+1))
+				copyFixture(t, fixture, path)
+
+				rows = append(rows, indexRow{
+					path: path, title: "Track", artist: artArtist, album: "Album", albumArtist: artArtist,
+					discNo: 1, trackNo: i + 1,
+				})
+			}
+
+			for _, fixture := range tt.images {
+				copyFixture(t, fixture, filepath.Join(filepath.Dir(rows[len(rows)-1].path), filepath.Base(fixture)))
+			}
+
+			insertRows(t, db, rows)
+			catalog := NewCatalog(db, testKey)
+
+			if tt.wantType == "" {
+				_, _, err := catalog.Art(t.Context(), local.AlbumRef(artArtist, "Album"))
+				require.ErrorIs(t, err, source.ErrNoArt)
+
+				return
+			}
+
+			data, mediaType := readArt(t, catalog, "Album")
+			assert.Equal(t, tt.wantType, mediaType)
+			assert.NotEmpty(t, data)
+		})
+	}
+}
+
+// copyFixture copies a fixture to a path, whose folder it makes.
+//
+// Parameters:
+//   - t: the test.
+//   - fixture: the fixture's path.
+//   - path: the copy's path.
+func copyFixture(t *testing.T, fixture, path string) {
+	t.Helper()
+
+	data, err := os.ReadFile(fixture)
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	require.NoError(t, os.WriteFile(path, data, 0o600))
 }
 
 // TestArtMissing covers the albums without a cover, which all match [source.ErrNoArt]:
