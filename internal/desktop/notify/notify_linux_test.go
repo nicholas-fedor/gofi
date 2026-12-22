@@ -7,7 +7,6 @@ package notify
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -17,16 +16,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
-	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
-	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
-
-// TestMain runs the tests away from the real home directory and the desktop's session bus.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
-}
 
 // TestRun covers notifications on the shared session connection:
 //   - the snapshot at startup shows nothing.
@@ -42,7 +34,7 @@ func TestRun(t *testing.T) {
 	svc := startService(t, address)
 	states := make(chan playback.State, 1)
 	done := make(chan error, 1)
-	notifier := New(session, notificationsOn(t), nopLog())
+	notifier := New(session, func(string, string) { t.Error("the desktop shows it") }, notificationsOn(t), nopLog())
 
 	go func() { done <- notifier.Run(t.Context(), states) }()
 
@@ -65,13 +57,29 @@ func TestRun(t *testing.T) {
 	assert.True(t, conn.Connected(), "the shared connection stays open")
 }
 
-// TestRunWithoutBus covers a session without a bus, which Run reports as unreachable so that gofi
-// runs on without notifications.
-func TestRunWithoutBus(t *testing.T) {
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
+// TestFallbackServiceStarts covers a notification service that starts after gofi. The terminal shows
+// the tracks before, and the desktop shows the ones after.
+func TestFallbackServiceStarts(t *testing.T) {
+	t.Parallel()
 
-	err := New(bus.NewSession(bus.Connect), mocks.NewMockReader(t), nopLog()).Run(t.Context(), make(chan playback.State))
-	require.ErrorIs(t, err, followers.ErrUnavailable)
+	address := bustest.Start(t)
+	session := bus.NewSession(func(context.Context) (*dbus.Conn, error) { return dbus.Connect(address) })
+	t.Cleanup(func() { _ = session.Close() })
+
+	terminal := make(chan string, 1)
+	out := &fallback{
+		desktop: newDesktop(session.Conn), terminal: func(summary, _ string) { terminal <- summary }, log: nopLog(),
+		logged: false,
+	}
+
+	require.NoError(t, out.send(t.Context(), "Track 1", ""))
+	assert.Equal(t, "Track 1", <-terminal, "nothing is on the bus yet")
+
+	svc := startService(t, address)
+
+	require.NoError(t, out.send(t.Context(), "Track 2", ""))
+	assert.Equal(t, "Track 2", svc.next(t).summary)
+	assert.Empty(t, terminal)
 }
 
 // TestProbe covers the doctor's check:

@@ -18,9 +18,9 @@ import (
 
 // Copy of the Desktop section, from its boards.
 const (
-	// trackChangesCopy labels the desktop notifications.
+	// trackChangesCopy labels the notifications.
 	trackChangesCopy = "Track changes"
-	// trackChangesHintCopy follows the desktop notifications.
+	// trackChangesHintCopy follows the notifications.
 	trackChangesHintCopy = "A desktop notification shows when the track changes."
 	// trayCopy labels the tray icon.
 	trayCopy = "Tray icon"
@@ -50,18 +50,16 @@ const (
 	statusCopy = "Status"
 	// desktopHintCopy follows the desktop check.
 	desktopHintCopy = "As gofi doctor reports it."
-	// noDesktopCopy fills the Desktop section on a system with none of its features.
-	noDesktopCopy = "No desktop settings on this system."
 )
 
 // Lines returns the lines of the Desktop section, each of which shows where the system supports it.
 //
-// The desktop notifications, the tray icon, and the start at login need the integrations. What q
-// does and whether the TUI reopens as it was left need a system that can open the TUI of gofi
+// Every system has the notifications. The tray icon and the start at login need the integrations.
+// What q does and whether the TUI reopens as it was left need a system that can open the TUI of gofi
 // serve.
 //
 // The terminal and the desktop as gofi doctor reports it come last, and they need the integrations
-// too. A system with none of them reads so.
+// too.
 //
 // Parameters:
 //   - title: the section's title.
@@ -73,8 +71,9 @@ func (s *State) Lines(title string) []pane.Line {
 	can := s.deps.Platform
 	values := s.host.Values()
 
+	rows.Toggle(trackChangesCopy, trackChangesHintCopy, settings.NotificationsKey, values)
+
 	if can.Integrations {
-		rows.Toggle(trackChangesCopy, trackChangesHintCopy, settings.NotificationsKey, values)
 		rows.Toggle(trayCopy, trayHintCopy, settings.TrayKey, values)
 		rows.Toggle(autostartCopy, autostartHintCopy, settings.AutostartKey, values)
 	}
@@ -90,10 +89,6 @@ func (s *State) Lines(title string) []pane.Line {
 		rows.Add(terminalCopy, terminalHintCopy, s.pickerValue(), pane.MenuAct(settings.TerminalKey, s.terminalMenu))
 		rows.Group()
 		rows.Add(statusCopy, desktopHintCopy, s.desktopValue(), nil)
-	}
-
-	if !can.Integrations && !can.Attach {
-		rows.Hint(noDesktopCopy)
 	}
 
 	return rows.Lines()

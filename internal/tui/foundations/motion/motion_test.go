@@ -66,10 +66,14 @@ func TestFocus(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		clock := New(time.Now, true)
 
+		assert.False(t, clock.Blurred(), "a terminal that told nothing")
+
 		clock.Msg(tea.BlurMsg{})
+		assert.True(t, clock.Blurred())
 		assert.Equal(t, time.Second/20, frameAfter(t, clock.Animate(time.Second)))
 
 		clock.Msg(tea.FocusMsg{})
+		assert.False(t, clock.Blurred())
 		assert.Equal(t, time.Second/60, frameAfter(t, clock.frame()))
 
 		_, took := clock.Msg(tea.KeyPressMsg{})
@@ -77,6 +81,7 @@ func TestFocus(t *testing.T) {
 
 		clock.Msg(tea.BlurMsg{})
 		clock.Reset()
+		assert.False(t, clock.Blurred())
 		assert.Equal(t, time.Second/60, frameAfter(t, clock.Animate(time.Second)),
 			"another terminal starts focused, with no frame pending")
 	})

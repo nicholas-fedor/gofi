@@ -231,9 +231,9 @@ func labelOf(lines []pane.Line, label string) pane.Line {
 
 // TestDesktopLinesPerPlatform covers the Desktop section on the other systems.
 //
-// macOS keeps what q does and the reopen, which the cursor moves between and clicks reach. A cursor
-// kept from Linux's longer list is clamped to them. Windows reads that it has none and takes every
-// key without a row to act on, but does not read the desktop or the terminals.
+// macOS has the notifications, what q does, and the reopen, which the cursor moves between and
+// clicks reach. A cursor kept from Linux's longer list is clamped to them. Windows has only the
+// notifications and takes every key. Neither reads the desktop or the terminals.
 func TestDesktopLinesPerPlatform(t *testing.T) {
 	t.Parallel()
 
@@ -242,17 +242,18 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	})
 	mac.stops[sectionDesktop] = 5
 
-	assert.Equal(t, []string{"Close with q", "Reopen where you left off"}, settingstest.Labels(mac.lines()))
+	assert.Equal(t, []string{"Track changes", "Close with q", "Reopen where you left off"},
+		settingstest.Labels(mac.lines()))
 
 	mac.lines()
-	assert.Equal(t, 1, mac.stop(), "the cursor clamps to the last row")
+	assert.Equal(t, 2, mac.stop(), "the cursor clamps to the last row")
 
 	mac.Key(keymap.Up, "")
-	assert.Equal(t, 0, mac.stop())
-
-	_, ok := mac.Click(pane.PillZone{Stop: 1, Pill: 1})
-	require.True(t, ok)
 	assert.Equal(t, 1, mac.stop())
+
+	_, ok := mac.Click(pane.PillZone{Stop: 2, Pill: 1})
+	require.True(t, ok)
+	assert.Equal(t, 2, mac.stop())
 
 	windows := settingsBoardState(t, "settings-desktop-120x36", func(deps *Deps) {
 		deps.Platform = platform.Features{Integrations: false, Attach: false}
@@ -261,9 +262,7 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 
 	assert.Nil(t, windows.enterSection(sectionDesktop), "nothing to read on Windows")
 
-	lines := windows.lines()
-	require.Empty(t, pane.Stops(lines))
-	assert.Equal(t, "No desktop settings on this system.", lines[len(lines)-1].Label)
+	assert.Equal(t, []string{"Track changes"}, settingstest.Labels(windows.lines()))
 
 	for _, key := range []string{keymap.Down, keymap.Up, keymap.Left, keymap.Right, keymap.Enter, "x"} {
 		assert.NotPanics(t, func() { windows.Key(key, "") }, key)

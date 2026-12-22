@@ -96,7 +96,7 @@ func CheckDesktop(ctx context.Context, probe DesktopProbe) Check {
 	case errors.Is(err, notify.ErrNoService):
 		check.Warn = "session bus, but no notification service"
 	default:
-		check.Warn = "no session bus, so no media controls or notifications"
+		check.Warn = "no session bus, so no media controls"
 	}
 
 	return check

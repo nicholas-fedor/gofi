@@ -219,7 +219,7 @@ func TestCheckDesktop(t *testing.T) {
 		},
 		{
 			name: "no bus", err: errors.New("probe: no session bus"),
-			wantWarn: "no session bus, so no media controls or notifications",
+			wantWarn: "no session bus, so no media controls",
 		},
 		{name: "other system", err: notify.ErrUnsupported, wantDetail: "not used on this system"},
 	}

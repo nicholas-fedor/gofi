@@ -54,6 +54,8 @@ type player struct {
 	ctrl *playback.Controller
 	// events tell the frontend of the changes made outside it.
 	events *changes.Bus
+	// notices are the notifications the terminal shows.
+	notices *changes.Notices
 }
 
 // playerDevices are what the controller plays through.
@@ -81,6 +83,8 @@ type frontend func(ctx context.Context, started *player) error
 type mode struct {
 	// events tell the TUI of the changes made outside it.
 	events *changes.Bus
+	// notices are the notifications the TUI has its terminal show.
+	notices *changes.Notices
 	// stop stops gofi serve, which runs a TUI on each terminal that attaches. It is nil when the
 	// player runs its own TUI.
 	stop func()
@@ -145,12 +149,13 @@ func runPlayer(
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
 	names := accounts.Names{Registry: srcs.registry, Kinds: manager.NewConnector(srcs.kinds)}
-	followDesktop(ctx, &wg, sess, ctrl, art, names, run.stop, log)
+	followDesktop(ctx, &wg, sess, ctrl, art, names, run, log)
 	follow(ctx, &wg, sess, ctrl, srcs, run.events, log)
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.ffmpeg, run.events, log),
 		devices: &devices, art: art, log: log, recent: recent, ctrl: ctrl, events: run.events,
+		notices: run.notices,
 	}
 
 	var takeover ipc.Takeover

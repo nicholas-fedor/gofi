@@ -1,10 +1,10 @@
 ---
 title: Desktop Integration
-description: Media keys, notifications, the tray icon, and the Plasma widget on Linux
+description: Media keys, notifications, the tray icon, and the Plasma widget
 weight: 42
 ---
 
-These features work on Linux only.
+Notifications work on every system. The other features need Linux.
 
 ## Media Controls
 
@@ -17,7 +17,15 @@ playerctl -p gofi next
 
 ## Notifications
 
-gofi sends a notification when the track changes. This turns it off.
+gofi sends a notification when the track changes. On macOS and Windows, your terminal shows it while another window has focus. A Linux desktop without a notification service works the same way.
+
+| Terminal                              | Setup                                          |
+|---------------------------------------|------------------------------------------------|
+| iTerm2, kitty, Ghostty, WezTerm, foot | None                                           |
+| Windows Terminal                      | Turn on `compatibility.allowOSC777`            |
+| tmux                                  | Turn on `allow-passthrough` and `focus-events` |
+
+This turns notifications off.
 
 ```bash
 gofi config set notifications.enabled false
@@ -45,4 +53,4 @@ The widget shows the current track with playback controls. [Installation](../../
 | Click        | Open the full controls from the panel |
 | Middle-click | Play or pause                         |
 | Wheel        | Change the volume                     |
-| Right-click  | Start gofi, open it, or quit it        |
+| Right-click  | Start gofi, open it, or quit it       |

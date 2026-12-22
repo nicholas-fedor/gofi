@@ -188,3 +188,38 @@ func TestForwardChanges(t *testing.T) {
 		forwardChanges(t.Context(), unknown, func(tea.Msg) { t.Error("a change of no kind sends nothing") })
 	})
 }
+
+// TestForwardNotices covers a notification sent while a program runs, which the program gets. One
+// sent before the program started or after it ended reaches nobody.
+func TestForwardNotices(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		notices := changes.NewNotices()
+		notices.Send("Track 1 · Artist", "")
+
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan struct{})
+
+		var sent []tea.Msg
+
+		go func() {
+			defer close(done)
+
+			forwardNotices(ctx, notices, func(msg tea.Msg) { sent = append(sent, msg) })
+		}()
+
+		synctest.Wait()
+		notices.Send("Track 2 · Artist", "Album · 2001")
+		synctest.Wait()
+
+		cancel()
+		<-done
+		synctest.Wait()
+		notices.Send("Track 3 · Artist", "")
+
+		assert.Equal(t, []tea.Msg{NoticeMsg{Title: "Track 2 · Artist", Body: "Album · 2001"}}, sent)
+
+		forwardNotices(t.Context(), nil, func(tea.Msg) { t.Error("no notices send nothing") })
+	})
+}

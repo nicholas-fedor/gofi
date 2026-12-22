@@ -2,8 +2,8 @@
 ╭─ Library ────────────╮╭─ Settings ───────────────────────────────────────────────────────────────────────────────────╮
 │  ♫ Artists         1 ││                  │ Desktop                                                                   │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
-│  ♪ Tracks          3 ││  Library         │ No desktop settings on this system.                                       │
-│  ◇ Playlists       4 ││  Appearance      │                                                                           │
+│  ♪ Tracks          3 ││  Library         │ Track changes                                                   On   Off  │
+│  ◇ Playlists       4 ││  Appearance      │ A desktop notification shows when the track changes.                      │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │                                                                           │
 │  ☆ Favorites         ││▎ Desktop         │                                                                           │

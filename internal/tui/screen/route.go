@@ -139,6 +139,24 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
+// notify has the terminal show a notification while it has no focus. A terminal without
+// notifications shows none.
+//
+// Parameters:
+//   - notice: the notification.
+//
+// Returns:
+//   - tea.Cmd: the command that shows it, or nil.
+func (m *Model) notify(notice *live.NoticeMsg) tea.Cmd {
+	if !m.motion.Blurred() {
+		return nil
+	}
+
+	return tea.SendNotification(tea.Notification{
+		Title: notice.Title, Body: notice.Body, ID: "", OnlyWhenUnfocused: true, Urgency: tea.UrgencyNormal, Icon: nil,
+	})
+}
+
 // takeListing lists the sources as the registry lists them now, and checks each server whose status
 // no call has told yet.
 //
@@ -172,8 +190,10 @@ func (m *Model) parts() []part {
 	}
 }
 
-// reported takes the reports of calls the TUI made for itself. Those are the scrobbling services'
-// status and the outcome of keeping a theme, whose failure is logged.
+// reported takes the reports that no view shows:
+//   - the scrobbling services' status.
+//   - a notification for the terminal.
+//   - the outcome of keeping a theme, whose failure is logged.
 //
 // Parameters:
 //   - msg: the message.
@@ -187,6 +207,8 @@ func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
 		report := scrobble.Report(msg)
 
 		return m.toasts.Scrobbled(m.reports, &report), true
+	case live.NoticeMsg:
+		return m.notify(&msg), true
 	case themes.SettingsSavedMsg:
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Msg("could not keep the theme")

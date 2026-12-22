@@ -36,6 +36,9 @@ type Inputs struct {
 	Listings <-chan source.Listing
 	// Events delivers the changes made outside the TUI, or is nil for a TUI that follows none.
 	Events <-chan changes.Change
+	// Notices are the notifications for the terminal, or nil for a TUI that shows none. Each
+	// program subscribes on its own. A kept TUI gets none while no terminal shows it.
+	Notices *changes.Notices
 }
 
 // StateMsg delivers a new playback snapshot.
@@ -43,6 +46,9 @@ type StateMsg playback.State
 
 // ScrobbleMsg delivers the scrobbler's latest report.
 type ScrobbleMsg scrobble.Report
+
+// NoticeMsg delivers a notification for the terminal to show.
+type NoticeMsg changes.Notice
 
 // SettingsMsg reports the theme and appearance the settings hold after a change of the settings,
 // such as through gofi config set, which the running gofi writes itself.
@@ -79,6 +85,7 @@ type MirroredMsg struct {
 //   - the settings' messages after each change of the settings.
 //   - an [ask.ListedMsg] for each listing of the source registry.
 //   - the message of each change made outside the TUI.
+//   - a [NoticeMsg] for each notification for the terminal.
 //
 // It returns once ctx ends, with every forwarding stopped.
 //
@@ -94,6 +101,7 @@ func Follow(ctx context.Context, in *Inputs, send func(tea.Msg)) {
 	wg.Go(func() { forwardSettings(ctx, in.Settings, in.Changes, send, in.Log) })
 	wg.Go(func() { forwardListings(ctx, in.Listings, send) })
 	wg.Go(func() { forwardChanges(ctx, in.Events, send) })
+	wg.Go(func() { forwardNotices(ctx, in.Notices, send) })
 
 	wg.Wait()
 }
@@ -170,6 +178,30 @@ func forwardListings(ctx context.Context, listings <-chan source.Listing, send f
 			}
 
 			send(ask.ListedMsg{Listing: listing})
+		}
+	}
+}
+
+// forwardNotices hands each notification for the terminal to the program as a [NoticeMsg], until ctx
+// ends.
+//
+// Parameters:
+//   - ctx: cancellation for the forwarding.
+//   - notices: the notifications, or nil for none.
+//   - send: hands a message to the program.
+func forwardNotices(ctx context.Context, notices *changes.Notices, send func(tea.Msg)) {
+	if notices == nil {
+		return
+	}
+
+	shown := notices.Subscribe(ctx)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case notice := <-shown:
+			send(NoticeMsg(notice))
 		}
 	}
 }

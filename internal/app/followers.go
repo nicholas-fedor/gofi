@@ -82,11 +82,11 @@ func follow(
 //   - ctrl: the controller they follow and drive.
 //   - art: the art cache, whose covers the media controls show.
 //   - names: names the sources.
-//   - stop: stops gofi serve, or nil when gofi runs its own TUI.
+//   - run: how the player runs, with what stops gofi serve and the terminal's notifications.
 //   - log: receives their failures.
 func followDesktop(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, art *covers.Cache,
-	names accounts.Names, stop func(), log *zerolog.Logger,
+	names accounts.Names, run *mode, log *zerolog.Logger,
 ) {
 	var (
 		app     mpris.App
@@ -98,9 +98,9 @@ func followDesktop(
 
 	sharing.Go(func() { autostart.Watch(ctx, sess.Settings, user, log) })
 
-	if stop != nil {
+	if run.stop != nil {
 		finder := terminal.NewFinder(terminal.SystemDirs())
-		opener := launcher.New(sess.Settings, user, finder, launcher.Self(), stop)
+		opener := launcher.New(sess.Settings, user, finder, launcher.Self(), run.stop)
 		shown := settings.NewBoolGate(sess.Settings, settings.Tray)
 
 		app = opener
@@ -112,7 +112,7 @@ func followDesktop(
 
 	for _, each := range []followers.Follower{
 		mpris.New(shared, ctrl, art, names, app, log),
-		notify.New(shared, sess.Settings, log),
+		notify.New(shared, run.notices.Send, sess.Settings, log),
 	} {
 		sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, each, log) })
 	}

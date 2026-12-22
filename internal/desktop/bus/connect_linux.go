@@ -18,8 +18,8 @@ import (
 // The session bus on Linux.
 const (
 	// Supported reports that Linux runs the session bus integrations. Those are the media controls,
-	// the notifications, the tray icon, and the Plasma widget, with the systemd service and the
-	// terminal that opens the TUI from the desktop.
+	// the desktop's notifications, the tray icon, and the Plasma widget, with the systemd service
+	// and the terminal that opens the TUI from the desktop.
 	Supported = true
 	// addressVar names the environment variable that holds the session bus address.
 	addressVar = "DBUS_SESSION_BUS_ADDRESS"

@@ -1,8 +1,6 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build linux
-
 package notify
 
 import (
@@ -20,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -51,7 +48,7 @@ func watching(
 	states, done := make(chan playback.State), make(chan struct{})
 
 	go func() {
-		_ = newWatcher(out, cfg, log).watch(t.Context(), states, nil)
+		newWatcher(out, cfg, log).watch(t.Context(), states)
 		close(done)
 	}()
 
@@ -240,7 +237,7 @@ func TestWatchSetting(t *testing.T) {
 	})
 }
 
-// TestWatchSendFailure covers a desktop that cannot show notifications. The first failure is logged
+// TestWatchSendFailure covers a desktop whose service refuses each notification. The first failure is logged
 // at Info and the rest at Debug, so the log does not fill up.
 func TestWatchSendFailure(t *testing.T) {
 	t.Parallel()
@@ -272,8 +269,6 @@ func TestWatchSendFailure(t *testing.T) {
 // TestWatchEnds covers the ends of a watch:
 //   - a subscription closed before its first snapshot.
 //   - a context that ends while the subscription is still open.
-//   - a bus connection that closes, which ends the watch with an error so its supervisor connects
-//     again.
 func TestWatchEnds(t *testing.T) {
 	t.Parallel()
 
@@ -283,28 +278,22 @@ func TestWatchEnds(t *testing.T) {
 
 		closed := make(chan playback.State)
 		close(closed)
-		require.NoError(t, w.watch(t.Context(), closed, nil))
+		w.watch(t.Context(), closed)
 
 		ctx, cancel := context.WithCancel(t.Context())
 		states := make(chan playback.State, 1)
 		states <- *snapshot(playback.StatusPlaying, 1)
 
-		done := make(chan error, 1)
+		done := make(chan struct{})
 
-		go func() { done <- w.watch(ctx, states, nil) }()
+		go func() {
+			w.watch(ctx, states)
+			close(done)
+		}()
 
 		synctest.Wait()
 		cancel()
-		require.NoError(t, <-done)
-
-		lost := make(chan struct{})
-		states <- *snapshot(playback.StatusPlaying, 1)
-
-		go func() { done <- w.watch(t.Context(), states, lost) }()
-
-		synctest.Wait()
-		close(lost)
-		require.ErrorIs(t, <-done, bus.ErrLost)
+		<-done
 
 		assert.Empty(t, out.sends())
 	})

@@ -25,7 +25,9 @@ import (
 // Returns:
 //   - error: the failures of the run and of closing the log and the session, joined.
 func play(ctx context.Context, dataDir, logLevel string) error {
-	return own(ctx, dataDir, logLevel, &mode{events: changes.NewBus(), stop: nil, front: runTUI})
+	return own(ctx, dataDir, logLevel, &mode{
+		events: changes.NewBus(), notices: changes.NewNotices(), stop: nil, front: runTUI,
+	})
 }
 
 // serve takes the instance lock of a data directory and runs the player on it without a TUI of its
@@ -43,7 +45,9 @@ func serve(ctx context.Context, dataDir, logLevel string) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 
-	return own(ctx, dataDir, logLevel, &mode{events: changes.NewBus(), stop: stop, front: waitForStop})
+	return own(ctx, dataDir, logLevel, &mode{
+		events: changes.NewBus(), notices: changes.NewNotices(), stop: stop, front: waitForStop,
+	})
 }
 
 // own takes the instance lock of a data directory and runs the player on it in a mode until the

@@ -131,6 +131,8 @@ type Options struct {
 	// Events are the changes made outside the TUI, which it follows for its lifetime, or nil to
 	// follow none.
 	Events *changes.Bus
+	// Notices are the notifications the terminal shows, or nil to show none.
+	Notices *changes.Notices
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view shows
 	// for the stations only ffmpeg decodes.
 	FFmpeg *ffmpeg.Decoder

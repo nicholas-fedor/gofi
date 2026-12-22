@@ -87,6 +87,14 @@ func (m *Motion) Animate(span time.Duration) tea.Cmd {
 	return m.schedule(now.Add(m.interval()))
 }
 
+// Blurred reports whether the terminal has lost focus.
+//
+// Returns:
+//   - bool: false until the terminal says so, since some never tell that they have focus.
+func (m *Motion) Blurred() bool {
+	return m != nil && m.blurred
+}
+
 // Msg takes the messages the clock follows:
 //   - a [FrameMsg] asks for the next frame while an animation runs.
 //   - a [SettingMsg] turns the animations on or off. Off, every animation is at its end and no

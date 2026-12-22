@@ -23,7 +23,7 @@ A `warn` turns off one feature. A `FAIL` needs fixing.
 |--------------------------------|--------------------------------------------------------------------------------------|
 | audio output                   | Run `pactl info` to check that PipeWire or PulseAudio runs                           |
 | ffmpeg                         | Install it to play [more formats](../usage/audio/#formats)                           |
-| desktop                        | Media keys and notifications do not work                                             |
+| desktop                        | Media keys do not work, or your terminal shows the notifications                     |
 | keyring                        | Unlock your keyring or use an [encrypted file](../usage/credentials/#encrypted-file) |
 | yt-dlp, yt-dlp-ejs, js runtime | Install what [YouTube needs](../usage/sources/youtube/#requirements)                 |
 

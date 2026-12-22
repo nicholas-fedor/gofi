@@ -26,7 +26,7 @@ gofi plays music from your files, media servers, and streaming services in one t
 - Build playlists that mix tracks from different sources.
 - Run it as a background service and close the terminal without stopping the music.
 - Control playback from the shell or a script.
-- Use media keys, notifications, a tray icon, and a KDE Plasma widget on Linux.
+- Use media keys, desktop notifications, a tray icon, and a KDE Plasma widget on Linux.
 - Scrobble to ListenBrainz and Last.fm.
 - Keep your sign-ins in the system keyring or an encrypted file.
 

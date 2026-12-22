@@ -1,8 +1,6 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build linux
-
 package notify
 
 import (
@@ -13,7 +11,6 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -124,7 +121,7 @@ func (w *watcher) show(ctx context.Context, st *playback.State) {
 		return
 	}
 
-	// A desktop without a notification service fails every send, so only the first is news.
+	// A service that refuses fails every send, so only the first is news.
 	if w.failed {
 		w.log.Debug().Err(err).Msg("could not show a notification")
 
@@ -150,21 +147,16 @@ func (w *watcher) wanted(st *playback.State) bool {
 
 // watch shows notifications for the snapshots of states until it closes or ctx ends.
 //
-// It also stops once the bus connection closes. The first snapshot only sets what is on. A track
-// that turns up within 2 seconds after a notification shows once that gap ends, if it is still
-// playing.
+// The first snapshot only sets what is on. A track that turns up within 2 seconds after a
+// notification shows once that gap ends, if it is still playing.
 //
 // Parameters:
 //   - ctx: cancellation for the watch.
 //   - states: the subscription.
-//   - lost: closed once the bus connection closes.
-//
-// Returns:
-//   - error: [bus.ErrLost] when the connection closed first.
-func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost <-chan struct{}) error {
+func (w *watcher) watch(ctx context.Context, states <-chan playback.State) {
 	first, ok := <-states
 	if !ok {
-		return nil
+		return
 	}
 
 	w.shown = trackOf(&first)
@@ -177,12 +169,10 @@ func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost 
 	for {
 		select {
 		case <-ctx.Done():
-			return nil
-		case <-lost:
-			return bus.ErrLost
+			return
 		case st, open := <-states:
 			if !open {
-				return nil
+				return
 			}
 
 			latest = st

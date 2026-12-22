@@ -21,8 +21,8 @@ import (
 type Program struct {
 	*screen.Model
 
-	// in are the playback snapshots, the settings' changes, the source registry's listings, and the
-	// changes made outside the TUI, which the program hears while it runs.
+	// in are the playback snapshots, the settings' changes, the source registry's listings, the
+	// changes made outside the TUI, and the notifications, which the program hears while it runs.
 	in live.Inputs
 }
 
@@ -60,6 +60,7 @@ func New(ctx context.Context, ctrl assembly.Controls, opts *assembly.Options) (*
 	own := parts.Options
 	in := live.Inputs{
 		States: nil, Settings: own.Settings, Log: &own.Log, Changes: settingChanges, Listings: nil, Events: nil,
+		Notices: own.Notices,
 	}
 
 	in.Listings = own.Sources.Subscribe(ctx)
@@ -109,7 +110,7 @@ func NewHost(
 //
 // The program hears what comes to the TUI from outside it. That is the playback snapshots, the
 // settings' changes, and the source registry's listings, along with the changes made outside the
-// TUI and the scrobbler's reports.
+// TUI, the scrobbler's reports, and the notifications for the terminal.
 //
 // It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi serve, and
 // hears the attached terminal's resizes.

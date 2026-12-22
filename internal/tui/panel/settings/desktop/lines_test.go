@@ -156,12 +156,10 @@ func TestDesktopLinesWithoutIntegrations(t *testing.T) {
 
 	mac, _ := boardSection(t)
 	mac.deps.Platform = platform.Features{Integrations: false, Attach: true}
-	assert.Equal(t, []string{closeWithQCopy, resumeCopy}, settingstest.Labels(mac.Lines("Desktop")))
+	assert.Equal(t, []string{trackChangesCopy, closeWithQCopy, resumeCopy}, settingstest.Labels(mac.Lines("Desktop")))
 
 	windows, _ := boardSection(t)
 	windows.deps.Platform = platform.Features{Integrations: false, Attach: false}
 
-	lines := windows.Lines("Desktop")
-	assert.Empty(t, pane.Stops(lines))
-	assert.Equal(t, noDesktopCopy, lines[len(lines)-1].Label)
+	assert.Equal(t, []string{trackChangesCopy}, settingstest.Labels(windows.Lines("Desktop")))
 }

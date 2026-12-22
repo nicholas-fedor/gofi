@@ -3,7 +3,7 @@
 
 // Package desktop is the Desktop section of the Settings view.
 //
-// It shows the rows the system supports. These are the desktop notifications, the tray icon, and the start at login.
+// It shows the rows the system supports. These are the notifications, the tray icon, and the start at login.
 // What q does and whether the TUI reopens as it was left follow.
 //
 // The terminal that opens gofi from the desktop and the desktop as gofi doctor reports it come last. The Terminal

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -413,4 +414,54 @@ func TestLiveMirrored(t *testing.T) {
 		assert.Greater(t, len(server.Queries), before)
 		assert.Contains(t, r.Frame(), "Just Copied")
 	})
+}
+
+// TestNotice covers a notification for the terminal. It shows once the terminal said that it lost
+// focus, and not before that or while the terminal has focus.
+func TestNotice(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := fullTestModel(t, "gofi")
+		notice := live.NoticeMsg{Title: "Track 1 · Artist", Body: "Album · 2001"}
+		shown := tea.SendNotification(tea.Notification{
+			Title: "Track 1 · Artist", Body: "Album · 2001", OnlyWhenUnfocused: true,
+		})()
+
+		assert.NotContains(t, messages(r.Update(notice)), shown, "a terminal that told nothing")
+
+		r.Send(tea.BlurMsg{})
+		assert.Contains(t, messages(r.Update(notice)), shown)
+
+		r.Send(tea.FocusMsg{})
+		assert.NotContains(t, messages(r.Update(notice)), shown)
+	})
+}
+
+// messages runs a command and returns the messages it delivers, with those of a batch.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages.
+func messages(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+
+	msg := cmd()
+
+	batch, ok := msg.(tea.BatchMsg)
+	if !ok {
+		return []tea.Msg{msg}
+	}
+
+	var all []tea.Msg
+
+	for _, each := range batch {
+		all = append(all, messages(each)...)
+	}
+
+	return all
 }
