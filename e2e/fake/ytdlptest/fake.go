@@ -67,6 +67,10 @@ const (
 	fakeAsEnv = "GOFI_FAKE_AS"
 )
 
+// exitAtOnce ends a run as soon as it has answered. A program built with the race detector waits a
+// second for late reports otherwise.
+const exitAtOnce = "GORACE=atexit_sleep_ms=0"
+
 // New sets up a fake yt-dlp with rules, in a directory of the test's own.
 //
 // Parameters:
@@ -104,7 +108,7 @@ func (f *Fake) Command() ytdlp.CommandFunc {
 		//nolint:gosec // The fake runs the test binary itself, with arguments the test's own code built.
 		cmd := exec.CommandContext(ctx, os.Args[0], args...)
 
-		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name))
+		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name), exitAtOnce)
 
 		return cmd
 	}
