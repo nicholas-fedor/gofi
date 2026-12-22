@@ -117,7 +117,6 @@ func TestFollowHangup(t *testing.T) {
 			var (
 				states, outages, hangups atomic.Int32
 				wg                       sync.WaitGroup
-				followErr                error
 			)
 
 			stop := serveConns(t, data, func(conn net.Conn) {
@@ -126,7 +125,7 @@ func TestFollowHangup(t *testing.T) {
 			})
 
 			wg.Go(func() {
-				followErr = Follow(ctx, data, 5*time.Millisecond,
+				err := Follow(ctx, data, 5*time.Millisecond,
 					func(*Status) error {
 						states.Add(1)
 
@@ -137,6 +136,7 @@ func TestFollowHangup(t *testing.T) {
 
 						return nil
 					})
+				assert.NoError(t, err, "the follow runs until it is canceled")
 			})
 
 			require.Eventually(t, func() bool { return hangups.Load() >= 3 }, 5*time.Second, 5*time.Millisecond,
@@ -151,7 +151,6 @@ func TestFollowHangup(t *testing.T) {
 			cancel()
 			wg.Wait()
 
-			require.NoError(t, followErr, "a canceled follow ends cleanly")
 			assert.Equal(t, int32(1), outages.Load(), "offline is reported once for the outage")
 		})
 	}
