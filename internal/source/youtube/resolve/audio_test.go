@@ -4,10 +4,12 @@
 package resolve
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -147,9 +149,34 @@ func TestResolveAvailable(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.WithinDuration(t, tt.want, found.Available, 5*time.Second)
-			assert.Contains(t, string(found.Info), "available_at")
+			assert.NotContains(t, string(found.Info), "available_at", "yt-dlp's download does not wait as well")
 		})
 	}
+}
+
+// TestWaitAvailable covers the wait for a URL, which ends when YouTube serves it or when the caller
+// stops. A time in the past needs no wait.
+func TestWaitAvailable(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+
+		past := &Audio{Available: start.Add(-time.Hour)}
+		require.NoError(t, past.WaitAvailable(t.Context()))
+		assert.Zero(t, time.Since(start))
+
+		soon := &Audio{Available: start.Add(5 * time.Second)}
+
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+
+		require.ErrorIs(t, soon.WaitAvailable(ctx), context.DeadlineExceeded)
+		assert.Equal(t, time.Second, time.Since(start))
+
+		require.NoError(t, soon.WaitAvailable(t.Context()))
+		assert.Equal(t, 5*time.Second, time.Since(start))
+	})
 }
 
 // TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot read,

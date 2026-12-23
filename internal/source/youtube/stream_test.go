@@ -170,7 +170,7 @@ func TestOpenBackupHost(t *testing.T) {
 	})}
 
 	src := newTestSource(t, yt, server)
-	src.resolver = resolve.New(yt.Runner(), nil, Endpoints{}.trusts, lookup)
+	src.resolver = resolve.New(yt.Runner(), nil, Endpoints{}.trusts, lookup, func(*url.URL) bool { return false })
 	src.media = ranged.NewClient(client, src.resolver, src.idle)
 
 	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
@@ -346,6 +346,22 @@ func assertInfo(t *testing.T, input string) {
 	require.True(t, ok)
 	assert.Equal(t, "Mozilla/5.0 (fake)", headers["User-Agent"])
 	assert.NotContains(t, headers, "Cookie")
+}
+
+// TestOpenPipeWaits covers a download for a URL that YouTube does not serve yet. yt-dlp does not
+// start before then, which keeps the wait out of the stall limit.
+func TestOpenPipeWaits(t *testing.T) {
+	t.Parallel()
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "", Stdout: "audio"})
+	file := &resolve.Audio{FormatID: "251", Info: []byte(`{"id":"dQw4w9WgXcQ"}`), Available: time.Now().Add(time.Minute)}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+
+	_, err := newTestSource(t, yt, nil).openPipe(ctx, "dQw4w9WgXcQ", file)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.Empty(t, yt.Runs(t))
 }
 
 // TestOpenPipeStalls covers a download through yt-dlp that stops sending. The read ends with the

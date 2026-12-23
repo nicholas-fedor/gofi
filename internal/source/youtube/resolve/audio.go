@@ -119,6 +119,9 @@ const (
 	infoHeaders = "http_headers"
 	// infoCookies is the key yt-dlp keeps a format's cookies under, which gofi never passes on.
 	infoCookies = "cookies"
+	// infoAvailable is the key of the time YouTube starts to serve a format's URL, until which
+	// yt-dlp's download would sleep. gofi waits for it instead.
+	infoAvailable = "available_at"
 )
 
 var (
@@ -159,6 +162,25 @@ func (a *Audio) Fetchable() bool {
 	target, err := url.Parse(a.URL)
 
 	return err == nil && target.User == nil && a.trusts(target)
+}
+
+// WaitAvailable waits until YouTube serves the URL, at most 30 seconds after the resolve.
+//
+// Parameters:
+//   - ctx: cuts the wait short.
+//
+// Returns:
+//   - error: the cause of ctx when it ended first, or nil.
+func (a *Audio) WaitAvailable(ctx context.Context) error {
+	timer := time.NewTimer(time.Until(a.Available))
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("wait for the audio: %w", context.Cause(ctx))
+	case <-timer.C:
+		return nil
+	}
 }
 
 // available returns when YouTube serves the format's URL at the latest.
@@ -259,7 +281,8 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 //
 // It holds the video's own details, with the chosen format as its only one. The format's headers
 // are the ones gofi requests the media with, so no Cookie header and no cookies pass back to
-// yt-dlp, which reads the browser's cookies itself.
+// yt-dlp, which reads the browser's cookies itself. It leaves out the time the URL becomes
+// available, which [Audio.WaitAvailable] waits for before the download starts.
 //
 // Parameters:
 //   - found: what the resolve printed.
@@ -291,6 +314,7 @@ func downloadInfo(found *resolved, address string, header http.Header) []byte {
 
 	delete(video, infoCookies)
 	delete(chosen, infoCookies)
+	delete(chosen, infoAvailable)
 
 	chosen[infoHeaders] = encoded
 

@@ -107,7 +107,7 @@ func TestResolveArgs(t *testing.T) {
 	assert.Equal(t, mediaTemplate, resolve[slices.Index(resolve, "--print")+1])
 	assert.Contains(t, resolve, "--no-playlist")
 
-	assert.Contains(t, mediaTemplate, "available_at", "gofi and yt-dlp's download wait for the URL")
+	assert.Contains(t, mediaTemplate, "available_at", "gofi waits for the URL")
 	assert.NotContains(t, mediaTemplate, "cookies", "the template never prints the cookies yt-dlp keeps")
 
 	pipe := anonymous.Pipe(links.Home+"/watch?v=abcdefghijk", "140")

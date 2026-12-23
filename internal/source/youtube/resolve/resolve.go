@@ -34,6 +34,8 @@ type Resolver struct {
 	trusts func(target *url.URL) bool
 	// lookup returns a host's addresses in DNS.
 	lookup func(ctx context.Context, host string) ([]string, error)
+	// proxied reports whether gofi fetches media at an address through a proxy.
+	proxied func(target *url.URL) bool
 }
 
 // botPause is how long every resolve of a source runs with its browser cookies once YouTube's
@@ -49,15 +51,17 @@ const botPause = 10 * time.Minute
 //   - trusts: reports whether gofi fetches media from an address itself.
 //   - lookup: returns the addresses in DNS of a host whose name ends with a dot, such as
 //     [net.Resolver.LookupHost]. It fails with a [net.DNSError] when the host has none.
+//   - proxied: reports whether gofi fetches media at an address through a proxy.
 //
 // Returns:
 //   - *Resolver: the resolver.
 func New(
 	runner *ytdlp.Runner, cookies func() (ytdlp.Args, error), trusts func(target *url.URL) bool,
-	lookup func(ctx context.Context, host string) ([]string, error),
+	lookup func(ctx context.Context, host string) ([]string, error), proxied func(target *url.URL) bool,
 ) *Resolver {
 	return &Resolver{
 		runner: runner, resolveCache: newResolveCache(time.Now), cookies: cookies, trusts: trusts, lookup: lookup,
+		proxied: proxied,
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
 	}

@@ -73,7 +73,7 @@ func audioFixture(t *testing.T, name string) []byte {
 func newTestClient(yt *ytdlptest.Fake, server *youtubetest.Media, idle time.Duration) *Client {
 	trusts := func(*url.URL) bool { return true }
 
-	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts, nil), idle)
+	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts, nil, nil), idle)
 }
 
 // testMedia returns a resolved format of the fixture data under sig on server, read in ranges of 16

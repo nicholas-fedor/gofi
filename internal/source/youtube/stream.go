@@ -181,7 +181,8 @@ func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) 
 // Without the info, such as when yt-dlp printed too little to build it, the download extracts the
 // video from its watch page.
 //
-// A download that sends nothing for 20 seconds ends the read.
+// The download starts once YouTube serves the URL. One that then sends nothing for 20 seconds ends
+// the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -190,7 +191,7 @@ func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) 
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: an error for a bad ref, or the start failure.
+//   - error: an error for a bad ref, the cause of ctx, or the start failure.
 func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio) (*audio.Stream, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {
@@ -210,6 +211,11 @@ func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio)
 	run := args.Pipe(page, selector)
 	if file.Info != nil {
 		run = args.PipeInfo(selector)
+	}
+
+	err = file.WaitAvailable(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}
 
 	body, err := s.runner.Pipe(ctx, run, file.Info)

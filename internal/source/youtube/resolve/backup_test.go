@@ -64,6 +64,14 @@ func (d *fakeDNS) lookup(_ context.Context, name string) ([]string, error) {
 	return []string{"192.0.2.1"}, nil
 }
 
+// noProxy reports that no proxy applies to an address.
+//
+// Returns:
+//   - bool: false.
+func noProxy(*url.URL) bool {
+	return false
+}
+
 // mediaAt returns a media URL.
 //
 // Parameters:
@@ -121,7 +129,7 @@ func TestResolveBackupHost(t *testing.T) {
 			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, chosen)})
 			dns := &fakeDNS{known: tt.known, asked: nil}
 
-			found, err := New(yt.Runner(), nil, trustsMedia, dns.lookup).
+			found, err := New(yt.Runner(), nil, trustsMedia, dns.lookup, noProxy).
 				resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
 			require.NoError(t, err)
 
@@ -165,7 +173,7 @@ func TestFormatLookupCanceled(t *testing.T) {
 		}
 
 		return dns.lookup(lookupCtx, name)
-	})
+	}, noProxy)
 
 	_, _, err := resolver.Format(ctx, testVideo)
 	require.ErrorIs(t, err, context.Canceled)
@@ -188,7 +196,7 @@ func TestReachableNoAnswer(t *testing.T) {
 			<-ctx.Done()
 
 			return nil, &net.DNSError{Err: "i/o timeout", Name: name, IsTimeout: true}
-		})
+		}, noProxy)
 		address := mediaAt(assignedHost, "mn=sn-near,sn-far&fvip=3")
 		start := time.Now()
 
@@ -197,13 +205,28 @@ func TestReachableNoAnswer(t *testing.T) {
 	})
 }
 
+// TestReachableProxied covers a URL that gofi fetches through a proxy, whose host it does not look
+// up. The URL stays as it is.
+func TestReachableProxied(t *testing.T) {
+	t.Parallel()
+
+	dns := &fakeDNS{known: map[string]error{backupHost: nil}, asked: nil}
+	resolver := New(ytdlptest.New(t).Runner(), nil, trustsMedia, dns.lookup, func(target *url.URL) bool {
+		return target.Hostname() == assignedHost
+	})
+	address := mediaAt(assignedHost, "mn=sn-near,sn-far&fvip=3")
+
+	assert.Equal(t, address, resolver.reachable(t.Context(), address))
+	assert.Empty(t, dns.asked)
+}
+
 // TestReachableUntrusted covers a URL at a host gofi does not fetch from, which it looks up nothing
 // for.
 func TestReachableUntrusted(t *testing.T) {
 	t.Parallel()
 
 	dns := &fakeDNS{known: nil, asked: nil}
-	resolver := New(ytdlptest.New(t).Runner(), nil, trustsMedia, dns.lookup)
+	resolver := New(ytdlptest.New(t).Runner(), nil, trustsMedia, dns.lookup, noProxy)
 
 	for _, address := range []string{
 		"", "https://%zz/", mediaAt("rr1---sn-near.example.com", "mn=sn-near,sn-far&fvip=3"),

@@ -25,8 +25,8 @@ const (
 	siteMark = "---"
 )
 
-// lookupLimit bounds the DNS lookups of one media URL together. DNS may never answer behind a proxy,
-// which finds the host itself.
+// lookupLimit bounds the DNS lookups of one media URL together. A network that drops DNS queries
+// would otherwise delay the track by ten seconds or more.
 const lookupLimit = 3 * time.Second
 
 // serverName matches the first label of a media host's name, which is the server and the site.
@@ -37,7 +37,7 @@ var serverName = regexp.MustCompile(`^rr\d{1,3}---sn(-[a-z0-9]+)+$`)
 // That is the URL itself unless DNS reports that its host has no address. It is then the same URL
 // at the first backup host that has one. The URL also stays as it is when the lookup times out or
 // fails for another reason, since the host may still have an address. The lookups take three seconds
-// at most.
+// at most. A URL that is fetched through a proxy is not looked up, since the proxy finds its host.
 //
 // Parameters:
 //   - ctx: bounds the lookups.
@@ -52,7 +52,7 @@ func (r *Resolver) reachable(ctx context.Context, address string) string {
 	}
 
 	others := backups(target)
-	if len(others) == 0 {
+	if len(others) == 0 || r.proxied(target) {
 		return address
 	}
 

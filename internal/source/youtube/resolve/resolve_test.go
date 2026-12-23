@@ -72,7 +72,7 @@ func newTestResolver(yt *ytdlptest.Fake, cookies bool) *Resolver {
 		args = func() (ytdlp.Args, error) { return ytdlp.Cookies("firefox:work"), nil }
 	}
 
-	return New(yt.Runner(), args, trustsMedia, nil)
+	return New(yt.Runner(), args, trustsMedia, nil, nil)
 }
 
 // withCookies reports whether a run's arguments include the cookie pair.
