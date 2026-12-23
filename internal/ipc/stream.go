@@ -15,21 +15,25 @@ import (
 )
 
 // TakeOver asks the running gofi to attach this connection, and once it accepts, runs take on the
-// connection until take returns. The connection serves nothing else meanwhile. Canceling ctx closes
-// it, which is how a caller ends take.
+// connection until take returns. The connection serves nothing else meanwhile.
+//
+// Canceling ctx is how a caller ends take. It tells the server that the client is done, and the
+// reads of take end once the server closes the connection, or when leave has passed. A server that
+// closes it is done with what the client handed it.
 //
 // Parameters:
-//   - ctx: cancellation, which closes the connection.
+//   - ctx: cancellation, which ends the reads of take.
 //   - params: the params of the attach.
+//   - leave: how long the server has to close the connection once ctx is canceled.
 //   - take: runs on the accepted connection. lines reads what the server sends next, and note
 //     sends the server a notification of method with params.
 //
 // Returns:
 //   - error: the failure of take as it returns it, the server's refusal as an [*Error], a
 //     failure for a connection that is not a Unix socket, or the connection failure. It is nil
-//     when ctx is canceled before the server replies.
+//     when ctx is canceled.
 func (c *Client) TakeOver(
-	ctx context.Context, params any,
+	ctx context.Context, params any, leave time.Duration,
 	take func(conn *net.UnixConn, lines *bufio.Scanner, note func(method string, params any) error) error,
 ) error {
 	unix, ok := unixOf(c.conn)
@@ -40,7 +44,14 @@ func (c *Client) TakeOver(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
+	// The deadline is set on the connection that lines reads. On Windows, that one sets the socket's own
+	// deadline anew for each read.
+	//
+	//nolint:errcheck // A connection that fails either has ended already.
+	stop := context.AfterFunc(ctx, func() {
+		_ = unix.CloseWrite()
+		_ = c.conn.SetReadDeadline(time.Now().Add(leave))
+	})
 	defer stop()
 
 	resp, err := c.roundTrip(methodAttach, params, nil)
@@ -52,7 +63,7 @@ func (c *Client) TakeOver(
 		return resp.Error
 	}
 
-	return take(unix, c.lines, func(method string, params any) error {
+	return ignoreCanceled(ctx, take(unix, c.lines, func(method string, params any) error {
 		note, noteErr := newNote(method, params)
 		if noteErr != nil {
 			return noteErr
@@ -64,7 +75,7 @@ func (c *Client) TakeOver(
 		}
 
 		return nil
-	})
+	}))
 }
 
 // answerTakeover answers an attach. A gofi without a takeover knows no such method. An attach on a

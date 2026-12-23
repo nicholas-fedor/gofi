@@ -4,6 +4,7 @@
 package terminal
 
 import (
+	"context"
 	"os"
 
 	"golang.org/x/term"
@@ -21,6 +22,8 @@ import (
 //
 // It stays a file to the program, which puts the terminal in raw mode through its descriptor.
 type input struct {
+	// ctx ends once the program has to give the terminal up.
+	ctx context.Context //nolint:containedctx // A handover takes it along with the input.
 	// file is the terminal.
 	file *os.File
 	// at is where the bytes read so far stand in a mouse report.
@@ -51,12 +54,13 @@ const escape = 0x1b
 // newInput returns the input of a terminal.
 //
 // Parameters:
+//   - ctx: ends once the program has to give the terminal up.
 //   - file: the terminal. The caller closes it.
 //
 // Returns:
 //   - *input: the input.
-func newInput(file *os.File) *input {
-	return &input{file: file, at: outside}
+func newInput(ctx context.Context, file *os.File) *input {
+	return &input{ctx: ctx, file: file, at: outside}
 }
 
 // Close closes the terminal.

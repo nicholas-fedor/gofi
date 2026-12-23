@@ -5,6 +5,7 @@ package history
 
 import (
 	"bytes"
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,7 +29,7 @@ func TestClearAsks(t *testing.T) {
 		asked string
 	)
 
-	require.NoError(t, clearHistory(ctx, &out, data, func(question string) (bool, error) {
+	require.NoError(t, clearHistory(ctx, &out, data, func(_ context.Context, question string) (bool, error) {
 		asked = question
 
 		return false, nil
@@ -36,14 +37,14 @@ func TestClearAsks(t *testing.T) {
 	assert.Equal(t, "Clear the history of 1 play? [y/N] ", asked)
 	assert.Equal(t, "Kept the history.\n", out.String())
 
-	err := clearHistory(ctx, &out, data, func(string) (bool, error) { return false, errFull })
+	err := clearHistory(ctx, &out, data, func(context.Context, string) (bool, error) { return false, errFull })
 	require.ErrorIs(t, err, errFull)
 
 	out.Reset()
-	require.NoError(t, clearHistory(ctx, &out, data, func(string) (bool, error) { return true, nil }))
+	require.NoError(t, clearHistory(ctx, &out, data, func(context.Context, string) (bool, error) { return true, nil }))
 	assert.Equal(t, "Cleared 1 play.\n", out.String())
 
 	out.Reset()
-	require.NoError(t, clearHistory(ctx, &out, data, func(string) (bool, error) { return true, nil }))
+	require.NoError(t, clearHistory(ctx, &out, data, func(context.Context, string) (bool, error) { return true, nil }))
 	assert.Equal(t, "The history is empty.\n", out.String())
 }

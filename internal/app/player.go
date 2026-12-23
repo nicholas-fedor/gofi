@@ -31,7 +31,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/tui"
-	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
 
 // player is the started player that a frontend runs in front of.
@@ -119,7 +118,10 @@ func runPlayer(
 ) error {
 	// The prompt for the secrets passphrase can show while the sources are registered. The socket is
 	// bound after that, since a command sent meanwhile would wait until someone types the passphrase.
-	srcs := registerSources(ctx, sess, log)
+	srcs, err := registerSources(ctx, sess, log)
+	if err != nil {
+		return err
+	}
 
 	// The socket is bound before the audio output opens, so a command sent while gofi starts waits to
 	// be answered. Finding no gofi, gofi doctor would open an output of its own beside this one.
@@ -161,13 +163,7 @@ func runPlayer(
 		notices: run.notices,
 	}
 
-	var takeover ipc.Takeover
-
-	if run.stop != nil && attach.CanAttach() {
-		takeover = attach.NewHost(hostOf(ctx, started, run.stop), log)
-	}
-
-	srv := newServer(started, takeover, run.stop)
+	srv := newServer(started, hostOf(ctx, started, run.stop), run.stop)
 	watcher := watch.New(&watch.Options{
 		Indexer: started.keep.library, Settings: sess.Settings, Log: log, Report: run.events.WatchStatus,
 	})
@@ -199,18 +195,25 @@ func runTUI(ctx context.Context, started *player) error {
 	return tui.Run(ctx, model, started.ctrl, nil)
 }
 
-// hostOf returns the host of the TUIs that gofi serve runs on the started player, whose quit keys
-// stop gofi serve.
+// hostOf returns the host of the TUIs that gofi serve runs on the started player, one on each
+// terminal that attaches. Their quit keys stop gofi serve.
 //
 // Parameters:
 //   - ctx: the lifetime of gofi serve, which bounds the TUI the host keeps between terminals.
 //   - started: the started player.
-//   - stop: stops gofi serve.
+//   - stop: stops gofi serve, or is nil for a gofi that runs its own TUI.
 //
 // Returns:
-//   - *terminal.Host: the host.
-func hostOf(ctx context.Context, started *player, stop func()) *terminal.Host {
-	return tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), started.ctrl)
+//   - ipc.Takeover: the host, or nil for a gofi that runs its own TUI and on a system whose
+//     terminals cannot attach.
+//
+//nolint:ireturn // The socket's server takes nil for no host, which a nil pointer is not.
+func hostOf(ctx context.Context, started *player, stop func()) ipc.Takeover {
+	if stop == nil || !attach.CanAttach() {
+		return nil
+	}
+
+	return attach.NewHost(tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), started.ctrl), started.log)
 }
 
 // waitForStop keeps the started player running with nothing in front of it until ctx is canceled.

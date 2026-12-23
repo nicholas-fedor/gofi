@@ -6,13 +6,13 @@
 package terminal
 
 import (
-	"os"
 	"testing"
 
-	"github.com/creack/pty"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sys/unix"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest"
 )
 
 // TestLineMode covers reading, from the controlling side, the modes the other side's holder sets. A
@@ -35,7 +35,7 @@ func TestLineMode(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			controller, held := openPty(t)
+			held, controller := ttytest.Open(t)
 
 			termios, err := unix.IoctlGetTermios(int(held.Fd()), unix.TCGETS)
 			require.NoError(t, err)
@@ -49,30 +49,8 @@ func TestLineMode(t *testing.T) {
 	t.Run("closed", func(t *testing.T) {
 		t.Parallel()
 
-		controller, _ := openPty(t)
+		_, controller := ttytest.Open(t)
 		require.NoError(t, controller.Close())
 		assert.Contains(t, lineMode(controller), "unknown")
 	})
-}
-
-// openPty opens a pseudo-terminal that the test closes as it ends.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - controller: the controlling side.
-//   - held: the side a program reads and writes.
-func openPty(t *testing.T) (controller, held *os.File) {
-	t.Helper()
-
-	controller, held, err := pty.Open()
-	require.NoError(t, err)
-
-	t.Cleanup(func() {
-		_ = held.Close()
-		_ = controller.Close()
-	})
-
-	return controller, held
 }

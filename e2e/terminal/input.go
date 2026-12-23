@@ -29,9 +29,6 @@ const (
 // Answer waits up to 30 seconds for a prompt gofi asks on the terminal, and types the answer and
 // enter.
 //
-// It types 200 ms after the prompt shows. That wait lets an input reader that is still letting go
-// of the terminal stop first, and the prompt then reads the answer.
-//
 // It says how the terminal took input as it typed. That is raw while the TUI still has it, with
 // echo before the prompt reads, and without echo while a passphrase prompt reads.
 //
@@ -47,20 +44,33 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) (string, error) 
 	ctx, cancel := context.WithTimeout(ctx, promptTimeout)
 	defer cancel()
 
-	err := t.WaitFor(ctx, prompt)
+	err := t.AwaitPrompt(ctx, prompt)
 	if err != nil {
 		return "", err
-	}
-
-	select {
-	case <-ctx.Done():
-		return "", fmt.Errorf("answer %q: %w", prompt, ctx.Err())
-	case <-time.After(promptSettle):
 	}
 
 	mode := lineMode(t.pty)
 
 	return mode, t.write(text + "\r")
+}
+
+// AwaitPrompt waits for a prompt gofi asks on the terminal, and then until gofi has drawn nothing for
+// 200 ms. An input reader that is still letting go of the terminal stops in that time. The prompt then
+// reads what is typed next.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - prompt: the prompt text.
+//
+// Returns:
+//   - error: the failure to wait.
+func (t *Term) AwaitPrompt(ctx context.Context, prompt string) error {
+	err := t.WaitFor(ctx, prompt)
+	if err != nil {
+		return err
+	}
+
+	return t.Settle(ctx, promptSettle)
 }
 
 // Press sends key presses in order, named as bubbletea names them:

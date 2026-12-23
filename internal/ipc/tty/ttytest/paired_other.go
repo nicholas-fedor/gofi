@@ -3,23 +3,18 @@
 
 //go:build !linux
 
-package attach
+package ttytest
 
 import (
 	"os"
 	"testing"
 )
 
-// ptyPaired reports whether side is the terminal that control controls. Only Linux tells a
+// paired reports whether side is the terminal that control controls. Only Linux tells a
 // pseudo-terminal's number from its controlling side, so elsewhere every pair counts as one.
-//
-// Parameters:
-//   - t: the test.
 //
 // Returns:
 //   - bool: true.
-func ptyPaired(t *testing.T, _, _ *os.File) bool {
-	t.Helper()
-
+func paired(testing.TB, *os.File, *os.File) bool {
 	return true
 }

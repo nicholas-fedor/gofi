@@ -164,6 +164,7 @@ func TestGateOpen(t *testing.T) {
 //   - a file that opened delivers the ask and tells the views credentials go there.
 //   - a file the user picked that did not open brings the dialog back, and any other file's failure
 //     delivers the ask.
+//   - a prompt the user left delivers nothing.
 //   - the dialog's file choice starts the passphrase prompt, its retry checks again, and its skip
 //     delivers nothing.
 func TestGateLand(t *testing.T) {
@@ -199,6 +200,10 @@ func TestGateLand(t *testing.T) {
 
 	cmd, _ = land(rt, keptMsg{err: secretstest.WrongPassphrase(t), then: waiting, picked: false})
 	assert.Equal(t, waiting, delivered(cmd)[1], "a file the user did not pick opens the flow to say it is locked")
+
+	cmd, ok = land(rt, keptMsg{err: fmt.Errorf("ask: %w", context.Canceled), then: waiting, picked: true})
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "nobody waits for the store once the user left at the prompt")
 
 	cmd, _ = land(rt, pickedMsg[tea.Msg]{Flow: waiting, Choice: fileControl})
 	assert.True(t, isPrompt(cmd))

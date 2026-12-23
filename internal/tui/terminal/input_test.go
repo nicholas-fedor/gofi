@@ -31,7 +31,7 @@ func piped(t *testing.T) (*input, *os.File) {
 		_ = reader.Close()
 	})
 
-	return newInput(reader), writer
+	return newInput(t.Context(), reader), writer
 }
 
 // readParts writes each part to the input's file and reads it back through the input.
@@ -161,7 +161,7 @@ func TestInputFile(t *testing.T) {
 	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	require.NoError(t, err)
 
-	in := newInput(file)
+	in := newInput(t.Context(), file)
 
 	assert.Equal(t, file.Fd(), in.Fd())
 	assert.Equal(t, path, in.Name())

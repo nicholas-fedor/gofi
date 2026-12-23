@@ -44,19 +44,18 @@ func typedInput(t *testing.T, lines ...string) *os.File {
 	return read
 }
 
-// TestPassphrasePromptRun covers the prompt asking again after each failure of the passphrase until
-// the file opens.
+// TestAskPassphrase covers gofi asking again after each failure of the passphrase until the file opens.
 //
 // It prints the reason for each failure. It gives up after 3 tries and ends at once on any other
 // failure. The answers reach only the keeper and never the terminal.
-func TestPassphrasePromptRun(t *testing.T) {
+func TestAskPassphrase(t *testing.T) {
 	t.Parallel()
 
 	wrong := secretstest.WrongPassphrase(t)
 
-	// tests lists the keeper's failures, attempt by attempt, and how the prompt ends.
+	// tests lists the keeper's failures, attempt by attempt, and how the asking ends.
 	tests := []struct {
-		// want is the prompt's error.
+		// want is the failure returned.
 		want error
 		// name names the case.
 		name string
@@ -84,7 +83,7 @@ func TestPassphrasePromptRun(t *testing.T) {
 				answers  []string
 			)
 
-			prompt := newPassphrasePrompt(t.Context(), func(ctx context.Context, ask secrets.Asker) error {
+			keep := func(ctx context.Context, ask secrets.Asker) error {
 				answer, err := ask("Secrets passphrase: ")(ctx)
 				require.NoError(t, err)
 
@@ -97,13 +96,9 @@ func TestPassphrasePromptRun(t *testing.T) {
 				}
 
 				return nil
-			})
+			}
 
-			prompt.SetStdin(typedInput(t, "one", "two", "three"))
-			prompt.SetStdout(nil)
-			prompt.SetStderr(&out)
-
-			err := prompt.Run()
+			err := askPassphrase(t.Context(), keep, typedInput(t, "one", "two", "three"), &out)
 			if tt.want == nil {
 				require.NoError(t, err)
 			} else {
@@ -117,33 +112,26 @@ func TestPassphrasePromptRun(t *testing.T) {
 	}
 }
 
-// TestPassphrasePromptEnds covers the prompt asking nothing more once its context ends, such as
-// after a ctrl+c while the terminal is handed over.
-func TestPassphrasePromptEnds(t *testing.T) {
+// TestAskPassphraseEnds covers a context that ends between two attempts, such as on ctrl+c. gofi asks
+// nothing more.
+func TestAskPassphraseEnds(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithCancel(t.Context())
-	attempts := 0
+	keep := func(ctx context.Context, ask secrets.Asker) error {
+		_, err := ask("Q: ")(ctx)
 
-	prompt := newPassphrasePrompt(ctx, func(context.Context, secrets.Asker) error {
-		attempts++
 		cancel()
 
+		if err != nil {
+			return err
+		}
+
 		return secrets.ErrEmptyPassphrase
-	})
-	prompt.SetStderr(&bytes.Buffer{})
+	}
 
-	require.ErrorIs(t, prompt.Run(), context.Canceled)
-	assert.Equal(t, 1, attempts)
-}
+	var out bytes.Buffer
 
-// TestPassphrasePromptInput covers the prompt reading from the process's own input when the
-// terminal it is handed is not a file.
-func TestPassphrasePromptInput(t *testing.T) {
-	t.Parallel()
-
-	prompt := newPassphrasePrompt(t.Context(), func(context.Context, secrets.Asker) error { return errStoreDown })
-	prompt.SetStdin(strings.NewReader("ignored"))
-
-	require.ErrorIs(t, prompt.Run(), errStoreDown)
+	require.ErrorIs(t, askPassphrase(ctx, keep, typedInput(t, "one", "two"), &out), context.Canceled)
+	assert.Equal(t, 1, strings.Count(out.String(), "Q: "))
 }

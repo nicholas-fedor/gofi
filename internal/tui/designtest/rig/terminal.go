@@ -21,6 +21,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 )
@@ -259,10 +260,9 @@ func (a *Attached) wrote(text string) bool {
 func attach(ctx context.Context, tb testing.TB, run func(ctx context.Context, on *tty.Terminal) error) *Attached {
 	tb.Helper()
 
-	ptmx, side, err := pty.Open()
-	require.NoError(tb, err)
+	side, ptmx := ttytest.Open(tb)
 
-	err = pty.Setsize(ptmx, &pty.Winsize{Rows: attachedHeight, Cols: attachedWidth, X: 0, Y: 0})
+	err := pty.Setsize(ptmx, &pty.Winsize{Rows: attachedHeight, Cols: attachedWidth, X: 0, Y: 0})
 	require.NoError(tb, err)
 
 	_, err = term.MakeRaw(int(side.Fd()))
@@ -271,10 +271,7 @@ func attach(ctx context.Context, tb testing.TB, run func(ctx context.Context, on
 	controller, err := pollable(ptmx)
 	require.NoError(tb, err)
 
-	tb.Cleanup(func() {
-		_ = side.Close()
-		_ = controller.Close()
-	})
+	tb.Cleanup(func() { _ = controller.Close() })
 
 	ctx, cancel := context.WithCancel(ctx)
 	tb.Cleanup(cancel)

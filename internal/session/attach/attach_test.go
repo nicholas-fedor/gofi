@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	ipcattach "github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest"
 )
 
 // errBusy is the failure of the fake service.
@@ -177,18 +178,8 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 func ptyFiles(t *testing.T) *os.File {
 	t.Helper()
 
-	if !ipcattach.CanAttach() {
-		t.Skip("this system attaches no terminal")
-	}
-
-	ptmx, side, err := pty.Open()
-	require.NoError(t, err)
+	side, _ := ttytest.Open(t)
 	require.NoError(t, pty.Setsize(side, &pty.Winsize{Rows: 30, Cols: 100, X: 0, Y: 0}))
-
-	t.Cleanup(func() {
-		_ = side.Close()
-		_ = ptmx.Close()
-	})
 
 	return side
 }

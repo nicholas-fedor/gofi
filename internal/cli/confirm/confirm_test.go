@@ -5,15 +5,20 @@ package confirm
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
+	"time"
 
 	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest"
+	"github.com/nicholas-fedor/gofi/internal/prompt"
 )
 
 // Errors the tests give.
@@ -40,7 +45,7 @@ func (failingWriter) Write([]byte) (int, error) {
 func TestYes(t *testing.T) {
 	t.Parallel()
 
-	yes, err := answerYes("Delete? ")
+	yes, err := answerYes(t.Context(), "Delete? ")
 	require.NoError(t, err)
 	assert.True(t, yes)
 }
@@ -55,9 +60,57 @@ func TestTerminal(t *testing.T) {
 
 	var asked bytes.Buffer
 
-	_, err = terminal(piped, &asked, errNeedsYes)("Delete? ")
+	_, err = terminal(piped, &asked, errNeedsYes)(t.Context(), "Delete? ")
 	require.ErrorIs(t, err, errNeedsYes)
 	assert.Empty(t, asked.String(), "nothing is asked without a terminal")
+}
+
+// answered returns the prompt of a terminal on which the answer is typed.
+//
+// Parameters:
+//   - t: the test.
+//   - typed: what is typed, after which the input ends.
+//   - out: where the question goes.
+//
+// Returns:
+//   - *prompt.Prompt: the prompt.
+func answered(t *testing.T, typed string, out io.Writer) *prompt.Prompt {
+	t.Helper()
+
+	in, keyboard, err := os.Pipe()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = in.Close() })
+
+	_, err = keyboard.WriteString(typed)
+	require.NoError(t, err)
+	require.NoError(t, keyboard.Close())
+
+	return prompt.New(in, out)
+}
+
+// TestTerminalAsks covers asking on a terminal, and ctrl+c there, which is no answer and so confirms
+// nothing.
+func TestTerminalAsks(t *testing.T) {
+	t.Parallel()
+
+	side, keyboard := ttytest.Open(t)
+	confirm := terminal(side, side, errNeedsYes)
+
+	_, err := keyboard.WriteString("y\n")
+	require.NoError(t, err)
+
+	yes, err := confirm(t.Context(), "Delete? ")
+	require.NoError(t, err)
+	assert.True(t, yes)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	timer := time.AfterFunc(10*time.Millisecond, cancel)
+
+	defer timer.Stop()
+
+	yes, err = confirm(ctx, "Delete? ")
+	require.ErrorIs(t, err, context.Canceled)
+	assert.False(t, yes)
 }
 
 // TestAsk covers reading an answer. y and yes in any case, with spaces around them, are yes.
@@ -70,13 +123,13 @@ func TestAsk(t *testing.T) {
 	} {
 		var out bytes.Buffer
 
-		got, err := ask(strings.NewReader(input), &out, "Delete? ")
+		got, err := ask(t.Context(), answered(t, input, &out), "Delete? ")
 		require.NoError(t, err)
 		assert.Equal(t, want, got, "%q", input)
 		assert.Equal(t, "Delete? ", out.String())
 	}
 
-	_, err := ask(strings.NewReader("y\n"), failingWriter{}, "Delete? ")
+	_, err := ask(t.Context(), answered(t, "y\n", failingWriter{}), "Delete? ")
 	require.ErrorIs(t, err, errFull)
 }
 
@@ -110,10 +163,10 @@ func TestFlagsFunc(t *testing.T) {
 
 	defer in.Close()
 
-	yes, err := (&Flags{Yes: true}).Func(in, &bytes.Buffer{}, errNeedsYes)("Delete?")
+	yes, err := (&Flags{Yes: true}).Func(in, &bytes.Buffer{}, errNeedsYes)(t.Context(), "Delete?")
 	require.NoError(t, err)
 	assert.True(t, yes)
 
-	_, err = (&Flags{Yes: false}).Func(in, &bytes.Buffer{}, errNeedsYes)("Delete?")
+	_, err = (&Flags{Yes: false}).Func(in, &bytes.Buffer{}, errNeedsYes)(t.Context(), "Delete?")
 	require.ErrorIs(t, err, errNeedsYes)
 }

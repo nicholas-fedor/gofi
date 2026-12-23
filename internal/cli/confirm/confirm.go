@@ -4,19 +4,19 @@
 package confirm
 
 import (
-	"bufio"
+	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"strings"
 
 	"github.com/spf13/pflag"
-	"golang.org/x/term"
+
+	"github.com/nicholas-fedor/gofi/internal/prompt"
 )
 
-// Func asks a yes-or-no question, and reports whether the answer is yes.
-type Func func(question string) (bool, error)
+// Func asks a yes-or-no question until its context ends, and reports whether the answer is yes.
+type Func func(ctx context.Context, question string) (bool, error)
 
 // Flags holds --yes. The flag answers yes to every question a command that loses data asks.
 type Flags struct {
@@ -29,7 +29,7 @@ type Flags struct {
 // Returns:
 //   - bool: always true.
 //   - error: always nil.
-func answerYes(string) (bool, error) {
+func answerYes(context.Context, string) (bool, error) {
 	return true, nil
 }
 
@@ -45,37 +45,34 @@ func answerYes(string) (bool, error) {
 // Returns:
 //   - Func: the confirmation.
 func terminal(in *os.File, out io.Writer, refusal error) Func {
-	return func(question string) (bool, error) {
-		if !term.IsTerminal(int(in.Fd())) {
+	asked := prompt.New(in, out)
+
+	return func(ctx context.Context, question string) (bool, error) {
+		if !asked.OnTerminal() {
 			return false, refusal
 		}
 
-		return ask(in, out, question)
+		return ask(ctx, asked, question)
 	}
 }
 
-// ask writes a question and reads its answer.
+// ask asks a question. No answer at all is a no.
 //
 // Parameters:
-//   - in: where the answer comes from.
-//   - out: where the question goes.
+//   - ctx: ends the wait for the answer.
+//   - asked: asks the question.
 //   - question: the question.
 //
 // Returns:
 //   - bool: whether the answer is y or yes, in any case.
-//   - error: the write or read failure.
-func ask(in io.Reader, out io.Writer, question string) (bool, error) {
-	_, err := io.WriteString(out, question)
-	if err != nil {
-		return false, fmt.Errorf("ask: %w", err)
+//   - error: ctx's end, or the write or read failure.
+func ask(ctx context.Context, asked *prompt.Prompt, question string) (bool, error) {
+	answer, err := asked.Ask(ctx, question)
+	if err != nil && !errors.Is(err, prompt.ErrNoAnswer) {
+		return false, err //nolint:wrapcheck // The prompt says what failed.
 	}
 
-	line, err := bufio.NewReader(in).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return false, fmt.Errorf("read answer: %w", err)
-	}
-
-	answer := strings.ToLower(strings.TrimSpace(line))
+	answer = strings.ToLower(strings.TrimSpace(answer))
 
 	return answer == "y" || answer == "yes", nil
 }

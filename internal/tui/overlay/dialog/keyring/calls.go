@@ -6,12 +6,15 @@ package keyring
 import (
 	"context"
 	"errors"
+	"io"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/prompt"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
 
 // Keeper opens the secrets store the flows keep credentials in. Once the user picks the encrypted
@@ -74,12 +77,8 @@ type pickedMsg[F any] struct {
 	Choice int
 }
 
-// The secrets holder opens the store the flows keep credentials in, and the passphrase prompt
-// takes the terminal the TUI hands over.
-var (
-	_ Keeper          = (*secrets.Holder)(nil)
-	_ tea.ExecCommand = (*passphrasePrompt)(nil)
-)
+// The secrets holder opens the store the flows keep credentials in.
+var _ Keeper = (*secrets.Holder)(nil)
 
 // check asks the store whether it opens.
 //
@@ -194,9 +193,9 @@ func (d Deps) prompt(rt *dialog.Runtime, outcome keptMsg) tea.Cmd {
 		return ask.Ask(outcome.then)
 	}
 
-	asking := newPassphrasePrompt(rt.Ctx, d.Keeper.KeepSecretsFile)
-
-	return tea.Exec(asking, func(err error) tea.Msg {
+	return terminal.HandOver(rt.Ctx, func(ctx context.Context, in prompt.Input, out io.Writer) error {
+		return askPassphrase(ctx, d.Keeper.KeepSecretsFile, in, out)
+	}, func(err error) tea.Msg {
 		outcome.err = err
 
 		return outcome
@@ -209,10 +208,16 @@ func (d Deps) prompt(rt *dialog.Runtime, outcome keptMsg) tea.Cmd {
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the asks the outcome makes of the TUI.
+//   - tea.Cmd: the asks the outcome makes of the TUI, or nil once the user left at the prompt.
 func kept(msg *keptMsg) tea.Cmd {
-	if msg.err == nil {
+	switch {
+	case msg.err == nil:
 		return tea.Batch(ask.Ask(msg.then), ask.Ask(ask.StoreChangedMsg{}))
+	case errors.Is(msg.err, context.Canceled):
+		// The user left at the prompt. A TUI of gofi serve that opens again as it was left starts
+		// without the ask.
+		return nil
+	default:
 	}
 
 	logged := ask.Ask(ask.LogMsg{Err: msg.err, Msg: "could not keep credentials in the secrets file"})

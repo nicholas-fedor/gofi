@@ -6,6 +6,7 @@ package app
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 
@@ -74,13 +75,14 @@ type playerSources struct {
 // terminal, while the secrets file can still ask for its passphrase there.
 //
 // Parameters:
-//   - ctx: bounds the queries and credential reads.
+//   - ctx: bounds the queries, the credential reads, and the prompt.
 //   - sess: the session with the accounts and the secrets settings.
-//   - log: the logger for failures.
+//   - log: the logger for the failure of a source, which leaves the others playing.
 //
 // Returns:
 //   - *playerSources: the sources.
-func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Logger) *playerSources {
+//   - error: ctx's end, such as on ctrl+c at the prompt.
+func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Logger) (*playerSources, error) {
 	over := e2eenv.Read()
 	mirrored := mirror.New(sess.Store)
 	articles := sortkeys.New(sess.Settings, log, scanner.New(sess.Store), mirrored)
@@ -99,9 +101,19 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
 	copies := mirror.NewKeeper(mirrored, log)
 	creds := manager.NewConnector(servers).Mirrored(copies).Start(ctx, sess.Store, onTerminal, registry, client, log)
+
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("register the music servers: %w", context.Cause(ctx))
+	}
+
 	pods, creds := podcasts.Start(ctx, sess.Store, &podcasts.StartOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: later, HTTP: client,
 	}, log)
+
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("register the podcasts: %w", context.Cause(ctx))
+	}
+
 	episodes := podcast.NewSource(sess.Store, client, pods)
 	registry.Register(source.PodcastKey, source.Player{
 		Open: episodes, Seek: episodes, Warm: nil, Report: nil, Live: false,
@@ -113,7 +125,7 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, copies: copies, articles: articles, http: client,
 		scrobbling: scrobbleServices(&over),
-	}
+	}, nil
 }
 
 // scrobbleServices returns the services gofi scrobbles to, which are ListenBrainz and Last.fm in

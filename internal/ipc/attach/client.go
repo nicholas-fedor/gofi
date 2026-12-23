@@ -10,18 +10,23 @@ import (
 	"net"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
+// leaveTimeout is how long gofi serve has to let go of the terminal. It takes up to [tty.LeaveTime] to
+// stop the TUI, and the rest is for the connection to close.
+const leaveTimeout = tty.LeaveTime + time.Second
+
 // Attach hands the running gofi this terminal over client, and gofi runs the TUI on it.
 //
-// It waits until the TUI closes or ctx is canceled, handing it each size resized delivers. The
-// caller keeps the terminal as it is meanwhile and reads nothing from it.
+// It waits until the TUI closes, handing it each size resized delivers. The caller keeps the
+// terminal as it is meanwhile and reads nothing from it.
 //
 // Parameters:
-//   - ctx: cancellation for the wait, which hangs up and so closes the TUI.
+//   - ctx: cancellation, which closes the TUI. Attach waits up to 3 seconds for that.
 //   - client: the greeted client of the running gofi, which serves nothing else meanwhile.
 //   - in: the terminal's input.
 //   - out: the terminal's output.
@@ -39,7 +44,7 @@ func Attach(
 	params := attachParams{Env: env, Size: size}
 
 	//nolint:wrapcheck // TakeOver says what failed, and callers check the refusal and tty.ErrReplaced.
-	return client.TakeOver(ctx, params, func(
+	return client.TakeOver(ctx, params, leaveTimeout, func(
 		conn *net.UnixConn, lines *bufio.Scanner, note func(method string, params any) error,
 	) error {
 		err := sendTerminal(conn, in, out)
@@ -56,14 +61,7 @@ func Attach(
 
 		wg.Go(func() { sendResizes(note, resized, done) })
 
-		detached := waitDetach(lines)
-
-		if ctx.Err() != nil {
-			// Canceling ctx hangs up, which is how the caller ends the attach.
-			return nil
-		}
-
-		return detached
+		return waitDetach(lines)
 	})
 }
 

@@ -10,6 +10,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
@@ -28,6 +31,24 @@ const (
 	// FullHeight is the height of the 120x36 boards.
 	FullHeight = 36
 )
+
+// NewSandbox returns a sandbox for a test that starts gofi itself, removed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - env: the environment variables to add, each as NAME=value.
+//
+// Returns:
+//   - *harness.Sandbox: the sandbox.
+func NewSandbox(t *testing.T, env ...string) *harness.Sandbox {
+	t.Helper()
+
+	sb, err := harness.NewSandbox(Binary, env)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+
+	return sb
+}
 
 // StartLibrary starts gofi at a size with the default library and waits for its albums.
 //
