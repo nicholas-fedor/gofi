@@ -18,7 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
-	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
@@ -31,9 +30,7 @@ import (
 func TestServe(t *testing.T) {
 	t.Parallel()
 
-	sb, err := harness.NewSandbox(suite.Binary, nil)
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+	sb := suite.NewSandbox(t)
 
 	require.NoError(t, setup.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
 
@@ -89,11 +86,7 @@ func TestCommandDuringStart(t *testing.T) {
 
 	require.NoError(t, os.WriteFile(filepath.Join(tools, "ffmpeg"), []byte(script), 0o700))
 
-	sb, err := harness.NewSandbox(suite.Binary, []string{
-		"PATH=" + tools + string(os.PathListSeparator) + os.Getenv("PATH"),
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+	sb := suite.NewSandbox(t, "PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	var wg sync.WaitGroup
 
@@ -127,9 +120,7 @@ func TestCommandDuringPassphrase(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	sb, err := harness.NewSandbox(suite.Binary, nil)
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+	sb := suite.NewSandbox(t)
 
 	require.NoError(t, setup.AddSubsonic(t.Context(), sb, "Navidrome", server, suite.Passphrase))
 

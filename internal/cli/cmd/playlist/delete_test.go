@@ -5,6 +5,7 @@ package playlist
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -30,7 +31,7 @@ import (
 // Returns:
 //   - confirm.Func: the confirmation.
 func answer(yes bool, asked *string) confirm.Func {
-	return func(question string) (bool, error) {
+	return func(_ context.Context, question string) (bool, error) {
 		*asked = question
 
 		return yes, nil
@@ -61,7 +62,7 @@ func TestDelete(t *testing.T) {
 	assert.Equal(t, "Delete Mix and its 1 track? [y/N] ", asked)
 	assert.Equal(t, "Kept Mix.\n", out.String())
 
-	changing := func(string) (bool, error) {
+	changing := func(context.Context, string) (bool, error) {
 		return true, addToPlaylist(ctx, &out, data, "Mix", queue.PickCurrent)
 	}
 	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", changing), playlists.ErrChanged)

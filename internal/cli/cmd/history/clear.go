@@ -41,7 +41,7 @@ func clearHistory(ctx context.Context, out io.Writer, dataDir string, ask confir
 		return output.Line(out, "The history is empty.\n")
 	}
 
-	yes, err := ask(fmt.Sprintf("Clear the history of %s? [y/N] ", plays(total)))
+	yes, err := ask(ctx, fmt.Sprintf("Clear the history of %s? [y/N] ", plays(total)))
 	if err != nil {
 		return err
 	}

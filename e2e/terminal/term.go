@@ -88,7 +88,7 @@ const (
 	drainTimeout = 2 * time.Second
 	// promptTimeout is how long Answer waits for its prompt and types.
 	promptTimeout = 30 * time.Second
-	// promptSettle is how long Answer waits after a prompt shows before it types.
+	// promptSettle is how long AwaitPrompt waits after a prompt shows.
 	//
 	// A prompt the TUI asks on the terminal it hands over can show before the TUI's own input
 	// reader has let go of the terminal, and that reader would take the first keys typed.

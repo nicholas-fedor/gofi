@@ -301,8 +301,10 @@ func Start(ctx context.Context, db *store.Store, opts *StartOptions, log *zerolo
 	switch {
 	case err != nil && sealed.Left > 0:
 		log.Warn().Err(err).Int("podcasts", sealed.Left).Msg("private podcast feeds stay in the database")
-	case err != nil:
+	case err != nil && sealed.Moved > 0:
 		log.Warn().Err(err).Msg("moved the private podcast feeds, but could not rewrite the database")
+	case err != nil:
+		log.Warn().Err(err).Msg("could not check for private podcast feeds in the database")
 	case sealed.Moved > 0:
 		log.Info().Int("podcasts", sealed.Moved).Msg("moved the private podcast feeds to the secrets store")
 	default:

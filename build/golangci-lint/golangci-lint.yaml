@@ -1495,6 +1495,8 @@ linters:
               desc: test support records and redirects requests, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc/ipctest$
               desc: test support serves a running gofi for tests, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest$
+              desc: test support opens the pseudo-terminals tests run on, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest$
               desc: test support builds the queues tests start from, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest$
@@ -3063,6 +3065,10 @@ linters:
         # the fixer rewrites references to ultraviolet.
         - pkg: github.com/charmbracelet/ultraviolet
           alias: uv
+        # The console's key events come from a package that shares its name with the one for the
+        # rest of the Windows API.
+        - pkg: github.com/charmbracelet/x/windows
+          alias: xwindows
         # The path ends in v2 but the package clause is json, so the alias
         # says which identifier to use instead of leaving the reader to
         # assume the path.

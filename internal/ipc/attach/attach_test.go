@@ -12,24 +12,14 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
-	"time"
 
-	"github.com/creack/pty"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
-)
-
-// Bounds of the tests' terminals.
-const (
-	// drawTimeout is how long a test waits to read what the TUI writes to the terminal.
-	drawTimeout = 10 * time.Second
-	// ptyTries is how many pseudo-terminals a test opens to get one whose two sides belong
-	// together, before it fails.
-	ptyTries = 5
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest"
 )
 
 // fakeAttacher plays the TUI of an attach. It records the terminal it got and returns what its
@@ -116,93 +106,6 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 	return client
 }
 
-// ptyTerminal returns a new pseudo-terminal, closed when the test ends. It returns the terminal
-// side to pass and the controlling side, from which the test reads what is drawn.
-//
-// Under load, creack/pty v1.1.24 can return the controlling side of one pseudo-terminal with the
-// terminal side of another, which may be the user's own. The same bug can make the open fail, such
-// as when it opens another pseudo-terminal that is still locked.
-//
-// It skips the test on a system that attaches no terminal, such as Windows.
-//
-// When an open fails or its sides do not belong together, ptyTerminal opens another pair, up to 5
-// pairs.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - side: the terminal side.
-//   - control: the controlling side.
-func ptyTerminal(t *testing.T) (side, control *os.File) {
-	t.Helper()
-
-	if !CanAttach() {
-		t.Skip("this system attaches no terminal")
-	}
-
-	var openErr error
-
-	for range ptyTries {
-		opened, peer, err := pty.Open()
-		if err != nil {
-			openErr = err
-
-			continue
-		}
-
-		if ptyPaired(t, opened, peer) {
-			t.Cleanup(func() {
-				_ = peer.Close()
-				_ = opened.Close()
-			})
-
-			return peer, opened
-		}
-
-		_ = peer.Close()
-		_ = opened.Close()
-	}
-
-	t.Fatalf("no pseudo-terminal whose two sides belong together in %d tries (last open error: %v)",
-		ptyTries, openErr)
-
-	return nil, nil
-}
-
-// readDrawn returns what the TUI wrote to the terminal, as many bytes as the expected text has. It
-// fails the test when they do not all arrive within 10 seconds, so a terminal that shows nothing
-// cannot hang the test.
-//
-// Parameters:
-//   - t: the test.
-//   - control: the controlling side of the terminal.
-//   - want: what the TUI is expected to draw.
-//
-// Returns:
-//   - string: what arrived.
-func readDrawn(t *testing.T, control *os.File, want string) string {
-	t.Helper()
-
-	got := make(chan string, 1)
-
-	// The read ends once the bytes arrive, or with a failure once the test closes the terminal.
-	go func() {
-		drawn := make([]byte, len(want))
-		n, _ := io.ReadFull(control, drawn)
-		got <- string(drawn[:n])
-	}()
-
-	select {
-	case drawn := <-got:
-		return drawn
-	case <-time.After(drawTimeout):
-		t.Fatalf("the terminal showed nothing of %q within %v", want, drawTimeout)
-
-		return ""
-	}
-}
-
 // TestAttach covers a terminal attaching.
 //
 // The server's [tty.Attacher] gets the terminal's descriptors, its size, and the variables that
@@ -224,7 +127,7 @@ func TestAttach(t *testing.T) {
 		return nil
 	}}
 	client := serveAttach(t, attacher)
-	side, screen := ptyTerminal(t)
+	side, screen := ttytest.Open(t)
 
 	resized := make(chan tty.Size, 1)
 	resized <- tty.Size{Width: 100, Height: 30}
@@ -240,7 +143,7 @@ func TestAttach(t *testing.T) {
 	require.Equal(t, tty.Size{Width: 80, Height: 24}, got.Size, "the TUI ran on the terminal")
 	assert.Equal(t, []string{"TERM=xterm-kitty"}, got.Env, "the server keeps only what tells what the terminal draws")
 
-	assert.Equal(t, "drawn", readDrawn(t, screen, "drawn"))
+	ttytest.Shows(t, screen, "drawn")
 }
 
 // TestAttachReplaced covers another terminal taking the TUI over, which the client hears of.
@@ -248,14 +151,14 @@ func TestAttachReplaced(t *testing.T) {
 	t.Parallel()
 
 	client := serveAttach(t, &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return tty.ErrReplaced }})
-	side, _ := ptyTerminal(t)
+	side, _ := ttytest.Open(t)
 
 	err := Attach(t.Context(), client, side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
 	require.ErrorIs(t, err, tty.ErrReplaced)
 }
 
 // TestAttachHangup covers the client hanging up, which cancels the TUI's context. The client's
-// Attach then returns without an error.
+// Attach returns without an error once the TUI has stopped, and so is done with the terminal.
 func TestAttachHangup(t *testing.T) {
 	t.Parallel()
 
@@ -267,7 +170,7 @@ func TestAttachHangup(t *testing.T) {
 
 		return nil
 	}})
-	side, _ := ptyTerminal(t)
+	side, _ := ttytest.Open(t)
 
 	ctx, cancel := context.WithCancel(t.Context())
 
@@ -277,7 +180,12 @@ func TestAttachHangup(t *testing.T) {
 	}()
 
 	require.NoError(t, Attach(ctx, client, side, side, nil, tty.Size{Width: 80, Height: 24}, nil))
-	<-ended
+
+	select {
+	case <-ended:
+	default:
+		assert.Fail(t, "the TUI still runs on the terminal")
+	}
 }
 
 // TestHostsTerminals covers the hello telling the client whether the server runs a TUI on the
@@ -297,7 +205,7 @@ func TestHostsTerminals(t *testing.T) {
 func TestAttachRefused(t *testing.T) {
 	t.Parallel()
 
-	side, _ := ptyTerminal(t)
+	side, _ := ttytest.Open(t)
 	size := tty.Size{Width: 80, Height: 24}
 
 	err := Attach(t.Context(), serveAttach(t, nil), side, side, nil, size, nil)

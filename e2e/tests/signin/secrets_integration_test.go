@@ -26,14 +26,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
-// Prompts gofi asks on the terminal for the secrets file.
+// Prompts gofi asks on the terminal for a new secrets file.
 const (
 	// newPassphrasePrompt asks for a new file's passphrase.
 	newPassphrasePrompt = "New passphrase:"
 	// repeatPassphrasePrompt asks for it again.
 	repeatPassphrasePrompt = "Repeat passphrase:"
-	// passphrasePrompt asks for the passphrase of the file there is.
-	passphrasePrompt = "Secrets passphrase:"
 )
 
 // startFirstRun starts gofi with env set on the first run over the default library, once setup has
@@ -82,7 +80,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	server := jellyfintest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=http://127.0.0.1:1"}, nil)
+	tui := startFirstRun(t, []string{noPlex}, nil)
 
 	tui.ClickText("+ Plex")
 	tui.WaitForFunc(t, "the No keyring available dialog", suite.ContainsAll("╭─ No keyring available ─",
@@ -177,7 +175,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	})
 
 	tui.ClickText("+ Plex")
-	tui.Answer(t, passphrasePrompt, suite.Passphrase)
+	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
 	tui.WaitForFunc(t, "the Link Plex dialog", suite.ContainsAll("╭─ Link Plex ─", "K 7 Q 4"), suite.ScreenTimeout)
 
 	fake.Hold(0)

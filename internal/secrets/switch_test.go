@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/prompt"
 )
 
 // answers returns an asker that gives the answers in order, one per question, recording the label
@@ -194,7 +195,8 @@ func TestPassphraseFailure(t *testing.T) {
 }
 
 // TestTerminalAskerPiped covers piped input answering one question per line, with the label written
-// before each. It also covers the end of input failing the next question.
+// before each. The end of the input fails the next question, and a context that has ended fails the one
+// after it before it is written.
 func TestTerminalAskerPiped(t *testing.T) {
 	t.Parallel()
 
@@ -220,24 +222,13 @@ func TestTerminalAskerPiped(t *testing.T) {
 	assert.Equal(t, "second", second.Reveal(), "a last line without a newline still counts")
 
 	_, err = ask("Three: ")(t.Context())
-	require.ErrorIs(t, err, errNoAnswer)
+	require.ErrorIs(t, err, prompt.ErrNoAnswer)
+
+	ended, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err = ask("Four: ")(ended)
+	require.ErrorIs(t, err, context.Canceled)
 
 	assert.Equal(t, "One: Two: Three: ", out.String())
-}
-
-// TestTerminalAskerWriteFailure covers a question that cannot be written.
-func TestTerminalAskerWriteFailure(t *testing.T) {
-	t.Parallel()
-
-	reader, writer, err := os.Pipe()
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _, _ = reader.Close(), writer.Close() })
-
-	closed, err := os.CreateTemp(t.TempDir(), "out")
-	require.NoError(t, err)
-	require.NoError(t, closed.Close())
-
-	_, err = TerminalAsker(reader, closed)("Q: ")(t.Context())
-	require.Error(t, err)
 }

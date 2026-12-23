@@ -28,9 +28,7 @@ import (
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
-	sb, err := harness.NewSandbox(suite.Binary, nil)
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+	sb := suite.NewSandbox(t)
 
 	require.NoError(t, setup.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
 

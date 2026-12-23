@@ -9,20 +9,31 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/creack/pty"
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty/ttytest"
+	"github.com/nicholas-fedor/gofi/internal/prompt"
 )
 
-// screenTimeout bounds the waits for a hosted model to draw.
-const screenTimeout = 10 * time.Second
+// What the tests' screen does.
+const (
+	// screenTimeout bounds the waits for a hosted model to draw.
+	screenTimeout = 10 * time.Second
+	// whichTerminal asks a terminal what it is. A program asks as it gives the terminal back, and
+	// waits half a second for the answer.
+	whichTerminal = "\x1b[c"
+	// thisTerminal answers that it is a VT220 with colors.
+	thisTerminal = "\x1b[?62;22c"
+)
 
 // errBuild is the failure of a model that cannot start.
 var errBuild = errors.New("no model")
@@ -48,9 +59,7 @@ type hostedScreen struct {
 func ptyTerminal(t *testing.T) (*tty.Terminal, *hostedScreen) {
 	t.Helper()
 
-	ptmx, side, err := pty.Open()
-	require.NoError(t, err)
-
+	side, ptmx := ttytest.Open(t)
 	screen := &hostedScreen{drawn: bytes.Buffer{}, mu: sync.Mutex{}}
 
 	var wg sync.WaitGroup
@@ -70,10 +79,10 @@ func ptyTerminal(t *testing.T) (*tty.Terminal, *hostedScreen) {
 	return term, screen
 }
 
-// pump keeps what the program draws until the terminal closes.
+// pump keeps what the program draws, and answers it as a terminal does, until the terminal closes.
 //
 // Parameters:
-//   - ptmx: the side of the pseudo-terminal that reads what is drawn.
+//   - ptmx: the controlling side of the pseudo-terminal.
 func (s *hostedScreen) pump(ptmx *os.File) {
 	buf := make([]byte, 4096)
 
@@ -83,6 +92,10 @@ func (s *hostedScreen) pump(ptmx *os.File) {
 		s.mu.Lock()
 		s.drawn.Write(buf[:n])
 		s.mu.Unlock()
+
+		if err == nil && bytes.Contains(buf[:n], []byte(whichTerminal)) {
+			_, err = ptmx.WriteString(thisTerminal)
+		}
 
 		if err != nil {
 			return
@@ -215,6 +228,117 @@ func TestHostModelStops(t *testing.T) {
 	require.Len(t, contexts, 2)
 	require.Error(t, contexts[0].Err(), "the model replaced stops")
 	require.NoError(t, contexts[1].Err())
+}
+
+// handingModel is a model that hands its terminal over once it knows the terminal's size, and quits once
+// it hears the size again.
+//
+// The program reports the size again as it takes the terminal back. It looks the size up in the
+// background, so a test must not close the terminal before the report.
+type handingModel struct {
+	fakeModel
+
+	// handOver is the command that hands the terminal over. It is nil once the model has given it.
+	handOver tea.Cmd
+}
+
+// Update answers the terminal's size.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Model: the model.
+//   - tea.Cmd: the command that hands the terminal over, a quit, or nil.
+func (h *handingModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if _, sized := msg.(tea.WindowSizeMsg); !sized {
+		return h, nil
+	}
+
+	if h.handOver == nil {
+		return h, tea.Quit
+	}
+
+	handOver := h.handOver
+
+	h.handOver = nil
+
+	return h, handOver
+}
+
+// TestHostAttachEndsHandOver covers a client that quits while a function has its terminal. The host
+// keeps running, and the function's context still ends, so the terminal is given back.
+func TestHostAttachEndsHandOver(t *testing.T) {
+	t.Parallel()
+
+	ctx, quit := context.WithCancel(t.Context())
+	defer quit()
+
+	wait := func(ctx context.Context, _ prompt.Input, _ io.Writer) error {
+		quit()
+		<-ctx.Done()
+
+		return nil
+	}
+	host := NewHost(t.Context(), func(modelCtx context.Context) (Hosted, error) {
+		return &handingModel{fakeModel: fakeModel{}, handOver: HandOver(modelCtx, wait, nil)}, nil
+	}, func(context.Context) bool { return false })
+	term, _ := ptyTerminal(t)
+
+	require.NoError(t, host.Attach(ctx, term))
+	require.ErrorIs(t, ctx.Err(), context.Canceled, "the function had the terminal")
+}
+
+// TestHostAttachStalled covers a terminal that takes no more while a function writes to it, since nobody
+// reads its screen. Another terminal still takes the model over.
+func TestHostAttachStalled(t *testing.T) {
+	t.Parallel()
+
+	side, _ := ttytest.Open(t)
+	stalled := &tty.Terminal{
+		In: side, Out: side, Resized: nil, Env: []string{"TERM=xterm-256color"}, Size: tty.Size{Width: 80, Height: 24},
+	}
+	writing := make(chan struct{})
+
+	write := func(_ context.Context, _ prompt.Input, out io.Writer) error {
+		close(writing)
+
+		for {
+			_, err := out.Write(bytes.Repeat([]byte("?"), 4096))
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	first := true
+	host := NewHost(t.Context(), func(ctx context.Context) (Hosted, error) {
+		if first {
+			first = false
+
+			return &handingModel{fakeModel: fakeModel{}, handOver: HandOver(ctx, write, nil)}, nil
+		}
+
+		return &fakeModel{}, nil
+	}, func(context.Context) bool { return false })
+
+	stalledDone := make(chan error, 1)
+
+	go func() { stalledDone <- host.Attach(t.Context(), stalled) }()
+
+	<-writing
+
+	term, screen := ptyTerminal(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+
+	go func() { done <- host.Attach(ctx, term) }()
+
+	require.ErrorIs(t, <-stalledDone, tty.ErrReplaced)
+	screen.waitDrawn(t, "fake")
+
+	cancel()
+	require.NoError(t, <-done)
 }
 
 // TestHostAttachFails covers a model that cannot start. The attach returns its failure, and the

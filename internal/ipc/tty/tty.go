@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Terminal is the terminal of a gofi that attached to the one running in the background, which runs
@@ -38,10 +39,14 @@ type Size struct {
 //
 //nolint:iface // Attacher is a shared contract. The socket server consumes it and the TUI host implements it.
 type Attacher interface {
-	// Attach runs the TUI on term until it closes or ctx is canceled. It returns
-	// [ErrReplaced] when another terminal attached in its place.
+	// Attach runs the TUI on term until it closes or ctx is canceled. It is done with term
+	// [LeaveTime] after that at the latest. It returns [ErrReplaced] when another terminal
+	// attached in its place.
 	Attach(ctx context.Context, term *Terminal) error
 }
+
+// LeaveTime is how long the TUI has to quit once the gofi whose terminal it runs on is done.
+const LeaveTime = 2 * time.Second
 
 // ErrReplaced is returned when another terminal took the TUI over.
 var ErrReplaced = errors.New("gofi opened in another terminal")

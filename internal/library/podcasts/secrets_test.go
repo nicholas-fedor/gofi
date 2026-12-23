@@ -496,6 +496,7 @@ func insertLegacy(t *testing.T, db *store.Store, rawURL string, enclosures ...st
 //   - the log counts it without the address.
 //   - without private podcasts, Start returns without opening a store.
 //   - a store that cannot be opened turns the private podcasts off with a warning.
+//   - a start that is canceled does not say that it moved anything.
 func TestStart(t *testing.T) {
 	t.Parallel()
 
@@ -550,4 +551,14 @@ func TestStart(t *testing.T) {
 	_, creds = Start(ctx, db, opts, &log)
 	assert.Nil(t, creds)
 	assert.Contains(t, logged.String(), "private podcasts are off")
+
+	logged.Reset()
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+
+	_, creds = Start(canceled, db, opts, &log)
+	assert.Nil(t, creds)
+	assert.Contains(t, logged.String(), "could not check for private podcast feeds in the database")
+	assert.NotContains(t, logged.String(), "moved the private podcast feeds")
 }

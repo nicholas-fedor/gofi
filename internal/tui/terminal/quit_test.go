@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -23,9 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 )
-
-// detachGrace is how long a program has to quit on a detach before it is killed.
-const detachGrace = 2 * time.Second
 
 // stopRecorder returns options that hand the TUI a stop of gofi serve and the flag the stop sets.
 //
@@ -188,6 +186,6 @@ func TestDetach(t *testing.T) {
 	detach()
 	require.NoError(t, attached.Wait())
 
-	assert.Less(t, time.Since(start), detachGrace, "the detach quits the program before the kill")
+	assert.Less(t, time.Since(start), tty.LeaveTime, "the detach quits the program before the kill")
 	assert.False(t, stopped.Load(), "the detach forgets the Q pressed before it")
 }

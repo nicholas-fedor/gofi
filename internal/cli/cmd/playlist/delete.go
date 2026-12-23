@@ -38,7 +38,7 @@ func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, as
 		return err
 	}
 
-	yes, err := ask(fmt.Sprintf("Delete %s and its %s? [y/N] ", playlist.Name, format.Tracks(playlist.Count)))
+	yes, err := ask(ctx, fmt.Sprintf("Delete %s and its %s? [y/N] ", playlist.Name, format.Tracks(playlist.Count)))
 	if err != nil {
 		return err
 	}

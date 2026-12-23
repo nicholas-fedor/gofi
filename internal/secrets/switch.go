@@ -4,30 +4,18 @@
 package secrets
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
-	"strings"
 
-	"golang.org/x/term"
+	"github.com/nicholas-fedor/gofi/internal/prompt"
 )
 
 // Asker returns a prompter for one question, such as "Passphrase: ".
 type Asker func(label string) Prompter
-
-// AnswerInput is the file a [TerminalAsker] reads its answers from, or a reader in front of one.
-type AnswerInput interface {
-	io.Reader
-	// Fd returns the descriptor of the file behind the input, which says whether it is a terminal.
-	//
-	// Returns:
-	//   - uintptr: the descriptor.
-	Fd() uintptr
-}
 
 // The prompts for a new secrets file's passphrase.
 const (
@@ -39,9 +27,6 @@ const (
 
 // ErrPassphraseMismatch is returned when the new passphrase and its repeat differ.
 var ErrPassphraseMismatch = errors.New("the passphrases do not match")
-
-// errNoAnswer is returned when the input ends before an answer.
-var errNoAnswer = errors.New("no answer")
 
 // CreateFileAsking creates the encrypted secrets file, asking for its new passphrase twice. It
 // leaves the user's choice of backend as it is.
@@ -162,50 +147,17 @@ func PassphraseFailure(err error) error {
 //
 // Returns:
 //   - Asker: the asker.
-func TerminalAsker(in AnswerInput, out io.Writer) Asker {
-	lines := bufio.NewReader(in)
+func TerminalAsker(in prompt.Input, out io.Writer) Asker {
+	terminal := prompt.New(in, out)
 
 	return func(label string) Prompter {
-		return func(context.Context) (Secret, error) {
-			_, err := io.WriteString(out, label)
+		return func(ctx context.Context) (Secret, error) {
+			answer, err := terminal.AskHidden(ctx, label)
 			if err != nil {
-				return Secret{}, fmt.Errorf("ask: %w", err)
+				return Secret{}, err //nolint:wrapcheck // The prompt says what failed.
 			}
 
-			if term.IsTerminal(int(in.Fd())) {
-				answer, readErr := term.ReadPassword(int(in.Fd()))
-
-				_, _ = io.WriteString(out, "\n") //nolint:errcheck // The newline only tidies the terminal.
-
-				if readErr != nil {
-					return Secret{}, fmt.Errorf("read answer: %w", readErr)
-				}
-
-				return New(string(answer)), nil
-			}
-
-			return readLine(lines)
+			return New(answer), nil
 		}
 	}
-}
-
-// readLine reads one answer from piped input.
-//
-// Parameters:
-//   - lines: the input.
-//
-// Returns:
-//   - Secret: the line without its line ending.
-//   - error: a no-answer failure when the input ends before an answer, or the read failure.
-func readLine(lines *bufio.Reader) (Secret, error) {
-	line, err := lines.ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return Secret{}, fmt.Errorf("read answer: %w", err)
-	}
-
-	if line == "" && errors.Is(err, io.EOF) {
-		return Secret{}, errNoAnswer
-	}
-
-	return New(strings.TrimRight(line, "\r\n")), nil
 }

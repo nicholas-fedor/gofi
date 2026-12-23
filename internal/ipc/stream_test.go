@@ -10,6 +10,7 @@ import (
 	"net"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -111,7 +112,7 @@ func TestTakeOver(t *testing.T) {
 
 	var notes []string
 
-	err := client.TakeOver(t.Context(), map[string]int{"width": 80}, func(
+	err := client.TakeOver(t.Context(), map[string]int{"width": 80}, time.Minute, func(
 		_ *net.UnixConn, lines *bufio.Scanner, note func(method string, params any) error,
 	) error {
 		require.NoError(t, note("resize", map[string]int{"width": 100}))
@@ -132,7 +133,7 @@ func TestTakeOver(t *testing.T) {
 		"the client's notification crosses as jsonrpc, method and params in that order")
 
 	refusing := &fakeTakeover{refuse: &Error{Message: "no", Code: CodeInvalidParams}, params: nil, sent: nil}
-	err = serveTakeover(t, refusing).TakeOver(t.Context(), nil, nil)
+	err = serveTakeover(t, refusing).TakeOver(t.Context(), nil, time.Minute, nil)
 
 	var refused *Error
 
@@ -141,7 +142,60 @@ func TestTakeOver(t *testing.T) {
 
 	pipeClient, err := greet(t.Context(), serveOnPipe(t))
 	require.NoError(t, err)
-	require.ErrorIs(t, pipeClient.TakeOver(t.Context(), nil, nil), errNotUnix)
+	require.ErrorIs(t, pipeClient.TakeOver(t.Context(), nil, time.Minute, nil), errNotUnix)
+}
+
+// TestTakeOverCanceled covers a client that is done with a connection. The server hears that nothing
+// more comes and can still send. TakeOver returns without an error once the server closes the
+// connection.
+func TestTakeOverCanceled(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	takeover := &fakeTakeover{refuse: nil, params: make(chan string, 1), sent: make(chan string, 1)}
+
+	left := false
+
+	err := serveTakeover(t, takeover).TakeOver(ctx, nil, time.Minute, func(
+		_ *net.UnixConn, lines *bufio.Scanner, _ func(method string, params any) error,
+	) error {
+		cancel()
+
+		// The server closes the connection once its takeover returns, which its next read makes it do.
+		for lines.Scan() {
+			left = true
+		}
+
+		return errMismatch
+	})
+	require.NoError(t, err)
+	assert.True(t, left, "what the server sends still arrives")
+	assert.Empty(t, takeover.sent)
+}
+
+// TestTakeOverHeld covers a client that is done with a connection while it reads it, and a server that does
+// not close it. The read ends once the server has had its time, and TakeOver says that the server may still
+// use the terminal.
+func TestTakeOverHeld(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	takeover := &fakeTakeover{refuse: nil, params: make(chan string), sent: make(chan string, 1)}
+
+	// The takeover goes on, and so ends, once its params are read.
+	defer func() { <-takeover.params }()
+
+	err := serveTakeover(t, takeover).TakeOver(ctx, nil, 10*time.Millisecond, func(
+		_ *net.UnixConn, lines *bufio.Scanner, _ func(method string, params any) error,
+	) error {
+		timer := time.AfterFunc(10*time.Millisecond, cancel)
+		defer timer.Stop()
+
+		assert.False(t, lines.Scan())
+
+		return nil
+	})
+	require.ErrorIs(t, err, errHeld)
 }
 
 // TestAttachNotUnix covers a server with a takeover refusing an attach on a connection that is not

@@ -35,15 +35,9 @@ type Hosted interface {
 	Reattach()
 }
 
-// Program settings.
-const (
-	// optionCount is the most options a program takes. Those are its context and filter, and an
-	// attached terminal's input, output, environment, size, and signal handling.
-	optionCount = 7
-	// detachGrace is how long a program has to quit on its model's detach message before it is
-	// killed.
-	detachGrace = 2 * time.Second
-)
+// optionCount is the most options a program takes. Those are its context and filter, and an attached
+// terminal's input, output, environment, size, and signal handling.
+const optionCount = 7
 
 // Run runs a model in a bubbletea program until it quits or ctx is canceled.
 //
@@ -83,7 +77,7 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 	running, kill := context.WithCancel(context.WithoutCancel(ctx))
 	defer kill()
 
-	options, out, resized := programOptions(running, model, term)
+	options, out, resized := programOptions(ctx, running, model, term)
 
 	var program *tea.Program
 
@@ -123,9 +117,11 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 
 // programOptions returns the options of the program that runs the model. Those are its context, the
 // model's filter, and, on an attached terminal, that terminal with its environment and size. The
-// program reads a terminal through an input that makes every mouse report readable.
+// program reads a terminal through an input that makes every mouse report readable. It writes to an
+// attached one through an output whose writes end once the terminal has to be given up.
 //
 // Parameters:
+//   - ctx: ends once the program has to give the terminal up.
 //   - running: the program's context.
 //   - model: the model.
 //   - term: the attached terminal, or nil for gofi's own.
@@ -137,7 +133,7 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 //
 //nolint:nonamedreturns // The returns differ in type but read best named.
 func programOptions(
-	running context.Context, model Hosted, term *tty.Terminal,
+	ctx, running context.Context, model Hosted, term *tty.Terminal,
 ) (options []tea.ProgramOption, out io.Writer, resized <-chan tty.Size) {
 	options = make([]tea.ProgramOption, 0, optionCount)
 	options = append(options,
@@ -149,18 +145,19 @@ func programOptions(
 		// A program given no input reads the standard input, or opens the terminal itself when the
 		// standard input is none.
 		if readsTerminal(os.Stdin) {
-			options = append(options, tea.WithInput(newInput(os.Stdin)))
+			options = append(options, tea.WithInput(newInput(ctx, os.Stdin)))
 		}
 
 		return options, os.Stdout, nil
 	}
 
+	out = newOutput(ctx, term.Out)
 	options = append(options,
-		tea.WithInput(newInput(term.In)), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
+		tea.WithInput(newInput(ctx, term.In)), tea.WithOutput(out), tea.WithEnvironment(term.Env),
 		tea.WithWindowSize(term.Size.Width, term.Size.Height), tea.WithoutSignalHandler(),
 	)
 
-	return options, term.Out, term.Resized
+	return options, out, term.Resized
 }
 
 // sendAll passes the messages to the program in order, once it runs.
@@ -222,7 +219,7 @@ func endOnDone(ctx, running context.Context, send func(tea.Msg), detach tea.Msg,
 
 	send(detach)
 
-	timer := time.NewTimer(detachGrace)
+	timer := time.NewTimer(tty.LeaveTime)
 	defer timer.Stop()
 
 	select {

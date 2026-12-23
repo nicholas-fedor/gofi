@@ -87,6 +87,11 @@ func own(ctx context.Context, dataDir, logLevel string, run *mode) error {
 	// The player has stopped, so every fetch has lost its waiters and ends at once.
 	art.Wait()
 
+	// Quitting gofi while it starts is no failure, as with ctrl+c at the prompt for the passphrase.
+	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
+		err = nil
+	}
+
 	if err != nil {
 		log.Error().Err(err).Msg("stopped")
 	}
