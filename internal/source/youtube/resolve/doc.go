@@ -17,5 +17,8 @@
 // YouTube asks to sign in or checks for bots. A video the cookies resolved resolves with them for
 // the session, and every video does for ten minutes after the bot check.
 //
+// When DNS has no address for the media URL's host, the URL moves to another host that YouTube names
+// for the same file.
+//
 // The signed URL is stored in memory only, and an error includes a link's host at most.
 package resolve

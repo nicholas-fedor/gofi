@@ -27,6 +27,9 @@ import (
 //
 // No one changes it once it is resolved, so the opens of a video share it.
 type Audio struct {
+	// Available is when YouTube serves the URL at the latest. It may refuse the URL until then. It
+	// is at most 30 seconds after the resolve.
+	Available time.Time
 	// Header holds the request headers yt-dlp gives for the URL, which the requests repeat.
 	Header http.Header
 	// trusts reports whether gofi fetches media from an address itself.
@@ -79,6 +82,8 @@ type format struct {
 	Filesize int64 `json:"filesize"`
 	// Duration is the video's length in seconds.
 	Duration float64 `json:"duration"`
+	// AvailableAt is the Unix time from which YouTube serves the URL, or 0 when unknown.
+	AvailableAt float64 `json:"available_at"`
 }
 
 // downloaderOptions are yt-dlp's downloader options for a format.
@@ -97,6 +102,9 @@ const (
 	defaultExt = "webm"
 	// resolveLimit bounds resolving a video's audio, which yt-dlp does in a few seconds.
 	resolveLimit = 30 * time.Second
+	// availableLimit bounds how long after a resolve gofi waits for YouTube to serve the URL, which
+	// takes as long as the ads before the video, often five seconds.
+	availableLimit = 30 * time.Second
 )
 
 // The keys of yt-dlp's info dictionary that a download from it reads or gofi leaves out.
@@ -105,6 +113,8 @@ const (
 	infoID = "id"
 	// infoFormats is the key of the formats yt-dlp picks the download's from.
 	infoFormats = "formats"
+	// infoURL is the key of a format's media URL.
+	infoURL = "url"
 	// infoHeaders is the key of a format's request headers.
 	infoHeaders = "http_headers"
 	// infoCookies is the key yt-dlp keeps a format's cookies under, which gofi never passes on.
@@ -151,18 +161,33 @@ func (a *Audio) Fetchable() bool {
 	return err == nil && target.User == nil && a.trusts(target)
 }
 
+// available returns when YouTube serves the format's URL at the latest.
+//
+// Returns:
+//   - [time.Time]: the time yt-dlp gave, or 30 seconds from now when that is later.
+func (f *format) available() time.Time {
+	at, latest := time.Unix(int64(f.AvailableAt), 0), time.Now().Add(availableLimit)
+	if at.After(latest) {
+		return latest
+	}
+
+	return at
+}
+
 // resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with the
 // arguments' cookie pair or none.
 //
+// The media URL is at a host that DNS has an address for, when YouTube names one.
+//
 // Parameters:
-//   - ctx: bounds the run.
+//   - ctx: bounds the run and the DNS lookups.
 //   - ref: the video ID.
 //   - selector: the format selector, such as [ytdlp.AudioFormat], or a format ID to renew.
 //   - args: the run's arguments, with the source's cookie pair or without one.
 //
 // Returns:
 //   - *Audio: the format.
-//   - error: an error for a bad ref, [ytdlp.ErrBadOutput], or the run's failure.
+//   - error: an error for a bad ref, [ytdlp.ErrBadOutput], the cause of ctx, or the run's failure.
 func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp.Args) (*Audio, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {
@@ -171,10 +196,10 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 
 	// The controller opens a track on its own goroutine, so a slow resolve must not hold it for
 	// long. The bound applies to the resolve alone, and not to the stream that follows.
-	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
+	limited, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
-	out, err := r.runner.Output(ctx, args.Resolve(page, selector))
+	out, err := r.runner.Output(limited, args.Resolve(page, selector))
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
@@ -214,9 +239,18 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 	// A length yt-dlp leaves out is 0, and one too long for a Duration is the longest.
 	length, _ := audio.SecondsTime(chosen.Duration)
 
+	chosen.URL = r.reachable(limited, chosen.URL)
+
+	// A caller that stops waiting cuts the lookups short. The cache must not keep a URL whose host
+	// may have no address.
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("resolve %s: %w", ref, context.Cause(ctx))
+	}
+
 	return &Audio{
 		Header: header, URL: chosen.URL, FormatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
-		Size: size, Chunk: chunk, Duration: length, Info: downloadInfo(&found, header), trusts: r.trusts,
+		Size: size, Chunk: chunk, Duration: length, Info: downloadInfo(&found, chosen.URL, header), trusts: r.trusts,
+		Available: chosen.available(),
 	}, nil
 }
 
@@ -229,11 +263,12 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 //
 // Parameters:
 //   - found: what the resolve printed.
+//   - address: the format's media URL.
 //   - header: the format's request headers, without cookies.
 //
 // Returns:
 //   - []byte: the info as JSON, or nil when the resolve printed no video ID or no format.
-func downloadInfo(found *resolved, header http.Header) []byte {
+func downloadInfo(found *resolved, address string, header http.Header) []byte {
 	var video, chosen map[string]json.RawMessage
 
 	if json.Unmarshal(found.Video, &video) != nil || json.Unmarshal(found.Format, &chosen) != nil {
@@ -249,8 +284,10 @@ func downloadInfo(found *resolved, header http.Header) []byte {
 		headers[name] = header.Get(name)
 	}
 
-	// A map of strings always encodes.
+	// A map of strings always encodes, and so does a string.
 	encoded, _ := json.Marshal(headers)
+
+	chosen[infoURL], _ = json.Marshal(address)
 
 	delete(video, infoCookies)
 	delete(chosen, infoCookies)

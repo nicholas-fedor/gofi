@@ -6,6 +6,7 @@ package youtube
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -101,7 +102,7 @@ func newService(
 		cookies = src.args
 	}
 
-	src.resolver = resolve.New(runner, cookies, ends.trusts)
+	src.resolver = resolve.New(runner, cookies, ends.trusts, net.DefaultResolver.LookupHost)
 	src.media = ranged.NewClient(httpx.Pinned(client, ends.trusts), src.resolver, src.idle)
 
 	return src

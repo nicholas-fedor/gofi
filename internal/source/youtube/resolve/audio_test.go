@@ -20,8 +20,8 @@ import (
 )
 
 // TestDownloadInfo covers the info a download from the resolve reads. It holds the video's
-// details with the format as its only one. The format's headers are the ones gofi requests the
-// media with, and no cookies are anywhere.
+// details with the format as its only one. The format's URL and headers are the ones gofi requests
+// the media with, and no cookies are anywhere.
 func TestDownloadInfo(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +32,7 @@ func TestDownloadInfo(t *testing.T) {
 			`"protocol":"m3u8_native","http_headers":{"Cookie":"SID=x","User-Agent":"yt"},"cookies":"SID=x"}`),
 	}
 
-	info := downloadInfo(&found, http.Header{"User-Agent": {"yt"}})
+	info := downloadInfo(&found, "https://manifest.googlevideo.com/other", http.Header{"User-Agent": {"yt"}})
 	require.NotNil(t, info)
 	assert.NotContains(t, string(info), "SID=x")
 
@@ -50,6 +50,7 @@ func TestDownloadInfo(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "234", format["format_id"])
 	assert.Equal(t, "m3u8_native", format["protocol"])
+	assert.Equal(t, "https://manifest.googlevideo.com/other", format["url"])
 	assert.Equal(t, map[string]any{"User-Agent": "yt"}, format["http_headers"])
 }
 
@@ -67,7 +68,7 @@ func TestDownloadInfoNone(t *testing.T) {
 		"not an object":  {Video: json.RawMessage(`"x"`), Format: format},
 		"format is null": {Video: json.RawMessage(`{"id":"dQw4w9WgXcQ"}`), Format: json.RawMessage(`null`)},
 	} {
-		assert.Nil(t, downloadInfo(&found, http.Header{}), name)
+		assert.Nil(t, downloadInfo(&found, "", http.Header{}), name)
 	}
 }
 
@@ -117,6 +118,38 @@ func TestResolveUnsized(t *testing.T) {
 	assert.NotContains(t, string(found.Info), "SID=")
 	assert.Equal(t, int64(-1), found.Size)
 	assert.Equal(t, audio.CodecWebM, found.Codec())
+}
+
+// TestResolveAvailable covers the time that YouTube starts to serve a URL. It comes from yt-dlp, is
+// past when yt-dlp gives none, and is 30 seconds after the resolve at most.
+func TestResolveAvailable(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now().Truncate(time.Second)
+
+	for name, tt := range map[string]struct {
+		at   any
+		want time.Time
+	}{
+		"soon":     {at: now.Add(5 * time.Second).Unix(), want: now.Add(5 * time.Second)},
+		"far away": {at: now.Add(time.Hour).Unix(), want: now.Add(30 * time.Second)},
+		"none":     {at: nil, want: time.Unix(0, 0)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			chosen := youtubetest.ResolvedFormat("webm", 4096)
+			chosen["available_at"] = tt.at
+
+			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, chosen)})
+
+			found, err := newTestResolver(yt, false).resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+			require.NoError(t, err)
+
+			assert.WithinDuration(t, tt.want, found.Available, 5*time.Second)
+			assert.Contains(t, string(found.Info), "available_at")
+		})
+	}
 }
 
 // TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot read,

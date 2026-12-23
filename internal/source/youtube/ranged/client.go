@@ -33,6 +33,9 @@ type StatusError struct {
 	Code int
 }
 
+// earlyPause is the wait before a URL that YouTube does not serve yet is asked for again.
+const earlyPause = 500 * time.Millisecond
+
 // ErrRefused is returned when YouTube refuses a media request.
 var ErrRefused = errors.New("YouTube refused the stream")
 
@@ -52,8 +55,11 @@ func NewClient(client *http.Client, resolver *resolve.Resolver, idle time.Durati
 
 // Get asks for bytes first through last of the media.
 //
+// YouTube refuses a URL with HTTP 403 for the first seconds after the resolve. Until the URL's
+// Available time, Get asks again every half second.
+//
 // Parameters:
-//   - ctx: bounds the request, and the body's reads.
+//   - ctx: bounds the requests, and the body's reads.
 //   - file: the media.
 //   - first: the first byte.
 //   - last: the last byte.
@@ -61,8 +67,8 @@ func NewClient(client *http.Client, resolver *resolve.Resolver, idle time.Durati
 // Returns:
 //   - *[http.Response]: the 206 response, or a 200 one for a request from byte 0, whose body the
 //     caller closes.
-//   - error: [ErrRefused] with the status, [httpx.ErrNoRanges], or the request failure, with the
-//     URL cut to its host.
+//   - error: [ErrRefused] with the status, [httpx.ErrNoRanges], the cause of ctx, or the request
+//     failure, with the URL cut to its host.
 func (c *Client) Get(ctx context.Context, file *resolve.Audio, first, last int64) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, file.URL, http.NoBody)
 	if err != nil {
@@ -72,20 +78,28 @@ func (c *Client) Get(ctx context.Context, file *resolve.Audio, first, last int64
 	req.Header = file.Header.Clone()
 	req.Header.Set("Range", httpx.RangeHeader(first, last))
 
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))
-	}
+	for {
+		early := time.Now().Before(file.Available)
 
-	switch {
-	case resp.StatusCode == http.StatusPartialContent:
-		return resp, nil
-	case resp.StatusCode == http.StatusOK && first == 0:
-		return resp, nil
-	default:
+		resp, err := c.http.Do(req)
+		if err != nil {
+			return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))
+		}
+
+		if resp.StatusCode == http.StatusPartialContent || (resp.StatusCode == http.StatusOK && first == 0) {
+			return resp, nil
+		}
+
 		_ = resp.Body.Close()
 
-		return nil, &StatusError{Code: resp.StatusCode}
+		if !early || resp.StatusCode != http.StatusForbidden {
+			return nil, &StatusError{Code: resp.StatusCode}
+		}
+
+		err = pause(ctx, earlyPause)
+		if err != nil {
+			return nil, err
+		}
 	}
 }
 
@@ -104,6 +118,26 @@ func (e *StatusError) Error() string {
 //   - []error: [ErrRefused] and the status.
 func (e *StatusError) Unwrap() []error {
 	return []error{ErrRefused, cause.Status(e.Code)}
+}
+
+// pause waits before a request is sent again.
+//
+// Parameters:
+//   - ctx: cuts the wait short.
+//   - wait: how long to wait.
+//
+// Returns:
+//   - error: the cause of ctx when it ended first, or nil.
+func pause(ctx context.Context, wait time.Duration) error {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("read audio: %w", context.Cause(ctx))
+	case <-timer.C:
+		return nil
+	}
 }
 
 // expired reports whether a media request failed because the signed URL no longer works, which
