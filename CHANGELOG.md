@@ -1,0 +1,1309 @@
+<!-- markdownlint-disable MD024 -->
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Show a note for an album without a cover by @nicholas-fedor
+- Group a compilation's files into one album by @nicholas-fedor
+- Draw covers in iTerm2 with its own image protocol by @nicholas-fedor
+- Show track changes in the terminal without a desktop service by @nicholas-fedor
+- Show the images of podcasts and their episodes by @nicholas-fedor
+- Say what went wrong in error toasts and open the log by @nicholas-fedor
+- Read what went wrong from a failure by @nicholas-fedor
+- Show this run's log in Settings by @nicholas-fedor
+- Check each server in the background as gofi lists it by @nicholas-fedor
+- Edit the equalizer from Settings › Playback by @nicholas-fedor
+- Add a 10-band graphic equalizer to the audio engine by @nicholas-fedor
+- Show the terminal's cursor at the caret of a text input by @nicholas-fedor
+- Show rows that load as shimmering bars by @nicholas-fedor
+- Dim the screen behind an open dialog by @nicholas-fedor
+- Show a cut text in full where the pointer rests by @nicholas-fedor
+- Scroll cut titles in the player and the cursor row by @nicholas-fedor
+- Lift the row, tab or button under the pointer by @nicholas-fedor
+- Slide toasts in and out on an animation clock by @nicholas-fedor
+- Follow the favorites a server keeps by @nicholas-fedor
+- Read and change the favorites a server keeps by @nicholas-fedor
+- Toggle favorites from the Albums and Tracks borders by @nicholas-fedor
+- Choose the leading words names sort without by @nicholas-fedor
+- Sort a server's albums and tracks by the titles it sorts them by by @nicholas-fedor
+- Sort names by their sort tags, else without a leading article by @nicholas-fedor
+- Play the volume on a cubic curve by @nicholas-fedor
+- List a copied server in every order the local files offer by @nicholas-fedor
+- Add to a server's playlists from the Add to playlist menu by @nicholas-fedor
+- Create, rename and delete server playlists from the list by @nicholas-fedor
+- Edit a server playlist from its detail by @nicholas-fedor
+- Change server playlists through each server's API by @nicholas-fedor
+- Mark server playlists the user cannot change by @nicholas-fedor
+- Read which server playlists are smart or read-only by @nicholas-fedor
+- Highlight the entry under the pointer in a dialog's menu by @nicholas-fedor
+- Highlight the menu entry under the pointer by @nicholas-fedor
+- Keep each list's place when its listing changes behind it by @nicholas-fedor
+- List the music servers from synced copies by @nicholas-fedor
+- Add a mirror of the music servers' listings by @nicholas-fedor
+- Name the Now playing view's keys in the help overlay by @nicholas-fedor
+- Follow a scrollbar drag within a cell where the terminal reports pixels by @nicholas-fedor
+- Add a scrollbar to the Albums and Playlists grids by @nicholas-fedor
+- Add a scrollbar to each Artists column by @nicholas-fedor
+- Add scrollbars to Search results and the Sources cards by @nicholas-fedor
+- Add scrollbars to the Queue view and the Up next panel by @nicholas-fedor
+- Add scrollbars to the Radio list and Browse by @nicholas-fedor
+- Load what a list shows and fill the rest in the background by @nicholas-fedor
+- Add scrollbars to the album, playlist and track lists by @nicholas-fedor
+- Sort local albums by the plays gofi counted by @nicholas-fedor
+- Sort local albums by genre, track count and length by @nicholas-fedor
+- Move between the Artists columns and grid cards with the sideways wheel by @nicholas-fedor
+- Scroll dialog lists with the wheel and queue rows with a middle click by @nicholas-fedor
+- Offer Sort… in the Artists view's own menu by @nicholas-fedor
+- Seek with the wheel on the progress bar and play with a middle click by @nicholas-fedor
+- Run every playlist order both ways by @nicholas-fedor
+- Sort artists by name, album count and date added by @nicholas-fedor
+- Show the playing track's lyrics in the Now playing view by @nicholas-fedor
+- Fetch a track's lyrics from local files and servers by @nicholas-fedor
+- Sort tracks by title, artist, album, date added and length by @nicholas-fedor
+- Show a track's plays in its details by @nicholas-fedor
+- Count plays per item and read server play counts by @nicholas-fedor
+- List Plex albums either way by @nicholas-fedor
+- Browse Plex albums by genre or decade by @nicholas-fedor
+- Run album orders both ways from the column titles by @nicholas-fedor
+- Set the sleep timer from the menu of what plays by @nicholas-fedor
+- Add a sleep timer that pauses playback by @nicholas-fedor
+- Let the favorite star give way in narrow players by @nicholas-fedor
+- List Favorites and Recently played in the sidebar by @nicholas-fedor
+- Add a favorite star to the players by @nicholas-fedor
+- Draw the shuffle and repeat icons at every player size by @nicholas-fedor
+- Decode remote tracks ahead so a stalled server plays silence by @nicholas-fedor
+- Copy the playing track's title from the widget's menu by @nicholas-fedor
+- Set a station's logo in Add station, Edit station and gofi radio add by @nicholas-fedor
+- Show a station's radio-browser logo while its stream names no art by @nicholas-fedor
+- Show the art a station names with what is on air by @nicholas-fedor
+- Step the volume by 1% a notch of the mouse wheel by @nicholas-fedor
+- Browse Subsonic and Jellyfin albums by genre or decade by @nicholas-fedor
+- Browse the local albums by genre or decade by @nicholas-fedor
+- Select several entries in the Queue view by @nicholas-fedor
+- Select several tracks in the album and playlist details by @nicholas-fedor
+- Add selected tracks to a playlist or the favorites by @nicholas-fedor
+- Select several tracks in the Tracks view by @nicholas-fedor
+- Show a track's details from its context menu by @nicholas-fedor
+- Stop playback from the menu of what plays by @nicholas-fedor
+- Show what plays with the . key by @nicholas-fedor
+- List tracks and albums missing what they sort by last by @nicholas-fedor
+- Go back to a place of the breadcrumb on a click by @nicholas-fedor
+- Show the length of Recently played by @nicholas-fedor
+- Show the time left on a click of the track's length by @nicholas-fedor
+- Keep the volume through a mute and show it muted by @nicholas-fedor
+- Name Browse's keys in the help overlay by @nicholas-fedor
+- Play a track next from its context menu by @nicholas-fedor
+- Copy the sign-in code from Link Plex, Google sign-in and Quick Connect by @nicholas-fedor
+- Copy a row's title or address from its context menu by @nicholas-fedor
+- Open the context menu at the cursor with shift+F10 or the Menu key by @nicholas-fedor
+- Name the right click in the help overlay's mouse line by @nicholas-fedor
+- Open a view's own menu from a right click on the panel's background by @nicholas-fedor
+- Open a theme's context menu in Settings › Appearance by @nicholas-fedor
+- Open a source card's context menu in the Sources view by @nicholas-fedor
+- Open a station's context menu in the Radio view and Browse by @nicholas-fedor
+- Open the menu of what plays from the players and Now playing by @nicholas-fedor
+- Open a queue entry's context menu in the Queue view and Up next by @nicholas-fedor
+- Open a row's context menu in the playlist detail by @nicholas-fedor
+- Open a playlist's context menu in the Playlists view by @nicholas-fedor
+- Open context menus in the Artists view by @nicholas-fedor
+- Open an album's context menu in the Albums view by @nicholas-fedor
+- Open the track context menu in the album detail and the search results by @nicholas-fedor
+- Open a track's context menu with a right click by @nicholas-fedor
+- Open an album's artist from its detail by @nicholas-fedor
+- Link the Now playing view's artist, album, source, scrobble and up next rows by @nicholas-fedor
+- Open the playing track's artist and album from the player by @nicholas-fedor
+- Carry each track's album artist ref from its source by @nicholas-fedor
+- Give the focus to the panel a click hits by @nicholas-fedor
+- Name every key and the open view's own keys in the help by @nicholas-fedor
+- Draw the toasts over the dialogs by @nicholas-fedor
+- Choose the Playlists view's order from its sort picker by @nicholas-fedor
+- Decode MPEG audio with the mp3-decoder module by @nicholas-fedor
+- Add the ask package with how work leaves the update loop by @nicholas-fedor
+- Read each kind's rules from its declaration in the account dialog by @nicholas-fedor
+- Add, edit, test and remove sources through the manager by @nicholas-fedor
+- Check names, readiness and edit plans in the manager by @nicholas-fedor
+- Have each kind declare itself and plan its edits by @nicholas-fedor
+- Ask to sign in again to a scrobbling service that refused it by @nicholas-fedor
+- Pause a service that refused the sign-in by @nicholas-fedor
+- Offer subsonic's api key in the account dialog by @nicholas-fedor
+- Declare each source kind's sign-in methods and fields by @nicholas-fedor
+- Name the local files' command gofi local by @nicholas-fedor
+- Say in the hello whether the server hosts terminals by @nicholas-fedor
+- Name the local files' settings local.paths, local.watch and local.poll_minutes by @nicholas-fedor
+- Key every account by its kind and ID by @nicholas-fedor
+- Harden the process as it starts by @nicholas-fedor
+- Choose the sample rate from a menu by @nicholas-fedor
+- Play each track at its own rate through PipeWire or PulseAudio by @nicholas-fedor
+- Let the engine play each track at its own rate by @nicholas-fedor
+- Offer an auto sample rate and rates up to 192 kHz by @nicholas-fedor
+- Resample through soxr when ffmpeg has it by @nicholas-fedor
+- Stream lossless formats as they are while ffmpeg is installed by @nicholas-fedor
+- Mark stations that would not play and time their toasts by @nicholas-fedor
+- Add a bar layout to the Plasma widget for short sizes by @nicholas-fedor
+- Adapt the Plasma widget to any size on the desktop by @nicholas-fedor
+- Show only the Desktop settings the system supports by @nicholas-fedor
+- Stop gofi serve with gofi quit by @nicholas-fedor
+- Mute from the Plasma widget and fit it to short desktop placements by @nicholas-fedor
+- Mute with a click on the player's volume by @nicholas-fedor
+- Add a Plasma widget for the panel and the desktop by @nicholas-fedor
+- Put gofi on the session bus for its Plasma widget by @nicholas-fedor
+- Open the TUI in the terminal the user prefers by @nicholas-fedor
+- Show gofi serve in the system tray by @nicholas-fedor
+- Open the TUI of gofi serve from the media controls by @nicholas-fedor
+- Reopen the TUI of gofi serve as it was left by @nicholas-fedor
+- Start gofi at login as desktop.autostart says by @nicholas-fedor
+- Open the TUI of gofi serve from any terminal by @nicholas-fedor
+- Add the Desktop settings section and the Q key by @nicholas-fedor
+- Run gofi in the background with gofi serve by @nicholas-fedor
+- Draw shuffle and repeat as icons the size of the skips, and number the views in sidebar order by @nicholas-fedor
+- Check accent text contrast and show a kept google sign-in by @nicholas-fedor
+- Add, sign in to and browse soundcloud from the tui by @nicholas-fedor
+- Add soundcloud through its official api by @nicholas-fedor
+- Mark favorites in the queue, search and browse, and skip unavailable entries by @nicholas-fedor
+- Choose youtube cookies and a google account as two checkboxes by @nicholas-fedor
+- Play youtube with cookies at full speed, and allow cookies with google by @nicholas-fedor
+- Edit and remove sources from their cards, with a browser menu by @nicholas-fedor
+- Edit sources and read cookies from more browsers by @nicholas-fedor
+- Create and edit themes in the app by @nicholas-fedor
+- Box shuffle and repeat and count the open view's kind in the sidebar by @nicholas-fedor
+- List youtube watch later and history for cookies accounts by @nicholas-fedor
+- Mark favorites, show recently played and edit gofi playlists by @nicholas-fedor
+- Keep favorites and recently played by @nicholas-fedor
+- Add the library playlists view by @nicholas-fedor
+- Keep gofi's own playlists across sources by @nicholas-fedor
+- List navidrome, jellyfin and plex playlists, read-only by @nicholas-fedor
+- Keep covers at 600 pixels and document cover art graphics by @nicholas-fedor
+- Draw covers as sixel in konsole, wezterm and vs code by @nicholas-fedor
+- Draw covers with kitty graphics in kitty and ghostty by @nicholas-fedor
+- Detect how the terminal can draw cover art by @nicholas-fedor
+- Resume podcast episodes however they start by @nicholas-fedor
+- Add youtube from the tui and use its accounts while running by @nicholas-fedor
+- Keep private feed urls in the secrets store by @nicholas-fedor
+- Link youtube accounts through browser cookies or google by @nicholas-fedor
+- Open tracks off the controller goroutine by @nicholas-fedor
+- Show youtube playlists, playlist detail and video search groups by @nicholas-fedor
+- Play youtube and youtube music through yt-dlp, opt-in by @nicholas-fedor
+- Play hls radio and follow podcasts by @nicholas-fedor
+- Add, edit, import and browse radio stations by @nicholas-fedor
+- Add the settings sections and link scrobbling from the tui by @nicholas-fedor
+- Show the replaygain row, keep searches from marking servers offline by @nicholas-fedor
+- Find stations on radio-browser.info by @nicholas-fedor
+- Add the source menu, find on f and panel focus on tab by @nicholas-fedor
+- Read while gofi runs, add --debug, and publish the cli reference as a site by @nicholas-fedor
+- Seek in server songs and reconnect dropped radio streams by @nicholas-fedor
+- Rescan at startup and watch the music folders for changes by @nicholas-fedor
+- Run source search, radio and library scan through the running gofi by @nicholas-fedor
+- Import themes from gofi toml, ghostty, base16 and base24 by @nicholas-fedor
+- Change settings through the running instance by @nicholas-fedor
+- Offer an encrypted file when no keyring is available by @nicholas-fedor
+- Apply replaygain from tags and servers in the engine by @nicholas-fedor
+- Show scrobble status in now playing by @nicholas-fedor
+- Scrobble plays to listenbrainz, last.fm and the servers by @nicholas-fedor
+- Link plex and add jellyfin with quick connect by @nicholas-fedor
+- Show the track's place, source host and output in now playing by @nicholas-fedor
+- Draw album covers in the player, grid, detail and now playing view by @nicholas-fedor
+- Add the first run and the add navidrome dialog by @nicholas-fedor
+- Fetch, cache and render album covers by @nicholas-fedor
+- Add mpris media controls and track notifications by @nicholas-fedor
+- Add mouse support across every view by @nicholas-fedor
+- Draw the live radio player and the servers' bitrates by @nicholas-fedor
+- Add the wide albums columns and the player's format line by @nicholas-fedor
+- Read the codec, bit depth and sample rate from local files by @nicholas-fedor
+- Add the album sort menu on ctrl+o by @nicholas-fedor
+- Learn station details and live stream info from the stream by @nicholas-fedor
+- Add toasts, the now playing view and the appearance settings by @nicholas-fedor
+- Sort album listings by added, name, artist, year, plays or random by @nicholas-fedor
+- Add the terminal theme in the terminal's own ansi colours by @nicholas-fedor
+- Add the artists, tracks and album grid views by @nicholas-fedor
+- Add the queue, radio, sources, help and album detail views by @nicholas-fedor
+- Move, clear and reshuffle the queue by @nicholas-fedor
+- Carry disc, genre, format and added time on browse items by @nicholas-fedor
+- List artists and tracks on every server by @nicholas-fedor
+- Draw the full layout with sidebar, player and up next by @nicholas-fedor
+- List local artists and tracks and cache listings by @nicholas-fedor
+- List every artist and track in a music library by @nicholas-fedor
+- List every album artist and track by @nicholas-fedor
+- List every artist and track by @nicholas-fedor
+- Add optional artist and track listing contracts by @nicholas-fedor
+- Search every source and browse an artist's albums by @nicholas-fedor
+- Let each source sit out of search by @nicholas-fedor
+- Refresh a source and pick it from a menu by @nicholas-fedor
+- Mark failures that signing in again fixes by @nicholas-fedor
+- Browse albums live from the active source by @nicholas-fedor
+- Draw player v3 and the round 5 mini players by @nicholas-fedor
+- Browse and search connected servers by @nicholas-fedor
+- List albums and search live by @nicholas-fedor
+- List albums and search live by @nicholas-fedor
+- List albums and search live by @nicholas-fedor
+- Cache live listings in memory by @nicholas-fedor
+- Browse and search local files through a catalog by @nicholas-fedor
+- Add the browse contract and the parallel search core by @nicholas-fedor
+- Add Plex Media Servers through device-key sign-in by @nicholas-fedor
+- Decode AAC, M4A, Opus and more through ffmpeg by @nicholas-fedor
+- Play internet radio stations with live titles by @nicholas-fedor
+- Add Jellyfin servers as sources by @nicholas-fedor
+- Browse and play songs from Subsonic servers by @nicholas-fedor
+- Add Navidrome and other Subsonic servers as sources by @nicholas-fedor
+- Add the Subsonic client and shared HTTP plumbing by @nicholas-fedor
+- Keep credentials in the OS keyring or an encrypted file by @nicholas-fedor
+- Follow the playback state and check socket peers by @nicholas-fedor
+- Control the running player from the command line by @nicholas-fedor
+- Add the local control protocol, server and client by @nicholas-fedor
+- Browse albums in the compact layout by @nicholas-fedor
+- List albums, artists and tracks for browsing by @nicholas-fedor
+- Run gofi as a terminal player by @nicholas-fedor
+- Render the mini player to the locked design by @nicholas-fedor
+- Carry display metadata on queue items by @nicholas-fedor
+- Add a cell canvas for drawing frames by @nicholas-fedor
+- Save the queue and position across restarts by @nicholas-fedor
+- Generate the built-in themes from the design tokens by @nicholas-fedor
+- Scan local folders and search the index by @nicholas-fedor
+- Add typed settings and the config command by @nicholas-fedor
+- Resolve data directories and lock the instance by @nicholas-fedor
+- Add the SQLite store with migrations by @nicholas-fedor
+- Play local files with debug play and check audio with doctor by @nicholas-fedor
+- Add the single-owner playback controller by @nicholas-fedor
+- Add the gapless playback engine by @nicholas-fedor
+- Decode mp3, flac, vorbis and wav with a format guard by @nicholas-fedor
+- Add the output sink and a fake for tests by @nicholas-fedor
+- Start gofi from a minimal skeleton with a verify gate by @nicholas-fedor
+
+### Fixed
+
+- Require gcompat in the Alpine package by @nicholas-fedor
+- Accept a NUL character in a library search by @nicholas-fedor
+- Keep wide characters inside the width they are fitted to by @nicholas-fedor
+- Let music folders be renamed on Windows while watched by @nicholas-fedor
+- Refuse a data directory below a file on Windows by @nicholas-fedor
+- Handle home paths and file modes on Windows by @nicholas-fedor
+- Rotate the log while gofi runs on Windows by @nicholas-fedor
+- Tell when gofi is not running on Windows by @nicholas-fedor
+- Open the database on Windows by @nicholas-fedor
+- Check the YouTube flags before looking for yt-dlp by @nicholas-fedor
+- Refuse a directory number too large for the system by @nicholas-fedor
+- Report lyrics that could not be read by @nicholas-fedor
+- Fail a file whose tags could not be read by @nicholas-fedor
+- Retry a cover whose files could not be read by @nicholas-fedor
+- Report a sound server lost during a rate switch by @nicholas-fedor
+- Keep the time after a seek to a damaged FLAC frame by @nicholas-fedor
+- Play a FLAC stream to its end after a seek by @nicholas-fedor
+- Keep the Settings icon apart from its label by @nicholas-fedor
+- Show a restored track's length before it plays by @nicholas-fedor
+- Find an album's cover when its first track has none by @nicholas-fedor
+- Keep long log entries folded under the pointer by @nicholas-fedor
+- Open other views from the search results by @nicholas-fedor
+- Play past damaged FLAC frames by @nicholas-fedor
+- Report the input's failure when ffmpeg fails without input by @nicholas-fedor
+- Search each music library by its section by @nicholas-fedor
+- Escape each ID a request puts in its URL path by @nicholas-fedor
+- Close the listener before Serve returns by @nicholas-fedor
+- Scroll a grid with the wheel over the blank rows below its cards by @nicholas-fedor
+- Log a file a rescan could not read once by @nicholas-fedor
+- Draw a control icon only after its image has reached the terminal by @nicholas-fedor
+- Load the rows under a grid that its scrollbar or the wheel moved by @nicholas-fedor
+- Draw a cover only after its image has reached the terminal by @nicholas-fedor
+- Load a copied server's playlists as a live list by @nicholas-fedor
+- Read a pointer outside the window as its edge by @nicholas-fedor
+- Keep the selection when a scrollbar or the wheel scrolls a list by @nicholas-fedor
+- Take no connection and answer no message once the server stops by @nicholas-fedor
+- List Jellyfin genres in the order every genre menu uses by @nicholas-fedor
+- List a channel-less Google account's playlists through its cookies by @nicholas-fedor
+- List a Google account without a channel by @nicholas-fedor
+- Turn the volume once for each notch of the wheel by @nicholas-fedor
+- Give a file opened by path all the metadata the library lists by @nicholas-fedor
+- Forget the images of playlists no longer listed by @nicholas-fedor
+- Draw the toast mark bold, as the toast boards do by @nicholas-fedor
+- Let a double-click on a toggle act once by @nicholas-fedor
+- Draw covers and the mode icons in the compact layout by @nicholas-fedor
+- Have go vet report a copied text input by @nicholas-fedor
+- Keep following across a gofi that hangs up while it stops by @nicholas-fedor
+- Read the shuffle when the s key is pressed by @nicholas-fedor
+- Deliver the waiting ask when a TUI with no store retries by @nicholas-fedor
+- Show an update's warning toasts on the frame it draws by @nicholas-fedor
+- Fill a live stream's buffer before it plays by @nicholas-fedor
+- Drop the samples a joined MP3 stream cannot decode by @nicholas-fedor
+- Order sources whose names differ only in case as the sidebar does by @nicholas-fedor
+- Drop the artist filter of a removed active source by @nicholas-fedor
+- Open the Tracks sort menu from a click on its picker by @nicholas-fedor
+- Read each property change of gofi through GetAll by @nicholas-fedor
+- Name gofi's icon and desktop file, and ask capabilities once by @nicholas-fedor
+- Read credentials from the secrets store gofi holds by @nicholas-fedor
+- Send a waiting play when its wait ends by @nicholas-fedor
+- Send a cover as soon as the art cache stores it by @nicholas-fedor
+- Signal Seeked only for a counted move of the position by @nicholas-fedor
+- Name gofi's desktop entry by @nicholas-fedor
+- Keep a failed control's detail off the session bus by @nicholas-fedor
+- Add an artist's albums one at a time with progress by @nicholas-fedor
+- Stop a relative seek past the longest duration at the end by @nicholas-fedor
+- Put feed addresses back when sealing the rows fails by @nicholas-fedor
+- Keep a server's or client's count of seconds from wrapping by @nicholas-fedor
+- Bound a length in seconds before it becomes a duration by @nicholas-fedor
+- Read a server's negative or overlong length as unknown by @nicholas-fedor
+- Put credentials back when the write that records them fails by @nicholas-fedor
+- Put back what a failed keyring write stored by @nicholas-fedor
+- Work out frame times in 128 bits so long segments never wrap by @nicholas-fedor
+- Bound the MP3 Xing length a seek reads its table from by @nicholas-fedor
+- Bound indexed seek times and start them past the header by @nicholas-fedor
+- Start an indexed seek at a point inside the file by @nicholas-fedor
+- Read an MP4 box smaller than its own header as malformed by @nicholas-fedor
+- Key tracks by rating key so a moved file still plays and reports by @nicholas-fedor
+- Size the contrast policy from its own rules by @nicholas-fedor
+- Count only the symlinks a scan reads by @nicholas-fedor
+- Ask the running gofi for its audio output and ffmpeg by @nicholas-fedor
+- Expand a played folder in the running gofi with the scanner's rule by @nicholas-fedor
+- Warn once when library lines stop reaching the log by @nicholas-fedor
+- Delete only the playlist its question showed by @nicholas-fedor
+- Cut an attached terminal's resize to 1000 cells each way by @nicholas-fedor
+- Take an error reply with another ID only as a parse error by @nicholas-fedor
+- Send the last held position on the state feed by @nicholas-fedor
+- Show a removed station's play as unavailable by @nicholas-fedor
+- Map OpenSubsonic errors 42 and 43 to sign-in failures by @nicholas-fedor
+- Pin a service's media fetches to its own hosts by @nicholas-fedor
+- End a yt-dlp download that stops sending by @nicholas-fedor
+- Send the build's version to Jellyfin and Plex by @nicholas-fedor
+- Keep a server connected when it refuses an operation to the user by @nicholas-fedor
+- Watch the system music folder the scan falls back to by @nicholas-fedor
+- Read a playlist to its end when the server sends no count by @nicholas-fedor
+- List an unreachable server's artists and tracks with its error by @nicholas-fedor
+- Log each failed attempt to reach a dropped station once by @nicholas-fedor
+- Save nothing when the controller stopped before the saver subscribed by @nicholas-fedor
+- Redial a live stream by its latest connection's rule by @nicholas-fedor
+- Resume or end a seeked transcode that stops sending by @nicholas-fedor
+- Reconnect a paused live stream at its live point by @nicholas-fedor
+- Decide what q does from the setting the TUI follows, not a read at the quit by @nicholas-fedor
+- Keep one of each change while no terminal is attached by @nicholas-fedor
+- Page a source's favorites in SQL and look up its albums at once by @nicholas-fedor
+- Keep a private feed's address outside the writer's transaction by @nicholas-fedor
+- Ask again for a range whose connection stalls by @nicholas-fedor
+- Resume an episode whose connection drops from its start by @nicholas-fedor
+- Read links through the current YouTube sources by @nicholas-fedor
+- List a renamed source by its new name by @nicholas-fedor
+- List the current sources on each attach of gofi serve by @nicholas-fedor
+- Refuse a signed-in-again address that holds credentials by @nicholas-fedor
+- Reconnect the notifications and the widget after a lost bus by @nicholas-fedor
+- Stop the tray icon when its bus connection closes by @nicholas-fedor
+- Stop the media controls when their bus connection closes by @nicholas-fedor
+- Send station clicks without holding up the snapshots by @nicholas-fedor
+- Leave a redial's silence out of the time played by @nicholas-fedor
+- Close finished tracks off the controller goroutine by @nicholas-fedor
+- Keep a track's position when a buffered count is read before a pull by @nicholas-fedor
+- Refuse to read a database an older gofi wrote instead of migrating it by @nicholas-fedor
+- Name a failed secrets backend save once by @nicholas-fedor
+- Keep changes told before the TUI runs instead of waiting by @nicholas-fedor
+- Decode outside the engine lock, so a stalled remote track blocks only its audio by @nicholas-fedor
+- Keep each stream's title, so the next station's cannot hide the current one's by @nicholas-fedor
+- Keep public stations and feeds from leading onto the local network by @nicholas-fedor
+- Stop a scan at a file whose read stalls by @nicholas-fedor
+- Refuse tags whose picture declares more than the file holds by @nicholas-fedor
+- Keep a huge length from turning negative by @nicholas-fedor
+- Round a track's bitrate without overflowing by @nicholas-fedor
+- Keep the service's home and system read-only by @nicholas-fedor
+- Tighten the systemd unit's sandbox by @nicholas-fedor
+- Open every connection in defensive mode with an untrusted schema by @nicholas-fedor
+- Cap response headers and share one client across the sources by @nicholas-fedor
+- Refuse feeds past 25,000 episodes or 512k tags by @nicholas-fedor
+- Lower the JSON value cap of paged server responses by @nicholas-fedor
+- Load no yt-dlp plugins and fetch media only from YouTube's hosts by @nicholas-fedor
+- Keep station keys out of redirects and errors by @nicholas-fedor
+- Let only the sign-in's own callback end it by @nicholas-fedor
+- Serve at most 64 connections at once by @nicholas-fedor
+- Refuse attaches that pass anything but a terminal by @nicholas-fedor
+- Keep a volume that is not a number out of the output by @nicholas-fedor
+- Stop waiting on a sound server that never starts a stream by @nicholas-fedor
+- Keep no more search matches than were asked for by @nicholas-fedor
+- Give a segment at most two minutes to arrive by @nicholas-fedor
+- Stop reading a playlist after 100,000 entries by @nicholas-fedor
+- Refuse named pipes and devices without waiting on them by @nicholas-fedor
+- Confine ffmpeg to the formats gofi hands it by @nicholas-fedor
+- Leave a terminal command out of imported settings by @nicholas-fedor
+- Keep tag and server text from sending escape sequences by @nicholas-fedor
+- Refuse Vorbis setup headers the decoder would build unsafely by @nicholas-fedor
+- Refuse WAV headers the decoder would read unsafely by @nicholas-fedor
+- End a track rather than gofi when its decoder panics by @nicholas-fedor
+- Keep server streams at their own rate and never hold a flush on a stream switch by @nicholas-fedor
+- Resample through a band-limited windowed-sinc filter by @nicholas-fedor
+- Play stations joined mid-frame and recover stalled or silent ones by @nicholas-fedor
+- Name a station by its URL when the URL gives no name by @nicholas-fedor
+- Refuse segment durations that overflow or are not numbers by @nicholas-fedor
+- Rotate the log while gofi runs, not only as it starts by @nicholas-fedor
+- Bound the tags a feed holds and the episodes it keeps by @nicholas-fedor
+- Decode two covers at a time and cap costly color models by @nicholas-fedor
+- Bound how many values a JSON response may open by @nicholas-fedor
+- Refuse secrets in server URLs and confine ffmpeg by @nicholas-fedor
+- Carry the current entry in status and page the queue by @nicholas-fedor
+- Harden untrusted text, attach and scan inputs by @nicholas-fedor
+- Center the short desktop widget's buttons under the track by @nicholas-fedor
+- Open the TUI on gofi serve only where a terminal can pass by @nicholas-fedor
+- Keep gofi serve's start apart from the widget's bus name by @nicholas-fedor
+- Open the Terminal picker's menu with a click by @nicholas-fedor
+- Leave a hand-enabled gofi service alone while desktop.autostart is off by @nicholas-fedor
+- Resume a server stream whose connection ends partway through a track by @nicholas-fedor
+- Keep library warnings out of headless commands by @nicholas-fedor
+- Keep watching a folder reported moved that is still there by @nicholas-fedor
+- Write config exports to stdout for - and count station names in characters by @nicholas-fedor
+- Keep library warnings off the screen by @nicholas-fedor
+- Guard credentialed redirects, map server sign-in errors and move long sockets by @nicholas-fedor
+- Stop a failed play, clamp list scrolling and tidy the qa findings by @nicholas-fedor
+- Check a missing music folder until its share mounts by @nicholas-fedor
+- Keep tokens off plain http and secrets out of every printout by @nicholas-fedor
+- Keep the sources frame in next until its view test moves it by @nicholas-fedor
+- Fail the run when the TUI panics by @nicholas-fedor
+- Keep the token on the server's own host by @nicholas-fedor
+- Carry on with the stored token when the server refuses a transient one by @nicholas-fedor
+- Use a server-issued token and count libraries once by @nicholas-fedor
+- Count library tracks with a page of one by @nicholas-fedor
+- Return the Server interface from Connect by @nicholas-fedor
+- Show remote song lengths and keep album columns together by @nicholas-fedor
+- Resolve lint findings in the tty helper by @nicholas-fedor
+- Quit on the first q press by @nicholas-fedor
+
+### Performance
+
+- Wake the paused output 4 times a second by @nicholas-fedor
+- Send a cover's kept PNG file to the terminal as it is by @nicholas-fedor
+- Keep a grid card's cover as the picture the card draws by @nicholas-fedor
+- Draw the grid's covers ahead of a scroll by @nicholas-fedor
+- Bound cover fetches and stop loading tiles that left the frame by @nicholas-fedor
+- Keep a grid card's cover at the size it is drawn by @nicholas-fedor
+- Shrink a cover in strips to bound the filter's memory by @nicholas-fedor
+- Return the key derivation's memory after each use of the secrets file by @nicholas-fedor
+- Scan a music folder against the index as a stream by @nicholas-fedor
+- Keep only the rows near what a list shows by @nicholas-fedor
+- Ask about the rows in view and load local lists as the scrollbar moves by @nicholas-fedor
+- Serve track and album pages from kept listings by @nicholas-fedor
+- Load a dragged list only where its scrollbar's thumb rests by @nicholas-fedor
+- Preload each server's first page of albums as the TUI starts by @nicholas-fedor
+- Fill only remote listings, in 500-row pages, and bound the listing cache by rows by @nicholas-fedor
+- Fetch a server's listing lookups once, not on every page by @nicholas-fedor
+- Skip the track-file lookup in a search without tracks by @nicholas-fedor
+- Stop allocating a style per style change in Render by @nicholas-fedor
+- Seal the secrets file once for a credential's several items by @nicholas-fedor
+- Read lossless server streams further ahead by @nicholas-fedor
+- List albums and artists from a table of album totals by @nicholas-fedor
+- Draw every frame on one canvas and cache its escapes by @nicholas-fedor
+- Read decoded MP3 a whole device read at a time by @nicholas-fedor
+- Resample with weights shared across channels by @nicholas-fedor
+- Skip the counting walk when rescanning an indexed library by @nicholas-fedor
+- Read MP3 and FLAC lengths from their stream headers by @nicholas-fedor
+- Sweep the cover cache only when it may be over budget by @nicholas-fedor
+- Index the orders the local library views list in by @nicholas-fedor
+- Cut the cost of rescans and watch events by @nicholas-fedor
+- Refresh four times less often while nothing plays by @nicholas-fedor
+- Save track and setting changes without rewriting the queue by @nicholas-fedor
+- Keep only the player state between saves by @nicholas-fedor
+- Draw each frame once and fill canvas rows directly by @nicholas-fedor
+- Convert the queue for state streams only when it changes by @nicholas-fedor
+- Save the position without rewriting the queue by @nicholas-fedor
+- Share the queue between snapshots until it changes by @nicholas-fedor
+- Start youtube tracks sooner and skip videos youtube won't play by @nicholas-fedor
+- Sync one 1,000-track page at a time by @nicholas-fedor
+- Fetch servers in parallel and skip unchanged ones by @nicholas-fedor
+
+### Changed
+
+- Split six files by responsibility by @nicholas-fedor
+- Move the controller's supervisor to its own file by @nicholas-fedor
+- List playlists as playlists in the Playlists view by @nicholas-fedor
+- Name the flag check for where the value came from by @nicholas-fedor
+- Name the SoundCloud fake's token function for what it returns by @nicholas-fedor
+- Keep one view's new listing out of the other views by @nicholas-fedor
+- Drop the background fill and the server preload by @nicholas-fedor
+- Share the kept listings and the listing orders by @nicholas-fedor
+- Keep the line framing beside the protocol's messages by @nicholas-fedor
+- Share the genre menu order and the decade of a year by @nicholas-fedor
+- Read every length in minutes through format.Minutes by @nicholas-fedor
+- Drop the [library] import alias by @nicholas-fedor
+- Write a setting through its typed key by @nicholas-fedor
+- Keep the doctor's probes beside its command definition by @nicholas-fedor
+- Keep the queue out of every source driver by @nicholas-fedor
+- Give seek's remote file and the Last.fm fake's API files of their own by @nicholas-fedor
+- Share the list selections, collection entries and edit keys by @nicholas-fedor
+- Give the sign-in rule and the index's shelves one owner each by @nicholas-fedor
+- Build the table of account kinds in one place by @nicholas-fedor
+- Find a dialog's drawn box in one place by @nicholas-fedor
+- Give canvas zones the layout rectangle by @nicholas-fedor
+- Reach every export only tests used through its package's public paths by @nicholas-fedor
+- Give the TUI's shared drawing, lookups and fakes one owner each by @nicholas-fedor
+- Give the rules shared across tracks one owner each by @nicholas-fedor
+- Keep the libraries', playback's and core's names inside their packages by @nicholas-fedor
+- Keep the sources' and accounts' names inside their packages by @nicholas-fedor
+- Keep the CLI, desktop, IPC and e2e names inside their packages by @nicholas-fedor
+- Keep each interface only where it has a reason by @nicholas-fedor
+- Hand the favorites and playlists their queue at construction by @nicholas-fedor
+- Simplify the overlays, foundations, players and screen by @nicholas-fedor
+- Simplify the CLI, the desktop integrations, IPC and the small roots by @nicholas-fedor
+- Simplify the e2e packages by @nicholas-fedor
+- Declare the kind rules the frontends read by @nicholas-fedor
+- Simplify the views and their components by @nicholas-fedor
+- Simplify the sources, accounts and sign-in by @nicholas-fedor
+- Simplify the libraries, playback, audio, scrobbling and settings by @nicholas-fedor
+- Hold the root model in screen.Model and assemble the TUI in tui/assembly by @nicholas-fedor
+- Build each frame's values in screen/frame and list the sources in panel/active by @nicholas-fedor
+- Hold the quit rules, the themes and the mouse in their own owners by @nicholas-fedor
+- Route the main panel through panel.Panel and build the views in panel/tablist by @nicholas-fedor
+- Hold the tabs in panel/tabs and what covers them in panel/cover by @nicholas-fedor
+- Hold the dialogs in a dialog host and list them in specs by @nicholas-fedor
+- Run the station, Last.fm and ListenBrainz dialogs on the account dialog by @nicholas-fedor
+- Split the account dialog into its steps by @nicholas-fedor
+- Split the Settings view into its sections and their pane by @nicholas-fedor
+- Split the playlist detail and Add to playlist into their own packages by @nicholas-fedor
+- Fold the theme, import and welcome dialogs into their file sets by @nicholas-fedor
+- Fold the small dialogs into their file sets by @nicholas-fedor
+- Move the three players into their own packages by @nicholas-fedor
+- Split the Search view's results into their own package by @nicholas-fedor
+- Move the shared button row into player/transport by @nicholas-fedor
+- Split the station finder's filter row into its own package by @nicholas-fedor
+- Split the Sources view by owner by @nicholas-fedor
+- Move the Up next panel into its own region by @nicholas-fedor
+- Split the add and the column drawing into subpackages by @nicholas-fedor
+- Name the Tracks and Queue tabs in their packages by @nicholas-fedor
+- Name the Albums tab in the albums package by @nicholas-fedor
+- Move the sidebar into its own region by @nicholas-fedor
+- Move the title bar and tab strip into their own regions by @nicholas-fedor
+- Split theme import and the user's theme files into packages by @nicholas-fedor
+- Move the dialog contract and the pickers out of the panel by @nicholas-fedor
+- Split cell rendering and sixel painting into subpackages by @nicholas-fedor
+- Keep the active source and its generations in panel/active by @nicholas-fedor
+- Move the tab numbers and the scanner to the view contract by @nicholas-fedor
+- Move the source list messages to the view contract by @nicholas-fedor
+- Move the view contract to panel/view by @nicholas-fedor
+- Assert the view contract in each view's own package by @nicholas-fedor
+- Share the queue cursor of the Queue view and Up next by @nicholas-fedor
+- Mark the player's parts with its own zone tags by @nicholas-fedor
+- Keep the info block's drawing in player.go by @nicholas-fedor
+- Draw the divider from divider.go by @nicholas-fedor
+- Move the appearance copy from form to caption by @nicholas-fedor
+- Move the player captions to caption by @nicholas-fedor
+- Move the Up next rows to the upnext package by @nicholas-fedor
+- Move the dialog area to the dialog package by @nicholas-fedor
+- Move the screen and player geometry to layout by @nicholas-fedor
+- Declare the help overlay's close zone in overlay/help by @nicholas-fedor
+- Hold the help overlay's groups of keys in keymap by @nicholas-fedor
+- Move the asks the views, dialogs and feed send into ask by @nicholas-fedor
+- Move the sign-in messages into ask and their buttons into caption by @nicholas-fedor
+- Move the toast vocabulary into ask by @nicholas-fedor
+- Run the device flow and renewals through x/oauth2 by @nicholas-fedor
+- Share the x/oauth2 call plumbing in signin/oauth by @nicholas-fedor
+- Move the list window type from the TUI's paging by @nicholas-fedor
+- Rename the page cutting func to PageItems by @nicholas-fedor
+- Fold the source kinds table into server.go by @nicholas-fedor
+- Fold the links and queue files by role by @nicholas-fedor
+- Fold the play paths into play.go by @nicholas-fedor
+- Fold the follow output into the status files by @nicholas-fedor
+- Follow the running gofi's state across restarts in Follow by @nicholas-fedor
+- Move attaching to gofi serve to session/attach by @nicholas-fedor
+- Decide how a command reaches the data directory by @nicholas-fedor
+- Move the warms under playback without bubbletea by @nicholas-fedor
+- Own the repeat cycle and the seek and volume steps by @nicholas-fedor
+- Fold the item builders, matches and picks by role by @nicholas-fedor
+- Fold the controller's files by role by @nicholas-fedor
+- Hand snapshots out through a subscribers owner by @nicholas-fedor
+- Run the opens and reopens through open.Jobs by @nicholas-fedor
+- Keep live stream details and titles in open.Streams by @nicholas-fedor
+- Name an item's stream with Item.StreamKey by @nicholas-fedor
+- Keep the loaded tracks in open.Tracks by @nicholas-fedor
+- Own the gain model and each loaded track's gain by @nicholas-fedor
+- Fold the driver root into its role files by @nicholas-fedor
+- Fetch the audio in ranges through ranged.Client by @nicholas-fedor
+- Resolve videos through resolve.Resolver by @nicholas-fedor
+- Move the Google device sign-in to google.Link by @nicholas-fedor
+- Build yt-dlp's argument lists in ytdlp.Args by @nicholas-fedor
+- Move the link and page rules to youtube/links by @nicholas-fedor
+- Move the API client and its wire types to subsonic/api by @nicholas-fedor
+- Move the API client and its wire types to jellyfin/api by @nicholas-fedor
+- Keep the scrobbler's reports in scrobble.Reports by @nicholas-fedor
+- Move the Last.fm and ListenBrainz services into their packages by @nicholas-fedor
+- Run the scrobbler from scrobble/dispatch by @nicholas-fedor
+- Keep the plays waiting to be sent in scrobble/queue by @nicholas-fedor
+- Hand a terminal over through ipc/attach behind a takeover by @nicholas-fedor
+- Fold the quit, the server options and the socket into their role files by @nicholas-fedor
+- Fold the terminal types and environment into tty.go by @nicholas-fedor
+- Split the fake plex.tv into its own file by @nicholas-fedor
+- Fold the server's files into the driver's role files by @nicholas-fedor
+- Move plex.tv sign-in into plex/tv by @nicholas-fedor
+- Move the Plex Media Server client into plex/pms by @nicholas-fedor
+- Say what an open playlist's rows queue in the library by @nicholas-fedor
+- Tell which stations are favorites in the library by @nicholas-fedor
+- List a source's favorite albums in the library by @nicholas-fedor
+- Resolve a row's favorite in the favorites library by @nicholas-fedor
+- Fold the kinds, keys and shows into their role files by @nicholas-fedor
+- Fold the watch loop's helpers into its role files by @nicholas-fedor
+- Fold the indexer's meter and roots into its role files by @nicholas-fedor
+- Walk and read the music folders in a scanner package by @nicholas-fedor
+- Read the index rows in an index package by @nicholas-fedor
+- Read tags and gain in a tags package by @nicholas-fedor
+- Follow the registry's sources outside the TUI by @nicholas-fedor
+- Decide which album order a source supports by @nicholas-fedor
+- Fold the vocabulary and the queries by role by @nicholas-fedor
+- Fold the playlist listings into listing.go by @nicholas-fedor
+- Fold the contract's files by role by @nicholas-fedor
+- Fold the addresses into client.go by @nicholas-fedor
+- Fold the driver's files by role by @nicholas-fedor
+- Sign in through golang.org/x/oauth2 by @nicholas-fedor
+- Split the header checks into decode/check by @nicholas-fedor
+- Split the playlist parser into hls/playlist by @nicholas-fedor
+- Fold the MP3 frame sync into mp3.go by @nicholas-fedor
+- Give the track its own file and fold the swap into enqueue by @nicholas-fedor
+- Fold the codec and stream vocabulary by role by @nicholas-fedor
+- Keep the radio command's directory finder with its stations by @nicholas-fedor
+- Fold the podcast command's files by role by @nicholas-fedor
+- Fold the stations library's files by role by @nicholas-fedor
+- Name the current station with stations.Current by @nicholas-fedor
+- Fold the podcasts library's files by role by @nicholas-fedor
+- Move the progress follower to podcasts/progress by @nicholas-fedor
+- Move the private feed rules and sealing to podcasts/private by @nicholas-fedor
+- Tell what an answer says of its source by @nicholas-fedor
+- Keep the participants with the asking of them by @nicholas-fedor
+- Own the search limits and the order of sources by @nicholas-fedor
+- Own the rules for what q does and local search by @nicholas-fedor
+- Own the values and write queue the Settings view shows by @nicholas-fedor
+- Fold the service interfaces into settings.go by @nicholas-fedor
+- Fold the remote client into rpc.go by @nicholas-fedor
+- Fold the number rules into toml.go by @nicholas-fedor
+- Fold change signals and gates into set.go by @nicholas-fedor
+- Fold the section definitions into keys.go by @nicholas-fedor
+- Fold the value parsing into parse.go by @nicholas-fedor
+- Fold the checker and the name rules into their role files by @nicholas-fedor
+- Move the wire structs beside the interfaces that send them by @nicholas-fedor
+- Fold the cover art and the controller interfaces into their role files by @nicholas-fedor
+- Merge the address checks and the redirect guards by @nicholas-fedor
+- Fold the empty open and the rewrite into their role files by @nicholas-fedor
+- Fold the opener, asker and replace into their role files by @nicholas-fedor
+- Show each kind's declared label on the cards and in the add menu by @nicholas-fedor
+- Rename the login's reader to Of by @nicholas-fedor
+- Name each kind by the label its driver declares by @nicholas-fedor
+- Check a kind's readiness once, before an add asks anything by @nicholas-fedor
+- Carry a sign-in again in the edit's inputs by @nicholas-fedor
+- Dissolve the kinds leaves into the drivers by @nicholas-fedor
+- Move the manager to accounts/manager by @nicholas-fedor
+- Share the sign-in method and field names by @nicholas-fedor
+- Split designtest into a root and one package per screen by @nicholas-fedor
+- Move the views to tui/panel, program to tui/terminal and live to tui/screen/live by @nicholas-fedor
+- Move the dialogs, help and toasts to tui/overlay by @nicholas-fedor
+- Move the widgets and shared pieces to tui/components by @nicholas-fedor
+- Move canvas, keymap, layout and style to tui/foundations by @nicholas-fedor
+- Move the queue as plain data to playback/queue by @nicholas-fedor
+- Move the rest of internal/media to internal/catalog by @nicholas-fedor
+- Move the audio half of media to the audio root by @nicholas-fedor
+- Move the engine to internal/audio/engine by @nicholas-fedor
+- Move oauth, instance and tty under their owners by @nicholas-fedor
+- Move accounts, cache and search out of internal/source by @nicholas-fedor
+- Move ui/cli to internal/cli and ui/tui to internal/tui by @nicholas-fedor
+- Move ui/theme to tui/foundations/theme by @nicholas-fedor
+- Move ui/caption to tui/components/caption by @nicholas-fedor
+- Move ui/format to internal/format by @nicholas-fedor
+- Add e2e/suite and move the driver into tuidrive by @nicholas-fedor
+- Move the gofi commands that prepare a sandbox to e2e/setup by @nicholas-fedor
+- Move the sandbox, builds and Process to e2e/harness by @nicholas-fedor
+- Move the pseudo-terminal to e2e/terminal by @nicholas-fedor
+- Move the unit server catalogs beside their fakes by @nicholas-fedor
+- Move the unit media server to youtubetest.Media by @nicholas-fedor
+- Move the service fakes the e2e package held to e2e/fake by @nicholas-fedor
+- Move the fixtures to e2e/fixture by @nicholas-fedor
+- Move the service fakes under e2e/fake by @nicholas-fedor
+- Fold the Now playing view's small files into their roles by @nicholas-fedor
+- Draw the Queue view's rows from table.go by @nicholas-fedor
+- Fold the Tracks view's small files into their roles by @nicholas-fedor
+- Fold the Artists view's messages into load.go by @nicholas-fedor
+- Fold the Sources view's small files into their roles by @nicholas-fedor
+- Fold the Search view's small files into their roles by @nicholas-fedor
+- Fold the Settings view's small files into their roles by @nicholas-fedor
+- Fold the Playlists view's small files into their roles by @nicholas-fedor
+- Keep the Albums view and its detail in their role files by @nicholas-fedor
+- Keep the Radio view and Browse in their role files by @nicholas-fedor
+- Move the album detail into the view/albums/detail sub-screen by @nicholas-fedor
+- Move Browse into the view/radio/browse sub-screen by @nicholas-fedor
+- Decide which report changes the user hears of in scrobble by @nicholas-fedor
+- List the frame's art tiles in the chrome by @nicholas-fedor
+- Warm the item under the cursor from tui/warm by @nicholas-fedor
+- Mark and unmark favorites through marks.Favorites by @nicholas-fedor
+- Draw each frame from a chrome.Screen the root fills by @nicholas-fedor
+- Draw the header, the tab strip and the too-small notice in tui/chrome by @nicholas-fedor
+- Map the chrome's zones to their actions in one table by @nicholas-fedor
+- Open the first run from its own spec by @nicholas-fedor
+- Open the theme dialogs from their own specs by @nicholas-fedor
+- Land the account dialog's outcomes in the Sources view by @nicholas-fedor
+- Open the account dialog from its own spec by @nicholas-fedor
+- Open the scrobbling dialogs from their own specs by @nicholas-fedor
+- Run the secrets gate from the keyring dialog's spec by @nicholas-fedor
+- Open the station dialogs and land their outcomes from their specs by @nicholas-fedor
+- Open the playlist dialogs from their own spec by @nicholas-fedor
+- Open the music folders' dialogs from their own spec by @nicholas-fedor
+- Move the TUI's live inputs into tui/live by @nicholas-fedor
+- Move the source lineup into tui/lineup by @nicholas-fedor
+- Hand the Albums view its listings and the places it opens by @nicholas-fedor
+- Read the covers and breadcrumb from the shown view by @nicholas-fedor
+- Keep the keyring and account openers with their flows by @nicholas-fedor
+- Tell the views of library changes through view.ChangedMsg by @nicholas-fedor
+- Ask the favorites for the shown part's marked rows by @nicholas-fedor
+- Keep the first run's dialog opener beside the other dialogs by @nicholas-fedor
+- Run the Now playing view as a part over the view runtime by @nicholas-fedor
+- Run the Settings view as a part over the view runtime by @nicholas-fedor
+- Open the Settings view's dialogs from the dialog specs by @nicholas-fedor
+- Run the Sources view as a part with its own add menu by @nicholas-fedor
+- Run the Search view as a part over the view runtime by @nicholas-fedor
+- Run the Radio view as a part that owns its Browse by @nicholas-fedor
+- Open the playlist dialogs from the TUI's dialog specs by @nicholas-fedor
+- Run the Playlists view as a part with its own source picker by @nicholas-fedor
+- Run the Albums view as a part that owns its album detail by @nicholas-fedor
+- Run the Artists view as a part over shared pickers by @nicholas-fedor
+- Run the Tracks view as a part with its own pickers by @nicholas-fedor
+- Run the Queue view as a part of the full view contract by @nicholas-fedor
+- Sign in to each scrobbling service through its own flow by @nicholas-fedor
+- Carry the scrobbler's reports on the change bus by @nicholas-fedor
+- Make each scrobbling service a Service by @nicholas-fedor
+- Move the plasma widget onto mpris and a gofi extension by @nicholas-fedor
+- Describe the player from what it serves by @nicholas-fedor
+- Fill the platform features in the composition root by @nicholas-fedor
+- Reach the user manager over the shared session bus by @nicholas-fedor
+- Run the tray, notifications and widget on the shared bus by @nicholas-fedor
+- Share one session bus connection, starting with mpris by @nicholas-fedor
+- Declare the views' and dialogs' own keys in keymap by @nicholas-fedor
+- Declare every bound key once in keymap by @nicholas-fedor
+- Let the Albums and Tracks views build their favorites listing by @nicholas-fedor
+- Read MP3 ID3 tags and Xing headers in one place by @nicholas-fedor
+- Drop the engine's exported rate getter by @nicholas-fedor
+- Assert that the playback controller is what the methods drive by @nicholas-fedor
+- Name gofi from internal/build wherever it names itself by @nicholas-fedor
+- Hold the open in store.Open itself by @nicholas-fedor
+- Name the client to servers from build.Name by @nicholas-fedor
+- List the add source menu's kinds from the account dialog's declarations by @nicholas-fedor
+- Read source capabilities from the connection, never by type assertion by @nicholas-fedor
+- Delete the source's unused browse, search and art by @nicholas-fedor
+- Build the demuxer whitelist from the codecs gofi hands ffmpeg by @nicholas-fedor
+- Read Ogg pages and confirm MPEG frames in the header package by @nicholas-fedor
+- Publish the output device in the playback snapshot by @nicholas-fedor
+- Remove a removed source's songs in one controller command by @nicholas-fedor
+- Name WAV channels in lowercase and drop a duplicate cover case by @nicholas-fedor
+- Build the model's options from Options and what the TUI reads at start by @nicholas-fedor
+- Host any model from ui/tui/program and word failures from playback.Describe by @nicholas-fedor
+- Share each kind's names, links and failures through a driver-free package by @nicholas-fedor
+- Test a source through the Test field its connection carries by @nicholas-fedor
+- Read the local files' watch and scan status through the source contract by @nicholas-fedor
+- Add and edit YouTube sources through the account dialog by @nicholas-fedor
+- Sign in to YouTube again through the account dialog by @nicholas-fedor
+- Open each account kind from one table of kinds by @nicholas-fedor
+- Reopen any dialog once the secrets store opens through one flow by @nicholas-fedor
+- Connect a SoundCloud app through the account dialog by @nicholas-fedor
+- Link a Plex account through the account dialog by @nicholas-fedor
+- Sign in to a Jellyfin server through the account dialog by @nicholas-fedor
+- Sign in to a Subsonic server through one account dialog by @nicholas-fedor
+- Class the drivers' sign-in failures in shared categories by @nicholas-fedor
+- Dispatch through one ordered list of parts over view.View by @nicholas-fedor
+- Describe each tab once in a registry built with the view by @nicholas-fedor
+- Follow the changes through one coalescing changes.Bus by @nicholas-fedor
+- Follow the source registry in one lineup the views share by @nicholas-fedor
+- Share the grid, the detail page and the failed row marker as widgets by @nicholas-fedor
+- Move the playing, queue and failed-station rules out of the views by @nicholas-fedor
+- Page the artists, albums, playlists and radio browse views through widget/list by @nicholas-fedor
+- Page the tracks view through one paged list widget by @nicholas-fedor
+- Declare the shared flags once and read the environment as a command runs by @nicholas-fedor
+- Keep ui/format to layout and caption the domain values in ui/caption by @nicholas-fedor
+- Build the per-kind source commands from declarations by @nicholas-fedor
+- Run a command with one service through owner.Through by @nicholas-fedor
+- Serve and call the config methods from the settings package by @nicholas-fedor
+- Put a session's sources in search through accounts.StorePicker by @nicholas-fedor
+- Serve the source search and the scan from their packages by @nicholas-fedor
+- Serve and call the podcast methods from the podcasts package by @nicholas-fedor
+- Serve and call the radio methods from the stations package by @nicholas-fedor
+- Serve and call the favorite and history methods from their packages by @nicholas-fedor
+- Serve and call the playlist methods from the playlists package by @nicholas-fedor
+- Declare each method once and serve playback from playback/remote by @nicholas-fedor
+- Ask the stations and podcasts libraries what they keep by @nicholas-fedor
+- Keep a removed station's favorite marked until it is unmarked by @nicholas-fedor
+- Read every setting through a typed key by @nicholas-fedor
+- List a source's favorites from the albums and tracks views by @nicholas-fedor
+- Pick a saved queue's items beside the saved queue by @nicholas-fedor
+- Write every station through the library by @nicholas-fedor
+- Move feed fetching, parsing and OPML into podcasts/feed by @nicholas-fedor
+- Tell of each change from the libraries themselves by @nicholas-fedor
+- Tell what can still play in library/availability by @nicholas-fedor
+- Split the scan pipeline into local/scan by @nicholas-fedor
+- Renew every service's tokens through one session by @nicholas-fedor
+- Plan every remote seek in stream/seek by @nicholas-fedor
+- Move the byte-range seek from source/splice to stream/seek by @nicholas-fedor
+- Play SoundCloud's AAC streams alone by @nicholas-fedor
+- Ready the podcasts in their library, not their source by @nicholas-fedor
+- Clean a station's text through one shared rule by @nicholas-fedor
+- Move the radio-browser.info client under the stations library by @nicholas-fedor
+- Drop the progressive MP3 that SoundCloud removed by @nicholas-fedor
+- Keep the manager's edit steps private by @nicholas-fedor
+- Name every source after its kind in one place by @nicholas-fedor
+- Carry each source's player in its connection by @nicholas-fedor
+- Sign in to YouTube through the generic accounts manager by @nicholas-fedor
+- Let each kind decide what an edit changes by @nicholas-fedor
+- Sign in to SoundCloud through the generic accounts manager by @nicholas-fedor
+- Hand out each source as a source.Connection from its kind by @nicholas-fedor
+- Build each server through its kind's Connect by @nicholas-fedor
+- Sign in to Plex servers through the generic accounts manager by @nicholas-fedor
+- Sign in to Jellyfin servers through the generic accounts manager by @nicholas-fedor
+- Edit Subsonic servers through the generic accounts manager by @nicholas-fedor
+- Sign in to Subsonic servers through a kind's signin flow by @nicholas-fedor
+- Move gofi's own lists from source/gofi to internal/library by @nicholas-fedor
+- Stop registering gofi's own playlists as a player by @nicholas-fedor
+- Fix the formats a Jellyfin server sends when it is built by @nicholas-fedor
+- Report plays through the server gofi already connected by @nicholas-fedor
+- Never give a removed station's ID to another station by @nicholas-fedor
+- Register each source's player with its declared capabilities by @nicholas-fedor
+- Declare each source's capabilities on source.Connection by @nicholas-fedor
+- Declare the source status and searcher in package source by @nicholas-fedor
+- Rename internal/sources to internal/source by @nicholas-fedor
+- Declare ErrNotSeekable in media for sources and the player by @nicholas-fedor
+- Carry live titles and details in each stream's media.LiveFeed by @nicholas-fedor
+- Subscribe every consumer through playback.Subscriber by @nicholas-fedor
+- Show the tray icon as a follower gated on desktop.tray by @nicholas-fedor
+- Run the Plasma widget's object as a playback follower by @nicholas-fedor
+- Run the media controls as a playback follower by @nicholas-fedor
+- Supervise playback followers in playback/followers by @nicholas-fedor
+- Count scrobble plays through plays.Observer by @nicholas-fedor
+- Measure playback snapshots in playback/plays by @nicholas-fedor
+- Open the controller's items in internal/playback/open by @nicholas-fedor
+- Decode a stream by its codec through decode.Open by @nicholas-fedor
+- Give the controller one opener port by @nicholas-fedor
+- Open the audio device outside the controller by @nicholas-fedor
+- Move the ffmpeg decoder into internal/audio/ffmpeg by @nicholas-fedor
+- Move the audio outputs into internal/audio/output by @nicholas-fedor
+- Move decoding and its stream checks into internal/audio/decode by @nicholas-fedor
+- Move the band-limited resampler into internal/audio/resample by @nicholas-fedor
+- Hand ffmpeg a local file's path instead of finding it from the file by @nicholas-fedor
+- Carry a stream's codec in media.Stream instead of a made-up file name by @nicholas-fedor
+- Name every audio format through one codec table by @nicholas-fedor
+- Map the queue's and playlist entries' track columns once by @nicholas-fedor
+- Build an album's queue items in playback.QueueOf by @nicholas-fedor
+- Move what a live stream says about itself into media.Live by @nicholas-fedor
+- Build the queue item around a media.Track by @nicholas-fedor
+- Move the catalogue types and paging arithmetic into internal/media by @nicholas-fedor
+- Move a track's format, ReplayGain data and origin into internal/media by @nicholas-fedor
+- Move the read-ahead and HLS readers into internal/stream by @nicholas-fedor
+- Ask for the secrets passphrase from the TUI by @nicholas-fedor
+- Open and switch the credential store inside secrets by @nicholas-fedor
+- Read and watch settings through typed keys by @nicholas-fedor
+- Read rows and count changes through shared helpers by @nicholas-fedor
+- Choose the null output from the end-to-end overrides instead of a build tag by @nicholas-fedor
+- Take a fake SoundCloud from the end-to-end overrides by @nicholas-fedor
+- Take a fake Google and loopback media from the end-to-end overrides by @nicholas-fedor
+- Take a fake radio-browser server from the end-to-end overrides by @nicholas-fedor
+- Take a fake plex.tv from the end-to-end overrides instead of a build-tagged twin by @nicholas-fedor
+- Read the end-to-end overrides in one package, starting with the scrobble roots by @nicholas-fedor
+- Share the attached terminal types through the leaf package internal/tty by @nicholas-fedor
+- Move build metadata into the leaf package internal/build by @nicholas-fedor
+- Tell the TUI of outside changes through internal/changes by @nicholas-fedor
+- Look stations up through the station library, not the database by @nicholas-fedor
+- Assemble the TUI's sources in internal/sources/roster by @nicholas-fedor
+- Move domain lookups out of the TUI root by @nicholas-fedor
+- Keep functions only tests use in the test files by @nicholas-fedor
+- Share the helpers that several packages kept copies of by @nicholas-fedor
+- Name every setting key once, in the settings package by @nicholas-fedor
+- Name a source by its key outside the TUI by @nicholas-fedor
+- Order the autostart watcher's methods as funcorder wants by @nicholas-fedor
+- Build the player in internal/app and dissolve tui.Run by @nicholas-fedor
+- Move the TUI's source and account admins into their domain packages by @nicholas-fedor
+- Move the TUI's library, station, playlist, theme, scrobble and secrets adapters into their domain packages by @nicholas-fedor
+- Move the Playlists view, own lists, Add to playlist menu and favorite marks out of the root by @nicholas-fedor
+- Move the Albums view and the album detail into view packages by @nicholas-fedor
+- Move the Search view into a view package by @nicholas-fedor
+- Move the Settings view and the theme editor into their own packages by @nicholas-fedor
+- Move the Sources view and the Welcome dialog into their own packages by @nicholas-fedor
+- Move the Radio and Browse views into view packages by @nicholas-fedor
+- Move the station, import, scrobble link, keyring, confirm, playlist name and folder dialogs into dialog packages by @nicholas-fedor
+- Move the sign-in dialogs into dialog packages by @nicholas-fedor
+- Move the Queue, Now playing, Artists and Tracks views into view packages by @nicholas-fedor
+- Split the toasts, help overlay, artwork and player into their own packages by @nicholas-fedor
+- Split the table, form, dialog and menu widgets into their own packages by @nicholas-fedor
+- Split the palette, layout, key names and paging into their own packages by @nicholas-fedor
+- Fold the remaining commands into cmd and remove the <x>cli packages by @nicholas-fedor
+- Fold the auth, favorite, history, library and scrobble commands into cmd by @nicholas-fedor
+- Fold the config command into cmd/config and settings access into owner by @nicholas-fedor
+- Add shared command packages and fold the theme command into cmd/theme by @nicholas-fedor
+- Group sources and collections under sources/ and library/ by @nicholas-fedor
+- Connect servers through an injected connector and remove sources/remote by @nicholas-fedor
+- Move the plex server into its own package by @nicholas-fedor
+- Move the jellyfin server into its own package by @nicholas-fedor
+- Move the subsonic server into its own package by @nicholas-fedor
+- Page, sort and convert server listings through a listing package by @nicholas-fedor
+- Mark sign-in failures where each server defines them by @nicholas-fedor
+- Run yt-dlp through a ytdlp package by @nicholas-fedor
+- Find browsers and their profiles through a browsers package by @nicholas-fedor
+- Read seek points through a cues package by @nicholas-fedor
+- Move the guarded http clients out of sources by @nicholas-fedor
+- Rename the cover art cache package to covers by @nicholas-fedor
+- Group the d-bus integrations under desktop by @nicholas-fedor
+- Move replaygain and resume under playback by @nicholas-fedor
+- Give source kinds, keys and shared errors one home each by @nicholas-fedor
+- Move parsing and decoding out of the registry file by @nicholas-fedor
+- Delete the remote sync in favor of live browsing by @nicholas-fedor
+- Sign in with the PIN flow so servers know gofi's token by @nicholas-fedor
+- Sync and play every server kind through one interface by @nicholas-fedor
+- Adopt the Go house style by @nicholas-fedor
+
+### Documentation
+
+- Link the color type in a helper comment by @nicholas-fedor
+- State the rule for the lists in function comments by @nicholas-fedor
+- List parameters and results in the function comments by @nicholas-fedor
+- Record the demo from a fresh session by @nicholas-fedor
+- Add a link preview image and a web manifest by @nicholas-fedor
+- Cover unsigned binaries, uninstalling, and more problems by @nicholas-fedor
+- Remove colons inside sentences from the comments by @nicholas-fedor
+- Remove colons inside sentences from the comments by @nicholas-fedor
+- Remove colons inside sentences from the comments by @nicholas-fedor
+- Remove colons inside sentences from the comments by @nicholas-fedor
+- Remove colons inside sentences from the comments by @nicholas-fedor
+- Remove colons inside sentences from the comments by @nicholas-fedor
+- Rewrite the README and the project documents by @nicholas-fedor
+- Split AGENTS.md into one short file per area by @nicholas-fedor
+- Fix the last serial commas and wordy phrases in the Go comments by @nicholas-fedor
+- Rewrite the Go comments in plain, correct English by @nicholas-fedor
+- Rewrite and reorganize the user guide by @nicholas-fedor
+- Rebuild the home page around the demo recording by @nicholas-fedor
+- Record a demo of gofi in Ghostty with task docs:demo by @nicholas-fedor
+- Group the pages under Getting Started, Sources, Usage and Reference by @nicholas-fedor
+- Publish the site per version with a version selector by @nicholas-fedor
+- Date pages from git and add a footer row of project links by @nicholas-fedor
+- Link pages relative to each other by @nicholas-fedor
+- Show what went wrong in failure toasts by @nicholas-fedor
+- Add the Log section to Settings by @nicholas-fedor
+- Show servers checked as gofi lists them by @nicholas-fedor
+- Add the Equalizer row and dialog to Settings › Playback by @nicholas-fedor
+- Mark the caret with the terminal's cursor by @nicholas-fedor
+- Show rows that load as shimmering bars by @nicholas-fedor
+- Dim the screen behind open dialogs by @nicholas-fedor
+- Add the unfold of cut text under the pointer by @nicholas-fedor
+- Add the marquee of cut titles by @nicholas-fedor
+- Add the hover look of rows, tabs and buttons by @nicholas-fedor
+- Add the Motion setting and a sliding toast by @nicholas-fedor
+- Correct the comments the prose pass reworded unchecked by @nicholas-fedor
+- Draw the favorites toggle in the Albums and Tracks borders by @nicholas-fedor
+- Draw the Sort without setting by @nicholas-fedor
+- Reword the noun stacks the prose check flags by @nicholas-fedor
+- Draw the edits of server playlists by @nicholas-fedor
+- Correct the comments the prose pass found stale or garbled by @nicholas-fedor
+- Reword the comments that Vale flags in the screen's mouse and themes, the sidebar, the terminal, Up next and the tools by @nicholas-fedor
+- Reword the comments that Vale flags in the Tracks view, the view contracts, the player and the screen by @nicholas-fedor
+- Reword the comments that Vale flags in the search results, Settings and Sources views and the tabs by @nicholas-fedor
+- Reword the comments that Vale flags in the playlist detail, Queue, Radio and Search views by @nicholas-fedor
+- Reword the comments that Vale flags in the Artists, Now Playing and Playlists views by @nicholas-fedor
+- Reword the comments that Vale flags in the toasts, the main panel and the Albums view by @nicholas-fedor
+- Reword the comments that Vale flags in the dialogs and the help overlay by @nicholas-fedor
+- Reword the comments that Vale flags in the account dialogs by @nicholas-fedor
+- Reword the comments that Vale flags in the theme package and the header by @nicholas-fedor
+- Reword the comments that Vale flags in the source card, the table and the design tests by @nicholas-fedor
+- Reword the comments that Vale flags in the TUI's design-test rig and foundations by @nicholas-fedor
+- Reword the comments that Vale flags in the TUI's box, grid, list, menu, pane and scrollbar components by @nicholas-fedor
+- Reword the comments that Vale flags in the read-ahead, the seek plans, the TUI's assembly and the artwork by @nicholas-fedor
+- Reword the comments that Vale flags in the Subsonic and YouTube drivers by @nicholas-fedor
+- Reword the comments that Vale flags in the YouTube packages, the source list, the store and HLS by @nicholas-fedor
+- Reword the comments that Vale flags in the podcast, radio and SoundCloud sources and the Subsonic API by @nicholas-fedor
+- Reword the comments that Vale flags in the local index, scanner, tags and watcher by @nicholas-fedor
+- Reword the comments that Vale flags in the Plex driver by @nicholas-fedor
+- Reword the comments that Vale flags in the source registry, the Jellyfin driver and the local source by @nicholas-fedor
+- Reword the comments that Vale flags in search, secrets, sessions, settings and sign-in by @nicholas-fedor
+- Reword the comments that Vale flags in the queue, the remote control, the process and scrobbling by @nicholas-fedor
+- Reword the comments that Vale flags in the station directory, logging and playback by @nicholas-fedor
+- Reword the comments that Vale flags in the history, playlists, podcasts and stations libraries by @nicholas-fedor
+- Reword the comments that Vale flags in the doctor, the formats, HTTP, IPC and the library root by @nicholas-fedor
+- Keep the name of the SoX setting on one line by @nicholas-fedor
+- Reword the comments that Vale flags in the command packages by @nicholas-fedor
+- Reword the comments that Vale flags in the audio output, the resampler, the catalog and the control commands by @nicholas-fedor
+- Keep the standard names of bit order, MPEG layers and the SoX setting by @nicholas-fedor
+- Reword the comments that Vale flags in the audio decoders, engine and headers by @nicholas-fedor
+- Reword the comments that Vale flags in the account cache, manager and mirror, the app and the audio types by @nicholas-fedor
+- Reword the comments that Vale flags in the end-to-end fakes and fixtures by @nicholas-fedor
+- Reword the comments that Vale flags in the end-to-end harness and the accounts by @nicholas-fedor
+- Reword the comments that Vale flags in the cover cache and the desktop packages by @nicholas-fedor
+- Say what a comment speaks of in place of a bare variable by @nicholas-fedor
+- Reword the prose that vale flags by @nicholas-fedor
+- State how many covers the cache's default budget holds by @nicholas-fedor
+- Split chained clauses in the command help into short sentences by @nicholas-fedor
+- Note that the Arch package lists ffmpeg as optional by @nicholas-fedor
+- List what the database holds and the jump key that closes Now playing by @nicholas-fedor
+- Bring the README, the user guide and the command help in line with the code by @nicholas-fedor
+- List WebM and fragmented MP4 among the episodes that seek by @nicholas-fedor
+- Correct the pages that disagree with the code and name every source by @nicholas-fedor
+- Correct stale package and doc comments by @nicholas-fedor
+- Bring AGENTS.md rules 6, 10, 11, 13 and 14 in line with the code by @nicholas-fedor
+- Bring the design README in line with the code by @nicholas-fedor
+- Bring AGENTS.md and CONTRIBUTING.md in line with the tooling by @nicholas-fedor
+- Link only exported identifiers in doc comments by @nicholas-fedor
+- State behaviour in place of doc links to unexported names by @nicholas-fedor
+- Explain how to play through another output device by @nicholas-fedor
+- Export the boards changed since the first context menu by @nicholas-fedor
+- Describe the Playlists view's sort menu by @nicholas-fedor
+- List the real themes and sort the radio stations by @nicholas-fedor
+- Give each screen its own Penpot page by @nicholas-fedor
+- Link the sign-in's names in package auth by @nicholas-fedor
+- Define the file set of each kind of package by @nicholas-fedor
+- Wrap the marks package comment to the line limit by @nicholas-fedor
+- Draw a scrobbling service that refused the sign-in by @nicholas-fedor
+- Explain the service sandbox's need for user namespaces by @nicholas-fedor
+- Draw the artist add progress and subsonic's api key by @nicholas-fedor
+- Tie a down private feed host to the restart it follows by @nicholas-fedor
+- Describe behaviour in place of unexported identifiers in comments by @nicholas-fedor
+- Give YouTube Music as the reason for the liked playlists order by @nicholas-fedor
+- Correct three comments that disagreed with their code by @nicholas-fedor
+- Rewrite desktop, scrobble, e2e and build comments as short sentences by @nicholas-fedor
+- Rewrite TUI comments as short sentences by @nicholas-fedor
+- Rewrite ipc and command comments as short sentences by @nicholas-fedor
+- Rewrite library, store, settings, secrets and session comments by @nicholas-fedor
+- Rewrite source and driver comments as short sentences by @nicholas-fedor
+- Rewrite audio and playback comments as short sentences by @nicholas-fedor
+- Name the media availability an availability check returns by @nicholas-fedor
+- State that a live stream's decoder carries its feed by @nicholas-fedor
+- State the follower, opener and live feed rules by @nicholas-fedor
+- Say which goroutine reads a shaped stream as it opens by @nicholas-fedor
+- Link the public style guides instead of local copies by @nicholas-fedor
+- Add a bar layout for short desktop widgets by @nicholas-fedor
+- Draw the desktop widget's layouts for every size by @nicholas-fedor
+- Say which desktop features work on which systems by @nicholas-fedor
+- Say when the Plasma widget needs a shell restart by @nicholas-fedor
+- Correct the golden test and external tool notes by @nicholas-fedor
+- Move the design snapshot out of the hugo site by @nicholas-fedor
+- Fold the themes summary into the user guide by @nicholas-fedor
+- List the readme's subsections in its contents by @nicholas-fedor
+- Name soundcloud's fixed redirect address on its add board by @nicholas-fedor
+- Check accent text contrast and show a kept google sign-in by @nicholas-fedor
+- Add soundcloud, and favorites in the queue, search and browse by @nicholas-fedor
+- Let a youtube source use cookies and a google account together by @nicholas-fedor
+- Add managing sources and a browser picker menu by @nicholas-fedor
+- Add the new theme button to the appearance boards by @nicholas-fedor
+- Add creating and editing a theme in the app by @nicholas-fedor
+- Box shuffle and repeat and make sidebar counts follow the view by @nicholas-fedor
+- Add favorites, recently played and playlist editing by @nicholas-fedor
+- Add the playlists view and pad disc track numbers by @nicholas-fedor
+- Draw cover art at the terminal's own resolution by @nicholas-fedor
+- Add the loading boards and fix the settings and youtube card copy by @nicholas-fedor
+- Cover podcasts, hls radio, the radio view and the settings view by @nicholas-fedor
+- Add the youtube boards and fix the playback hint by @nicholas-fedor
+- Document find, panel focus, the add menu and radio-browser by @nicholas-fedor
+- Add the new settings and radio board images by @nicholas-fedor
+- Add the settings sections and the radio station screens by @nicholas-fedor
+- Write the user guide and style the site in the gofi theme by @nicholas-fedor
+- Rebuild the flow backdrops and add find, focus and the add menu by @nicholas-fedor
+- Unwrap markdown paragraphs onto single lines by @nicholas-fedor
+- Count single-source search results within the 50 per kind cap by @nicholas-fedor
+- Add the album sort menu and its keys by @nicholas-fedor
+- Fix four board defects the golden tests found by @nicholas-fedor
+- Count albums per source and add the menu key by @nicholas-fedor
+- Lock the live-sources boards and player v3 by @nicholas-fedor
+- Name the Plex PIN account token as the stored credential by @nicholas-fedor
+- Draw the list view icon one cell wide by @nicholas-fedor
+- Allow committing verified slices to main by @nicholas-fedor
+- Clarify audio thread rules and remove semicolons by @nicholas-fedor
+
+### Tests
+
+- Report why a follow ended early by @nicholas-fedor
+- Give each fake yt-dlp its own coverage folder by @nicholas-fedor
+- Cover saving a renewed sign-in on a later call by @nicholas-fedor
+- Replay the saved Ogg crash input by @nicholas-fedor
+- Wait for the reopened dialog before typing into it by @nicholas-fedor
+- Migrate the test database once per package by @nicholas-fedor
+- End the fake yt-dlp as soon as it answers by @nicholas-fedor
+- Pass the socket and scan tests on Windows by @nicholas-fedor
+- Report every canceled search by @nicholas-fedor
+- Run the unit tests on macOS and Windows by @nicholas-fedor
+- Give the snapshot benchmark an audio output by @nicholas-fedor
+- List parameters and results in the helper comments by @nicholas-fedor
+- Expect the current text cursor, toast, and server check by @nicholas-fedor
+- Generate the mock of the canvas mover by @nicholas-fedor
+- List the Sort without setting by @nicholas-fedor
+- Add the mock of the grid's listing by @nicholas-fedor
+- Give the reconnect test a window its polling cannot miss by @nicholas-fedor
+- Describe the covers a picture copies without scaling by @nicholas-fedor
+- Move the tests that read the source tree into packages of their own by @nicholas-fedor
+- Cover the grid's cards after a scrollbar drag and a wheel scroll by @nicholas-fedor
+- Rejoin the derivation test with its doc comment by @nicholas-fedor
+- Match the Artists view's marked artists as a set by @nicholas-fedor
+- Attach every test helper's doc comment to its function by @nicholas-fedor
+- Show the playing favorite on the gofi playlists boards by @nicholas-fedor
+- Reach the dialogs only through their public paths by @nicholas-fedor
+- Reach the views and components only through their public paths by @nicholas-fedor
+- Give the rig tests' shared helpers one definition by @nicholas-fedor
+- Give the in-memory handler transport one owner by @nicholas-fedor
+- Build the design boards through the rig by @nicholas-fedor
+- Move the root's last tests to their owners and keep the root to two files by @nicholas-fedor
+- Move the design board tests into designtest/boards by @nicholas-fedor
+- Drive the track load reports through the rig by @nicholas-fedor
+- Hand the TUI the registry's first listing by @nicholas-fedor
+- Give every source the rig lists a searcher by @nicholas-fedor
+- Drive the screen tests through the rig by @nicholas-fedor
+- Drive the Search tests through the rig by @nicholas-fedor
+- Drive the dialog host tests through the rig by @nicholas-fedor
+- Drive the panel tests through the rig by @nicholas-fedor
+- Drive the cover tests through the rig by @nicholas-fedor
+- Drive the Add to playlist tests through the rig by @nicholas-fedor
+- Drive the theme tests through the rig by @nicholas-fedor
+- Drive the toast tests through the rig by @nicholas-fedor
+- Drive the Playlists tests through the rig by @nicholas-fedor
+- Drive the quit and detach tests through a running program by @nicholas-fedor
+- Drive the Now playing tests through the rig by @nicholas-fedor
+- Drive the SoundCloud flow tests through the rig by @nicholas-fedor
+- Drive the Albums tests through the rig by @nicholas-fedor
+- Drive the Sources tests through the rig by @nicholas-fedor
+- Read the frame as plain text through Rig.Frame by @nicholas-fedor
+- Carry the fake's requests on a transport of its own by @nicholas-fedor
+- Drive the tab tests through the rig by @nicholas-fedor
+- Drive the seek drag and volume tests through the rig by @nicholas-fedor
+- Drive the source list tests through the rig by @nicholas-fedor
+- Drive the Queue tests through the rig by @nicholas-fedor
+- Drive the Settings tests through the rig by @nicholas-fedor
+- Drive the tab part tests through the rig by @nicholas-fedor
+- Drive the Radio tests through the rig by @nicholas-fedor
+- Drive the Now playing and Settings tests through the rig by @nicholas-fedor
+- Drive the help overlay tests through the rig by @nicholas-fedor
+- Drive the Import theme tests through the rig by @nicholas-fedor
+- Run the whole TUI for tests through its exported API by @nicholas-fedor
+- Cover the ask command and the theme outcomes by @nicholas-fedor
+- Cover the controller's teardown, track lifetimes and seek answers by @nicholas-fedor
+- Share the resolve output fixtures through youtubetest by @nicholas-fedor
+- Keep TestAttach from hanging or failing under load by @nicholas-fedor
+- Pin the sign-in failures' texts and categories by @nicholas-fedor
+- Split the end-to-end tests into packages by feature by @nicholas-fedor
+- Assert production values as literals by @nicholas-fedor
+- Wait for a resumed station to play again by @nicholas-fedor
+- Remove a kept sandbox after gofi closes and wait for the Last.fm session by @nicholas-fedor
+- Log how the terminal took input when a prompt is answered by @nicholas-fedor
+- Pin a restarted library's private episodes and document the limit by @nicholas-fedor
+- Fail when two refusals share a message by @nicholas-fedor
+- Serve every Subsonic call gofi makes from the fake server by @nicholas-fedor
+- Listen on ports no other test listener takes by @nicholas-fedor
+- Cover the grid and detail widgets in their own packages by @nicholas-fedor
+- Generate the station and favorite lister mocks from their interfaces by @nicholas-fedor
+- Start the theme commands test with no theme imported by @nicholas-fedor
+- Wait for the replaced track's close in the remote seek test by @nicholas-fedor
+- Close the lost bus only once the object follows snapshots by @nicholas-fedor
+- Close the lost bus only once the player follows snapshots by @nicholas-fedor
+- Generate mocks for the query interfaces by @nicholas-fedor
+- Generate the mocks of the audio output interfaces by @nicholas-fedor
+- Fuzz the decoders, the tag reader and the network parsers by @nicholas-fedor
+- Benchmark reading a stream through the read-ahead buffer by @nicholas-fedor
+- Fuzz the ID3 tags a station's segments start with by @nicholas-fedor
+- Fuzz the parsers of feeds, station metadata, themes and settings by @nicholas-fedor
+- Name the partial response helper apart from Partial by @nicholas-fedor
+- Open the unreachable listener under the test's context by @nicholas-fedor
+- Keep the unreachable server's port for the whole fallback test by @nicholas-fedor
+- Isolate test home directories through one shared helper by @nicholas-fedor
+- Move the end-to-end harness to the module root by @nicholas-fedor
+- Drive the real TUI in a pseudo-terminal by @nicholas-fedor
+- Follow the house test layout and isolate the home directory by @nicholas-fedor
+- Check the full contrast policy from the layout spec by @nicholas-fedor
+
+### Build
+
+- Skip the unsafe pointer checks in SQLite during tests by @nicholas-fedor
+- Remove an empty list from the import rules by @nicholas-fedor
+- Fail on a heading in the wrong case by @nicholas-fedor
+- Fail on a colon inside a sentence by @nicholas-fedor
+- Update to the latest versions by @nicholas-fedor
+- Follow golangci-lint 2.16 by @nicholas-fedor
+- Bump go to 1.27.5 by @nicholas-fedor
+- Check the comments in Go sources in the gate by @nicholas-fedor
+- Accept three type names and skip the rule that reads string literals by @nicholas-fedor
+- Leave a slice, map or channel type that labels a list item alone by @nicholas-fedor
+- Leave a doc link in brackets alone by @nicholas-fedor
+- Write the layer pattern without a comma by @nicholas-fedor
+- Accept Go's own words in the wordiness rule by @nicholas-fedor
+- Read Go comments as Markdown and accept their terms by @nicholas-fedor
+- Check the prose in the gate by @nicholas-fedor
+- Check the prose with vale by @nicholas-fedor
+- Run the end-to-end packages two at a time by @nicholas-fedor
+- Stop asking for an empty line that gofumpt removes by @nicholas-fedor
+- Reuse unchanged test results and run the gate at a low priority by @nicholas-fedor
+- Generate the docs site's theme colors from the design tokens by @nicholas-fedor
+- Shrink depguard's exceptions to what the code needs by @nicholas-fedor
+- Fail policy-check on a hand-written file over 400 lines by @nicholas-fedor
+- Guard the toasts, the source card and the components with depguard by @nicholas-fedor
+- Stop task update from pinning libc to sqlite's version by @nicholas-fedor
+- Update dependencies by @nicholas-fedor
+- Require mp3-decoder v0.2.0 by @nicholas-fedor
+- Keep the help overlay out of the screens by @nicholas-fedor
+- Keep the asks below the TUI and its regions out of the views by @nicholas-fedor
+- Update indirect dependencies by @nicholas-fedor
+- Keep playback/open below the playback controller by @nicholas-fedor
+- Guard that production never imports the e2e packages by @nicholas-fedor
+- Build gofi once for every end-to-end test package by @nicholas-fedor
+- Name the exhaustive map check mapliteral by @nicholas-fedor
+- Keep the scrobbler below the frontends by @nicholas-fedor
+- Drop the settings a user unit does not support by @nicholas-fedor
+- Stamp the plasmoid with the release's version by @nicholas-fedor
+- Pin betteralign and mockery as go tool directives by @nicholas-fedor
+- Mark the D-Bus wire structs for betteralign in place of excluding their files by @nicholas-fedor
+- Keep each screen apart and the TUI root above the services it wires by @nicholas-fedor
+- Keep the libraries below the frontends and each table with its owner by @nicholas-fedor
+- Fail the gate when a mock no longer matches its interface by @nicholas-fedor
+- Keep the libraries above the source drivers by @nicholas-fedor
+- Keep the source drivers apart from each other by @nicholas-fedor
+- Bump golang.org/x/net to v0.62.0 by @nicholas-fedor
+- Keep the sources below the libraries and their capabilities declared by @nicholas-fedor
+- Keep the sources below the audio packages by @nicholas-fedor
+- Keep the server and streaming source drivers free of playback by @nicholas-fedor
+- Keep the codec table and the stream readers below playback and the sources by @nicholas-fedor
+- Keep the e2e build tag inside internal/e2eenv by @nicholas-fedor
+- Pin the Hextra theme module by @nicholas-fedor
+- Require Go 1.27.3 by @nicholas-fedor
+- Update bubbletea, ultraviolet, x/ansi and x/vt by @nicholas-fedor
+- Require Go 1.27.2 by @nicholas-fedor
+- Update x/net, x/term, x/crypto and godbus by @nicholas-fedor
+- Only recommend Plasma in the widget's rpm by @nicholas-fedor
+- Ship the desktop files with Linux releases and the widget on its own by @nicholas-fedor
+- Add release workflows, a cli reference and the project docs by @nicholas-fedor
+- Move to Go 1.27.1 and update dependencies by @nicholas-fedor
+- Release all six targets without cgo by @nicholas-fedor
+- Replace the Makefile with a Taskfile by @nicholas-fedor
+
+### Continuous Integration
+
+- Add the changelog workflow by @nicholas-fedor
+- Skip major updates of indirect Go modules by @nicholas-fedor
+- Give the unit tests a build cache of their own by @nicholas-fedor
+- Run nothing on a push to main by @nicholas-fedor
+- Upload the test coverage to Codecov by @nicholas-fedor
+- Check the GoReleaser configuration in its own workflow by @nicholas-fedor
+- Install the QML modules the Plasma widget imports by @nicholas-fedor
+- Update golangci-lint to 2.16.0 by @nicholas-fedor
+- Check the tag format without a pipe by @nicholas-fedor
+- Run the rest of the local gate in CI through Task by @nicholas-fedor
+- Lint the Plasma widget and check the release config by @nicholas-fedor
+- Remove the codecov upload by @nicholas-fedor
+
+### Chores
+
+- Move the podcast feeds to gofeed v2 by @nicholas-fedor
+- Update module github.com/lucasb-eyer/go-colorful to v1.5.0 by @renovate[bot] in [#15](https://github.com/nicholas-fedor/gofi/pull/15)
+- Update module github.com/go-viper/mapstructure/v2 to v2.6.0 by @renovate[bot] in [#14](https://github.com/nicholas-fedor/gofi/pull/14)
+- Update module github.com/mattn/go-runewidth to v0.0.34 by @renovate[bot] in [#8](https://github.com/nicholas-fedor/gofi/pull/8)
+- Update module github.com/charmbracelet/x/ansi to v0.12.2 by @renovate[bot] in [#7](https://github.com/nicholas-fedor/gofi/pull/7)
+- Update module github.com/bits-and-blooms/bitset to v1.30.1 by @renovate[bot] in [#6](https://github.com/nicholas-fedor/gofi/pull/6)
+- Update golangci/golangci-lint-action action to v10 by @renovate[bot] in [#18](https://github.com/nicholas-fedor/gofi/pull/18)
+- Update step-security/harden-runner action to v2.24.1 by @renovate[bot] in [#17](https://github.com/nicholas-fedor/gofi/pull/17)
+- Update nicholas-fedor/govulncheck-action action to v1.1.3 by @renovate[bot] in [#9](https://github.com/nicholas-fedor/gofi/pull/9)
+- Update securego/gosec action to v2.31.0 by @renovate[bot] in [#16](https://github.com/nicholas-fedor/gofi/pull/16)
+- Update goreleaser/goreleaser-action action to v7.3.0 by @renovate[bot] in [#13](https://github.com/nicholas-fedor/gofi/pull/13)
+- Update actions/setup-go action to v7.1.0 by @renovate[bot] in [#11](https://github.com/nicholas-fedor/gofi/pull/11)
+- Update golang.org/x/telemetry digest to fabedb1 by @renovate[bot] in [#4](https://github.com/nicholas-fedor/gofi/pull/4)
+- Update golang.org/x/exp digest to b60be12 by @renovate[bot] in [#3](https://github.com/nicholas-fedor/gofi/pull/3)
+- Update archlinux:latest docker digest to ff915a7 by @renovate[bot] in [#2](https://github.com/nicholas-fedor/gofi/pull/2)
+- Update github/codeql-action action to v4.39.7 by @renovate[bot] in [#12](https://github.com/nicholas-fedor/gofi/pull/12)
+- Update anchore/sbom-action action to v0.24.4 by @renovate[bot] in [#5](https://github.com/nicholas-fedor/gofi/pull/5)
+- Update sigstore/cosign-installer action to v4.1.4 by @renovate[bot] in [#10](https://github.com/nicholas-fedor/gofi/pull/10)
+- Move the Renovate configuration to .github by @nicholas-fedor
+- Update the dependencies by @nicholas-fedor
+- Upgrade all dependencies to their latest releases by @nicholas-fedor
+- Bump Go version to 1.27.4 by @nicholas-fedor
+- Ignore core files by @nicholas-fedor
+- Drop the todo directory from the agent guide by @nicholas-fedor
+- Stop tracking the built binary by @nicholas-fedor
+
+### New Contributors
+
+- @nicholas-fedor made their first contribution
+- @renovate[bot] made their first contribution in [#15](https://github.com/nicholas-fedor/gofi/pull/15)
+
+<!-- generated by git-cliff -->
