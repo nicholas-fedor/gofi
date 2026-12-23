@@ -29,8 +29,13 @@ func hungUp(err error) bool {
 
 // refused reports whether err is how Winsock fails a connect to a socket nobody listens on.
 //
-// Winsock reports it as WSAECONNREFUSED (10061), or as WSAENETDOWN (10050) when the socket's
-// directory does not exist. A Unix socket uses no network that could be down. See
+// Winsock reports it in one of these ways:
+//   - WSAECONNREFUSED (10061) for a missing socket or one left behind
+//   - WSAENETDOWN (10050) when the socket's directory does not exist, since a Unix socket uses no
+//     network that could be down
+//   - WSAEINVAL (10022) when the socket is bound but does not listen yet, as while gofi starts
+//
+// See
 // https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-connect and
 // https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2.
 //
@@ -40,5 +45,6 @@ func hungUp(err error) bool {
 // Returns:
 //   - bool: whether the connect was refused.
 func refused(err error) bool {
-	return errors.Is(err, windows.WSAECONNREFUSED) || errors.Is(err, windows.WSAENETDOWN)
+	return errors.Is(err, windows.WSAECONNREFUSED) || errors.Is(err, windows.WSAENETDOWN) ||
+		errors.Is(err, windows.WSAEINVAL)
 }

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/mock"
@@ -203,7 +204,8 @@ func serveConns(t *testing.T, data string, handle func(conn net.Conn)) func() {
 // answerHello plays the gofi's side of a connection that reads the hello and writes the reply
 // to it.
 //
-// Then it waits for the client's next message or hang-up.
+// Then it waits up to a second for the client's next message or hang-up, since Windows can lose the
+// hang-up.
 //
 // Parameters:
 //   - reply: returns the raw response to the client's hello, without a newline.
@@ -218,6 +220,7 @@ func answerHello(reply func(hello []byte) string) func(conn net.Conn) {
 		}
 
 		_, _ = conn.Write([]byte(reply(messages.Bytes()) + "\n"))
+		_ = conn.SetReadDeadline(time.Now().Add(time.Second))
 
 		messages.Scan()
 	}

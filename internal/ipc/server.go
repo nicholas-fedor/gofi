@@ -159,7 +159,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		wg.Go(func() {
 			defer func() { <-slots }()
 
-			s.serveConn(ctx, conn)
+			s.serveConn(ctx, polled(conn))
 		})
 	}
 }
@@ -235,7 +235,7 @@ func (s *Server) finish(
 	case connAttaching:
 		// answerTakeover accepts an attach on no connection but a Unix socket, and only for a
 		// request answer decoded.
-		if unix, ok := conn.(*net.UnixConn); ok {
+		if unix, ok := unixOf(conn); ok {
 			req, _ := decode(line)
 			s.takeover.Take(ctx, unix, req.Params, lines, func(method string, params any) error {
 				note, err := newNote(method, params)
