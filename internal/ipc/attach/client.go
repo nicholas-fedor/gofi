@@ -35,8 +35,8 @@ const leaveTimeout = tty.LeaveTime + time.Second
 //   - resized: delivers the terminal's size each time it changes.
 //
 // Returns:
-//   - error: nil once the TUI closes, [tty.ErrReplaced] when another terminal took it over, the
-//     server's refusal, or the connection failure.
+//   - error: nil once the TUI closes, [tty.ErrReplaced] when another terminal took it over, a
+//     failure when the TUI did not close in time, the server's refusal, or the connection failure.
 func Attach(
 	ctx context.Context, client *ipc.Client, in, out *os.File, env []string, size tty.Size,
 	resized <-chan tty.Size,

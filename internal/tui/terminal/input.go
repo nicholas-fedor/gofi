@@ -124,6 +124,18 @@ func (i *input) Write(data []byte) (int, error) {
 	return i.file.Write(data) //nolint:wrapcheck // The file names itself in its failures.
 }
 
+// release returns the terminal for a reader that takes what is typed as it is, such as a prompt.
+//
+// The input forgets a mouse report it has read only the start of, since the rest goes to that reader.
+//
+// Returns:
+//   - *[os.File]: the terminal.
+func (i *input) release() *os.File {
+	i.at = outside
+
+	return i.file
+}
+
 // take takes the next byte of the stream and moves the state on.
 //
 // Parameters:

@@ -174,12 +174,16 @@ func TestTakeOverCanceled(t *testing.T) {
 }
 
 // TestTakeOverHeld covers a client that is done with a connection while it reads it, and a server that does
-// not close it. The read ends and TakeOver returns without an error once the server has had its time.
+// not close it. The read ends once the server has had its time, and TakeOver says that the server may still
+// use the terminal.
 func TestTakeOverHeld(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	takeover := &fakeTakeover{refuse: nil, params: make(chan string), sent: make(chan string, 1)}
+
+	// The takeover goes on, and so ends, once its params are read.
+	defer func() { <-takeover.params }()
 
 	err := serveTakeover(t, takeover).TakeOver(ctx, nil, 10*time.Millisecond, func(
 		_ *net.UnixConn, lines *bufio.Scanner, _ func(method string, params any) error,
@@ -189,12 +193,9 @@ func TestTakeOverHeld(t *testing.T) {
 
 		assert.False(t, lines.Scan())
 
-		return lines.Err()
+		return nil
 	})
-	require.NoError(t, err)
-
-	// The takeover goes on, and so ends, once its params are read.
-	<-takeover.params
+	require.ErrorIs(t, err, errHeld)
 }
 
 // TestAttachNotUnix covers a server with a takeover refusing an attach on a connection that is not

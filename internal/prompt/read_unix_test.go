@@ -106,8 +106,8 @@ func TestAskHidden(t *testing.T) {
 }
 
 // TestAskHiddenEnds covers a wait for a hidden answer that ends with its context, halfway through the
-// answer. The terminal shows what is typed again, and what was typed does not reach the next program
-// that reads the terminal.
+// answer and with the question not read yet. The terminal shows what is typed again, and what was typed
+// does not reach the next program that reads the terminal.
 func TestAskHiddenEnds(t *testing.T) {
 	t.Parallel()
 

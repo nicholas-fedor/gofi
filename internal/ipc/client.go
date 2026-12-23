@@ -60,6 +60,8 @@ var (
 	errMismatch = errors.New("response does not match the request")
 	// errNotUnix is returned when an attach is tried over a connection that is not a Unix socket.
 	errNotUnix = errors.New("attach needs a unix socket")
+	// errHeld is returned when the server may still use the terminal of an attach the client ended.
+	errHeld = errors.New("the running gofi has not let go of the terminal")
 )
 
 // Dial connects to the instance listening at path and says hello.

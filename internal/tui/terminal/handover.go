@@ -56,6 +56,8 @@ func (h *handover) Run() error {
 	ctx, cancel := context.WithCancelCause(h.ctx)
 	defer cancel(nil)
 
+	in := h.in
+
 	// The context of a TUI in gofi serve goes on when the gofi attached to it quits. The context of
 	// the terminal ends then.
 	if held, ok := h.in.(*input); ok {
@@ -68,9 +70,11 @@ func (h *handover) Run() error {
 		if held.ctx.Err() != nil {
 			giveUp()
 		}
+
+		in = held.release()
 	}
 
-	return h.run(ctx, h.in, h.out)
+	return h.run(ctx, in, h.out)
 }
 
 // SetStderr ignores the error output, which is that of gofi serve rather than of the terminal

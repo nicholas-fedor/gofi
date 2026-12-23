@@ -289,6 +289,58 @@ func TestHostAttachEndsHandOver(t *testing.T) {
 	require.ErrorIs(t, ctx.Err(), context.Canceled, "the function had the terminal")
 }
 
+// TestHostAttachStalled covers a terminal that takes no more while a function writes to it, since nobody
+// reads its screen. Another terminal still takes the model over.
+func TestHostAttachStalled(t *testing.T) {
+	t.Parallel()
+
+	side, _ := ttytest.Open(t)
+	stalled := &tty.Terminal{
+		In: side, Out: side, Resized: nil, Env: []string{"TERM=xterm-256color"}, Size: tty.Size{Width: 80, Height: 24},
+	}
+	writing := make(chan struct{})
+
+	write := func(_ context.Context, _ prompt.Input, out io.Writer) error {
+		close(writing)
+
+		for {
+			_, err := out.Write(bytes.Repeat([]byte("?"), 4096))
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	first := true
+	host := NewHost(t.Context(), func(ctx context.Context) (Hosted, error) {
+		if first {
+			first = false
+
+			return &handingModel{fakeModel: fakeModel{}, handOver: HandOver(ctx, write, nil)}, nil
+		}
+
+		return &fakeModel{}, nil
+	}, func(context.Context) bool { return false })
+
+	stalledDone := make(chan error, 1)
+
+	go func() { stalledDone <- host.Attach(t.Context(), stalled) }()
+
+	<-writing
+
+	term, screen := ptyTerminal(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+
+	go func() { done <- host.Attach(ctx, term) }()
+
+	require.ErrorIs(t, <-stalledDone, tty.ErrReplaced)
+	screen.waitDrawn(t, "fake")
+
+	cancel()
+	require.NoError(t, <-done)
+}
+
 // TestHostAttachFails covers a model that cannot start. The attach returns its failure, and the
 // host does not keep it.
 func TestHostAttachFails(t *testing.T) {

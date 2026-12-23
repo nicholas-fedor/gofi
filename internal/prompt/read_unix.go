@@ -81,10 +81,16 @@ func readHidden(ctx context.Context, in Input) ([]byte, error) {
 		return nil, fmt.Errorf("hide the answer: %w", err)
 	}
 
-	restore := uint(dropInput)
+	answered := false
 
 	//nolint:errcheck // Nothing is left to try on a terminal that refuses its own modes.
-	defer func() { _ = unix.IoctlSetTermios(fd, restore, shown) }()
+	defer func() {
+		if answered {
+			_ = unix.IoctlSetTermios(fd, setModes, shown)
+		} else {
+			_ = dropInput(fd, shown)
+		}
+	}()
 
 	// A terminal that edits lines gives one line to a read, so nothing is read past it.
 	line, _, err := readLine(ctx, in, nil)
@@ -96,7 +102,7 @@ func readHidden(ctx context.Context, in Input) ([]byte, error) {
 		return nil, errTooLong
 	}
 
-	restore = setModes
+	answered = true
 
 	return erase(line), nil
 }

@@ -7,9 +7,11 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"sync"
 	"time"
 )
@@ -19,7 +21,8 @@ import (
 //
 // Canceling ctx is how a caller ends take. It tells the server that the client is done, and the
 // reads of take end once the server closes the connection, or when leave has passed. A server that
-// closes it is done with what the client handed it.
+// closes it is done with what the client handed it. One that has not may still use it, which TakeOver
+// reports as a failure.
 //
 // Parameters:
 //   - ctx: cancellation, which ends the reads of take.
@@ -30,8 +33,8 @@ import (
 //
 // Returns:
 //   - error: the failure of take as it returns it, the server's refusal as an [*Error], a
-//     failure for a connection that is not a Unix socket, or the connection failure. It is nil
-//     when ctx is canceled.
+//     failure for a connection that is not a Unix socket, or the connection failure. Once ctx is
+//     canceled, it is nil, or a failure when the server did not close the connection in time.
 func (c *Client) TakeOver(
 	ctx context.Context, params any, leave time.Duration,
 	take func(conn *net.UnixConn, lines *bufio.Scanner, note func(method string, params any) error) error,
@@ -63,7 +66,7 @@ func (c *Client) TakeOver(
 		return resp.Error
 	}
 
-	return ignoreCanceled(ctx, take(unix, c.lines, func(method string, params any) error {
+	err = take(unix, c.lines, func(method string, params any) error {
 		note, noteErr := newNote(method, params)
 		if noteErr != nil {
 			return noteErr
@@ -75,7 +78,14 @@ func (c *Client) TakeOver(
 		}
 
 		return nil
-	}))
+	})
+
+	// Only the deadline set above ends a read this way.
+	if errors.Is(c.lines.Err(), os.ErrDeadlineExceeded) {
+		return errHeld
+	}
+
+	return ignoreCanceled(ctx, err)
 }
 
 // answerTakeover answers an attach. A gofi without a takeover knows no such method. An attach on a

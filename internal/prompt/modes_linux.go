@@ -11,6 +11,18 @@ const (
 	getModes = unix.TCGETS
 	// setModes sets the modes at once.
 	setModes = unix.TCSETS
-	// dropInput sets the modes and drops the input not read yet.
-	dropInput = unix.TCSETSF
 )
+
+// dropInput sets the modes and drops the input not read yet.
+//
+// The call waits for the output to be sent first, which a pseudo-terminal does at once.
+//
+// Parameters:
+//   - fd: the terminal.
+//   - modes: the modes.
+//
+// Returns:
+//   - error: the failure to set the modes.
+func dropInput(fd int, modes *unix.Termios) error {
+	return unix.IoctlSetTermios(fd, unix.TCSETSF, modes) //nolint:wrapcheck // The caller drops the failure.
+}

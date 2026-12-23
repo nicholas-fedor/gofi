@@ -21,9 +21,9 @@ import (
 // errGivenUp is why a test's terminal has to be given up.
 var errGivenUp = errors.New("given up")
 
-// TestHandOver covers what a function gets while it has the terminal, which is the terminal's input
-// and output. Its context ends once the terminal has to be given up, and says why. What the function
-// returns is the outcome.
+// TestHandOver covers what a function gets while it has the terminal, which is the terminal itself and its
+// output. Its context ends once the terminal has to be given up, and says why. What the function returns is
+// the outcome.
 func TestHandOver(t *testing.T) {
 	t.Parallel()
 
@@ -34,7 +34,7 @@ func TestHandOver(t *testing.T) {
 	handed := &handover{ctx: t.Context(), in: os.Stdin, out: os.Stdout, run: func(
 		ctx context.Context, gotIn prompt.Input, gotOut io.Writer,
 	) error {
-		assert.Same(t, in, gotIn)
+		assert.Same(t, reader.file, gotIn)
 		assert.Same(t, out, gotOut)
 		giveUp(errGivenUp)
 		<-ctx.Done()
@@ -66,6 +66,42 @@ func TestHandOverGivenUp(t *testing.T) {
 	}}
 
 	require.ErrorIs(t, handed.Run(), errGivenUp)
+}
+
+// TestHandOverMidReport covers a program that has read the start of a mouse report with a negative number
+// when it hands the terminal over. The function reads every digit typed, and so does the program afterwards.
+func TestHandOverMidReport(t *testing.T) {
+	t.Parallel()
+
+	in, writer := piped(t)
+	buf := make([]byte, 64)
+
+	_, err := writer.WriteString("\x1b[<0;-1")
+	require.NoError(t, err)
+
+	_, err = in.Read(buf)
+	require.NoError(t, err)
+
+	_, err = writer.WriteString("2024-secret\n")
+	require.NoError(t, err)
+
+	handed := &handover{ctx: t.Context(), in: in, out: io.Discard, run: func(
+		ctx context.Context, in prompt.Input, out io.Writer,
+	) error {
+		got, askErr := prompt.New(in, out).AskHidden(ctx, "Passphrase: ")
+		assert.Equal(t, "2024-secret", got)
+
+		return askErr
+	}}
+
+	require.NoError(t, handed.Run())
+
+	_, err = writer.WriteString("12")
+	require.NoError(t, err)
+
+	read, err := in.Read(buf)
+	require.NoError(t, err)
+	assert.Equal(t, "12", string(buf[:read]))
 }
 
 // TestHandOverInput covers the input of a function that gets a file, and of one that gets a reader
