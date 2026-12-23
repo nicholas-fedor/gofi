@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep following gofi across a restart on Windows by @nicholas-fedor in [#28](https://github.com/nicholas-fedor/gofi/pull/28)
 - Play when the media host is missing or refuses at first by @nicholas-fedor in [#26](https://github.com/nicholas-fedor/gofi/pull/26)
 
+### Documentation
+
+- Add the GitHub social preview image by @nicholas-fedor in [#32](https://github.com/nicholas-fedor/gofi/pull/32)
+
 ## [0.1.0] - 2026-12-23
 
 ### Added
