@@ -184,9 +184,10 @@ func waitForService(ctx context.Context, dataDir string, timeout time.Duration) 
 		case ctx.Err() != nil, timedOut(err):
 			// The dial can meet the wait's deadline before ctx reports it.
 			return nil, errNoStart
-		case !errors.Is(err, ipc.ErrNotRunning):
+		case !errors.Is(err, ipc.ErrNotRunning) && !errors.Is(err, ipc.ErrClosed):
 			return nil, err //nolint:wrapcheck // session says what failed.
 		default:
+			// gofi serve is not up yet, or it hung up as it failed to start, and systemd starts it again.
 		}
 
 		select {

@@ -70,8 +70,8 @@ func TestDialRefused(t *testing.T) {
 
 // TestGreetHangup covers a hello to a server that hung up on the connection before the hello.
 //
-// A gofi that is stopping does so. The send fails, which matches [ErrClosed] as any other hang-up
-// does, and [ErrNotRunning], since no gofi is left to answer.
+// The send fails, which matches [ErrClosed] as any other hang-up does. It does not match
+// [ErrNotRunning], since a gofi with too many connections hangs up too and still plays.
 func TestGreetHangup(t *testing.T) {
 	t.Parallel()
 
@@ -100,12 +100,12 @@ func TestGreetHangup(t *testing.T) {
 
 	_, err = greet(t.Context(), conn)
 	require.ErrorIs(t, err, ErrClosed)
-	require.ErrorIs(t, err, ErrNotRunning)
+	require.NotErrorIs(t, err, ErrNotRunning)
 }
 
 // TestDialUnanswered covers a hello that ends on the caller's side, while a gofi that starts has
-// bound its socket and does not answer yet. That gofi still runs, so neither a canceled dial nor
-// one that ran out of time reports that none does.
+// bound its socket and does not answer yet. That gofi did not hang up, so neither a canceled dial
+// nor one that ran out of time reports that it did.
 func TestDialUnanswered(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +120,7 @@ func TestDialUnanswered(t *testing.T) {
 
 	_, err := Dial(timed, path)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
-	require.NotErrorIs(t, err, ErrNotRunning)
+	require.NotErrorIs(t, err, ErrClosed)
 
 	canceled, cancel := context.WithCancel(t.Context())
 
@@ -128,7 +128,7 @@ func TestDialUnanswered(t *testing.T) {
 
 	_, err = Dial(canceled, path)
 	require.ErrorIs(t, err, context.Canceled)
-	require.NotErrorIs(t, err, ErrNotRunning)
+	require.NotErrorIs(t, err, ErrClosed)
 }
 
 // TestCallAfterHangup covers a call failing when the server reads the request and closes the

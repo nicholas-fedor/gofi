@@ -293,6 +293,34 @@ func TestOpenStartsService(t *testing.T) {
 	assert.Equal(t, tty.Size{Width: 100, Height: 30}, attacher.terminal().Size)
 }
 
+// TestOpenHangup covers a gofi that hangs up on the hello, such as one that plays with too many
+// connections. gofi fails and starts no service beside it. The test uses the default data directory,
+// so it does not run in parallel.
+func TestOpenHangup(t *testing.T) {
+	terminal := ptyFiles(t)
+	full := listenOn(t, "")
+
+	t.Cleanup(func() { _ = full.Close() })
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		conn, err := full.Accept()
+		if assert.NoError(t, err) {
+			assert.NoError(t, conn.Close())
+		}
+	})
+
+	service := &fakeService{
+		checkErr: nil, startErr: nil, serve: func() { assert.Fail(t, "nothing starts") }, installed: true,
+	}
+
+	opened, err := Open(t.Context(), "", service, terminal, terminal)
+	wg.Wait()
+	require.ErrorIs(t, err, ipc.ErrClosed)
+	assert.False(t, opened)
+}
+
 // TestReachUnanswered covers a gofi that is bound to its socket and never answers, such as one stuck
 // opening its audio output. The wait for it ends, and it does not count as no gofi running.
 func TestReachUnanswered(t *testing.T) {

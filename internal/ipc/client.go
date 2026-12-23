@@ -51,9 +51,10 @@ type incoming struct {
 const ownTUIMessage = "gofi runs its own TUI, so quit it there"
 
 var (
-	// ErrNotRunning is returned by [Dial] when no instance listens or the one there hangs up.
+	// ErrNotRunning is returned by [Dial] when no instance is listening.
 	ErrNotRunning = errors.New("gofi is not running")
-	// ErrClosed is returned when the instance hangs up, such as when it quits.
+	// ErrClosed is returned when the instance hangs up, such as when it quits or has too many
+	// connections.
 	ErrClosed = errors.New("connection closed")
 	// errMismatch is returned for a response to another request.
 	errMismatch = errors.New("response does not match the request")
@@ -72,9 +73,10 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to bind,
-//     or when the instance hung up during the hello. Otherwise the refusal of an instance of
-//     another user, an [*Error] for a hello the instance refused, or the connect or hello failure.
+//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to bind.
+//     [ErrClosed] when the instance hung up during the hello, which it can do while it plays.
+//     Otherwise the refusal of an instance of another user, an [*Error] for a hello the instance
+//     refused, or the connect or hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.
@@ -110,7 +112,7 @@ func Dial(ctx context.Context, path string) (*Client, error) {
 //
 // Returns:
 //   - *Client: the client.
-//   - error: the hello failure, which matches [ErrNotRunning] when the instance hung up.
+//   - error: the hello failure.
 func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 	lines := bufio.NewScanner(conn)
 	lines.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxMessage)
@@ -124,12 +126,6 @@ func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 	err := client.call(ctx, methodHello, helloParams{Proto: protoVersion}, &hello, nil)
 	if err != nil {
 		_ = conn.Close()
-
-		// An instance hangs up before it answers when it stops, fails to start, or has too many
-		// connections.
-		if errors.Is(err, ErrClosed) {
-			return nil, fmt.Errorf("%w: %w", ErrNotRunning, err)
-		}
 
 		return nil, fmt.Errorf("hello: %w", err)
 	}

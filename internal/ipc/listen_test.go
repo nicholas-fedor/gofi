@@ -120,7 +120,7 @@ func TestBind(t *testing.T) {
 }
 
 // TestSocketCloseHangsUp covers a gofi that fails to start with a command waiting on its socket.
-// Closing the socket ends the wait with [ErrNotRunning].
+// Closing the socket ends the wait with [ErrClosed].
 func TestSocketCloseHangsUp(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +137,7 @@ func TestSocketCloseHangsUp(t *testing.T) {
 	sock.Close()
 
 	_, err = greet(t.Context(), polled(conn))
-	require.ErrorIs(t, err, ErrNotRunning)
+	require.ErrorIs(t, err, ErrClosed)
 }
 
 // TestSocketServe covers serving the socket until the context ends, which answers a command sent

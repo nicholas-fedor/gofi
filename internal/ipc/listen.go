@@ -114,7 +114,7 @@ func Bind(ctx context.Context, path string, log *zerolog.Logger) *Socket {
 }
 
 // Close closes a socket that never served, since gofi failed to start. A command that waits on it
-// gets [ErrNotRunning] from [Dial]. Closing a socket that served does nothing.
+// gets [ErrClosed] from [Dial]. Closing a socket that served does nothing.
 func (s *Socket) Close() {
 	if s.ln == nil {
 		return
