@@ -8,6 +8,25 @@ import (
 	"net/http"
 )
 
+// Prefixes of the tokens the fake numbers.
+const (
+	// accountPrefix starts every account token.
+	accountPrefix = "account-token-"
+	// serverPrefix starts every server token.
+	serverPrefix = "server-token-"
+	// transientPrefix starts every transient token.
+	transientPrefix = "transient-"
+)
+
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret. A
+// token with a number is listed by its prefix.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{accountPrefix, serverPrefix, transientPrefix}
+}
+
 // Hold keeps the next claims pending, such as while the user has not approved the code yet, or none
 // to approve the next claim.
 //

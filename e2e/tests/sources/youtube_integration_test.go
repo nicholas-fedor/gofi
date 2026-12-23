@@ -33,26 +33,7 @@ import (
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
-
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
-
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if seedErr != nil {
-				return seedErr
-			}
-
-			return setup.AddYouTube(ctx, sb)
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	yt, tui := startYouTube(t)
 
 	tui.Press("/")
 	tui.Type("fake drive")
@@ -101,26 +82,7 @@ func TestYouTube(t *testing.T) {
 func TestYouTubePlaylists(t *testing.T) {
 	t.Parallel()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
-
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
-
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if seedErr != nil {
-				return seedErr
-			}
-
-			return setup.AddYouTube(ctx, sb)
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	_, tui := startYouTube(t)
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "the local files kept", suite.ContainsAll("source Local ▾", "Mezzanine"), suite.ScreenTimeout)
@@ -159,26 +121,7 @@ func TestYouTubePlaylists(t *testing.T) {
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
-
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
-
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if seedErr != nil {
-				return seedErr
-			}
-
-			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	_, tui := startYouTube(t, "--cookies-from-browser", "firefox")
 
 	tui.Press("/")
 	tui.Type("fake drive")
@@ -203,7 +146,71 @@ func TestYouTubeCookies(t *testing.T) {
 	require.NotNil(t, search, "the TUI searched through yt-dlp: %q", runs)
 	require.NotNil(t, resolve, "the TUI resolved the video through yt-dlp: %q", runs)
 
+	checkCookieRuns(t, runs)
+}
+
+// newYouTube starts a fake YouTube, which closes when the test ends. It skips the test without ffmpeg.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *youtubetest.Fake: the fake.
+func newYouTube(t *testing.T) *youtubetest.Fake {
+	t.Helper()
+
+	yt, err := youtubetest.New()
+	if errors.Is(err, fixture.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	require.NoError(t, err)
+	t.Cleanup(yt.Close)
+
+	return yt
+}
+
+// startYouTube starts gofi over the default library and a YouTube source, added through a fake yt-dlp.
+//
+// Parameters:
+//   - t: the test.
+//   - flags: the flags of "gofi source add youtube", such as --cookies-from-browser.
+//
+// Returns:
+//   - *youtubetest.Fake: the fake YouTube.
+//   - *harness.TUI: the running gofi.
+func startYouTube(t *testing.T, flags ...string) (*youtubetest.Fake, *harness.TUI) {
+	t.Helper()
+
+	yt := newYouTube(t)
+
+	return yt, suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddYouTube(ctx, sb, flags...)
+	}, yt.Env()...)
+}
+
+// checkCookieRuns checks the arguments of every run of yt-dlp for a source that reads Firefox's cookies.
+//
+// A run that resolves a video goes without the cookies. Every other run reads them, except one that asks
+// yt-dlp for its version. No run has a media URL, a signature, or an option that passes a password, a
+// cookie file, or a header.
+//
+// Parameters:
+//   - t: the test.
+//   - runs: the runs.
+func checkCookieRuns(t *testing.T, runs [][]string) {
+	t.Helper()
+
 	for _, run := range runs {
+		for _, arg := range run {
+			assert.NotContains(t, arg, "videoplayback", "no run names the media URL: %q", run)
+			assert.NotContains(t, arg, "sig=", "no run names a signature: %q", run)
+			assert.NotContains(t, []string{
+				"--cookies", "--username", "--password", "--video-password", "--ap-password", "--add-header",
+				"--netrc", "--client-certificate-key",
+			}, arg, "no run passes a secret: %q", run)
+		}
+
 		if slices.Contains(run, "--version") {
 			continue
 		}
@@ -219,15 +226,6 @@ func TestYouTubeCookies(t *testing.T) {
 		require.Less(t, at+1, len(run))
 		assert.Equal(t, "firefox", run[at+1], "%q", run)
 		assert.Less(t, at, slices.Index(run, "--"), "the pair comes before the link: %q", run)
-
-		for _, arg := range run {
-			assert.NotContains(t, arg, "videoplayback", "no run names the media URL: %q", run)
-			assert.NotContains(t, arg, "sig=", "no run names a signature: %q", run)
-			assert.NotContains(t, []string{
-				"--cookies", "--username", "--password", "--video-password", "--ap-password", "--add-header",
-				"--netrc", "--client-certificate-key",
-			}, arg, "no run passes a secret: %q", run)
-		}
 	}
 }
 

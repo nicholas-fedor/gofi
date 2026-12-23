@@ -18,7 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
@@ -148,14 +147,7 @@ func TestRadioBrowse(t *testing.T) {
 
 	directory := directorytest.New(t, listed)
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},
-		Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	tui := suite.StartFull(t, "", nil, e2eenv.RadioBrowserEnv+"="+directory.URL())
 
 	tui.Press(terminal.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", suite.ScreenTimeout)

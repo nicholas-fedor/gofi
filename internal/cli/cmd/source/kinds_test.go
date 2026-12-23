@@ -618,10 +618,7 @@ func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, use
 func assertNoSoundCloudSecrets(t *testing.T, text string) {
 	t.Helper()
 
-	for _, secret := range []string{
-		soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
-		soundcloudtest.CodePrefix, soundcloudtest.Signature,
-	} {
+	for _, secret := range soundcloudtest.Credentials() {
 		assert.NotContains(t, text, secret)
 	}
 }

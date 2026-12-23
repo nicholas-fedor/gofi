@@ -125,13 +125,13 @@ func TestCommandDuringPassphrase(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), suite.StartTimeout)
 	defer cancel()
 
-	require.NoError(t, term.WaitFor(ctx, suite.SecretsPrompt))
+	require.NoError(t, term.WaitFor(ctx, harness.SecretsPrompt))
 
 	out, err := sb.Run(ctx, "", "status")
 	require.Error(t, err)
 	assert.Contains(t, out, "gofi is not running")
 
-	_, err = term.Answer(ctx, suite.SecretsPrompt, suite.Passphrase)
+	_, err = term.Answer(ctx, harness.SecretsPrompt, suite.Passphrase)
 	require.NoError(t, err)
 	require.NoError(t, term.Ready(ctx))
 

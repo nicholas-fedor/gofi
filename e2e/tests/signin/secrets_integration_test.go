@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
-	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
@@ -109,7 +108,6 @@ func TestFirstRunNoKeyring(t *testing.T) {
 //   - then the Add Jellyfin dialog opens and signs in through Quick Connect.
 //   - the server joins the sources connected, with its token in the file, which only its owner can
 //     read.
-//   - the screen and the log are free of the passphrase and the token.
 func TestFirstRunKeepsFile(t *testing.T) {
 	t.Parallel()
 
@@ -147,12 +145,6 @@ func TestFirstRunKeepsFile(t *testing.T) {
 	info, err := os.Stat(filepath.Join(tui.Term().Sandbox().Data, "secrets.age"))
 	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
-
-	log := tui.Term().Sandbox().Log()
-	for _, secret := range []string{suite.Passphrase, server.Token(), server.Secret} {
-		assert.NotContains(t, log, secret, "no credential reaches the log")
-		assert.NotContains(t, tui.Term().Output(), secret, "no credential reaches the screen")
-	}
 }
 
 // TestFirstRunUnlocksFile covers linking the first server from the first run with credentials
@@ -160,7 +152,6 @@ func TestFirstRunKeepsFile(t *testing.T) {
 //
 // gofi asks for the file's passphrase on the terminal it hands over. The Link Plex dialog then
 // shows its code, and once the fake plex.tv approves it, the server joins the sources connected.
-// The passphrase never shows on the screen or in the log.
 func TestFirstRunUnlocksFile(t *testing.T) {
 	t.Parallel()
 
@@ -172,7 +163,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	})
 
 	tui.ClickText("+ Plex")
-	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
+	tui.Answer(t, harness.SecretsPrompt, suite.Passphrase)
 	tui.WaitForFunc(t, "the Link Plex dialog", suite.ContainsAll("╭─ Link Plex ─", "K 7 Q 4"), suite.ScreenTimeout)
 
 	fake.Hold(0)
@@ -186,9 +177,6 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the server's card", suite.ContainsAll("╭─ Plex ─ Plex", "● connected", "Credentials encrypted file"),
 		suite.ScreenTimeout)
-
-	assert.NotContains(t, tui.Term().Sandbox().Log(), suite.Passphrase)
-	assert.NotContains(t, tui.Term().Output(), suite.Passphrase)
 }
 
 // TestDatabaseFilesPrivate covers the data directory, the database, and its WAL and shared-memory
@@ -199,18 +187,9 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 func TestDatabaseFilesPrivate(t *testing.T) {
 	t.Parallel()
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return err
-			}
-
-			return os.Chmod(filepath.Join(sb.Data, "gofi.db"), 0o644)
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
+	tui := suite.StartFull(t, "", func(_ context.Context, sb *harness.Sandbox) error {
+		return os.Chmod(filepath.Join(sb.Data, "gofi.db"), 0o644)
 	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	sb := tui.Term().Sandbox()
 

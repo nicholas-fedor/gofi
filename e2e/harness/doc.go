@@ -10,12 +10,12 @@
 // temporary. Of the caller's environment, gofi gets only PATH. Its session bus address is a socket path
 // that nothing listens on.
 //
-// [Launch] starts gofi in a sandbox, in a pseudo-terminal, as a [Process]. [Process.Close] quits gofi and
-// reports a panic or an exit with an error.
+// [Launch] starts gofi in a sandbox, in a pseudo-terminal, as a [Process]. [Process.Close] quits gofi. It
+// reports a panic, an exit with an error, or a credential that gofi showed.
 //
 // [Sandbox.Close] reads every file of the sandbox and removes it. It reports a leak when a file contains
-// a credential of the fakes or the secrets file's passphrase in plaintext. [Sandbox.Leaks] looks for
-// others. Whoever creates a sandbox closes it, once every gofi in it has exited.
+// a credential of the fakes or the secrets file's passphrase in plaintext. Whoever creates a sandbox
+// closes it, once every gofi in it has exited.
 //
 // Tests use [Start], which creates the sandbox too. Its [TUI] fails the test instead of returning errors.
 // When the test ends, gofi closes and then the sandbox. [TempSandbox] and [StartIn] are for tests that

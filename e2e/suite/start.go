@@ -15,12 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 )
 
-// Settings fixtures.
-const (
-	// SecretsPrompt is what gofi asks before it unlocks the secrets file.
-	SecretsPrompt = "Secrets passphrase:"
-)
-
 // Sizes of the full layout the view tests run at.
 const (
 	// FullWidth is the width of the 120x36 boards.
@@ -41,8 +35,8 @@ const (
 func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 	t.Helper()
 
-	return startSeeded(t, harness.Options{
-		Setup: nil, Binary: Binary, Passphrase: "", Args: nil, Env: nil, Width: width, Height: height,
+	return StartSeeded(t, harness.Options{
+		Setup: nil, Binary: "", Passphrase: "", Args: nil, Env: nil, Width: width, Height: height,
 	})
 }
 
@@ -61,10 +55,9 @@ func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 	t.Helper()
 
-	return startSeeded(t, harness.Options{
-		Setup:  func(ctx context.Context, sb *harness.Sandbox) error { return sb.InitSecrets(ctx, Passphrase) },
-		Binary: Binary, Passphrase: "", Args: nil, Env: env, Width: FullWidth, Height: FullHeight,
-	})
+	return StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		return sb.InitSecrets(ctx, Passphrase)
+	}, env...)
 }
 
 // StartFull starts gofi at the 120x36 board's size with the default library, after setup, and waits
@@ -74,34 +67,21 @@ func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 //   - t: the test.
 //   - passphrase: unlocks the secrets file, or is empty for none.
 //   - seed: prepares the sandbox further, or is nil.
+//   - env: the environment variables to add, each as NAME=value.
 //
 // Returns:
 //   - *harness.TUI: the running gofi.
 func StartFull(
-	t *testing.T, passphrase string, seed func(ctx context.Context, sb *harness.Sandbox) error,
+	t *testing.T, passphrase string, seed func(ctx context.Context, sb *harness.Sandbox) error, env ...string,
 ) *harness.TUI {
 	t.Helper()
 
-	return startSeeded(t, harness.Options{
-		Setup: seed, Binary: Binary, Passphrase: passphrase, Args: nil, Env: nil, Width: FullWidth, Height: FullHeight,
+	return StartSeeded(t, harness.Options{
+		Setup: seed, Binary: "", Passphrase: passphrase, Args: nil, Env: env, Width: FullWidth, Height: FullHeight,
 	})
 }
 
-// PlayMezzanine opens Mezzanine, the newest album, and plays it from its first track.
-//
-// Parameters:
-//   - t: the test.
-//   - tui: the running gofi, on its albums.
-func PlayMezzanine(t *testing.T, tui *harness.TUI) {
-	t.Helper()
-
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Angel playing", ContainsAll("Now playing", "Angel", "0:01"), ScreenTimeout)
-}
-
-// startSeeded starts gofi with the default library and waits for its first screen, from the albums down
+// StartSeeded starts gofi with the default library and waits for its first screen, from the albums down
 // to the player that plays nothing.
 //
 // The terminal can show a frame that is still being drawn, so the first album alone does not mean that
@@ -109,15 +89,16 @@ func PlayMezzanine(t *testing.T, tui *harness.TUI) {
 //
 // Parameters:
 //   - t: the test.
-//   - opts: the options, whose Setup runs once the library is seeded, or is nil.
+//   - opts: the options, whose Setup runs once the library is seeded, or is nil. StartSeeded sets Binary.
 //
 // Returns:
 //   - *harness.TUI: the running gofi.
-func startSeeded(t *testing.T, opts harness.Options) *harness.TUI {
+func StartSeeded(t *testing.T, opts harness.Options) *harness.TUI {
 	t.Helper()
 
 	further := opts.Setup
 
+	opts.Binary = Binary
 	opts.Setup = func(ctx context.Context, sb *harness.Sandbox) error {
 		err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		if err != nil {
@@ -136,4 +117,18 @@ func startSeeded(t *testing.T, opts harness.Options) *harness.TUI {
 		ContainsAll("Mezzanine", "Blue Lines", "Homogenic", "Nothing playing", "your library"), StartTimeout)
 
 	return tui
+}
+
+// PlayMezzanine opens Mezzanine, the newest album, and plays it from its first track.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi, on its albums.
+func PlayMezzanine(t *testing.T, tui *harness.TUI) {
+	t.Helper()
+
+	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Mezzanine", ScreenTimeout)
+	tui.Press("enter")
+	tui.WaitForFunc(t, "Angel playing", ContainsAll("Now playing", "Angel", "0:01"), ScreenTimeout)
 }

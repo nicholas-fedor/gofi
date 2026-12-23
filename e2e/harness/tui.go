@@ -101,8 +101,8 @@ func (u *TUI) Clipboard(tb testing.TB, timeout time.Duration) string {
 	return text
 }
 
-// Close quits gofi with ctrl+c and fails the test when gofi does not quit, exits with an error, or
-// panics. It runs again harmlessly when the test ends.
+// Close quits gofi with ctrl+c. It fails the test when gofi does not quit, exits with an error, panics,
+// or showed a credential. It runs again harmlessly when the test ends.
 func (u *TUI) Close() {
 	u.tb.Helper()
 
@@ -295,8 +295,8 @@ func (u *TUI) WheelDown(col, row int) {
 // cannot start.
 //
 // gofi and then the sandbox are closed when the test ends. The test fails if gofi panics or exits with
-// an error, or if a credential leaked into the sandbox. A test that closes gofi itself can still read
-// the sandbox's files.
+// an error, or if a credential shows on the terminal or leaked into the sandbox. A test that closes gofi
+// itself can still read the sandbox's files.
 //
 // Parameters:
 //   - tb: the test.
@@ -320,8 +320,8 @@ func Start(tb testing.TB, opts Options) *TUI {
 }
 
 // StartIn launches gofi for a test in a sandbox the test already has, failing the test when gofi
-// cannot start. gofi is closed when the test ends, and the test fails if gofi then panics or exits
-// with an error.
+// cannot start. gofi is closed when the test ends, and the test fails if gofi then panics, exits with an
+// error, or showed a credential.
 //
 // Parameters:
 //   - tb: the test.

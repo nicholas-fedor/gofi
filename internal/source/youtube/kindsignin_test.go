@@ -517,10 +517,7 @@ func TestNoSecretLeaks(t *testing.T) {
 			log.Warn().Err(err).Msg("YouTube failed")
 
 			for _, text := range []string{err.Error(), fmt.Sprintf("%+v", err), fmt.Sprintf("%#v", err), logged.String()} {
-				for _, secret := range []string{
-					googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix, googletest.DeviceCode,
-					"?",
-				} {
+				for _, secret := range append(googletest.Credentials(), "?") {
 					assert.NotContains(t, text, secret)
 				}
 			}

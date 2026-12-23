@@ -6,7 +6,6 @@
 package instance_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -16,9 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
-	"github.com/nicholas-fedor/gofi/e2e/harness"
-	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
@@ -89,14 +85,7 @@ func TestDesktopIntegrations(t *testing.T) {
 	_, err := client.RequestName(notifyName, dbus.NameFlagDoNotQueue)
 	require.NoError(t, err)
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{"DBUS_SESSION_BUS_ADDRESS=" + address},
-		Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	tui := suite.StartFull(t, "", nil, "DBUS_SESSION_BUS_ADDRESS="+address)
 
 	waitOwned(t, client, true)
 

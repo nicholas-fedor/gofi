@@ -68,9 +68,7 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 func assertNoSecrets(t *testing.T, text string) {
 	t.Helper()
 
-	for _, secret := range []string{
-		googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix, googletest.DeviceCode,
-	} {
+	for _, secret := range googletest.Credentials() {
 		assert.NotContains(t, text, secret)
 	}
 }

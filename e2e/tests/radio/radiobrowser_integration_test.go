@@ -6,7 +6,6 @@
 package radio_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -16,9 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
-	"github.com/nicholas-fedor/gofi/e2e/harness"
-	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
@@ -45,14 +41,7 @@ func TestRadioBrowser(t *testing.T) {
 
 	directory := directorytest.New(t, listed)
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},
-		Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	tui := suite.StartFull(t, "", nil, e2eenv.RadioBrowserEnv+"="+directory.URL())
 
 	sb := tui.Term().Sandbox()
 
@@ -86,8 +75,7 @@ func TestRadioBrowser(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "pause")
 	require.NoError(t, err)
 
-	out, err = sb.Run(t.Context(), "", "status")
-	require.NoError(t, err)
+	out = suite.StatusOf(t, tui)
 	assert.True(t, strings.HasPrefix(out, "paused  "), out)
 
 	_, err = sb.Run(t.Context(), "", "resume")

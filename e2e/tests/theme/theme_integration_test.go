@@ -17,9 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
-	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -119,28 +117,19 @@ func isRGB(c color.Color, r, g, b uint8) bool {
 func TestImportThemeDialog(t *testing.T) {
 	t.Parallel()
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		files := map[string]string{"rose-pine-moon": rosePineMoon(), "tomorrow-night.yaml": tomorrowNight}
+		for name, data := range files {
+			err := os.WriteFile(filepath.Join(sb.Home, name), []byte(data), 0o600)
 			if err != nil {
 				return err
 			}
+		}
 
-			files := map[string]string{"rose-pine-moon": rosePineMoon(), "tomorrow-night.yaml": tomorrowNight}
-			for name, data := range files {
-				err = os.WriteFile(filepath.Join(sb.Home, name), []byte(data), 0o600)
-				if err != nil {
-					return err
-				}
-			}
+		_, err := sb.Run(ctx, "", "theme", "import", filepath.Join(sb.Home, "tomorrow-night.yaml"))
 
-			_, err = sb.Run(ctx, "", "theme", "import", filepath.Join(sb.Home, "tomorrow-night.yaml"))
-
-			return err
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
+		return err
 	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(",")
 	tui.WaitForFunc(t, "the Settings view", suite.ContainsAll("gofi › Settings › Appearance", "Import…"), suite.ScreenTimeout)

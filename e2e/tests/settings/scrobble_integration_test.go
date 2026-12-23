@@ -7,8 +7,6 @@ package settings_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -30,8 +28,6 @@ import (
 const (
 	// lastfmAuthPage is the page where a user allows gofi on Last.fm.
 	lastfmAuthPage = "https://www.last.fm/api/auth/"
-	// scrobbleToken is the ListenBrainz token, distinctive so the test can look for it.
-	scrobbleToken = "lb-e2e-token-SECRET-7f3a"
 	// listenTimeout covers the 30 s a 40 s track plays before it counts, and the submission.
 	listenTimeout = time.Minute
 )
@@ -44,12 +40,11 @@ const (
 //     reported as a listen at the time it started.
 //   - the Now playing view then marks the play sent to ListenBrainz, and leaves out Last.fm, which
 //     is not linked.
-//   - the token turns up nowhere in the data directory or the log.
-//   - the status shows nothing queued.
+//   - once gofi quits, the status shows nothing queued.
 func TestScrobbleListenBrainz(t *testing.T) {
 	t.Parallel()
 
-	fake := listenbrainztest.New(t, scrobbleToken, "nick")
+	fake := listenbrainztest.New(t, listenbrainztest.Token, "nick")
 	album := fixture.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
@@ -61,14 +56,11 @@ func TestScrobbleListenBrainz(t *testing.T) {
 				return err
 			}
 
-			return setup.LinkListenBrainz(ctx, sb, scrobbleToken, suite.Passphrase)
+			return setup.LinkListenBrainz(ctx, sb, listenbrainztest.Token, suite.Passphrase)
 		},
 		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.ListenBrainzEnv + "=" + fake.URL()},
 		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
-
-	// The sandbox is kept after gofi quits, for the status and the files to be read then.
-	sb := tui.Term().Sandbox()
 
 	tui.WaitFor(t, "Protection", suite.StartTimeout)
 
@@ -103,28 +95,10 @@ func TestScrobbleListenBrainz(t *testing.T) {
 
 	tui.Close()
 
-	out, err := sb.Run(t.Context(), "", "scrobble", "status")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Contains(t, out, "listenbrainz  linked as nick")
 	assert.Contains(t, out, "0 queued")
-
-	for _, dir := range []string{sb.Data, sb.State} {
-		require.NoError(t, filepath.WalkDir(dir, func(path string, entry os.DirEntry, walkErr error) error {
-			if walkErr != nil || entry.IsDir() {
-				return walkErr
-			}
-
-			data, readErr := os.ReadFile(path)
-			require.NoError(t, readErr)
-			assert.NotContains(t, string(data), scrobbleToken, "the token is in %s", path)
-
-			return nil
-		}))
-	}
-
-	leaks, err := sb.Leaks(scrobbleToken, suite.Passphrase)
-	require.NoError(t, err)
-	assert.Empty(t, leaks, "the token reaches no file of the sandbox, the caches and the config among them")
 }
 
 // TestScrobbleLastfm covers Last.fm through the real binary.
@@ -132,9 +106,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 // "gofi scrobble lastfm login" shows the authorization page, whose address must include the API
 // key. It links the fake once the fake allows the token.
 //
-// Then playing a track reports it as playing now with the session key. After the login and after
-// the play, the files of the sandbox are free of the API key, the shared secret, the session key,
-// the authorization page, and the passphrase. The log at the debug level is among those files.
+// Then playing a track reports it as playing now with the session key.
 func TestScrobbleLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -144,7 +116,6 @@ func TestScrobbleLastfm(t *testing.T) {
 	album := fixture.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
-	secrets := []string{lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, suite.Passphrase}
 
 	var login string
 
@@ -156,25 +127,12 @@ func TestScrobbleLastfm(t *testing.T) {
 			}
 
 			login, err = setup.LinkLastfm(ctx, sb, suite.Passphrase)
-			if err != nil {
-				return err
-			}
 
-			leaks, err := sb.Leaks(secrets...)
-			if err != nil {
-				return err
-			}
-
-			assert.Empty(t, leaks, "nothing leaks from the login")
-
-			return nil
+			return err
 		},
 		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.LastfmEnv + "=" + fake.URL()},
 		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
-
-	// The sandbox is kept after gofi quits, for its files to be read then.
-	sb := tui.Term().Sandbox()
 
 	assert.Contains(t, login, lastfmAuthPage+"?api_key="+lastfmtest.Key, "the user is shown the page")
 	assert.Contains(t, login, "Linked Last.fm as "+lastfmtest.User)
@@ -188,12 +146,6 @@ func TestScrobbleLastfm(t *testing.T) {
 	require.Eventually(t, func() bool { return len(fake.Playing()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now reaches Last.fm as the track starts")
 	assert.Equal(t, "Karmacoma", fake.Playing()[0].Track)
-
-	tui.Close()
-
-	leaks, err := sb.Leaks(secrets...)
-	require.NoError(t, err)
-	assert.Empty(t, leaks, "nothing leaks from the play")
 }
 
 // TestScrobbleServer covers a music server hearing of the plays of its own songs.

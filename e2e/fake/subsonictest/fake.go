@@ -124,6 +124,14 @@ const (
 	wavType = "audio/wav"
 )
 
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{Password, subsonicAPIKey}
+}
+
 // New starts a fake Subsonic server that holds albums, newest first. The caller closes it.
 //
 // Parameters:

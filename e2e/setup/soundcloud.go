@@ -29,7 +29,7 @@ var (
 )
 
 // AddSoundCloud adds a SoundCloud source in the sandbox with "gofi source add soundcloud", against
-// the fake SoundCloud that GOFI_E2E_SOUNDCLOUD names in the environment passed in.
+// the fake SoundCloud that GOFI_E2E_SOUNDCLOUD names in the sandbox's environment.
 //
 // The passphrase of the secrets file and then the app's client ID and secret go on standard input
 // in the order the command reads them.
@@ -41,7 +41,6 @@ var (
 // Parameters:
 //   - ctx: bounds the commands.
 //   - sb: the sandbox.
-//   - env: more environment, such as GOFI_E2E_SOUNDCLOUD.
 //   - passphrase: the secrets file's passphrase.
 //   - id: the app's client ID.
 //   - secret: the app's client secret.
@@ -49,9 +48,7 @@ var (
 // Returns:
 //   - string: the command's output.
 //   - error: the command's failure, or a failure when the command ends without printing its link.
-func AddSoundCloud(
-	ctx context.Context, sb *harness.Sandbox, env []string, passphrase, id, secret string,
-) (string, error) {
+func AddSoundCloud(ctx context.Context, sb *harness.Sandbox, passphrase, id, secret string) (string, error) {
 	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return "", fmt.Errorf("add SoundCloud: %w", err)
@@ -59,7 +56,7 @@ func AddSoundCloud(
 
 	cmd := exec.CommandContext(ctx, sb.Binary, "source", "add", "soundcloud") //nolint:gosec // The binary under test.
 
-	cmd.Dir, cmd.Env = sb.Home, append(sb.Env(), env...)
+	cmd.Dir, cmd.Env = sb.Home, sb.Env()
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
