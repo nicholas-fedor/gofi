@@ -6,6 +6,7 @@ package attach
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
 	"sync"
 	"testing"
@@ -105,6 +106,27 @@ func (a *fakeAttacher) terminal() tty.Terminal {
 	return a.got
 }
 
+// listenOn binds the socket of a data directory, as the gofi that runs on it does.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//
+// Returns:
+//   - net.Listener: the listener, which the caller closes.
+func listenOn(t *testing.T, dataDir string) net.Listener {
+	t.Helper()
+
+	resolved, err := dirs.Resolve(dataDir)
+	require.NoError(t, err)
+	require.NoError(t, resolved.Ensure())
+
+	ln, err := ipc.Listen(t.Context(), resolved.Socket())
+	require.NoError(t, err)
+
+	return ln
+}
+
 // serveOn returns a function that runs an IPC server on the socket of the data directory, stopped
 // when the test ends. The server hosts terminals with the [tty.Attacher], or none when it is nil.
 //
@@ -119,13 +141,7 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	t.Helper()
 
 	return func() {
-		resolved, err := dirs.Resolve(dataDir)
-		require.NoError(t, err)
-		require.NoError(t, resolved.Ensure())
-
-		ln, err := ipc.Listen(t.Context(), resolved.Socket())
-		require.NoError(t, err)
-
+		ln := listenOn(t, dataDir)
 		ctx, cancel := context.WithCancel(t.Context())
 		log := zerolog.Nop()
 
@@ -277,10 +293,53 @@ func TestOpenStartsService(t *testing.T) {
 	assert.Equal(t, tty.Size{Width: 100, Height: 30}, attacher.terminal().Size)
 }
 
+// TestReachUnanswered covers a gofi that is bound to its socket and never answers, such as one stuck
+// opening its audio output. The wait for it ends, and it does not count as no gofi running.
+func TestReachUnanswered(t *testing.T) {
+	t.Parallel()
+
+	dataDir := t.TempDir()
+	stuck := listenOn(t, dataDir)
+
+	t.Cleanup(func() { _ = stuck.Close() })
+
+	_, err := reach(t.Context(), dataDir, nil, 3*startPoll)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.NotErrorIs(t, err, ipc.ErrNotRunning)
+}
+
 // TestWaitForService covers a service that starts but whose gofi serve never answers.
 func TestWaitForService(t *testing.T) {
 	t.Parallel()
 
 	_, err := waitForService(t.Context(), t.TempDir(), 3*startPoll)
 	require.ErrorIs(t, err, errNoStart)
+}
+
+// TestWaitForServiceRestart covers a gofi serve that hangs up on the wait because it fails to start.
+// systemd starts it again, and the wait goes on until the next one answers.
+func TestWaitForServiceRestart(t *testing.T) {
+	t.Parallel()
+
+	dataDir := t.TempDir()
+	failing := listenOn(t, dataDir)
+
+	var (
+		client  *ipc.Client
+		waitErr error
+		wg      sync.WaitGroup
+	)
+
+	wg.Go(func() { client, waitErr = waitForService(t.Context(), dataDir, startTimeout) })
+
+	conn, err := failing.Accept()
+	require.NoError(t, err)
+	require.NoError(t, failing.Close())
+	require.NoError(t, conn.Close())
+
+	serveOn(t, dataDir, nil)()
+	wg.Wait()
+
+	require.NoError(t, waitErr)
+	require.NoError(t, client.Close())
 }

@@ -117,12 +117,19 @@ func runPlayer(
 	ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, recent *logging.Recent,
 	run *mode,
 ) error {
+	// The prompt for the secrets passphrase can show while the sources are registered. The socket is
+	// bound after that, since a command sent meanwhile would wait until someone types the passphrase.
+	srcs := registerSources(ctx, sess, log)
+
+	// The socket is bound before the audio output opens, so a command sent while gofi starts waits to
+	// be answered. Finding no gofi, gofi doctor would open an output of its own beside this one.
+	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
+	defer sock.Close()
+
 	devices, err := openDevices(ctx, sess)
 	if err != nil {
 		return err
 	}
-
-	srcs := registerSources(ctx, sess, devices.ffmpeg, log)
 
 	ctrl, err := newController(ctx, sess, srcs, &devices, log)
 	if err != nil {
@@ -143,10 +150,6 @@ func runPlayer(
 	if err != nil {
 		log.Warn().Err(err).Msg("could not restore the saved queue")
 	}
-
-	// The socket is bound from the start, so a command sent while gofi starts waits to be answered
-	// rather than finding no gofi.
-	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
 	names := accounts.Names{Registry: srcs.registry, Kinds: manager.NewConnector(srcs.kinds)}
 	followDesktop(ctx, &wg, sess, ctrl, art, names, run, log)

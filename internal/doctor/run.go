@@ -53,7 +53,8 @@ type prefs struct {
 //
 // It runs every check and writes the report. While a gofi runs on the data directory, the audio
 // output and ffmpeg checks report what it plays through, and no second audio device is opened. A
-// setting that cannot be read keeps its default, and the failure shows as a warning.
+// setting that cannot be read keeps its default, and the failure shows as a warning. A gofi that does
+// not answer within 5 seconds, such as one stuck opening its audio output, fails the report.
 //
 // Parameters:
 //   - ctx: bounds the settings read and the checks.
@@ -89,7 +90,8 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 	return report(out, checks)
 }
 
-// readPrefs reads the settings the checks follow. A setting it cannot read keeps its default.
+// readPrefs reads the settings the checks follow, for up to 5 seconds. A setting it cannot read keeps
+// its default.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -99,6 +101,9 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 //   - prefs: the settings, with the default of any not read.
 //   - error: the failure to read them.
 func readPrefs(ctx context.Context, read Settings) (prefs, error) {
+	ctx, cancel := context.WithTimeout(ctx, runningTimeout)
+	defer cancel()
+
 	current := prefs{backend: secrets.BackendKeyring, rate: output.DefaultSampleRate}
 
 	err := read(ctx, func(ctx context.Context, cfg settings.Reader) error {
@@ -137,10 +142,13 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 //
 // Returns:
 //   - []Check: the audio output check and the ffmpeg check, or a failing check of the running gofi
-//     that could not be asked.
+//     that could not be asked or did not answer within 5 seconds.
 func devices(ctx context.Context, probes *Probes, rate int) []Check {
 	if probes.Running != nil {
-		found, err := probes.Running(ctx)
+		askCtx, cancel := context.WithTimeout(ctx, runningTimeout)
+		defer cancel()
+
+		found, err := probes.Running(askCtx)
 
 		switch {
 		case err == nil:

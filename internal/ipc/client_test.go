@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -69,8 +70,8 @@ func TestDialRefused(t *testing.T) {
 
 // TestGreetHangup covers a hello to a server that hung up on the connection before the hello.
 //
-// A gofi that is stopping does so. The send fails, and the failure matches [ErrClosed] as any other
-// hang-up does.
+// A gofi that is stopping does so. The send fails, which matches [ErrClosed] as any other hang-up
+// does, and [ErrNotRunning], since no gofi is left to answer.
 func TestGreetHangup(t *testing.T) {
 	t.Parallel()
 
@@ -99,6 +100,35 @@ func TestGreetHangup(t *testing.T) {
 
 	_, err = greet(t.Context(), conn)
 	require.ErrorIs(t, err, ErrClosed)
+	require.ErrorIs(t, err, ErrNotRunning)
+}
+
+// TestDialUnanswered covers a hello that ends on the caller's side, while a gofi that starts has
+// bound its socket and does not answer yet. That gofi still runs, so neither a canceled dial nor
+// one that ran out of time reports that none does.
+func TestDialUnanswered(t *testing.T) {
+	t.Parallel()
+
+	path := socketPath(t)
+	log := zerolog.Nop()
+
+	sock := Bind(t.Context(), path, &log)
+	t.Cleanup(sock.Close)
+
+	timed, stop := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer stop()
+
+	_, err := Dial(timed, path)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.NotErrorIs(t, err, ErrNotRunning)
+
+	canceled, cancel := context.WithCancel(t.Context())
+
+	time.AfterFunc(50*time.Millisecond, cancel)
+
+	_, err = Dial(canceled, path)
+	require.ErrorIs(t, err, context.Canceled)
+	require.NotErrorIs(t, err, ErrNotRunning)
 }
 
 // TestCallAfterHangup covers a call failing when the server reads the request and closes the

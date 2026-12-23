@@ -5,7 +5,6 @@ package ipc
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -92,8 +91,8 @@ func TestListen(t *testing.T) {
 	})
 }
 
-// TestBind covers binding a socket, which closes once, and a socket that cannot be bound. It leaves
-// remote control off with a warning and nothing to close.
+// TestBind covers binding a socket, which closing removes, and a socket that cannot be bound. It
+// leaves remote control off with a warning and nothing to close.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -102,7 +101,8 @@ func TestBind(t *testing.T) {
 
 	sock := Bind(t.Context(), path, &log)
 	require.NotNil(t, sock.ln)
-	require.NoError(t, sock.Close())
+	sock.Close()
+	assert.NoFileExists(t, path)
 
 	// A regular file where the socket goes is not replaced.
 	blocked := filepath.Join(t.TempDir(), "file.sock")
@@ -115,12 +115,33 @@ func TestBind(t *testing.T) {
 	off := Bind(t.Context(), blocked, &warned)
 	assert.Nil(t, off.ln)
 	assert.Contains(t, out.String(), "remote control is off")
-	require.NoError(t, off.Close(), "nothing to close without a socket")
+	off.Close()
 	off.Serve(t.Context(), nil)
 }
 
-// TestSocketServe covers serving the socket until the context ends and answering a command in the
-// meantime, and a socket that fails being logged.
+// TestSocketCloseHangsUp covers a gofi that fails to start with a command waiting on its socket.
+// Closing the socket ends the wait with [ErrNotRunning].
+func TestSocketCloseHangsUp(t *testing.T) {
+	t.Parallel()
+
+	path := socketPath(t)
+	log := zerolog.Nop()
+	sock := Bind(t.Context(), path, &log)
+
+	var dialer net.Dialer
+
+	// The connection waits on the socket from here on, since connecting takes no accept.
+	conn, err := dialer.DialContext(t.Context(), "unix", path)
+	require.NoError(t, err)
+
+	sock.Close()
+
+	_, err = greet(t.Context(), polled(conn))
+	require.ErrorIs(t, err, ErrNotRunning)
+}
+
+// TestSocketServe covers serving the socket until the context ends, which answers a command sent
+// before the server ran. It also covers a socket that fails, which is logged.
 func TestSocketServe(t *testing.T) {
 	t.Parallel()
 
@@ -133,11 +154,17 @@ func TestSocketServe(t *testing.T) {
 	sock := Bind(t.Context(), path, &log)
 	ctx, cancel := context.WithCancel(t.Context())
 
-	var wg sync.WaitGroup
+	var (
+		dialer net.Dialer
+		wg     sync.WaitGroup
+	)
+
+	early, err := dialer.DialContext(t.Context(), "unix", path)
+	require.NoError(t, err)
 
 	wg.Go(func() { sock.Serve(ctx, srv) })
 
-	client, err := Dial(t.Context(), path)
+	client, err := greet(t.Context(), polled(early))
 	require.NoError(t, err)
 	require.NoError(t, client.Close())
 
@@ -156,21 +183,4 @@ func TestSocketServe(t *testing.T) {
 
 	(&Socket{ln: closed, log: &failing}).Serve(t.Context(), srv)
 	assert.Contains(t, out.String(), "remote control stopped")
-}
-
-// Close closes a socket that stops before it serves.
-//
-// Returns:
-//   - error: the close failure, or nil.
-func (s *Socket) Close() error {
-	if s.ln == nil {
-		return nil
-	}
-
-	err := s.ln.Close()
-	if err != nil {
-		return fmt.Errorf("close the socket: %w", err)
-	}
-
-	return nil
 }

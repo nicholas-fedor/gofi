@@ -18,9 +18,9 @@ import (
 
 // Socket is the running gofi's socket.
 //
-// The gofi commands connect to it. It is bound from the start, so a command sent while gofi starts
-// waits to be answered rather than finding no gofi. Playback carries on without remote control when
-// the socket cannot be bound, and the socket then serves nothing.
+// The gofi commands connect to it. A command sent between [Bind] and [Socket.Serve] waits to be
+// answered. Playback carries on without remote control when the socket cannot be bound, and the
+// socket then serves nothing.
 type Socket struct {
 	// ln is the bound socket, or nil when it could not be bound.
 	ln net.Listener
@@ -111,6 +111,16 @@ func Bind(ctx context.Context, path string, log *zerolog.Logger) *Socket {
 	}
 
 	return &Socket{ln: ln, log: log}
+}
+
+// Close closes a socket that never served, since gofi failed to start. A command that waits on it
+// gets [ErrNotRunning] from [Dial]. Closing a socket that served does nothing.
+func (s *Socket) Close() {
+	if s.ln == nil {
+		return
+	}
+
+	_ = s.ln.Close()
 }
 
 // Serve answers the gofi commands on the socket through a server until the context is canceled, and

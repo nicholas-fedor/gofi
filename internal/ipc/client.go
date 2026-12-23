@@ -51,7 +51,7 @@ type incoming struct {
 const ownTUIMessage = "gofi runs its own TUI, so quit it there"
 
 var (
-	// ErrNotRunning is returned by [Dial] when no instance is listening.
+	// ErrNotRunning is returned by [Dial] when no instance listens or the one there hangs up.
 	ErrNotRunning = errors.New("gofi is not running")
 	// ErrClosed is returned when the instance hangs up, such as when it quits.
 	ErrClosed = errors.New("connection closed")
@@ -72,10 +72,9 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to bind.
-//     [ErrClosed] when the instance hung up during the hello. Otherwise the refusal of an instance
-//     of another user, an [*Error] for a hello the instance refused, or the connect or hello
-//     failure.
+//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to bind,
+//     or when the instance hung up during the hello. Otherwise the refusal of an instance of
+//     another user, an [*Error] for a hello the instance refused, or the connect or hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.
@@ -111,7 +110,7 @@ func Dial(ctx context.Context, path string) (*Client, error) {
 //
 // Returns:
 //   - *Client: the client.
-//   - error: the hello failure.
+//   - error: the hello failure, which matches [ErrNotRunning] when the instance hung up.
 func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 	lines := bufio.NewScanner(conn)
 	lines.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxMessage)
@@ -124,7 +123,15 @@ func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 
 	err := client.call(ctx, methodHello, helloParams{Proto: protoVersion}, &hello, nil)
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("hello: %w", err), conn.Close())
+		_ = conn.Close()
+
+		// An instance hangs up before it answers when it stops, fails to start, or has too many
+		// connections.
+		if errors.Is(err, ErrClosed) {
+			return nil, fmt.Errorf("%w: %w", ErrNotRunning, err)
+		}
+
+		return nil, fmt.Errorf("hello: %w", err)
 	}
 
 	client.hostsTerminals = hello.HostsTerminals
@@ -175,7 +182,7 @@ func (c *Client) Quit(ctx context.Context) error {
 // It hands each notification the server sends ahead of the response to note.
 //
 // Parameters:
-//   - ctx: bounds the call, and closes the connection when canceled.
+//   - ctx: bounds the call, and closes the connection when it ends.
 //   - method: the method name.
 //   - params: the arguments, or nil.
 //   - result: where the result is decoded, or nil to ignore it.
@@ -183,28 +190,28 @@ func (c *Client) Quit(ctx context.Context) error {
 //     for which one fails the call.
 //
 // Returns:
-//   - error: an [*Error] from the server, the failure of note, or the transport failure.
+//   - error: the cause of ctx's end, an [*Error] from the server, the failure of note, or the
+//     transport failure.
 func (c *Client) call(
 	ctx context.Context, method string, params, result any, note func(method string, params json.RawMessage) error,
 ) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	// Canceling a call closes the connection, because its reply could still arrive later.
+	// The end of ctx closes the connection, because the reply could still arrive later.
 	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
 	defer stop()
 
-	// A call without a deadline must not inherit the deadline of an earlier call.
-	deadline, _ := ctx.Deadline()
-
-	err := c.conn.SetDeadline(deadline)
-	if err != nil {
-		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
-	}
-
 	resp, err := c.roundTrip(method, params, note)
-	if err != nil {
-		return errors.Join(err, context.Cause(ctx))
+
+	switch {
+	case err != nil && ctx.Err() != nil:
+		// The connection failed because ctx closed it, which is no hang-up of the server.
+		return fmt.Errorf("call %s: %w", method, context.Cause(ctx))
+	case err != nil:
+		return err
+	default:
+		// Answered.
 	}
 
 	if resp.Error != nil {
