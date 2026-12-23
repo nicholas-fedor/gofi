@@ -299,6 +299,7 @@ func TestFindFFmpegMissing(t *testing.T) {
 
 	_, err := Find(t.Context(), testFFmpegRate)
 	require.ErrorIs(t, err, errNotInstalled)
+	assert.False(t, Installed())
 }
 
 // TestFindFFmpegSoxr covers telling whether ffmpeg has the SoX resampler from whether a conversion
@@ -326,6 +327,7 @@ func TestFindFFmpegSoxr(t *testing.T) {
 		ff, err := Find(t.Context(), testFFmpegRate)
 		require.NoError(t, err, tc.name)
 		assert.Equal(t, tc.want, ff.Soxr(), tc.name)
+		assert.True(t, Installed(), tc.name)
 	}
 }
 

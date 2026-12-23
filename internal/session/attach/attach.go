@@ -29,7 +29,7 @@ type Service interface {
 
 // Waits while the service starts.
 const (
-	// startTimeout is how long gofi serve has to answer once its service starts.
+	// startTimeout is how long gofi has to answer while it starts.
 	startTimeout = 10 * time.Second
 	// startPoll is how often the wait tries to connect to gofi serve.
 	startPoll = 100 * time.Millisecond
@@ -60,7 +60,7 @@ func Open(ctx context.Context, dataDir string, service Service, in, out *os.File
 		return false, nil
 	}
 
-	client, err := reach(ctx, dataDir, service)
+	client, err := reach(ctx, dataDir, service, startTimeout)
 
 	switch {
 	case errors.Is(err, ipc.ErrNotRunning):
@@ -125,13 +125,17 @@ func attach(ctx context.Context, client *ipc.Client, in, out *os.File) error {
 //   - ctx: cancellation for the connection and the wait.
 //   - dataDir: the data directory, or "" for the default one.
 //   - service: gofi's background service, or nil.
+//   - timeout: how long a running gofi has to answer, and then how long a started one has.
 //
 // Returns:
 //   - *ipc.Client: the greeted client.
-//   - error: [ipc.ErrNotRunning] when nothing runs or can be started, a failure when the started
-//     service does not answer, or the connection failure.
-func reach(ctx context.Context, dataDir string, service Service) (*ipc.Client, error) {
-	client, err := session.Dial(ctx, dataDir)
+//   - error: [ipc.ErrNotRunning] when nothing runs or can be started, a failure when the running
+//     gofi or the started service does not answer in time, or the connection failure.
+func reach(ctx context.Context, dataDir string, service Service, timeout time.Duration) (*ipc.Client, error) {
+	dialCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	client, err := session.Dial(dialCtx, dataDir)
 
 	switch {
 	case err == nil:
@@ -151,7 +155,7 @@ func reach(ctx context.Context, dataDir string, service Service) (*ipc.Client, e
 		return nil, fmt.Errorf("start the gofi service: %w", err)
 	}
 
-	return waitForService(ctx, dataDir, startTimeout)
+	return waitForService(ctx, dataDir, timeout)
 }
 
 // waitForService waits for gofi serve to answer once its service starts.
@@ -180,9 +184,10 @@ func waitForService(ctx context.Context, dataDir string, timeout time.Duration) 
 		case ctx.Err() != nil, timedOut(err):
 			// The dial can meet the wait's deadline before ctx reports it.
 			return nil, errNoStart
-		case !errors.Is(err, ipc.ErrNotRunning):
+		case !errors.Is(err, ipc.ErrNotRunning) && !errors.Is(err, ipc.ErrClosed):
 			return nil, err //nolint:wrapcheck // session says what failed.
 		default:
+			// gofi serve is not up yet, or it hung up as it failed to start, and systemd starts it again.
 		}
 
 		select {

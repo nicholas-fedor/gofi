@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 )
 
 // Method names a method of the protocol whose params are P and whose result is R. A domain declares
@@ -305,11 +304,6 @@ func Follow[Note any](ctx context.Context, client *Client, sub Subscription[Note
 
 	stop := context.AfterFunc(ctx, func() { _ = client.conn.Close() })
 	defer stop()
-
-	err := client.conn.SetDeadline(time.Time{})
-	if err != nil {
-		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
-	}
 
 	resp, err := client.roundTrip(sub.Name, nil, nil)
 	if err != nil {

@@ -7,7 +7,6 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -16,8 +15,8 @@ import (
 )
 
 // TakeOver asks the running gofi to attach this connection, and once it accepts, runs take on the
-// connection until take returns. The connection serves nothing else meanwhile, and its deadlines
-// are lifted. Canceling ctx closes the connection, which is how a caller ends take.
+// connection until take returns. The connection serves nothing else meanwhile. Canceling ctx closes
+// it, which is how a caller ends take.
 //
 // Parameters:
 //   - ctx: cancellation, which closes the connection.
@@ -43,11 +42,6 @@ func (c *Client) TakeOver(
 
 	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
 	defer stop()
-
-	err := c.conn.SetDeadline(time.Time{})
-	if err != nil {
-		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
-	}
 
 	resp, err := c.roundTrip(methodAttach, params, nil)
 	if err != nil {

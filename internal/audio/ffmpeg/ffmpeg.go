@@ -41,6 +41,8 @@ type Decoder struct {
 
 // The ffmpeg runs.
 const (
+	// program is the name of the ffmpeg executable on the PATH.
+	program = "ffmpeg"
 	// frameBytes is one interleaved stereo frame of float32 samples.
 	frameBytes = 8
 	// outputBuffer is the read buffer on ffmpeg's output.
@@ -114,7 +116,7 @@ var formatWhitelist = whitelist(demuxers)
 //   - *Decoder: the decoder.
 //   - error: a failure when ffmpeg is not on the PATH.
 func Find(ctx context.Context, rate int) (*Decoder, error) {
-	path, err := exec.LookPath("ffmpeg")
+	path, err := exec.LookPath(program)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errNotInstalled, err)
 	}
@@ -124,6 +126,16 @@ func Find(ctx context.Context, rate int) (*Decoder, error) {
 	ff.soxr = ff.hasSoxr(ctx)
 
 	return ff, nil
+}
+
+// Installed reports whether ffmpeg is on the PATH, without running it.
+//
+// Returns:
+//   - bool: true when [Find] would find it.
+func Installed() bool {
+	_, err := exec.LookPath(program)
+
+	return err == nil
 }
 
 // Decode starts decoding in, and takes ownership of the body. A local file is read by its path, so

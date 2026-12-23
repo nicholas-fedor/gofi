@@ -37,7 +37,7 @@ func Run() int {
 	// The commands sign in to servers and test them but never play from them or sort their albums,
 	// so they need no ffmpeg and no articles.
 	sources := sourcecmd.Deps{
-		Kinds: kinds(&over, nil, nil), Ytdlp: ytdlp.InstalledVersion,
+		Kinds: kinds(&over, false, nil), Ytdlp: ytdlp.InstalledVersion,
 	}
 
 	err := cmd.NewRootCmd(sources, scrobbleServices(&over), play, serve).ExecuteContext(ctx)

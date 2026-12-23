@@ -76,20 +76,17 @@ type playerSources struct {
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
 //   - sess: the session with the accounts and the secrets settings.
-//   - ff: ffmpeg, or nil. With ffmpeg, a Jellyfin server sends more formats as they are.
 //   - log: the logger for failures.
 //
 // Returns:
 //   - *playerSources: the sources.
-func registerSources(
-	ctx context.Context, sess *session.Session, ff *ffmpeg.Decoder, log *zerolog.Logger,
-) *playerSources {
+func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Logger) *playerSources {
 	over := e2eenv.Read()
 	mirrored := mirror.New(sess.Store)
 	articles := sortkeys.New(sess.Settings, log, scanner.New(sess.Store), mirrored)
 	mirrored.UseArticles(articles.Current)
 
-	servers := kinds(&over, ff, articles.Current)
+	servers := kinds(&over, ffmpeg.Installed(), articles.Current)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 	radioSource := radio.NewSource(client)
 

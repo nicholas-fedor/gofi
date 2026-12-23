@@ -61,6 +61,9 @@ const (
 	columnGap = 2
 	// desktopTimeout bounds the desktop check.
 	desktopTimeout = 5 * time.Second
+	// runningTimeout bounds each wait for the running gofi, which answers nothing until it has
+	// started.
+	runningTimeout = 5 * time.Second
 )
 
 // errChecksFailed is returned by [Run] when any check failed.

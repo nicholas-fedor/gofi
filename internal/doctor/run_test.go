@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -246,4 +247,39 @@ func TestRunAsksRunningGofi(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestRunUnansweredGofi covers a running gofi that never answers, such as one stuck opening its
+// audio output. The doctor gives up on it, fails the report, and opens no audio device beside it.
+func TestRunUnansweredGofi(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		hangs := func(ctx context.Context) error {
+			<-ctx.Done()
+
+			return fmt.Errorf("reach the running gofi: %w", context.Cause(ctx))
+		}
+
+		var out bytes.Buffer
+
+		probes := &Probes{
+			Audio: func(context.Context, output.Options, output.FrameSource) (output.Sink, error) {
+				assert.Fail(t, "the doctor opens no audio device")
+
+				return nil, errNoDatabase
+			},
+			Desktop: func(context.Context) (string, error) { return "dunst", nil },
+			Keyring: func(context.Context) error { return nil },
+			Running: func(ctx context.Context) ([]Check, error) { return nil, hangs(ctx) },
+		}
+
+		read := func(ctx context.Context, _ func(ctx context.Context, cfg settings.Reader) error) error {
+			return hangs(ctx)
+		}
+
+		require.ErrorIs(t, Run(t.Context(), &out, read, probes), errChecksFailed)
+		assert.Contains(t, out.String(), "FAIL  running gofi")
+		assert.Contains(t, out.String(), "warn  settings")
+	})
 }
