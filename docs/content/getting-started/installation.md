@@ -60,6 +60,8 @@ Download the archive for your system from the [latest release](https://github.co
 
 The Linux archives include the desktop files and the systemd service under `lib/` and `share/`. Copy them into `/usr` if you want them. They expect the binary at `/usr/bin/gofi`.
 
+The Linux binary needs glibc. On Alpine, use the package or install `gcompat` first.
+
 ### Unsigned Binaries
 
 The macOS and Windows binaries are unsigned. Your system may block one you downloaded with a browser.

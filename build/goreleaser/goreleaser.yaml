@@ -188,6 +188,12 @@ nfpms:
     mtime: "{{ .CommitDate }}"
     suggests:
       - ffmpeg
+    # The audio library links gofi to glibc even without cgo. Alpine uses musl, and gcompat
+    # provides the glibc loader that gofi starts with.
+    overrides:
+      apk:
+        dependencies:
+          - gcompat
     archlinux: &archlinux
       packager: Nicholas Fedor <nick@nickfedor.com>
 
