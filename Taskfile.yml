@@ -334,18 +334,22 @@ tasks:
         msg: "prose: vale is not installed, see https://vale.sh/docs/install"
     cmds:
       - task: prose:sync
-      - git ls-files -co --exclude-standard -z '*.md' '*.go' | xargs -0 {{.NICE}} vale
+      # Vale exits without a failure when it finds only warnings, such as a missing serial comma. Any
+      # finding fails the check here.
+      - |
+        status=0
+        findings="$(git ls-files -co --exclude-standard -z '*.md' '*.go' \
+          | xargs -0 {{.NICE}} vale --output=line)" || status=$?
+        if [ -n "$findings" ]; then
+          echo "$findings"
+          exit 1
+        fi
+        exit "$status"
 
   prose:sync:
-    desc: "Download the style packages and the Go grammar the Vale configuration names, or again with --force"
-    status:
-      - test -d build/vale/styles/Google
-      - test -d build/vale/styles/write-good
-      - test -d build/vale/styles/proselint
-      - test -d build/vale/styles/ai-tells
-      - test -f build/vale/styles/config/grammars/go.wasm
+    desc: "Download the style packages and the Go grammar the Vale configuration names, unless they are current"
     cmds:
-      - vale sync
+      - vale sync --if-needed
 
   policy-check:
     desc: "Fail when a repository policy is broken"

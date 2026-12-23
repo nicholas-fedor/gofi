@@ -30,6 +30,7 @@ Radiohead
 Shoutcast
 Sigstore
 Solarized
+[Ss]ubsonic
 Substack
 Supercast
 Syft

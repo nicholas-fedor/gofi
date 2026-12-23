@@ -9,7 +9,7 @@
 | [Go](https://go.dev/dl/)                   | The one in `go.mod` | Everything                  |
 | [Task](https://taskfile.dev)               | 3                   | Every task                  |
 | [golangci-lint](https://golangci-lint.run) | 2                   | `task check` and `task e2e` |
-| [Vale](https://vale.sh/docs/install)       | 3                   | `task check`                |
+| [Vale](https://vale.sh/docs/install)       | 3.30 or later       | `task check`                |
 | ffmpeg                                     | Any                 | The ffmpeg tests            |
 | dbus-daemon                                | Any                 | The D-Bus tests on Linux    |
 | Qt 6 `qmllint`                             | 6                   | Linting the Plasma widget   |
