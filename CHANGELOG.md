@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Answer commands sent while gofi starts by @nicholas-fedor in [#30](https://github.com/nicholas-fedor/gofi/pull/30)
 - Keep following gofi across a restart on Windows by @nicholas-fedor in [#28](https://github.com/nicholas-fedor/gofi/pull/28)
 - Play when the media host is missing or refuses at first by @nicholas-fedor in [#26](https://github.com/nicholas-fedor/gofi/pull/26)
 
