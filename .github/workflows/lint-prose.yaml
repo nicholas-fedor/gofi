@@ -9,6 +9,8 @@ on:
       - .vale.ini
       - "**/*.go"
       - "**/*.md"
+      # Vale ignores the changelog, so a pull request that only updates it has nothing to check.
+      - "!CHANGELOG.md"
       - build/vale/**
       - Taskfile.yml
 
