@@ -100,7 +100,7 @@ func Dial(ctx context.Context, path string) (*Client, error) {
 		return nil, errors.Join(err, conn.Close())
 	}
 
-	return greet(ctx, conn)
+	return greet(ctx, polled(conn))
 }
 
 // greet says hello on conn and returns a client for it.

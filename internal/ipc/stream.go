@@ -33,7 +33,7 @@ func (c *Client) TakeOver(
 	ctx context.Context, params any,
 	take func(conn *net.UnixConn, lines *bufio.Scanner, note func(method string, params any) error) error,
 ) error {
-	unix, ok := c.conn.(*net.UnixConn)
+	unix, ok := unixOf(c.conn)
 	if !ok {
 		return errNotUnix
 	}
@@ -90,7 +90,7 @@ func (s *Server) answerTakeover(conn net.Conn, req *request) (*response, connSta
 		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: codeMethodNotFound}), connOpen
 	}
 
-	if _, unix := conn.(*net.UnixConn); !unix {
+	if _, unix := unixOf(conn); !unix {
 		return failure(req.ID, &Error{Message: errNotUnix.Error(), Code: CodeInvalidParams}), connOpen
 	}
 
