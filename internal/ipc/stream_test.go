@@ -140,7 +140,7 @@ func TestTakeOver(t *testing.T) {
 	require.ErrorAs(t, err, &refused)
 	assert.Equal(t, Error{Message: "no", Code: CodeInvalidParams}, *refused)
 
-	pipeClient, err := greet(t.Context(), serveOnPipe(t))
+	pipeClient, err := greet(t.Context(), serveOnPipe(t, quietServer(nil)))
 	require.NoError(t, err)
 	require.ErrorIs(t, pipeClient.TakeOver(t.Context(), nil, time.Minute, nil), errNotUnix)
 }
@@ -204,21 +204,9 @@ func TestTakeOverHeld(t *testing.T) {
 func TestAttachNotUnix(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithCancel(t.Context())
-	server, client := net.Pipe()
 	log := zerolog.Nop()
 	takeover := &fakeTakeover{refuse: nil, params: make(chan string, 1), sent: make(chan string, 1)}
-	srv := NewServer(&ServerOptions{Takeover: takeover, Quit: nil, Log: &log})
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { srv.serveConn(ctx, server) })
-
-	t.Cleanup(func() {
-		cancel()
-		_ = client.Close()
-		wg.Wait()
-	})
+	client := serveOnPipe(t, NewServer(&ServerOptions{Takeover: takeover, Quit: nil, Log: &log}))
 
 	assert.Equal(t, []string{
 		`{"jsonrpc":"2.0","result":{"proto":17,"hostsTerminals":true},"id":1}`,

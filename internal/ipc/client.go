@@ -53,9 +53,10 @@ const ownTUIMessage = "gofi runs its own TUI, so quit it there"
 var (
 	// ErrNotRunning is returned by [Dial] when no instance is listening.
 	ErrNotRunning = errors.New("gofi is not running")
-	// ErrClosed is returned when the instance hangs up, such as when it quits or has too many
-	// connections.
+	// ErrClosed is returned when the instance hangs up, such as when it quits.
 	ErrClosed = errors.New("connection closed")
+	// ErrFull is returned by [Dial] when the instance has too many connections to serve another.
+	ErrFull = errors.New("gofi has too many connections")
 	// errMismatch is returned for a response to another request.
 	errMismatch = errors.New("response does not match the request")
 	// errNotUnix is returned when an attach is tried over a connection that is not a Unix socket.
@@ -77,8 +78,8 @@ var (
 //   - *Client: the connected client, which the caller closes.
 //   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to bind.
 //     [ErrClosed] when the instance hung up during the hello, which it can do while it plays.
-//     Otherwise the refusal of an instance of another user, an [*Error] for a hello the instance
-//     refused, or the connect or hello failure.
+//     [ErrFull] when it has too many connections. Otherwise the refusal of an instance of another
+//     user, an [*Error] for a hello the instance refused, or the connect or hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.

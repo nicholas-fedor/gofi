@@ -22,25 +22,37 @@ var (
 	pingMethod = Method[None, None]{Name: "ping"}
 )
 
+// quietServer returns a server without a takeover, whose log is discarded.
+//
+// Parameters:
+//   - quit: quits gofi, or nil for a gofi that runs its own TUI.
+//
+// Returns:
+//   - *Server: the server.
+func quietServer(quit func()) *Server {
+	log := zerolog.Nop()
+
+	return NewServer(&ServerOptions{Takeover: nil, Quit: quit, Log: &log})
+}
+
 // serveOnPipe runs a server for one in-memory connection until the test ends, and returns the
 // client end.
 //
 // Parameters:
 //   - t: the test.
+//   - srv: the server.
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-func serveOnPipe(t *testing.T) net.Conn {
+func serveOnPipe(t *testing.T, srv *Server) net.Conn {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
 
 	var wg sync.WaitGroup
 
-	wg.Go(func() { srv.serveConn(ctx, server) })
+	wg.Go(func() { srv.serveConn(ctx, server, srv.hello) })
 
 	t.Cleanup(func() {
 		cancel()

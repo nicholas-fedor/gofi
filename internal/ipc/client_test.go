@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -71,7 +70,7 @@ func TestDialRefused(t *testing.T) {
 // TestGreetHangup covers a hello to a server that hung up on the connection before the hello.
 //
 // The send fails, which matches [ErrClosed] as any other hang-up does. It does not match
-// [ErrNotRunning], since a gofi with too many connections hangs up too and still plays.
+// [ErrNotRunning], since a gofi that plays hangs up too when many clients connect at once.
 func TestGreetHangup(t *testing.T) {
 	t.Parallel()
 
@@ -249,25 +248,8 @@ func TestReplyTo(t *testing.T) {
 func serveQuit(t *testing.T, quit func()) *Client {
 	t.Helper()
 
-	ctx, cancel := context.WithCancel(t.Context())
-	server, conn := net.Pipe()
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Takeover: nil, Quit: quit, Log: &log,
-	})
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { srv.serveConn(ctx, server) })
-
-	client, err := greet(t.Context(), conn)
+	client, err := greet(t.Context(), serveOnPipe(t, quietServer(quit)))
 	require.NoError(t, err)
-
-	t.Cleanup(func() {
-		_ = client.Close()
-		cancel()
-		wg.Wait()
-	})
 
 	return client
 }

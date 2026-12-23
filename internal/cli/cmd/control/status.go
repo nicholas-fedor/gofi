@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
@@ -24,7 +23,7 @@ const (
 	separator = " · "
 	// loadingStatus takes the status's place while the current entry opens.
 	loadingStatus = "loading"
-	// offlineStatus is the status a JSON follow writes while gofi is not running.
+	// offlineStatus is the status a JSON follow writes while gofi cannot be reached.
 	offlineStatus = "offline"
 	// mutedWord follows the volume while the output is muted.
 	mutedWord = "muted"
@@ -67,7 +66,7 @@ func showStatusJSON(ctx context.Context, player Player, out io.Writer) error {
 }
 
 // followJSON writes the playback state as one JSON line now and after every change, and an object
-// with status offline while gofi is not running. It keeps going across restarts until ctx is
+// with status offline while gofi cannot be reached. It keeps going across restarts until ctx is
 // canceled, which suits status bars.
 //
 // Parameters:
@@ -87,11 +86,11 @@ func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io
 
 	return remote.Follow(ctx, dataDir, retry, //nolint:wrapcheck // The write and connect failures say what failed.
 		func(st *remote.Status) error { return writeStatusJSON(out, st) },
-		func() error { return writeStatusJSON(out, &offline) })
+		func(error) error { return writeStatusJSON(out, &offline) })
 }
 
-// followText writes what is playing now and after every change, and a line saying so while
-// gofi is not running. It keeps going across restarts until ctx is canceled.
+// followText writes what is playing now and after every change, and a line that says why while gofi
+// cannot be reached. It keeps going across restarts until ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the follow.
@@ -104,7 +103,7 @@ func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io
 func followText(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	return remote.Follow(ctx, dataDir, retry, //nolint:wrapcheck // The write and connect failures say what failed.
 		func(st *remote.Status) error { return writeStatus(out, st, time.Now()) },
-		func() error { return output.Line(out, "%v\n", ipc.ErrNotRunning) })
+		func(reason error) error { return output.Line(out, "%v\n", reason) })
 }
 
 // writeStatus writes the playback state as two lines. The first says what is playing. The second

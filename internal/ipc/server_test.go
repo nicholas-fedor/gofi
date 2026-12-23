@@ -15,7 +15,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -164,7 +163,7 @@ func TestHandshake(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn := serveOnPipe(t)
+			conn := serveOnPipe(t, quietServer(nil))
 			assert.Equal(t, tt.want, exchange(t, conn, tt.lines...))
 		})
 	}
@@ -182,16 +181,13 @@ func TestServeOverSocket(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
-	log := zerolog.Nop()
 
 	var (
 		wg       sync.WaitGroup
 		serveErr error
 	)
 
-	srv := NewServer(&ServerOptions{
-		Log: &log,
-	})
+	srv := quietServer(nil)
 	Register(srv, pingMethod, func(context.Context, None) (None, error) {
 		pinged++
 
@@ -224,10 +220,7 @@ func TestServeAcceptFailure(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, ln.Close())
 
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Log: &log,
-	})
+	srv := quietServer(nil)
 	err = srv.Serve(t.Context(), ln)
 	require.ErrorIs(t, err, net.ErrClosed)
 }
@@ -272,6 +265,49 @@ func (l *stoppingListener) Close() error {
 	return nil
 }
 
+// pipeListener is a listener whose connections are in-memory pipes the test opens.
+type pipeListener struct {
+	net.Listener
+
+	// conns carries the server end of each connection to Accept.
+	conns chan net.Conn
+	// stopped is closed once the server's context ends.
+	stopped <-chan struct{}
+}
+
+// Accept waits for the test to open a connection.
+//
+// Returns:
+//   - net.Conn: the server end of the connection.
+//   - error: [net.ErrClosed] once the server's context ends.
+func (l *pipeListener) Accept() (net.Conn, error) {
+	select {
+	case conn := <-l.conns:
+		return conn, nil
+	case <-l.stopped:
+		return nil, net.ErrClosed
+	}
+}
+
+// Close does nothing, since the end of the server's context ends Accept.
+//
+// Returns:
+//   - error: always nil.
+func (*pipeListener) Close() error {
+	return nil
+}
+
+// dial opens a connection and waits until the server has accepted it.
+//
+// Returns:
+//   - net.Conn: the client end of the connection.
+func (l *pipeListener) dial() net.Conn {
+	server, client := net.Pipe()
+	l.conns <- server
+
+	return client
+}
+
 // TestServeAfterStop covers a server that accepts a connection after its context ended. It closes
 // the connection unanswered and returns with its listener closed, so no later client connects to a
 // socket nobody serves.
@@ -280,8 +316,7 @@ func TestServeAfterStop(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
+	srv := quietServer(nil)
 
 	ln := &stoppingListener{Listener: nil, stop: cancel, conn: server}
 
@@ -301,12 +336,11 @@ func TestServeConnAfterStop(t *testing.T) {
 	cancel()
 
 	server, client := net.Pipe()
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
+	srv := quietServer(nil)
 
 	var wg sync.WaitGroup
 
-	wg.Go(func() { srv.serveConn(ctx, server) })
+	wg.Go(func() { srv.serveConn(ctx, server, srv.hello) })
 
 	// The write fails once the server has closed its end, which it may do before the hello is
 	// written.
@@ -318,9 +352,9 @@ func TestServeConnAfterStop(t *testing.T) {
 	wg.Wait()
 }
 
-// TestServeConnectionLimit covers a client that opens more connections than the server serves at
-// once, which closes the one past the limit as it comes and serves a connection again once others
-// close.
+// TestServeConnectionLimit covers a client that connects while the server serves as many connections
+// as it can. The server tells the client so, while a client of another version hears about its
+// version. The server serves a connection again once others close.
 func TestServeConnectionLimit(t *testing.T) {
 	t.Parallel()
 
@@ -330,10 +364,7 @@ func TestServeConnectionLimit(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Log: &log,
-	})
+	srv := quietServer(nil)
 
 	var wg sync.WaitGroup
 
@@ -343,27 +374,30 @@ func TestServeConnectionLimit(t *testing.T) {
 		wg.Wait()
 	})
 
-	var dialer net.Dialer
-
-	held := make([]net.Conn, 0, maxConns)
+	held := make([]*Client, 0, maxConns)
 
 	for range maxConns {
-		conn, dialErr := dialer.DialContext(t.Context(), "unix", path)
+		client, dialErr := Dial(t.Context(), path)
 		require.NoError(t, dialErr)
 
-		held = append(held, conn)
+		held = append(held, client)
 	}
 
-	past, err := dialer.DialContext(t.Context(), "unix", path)
+	_, err = Dial(t.Context(), path)
+	require.ErrorIs(t, err, ErrFull)
+	require.EqualError(t, err, "hello: gofi has too many connections")
+
+	var dialer net.Dialer
+
+	older, err := dialer.DialContext(t.Context(), "unix", path)
 	require.NoError(t, err)
-	require.NoError(t, past.SetReadDeadline(time.Now().Add(5*time.Second)))
+	assert.Equal(t,
+		[]string{`{"error":{"message":"protocol 1 not supported, this gofi speaks 17","code":2},"jsonrpc":"2.0","id":1}`},
+		exchange(t, older, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`))
+	require.NoError(t, older.Close())
 
-	_, err = past.Read(make([]byte, 1))
-	require.ErrorIs(t, err, io.EOF, "the server closed the connection past the limit")
-	require.NoError(t, past.Close())
-
-	for _, conn := range held {
-		require.NoError(t, conn.Close())
+	for _, client := range held {
+		require.NoError(t, client.Close())
 	}
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
@@ -374,19 +408,85 @@ func TestServeConnectionLimit(t *testing.T) {
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
-// TestIdleConnectionCloses covers the server closing a connection whose client sends nothing for
-// longer than the idle timeout.
-func TestIdleConnectionCloses(t *testing.T) {
+// TestServeRefusalLimit covers clients that connect past the limit and send nothing. The server
+// waits for 8 of them at once and gives up on each after 5 seconds. It closes any other connection
+// unanswered while it waits.
+func TestServeRefusalLimit(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		conn := serveOnPipe(t)
+		ctx, cancel := context.WithCancel(t.Context())
+		srv := quietServer(nil)
+		ln := &pipeListener{Listener: nil, conns: make(chan net.Conn), stopped: ctx.Done()}
 
-		time.Sleep(idleTimeout + time.Second)
+		var wg sync.WaitGroup
 
-		_, err := conn.Write([]byte("{}\n"))
-		assert.Error(t, err, "the server hung up")
+		wg.Go(func() { assert.NoError(t, srv.Serve(ctx, ln)) })
+
+		defer wg.Wait()
+		defer cancel()
+
+		for range maxConns {
+			_, err := greet(t.Context(), ln.dial())
+			require.NoError(t, err)
+		}
+
+		silent := make([]net.Conn, 0, maxRefusals)
+		for range maxRefusals {
+			silent = append(silent, ln.dial())
+		}
+
+		start := time.Now()
+
+		_, err := ln.dial().Read(make([]byte, 1))
+		require.ErrorIs(t, err, io.EOF, "the server closed the connection past the refusals")
+		assert.Zero(t, time.Since(start), "at once")
+
+		for _, conn := range silent {
+			_, err = conn.Read(make([]byte, 1))
+			require.ErrorIs(t, err, io.EOF, "the server gave up on the silent client")
+		}
+
+		assert.Equal(t, 5*time.Second, time.Since(start))
+		synctest.Wait()
+
+		_, err = greet(t.Context(), ln.dial())
+		require.ErrorIs(t, err, ErrFull, "the server answers refusals again")
 	})
+}
+
+// TestIdleConnectionCloses covers the server closing a connection whose client sends no hello for 5
+// seconds, or no request for a minute after its hello.
+func TestIdleConnectionCloses(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name  string
+		lines []string
+		want  time.Duration
+	}{
+		{name: "no hello", lines: nil, want: 5 * time.Second},
+		{
+			name:  "no request",
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":17}}`},
+			want:  time.Minute,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				conn := serveOnPipe(t, quietServer(nil))
+				start := time.Now()
+
+				require.Len(t, exchange(t, conn, tt.lines...), len(tt.lines))
+
+				_, err := conn.Read(make([]byte, 1))
+				require.ErrorIs(t, err, io.EOF, "the server hung up")
+				assert.Equal(t, tt.want, time.Since(start))
+			})
+		})
+	}
 }
 
 // socketPath returns a socket path short enough for every OS, in a directory removed when the test

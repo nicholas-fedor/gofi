@@ -109,6 +109,8 @@ const (
 	codeFailed = 1
 	// codeProtocol means the connection skipped the hello or speaks another version.
 	codeProtocol = 2
+	// codeFull means the server has too many connections to serve another.
+	codeFull = 3
 )
 
 // Method names.
@@ -124,7 +126,10 @@ const (
 
 // Connection timeouts.
 const (
-	// idleTimeout closes a connection that sends nothing for this long.
+	// helloTimeout closes a connection that sends no hello for this long. It is short, since a
+	// client says hello as it connects, and one that does not takes the place of another.
+	helloTimeout = 5 * time.Second
+	// idleTimeout closes a greeted connection that sends nothing for this long.
 	idleTimeout = time.Minute
 	// writeTimeout bounds writing one response.
 	writeTimeout = 5 * time.Second
@@ -139,6 +144,17 @@ var errHangup = errors.New("client hung up")
 //   - string: the error text.
 func (e *Error) Error() string {
 	return e.Message
+}
+
+// Is reports whether target is [ErrFull] and the server refused the connection for it.
+//
+// Parameters:
+//   - target: the error to match.
+//
+// Returns:
+//   - bool: whether e matches target.
+func (e *Error) Is(target error) bool {
+	return e.Code == codeFull && target == ErrFull
 }
 
 // decode parses one request.
@@ -236,17 +252,18 @@ func errorOf(err error) *Error {
 	return &Error{Message: err.Error(), Code: codeFailed}
 }
 
-// readLine waits up to a minute for the next message.
+// readLine waits for the next message.
 //
 // Parameters:
 //   - conn: the connection, whose read deadline is set.
 //   - lines: the scanner reading conn.
+//   - timeout: how long to wait.
 //
 // Returns:
 //   - []byte: the message, which is valid until the next read.
 //   - error: the deadline or read failure, or a hang-up failure when the client closed.
-func readLine(conn net.Conn, lines *bufio.Scanner) ([]byte, error) {
-	err := conn.SetReadDeadline(time.Now().Add(idleTimeout))
+func readLine(conn net.Conn, lines *bufio.Scanner, timeout time.Duration) ([]byte, error) {
+	err := conn.SetReadDeadline(time.Now().Add(timeout))
 	if err != nil {
 		return nil, fmt.Errorf("set read deadline: %w", err)
 	}
