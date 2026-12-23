@@ -46,7 +46,7 @@ func TestFollow(t *testing.T) {
 
 				return nil
 			},
-			func() error {
+			func(error) error {
 				outages.Add(1)
 
 				return nil
@@ -83,30 +83,49 @@ func TestFollowFails(t *testing.T) {
 	t.Parallel()
 
 	err := Follow(t.Context(), t.TempDir(), time.Millisecond,
-		func(*Status) error { return nil }, func() error { return errRefused })
+		func(*Status) error { return nil }, func(error) error { return errRefused })
 	require.ErrorIs(t, err, errRefused)
 
 	data := t.TempDir()
 	serveState(t, data)
 
 	err = Follow(t.Context(), data, time.Millisecond,
-		func(*Status) error { return errRefused }, func() error { return nil })
+		func(*Status) error { return errRefused }, func(error) error { return nil })
 	require.ErrorIs(t, err, errRefused)
 }
 
 // TestFollowHangup covers a follow across a gofi that hangs up before its state is heard.
 //
-// A gofi that is stopping does so, during the hello or once the hello is answered. Either way the
-// follow reports gofi offline once and keeps trying. It then picks up the state of the next gofi.
+// A gofi that is stopping does so, during the hello or once the hello is answered. A gofi with too
+// many connections says so first, or hangs up at once when many clients connect. Each time the follow
+// reports the reason once and keeps trying. It reports a new reason once gofi quits, and then picks up
+// the state of the next gofi.
 func TestFollowHangup(t *testing.T) {
 	t.Parallel()
 
+	full := answerHello(func([]byte) string {
+		return `{"error":{"message":"gofi has too many connections","code":3},"jsonrpc":"2.0","id":1}`
+	})
+
 	for _, tt := range []struct {
-		handle func(conn net.Conn)
+		// handle plays the gofi's side of a connection, which is the first one when nth is 0.
+		handle func(conn net.Conn, nth int32)
 		name   string
+		want   []error
 	}{
-		{name: "during the hello", handle: func(net.Conn) {}},
-		{name: "after the hello", handle: answerHello(acceptHello)},
+		{name: "during the hello", want: []error{ipc.ErrNotRunning}, handle: func(net.Conn, int32) {}},
+		{
+			name: "after the hello", want: []error{ipc.ErrNotRunning},
+			handle: func(conn net.Conn, _ int32) { answerHello(acceptHello)(conn) },
+		},
+		{
+			name: "too many connections", want: []error{ipc.ErrFull, ipc.ErrNotRunning},
+			handle: func(conn net.Conn, nth int32) {
+				if nth%2 == 0 {
+					full(conn)
+				}
+			},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -115,12 +134,13 @@ func TestFollowHangup(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 
 			var (
-				states, outages, hangups atomic.Int32
+				states, hangups, outages atomic.Int32
+				reasons                  []error
 				wg                       sync.WaitGroup
 			)
 
 			stop := serveConns(t, data, func(conn net.Conn) {
-				tt.handle(conn)
+				tt.handle(conn, hangups.Load())
 				hangups.Add(1)
 			})
 
@@ -131,7 +151,9 @@ func TestFollowHangup(t *testing.T) {
 
 						return nil
 					},
-					func() error {
+					func(reason error) error {
+						reasons = append(reasons, reason)
+
 						outages.Add(1)
 
 						return nil
@@ -143,6 +165,10 @@ func TestFollowHangup(t *testing.T) {
 				"the follow tries again after each hang-up")
 
 			stop()
+
+			require.Eventually(t, func() bool { return int(outages.Load()) >= len(tt.want) },
+				5*time.Second, 5*time.Millisecond, "the reason once gofi quit")
+
 			serveState(t, data)
 
 			require.Eventually(t, func() bool { return states.Load() >= 1 }, 5*time.Second, 5*time.Millisecond,
@@ -151,7 +177,7 @@ func TestFollowHangup(t *testing.T) {
 			cancel()
 			wg.Wait()
 
-			assert.Equal(t, int32(1), outages.Load(), "offline is reported once for the outage")
+			assert.Equal(t, tt.want, reasons, "each reason is reported once")
 		})
 	}
 }
@@ -182,7 +208,7 @@ func TestFollowRefused(t *testing.T) {
 			serveConns(t, data, answerHello(func([]byte) string { return tt.reply }))
 
 			err := Follow(t.Context(), data, 5*time.Millisecond,
-				func(*Status) error { return nil }, func() error { return errRefused })
+				func(*Status) error { return nil }, func(error) error { return errRefused })
 			require.Error(t, err)
 			require.NotErrorIs(t, err, errRefused, "the follow ends before it reports gofi offline")
 			require.NotErrorIs(t, err, ipc.ErrClosed)

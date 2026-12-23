@@ -16,7 +16,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/control/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // syncBuffer is a buffer that a follow writes to while the test reads it.
@@ -209,6 +211,52 @@ func TestFollowAcrossRestarts(t *testing.T) {
 			assert.Equal(t, 2, strings.Count(out.String(), tt.offline), "offline is reported once per outage")
 		})
 	}
+}
+
+// TestFollowFull covers a text follow of a gofi with too many connections. It says so, not that gofi
+// is not running, and picks up the state once the others disconnect.
+func TestFollowFull(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	startInstance(t, data)
+
+	var held []*ipc.Client
+
+	for {
+		client, err := session.Dial(t.Context(), data)
+		if err != nil {
+			require.ErrorIs(t, err, ipc.ErrFull)
+
+			break
+		}
+
+		held = append(held, client)
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var (
+		out       syncBuffer
+		wg        sync.WaitGroup
+		followErr error
+	)
+
+	wg.Go(func() { followErr = followText(ctx, data, 5*time.Millisecond, &out) })
+
+	require.Eventually(t, func() bool { return out.String() != "" }, 5*time.Second, 5*time.Millisecond)
+	assert.Equal(t, "gofi has too many connections\n", out.String())
+
+	for _, client := range held {
+		require.NoError(t, client.Close())
+	}
+
+	require.Eventually(t, func() bool { return strings.Contains(out.String(), "playing") },
+		5*time.Second, 5*time.Millisecond, "the state once there is room")
+
+	cancel()
+	wg.Wait()
+	require.NoError(t, followErr)
 }
 
 // TestFollowWriteFailure covers a follow ending when its output fails.

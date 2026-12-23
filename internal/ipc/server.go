@@ -9,9 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
-	"sync"
 
 	"github.com/rs/zerolog"
+	"golang.org/x/sync/errgroup"
 )
 
 // Server answers clients on a listener.
@@ -70,9 +70,19 @@ type connState int
 // notifier sends one notification on the connection a call came in on, ahead of its result.
 type notifier func(note any) error
 
-// maxConns is the most connections served at once. The TUI, the CLI commands, and the subscribers
-// take a few, so a client that opens more is refused.
-const maxConns = 64
+// answerer answers one raw message of a connection. It returns the response and what happens to the
+// connection next.
+type answerer func(ctx context.Context, line []byte, notify notifier) (*response, connState)
+
+// Connection limits.
+const (
+	// maxConns is the most connections served at once. The TUI, the CLI commands, and the
+	// subscribers take a few, so a client that opens more is refused.
+	maxConns = 64
+	// maxRefusals is the most connections refused with an answer at once. Any more are closed
+	// unanswered, so a client that keeps connecting takes a bounded number of goroutines.
+	maxRefusals = 8
+)
 
 // Connection states.
 const (
@@ -104,8 +114,10 @@ func NewServer(opts *ServerOptions) *Server {
 }
 
 // Serve accepts connections on ln until ctx is canceled. Then it closes ln and waits for every
-// connection to finish. A connection it accepts after ctx ends is closed unanswered, and so is a
-// connection past 64 at once.
+// connection to finish. A connection it accepts after ctx ends is closed unanswered.
+//
+// It serves 64 connections at once and refuses any more with an error that matches [ErrFull]. It
+// refuses 8 at once and closes any more unanswered.
 //
 // Parameters:
 //   - ctx: cancellation for the server and its connections.
@@ -122,12 +134,15 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	stop := context.AfterFunc(ctx, func() { _ = ln.Close() })
 	defer stop()
 
-	var wg sync.WaitGroup
+	var serving, refusing errgroup.Group
 
-	defer wg.Wait()
+	serving.SetLimit(maxConns)
+	refusing.SetLimit(maxRefusals)
 
-	// Each connection takes a slot for as long as it is served.
-	slots := make(chan struct{}, maxConns)
+	defer func() {
+		_ = serving.Wait()  //nolint:errcheck // Serving a connection returns no error.
+		_ = refusing.Wait() //nolint:errcheck // Refusing a connection returns no error.
+	}()
 
 	for {
 		conn, err := ln.Accept()
@@ -146,21 +161,29 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			return nil
 		}
 
-		select {
-		case slots <- struct{}{}:
-		default:
-			s.log.Warn().Msg("refused a connection past the limit")
+		conn = polled(conn)
 
-			_ = conn.Close()
+		served := serving.TryGo(func() error {
+			s.serveConn(ctx, conn, s.hello)
 
+			return nil
+		})
+		if served {
 			continue
 		}
 
-		wg.Go(func() {
-			defer func() { <-slots }()
+		s.log.Warn().Msg("refused a connection past the limit")
 
-			s.serveConn(ctx, polled(conn))
+		// The client is refused after its hello, since the hello can fail to send once the
+		// connection is closed.
+		answered := refusing.TryGo(func() error {
+			s.serveConn(ctx, conn, s.refuse)
+
+			return nil
 		})
+		if !answered {
+			_ = conn.Close()
+		}
 	}
 }
 
@@ -284,13 +307,33 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 	return success(req.ID, helloResult{Proto: protoVersion, HostsTerminals: s.takeover != nil}), connOpen
 }
 
+// refuse checks the opening request of a connection the server has no room for.
+//
+// Parameters:
+//   - ctx: cancellation for the connection.
+//   - line: the raw first message.
+//   - notify: sends a notification ahead of the response.
+//
+// Returns:
+//   - *response: the refusal of a wrong hello, or the one that matches [ErrFull] for a good hello.
+//   - connState: the state that closes the connection.
+func (s *Server) refuse(ctx context.Context, line []byte, notify notifier) (*response, connState) {
+	resp, next := s.hello(ctx, line, notify)
+	if next != connOpen {
+		return resp, next
+	}
+
+	return failure(resp.ID, &Error{Message: ErrFull.Error(), Code: codeFull}), connClosed
+}
+
 // serveConn answers one client until it hangs up or breaks the protocol. Canceling ctx ends it
 // too, and it answers no message that arrives after that.
 //
 // Parameters:
 //   - ctx: cancellation for the connection.
 //   - conn: the client connection, closed on return.
-func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
+//   - first: answers the first message, which must be the hello and come within 5 seconds.
+func (s *Server) serveConn(ctx context.Context, conn net.Conn, first answerer) {
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 
@@ -309,13 +352,12 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 	out := json.NewEncoder(conn)
 	notify := func(note any) error { return writeLine(conn, out, note) }
 
-	// The first message must be the hello, and every later one is a request.
-	handle := s.hello
+	handle, timeout := first, helloTimeout
 
 	for {
 		var line []byte
 
-		line, err = readLine(conn, lines)
+		line, err = readLine(conn, lines, timeout)
 		if err != nil {
 			s.log.Debug().Err(err).Msg("ipc connection ended")
 
@@ -330,6 +372,8 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 
 		resp, next := handle(ctx, line, notify)
 
+		// Every message after the first is a request.
+		timeout = idleTimeout
 		handle = func(ctx context.Context, line []byte, notify notifier) (*response, connState) {
 			return s.answer(ctx, conn, line, notify)
 		}

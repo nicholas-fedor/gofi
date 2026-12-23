@@ -4,6 +4,7 @@
 package attach
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"net"
@@ -284,19 +285,19 @@ func TestOpenStartsService(t *testing.T) {
 	assert.Equal(t, tty.Size{Width: 100, Height: 30}, attacher.terminal().Size)
 }
 
-// TestOpenHangup covers a gofi that hangs up on the hello, such as one that plays with too many
-// connections. gofi fails and starts no service beside it. The test uses the default data directory,
-// so it does not run in parallel.
+// TestOpenHangup covers a gofi that hangs up on the hello, such as one that many clients connect to
+// at once while it plays. gofi fails and starts no service beside it. The test uses the default data
+// directory, so it does not run in parallel.
 func TestOpenHangup(t *testing.T) {
 	terminal := ptyFiles(t)
-	full := listenOn(t, "")
+	closing := listenOn(t, "")
 
-	t.Cleanup(func() { _ = full.Close() })
+	t.Cleanup(func() { _ = closing.Close() })
 
 	var wg sync.WaitGroup
 
 	wg.Go(func() {
-		conn, err := full.Accept()
+		conn, err := closing.Accept()
 		if assert.NoError(t, err) {
 			assert.NoError(t, conn.Close())
 		}
@@ -361,4 +362,34 @@ func TestWaitForServiceRestart(t *testing.T) {
 
 	require.NoError(t, waitErr)
 	require.NoError(t, client.Close())
+}
+
+// TestWaitForServiceFull covers a gofi serve that is up and has too many connections. The wait ends
+// at once with that failure, since the service did start.
+func TestWaitForServiceFull(t *testing.T) {
+	t.Parallel()
+
+	dataDir := t.TempDir()
+	full := listenOn(t, dataDir)
+
+	t.Cleanup(func() { _ = full.Close() })
+
+	refusal := `{"error":{"message":"gofi has too many connections","code":3},"jsonrpc":"2.0","id":1}` + "\n"
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		conn, err := full.Accept()
+		if assert.NoError(t, err) {
+			assert.True(t, bufio.NewScanner(conn).Scan(), "the hello")
+
+			_, err = conn.Write([]byte(refusal))
+			assert.NoError(t, err)
+			assert.NoError(t, conn.Close())
+		}
+	})
+
+	_, err := waitForService(t.Context(), dataDir, startTimeout)
+	wg.Wait()
+	require.ErrorIs(t, err, ipc.ErrFull)
 }

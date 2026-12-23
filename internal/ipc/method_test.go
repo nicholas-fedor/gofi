@@ -9,10 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"sync"
 	"testing"
 
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -77,10 +75,7 @@ func (refusal) Refusal() {}
 func serveMethods(t *testing.T, feed func(ctx context.Context, send func(note *tick) error) error) net.Conn {
 	t.Helper()
 
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Log: &log,
-	})
+	srv := quietServer(nil)
 
 	Register(srv, pingMethod, func(context.Context, None) (None, error) { return None{}, nil })
 	Register(srv, addMethod, func(_ context.Context, params addParams) (sumResult, error) {
@@ -105,20 +100,7 @@ func serveMethods(t *testing.T, feed func(ctx context.Context, send func(note *t
 			return sumResult{Sum: params.A}, nil
 		})
 
-	ctx, cancel := context.WithCancel(t.Context())
-	server, client := net.Pipe()
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { srv.serveConn(ctx, server) })
-
-	t.Cleanup(func() {
-		cancel()
-		_ = client.Close()
-		wg.Wait()
-	})
-
-	return client
+	return serveOnPipe(t, srv)
 }
 
 // threeTicks sends three ticks. Then it ends once ctx does when wait is set, or at once.
