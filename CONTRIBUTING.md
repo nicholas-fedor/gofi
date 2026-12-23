@@ -170,7 +170,15 @@ This PR <brief 2-3 sentence description>
 
 ## Releases
 
-A maintainer pushes a `vMAJOR.MINOR.PATCH` tag. The Release workflow then tests, builds, signs, and publishes the release.
+A maintainer tags the next release on `main` with one of these tasks.
+
+```bash
+task tag:bump-patch # v1.2.3 to v1.2.4
+task tag:bump-minor # v1.2.3 to v1.3.0
+task tag:bump-major # v1.2.3 to v2.0.0
+```
+
+Confirm the new tag to sign and push it. The Release workflow then tests, builds, signs, and publishes the release.
 
 ## AI-Assisted Contributions
 
