@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Continuous Integration
 
+- Skip the prose check for changelog pull requests by @nicholas-fedor in [#42](https://github.com/nicholas-fedor/gofi/pull/42)
 - Check the prose on pull requests by @nicholas-fedor in [#38](https://github.com/nicholas-fedor/gofi/pull/38)
 
 ## [0.1.0] - 2026-12-23
