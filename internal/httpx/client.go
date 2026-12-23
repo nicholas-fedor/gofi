@@ -57,6 +57,31 @@ func NewClient() *http.Client {
 	return &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
 }
 
+// Proxied reports whether a client sends its requests for an address through a proxy, which then finds
+// the host in DNS itself.
+//
+// Parameters:
+//   - client: the client, such as the one [NewClient] returns.
+//   - target: the address.
+//
+// Returns:
+//   - bool: whether a proxy applies, which is false for a client without an [*http.Transport].
+func Proxied(client *http.Client, target *url.URL) bool {
+	transport, ok := client.Transport.(*http.Transport)
+	if !ok || transport.Proxy == nil {
+		return false
+	}
+
+	// A proxy function reads the address alone.
+	req := new(http.Request)
+
+	req.URL = target
+
+	proxy, err := transport.Proxy(req)
+
+	return err == nil && proxy != nil
+}
+
 // Redact removes the query string and user info from the URL inside a [*url.Error], where sources
 // put credentials, leaving other errors alone.
 //

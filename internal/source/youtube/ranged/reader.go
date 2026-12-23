@@ -177,15 +177,7 @@ func (r *Reader) dropped(err error) error {
 		return err
 	}
 
-	pause := time.NewTimer(time.Duration(r.drops) * dropPause)
-	defer pause.Stop()
-
-	select {
-	case <-r.ctx.Done():
-		return fmt.Errorf("read audio: %w", context.Cause(r.ctx))
-	case <-pause.C:
-		return nil
-	}
+	return pause(r.ctx, time.Duration(r.drops)*dropPause)
 }
 
 // ended handles the end of a range's body. A range read to its last byte makes way for the next

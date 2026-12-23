@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -27,6 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
@@ -128,6 +131,85 @@ func TestOpenWithCookies(t *testing.T) {
 	for _, header := range server.CookieHeaders() {
 		assert.Empty(t, header, "gofi sends no cookie")
 	}
+}
+
+// TestOpenBackupHost covers a video whose assigned media host has no address in DNS.
+//
+// It plays from the backup host that its URL names. gofi fetches it itself in ranges, and yt-dlp
+// runs only for the resolve.
+func TestOpenBackupHost(t *testing.T) {
+	t.Parallel()
+
+	const missing, backup = "rr1---sn-near.googlevideo.com", "rr3---sn-far.googlevideo.com"
+
+	data := audioFixture(t, "dash.webm")
+	server := youtubetest.NewMedia(t, data)
+
+	format := youtubetest.ResolvedFormat("webm", len(data))
+	format["url"] = "https://" + missing + "/videoplayback?expire=1&mn=sn-near,sn-far&fvip=3&sig=1"
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, format)})
+
+	lookup := func(_ context.Context, host string) ([]string, error) {
+		if strings.TrimSuffix(host, ".") != backup {
+			return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
+		}
+
+		return []string{"192.0.2.1"}, nil
+	}
+
+	// The client connects to a host only when DNS has it, as the real one does.
+	reached := testClient(t, server)
+	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		_, err := lookup(req.Context(), req.URL.Hostname())
+		if err != nil {
+			return nil, err
+		}
+
+		return reached.Transport.RoundTrip(req)
+	})}
+
+	src := newTestSource(t, yt, server)
+	src.resolver = resolve.New(yt.Runner(), nil, Endpoints{}.trusts, lookup, func(*url.URL) bool { return false })
+	src.media = ranged.NewClient(client, src.resolver, src.idle)
+
+	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
+	require.NoError(t, err)
+	readAll(t, stream.Body, data)
+
+	assert.Len(t, yt.Runs(t), 1, "yt-dlp resolves the video and downloads nothing")
+}
+
+// TestOpenEarly covers a new URL that YouTube refuses at first and serves half a second later. gofi
+// fetches it itself, and yt-dlp runs only for the resolve.
+func TestOpenEarly(t *testing.T) {
+	t.Parallel()
+
+	data := audioFixture(t, "dash.webm")
+	server := youtubetest.NewMedia(t, data)
+	server.Refuse("1", http.StatusForbidden)
+
+	format := youtubetest.ResolvedFormat("webm", len(data))
+	format["available_at"] = time.Now().Add(20 * time.Second).Unix()
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, format)})
+	reached := testClient(t, server)
+
+	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		// The first request alone is refused.
+		defer server.Refuse("1", 0)
+
+		return reached.Transport.RoundTrip(req)
+	})}
+
+	src := newTestSource(t, yt, server)
+	src.media = ranged.NewClient(client, src.resolver, src.idle)
+
+	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
+	require.NoError(t, err)
+	readAll(t, stream.Body, data)
+
+	assert.Len(t, yt.Runs(t), 1, "yt-dlp resolves the video and downloads nothing")
 }
 
 // TestOpenFallsBack covers a first range YouTube refuses.
@@ -264,6 +346,22 @@ func assertInfo(t *testing.T, input string) {
 	require.True(t, ok)
 	assert.Equal(t, "Mozilla/5.0 (fake)", headers["User-Agent"])
 	assert.NotContains(t, headers, "Cookie")
+}
+
+// TestOpenPipeWaits covers a download for a URL that YouTube does not serve yet. yt-dlp does not
+// start before then, which keeps the wait out of the stall limit.
+func TestOpenPipeWaits(t *testing.T) {
+	t.Parallel()
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "", Stdout: "audio"})
+	file := &resolve.Audio{FormatID: "251", Info: []byte(`{"id":"dQw4w9WgXcQ"}`), Available: time.Now().Add(time.Minute)}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+
+	_, err := newTestSource(t, yt, nil).openPipe(ctx, "dQw4w9WgXcQ", file)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.Empty(t, yt.Runs(t))
 }
 
 // TestOpenPipeStalls covers a download through yt-dlp that stops sending. The read ends with the

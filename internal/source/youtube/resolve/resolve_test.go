@@ -57,7 +57,8 @@ func trustsMedia(target *url.URL) bool {
 	return target.Scheme == "https" && httpx.InDomains(target.Hostname(), []string{"googlevideo.com", "youtube.com"})
 }
 
-// newTestResolver returns a resolver that runs the fake and trusts YouTube's media hosts.
+// newTestResolver returns a resolver that runs the fake and trusts YouTube's media hosts. It
+// has no DNS lookup, which only a URL with a backup host needs.
 //
 // Parameters:
 //   - yt: the fake yt-dlp.
@@ -71,7 +72,7 @@ func newTestResolver(yt *ytdlptest.Fake, cookies bool) *Resolver {
 		args = func() (ytdlp.Args, error) { return ytdlp.Cookies("firefox:work"), nil }
 	}
 
-	return New(yt.Runner(), args, trustsMedia)
+	return New(yt.Runner(), args, trustsMedia, nil, nil)
 }
 
 // withCookies reports whether a run's arguments include the cookie pair.

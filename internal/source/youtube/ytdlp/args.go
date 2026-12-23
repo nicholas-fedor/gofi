@@ -32,12 +32,13 @@ const (
 	// AudioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP, then
 	// any audio-only format, such as a live stream's HLS, then the best format of all.
 	AudioFormat = "bestaudio[protocol=https]/bestaudio[protocol=http]/bestaudio/best"
-	// mediaTemplate prints the chosen format, with its media URL, its manifest or fragments, and
-	// its request headers, and the video's details a download from them needs, listing each field
-	// it prints. It leaves out the cookies yt-dlp keeps with a format.
+	// mediaTemplate prints the chosen format, with its media URL, the time YouTube starts to serve
+	// it, its manifest or fragments, and its request headers, and the video's details a download
+	// from them needs, listing each field it prints. It leaves out the cookies yt-dlp keeps with a
+	// format.
 	mediaTemplate = `{"video":%(.{id,title,extractor,extractor_key,webpage_url,is_live,live_status})j,` +
 		`"format":%(.{format_id,url,manifest_url,fragment_base_url,fragments,ext,acodec,vcodec,container,` +
-		`protocol,filesize,duration,http_headers,downloader_options})j}`
+		`protocol,filesize,duration,http_headers,downloader_options,available_at})j}`
 	// videoTemplate prints a video's metadata, without its formats.
 	videoTemplate = `%(.{id,title,track,artist,artists,album,channel,uploader,duration,release_year,` +
 		`thumbnails,live_status,availability})j`

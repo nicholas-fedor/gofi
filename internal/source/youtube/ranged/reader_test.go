@@ -60,7 +60,8 @@ func audioFixture(t *testing.T, name string) []byte {
 }
 
 // newTestClient returns a client that fetches from server and renews through the fake. Its resolver
-// trusts every address, since the server listens on the loopback address.
+// trusts every address, since the server listens on the loopback address. It has
+// no DNS lookup, which only a URL with a backup host needs.
 //
 // Parameters:
 //   - yt: the fake yt-dlp.
@@ -72,7 +73,7 @@ func audioFixture(t *testing.T, name string) []byte {
 func newTestClient(yt *ytdlptest.Fake, server *youtubetest.Media, idle time.Duration) *Client {
 	trusts := func(*url.URL) bool { return true }
 
-	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts), idle)
+	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts, nil, nil), idle)
 }
 
 // testMedia returns a resolved format of the fixture data under sig on server, read in ranges of 16

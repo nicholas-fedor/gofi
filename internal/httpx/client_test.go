@@ -70,3 +70,23 @@ func TestRedactHost(t *testing.T) {
 	require.NoError(t, RedactHost(nil))
 	assert.Equal(t, "(link)", HostOf("no-host:"))
 }
+
+// TestProxied covers the addresses a client sends through a proxy, which its transport decides. A
+// client without a proxy or with another kind of transport sends none through one.
+func TestProxied(t *testing.T) {
+	t.Parallel()
+
+	media := &url.URL{Scheme: "https", Host: "media.example"}
+	proxied := &http.Client{Transport: &http.Transport{Proxy: func(req *http.Request) (*url.URL, error) {
+		if req.URL.Host != media.Host {
+			return nil, nil //nolint:nilnil // A transport reads this as no proxy.
+		}
+
+		return &url.URL{Scheme: "http", Host: "proxy.example:3128"}, nil
+	}}}
+
+	assert.True(t, Proxied(proxied, media))
+	assert.False(t, Proxied(proxied, &url.URL{Scheme: "https", Host: "direct.example"}))
+	assert.False(t, Proxied(&http.Client{Transport: &http.Transport{}}, media))
+	assert.False(t, Proxied(&http.Client{}, media))
+}

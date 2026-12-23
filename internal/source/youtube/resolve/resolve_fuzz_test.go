@@ -62,7 +62,7 @@ func FuzzResolveOutput(f *testing.F) {
 
 		header.Del("Cookie")
 
-		checkInfo(t, downloadInfo(&found, header))
+		checkInfo(t, downloadInfo(&found, chosen.URL, header))
 	})
 }
 

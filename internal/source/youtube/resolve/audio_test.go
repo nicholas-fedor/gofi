@@ -4,10 +4,12 @@
 package resolve
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -20,8 +22,8 @@ import (
 )
 
 // TestDownloadInfo covers the info a download from the resolve reads. It holds the video's
-// details with the format as its only one. The format's headers are the ones gofi requests the
-// media with, and no cookies are anywhere.
+// details with the format as its only one. The format's URL and headers are the ones gofi requests
+// the media with, and no cookies are anywhere.
 func TestDownloadInfo(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +34,7 @@ func TestDownloadInfo(t *testing.T) {
 			`"protocol":"m3u8_native","http_headers":{"Cookie":"SID=x","User-Agent":"yt"},"cookies":"SID=x"}`),
 	}
 
-	info := downloadInfo(&found, http.Header{"User-Agent": {"yt"}})
+	info := downloadInfo(&found, "https://manifest.googlevideo.com/other", http.Header{"User-Agent": {"yt"}})
 	require.NotNil(t, info)
 	assert.NotContains(t, string(info), "SID=x")
 
@@ -50,6 +52,7 @@ func TestDownloadInfo(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "234", format["format_id"])
 	assert.Equal(t, "m3u8_native", format["protocol"])
+	assert.Equal(t, "https://manifest.googlevideo.com/other", format["url"])
 	assert.Equal(t, map[string]any{"User-Agent": "yt"}, format["http_headers"])
 }
 
@@ -67,7 +70,7 @@ func TestDownloadInfoNone(t *testing.T) {
 		"not an object":  {Video: json.RawMessage(`"x"`), Format: format},
 		"format is null": {Video: json.RawMessage(`{"id":"dQw4w9WgXcQ"}`), Format: json.RawMessage(`null`)},
 	} {
-		assert.Nil(t, downloadInfo(&found, http.Header{}), name)
+		assert.Nil(t, downloadInfo(&found, "", http.Header{}), name)
 	}
 }
 
@@ -117,6 +120,63 @@ func TestResolveUnsized(t *testing.T) {
 	assert.NotContains(t, string(found.Info), "SID=")
 	assert.Equal(t, int64(-1), found.Size)
 	assert.Equal(t, audio.CodecWebM, found.Codec())
+}
+
+// TestResolveAvailable covers the time that YouTube starts to serve a URL. It comes from yt-dlp, is
+// past when yt-dlp gives none, and is 30 seconds after the resolve at most.
+func TestResolveAvailable(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now().Truncate(time.Second)
+
+	for name, tt := range map[string]struct {
+		at   any
+		want time.Time
+	}{
+		"soon":     {at: now.Add(5 * time.Second).Unix(), want: now.Add(5 * time.Second)},
+		"far away": {at: now.Add(time.Hour).Unix(), want: now.Add(30 * time.Second)},
+		"none":     {at: nil, want: time.Unix(0, 0)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			chosen := youtubetest.ResolvedFormat("webm", 4096)
+			chosen["available_at"] = tt.at
+
+			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, chosen)})
+
+			found, err := newTestResolver(yt, false).resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+			require.NoError(t, err)
+
+			assert.WithinDuration(t, tt.want, found.Available, 5*time.Second)
+			assert.NotContains(t, string(found.Info), "available_at", "yt-dlp's download does not wait as well")
+		})
+	}
+}
+
+// TestWaitAvailable covers the wait for a URL, which ends when YouTube serves it or when the caller
+// stops. A time in the past needs no wait.
+func TestWaitAvailable(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+
+		past := &Audio{Available: start.Add(-time.Hour)}
+		require.NoError(t, past.WaitAvailable(t.Context()))
+		assert.Zero(t, time.Since(start))
+
+		soon := &Audio{Available: start.Add(5 * time.Second)}
+
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+
+		require.ErrorIs(t, soon.WaitAvailable(ctx), context.DeadlineExceeded)
+		assert.Equal(t, time.Second, time.Since(start))
+
+		require.NoError(t, soon.WaitAvailable(t.Context()))
+		assert.Equal(t, 5*time.Second, time.Since(start))
+	})
 }
 
 // TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot read,
