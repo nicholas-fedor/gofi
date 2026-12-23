@@ -30,6 +30,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -121,14 +122,14 @@ func parse(args []string) (config, error) {
 	return cfg, nil
 }
 
-// drive builds gofi when needed, starts it with the fixtures, and runs the commands.
+// drive builds gofi when needed and drives it in a new sandbox, which it then closes or keeps.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.
 //   - cfg: the flags.
 //
 // Returns:
-//   - error: the build, start, input, or drive failure.
+//   - error: the build, start, input, or drive failure, or a credential that leaked into the sandbox.
 func drive(ctx context.Context, cfg *config) error {
 	binary := cfg.binary
 
@@ -153,60 +154,64 @@ func drive(ctx context.Context, cfg *config) error {
 
 	defer closeIn()
 
-	opts := harness.Options{
-		Setup: nil, Binary: binary, Passphrase: "", Args: nil, Env: nil,
-		Width: cfg.width, Height: cfg.height, Keep: cfg.keep,
+	sb, err := harness.NewSandbox(binary, nil)
+	if err != nil {
+		return err //nolint:wrapcheck // NewSandbox names what failed.
 	}
 
-	var server *subsonictest.Fake
+	finish := sb.Close
+
+	if cfg.keep {
+		_, _ = fmt.Fprintln(os.Stderr, "tuidrive: sandbox", sb.Root)
+
+		finish = sb.CheckLeaks
+	}
+
+	return errors.Join(driveIn(ctx, cfg, sb, in), finish())
+}
+
+// driveIn seeds the sandbox with what the flags select, starts gofi in it, and runs the commands.
+//
+// Parameters:
+//   - ctx: cancellation for the whole run.
+//   - cfg: the flags.
+//   - sb: the sandbox.
+//   - in: the commands.
+//
+// Returns:
+//   - error: the seed, start, or drive failure.
+func driveIn(ctx context.Context, cfg *config, sb *harness.Sandbox, in io.Reader) error {
+	if cfg.library {
+		err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+		if err != nil {
+			return err //nolint:wrapcheck // SeedLibrary names what failed.
+		}
+	}
+
+	passphrase := ""
 
 	if cfg.subsonic != "" {
-		server = subsonictest.New(fixture.RemoteLibrary())
+		server := subsonictest.New(fixture.RemoteLibrary())
 		defer server.Close()
 
 		// A passphrase of its own can match no other text in the sandbox, so the leak scan at the
 		// end finds only a real leak.
-		opts.Passphrase = passphrasePrefix + rand.Text()
+		passphrase = passphrasePrefix + rand.Text()
+
+		err := setup.AddSubsonic(ctx, sb, cfg.subsonic, server, passphrase)
+		if err != nil {
+			return err //nolint:wrapcheck // AddSubsonic names what failed.
+		}
 	}
 
-	opts.Setup = seed(cfg, server, opts.Passphrase)
-
-	term, err := harness.Launch(ctx, &opts)
+	term, err := harness.Launch(ctx, sb, &harness.Options{
+		Setup: nil, Binary: "", Passphrase: passphrase, Args: nil, Env: nil, Width: cfg.width, Height: cfg.height,
+	})
 	if err != nil {
 		return err //nolint:wrapcheck // Launch names what failed.
 	}
 
-	if cfg.keep {
-		_, _ = fmt.Fprintln(os.Stderr, "tuidrive: sandbox", term.Sandbox().Root)
-	}
-
 	return runCommands(ctx, term, in, os.Stdout)
-}
-
-// seed returns the sandbox setup the flags select.
-//
-// Parameters:
-//   - cfg: the flags.
-//   - server: the fake Subsonic server to add, or nil.
-//   - passphrase: locks the secrets file of the server's credentials.
-//
-// Returns:
-//   - func(context.Context, *harness.Sandbox) error: the setup.
-func seed(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *harness.Sandbox) error {
-	return func(ctx context.Context, sb *harness.Sandbox) error {
-		if cfg.library {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return err //nolint:wrapcheck // SeedLibrary names what failed.
-			}
-		}
-
-		if server != nil {
-			return setup.AddSubsonic(ctx, sb, cfg.subsonic, server, passphrase)
-		}
-
-		return nil
-	}
 }
 
 // input opens where the commands come from. A FIFO is opened for writing too, which prevents an end

@@ -138,8 +138,7 @@ func TestImportThemeDialog(t *testing.T) {
 
 			return err
 		},
-		// Keeping the sandbox lets the test read the setting gofi kept once it quits.
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

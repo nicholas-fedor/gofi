@@ -17,9 +17,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"testing"
 )
 
-// Sandbox is an isolated home for one gofi run.
+// Sandbox is an isolated home for gofi.
 //
 // HOME, every XDG directory, and the gofi data directory are temporary. The address of the session
 // bus is a socket path in the sandbox that nothing listens on. Of the caller's environment, gofi
@@ -27,7 +28,7 @@ import (
 type Sandbox struct {
 	// Binary is the gofi binary.
 	Binary string
-	// Root is the parent of every other directory and is removed by [Sandbox.Remove].
+	// Root is the parent of every other directory and is removed by [Sandbox.Close].
 	Root string
 	// Home is the directory gofi sees as HOME.
 	Home string
@@ -37,6 +38,8 @@ type Sandbox struct {
 	State string
 	// Music is an empty folder for fixture libraries, which is also XDG_MUSIC_DIR.
 	Music string
+	// passphrases are the ones given for the secrets file, which none of the sandbox's files may hold.
+	passphrases map[string]struct{}
 	// env is the environment of every gofi process.
 	env []string
 }
@@ -59,7 +62,7 @@ const (
 //   - extra: environment variables, such as GOFI_LOG_LEVEL=info, that override the defaults.
 //
 // Returns:
-//   - *Sandbox: the sandbox. The caller removes it.
+//   - *Sandbox: the sandbox. The caller closes it.
 //   - error: the directory failure.
 func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 	root, err := os.MkdirTemp("", "gofi-e2e-")
@@ -69,13 +72,14 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 
 	dir := func(name string) string { return filepath.Join(root, name) }
 	sb := &Sandbox{
-		Binary: binary,
-		Root:   root,
-		Home:   dir("home"),
-		Data:   dir("data"),
-		State:  dir("state"),
-		Music:  dir("music"),
-		env:    nil,
+		Binary:      binary,
+		Root:        root,
+		Home:        dir("home"),
+		Data:        dir("data"),
+		State:       dir("state"),
+		Music:       dir("music"),
+		passphrases: map[string]struct{}{},
+		env:         nil,
 	}
 
 	vars := map[string]string{
@@ -101,7 +105,7 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 	for _, name := range slices.Sorted(maps.Keys(vars)) {
 		err = os.MkdirAll(vars[name], dirMode)
 		if err != nil {
-			return nil, errors.Join(fmt.Errorf("create sandbox: %w", err), sb.Remove())
+			return nil, errors.Join(fmt.Errorf("create sandbox: %w", err), sb.remove())
 		}
 
 		sb.env = append(sb.env, name+"="+vars[name])
@@ -113,6 +117,45 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 	return sb, nil
 }
 
+// TempSandbox creates a sandbox that closes when the test ends. The test fails if a credential leaked
+// into the sandbox.
+//
+// The sandbox closes after the cleanups the test adds later, such as the one that stops gofi.
+//
+// Parameters:
+//   - tb: the test.
+//   - binary: the gofi binary.
+//   - extra: environment variables, each as NAME=value, that override the defaults.
+//
+// Returns:
+//   - *Sandbox: the sandbox.
+func TempSandbox(tb testing.TB, binary string, extra ...string) *Sandbox {
+	tb.Helper()
+
+	sb, err := NewSandbox(binary, extra)
+	if err != nil {
+		tb.Fatal(err)
+	}
+
+	tb.Cleanup(func() {
+		err := sb.Close()
+		if err != nil {
+			tb.Errorf("close the sandbox: %v", err)
+		}
+	})
+
+	return sb
+}
+
+// Close looks for leaked credentials as [Sandbox.CheckLeaks] does. It then removes the sandbox,
+// whatever it found. Every gofi in the sandbox must have exited.
+//
+// Returns:
+//   - error: the leaks, or the failure to look for them or to remove the sandbox.
+func (sb *Sandbox) Close() error {
+	return errors.Join(sb.CheckLeaks(), sb.remove())
+}
+
 // Env returns the environment of every gofi process in the sandbox.
 //
 // Returns:
@@ -122,7 +165,8 @@ func (sb *Sandbox) Env() []string {
 }
 
 // InitSecrets creates the encrypted secrets file with gofi auth init when the sandbox has none.
-// The file is locked with passphrase, and gofi keeps credentials in it.
+// The file is locked with passphrase, and gofi keeps credentials in it. [Sandbox.CheckLeaks] then
+// looks for the passphrase too.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -131,6 +175,8 @@ func (sb *Sandbox) Env() []string {
 // Returns:
 //   - error: the command failure.
 func (sb *Sandbox) InitSecrets(ctx context.Context, passphrase string) error {
+	sb.passphrases[passphrase] = struct{}{}
+
 	_, err := os.Stat(filepath.Join(sb.Data, "secrets.age"))
 	if !errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -167,19 +213,6 @@ func (sb *Sandbox) LogReport() string {
 	return "\ngofi log:\n" + log[max(len(log)-logTail, 0):]
 }
 
-// Remove deletes the sandbox and everything in it.
-//
-// Returns:
-//   - error: the removal failure.
-func (sb *Sandbox) Remove() error {
-	err := os.RemoveAll(sb.Root)
-	if err != nil {
-		return fmt.Errorf("remove sandbox: %w", err)
-	}
-
-	return nil
-}
-
 // Run runs a gofi command line, such as local scan, in the sandbox without a terminal. It answers
 // the command's questions from stdin, one line each.
 //
@@ -208,4 +241,17 @@ func (sb *Sandbox) Run(ctx context.Context, stdin string, args ...string) (strin
 	}
 
 	return out.String(), nil
+}
+
+// remove deletes the sandbox and everything in it.
+//
+// Returns:
+//   - error: the removal failure.
+func (sb *Sandbox) remove() error {
+	err := os.RemoveAll(sb.Root)
+	if err != nil {
+		return fmt.Errorf("remove sandbox: %w", err)
+	}
+
+	return nil
 }

@@ -104,7 +104,7 @@ func TestInterruptStart(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	sb := suite.NewSandbox(t)
+	sb := harness.TempSandbox(t, suite.Binary)
 	require.NoError(t, setup.AddSubsonic(t.Context(), sb, "Navidrome", server, suite.Passphrase))
 
 	interrupt(t, spawnInShell(t, sb), suite.SecretsPrompt, "gofi exited 0")
@@ -115,7 +115,7 @@ func TestInterruptStart(t *testing.T) {
 func TestInterruptCommand(t *testing.T) {
 	t.Parallel()
 
-	sb := suite.NewSandbox(t)
+	sb := harness.TempSandbox(t, suite.Binary)
 	term := spawnInShell(t, sb, "auth", "init", "--backend", "file")
 
 	interrupt(t, term, newPassphrasePrompt,
@@ -131,7 +131,7 @@ func TestInterruptCommand(t *testing.T) {
 func TestInterruptTUI(t *testing.T) {
 	t.Parallel()
 
-	sb := suite.NewSandbox(t, noPlex)
+	sb := harness.TempSandbox(t, suite.Binary, noPlex)
 	require.NoError(t, sb.InitSecrets(t.Context(), suite.Passphrase))
 
 	term := spawnInShell(t, sb)
@@ -145,7 +145,7 @@ func TestInterruptTUI(t *testing.T) {
 func TestInterruptAttached(t *testing.T) {
 	t.Parallel()
 
-	sb := suite.NewSandbox(t, noPlex)
+	sb := harness.TempSandbox(t, suite.Binary, noPlex)
 	require.NoError(t, sb.InitSecrets(t.Context(), suite.Passphrase))
 
 	svc, err := sb.Serve(t.Context())
@@ -160,7 +160,7 @@ func TestInterruptAttached(t *testing.T) {
 	interrupt(t, term, suite.SecretsPrompt, "gofi exited 0")
 
 	next := harness.StartIn(t, sb, harness.Options{Width: suite.FullWidth, Height: suite.FullHeight})
-	next.WaitFor(t, "+ Plex", suite.StartTimeout)
+	next.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll("+ Plex", "Skip"), suite.StartTimeout)
 	assert.NotContains(t, next.Term().Text(), "Link Plex")
 
 	next.ClickText("Skip")

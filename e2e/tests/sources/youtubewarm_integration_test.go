@@ -51,7 +51,7 @@ func TestYouTubeWarm(t *testing.T) {
 
 			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

@@ -43,7 +43,7 @@ const (
 //   - seed: prepares the sandbox further, or nil.
 //
 // Returns:
-//   - *harness.TUI: gofi, which shows the Welcome dialog with its buttons.
+//   - *harness.TUI: gofi, which shows the Welcome dialog.
 func startFirstRun(t *testing.T, env []string, seed func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
 	t.Helper()
 
@@ -56,12 +56,9 @@ func startFirstRun(t *testing.T, env []string, seed func(ctx context.Context, sb
 
 			return seed(ctx, sb)
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: env, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: env, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
-	// The tests wait for the buttons they click as well as the dialog's title, since the buttons
-	// draw below it.
-	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll("╭─ Welcome to gofi ─", "+ Jellyfin", "+ Plex",
-		"Start ▸"), suite.StartTimeout)
+	tui.WaitFor(t, "╭─ Welcome to gofi ─", suite.StartTimeout)
 
 	return tui
 }
@@ -211,7 +208,7 @@ func TestDatabaseFilesPrivate(t *testing.T) {
 
 			return os.Chmod(filepath.Join(sb.Data, "gofi.db"), 0o644)
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

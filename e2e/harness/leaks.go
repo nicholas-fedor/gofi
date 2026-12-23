@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -37,8 +38,8 @@ var fakeCredentials = []string{
 
 // Errors of the leak scan.
 var (
-	// errLeak is returned by [Process.Close] when a file in the sandbox contains a credential in
-	// plaintext.
+	// errLeak is returned by [Sandbox.CheckLeaks] when a file in the sandbox contains a credential
+	// in plaintext.
 	errLeak = errors.New("a credential reached a file in the sandbox")
 	// errAmbiguousCredential is returned by [Sandbox.Leaks] for a credential that could match text
 	// that is no credential.
@@ -48,10 +49,29 @@ var (
 	errAmbiguousCredential = errors.New("a credential the leak scan looks for is not unique")
 )
 
+// CheckLeaks looks in the sandbox's files, as [Sandbox.Leaks] does, for every credential of the fakes
+// and for every passphrase given for its secrets file.
+//
+// Returns:
+//   - error: a leak failure that lists each leak, or the failure to look.
+func (sb *Sandbox) CheckLeaks() error {
+	found, err := sb.Leaks(slices.AppendSeq(slices.Clone(fakeCredentials), maps.Keys(sb.passphrases))...)
+	if err != nil {
+		return err
+	}
+
+	if len(found) > 0 {
+		return fmt.Errorf("%w: %s", errLeak, strings.Join(found, ", "))
+	}
+
+	return nil
+}
+
 // Leaks lists the files in the sandbox that contain one of the values in plaintext.
 //
 // Its log, database, and caches are among those files. A value that could match text that is no
-// credential is refused before the scan, so a match always means a leak.
+// credential is refused before the scan, so a match always means a leak. Every gofi in the sandbox
+// must have exited, since one that runs can remove a file the scan is about to read.
 //
 // Parameters:
 //   - values: the credentials to look for, of which empty ones are skipped.
@@ -99,26 +119,6 @@ func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 	}
 
 	return found, nil
-}
-
-// checkLeaks looks in the sandbox's files for every credential of the fakes and for extra.
-//
-// Parameters:
-//   - extra: more credentials, such as the secrets file's passphrase.
-//
-// Returns:
-//   - error: a leak failure that lists each leak, or the failure to look.
-func (sb *Sandbox) checkLeaks(extra ...string) error {
-	found, err := sb.Leaks(append(slices.Clone(fakeCredentials), extra...)...)
-	if err != nil {
-		return err
-	}
-
-	if len(found) > 0 {
-		return fmt.Errorf("%w: %s", errLeak, strings.Join(found, ", "))
-	}
-
-	return nil
 }
 
 // checkUnique refuses a credential that could match text that is no credential. That is one shorter

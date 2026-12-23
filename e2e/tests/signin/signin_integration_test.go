@@ -56,7 +56,7 @@ func TestLinkPlex(t *testing.T) {
 			return err
 		},
 		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.PlexTVEnv + "=" + fake.URL()},
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

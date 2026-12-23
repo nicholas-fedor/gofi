@@ -50,7 +50,7 @@ func TestRadioBrowser(t *testing.T) {
 			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

@@ -57,7 +57,7 @@ func TestSoundCloud(t *testing.T) {
 
 			return addErr
 		},
-		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: env, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: env, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

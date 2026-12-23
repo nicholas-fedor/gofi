@@ -239,7 +239,7 @@ func TestTracksView(t *testing.T) {
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return setup.SeedLibrary(ctx, sb, longAlbum())
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24,
 	})
 	tui.WaitFor(t, "Long Player", suite.StartTimeout)
 

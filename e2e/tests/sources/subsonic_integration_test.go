@@ -36,7 +36,7 @@ func TestSubsonicSource(t *testing.T) {
 
 			return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 		},
-		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
+		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: nil, Width: 80, Height: 24,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

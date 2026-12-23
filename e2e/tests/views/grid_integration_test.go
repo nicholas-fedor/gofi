@@ -85,7 +85,7 @@ func TestGridCoversAfterScroll(t *testing.T) {
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return setup.SeedCoverLibrary(ctx, sb, albums, cover)
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Albums 600", suite.StartTimeout)
 

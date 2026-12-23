@@ -7,12 +7,14 @@ package harness_test
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
@@ -28,9 +30,8 @@ func TestMain(m *testing.M) {
 func TestCloseReportsExit(t *testing.T) {
 	t.Parallel()
 
-	term, err := harness.Launch(t.Context(), &harness.Options{
-		Setup: nil, Binary: suite.Binary, Passphrase: "", Args: []string{"no-such-command"}, Env: nil,
-		Width: 80, Height: 24, Keep: false,
+	term, err := harness.Launch(t.Context(), harness.TempSandbox(t, suite.Binary), &harness.Options{
+		Args: []string{"no-such-command"}, Width: 80, Height: 24,
 	})
 	require.NoError(t, err)
 
@@ -38,6 +39,27 @@ func TestCloseReportsExit(t *testing.T) {
 	require.ErrorIs(t, err, terminal.ErrExited)
 	require.ErrorContains(t, err, "exit status 1")
 	require.ErrorContains(t, err, "no-such-command")
+}
+
+// TestCloseLeavesSandbox covers that Close quits gofi and neither looks for leaks in the sandbox nor
+// removes it, since another gofi can still run there. Closing the sandbox then finds the credential
+// that one of its files holds.
+func TestCloseLeavesSandbox(t *testing.T) {
+	t.Parallel()
+
+	sb, err := harness.NewSandbox(suite.Binary, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(sb.Root) })
+
+	notes := filepath.Join(sb.Home, "notes")
+	require.NoError(t, os.WriteFile(notes, []byte(subsonictest.Password), 0o600))
+
+	term, err := harness.Launch(t.Context(), sb, &harness.Options{Width: 80, Height: 24})
+	require.NoError(t, err)
+	require.NoError(t, term.Close())
+	assert.FileExists(t, notes)
+
+	require.ErrorContains(t, sb.Close(), notes+" holds "+subsonictest.Password)
 }
 
 // TestCellStyle covers the style queries, in which the selected album row has the theme's colors
