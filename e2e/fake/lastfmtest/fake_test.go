@@ -58,14 +58,14 @@ func TestFakeAllowAll(t *testing.T) {
 	client := fake.Client()
 
 	body := post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getToken"}})
-	assert.JSONEq(t, `{"token":"token-1"}`, body)
+	assert.JSONEq(t, `{"token":"`+TokenPrefix+`1"}`, body)
 
 	fake.AllowAll()
 
 	body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getToken"}})
-	assert.JSONEq(t, `{"token":"token-2"}`, body)
+	assert.JSONEq(t, `{"token":"`+TokenPrefix+`2"}`, body)
 
-	for _, token := range []string{"token-1", "token-2"} {
+	for _, token := range []string{TokenPrefix + "1", TokenPrefix + "2"} {
 		body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getSession"}, "token": {token}})
 		assert.JSONEq(t, `{"session":{"name":"nick","key":"session","subscriber":0}}`, body, token)
 	}
@@ -84,12 +84,12 @@ func TestFakeFlow(t *testing.T) {
 	client := fake.Client()
 
 	body := post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getToken"}})
-	assert.JSONEq(t, `{"token":"token-1"}`, body)
+	assert.JSONEq(t, `{"token":"`+TokenPrefix+`1"}`, body)
 
 	fake.Allow()
 	assert.Zero(t, fake.Sessions(), "allowing the token hands out no session yet")
 
-	body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getSession"}, "token": {"token-1"}})
+	body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getSession"}, "token": {TokenPrefix + "1"}})
 	assert.JSONEq(t, `{"session":{"name":"nick","key":"session","subscriber":0}}`, body)
 	assert.Equal(t, 1, fake.Sessions())
 

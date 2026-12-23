@@ -16,8 +16,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
@@ -25,37 +29,27 @@ import (
 // such as "e2e" occurs in a sandbox's paths and in the fakes' own answers, which gofi keeps.
 const minCredential = 10
 
-// fakeCredentials are the credentials the fakes under e2e/fake accept or hand out, and the prefixes
-// of the tokens they number.
-//
-// gofi keeps them only in the encrypted secrets file. A sandbox's other files, the log and the
-// database among them, must not contain one in plaintext.
-var fakeCredentials = []string{
-	subsonictest.Password, jellyfintest.Password, jellyfintest.Secret, jellyfintest.Token,
-	lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session,
-	"account-token-", "server-token-", "transient-",
-}
-
-// Errors of the leak scan.
+// Errors of the leak checks.
 var (
 	// errLeak is returned by [Sandbox.CheckLeaks] when a file in the sandbox contains a credential
-	// in plaintext.
-	errLeak = errors.New("a credential reached a file in the sandbox")
-	// errAmbiguousCredential is returned by [Sandbox.Leaks] for a credential that could match text
-	// that is no credential.
+	// in plaintext, and by [Process.Close] when gofi showed one.
+	errLeak = errors.New("a credential leaked")
+	// errAmbiguousCredential is returned by [Sandbox.CheckLeaks] for a credential that could match
+	// text that is no credential.
 	//
 	// That is one shorter than 10 bytes, or one that is part of the sandbox's own path, which gofi
 	// writes into its database and log.
 	errAmbiguousCredential = errors.New("a credential the leak scan looks for is not unique")
 )
 
-// CheckLeaks looks in the sandbox's files, as [Sandbox.Leaks] does, for every credential of the fakes
-// and for every passphrase given for its secrets file.
+// CheckLeaks looks in every file of the sandbox for every credential of the fakes and for every
+// passphrase given for its secrets file. Every gofi in the sandbox must have exited, since one that
+// runs can remove a file the scan is about to read.
 //
 // Returns:
 //   - error: a leak failure that lists each leak, or the failure to look.
 func (sb *Sandbox) CheckLeaks() error {
-	found, err := sb.Leaks(slices.AppendSeq(slices.Clone(fakeCredentials), maps.Keys(sb.passphrases))...)
+	found, err := sb.leaks(sb.credentials()...)
 	if err != nil {
 		return err
 	}
@@ -67,20 +61,32 @@ func (sb *Sandbox) CheckLeaks() error {
 	return nil
 }
 
-// Leaks lists the files in the sandbox that contain one of the values in plaintext.
+// credentials returns what gofi keeps only in the encrypted secrets file. That is every credential of
+// the fakes under e2e/fake and every passphrase given for the file.
+//
+// Returns:
+//   - []string: the credentials.
+func (sb *Sandbox) credentials() []string {
+	return slices.Concat(
+		googletest.Credentials(), jellyfintest.Credentials(), lastfmtest.Credentials(), listenbrainztest.Credentials(),
+		plextest.Credentials(), soundcloudtest.Credentials(), subsonictest.Credentials(),
+		slices.Collect(maps.Keys(sb.passphrases)),
+	)
+}
+
+// leaks lists the files in the sandbox that contain one of the values in plaintext.
 //
 // Its log, database, and caches are among those files. A value that could match text that is no
-// credential is refused before the scan, so a match always means a leak. Every gofi in the sandbox
-// must have exited, since one that runs can remove a file the scan is about to read.
+// credential is refused before the scan, so a match always means a leak.
 //
 // Parameters:
-//   - values: the credentials to look for, of which empty ones are skipped.
+//   - values: the credentials to look for.
 //
 // Returns:
 //   - []string: each leak, as the file and the value found in it.
 //   - error: a refusal of an ambiguous credential, or the failure to walk the sandbox or read a
 //     file.
-func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
+func (sb *Sandbox) leaks(values ...string) ([]string, error) {
 	err := sb.checkUnique(values)
 	if err != nil {
 		return nil, err
@@ -107,7 +113,7 @@ func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 		}
 
 		for _, value := range values {
-			if value != "" && bytes.Contains(data, []byte(value)) {
+			if bytes.Contains(data, []byte(value)) {
 				found = append(found, filepath.Join(sb.Root, name)+" holds "+value)
 			}
 		}
@@ -125,13 +131,13 @@ func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 // than 10 bytes, or one that is part of the sandbox's path.
 //
 // Parameters:
-//   - values: the credentials, of which empty ones are skipped.
+//   - values: the credentials.
 //
 // Returns:
 //   - error: a refusal that quotes the first ambiguous credential, or nil.
 func (sb *Sandbox) checkUnique(values []string) error {
 	for _, value := range values {
-		if value != "" && (len(value) < minCredential || strings.Contains(sb.Root, value)) {
+		if len(value) < minCredential || strings.Contains(sb.Root, value) {
 			return fmt.Errorf("look for leaks: %w: %q", errAmbiguousCredential, value)
 		}
 	}

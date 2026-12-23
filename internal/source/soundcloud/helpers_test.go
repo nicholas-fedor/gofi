@@ -120,10 +120,7 @@ func openDB(t *testing.T) *store.Store {
 func assertNoSecrets(t *testing.T, text string) {
 	t.Helper()
 
-	for _, secret := range []string{
-		soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
-		soundcloudtest.CodePrefix, soundcloudtest.Signature, "Policy=",
-	} {
+	for _, secret := range append(soundcloudtest.Credentials(), "Policy=") {
 		assert.NotContains(t, text, secret, "%q holds %q", text, secret)
 	}
 }

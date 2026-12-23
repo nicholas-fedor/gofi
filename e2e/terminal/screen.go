@@ -78,8 +78,8 @@ func (t *Term) Cell(x, y int) (Cell, bool) {
 	}, true
 }
 
-// Output returns the end of everything gofi wrote to the terminal, without escape sequences. It
-// holds what gofi printed outside the TUI, such as a panic.
+// Output returns everything gofi wrote to the terminal since it started, without escape sequences. It
+// holds what gofi printed outside the TUI too, such as a panic.
 //
 // Returns:
 //   - string: the output.

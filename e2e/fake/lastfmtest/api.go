@@ -41,7 +41,7 @@ func (f *Fake) method(resp http.ResponseWriter, form url.Values) {
 
 	switch form.Get("method") {
 	case "auth.getToken":
-		token := "token-" + strconv.Itoa(len(f.tokens)+1)
+		token := TokenPrefix + strconv.Itoa(len(f.tokens)+1)
 
 		f.tokens[token] = f.allowAll
 

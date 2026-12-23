@@ -38,7 +38,7 @@ type Sandbox struct {
 	State string
 	// Music is an empty folder for fixture libraries, which is also XDG_MUSIC_DIR.
 	Music string
-	// passphrases are the ones given for the secrets file, which none of the sandbox's files may hold.
+	// passphrases are the ones given for the secrets file, which gofi may neither store nor show.
 	passphrases map[string]struct{}
 	// env is the environment of every gofi process.
 	env []string

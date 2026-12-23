@@ -7,7 +7,6 @@ package sources_test
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
@@ -38,38 +36,21 @@ import (
 func startYouTubeSources(t *testing.T) *harness.TUI {
 	t.Helper()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		profile := filepath.Join(sb.Root, "config", "BraveSoftware", "Brave-Browser", "Default")
 
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
+		err := os.MkdirAll(profile, 0o700)
+		if err != nil {
+			return err
+		}
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			profile := filepath.Join(sb.Root, "config", "BraveSoftware", "Brave-Browser", "Default")
+		err = os.WriteFile(filepath.Join(profile, "Preferences"), []byte("{}"), 0o600)
+		if err != nil {
+			return err
+		}
 
-			err := os.MkdirAll(profile, 0o700)
-			if err != nil {
-				return err
-			}
-
-			err = os.WriteFile(filepath.Join(profile, "Preferences"), []byte("{}"), 0o600)
-			if err != nil {
-				return err
-			}
-
-			err = setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return err
-			}
-
-			return setup.AddYouTube(ctx, sb)
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+		return setup.AddYouTube(ctx, sb)
+	}, newYouTube(t).Env()...)
 
 	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card",

@@ -59,6 +59,15 @@ const (
 	jellyfinTick = 100 * time.Nanosecond
 )
 
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret. A
+// token with a number is listed by its prefix.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{Password, Secret, Token}
+}
+
 // New starts a fake Jellyfin server that holds albums, newest first. The caller closes it.
 //
 // Parameters:

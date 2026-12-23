@@ -10,9 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
@@ -44,27 +41,4 @@ func WaitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Durati
 
 		time.Sleep(logPoll)
 	}
-}
-
-// NoLeaks quits gofi. Then it checks that the screen, the log, and the files of the sandbox contain
-// none of the credentials. The database and the caches are among those files.
-//
-// Parameters:
-//   - t: the test.
-//   - tui: the running gofi, which is quit.
-//   - credentials: the values to look for.
-func NoLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
-	t.Helper()
-
-	tui.Close()
-
-	output, log := tui.Term().Output(), tui.Term().Sandbox().Log()
-	for _, credential := range credentials {
-		assert.NotContains(t, output, credential, "no credential reaches the screen")
-		assert.NotContains(t, log, credential, "no credential reaches the log")
-	}
-
-	leaks, err := tui.Term().Sandbox().Leaks(credentials...)
-	require.NoError(t, err)
-	assert.Empty(t, leaks, "no credential reaches a file of the sandbox")
 }

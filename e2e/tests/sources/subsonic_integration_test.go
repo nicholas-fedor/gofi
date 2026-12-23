@@ -27,18 +27,12 @@ func TestSubsonicSource(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := harness.Start(t, harness.Options{
+	tui := suite.StartSeeded(t, harness.Options{
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return err
-			}
-
 			return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 		},
-		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: nil, Width: 80, Height: 24,
+		Passphrase: suite.Passphrase, Width: 80, Height: 24,
 	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press("/")
 	tui.Type("massive")

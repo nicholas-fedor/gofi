@@ -75,12 +75,21 @@ const (
 	// RefreshPrefix starts every refresh token.
 	RefreshPrefix = "sc-refresh-"
 	// CodePrefix starts every sign-in code.
-	CodePrefix = "sc-code-"
+	CodePrefix = "sc-sign-in-code-"
 	// Signature is the signature in every CDN link.
 	Signature = "fake-cdn-signature"
 	// DefaultUser is the account's username when [Options.User] names none.
 	DefaultUser = "nick"
 )
+
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret. A
+// token with a number is listed by its prefix.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{ClientSecret, AccessPrefix, RefreshPrefix, CodePrefix, Signature}
+}
 
 // New starts a fake, which closes when the test ends.
 //

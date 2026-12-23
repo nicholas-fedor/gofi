@@ -108,6 +108,15 @@ const (
 	pollInterval = 1
 )
 
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret. A
+// token with a number is listed by its prefix.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{ClientSecret, DeviceCode, RefreshToken, AccessPrefix}
+}
+
 // New returns a fake that answers as opts say. A server [Fake.URL] starts closes when the test
 // ends.
 //

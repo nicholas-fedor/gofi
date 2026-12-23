@@ -6,8 +6,6 @@
 package sources_test
 
 import (
-	"context"
-	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -16,9 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
-	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
@@ -34,26 +30,7 @@ const warmTimeout = 10 * time.Second
 func TestYouTubeWarm(t *testing.T) {
 	t.Parallel()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
-
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
-
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if seedErr != nil {
-				return seedErr
-			}
-
-			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	_, tui := startYouTube(t, "--cookies-from-browser", "firefox")
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
@@ -109,7 +110,7 @@ func TestLoginLastfm(t *testing.T) {
 
 	assert.Equal(t, []string{"Last.fm API key: ", "Last.fm shared secret: "}, term.asked)
 	assert.Equal(t, "Open this page and allow gofi to scrobble:\n"+
-		"  https://www.last.fm/api/auth/?api_key="+fmAccount.Key+"&token=token-1\n"+
+		"  https://www.last.fm/api/auth/?api_key="+fmAccount.Key+"&token="+lastfmtest.TokenPrefix+"1\n"+
 		"Linked Last.fm as nick-fm.\n", out.String())
 	assert.NotContains(t, out.String(), fmAccount.Secret)
 	assert.NotContains(t, out.String(), fmAccount.Session)

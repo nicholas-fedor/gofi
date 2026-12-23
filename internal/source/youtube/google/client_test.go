@@ -139,9 +139,7 @@ func TestAddresses(t *testing.T) {
 func assertClean(t *testing.T, err error) {
 	t.Helper()
 
-	for _, secret := range []string{
-		googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix, googletest.DeviceCode,
-	} {
+	for _, secret := range googletest.Credentials() {
 		assert.NotContains(t, err.Error(), secret)
 	}
 

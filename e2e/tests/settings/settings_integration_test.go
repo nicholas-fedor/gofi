@@ -23,14 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
-// Settings fixtures.
-const (
-	// settingsToken is the ListenBrainz token the Settings view links, distinctive so the test can
-	// look for it.
-	settingsToken = "lb-settings-token-SECRET-4c2e"
-	// settingPoll is how often a test reads a setting while it waits for a change.
-	settingPoll = 50 * time.Millisecond
-)
+// settingPoll is how often a test reads a setting while it waits for a change.
+const settingPoll = 50 * time.Millisecond
 
 // openSection opens the Settings view, goes from its Appearance section to another through the
 // section list, with the keys as the steps up or down it, and opens the section's controls.
@@ -142,13 +136,10 @@ func TestSettingsMusicFolders(t *testing.T) {
 //   - the Link ListenBrainz dialog takes the token masked.
 //   - the fake checks the token.
 //   - the section shows the service linked as the token's account.
-//
-// Once gofi quits, the screen, the log, and the other files of the sandbox are free of the token
-// and the passphrase.
 func TestSettingsLinkListenBrainz(t *testing.T) {
 	t.Parallel()
 
-	fake := listenbrainztest.New(t, settingsToken, "nick")
+	fake := listenbrainztest.New(t, listenbrainztest.Token, "nick")
 	tui := suite.StartSecrets(t, e2eenv.ListenBrainzEnv+"="+fake.URL())
 
 	openSection(t, tui, "Scrobbling", "down", "down")
@@ -156,12 +147,12 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 		suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
+	tui.Answer(t, harness.SecretsPrompt, suite.Passphrase)
 	tui.WaitForFunc(t, "the Link ListenBrainz dialog",
 		suite.ContainsAll("╭─ Link ListenBrainz ─", "listenbrainz.org/settings", "User token"), suite.ScreenTimeout)
 
-	tui.Type(settingsToken)
-	tui.WaitFor(t, strings.Repeat("•", len(settingsToken)), suite.ScreenTimeout)
+	tui.Type(listenbrainztest.Token)
+	tui.WaitFor(t, strings.Repeat("•", len(listenbrainztest.Token)), suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "ListenBrainz linked", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Link ListenBrainz ─") && terminal.Contains(screen, "✓ linked as nick · 0 queued")
@@ -171,8 +162,6 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 	out, err := tui.Term().Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Regexp(t, `listenbrainz\s+linked as nick`, out)
-
-	suite.NoLeaks(t, tui, settingsToken, suite.Passphrase)
 }
 
 // TestSettingsLinkLastfm covers linking Last.fm from the Scrobbling section through the real
@@ -182,9 +171,6 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 //   - once the fake allows the token, gofi asks for the session, and the dialog shows the account
 //     linked.
 //   - Done closes the dialog, and the section shows Last.fm linked.
-//
-// Once gofi quits, none of the API account, the session key, the page, and the passphrase is found
-// on the screen, in the log, or in any file of the sandbox.
 func TestSettingsLinkLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -193,7 +179,7 @@ func TestSettingsLinkLastfm(t *testing.T) {
 
 	openSection(t, tui, "Scrobbling", "down", "down")
 	tui.Press("down", "down", "enter")
-	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
+	tui.Answer(t, harness.SecretsPrompt, suite.Passphrase)
 	tui.WaitForFunc(t, "the Link Last.fm dialog",
 		suite.ContainsAll("╭─ Link Last.fm ─", "last.fm/api/account/create", "API key", "Shared secret"), suite.ScreenTimeout)
 
@@ -223,6 +209,4 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	out, err := tui.Term().Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Regexp(t, `lastfm\s+linked as `+lastfmtest.User, out)
-
-	suite.NoLeaks(t, tui, lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, suite.Passphrase)
 }

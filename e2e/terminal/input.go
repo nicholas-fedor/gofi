@@ -186,7 +186,6 @@ func (t *Term) pumpOutput() {
 
 			_, _ = t.emu.Write(buf[:n]) //nolint:errcheck // The emulator only fails once closed.
 			t.output = append(t.output, buf[:n]...)
-			t.output = t.output[max(len(t.output)-outputTail, 0):]
 			t.mu.Unlock()
 
 			select {

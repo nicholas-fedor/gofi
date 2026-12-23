@@ -92,6 +92,17 @@ type wireInfo struct {
 	DurationMS int64 `json:"duration_ms"`
 }
 
+// Token is the token the end-to-end tests give a fake, distinctive so the leak checks can look for it.
+const Token = "e2e-listenbrainz-token-7f3a"
+
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{Token}
+}
+
 // New starts a fake that accepts token for user, closed when the test ends.
 //
 // Parameters:

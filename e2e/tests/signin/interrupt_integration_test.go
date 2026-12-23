@@ -107,7 +107,7 @@ func TestInterruptStart(t *testing.T) {
 	sb := harness.TempSandbox(t, suite.Binary)
 	require.NoError(t, setup.AddSubsonic(t.Context(), sb, "Navidrome", server, suite.Passphrase))
 
-	interrupt(t, spawnInShell(t, sb), suite.SecretsPrompt, "gofi exited 0")
+	interrupt(t, spawnInShell(t, sb), harness.SecretsPrompt, "gofi exited 0")
 }
 
 // TestInterruptCommand covers ctrl+c at the passphrase prompt of gofi auth init, which fails and
@@ -136,7 +136,7 @@ func TestInterruptTUI(t *testing.T) {
 
 	term := spawnInShell(t, sb)
 	askInTUI(t, term)
-	interrupt(t, term, suite.SecretsPrompt, "gofi exited 0")
+	interrupt(t, term, harness.SecretsPrompt, "gofi exited 0")
 }
 
 // TestInterruptAttached covers ctrl+c while the TUI of gofi serve asks for the secrets passphrase on
@@ -157,7 +157,7 @@ func TestInterruptAttached(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, svc.Stop()) })
 
 	askInTUI(t, term)
-	interrupt(t, term, suite.SecretsPrompt, "gofi exited 0")
+	interrupt(t, term, harness.SecretsPrompt, "gofi exited 0")
 
 	next := harness.StartIn(t, sb, harness.Options{Width: suite.FullWidth, Height: suite.FullHeight})
 	next.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll("+ Plex", "Skip"), suite.StartTimeout)

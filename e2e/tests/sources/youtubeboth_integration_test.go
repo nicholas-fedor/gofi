@@ -7,8 +7,6 @@ package sources_test
 
 import (
 	"context"
-	"errors"
-	"slices"
 	"strings"
 	"testing"
 
@@ -17,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
@@ -46,30 +43,12 @@ const (
 func TestYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
-
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
-
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if seedErr != nil {
-				return seedErr
-			}
-
-			return setup.AddYouTubeGoogle(ctx, sb, suite.Passphrase, googletest.ClientID, googletest.ClientSecret,
-				"--cookies-from-browser", "firefox")
-		},
-		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
-		Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddYouTubeGoogle(ctx, sb, suite.Passphrase, googletest.ClientID, googletest.ClientSecret,
+			"--cookies-from-browser", "firefox")
+	}, append(newYouTube(t).Env(), e2eenv.GoogleEnv+"="+fake.URL())...)
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)
@@ -93,31 +72,7 @@ func TestYouTubeBoth(t *testing.T) {
 	watchLater := ytdlpRun(runs, "list="+youtubetest.YouTubeWatchLater)
 	require.NotNil(t, watchLater, "Watch later listed through yt-dlp: %q", runs)
 
-	for _, run := range runs {
-		if slices.Contains(run, "--version") {
-			continue
-		}
-
-		if resolves(run) {
-			assert.NotContains(t, run, "--cookies-from-browser", "a video that plays without cookies resolves without them")
-
-			continue
-		}
-
-		at := slices.Index(run, "--cookies-from-browser")
-		require.GreaterOrEqual(t, at, 0, "every run reaching YouTube reads the browser's session: %q", run)
-		assert.Equal(t, "firefox", run[at+1], "%q", run)
-
-		joined := strings.Join(run, " ")
-		for _, secret := range []string{googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix} {
-			assert.NotContains(t, joined, secret, "no run passes a Google secret")
-		}
-	}
-
-	log := tui.Term().Sandbox().Log()
-	for _, secret := range []string{googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix} {
-		assert.NotContains(t, log, secret, "no Google secret reaches the log")
-	}
+	checkCookieRuns(t, runs)
 }
 
 // TestEditYouTubeGoogleOn covers turning the Google account on through the Edit dialog of a YouTube
@@ -128,39 +83,19 @@ func TestYouTubeBoth(t *testing.T) {
 //   - the dialog then opens again with the row checked.
 //   - Save asks Google for a code, and its approval saves the edit.
 //   - the card then shows both ways and offers Sign in.
-//
-// The log contains no Google secret.
 func TestEditYouTubeGoogleOn(t *testing.T) {
 	t.Parallel()
 
-	yt, err := youtubetest.New()
-	if errors.Is(err, fixture.ErrNoFFmpeg) {
-		t.Skip("ffmpeg is not installed")
-	}
-
-	require.NoError(t, err)
-	t.Cleanup(yt.Close)
-
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			seedErr := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if seedErr != nil {
-				return seedErr
-			}
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		err := sb.InitSecrets(ctx, suite.Passphrase)
+		if err != nil {
+			return err
+		}
 
-			seedErr = sb.InitSecrets(ctx, suite.Passphrase)
-			if seedErr != nil {
-				return seedErr
-			}
-
-			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
-		Width: suite.FullWidth, Height: suite.FullHeight,
-	})
-	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
+		return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
+	}, append(newYouTube(t).Env(), e2eenv.GoogleEnv+"="+fake.URL())...)
 
 	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card", suite.ContainsAll("Sources 2 configured", "╭─ YouTube ─ YouTube",
@@ -175,7 +110,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 
 	tui.Press("tab")
 	typeClient(t, tui)
-	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
+	tui.Answer(t, harness.SecretsPrompt, suite.Passphrase)
 
 	// The first dialog shows the typed client until the secrets file is open. A new dialog with empty
 	// client fields then takes its place, and typing before that is lost.
@@ -194,11 +129,6 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 	tui.Snapshot("edit-youtube-both")
 
 	assert.Contains(t, fake.Calls(), "POST /device/code", "the edit signed in through the device flow")
-
-	log := tui.Term().Sandbox().Log()
-	for _, secret := range []string{googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix} {
-		assert.NotContains(t, log, secret, "no Google secret reaches the log")
-	}
 }
 
 // typeClient types the fake Google's OAuth client into the Edit YouTube dialog, whose focus is in

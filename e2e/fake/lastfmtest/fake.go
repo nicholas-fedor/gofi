@@ -81,9 +81,21 @@ const (
 	Secret = "e2e-lastfm-shared-secret-9e2b"
 	// Session is the session key a sign-in hands out.
 	Session = "e2e-lastfm-session-key-07aa"
+	// TokenPrefix starts every token a sign-in begins with, which is in the address of the
+	// authorization page.
+	TokenPrefix = "e2e-lastfm-token-"
 	// User is the user's name.
 	User = "nick"
 )
+
+// Credentials returns the credentials the fake accepts or hands out, which gofi must keep secret. A
+// token with a number is listed by its prefix.
+//
+// Returns:
+//   - []string: the credentials.
+func Credentials() []string {
+	return []string{Key, Secret, Session, TokenPrefix}
+}
 
 // E2EAccount returns what a fake Last.fm for the end-to-end tests knows, for [New].
 //

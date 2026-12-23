@@ -139,8 +139,8 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	sections := map[string]int{"3": sizes[0], "4": sizes[1]}
 
 	fake := &Fake{
-		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
-		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
+		server: nil, sections: sections, library: newLibrary(sections), accountToken: accountPrefix + "1",
+		serverToken: serverPrefix + "1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
 		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false,
 		gone: map[string]bool{}, ranges: nil, changed: ContentChanged, scanning: false,
 	}
@@ -267,7 +267,7 @@ func (f *Fake) issue(resp http.ResponseWriter) {
 
 	f.issued++
 
-	f.transient = "transient-" + strconv.Itoa(f.issued)
+	f.transient = transientPrefix + strconv.Itoa(f.issued)
 	reply(resp, fmt.Sprintf(`{"MediaContainer":{"token":%q}}`, f.transient))
 }
 

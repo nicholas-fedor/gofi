@@ -9,6 +9,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
@@ -33,7 +35,7 @@ type Options struct {
 }
 
 // Process is gofi running in a terminal in a sandbox. Its Close reports how gofi ended, with the
-// gofi log.
+// gofi log, and the credentials gofi showed.
 type Process struct {
 	*terminal.Term
 
@@ -41,8 +43,8 @@ type Process struct {
 	sandbox *Sandbox
 }
 
-// passphrasePrompt is what gofi asks before it unlocks the secrets file.
-const passphrasePrompt = "Secrets passphrase:"
+// SecretsPrompt is what gofi asks before it unlocks the secrets file.
+const SecretsPrompt = "Secrets passphrase:"
 
 // Launch starts gofi in the sandbox, in a new terminal of the size the options give.
 //
@@ -69,7 +71,7 @@ func Launch(ctx context.Context, sb *Sandbox, opts *Options) (*Process, error) {
 	process := &Process{Term: term, sandbox: sb}
 
 	if opts.Passphrase != "" {
-		_, err = process.Answer(ctx, passphrasePrompt, opts.Passphrase)
+		_, err = process.Answer(ctx, SecretsPrompt, opts.Passphrase)
 		if err != nil {
 			return nil, errors.Join(fmt.Errorf("unlock the secrets file: %w", err), process.Close())
 		}
@@ -84,7 +86,7 @@ func Launch(ctx context.Context, sb *Sandbox, opts *Options) (*Process, error) {
 }
 
 // Answer waits for a passphrase prompt and types the passphrase, as [terminal.Term.Answer] does.
-// [Sandbox.CheckLeaks] then looks for the passphrase too.
+// [Process.Close] and [Sandbox.CheckLeaks] then look for the passphrase too.
 //
 // Parameters:
 //   - ctx: bounds the wait for the prompt.
@@ -100,17 +102,28 @@ func (p *Process) Answer(ctx context.Context, prompt, passphrase string) (string
 	return p.Term.Answer(ctx, prompt, passphrase) //nolint:wrapcheck // Answer names what failed.
 }
 
-// Close quits gofi and leaves the sandbox as it is. It is safe to call more than once.
+// Close quits gofi and looks for credentials in everything gofi wrote to the terminal. It leaves the
+// sandbox as it is, and is safe to call more than once.
 //
 // Returns:
-//   - error: how gofi ended, with the end of the gofi log, or nil for a clean exit.
+//   - error: how gofi ended, with the end of the gofi log, joined with the credentials gofi showed. It is
+//     nil for a clean exit that showed none.
 func (p *Process) Close() error {
 	err := p.Term.Close()
 	if err != nil {
-		return fmt.Errorf("%w%s", err, p.sandbox.LogReport())
+		err = fmt.Errorf("%w%s", err, p.sandbox.LogReport())
 	}
 
-	return nil
+	output := p.Output()
+
+	shown := slices.DeleteFunc(p.sandbox.credentials(), func(credential string) bool {
+		return !strings.Contains(output, credential)
+	})
+	if len(shown) > 0 {
+		err = errors.Join(err, fmt.Errorf("%w: the terminal shows %s", errLeak, strings.Join(shown, ", ")))
+	}
+
+	return err
 }
 
 // Sandbox returns gofi's isolated home.

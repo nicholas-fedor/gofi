@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"charm.land/cvt"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/creack/pty"
 )
 
@@ -56,7 +57,7 @@ type Term struct {
 	exited chan struct{}
 	// pumped is closed when the terminal output has ended.
 	pumped chan struct{}
-	// output is the tail of the raw output, guarded by mu.
+	// output is everything gofi wrote, with its escape sequences, guarded by mu.
 	output []byte
 	// pumps tracks the goroutines that move bytes and wait for gofi.
 	pumps sync.WaitGroup
@@ -76,8 +77,8 @@ const (
 	defaultWidth = 80
 	// defaultHeight is the terminal height when none is given.
 	defaultHeight = 24
-	// outputTail is how much raw output is kept for failure reports.
-	outputTail = 64 << 10
+	// reportTail is how much of the raw output a failure report shows.
+	reportTail = 64 << 10
 	// readBuffer is the size of one read from the terminal.
 	readBuffer = 32 << 10
 	// quitTimeout is how long Close waits for gofi to quit on ctrl+c.
@@ -146,7 +147,7 @@ func (t *Term) Ready(ctx context.Context) error {
 
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("wait for the TUI: %w\n%s", ctx.Err(), t.Output())
+			return fmt.Errorf("wait for the TUI: %w\n%s", ctx.Err(), t.report())
 		case <-t.exited:
 			return nil
 		case <-t.changed:
@@ -199,6 +200,18 @@ func (t *Term) quit() bool {
 	}
 }
 
+// report returns the last 64 KiB gofi wrote to the terminal, without escape sequences, for a failure
+// report.
+//
+// Returns:
+//   - string: the end of the output.
+func (t *Term) report() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	return ansi.Strip(string(t.output[max(len(t.output)-reportTail, 0):]))
+}
+
 // result describes how gofi ended.
 //
 // Parameters:
@@ -208,7 +221,7 @@ func (t *Term) quit() bool {
 //   - error: a failure when gofi did not quit on ctrl+c or when it panicked, or the exit error,
 //     each with the end of the output, or nil for a clean quit.
 func (t *Term) result(clean bool) error {
-	output := t.Output()
+	output := t.report()
 
 	switch {
 	case !clean:
