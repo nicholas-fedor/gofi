@@ -26,6 +26,10 @@ type TUI struct {
 	tb testing.TB
 }
 
+// locateTimeout is how long [TUI.Locate] waits for its text, which covers a frame that is still being
+// drawn.
+const locateTimeout = 10 * time.Second
+
 // Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase while
 // the TUI hands the terminal over.
 //
@@ -62,8 +66,8 @@ func (u *TUI) Click(col, row int) {
 	}
 }
 
-// ClickText clicks the first cell of the first place text shows on the screen, failing the test
-// when it shows nowhere.
+// ClickText clicks the first cell of the first place text shows on the screen, once it shows. It
+// fails the test when the text does not show within 10 seconds.
 //
 // Parameters:
 //   - text: the text to click.
@@ -123,9 +127,9 @@ func (u *TUI) DoubleClick(col, row int) {
 	}
 }
 
-// Locate returns the cell where text first shows on the screen.
+// Locate returns the cell where text first shows on the screen, once it shows.
 //
-// It fails the test with the screen when the text shows nowhere.
+// It fails the test with the screen when the text does not show within 10 seconds.
 //
 // Parameters:
 //   - text: the text to find.
@@ -138,10 +142,13 @@ func (u *TUI) DoubleClick(col, row int) {
 func (u *TUI) Locate(text string) (col, row int) {
 	u.tb.Helper()
 
-	col, row, ok := designtest.Locate(u.term.Screen(), text)
-	if !ok {
-		u.tb.Fatalf("locate %q: not on the screen\n%s", text, u.term.Text())
-	}
+	u.WaitForFunc(u.tb, strconv.Quote(text), func(screen []string) bool {
+		var found bool
+
+		col, row, found = designtest.Locate(screen, text)
+
+		return found
+	}, locateTimeout)
 
 	return col, row
 }
@@ -284,11 +291,12 @@ func (u *TUI) WheelDown(col, row int) {
 	}
 }
 
-// Start launches gofi for a test.
+// Start launches gofi for a test in a sandbox of its own, failing the test when the setup fails or gofi
+// cannot start.
 //
-// It fails it when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi
-// then panics, exits with an error, or leaks a credential. A sandbox kept with [Options.Keep] goes
-// only after that, so the leak scan still finds its files.
+// gofi and then the sandbox are closed when the test ends. The test fails if gofi panics or exits with
+// an error, or if a credential leaked into the sandbox. A test that closes gofi itself can still read
+// the sandbox's files.
 //
 // Parameters:
 //   - tb: the test.
@@ -299,42 +307,33 @@ func (u *TUI) WheelDown(col, row int) {
 func Start(tb testing.TB, opts Options) *TUI {
 	tb.Helper()
 
-	term, err := Launch(tb.Context(), &opts)
-	if err != nil {
-		tb.Fatalf("start gofi: %v", err)
+	sb := TempSandbox(tb, opts.Binary, opts.Env...)
+
+	if opts.Setup != nil {
+		err := opts.Setup(tb.Context(), sb)
+		if err != nil {
+			tb.Fatalf("set up the sandbox: %v", err)
+		}
 	}
 
-	tui := &TUI{term: term, tb: tb}
-
-	tb.Cleanup(func() {
-		tui.Close()
-
-		if opts.Keep {
-			err := term.Sandbox().Remove()
-			if err != nil {
-				tb.Errorf("%v", err)
-			}
-		}
-	})
-
-	return tui
+	return StartIn(tb, sb, opts)
 }
 
-// StartIn launches gofi for a test in the test's own sandbox, failing the test when gofi cannot
-// start. gofi is closed when the test ends, and the test fails if gofi then panics or exits with an
-// error.
+// StartIn launches gofi for a test in a sandbox the test already has, failing the test when gofi
+// cannot start. gofi is closed when the test ends, and the test fails if gofi then panics or exits
+// with an error.
 //
 // Parameters:
 //   - tb: the test.
-//   - sb: the sandbox.
-//   - opts: the arguments and the terminal.
+//   - sb: the sandbox, such as one from [TempSandbox].
+//   - opts: the passphrase, the arguments, and the terminal.
 //
 // Returns:
 //   - *TUI: the running gofi.
 func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
 	tb.Helper()
 
-	term, err := LaunchIn(tb.Context(), sb, &opts)
+	term, err := Launch(tb.Context(), sb, &opts)
 	if err != nil {
 		tb.Fatalf("start gofi: %v", err)
 	}

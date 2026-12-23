@@ -48,12 +48,12 @@ var (
 //
 // Parameters:
 //   - ctx: bounds the commands.
-//   - term: the running gofi, which Drive closes.
+//   - term: the running gofi, which it closes.
 //   - in: the commands.
 //   - out: where the screens go.
 //
 // Returns:
-//   - error: the [terminal.Term.Close] failure, or the read or write failure.
+//   - error: the [harness.Process.Close] failure, or the read or write failure.
 func runCommands(ctx context.Context, term *harness.Process, in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 
@@ -84,7 +84,7 @@ func runCommands(ctx context.Context, term *harness.Process, in io.Reader, out i
 // describeExit describes how gofi ended.
 //
 // Parameters:
-//   - err: the [terminal.Term.Close] result.
+//   - err: the [harness.Process.Close] result.
 //
 // Returns:
 //   - string: "clean", or the error.

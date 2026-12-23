@@ -28,7 +28,7 @@ import (
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
-	sb := suite.NewSandbox(t)
+	sb := harness.TempSandbox(t, suite.Binary)
 
 	require.NoError(t, setup.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
 
@@ -36,7 +36,7 @@ func TestAttach(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, svc.Stop()) })
 
-	first := harness.StartIn(t, sb, harness.Options{Binary: suite.Binary, Width: 120, Height: 36})
+	first := harness.StartIn(t, sb, harness.Options{Width: 120, Height: 36})
 	first.WaitFor(t, "Mezzanine", suite.StartTimeout)
 	first.Press(terminal.ViewTracks)
 	first.WaitFor(t, "gofi › Tracks", suite.ScreenTimeout)
@@ -46,8 +46,10 @@ func TestAttach(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "status")
 	require.NoError(t, err, "gofi serve plays on after q")
 
-	second, err := harness.LaunchIn(t.Context(), sb, &harness.Options{Width: 100, Height: 30})
+	second, err := harness.Launch(t.Context(), sb, &harness.Options{Width: 100, Height: 30})
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = second.Close() })
+
 	require.NoError(t, second.Wait(t.Context(), func(screen []string) bool {
 		return terminal.Contains(screen, "gofi › Tracks")
 	}), "the TUI opens as it was left")
@@ -55,7 +57,7 @@ func TestAttach(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "config", "set", "ui.resume", "false")
 	require.NoError(t, err)
 
-	third := harness.StartIn(t, sb, harness.Options{Binary: suite.Binary, Width: 80, Height: 24})
+	third := harness.StartIn(t, sb, harness.Options{Width: 80, Height: 24})
 	third.WaitFor(t, "Mezzanine", suite.StartTimeout)
 	assert.False(t, terminal.Contains(third.Term().Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
 
@@ -64,7 +66,6 @@ func TestAttach(t *testing.T) {
 
 	require.Error(t, second.WaitExit(ctx), "the replaced gofi exits with the reason")
 	assert.Contains(t, second.Text(), "gofi opened in another terminal")
-	_ = second.Close()
 
 	third.Press("Q")
 	third.WaitExit(t, suite.StartTimeout)

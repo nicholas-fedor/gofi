@@ -56,7 +56,7 @@ func TestCoverArt(t *testing.T) {
 				Tracks: []fixture.Track{{Title: "Angel", Length: time.Minute}},
 			}}, coverColor)
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
@@ -79,7 +79,8 @@ func TestCoverArt(t *testing.T) {
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the player's cover", func([]string) bool {
-		return suite.SameColor(suite.BackgroundAt(t, tui, playerArtCol, playerArtRow), coverColor)
+		return suite.SameColor(suite.BackgroundAt(t, tui, playerArtCol, playerArtRow), coverColor) &&
+			suite.SameColor(suite.BackgroundAt(t, tui, playerArtEndCol, playerArtEndRow), coverColor)
 	}, suite.ScreenTimeout)
 
 	for _, at := range [][2]int{{playerArtCol, playerArtRow}, {playerArtEndCol, playerArtEndRow}} {
@@ -87,8 +88,6 @@ func TestCoverArt(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, "▀", cell.Text, "cell %d,%d draws two pixels", at[0], at[1])
 		assert.True(t, suite.SameColor(cell.Fg, coverColor), "the upper pixel of cell %d,%d", at[0], at[1])
-		assert.True(t, suite.SameColor(cell.Bg, coverColor), "the lower pixel of cell %d,%d", at[0], at[1])
-		assert.False(t, suite.SameColor(cell.Bg, placeholder), "cell %d,%d shows the cover, not the placeholder", at[0], at[1])
 	}
 
 	assert.False(t, suite.SameColor(suite.BackgroundAt(t, tui, playerArtEndCol+1, playerArtRow), coverColor),

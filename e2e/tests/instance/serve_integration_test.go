@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
@@ -30,20 +31,13 @@ import (
 func TestServe(t *testing.T) {
 	t.Parallel()
 
-	sb := suite.NewSandbox(t)
+	sb := harness.TempSandbox(t, suite.Binary)
 
 	require.NoError(t, setup.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
 
 	svc, err := sb.Serve(t.Context())
 	require.NoError(t, err)
-
-	stopped := false
-
-	t.Cleanup(func() {
-		if !stopped {
-			assert.NoError(t, svc.Stop())
-		}
-	})
+	t.Cleanup(func() { assert.NoError(t, svc.Stop()) })
 
 	out, err := sb.Run(t.Context(), "", "status")
 	require.NoError(t, err)
@@ -67,8 +61,6 @@ func TestServe(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, out, "already running")
 
-	stopped = true
-
 	_, err = sb.Run(t.Context(), "", "quit")
 	require.NoError(t, err)
 	require.NoError(t, svc.Wait(), "gofi quit stops gofi serve")
@@ -86,7 +78,7 @@ func TestCommandDuringStart(t *testing.T) {
 
 	require.NoError(t, os.WriteFile(filepath.Join(tools, "ffmpeg"), []byte(script), 0o700))
 
-	sb := suite.NewSandbox(t, "PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
+	sb := harness.TempSandbox(t, suite.Binary, "PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	var wg sync.WaitGroup
 
@@ -120,7 +112,7 @@ func TestCommandDuringPassphrase(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	sb := suite.NewSandbox(t)
+	sb := harness.TempSandbox(t, suite.Binary)
 
 	require.NoError(t, setup.AddSubsonic(t.Context(), sb, "Navidrome", server, suite.Passphrase))
 

@@ -94,7 +94,7 @@ func TestDesktopIntegrations(t *testing.T) {
 			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
 		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{"DBUS_SESSION_BUS_ADDRESS=" + address},
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

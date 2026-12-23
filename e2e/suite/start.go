@@ -10,9 +10,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
@@ -32,24 +29,6 @@ const (
 	FullHeight = 36
 )
 
-// NewSandbox returns a sandbox for a test that starts gofi itself, removed when the test ends.
-//
-// Parameters:
-//   - t: the test.
-//   - env: the environment variables to add, each as NAME=value.
-//
-// Returns:
-//   - *harness.Sandbox: the sandbox.
-func NewSandbox(t *testing.T, env ...string) *harness.Sandbox {
-	t.Helper()
-
-	sb, err := harness.NewSandbox(Binary, env)
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
-
-	return sb
-}
-
 // StartLibrary starts gofi at a size with the default library and waits for its albums.
 //
 // Parameters:
@@ -62,27 +41,16 @@ func NewSandbox(t *testing.T, env ...string) *harness.Sandbox {
 func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 	t.Helper()
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return fmt.Errorf("seed the library: %w", err)
-			}
-
-			return nil
-		},
-		Binary: Binary, Passphrase: "", Args: nil, Env: nil, Width: width, Height: height, Keep: false,
+	return startSeeded(t, harness.Options{
+		Setup: nil, Binary: Binary, Passphrase: "", Args: nil, Env: nil, Width: width, Height: height,
 	})
-	tui.WaitFor(t, "Mezzanine", StartTimeout)
-
-	return tui
 }
 
-// StartSecrets starts gofi with the default library and an encrypted secrets file.
+// StartSecrets starts gofi with the default library and an encrypted secrets file, and waits for its
+// albums.
 //
-// gofi reaches the fakes the environment names, and starts without unlocking the file, since
-// nothing is linked yet. The sandbox is kept after gofi quits so its files can be read, and is
-// removed when the test ends.
+// gofi reaches the fakes the environment names. It starts without unlocking the file, since nothing is
+// linked yet.
 //
 // Parameters:
 //   - t: the test.
@@ -93,20 +61,10 @@ func StartLibrary(t *testing.T, width, height int) *harness.TUI {
 func StartSecrets(t *testing.T, env ...string) *harness.TUI {
 	t.Helper()
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return fmt.Errorf("seed the library: %w", err)
-			}
-
-			return sb.InitSecrets(ctx, Passphrase)
-		},
-		Binary: Binary, Passphrase: "", Args: nil, Env: env, Width: FullWidth, Height: FullHeight, Keep: true,
+	return startSeeded(t, harness.Options{
+		Setup:  func(ctx context.Context, sb *harness.Sandbox) error { return sb.InitSecrets(ctx, Passphrase) },
+		Binary: Binary, Passphrase: "", Args: nil, Env: env, Width: FullWidth, Height: FullHeight,
 	})
-	tui.WaitFor(t, "Mezzanine", StartTimeout)
-
-	return tui
 }
 
 // StartFull starts gofi at the 120x36 board's size with the default library, after setup, and waits
@@ -124,25 +82,9 @@ func StartFull(
 ) *harness.TUI {
 	t.Helper()
 
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return fmt.Errorf("seed the library: %w", err)
-			}
-
-			if seed == nil {
-				return nil
-			}
-
-			return seed(ctx, sb)
-		},
-		Binary: Binary, Passphrase: passphrase, Args: nil, Env: nil, Width: FullWidth, Height: FullHeight,
-		Keep: false,
+	return startSeeded(t, harness.Options{
+		Setup: seed, Binary: Binary, Passphrase: passphrase, Args: nil, Env: nil, Width: FullWidth, Height: FullHeight,
 	})
-	tui.WaitFor(t, "Mezzanine", StartTimeout)
-
-	return tui
 }
 
 // PlayMezzanine opens Mezzanine, the newest album, and plays it from its first track.
@@ -157,4 +99,41 @@ func PlayMezzanine(t *testing.T, tui *harness.TUI) {
 	tui.WaitFor(t, "gofi › Albums › Mezzanine", ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Angel playing", ContainsAll("Now playing", "Angel", "0:01"), ScreenTimeout)
+}
+
+// startSeeded starts gofi with the default library and waits for its first screen, from the albums down
+// to the player that plays nothing.
+//
+// The terminal can show a frame that is still being drawn, so the first album alone does not mean that
+// the rest is there to read.
+//
+// Parameters:
+//   - t: the test.
+//   - opts: the options, whose Setup runs once the library is seeded, or is nil.
+//
+// Returns:
+//   - *harness.TUI: the running gofi.
+func startSeeded(t *testing.T, opts harness.Options) *harness.TUI {
+	t.Helper()
+
+	further := opts.Setup
+
+	opts.Setup = func(ctx context.Context, sb *harness.Sandbox) error {
+		err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
+		if err != nil {
+			return fmt.Errorf("seed the library: %w", err)
+		}
+
+		if further == nil {
+			return nil
+		}
+
+		return further(ctx, sb)
+	}
+
+	tui := harness.Start(t, opts)
+	tui.WaitForFunc(t, "the library",
+		ContainsAll("Mezzanine", "Blue Lines", "Homogenic", "Nothing playing", "your library"), StartTimeout)
+
+	return tui
 }

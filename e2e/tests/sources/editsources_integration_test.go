@@ -67,7 +67,7 @@ func startYouTubeSources(t *testing.T) *harness.TUI {
 
 			return setup.AddYouTube(ctx, sb)
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

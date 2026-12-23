@@ -7,7 +7,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,12 +41,10 @@ func TestDrive(t *testing.T) {
 		"snapshot " + snapshot, "log", "quit", "keys q",
 	}, "\n")
 
-	term, err := harness.Launch(t.Context(), &harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
-	})
+	sb := harness.TempSandbox(t, suite.Binary)
+	require.NoError(t, setup.SeedLibrary(t.Context(), sb, fixture.DefaultLibrary()))
+
+	term, err := harness.Launch(t.Context(), sb, &harness.Options{Width: 80, Height: 24})
 	require.NoError(t, err)
 
 	var out bytes.Buffer

@@ -104,7 +104,7 @@ func TestFirstRun(t *testing.T) {
 		Setup: func(_ context.Context, sb *harness.Sandbox) error {
 			return fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
 		},
-		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 
 	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll(

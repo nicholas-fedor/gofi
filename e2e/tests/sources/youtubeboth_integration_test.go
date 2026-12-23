@@ -67,7 +67,7 @@ func TestYouTubeBoth(t *testing.T) {
 				"--cookies-from-browser", "firefox")
 		},
 		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
@@ -158,7 +158,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
 		Binary: suite.Binary, Passphrase: "", Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 

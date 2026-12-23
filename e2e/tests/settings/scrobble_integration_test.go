@@ -64,7 +64,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 			return setup.LinkListenBrainz(ctx, sb, scrobbleToken, suite.Passphrase)
 		},
 		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.ListenBrainzEnv + "=" + fake.URL()},
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 
 	// The sandbox is kept after gofi quits, for the status and the files to be read then.
@@ -170,7 +170,7 @@ func TestScrobbleLastfm(t *testing.T) {
 			return nil
 		},
 		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.LastfmEnv + "=" + fake.URL()},
-		Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
+		Width: suite.FullWidth, Height: suite.FullHeight,
 	})
 
 	// The sandbox is kept after gofi quits, for its files to be read then.
