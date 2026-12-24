@@ -4,6 +4,7 @@
 package refusal
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -34,6 +35,8 @@ var (
 	ErrPrivate = fmt.Errorf("private video: %w", ErrUnavailable)
 	// errRateLimited is matched by a refusal because YouTube limits the requests for now.
 	errRateLimited = cause.New("YouTube limits the requests for now", cause.RateLimited)
+	// errRequest is matched by an HTTP status that refuses the request itself.
+	errRequest = errors.New("request refused")
 )
 
 // What YouTube's reasons say, in lower case, by the refusal they name.
@@ -96,4 +99,25 @@ func Of(reason string) error {
 		{Err: errRateLimited, Phrases: transientPhrases},
 		{Err: ErrUnavailable, Phrases: unavailablePhrases},
 	})
+}
+
+// Status returns the refusal an HTTP error status of YouTube stands for.
+//
+// A status such as 403 or 404 refuses gofi's request and says nothing of the video, which yt-dlp may still
+// get. Only a status that limits the requests or tells of a failing server gives a [cause.Kind].
+//
+// Parameters:
+//   - code: the HTTP status, such as 403.
+//
+// Returns:
+//   - error: a failure of [cause.RateLimited], of [cause.ServerError], or of no kind.
+func Status(code int) error {
+	status := cause.Status(code)
+
+	switch cause.Of(status) {
+	case cause.RateLimited, cause.ServerError:
+		return status
+	default:
+		return fmt.Errorf("%w: HTTP %d", errRequest, code)
+	}
 }

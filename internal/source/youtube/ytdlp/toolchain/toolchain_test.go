@@ -28,6 +28,7 @@ func TestHealth(t *testing.T) {
 	t.Parallel()
 
 	installed := Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
+	recent := []Runtime{{Name: "bun", Version: "1.4.2", Min: "1.2.11", Max: "1.3.14"}}
 
 	// tests are what a probe found with the health it means.
 	for name, tt := range map[string]struct {
@@ -48,9 +49,14 @@ func TestHealth(t *testing.T) {
 			found: Toolchain{Ytdlp: installed, Runtimes: workingRuntimes(), Outdated: true, Failure: errProbe}, want: Failed,
 		},
 		"no runtime": {found: Toolchain{Ytdlp: installed, Outdated: true, Proved: true}, want: NoRuntime},
-		"out of date": {
-			found: Toolchain{Ytdlp: installed, Runtimes: workingRuntimes(), Outdated: true, Proved: true}, want: Outdated,
+		"no runtime, last run failed": {
+			found: Toolchain{Ytdlp: installed, Failure: errProbe}, want: NoRuntime,
 		},
+		"does not run, no runtime": {
+			found: Toolchain{Ytdlp: Tool{Err: errProbe, Path: "/usr/bin/yt-dlp"}}, want: Failed,
+		},
+		"out of date":     {found: Toolchain{Ytdlp: installed, Runtimes: recent, Outdated: true, Proved: true}, want: Outdated},
+		"runtime too new": {found: Toolchain{Ytdlp: installed, Runtimes: recent, Proved: true}, want: RuntimeTooNew},
 	} {
 		assert.Equal(t, tt.want, tt.found.Health(), name)
 	}
@@ -70,6 +76,26 @@ func TestRuntime(t *testing.T) {
 	used := (&Toolchain{Runtimes: []Runtime{old, broken, recent}}).Runtime()
 	require.NotNil(t, used)
 	assert.Equal(t, "bun", used.Name)
+}
+
+// TestRuntimeString covers a runtime's name with its version, and alone without one.
+func TestRuntimeString(t *testing.T) {
+	t.Parallel()
+
+	// tests are runtimes with how each prints.
+	for name, tt := range map[string]struct {
+		want    string
+		runtime Runtime
+	}{
+		"with a version":    {runtime: Runtime{Name: "deno", Version: "2.9.7"}, want: "deno 2.9.7"},
+		"without a version": {runtime: Runtime{Name: "quickjs"}, want: "quickjs"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.runtime.String())
+		})
+	}
 }
 
 // TestCompareVersions covers comparing dotted versions number by number.

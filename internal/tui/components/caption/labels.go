@@ -41,14 +41,6 @@ const (
 	FirstRunLabel = "Welcome"
 )
 
-// Words the YouTube cards and the YouTube dialogs share.
-const (
-	// YtdlpLabel names yt-dlp.
-	YtdlpLabel = "yt-dlp"
-	// NoRuntimeCopy says no JavaScript runtime yt-dlp supports is installed.
-	NoRuntimeCopy = "no JS runtime"
-)
-
 // StationKept is the title of the toast that tells of a station Browse found when a station the
 // user keeps has its name already, for an add and a favorite of it, which no board shows.
 const StationKept = "Already in stations"

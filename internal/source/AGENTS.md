@@ -29,7 +29,7 @@ Drivers use these file names.
 
 - Ask YouTube itself through `youtube/innertube` first and run yt-dlp when that fails. YouTube documents none of that API and changes it without notice. Keep the yt-dlp run of every step.
 - `youtube/innertube` returns an error for an answer it cannot read, never an empty result.
-- Only `youtube/refusal` reads the reasons YouTube gives for a refusal. Both ways to ask use it.
+- Only `youtube/refusal` decides what went wrong from YouTube's reason or HTTP status. Both ways to ask use it. A request may still act on a status itself. `ranged.Client.Get` asks again when a new URL answers HTTP 403, and `service.Art` returns `source.ErrNoArt` for an HTTP 404.
 - Run yt-dlp only from `youtube/ytdlp`. Follow the [ffmpeg rules](../audio/AGENTS.md#ffmpeg) and put `--` before every link.
 - The driver shares code with the frontends only through `youtube/browsers`, `youtube/links`, `youtube/login`, and `youtube/ytdlp/toolchain`. These import no driver.
 

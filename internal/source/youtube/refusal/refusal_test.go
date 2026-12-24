@@ -4,6 +4,7 @@
 package refusal
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -64,6 +65,30 @@ func TestMatch(t *testing.T) {
 	require.ErrorIs(t, Match("SIGN IN", list), ErrSignIn)
 	require.NoError(t, Match("signed", list))
 	require.NoError(t, Match("sign in", nil))
+}
+
+// TestStatus covers what an HTTP status says went wrong. One that refuses the request itself is of no kind,
+// since it says nothing of the video.
+func TestStatus(t *testing.T) {
+	t.Parallel()
+
+	for code, want := range map[int]cause.Kind{
+		http.StatusBadRequest:         cause.Unknown,
+		http.StatusUnauthorized:       cause.Unknown,
+		http.StatusForbidden:          cause.Unknown,
+		http.StatusNotFound:           cause.Unknown,
+		http.StatusGone:               cause.Unknown,
+		http.StatusTooManyRequests:    cause.RateLimited,
+		http.StatusServiceUnavailable: cause.ServerError,
+	} {
+		t.Run(http.StatusText(code), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, cause.Of(Status(code)))
+		})
+	}
+
+	assert.EqualError(t, Status(http.StatusForbidden), "request refused: HTTP 403")
 }
 
 // TestCauses covers what each refusal tells the user went wrong, and the wider refusal it matches.

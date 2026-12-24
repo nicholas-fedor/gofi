@@ -10,9 +10,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/cause"
-
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
@@ -108,13 +107,12 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("%s: HTTP %d", ErrRefused, e.Code)
 }
 
-// Unwrap returns [ErrRefused] and the status as a [cause.StatusError], both of which every refusal
-// matches.
+// Unwrap returns [ErrRefused], which every refusal matches, and what the status says went wrong.
 //
 // Returns:
-//   - []error: [ErrRefused] and the status.
+//   - []error: [ErrRefused] and the refusal of [refusal.Status].
 func (e *StatusError) Unwrap() []error {
-	return []error{ErrRefused, cause.Status(e.Code)}
+	return []error{ErrRefused, refusal.Status(e.Code)}
 }
 
 // pause waits before a request is sent again.

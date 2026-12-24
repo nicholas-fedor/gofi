@@ -286,8 +286,7 @@ func (s *service) play(
 //
 // Returns:
 //   - *audio.Stream: the stream.
-//   - error: the cause of ctx, or the start failure. A fetch that failed on the network says why when
-//     yt-dlp is not installed or failed itself.
+//   - error: the cause of ctx, or why neither way plays it, as [ytdlp.Reason] has it.
 func (s *service) takeOver(ctx context.Context, ref string, file *resolve.Audio, fetched error) (*audio.Stream, error) {
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("open %s: %w", ref, context.Cause(ctx))
@@ -298,8 +297,8 @@ func (s *service) takeOver(ctx context.Context, ref string, file *resolve.Audio,
 	switch {
 	case err == nil:
 		return stream, nil
-	case errors.Is(fetched, errNotDirect), errors.Is(fetched, ranged.ErrRefused):
-		// Only yt-dlp plays a format that gofi does not fetch or that YouTube refuses.
+	case errors.Is(fetched, errNotDirect):
+		// Only yt-dlp plays a format that gofi does not fetch.
 		return nil, err
 	default:
 		//nolint:wrapcheck // Both failures name the video.

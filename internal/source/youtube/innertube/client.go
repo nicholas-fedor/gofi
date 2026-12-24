@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 )
 
 // Client sends requests to YouTube's internal API. It is safe for concurrent use.
@@ -163,7 +163,7 @@ func NewClient(client *http.Client, base string) *Client {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: the request's failure, a refusal that matches a [cause.Kind], or an error for an answer
+//   - error: the request's failure, a refusal as [refusal.Status] has it, or an error for an answer
 //     that does not decode. No error includes the answer, since it may hold a signed address.
 func (c *Client) post(ctx context.Context, from *app, endpoint string, ask *request, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, answerLimit)
@@ -199,7 +199,7 @@ func (c *Client) post(ctx context.Context, from *app, endpoint string, ask *requ
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("ask YouTube: %w", cause.Status(resp.StatusCode))
+		return fmt.Errorf("ask YouTube: %w", refusal.Status(resp.StatusCode))
 	}
 
 	err = json.NewDecoder(httpx.LimitJSON(io.LimitReader(resp.Body, bodyLimit), maxValues)).Decode(into)
