@@ -1,0 +1,36 @@
+  gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
+│  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
+│  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
+│  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
+│  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
+│  ≡ Queue 18        5 ││╰──╭─ Add YouTube ────────────────────────────────────────────────╮─────────────────────────╯ │
+│  ◎ Radio           6 ││   │                                                              │                           │
+│  ☆ Favorites         ││╭─ │  yt-dlp not found · live streams and cookies need it         │─────────── ● connected ─╮ │
+│  ↺ Recently played   │││ h│                                                              │                         │ │
+│                      │││ C│   □ Browser cookies                                          │ Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰──│     Plays and lists Watch later and History.                 │─────────────────────────╯ │
+│▎ ● Local       1,046 ││   │     Browser                      Profile                     │                           │
+│  ● Jellyfin      498 ││╭─ │      Brave                   ▾    Last used              ▾   │─────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ h│                                                              │                         │ │
+│  ▲ Plex      sign in │││ C│   ■ Google account                                           │ Test    Edit    Remove  │ │
+│  + Add source        ││╰──│     Lists your playlists through the API.                    │─────────────────────────╯ │
+│                      ││   │     Client ID                    Client secret               │                           │
+│                      ││╭─ │      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••       │────────── ▲ not linked ─╮ │
+│                      │││ N│                                  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                         │ │
+│                      │││ C│                                       Cancel    Add source   │gn in    Edit    Remove  │ │
+│                      ││╰──│                                                              │─────────────────────────╯ │
+│                      ││   ╰──────────────────────────────────────────────────────────────╯                           │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⛭ Settings          ││                                                                                              │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                      ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆       ♪ 72%                 Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                           ● Navidrome  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

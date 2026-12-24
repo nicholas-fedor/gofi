@@ -128,7 +128,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	assert.False(t, closed)
 	assert.True(t, d.ownShows())
 	assert.Equal(t, ytControl(t, d, addLabel), designtest.Focused(t, d))
-	assert.Equal(t, form.Status{Text: "yt-dlp not found · see gofi doctor", Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "yt-dlp not found · Browser cookies need it", Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "cookies firefox:work", adder.Called())
 }
 

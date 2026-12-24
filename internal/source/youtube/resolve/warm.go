@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 )
 
 // warmSlots is how many warms resolve at once. It covers the row under the cursor and the first
@@ -31,50 +31,38 @@ var errAbandoned = errors.New("the resolve waited on was abandoned")
 //
 // Returns:
 //   - *Audio: the format, which no one changes.
-//   - bool: whether it came from the cache, so YouTube may refuse its URL.
+//   - bool: whether another resolve may give a working URL when YouTube refuses this one. It may for a
+//     format from the cache, and for one that YouTube gave itself.
 //   - error: an error for a bad ref, the cause of ctx, or the resolve's failure.
 func (r *Resolver) Format(ctx context.Context, ref string) (*Audio, bool, error) {
 	for {
 		kept, run, leads := r.begin(ref)
-
-		switch {
-		case kept != nil:
+		if kept != nil {
 			return kept, true, nil
-		case leads:
-			file, err := r.resolvePlay(ctx, ref, ytdlp.AudioFormat)
+		}
+
+		var (
+			file *Audio
+			err  error
+		)
+
+		if leads {
+			file, err = r.resolvePlay(ctx, ref, "")
 
 			r.finish(ref, run, file, err, ctx.Err() != nil)
+		} else {
+			file, err = await(ctx, ref, run)
+		}
 
-			if err != nil {
-				return nil, false, err
-			}
-
-			return file, false, nil
+		switch {
+		case err == nil:
+			return file, file.asked, nil
+		case !errors.Is(err, errAbandoned):
+			return nil, false, err
 		default:
-			file, err := await(ctx, ref, run)
-			if errors.Is(err, errAbandoned) {
-				continue
-			}
-
-			if err != nil {
-				return nil, false, err
-			}
-
-			return file, false, nil
+			// The caller of that resolve gave up, so this one runs its own.
 		}
 	}
-}
-
-// Unavailable reports whether YouTube reported the video removed, private, or blocked where the
-// user is this session. It runs nothing.
-//
-// Parameters:
-//   - ref: the video ID.
-//
-// Returns:
-//   - bool: whether the video is marked.
-func (r *Resolver) Unavailable(ref string) bool {
-	return r.isGone(ref)
 }
 
 // Warm resolves a video into the cache, so an open of it soon after runs no yt-dlp.
@@ -88,11 +76,11 @@ func (r *Resolver) Unavailable(ref string) bool {
 //   - ref: the video ID.
 //
 // Returns:
-//   - error: an error for a bad ref, [ytdlp.ErrUnavailable] for a video marked unavailable, the cause
+//   - error: an error for a bad ref, [refusal.ErrUnavailable] for a video marked unavailable, the cause
 //     of ctx, or the resolve's failure.
 func (r *Resolver) Warm(ctx context.Context, ref string) error {
-	if r.isGone(ref) {
-		return fmt.Errorf("warm %s: %w", ref, ytdlp.ErrUnavailable)
+	if r.Unavailable(ref) {
+		return fmt.Errorf("warm %s: %w", ref, refusal.ErrUnavailable)
 	}
 
 	if ctx.Err() != nil {
@@ -148,7 +136,7 @@ func await(ctx context.Context, ref string, run *flight) (*Audio, error) {
 //   - err: the failure.
 //
 // Returns:
-//   - bool: whether it matches [ytdlp.ErrUnavailable] and not [ytdlp.ErrSignIn].
+//   - bool: whether it matches [refusal.ErrUnavailable] and not [refusal.ErrSignIn].
 func gone(err error) bool {
-	return errors.Is(err, ytdlp.ErrUnavailable) && !errors.Is(err, ytdlp.ErrSignIn)
+	return errors.Is(err, refusal.ErrUnavailable) && !errors.Is(err, refusal.ErrSignIn)
 }

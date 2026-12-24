@@ -33,10 +33,12 @@ const (
 	ToneFailed
 	// ToneWarn marks a check that found something lacking, such as no JavaScript runtime.
 	ToneWarn
+	// ToneNote shows a dim line without a mark, for something the user may leave as it is.
+	ToneNote
 )
 
 // DrawStatus draws the status line of a flow dialog with its mark in the tone's color and then its
-// text, cut to width. A blank status draws nothing.
+// text, cut to width. A note is its text alone, and a blank status draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -59,6 +61,10 @@ func DrawStatus(cv *canvas.Canvas, col, row, width int, status *Status, pal *sty
 		mark, tone = style.GlyphFailed, theme.Error
 	case ToneWarn:
 		mark, tone = style.GlyphSignIn, theme.Warning
+	case ToneNote:
+		cv.Text(col, row, canvas.Fit(status.Text, width), pal.Style(theme.TextDim, theme.Surface, false), width)
+
+		return
 	case ToneNone:
 		return
 	default:

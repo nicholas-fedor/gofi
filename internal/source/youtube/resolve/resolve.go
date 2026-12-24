@@ -7,13 +7,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Resolver resolves the videos of one source to the audio formats gofi plays, through yt-dlp.
+// Resolver resolves the videos of one source to the audio formats gofi plays. It asks YouTube itself
+// first and then yt-dlp.
 //
 // It keeps the formats while their URLs are fresh, the resolves in flight, and the videos YouTube
 // reports unavailable. It reads the source's browser cookies only when YouTube asks for them. It is
@@ -23,6 +28,10 @@ type Resolver struct {
 	// reports unavailable, and its Drop and MarkGone are the resolver's.
 	*resolveCache
 
+	// tube asks YouTube itself.
+	tube *innertube.Client
+	// media fetches media, from the addresses trusts takes alone.
+	media *http.Client
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
 	// slots holds a token for each warm that resolves, two at most.
@@ -38,6 +47,24 @@ type Resolver struct {
 	proxied func(target *url.URL) bool
 }
 
+// Config is what a resolver resolves with.
+type Config struct {
+	// Tube asks YouTube itself.
+	Tube *innertube.Client
+	// Runner runs yt-dlp.
+	Runner *ytdlp.Runner
+	// Client is the HTTP client gofi fetches media with.
+	Client *http.Client
+	// Cookies returns the arguments of a run with the source's browser cookies, resolving the browser
+	// and profile for each run. It is nil for a source without cookies.
+	Cookies func() (ytdlp.Args, error)
+	// Trusts reports whether gofi fetches media from an address itself.
+	Trusts func(target *url.URL) bool
+	// Lookup returns the addresses in DNS of a host whose name ends with a dot, such as
+	// [net.Resolver.LookupHost]. It fails with a [net.DNSError] when the host has none.
+	Lookup func(ctx context.Context, host string) ([]string, error)
+}
+
 // botPause is how long every resolve of a source runs with its browser cookies once YouTube's
 // bot check refused one without them.
 const botPause = 10 * time.Minute
@@ -45,23 +72,15 @@ const botPause = 10 * time.Minute
 // New returns a resolver with an empty cache.
 //
 // Parameters:
-//   - runner: runs yt-dlp.
-//   - cookies: returns the arguments of a run with the source's browser cookies, resolving the
-//     browser and profile for each run, or nil for a source without cookies.
-//   - trusts: reports whether gofi fetches media from an address itself.
-//   - lookup: returns the addresses in DNS of a host whose name ends with a dot, such as
-//     [net.Resolver.LookupHost]. It fails with a [net.DNSError] when the host has none.
-//   - proxied: reports whether gofi fetches media at an address through a proxy.
+//   - cfg: what it resolves with.
 //
 // Returns:
 //   - *Resolver: the resolver.
-func New(
-	runner *ytdlp.Runner, cookies func() (ytdlp.Args, error), trusts func(target *url.URL) bool,
-	lookup func(ctx context.Context, host string) ([]string, error), proxied func(target *url.URL) bool,
-) *Resolver {
+func New(cfg *Config) *Resolver {
 	return &Resolver{
-		runner: runner, resolveCache: newResolveCache(time.Now), cookies: cookies, trusts: trusts, lookup: lookup,
-		proxied: proxied,
+		tube: cfg.Tube, runner: cfg.Runner, media: httpx.Pinned(cfg.Client, cfg.Trusts),
+		resolveCache: newResolveCache(time.Now), cookies: cfg.Cookies, trusts: cfg.Trusts, lookup: cfg.Lookup,
+		proxied: func(target *url.URL) bool { return httpx.Proxied(cfg.Client, target) },
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
 	}
@@ -102,6 +121,33 @@ func (r *Resolver) Renew(ctx context.Context, ref string, file *Audio, size int6
 	return fresh, nil
 }
 
+// resolveAnonymous resolves a video's format without the browser cookies. It asks YouTube itself, and
+// runs yt-dlp when that gives no file gofi can read to its end.
+//
+// For a video whose URL YouTube refused before, yt-dlp comes first. YouTube is asked again when yt-dlp is
+// not installed or failed itself, since a refusal may be over by then.
+//
+// Parameters:
+//   - ctx: bounds the requests and the run.
+//   - ref: the video ID.
+//   - id: the format ID to renew, or "" for the best audio.
+//
+// Returns:
+//   - *Audio: the format.
+//   - error: as [ytdlp.Fallback] or [ytdlp.Prefer] returns.
+func (r *Resolver) resolveAnonymous(ctx context.Context, ref, id string) (*Audio, error) {
+	ask := func(ctx context.Context) (*Audio, error) { return r.ask(ctx, ref, id) }
+	run := func(ctx context.Context) (*Audio, error) { return r.resolve(ctx, ref, id, ytdlp.Args{}) }
+
+	if r.isIndirect(ref) {
+		//nolint:wrapcheck // Both failures name the video.
+		return ytdlp.Prefer(ctx, run, ask)
+	}
+
+	//nolint:wrapcheck // Both failures name the video.
+	return ytdlp.Fallback(ctx, ask, run)
+}
+
 // resolvePlay resolves a video's format for playback.
 //
 // A source that reads browser cookies resolves without them first, since yt-dlp then reads no
@@ -118,13 +164,13 @@ func (r *Resolver) Renew(ctx context.Context, ref string, file *Audio, size int6
 // Parameters:
 //   - ctx: bounds the runs.
 //   - ref: the video ID.
-//   - selector: the format selector.
+//   - id: the format ID to renew, or "" for the best audio.
 //
 // Returns:
 //   - *Audio: the format.
 //   - error: an error for a bad ref, [ytdlp.ErrBadOutput], the cookies' failure, or the run's failure.
-func (r *Resolver) resolvePlay(ctx context.Context, ref, selector string) (*Audio, error) {
-	file, err := r.resolveWay(ctx, ref, selector)
+func (r *Resolver) resolvePlay(ctx context.Context, ref, id string) (*Audio, error) {
+	file, err := r.resolveWay(ctx, ref, id)
 	if err == nil {
 		return file, nil
 	}
@@ -145,21 +191,20 @@ func (r *Resolver) resolvePlay(ctx context.Context, ref, selector string) (*Audi
 // Parameters:
 //   - ctx: bounds the runs.
 //   - ref: the video ID.
-//   - selector: the format selector.
+//   - id: the format ID to renew, or "" for the best audio.
 //
 // Returns:
 //   - *Audio: the format.
 //   - error: the last run's failure, or the cookies' failure.
-func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio, error) {
-	anonymous := ytdlp.Args{}
+func (r *Resolver) resolveWay(ctx context.Context, ref, id string) (*Audio, error) {
 	if r.cookies == nil {
-		return r.resolve(ctx, ref, selector, anonymous)
+		return r.resolveAnonymous(ctx, ref, id)
 	}
 
 	needed := false
 
 	if !r.wantsCookies(ref) {
-		file, err := r.resolve(ctx, ref, selector, anonymous)
+		file, err := r.resolveAnonymous(ctx, ref, id)
 		if err == nil {
 			return file, nil
 		}
@@ -170,7 +215,7 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 
 		// A bot check at once pauses every resolve that runs without cookies. A video's own need
 		// for them is kept once they resolve it.
-		if errors.Is(err, ytdlp.ErrBotCheck) {
+		if errors.Is(err, refusal.ErrBotCheck) {
 			r.botChecked()
 		} else {
 			needed = true
@@ -182,7 +227,7 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 		return nil, err
 	}
 
-	file, err := r.resolve(ctx, ref, selector, args)
+	file, err := r.resolve(ctx, ref, id, args)
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +246,7 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 //   - err: the failure.
 //
 // Returns:
-//   - bool: whether it matches [ytdlp.ErrSignIn] or [ytdlp.ErrPrivate].
+//   - bool: whether it matches [refusal.ErrSignIn] or [refusal.ErrPrivate].
 func cookiesFix(err error) bool {
-	return errors.Is(err, ytdlp.ErrSignIn) || errors.Is(err, ytdlp.ErrPrivate)
+	return errors.Is(err, refusal.ErrSignIn) || errors.Is(err, refusal.ErrPrivate)
 }

@@ -33,7 +33,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 
 	return boardSource{
 		src: source.Connection{
-			Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardYouTubeKey,
+			Browser: nil, Searcher: tested, Check: tested.Check, Test: tested.Test, Err: nil, Key: boardYouTubeKey,
 			Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},

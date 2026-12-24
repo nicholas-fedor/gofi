@@ -34,6 +34,14 @@ const (
 	decibelTenths = 10
 )
 
+// The form of a length that [ParseClock] reads.
+const (
+	// clockParts is the most parts between colons, which are hours, minutes, and seconds.
+	clockParts = 3
+	// clockBase is the seconds in a minute and the minutes in an hour.
+	clockBase = 60
+)
+
 // trackNoun counts tracks, as in 18 tracks.
 const trackNoun = "track"
 
@@ -155,6 +163,39 @@ func Clock(length time.Duration) string {
 	}
 
 	return fmt.Sprintf("%d:%02d", minutes, seconds)
+}
+
+// ParseClock reads a length written as m:ss or h:mm:ss.
+//
+// Parameters:
+//   - text: the length, such as 4:05 or 1:02:03.
+//
+// Returns:
+//   - [time.Duration]: the length, or 0 when text is none.
+//   - bool: whether text is a length that fits a Duration, about 292 years.
+func ParseClock(text string) (time.Duration, bool) {
+	parts := strings.Split(text, ":")
+	if len(parts) == 1 || len(parts) > clockParts {
+		return 0, false
+	}
+
+	// Each part fits 32 bits, so the seconds of three fit 64 bits without wrapping.
+	var total uint64
+
+	for i, part := range parts {
+		value, err := strconv.ParseUint(part, 10, 32)
+		if err != nil || (i > 0 && value >= clockBase) {
+			return 0, false
+		}
+
+		total = total*clockBase + value
+	}
+
+	if total > uint64(math.MaxInt64/time.Second) {
+		return 0, false
+	}
+
+	return time.Duration(total) * time.Second, true
 }
 
 // Length formats a track's length, or nothing when it is unknown.

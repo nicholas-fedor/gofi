@@ -5,7 +5,6 @@ package youtube
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"time"
 
@@ -24,8 +23,8 @@ import (
 type googleFlow struct {
 	// start starts the sign-in.
 	start func(ctx context.Context) (*google.Link, error)
-	// find looks for yt-dlp, which the source plays through.
-	find func() (*ytdlp.Runner, error)
+	// runner runs yt-dlp, whose version the result names.
+	runner *ytdlp.Runner
 	// link is the sign-in once its first step started it, or nil.
 	link *google.Link
 	// cookies are the browser and profile the source reads cookies from beside the Google account,
@@ -35,16 +34,17 @@ type googleFlow struct {
 	done bool
 }
 
-// CheckEdit refuses a browser or profile yt-dlp cannot read cookies from.
+// CheckEdit refuses a browser or profile yt-dlp cannot read cookies from, and new cookies without
+// yt-dlp.
 //
 // Parameters:
 //   - acct: the account.
 //   - in: what the edit gives.
 //
 // Returns:
-//   - error: [browsers.ErrUnknown] or [browsers.ErrBadProfile], or nil.
-func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
-	_, err := cookiesOf(acct, in)
+//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile], [toolchain.ErrNoYtdlp], or nil.
+func (k Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
+	_, err := k.cookiesOf(acct, in)
 
 	return err
 }
@@ -111,28 +111,6 @@ func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPl
 	return plan, nil
 }
 
-// Ready checks that yt-dlp is installed and runs, since a YouTube source plays through it.
-//
-// Parameters:
-//   - ctx: bounds the run.
-//
-// Returns:
-//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not installed, or the failure of the run that
-//     prints its version.
-func (k Kind) Ready(ctx context.Context) error {
-	runner, err := k.Find()
-	if err != nil {
-		return err
-	}
-
-	_, err = runner.Version(ctx)
-	if err != nil {
-		return fmt.Errorf("check yt-dlp: %w", err)
-	}
-
-	return nil
-}
-
 // Summary describes how a YouTube source signs in.
 //
 // Parameters:
@@ -162,9 +140,8 @@ func (f *googleFlow) Close() error {
 	return nil
 }
 
-// Next takes the sign-in's next step, the first of which finds yt-dlp, starts the sign-in, and
-// hands out the code to enter. The second step waits for the approval, checking as often as Google
-// asks.
+// Next takes the sign-in's next step, the first of which starts the sign-in and hands out the code to
+// enter. The second step waits for the approval, checking as often as Google asks.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.
@@ -172,8 +149,8 @@ func (f *googleFlow) Close() error {
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code and the page to enter it on, and then
 //     [signin.Done] with the OAuth client, the refresh token, and the channel.
-//   - error: [toolchain.ErrNoYtdlp], the refusal of an empty client, the call failure, such as a sign-in the
-//     user refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
+//   - error: the refusal of an empty client, the call failure, such as a sign-in the user refused or a
+//     code that expired, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
@@ -181,11 +158,6 @@ func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
 	case f.done:
 		return nil, signin.ErrFlowDone
 	case f.link == nil:
-		_, err := f.find()
-		if err != nil {
-			return nil, err
-		}
-
 		link, err := f.start(ctx)
 		if err != nil {
 			return nil, err
@@ -213,6 +185,6 @@ func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
 
 		login := youtubelogin.Login{Cookies: f.cookies, Channel: channel, Google: true}
 
-		return signin.Done{Result: result(&login, fields)}, nil
+		return signin.Done{Result: signedIn(&login, fields, describeYtdlp(f.runner.Version(ctx)))}, nil
 	}
 }

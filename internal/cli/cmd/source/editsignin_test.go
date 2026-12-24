@@ -24,11 +24,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 )
 
 // googleOptions returns options that sign in to fake and keep credentials in store, answering the
-// questions with replies. They find yt-dlp 2026.08.19 as often as they look for it.
+// questions with replies. Their YouTube sources run yt-dlp 2026.08.19.
 //
 // Parameters:
 //   - t: the test.
@@ -50,11 +51,10 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 
 			return store, nil
 		},
-		Ask:   answers(replies...),
-		HTTP:  fake.Client(),
-		Ytdlp: answering("2026.08.19", nil),
+		Ask:  answers(replies...),
+		HTTP: fake.Client(),
 		Kinds: map[string]accounts.Kind{
-			accounts.KindYouTube: describing(youTubeKind(true), "", errors.New("unused"),
+			accounts.KindYouTube: describing(youtube.Kind{Ytdlp: installed(t)}, "", errors.New("unused"),
 				func(secrets.Store) { t.Error("the add checks no source") }),
 		},
 	}
@@ -96,8 +96,8 @@ func TestAddYouTubeGoogle(t *testing.T) {
 		require.NoError(t, addYouTube(ctx, &out, sess, "", sourceflags.AddFlags{Google: true}, opts))
 		assert.Regexp(t, `^Go to www\.google\.com/device and enter:\n\n  GQVQ-JKEC\n\n`+
 			`Waiting for approval · expires in (30:00|29:59)\n`+
-			`Added YouTube \(Google account · nick\), which plays YouTube through yt-dlp 2026\.08\.19\. `+
-			`It shows in gofi from its next start\.\n$`, out.String())
+			`Added YouTube \(Google account · nick, yt-dlp 2026\.08\.19\)\. It shows in gofi from its next start\.\n$`,
+			out.String())
 		assertNoSecrets(t, out.String())
 
 		acct, err := accounts.Find(ctx, sess.Store, "YouTube")
@@ -110,7 +110,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 		out.Reset()
 
 		opts.Kinds = map[string]accounts.Kind{
-			accounts.KindYouTube: describing(youTubeKind(true), "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
+			accounts.KindYouTube: describing(youtube.Kind{Ytdlp: installed(t)}, "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
 				nil, func(creds secrets.Store) {
 					refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
 					require.NoError(t, getErr)
@@ -127,7 +127,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 
 		signedOut := fmt.Errorf("%w: %w", source.ErrSignIn, google.ErrSignedOut)
 		opts.Kinds = map[string]accounts.Kind{
-			accounts.KindYouTube: describing(youTubeKind(true), "", signedOut, func(secrets.Store) {}),
+			accounts.KindYouTube: describing(youtube.Kind{Ytdlp: installed(t)}, "", signedOut, func(secrets.Store) {}),
 		}
 
 		err = testAccount(ctx, &out, sess, "YouTube", opts)
@@ -157,8 +157,8 @@ func TestAddYouTubeBoth(t *testing.T) {
 		var out bytes.Buffer
 
 		require.NoError(t, addYouTube(ctx, &out, sess, "", login, opts))
-		assert.Contains(t, out.String(), "Added YouTube (cookies from Brave (Profile 1) · Google account · nick), "+
-			"which plays YouTube through yt-dlp 2026.08.19.")
+		assert.Contains(t, out.String(), "Added YouTube (cookies from Brave (Profile 1) · Google account · nick, "+
+			"yt-dlp 2026.08.19).")
 		assertNoSecrets(t, out.String())
 
 		acct, err := accounts.Find(ctx, sess.Store, "YouTube")

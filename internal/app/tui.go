@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
@@ -50,7 +49,7 @@ func tuiOptions(started *player, stop func()) *assembly.Options {
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		SignIn:  keep.accounts,
-		YouTube: assembly.YouTubeTools{Probe: ytdlp.Probe, Browsers: browsers.Find},
+		YouTube: assembly.YouTubeTools{Probe: srcs.ytdlp.Probe, Browsers: browsers.Find},
 		Secrets: keep.secrets, ThemeFiles: keeper.NewKeeper(sess.Dirs.Themes()), ReadTheme: importer.ReadTheme,
 		Covers: art,
 		FFmpeg: devices.ffmpeg, Settings: sess.Settings,

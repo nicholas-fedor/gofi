@@ -4,8 +4,6 @@
 package ytdlp
 
 import (
-	"bytes"
-	"errors"
 	"slices"
 	"strconv"
 )
@@ -29,9 +27,9 @@ type Args struct {
 // runtime yt-dlp supports is enabled, since yt-dlp enables only Deno by default, and yt-dlp uses
 // the first of them it finds, in its own order.
 const (
-	// AudioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP, then
+	// bestAudio picks the best audio-only format fetched over plain HTTPS, then over HTTP, then
 	// any audio-only format, such as a live stream's HLS, then the best format of all.
-	AudioFormat = "bestaudio[protocol=https]/bestaudio[protocol=http]/bestaudio/best"
+	bestAudio = "bestaudio[protocol=https]/bestaudio[protocol=http]/bestaudio/best"
 	// mediaTemplate prints the chosen format, with its media URL, the time YouTube starts to serve
 	// it, its manifest or fragments, and its request headers, and the video's details a download
 	// from them needs, listing each field it prints. It leaves out the cookies yt-dlp keeps with a
@@ -48,9 +46,6 @@ const (
 	socketTimeout = "20"
 )
 
-// ErrBadOutput is returned when yt-dlp prints something gofi cannot read.
-var ErrBadOutput = errors.New("yt-dlp printed something gofi cannot read")
-
 // Cookies returns the run arguments of a source that reads the user's browser cookies.
 //
 // Parameters:
@@ -60,19 +55,6 @@ var ErrBadOutput = errors.New("yt-dlp printed something gofi cannot read")
 //   - Args: the arguments, each list with the --cookies-from-browser pair.
 func Cookies(spec string) Args {
 	return Args{cookies: []string{"--cookies-from-browser", spec}}
-}
-
-// LastLine returns the last line of what yt-dlp printed that is not blank.
-//
-// Parameters:
-//   - out: the output.
-//
-// Returns:
-//   - []byte: the line.
-func LastLine(out []byte) []byte {
-	lines := bytes.Split(bytes.TrimSpace(out), []byte("\n"))
-
-	return lines[len(lines)-1]
 }
 
 // FirstEntry returns the run that lists a playlist flat with its first video alone, for the
@@ -93,13 +75,13 @@ func (a Args) FirstEntry(page string) []string {
 //
 // Parameters:
 //   - page: the video's watch page.
-//   - format: the format selector, such as [AudioFormat], or a format ID.
+//   - format: the format ID, or "" for the best audio.
 //
 // Returns:
 //   - []string: the arguments.
 func (a Args) Pipe(page, format string) []string {
 	return slices.Concat(a.base(), []string{
-		"--no-playlist", "--quiet", "--format", format, "--output", "-", "--", page,
+		"--no-playlist", "--quiet", "--format", selector(format), "--output", "-", "--", page,
 	})
 }
 
@@ -112,13 +94,13 @@ func (a Args) Pipe(page, format string) []string {
 // such a failure, since yt-dlp otherwise only reports it and ends.
 //
 // Parameters:
-//   - format: the format ID, or [AudioFormat].
+//   - format: the format ID, or "" for the best audio.
 //
 // Returns:
 //   - []string: the arguments.
 func (a Args) PipeInfo(format string) []string {
 	return slices.Concat(a.base(), []string{
-		"--no-playlist", "--quiet", "--abort-on-error", "--format", format,
+		"--no-playlist", "--quiet", "--abort-on-error", "--format", selector(format),
 		"--output", "-", "--load-info-json", "-",
 	})
 }
@@ -157,13 +139,13 @@ func (a Args) PlaylistSearch(page string, limit int) []string {
 //
 // Parameters:
 //   - page: the video's watch page.
-//   - format: the format selector, such as [AudioFormat], or a format ID.
+//   - format: the format ID, or "" for the best audio.
 //
 // Returns:
 //   - []string: the arguments.
 func (a Args) Resolve(page, format string) []string {
 	return slices.Concat(a.base(), []string{
-		"--no-playlist", "--format", format, "--print", mediaTemplate, "--", page,
+		"--no-playlist", "--format", selector(format), "--print", mediaTemplate, "--", page,
 	})
 }
 
@@ -207,4 +189,23 @@ func (a Args) base() []string {
 		"--socket-timeout", socketTimeout,
 		"--js-runtimes", "deno", "--js-runtimes", "node", "--js-runtimes", "quickjs", "--js-runtimes", "bun",
 	}, a.cookies)
+}
+
+// selector returns the format selector for a format ID, whether YouTube or yt-dlp gave the ID.
+//
+// YouTube gives the audio of a video in several languages one ID. yt-dlp numbers those formats, such as
+// 251-0 and 251-1, and finds none by the ID alone. The best of them is the language the video was posted
+// in. The formats with compressed loudness have drc in their IDs.
+//
+// Parameters:
+//   - format: the format ID, or "" for the best audio.
+//
+// Returns:
+//   - string: the selector.
+func selector(format string) string {
+	if format == "" {
+		return bestAudio
+	}
+
+	return format + "/bestaudio[format_id^=" + format + "-][format_id!*=drc]"
 }

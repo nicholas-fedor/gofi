@@ -112,8 +112,8 @@ func TestWrapHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
 	artists, tracks := artistsReq(0, 10), trackPageReq(0, 10)
-	byYear := request{ref: "", offset: 0, limit: 10, sort: catalog.SortYear, kind: kindAlbums}
-	random := request{ref: "", offset: 0, limit: 10, sort: catalog.SortRandom, kind: kindAlbums}
+	byYear, random := albumsReq("", 0, 10), albumsReq("", 0, 10)
+	byYear.albums.Sort, random.albums.Sort = catalog.SortYear, catalog.SortRandom
 
 	// tests lists the requests each case makes in order.
 	tests := []struct {
@@ -313,8 +313,7 @@ func TestWrapCopies(t *testing.T) {
 //   - catalog.Page[catalog.Artist]: the page.
 //   - error: the injected failure.
 func (f *fakeBrowser) Artists(_ context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
-	req := artistsReq(q.Offset, q.Limit)
-	req.artists, req.reversed = q.Sort, q.Reversed
+	req := request{artists: q, kind: kindArtists}
 
 	err := f.called(req)
 	if err != nil {
@@ -333,8 +332,7 @@ func (f *fakeBrowser) Artists(_ context.Context, q catalog.ArtistQuery) (catalog
 //   - catalog.Page[catalog.Track]: the page.
 //   - error: the injected failure.
 func (f *fakeBrowser) Tracks(_ context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
-	req := trackPageReq(q.Offset, q.Limit)
-	req.tracks, req.reversed = q.Sort, q.Reversed
+	req := request{tracks: q, kind: kindTracks}
 
 	err := f.called(req)
 	if err != nil {
@@ -353,7 +351,7 @@ func (f *fakeBrowser) Tracks(_ context.Context, q catalog.TrackQuery) (catalog.P
 // Returns:
 //   - request: the request.
 func artistsReq(offset, limit int) request {
-	return request{ref: "", offset: offset, limit: limit, kind: kindArtists}
+	return request{artists: catalog.ArtistQuery{Offset: offset, Limit: limit}, kind: kindArtists}
 }
 
 // trackPageReq returns the request for one page of the track listing.
@@ -365,7 +363,7 @@ func artistsReq(offset, limit int) request {
 // Returns:
 //   - request: the request.
 func trackPageReq(offset, limit int) request {
-	return request{ref: "", offset: offset, limit: limit, kind: kindTracks}
+	return request{tracks: catalog.TrackQuery{Offset: offset, Limit: limit}, kind: kindTracks}
 }
 
 // newFakePlaylists returns a fake playlist listing that answers every call.
@@ -404,14 +402,14 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]ca
 //   - catalog.Page[catalog.Playlist]: the page.
 //   - error: the injected failure.
 func (f *fakePlaylists) Playlists(_ context.Context, q catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
-	req := playlistsReq(q.Offset, q.Limit, q.Sort)
+	req := request{playlists: q, kind: kindPlaylists}
 
 	err := f.called(req)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	return fakePage(req, func(n int) catalog.Playlist {
+	return fakePage(q.Offset, q.Limit, func(n int) catalog.Playlist {
 		return catalog.Playlist{Source: "fake", Ref: "pl-" + strconv.Itoa(n), Title: "Playlist " + strconv.Itoa(n), Count: n, Smart: false, ReadOnly: false}
 	}), nil
 }
@@ -456,7 +454,7 @@ func (f *fakePlaylists) count(req request) int {
 // Returns:
 //   - request: the request.
 func playlistsReq(offset, limit int, order catalog.PlaylistSort) request {
-	return request{ref: "", offset: offset, limit: limit, sort: catalog.SortAdded, lists: order, kind: kindPlaylists}
+	return request{playlists: catalog.PlaylistQuery{Offset: offset, Limit: limit, Sort: order}, kind: kindPlaylists}
 }
 
 // playlistTracksReq returns the request for the tracks of a playlist.
@@ -467,7 +465,7 @@ func playlistsReq(offset, limit int, order catalog.PlaylistSort) request {
 // Returns:
 //   - request: the request.
 func playlistTracksReq(playlist string) request {
-	return request{ref: playlist, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindPlaylistTracks}
+	return request{ref: playlist, kind: kindPlaylistTracks}
 }
 
 // TestWrapPlaylists covers the connection Wrap returns keeping the playlist listing exactly when
@@ -581,6 +579,18 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	_, err = lister.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, 1, lists.count(playlistsReq(0, 2, catalog.PlaylistName)), "another order asks again")
+
+	reversed := playlistsReq(0, 2, catalog.PlaylistName)
+	reversed.playlists.Reversed = true
+
+	for range 2 {
+		_, err = lister.Playlists(t.Context(), catalog.PlaylistQuery{
+			Offset: 0, Limit: 2, Sort: catalog.PlaylistName, Reversed: true,
+		})
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, 1, lists.count(reversed), "the order run the other way is asked for once")
 
 	for range 2 {
 		tracks, tracksErr := lister.PlaylistTracks(t.Context(), "pl-1")

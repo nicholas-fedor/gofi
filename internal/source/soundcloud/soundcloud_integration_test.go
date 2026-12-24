@@ -130,6 +130,11 @@ func TestNoSecretsLeak(t *testing.T) {
 
 	handed = append(handed, err.Error())
 
+	err = conn.Check(ctx)
+	require.Error(t, err)
+
+	handed = append(handed, err.Error())
+
 	for _, text := range handed {
 		for _, secret := range append(soundcloudtest.Credentials(), "Policy=") {
 			assert.NotContains(t, text, secret, "%q holds %q", text, secret)

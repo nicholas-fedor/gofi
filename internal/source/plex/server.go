@@ -62,10 +62,10 @@ type server struct {
 	articles func() catalog.Articles
 	// key is the source key the server's artists, albums, and tracks carry.
 	key string
-	// acct is the source.
-	acct accounts.Account
 	// sections keeps the server's music libraries between listings.
 	sections cache.Kept[[]pms.Section]
+	// acct is the source.
+	acct accounts.Account
 	// mu guards ratingKeys and playlistArt.
 	mu sync.Mutex
 	// noTransient records that the server will not issue transient tokens, so none is asked for

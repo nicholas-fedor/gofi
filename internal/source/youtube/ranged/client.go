@@ -70,13 +70,10 @@ func NewClient(client *http.Client, resolver *resolve.Resolver, idle time.Durati
 //   - error: [ErrRefused] with the status, [httpx.ErrNoRanges], the cause of ctx, or the request
 //     failure, with the URL cut to its host.
 func (c *Client) Get(ctx context.Context, file *resolve.Audio, first, last int64) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, file.URL, http.NoBody)
+	req, err := file.Request(ctx, first, last)
 	if err != nil {
-		return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))
+		return nil, err //nolint:wrapcheck // The error says that the request failed.
 	}
-
-	req.Header = file.Header.Clone()
-	req.Header.Set("Range", httpx.RangeHeader(first, last))
 
 	for {
 		early := time.Now().Before(file.Available)

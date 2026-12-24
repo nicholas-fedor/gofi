@@ -1,0 +1,22 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "alerts": [
+    {
+      "alertRenderer": {
+        "type": "ERROR",
+        "text": {
+          "runs": [
+            {
+              "text": "The playlist does not exist."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

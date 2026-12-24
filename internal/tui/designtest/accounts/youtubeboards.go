@@ -40,8 +40,8 @@ func BoardToolchain() toolchain.Toolchain {
 	deno := toolchain.Runtime{Err: nil, Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0", Max: ""}
 
 	return toolchain.Toolchain{
-		Ytdlp: toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: boardYtdlpVersion}, EJS: "0.3.1",
-		Runtimes: []toolchain.Runtime{deno},
+		Ytdlp:    toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: boardYtdlpVersion},
+		Runtimes: []toolchain.Runtime{deno}, Outdated: false, Failure: nil, Proved: false,
 	}
 }
 

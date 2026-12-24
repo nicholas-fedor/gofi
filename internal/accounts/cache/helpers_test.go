@@ -96,10 +96,7 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Tr
 //   - catalog.Page[catalog.Album]: the page.
 //   - error: the injected failure.
 func (f *fakeBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	req := request{
-		ref: q.Artist, genre: q.Genre, decade: q.Decade, offset: q.Offset, limit: q.Limit, sort: q.Sort, kind: kindAlbums,
-		reversed: q.Reversed,
-	}
+	req := request{albums: q, kind: kindAlbums}
 
 	err := f.called(req)
 	if err != nil {
@@ -204,7 +201,7 @@ func (f *fakeBrowser) called(req request) error {
 // Returns:
 //   - request: the request.
 func albumsReq(artist string, offset, limit int) request {
-	return request{ref: artist, offset: offset, limit: limit, sort: catalog.SortAdded, kind: kindAlbums}
+	return request{albums: catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit}, kind: kindAlbums}
 }
 
 // tracksReq returns the request for the tracks of an album.
@@ -215,7 +212,7 @@ func albumsReq(artist string, offset, limit int) request {
 // Returns:
 //   - request: the request.
 func tracksReq(album string) request {
-	return request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindAlbumTracks}
+	return request{ref: album, kind: kindAlbumTracks}
 }
 
 // answerTo returns what the fake browser returns for a request.
@@ -243,13 +240,13 @@ func answerTo(req request) answer {
 			},
 		}}
 	case kindArtists:
-		return answer{artists: fakePage(req, func(n int) catalog.Artist {
+		return answer{artists: fakePage(req.artists.Offset, req.artists.Limit, func(n int) catalog.Artist {
 			return catalog.Artist{
 				Source: "fake", Ref: "ar-" + strconv.Itoa(n), Name: "Artist " + strconv.Itoa(n), Albums: 1 + n%5,
 			}
 		})}
 	case kindTracks:
-		return answer{trackPage: fakePage(req, func(n int) catalog.Track {
+		return answer{trackPage: fakePage(req.tracks.Offset, req.tracks.Limit, func(n int) catalog.Track {
 			return catalog.Track{
 				Source: "fake", Ref: "tr-" + strconv.Itoa(n), Title: "Track " + strconv.Itoa(n), Artist: "Fake",
 				Album: "Album " + strconv.Itoa(n/10), Year: 2000 + n%20, Duration: time.Duration(n) * time.Second,
@@ -257,14 +254,14 @@ func answerTo(req request) answer {
 		})}
 	default:
 		order := ""
-		if req.sort != catalog.SortAdded {
-			order = " by " + req.sort.String()
+		if req.albums.Sort != catalog.SortAdded {
+			order = " by " + req.albums.Sort.String()
 		}
 
-		return answer{albums: fakePage(req, func(n int) catalog.Album {
+		return answer{albums: fakePage(req.albums.Offset, req.albums.Limit, func(n int) catalog.Album {
 			return catalog.Album{
-				Source: "fake", Ref: req.ref + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n) + order,
-				Artist: req.ref, Year: 1990 + n%30, Tracks: 1 + n%12, Duration: time.Duration(n) * time.Second,
+				Source: "fake", Ref: req.albums.Artist + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n) + order,
+				Artist: req.albums.Artist, Year: 1990 + n%30, Tracks: 1 + n%12, Duration: time.Duration(n) * time.Second,
 			}
 		})}
 	}
@@ -273,16 +270,17 @@ func answerTo(req request) answer {
 // fakePage returns the requested page of a listing of 1,000 entries.
 //
 // Parameters:
-//   - req: the request.
+//   - offset: how many entries come before the page.
+//   - limit: the most entries on the page.
 //   - entry: returns the entry numbered n.
 //
 // Returns:
 //   - catalog.Page[T]: the page.
-func fakePage[T any](req request, entry func(n int) T) catalog.Page[T] {
-	end := min(req.offset+req.limit, fakeTotal)
-	items := make([]T, 0, max(end-req.offset, 0))
+func fakePage[T any](offset, limit int, entry func(n int) T) catalog.Page[T] {
+	end := min(offset+limit, fakeTotal)
+	items := make([]T, 0, max(end-offset, 0))
 
-	for n := req.offset; n < end; n++ {
+	for n := offset; n < end; n++ {
 		items = append(items, entry(n))
 	}
 
@@ -302,11 +300,7 @@ func fakePage[T any](req request, entry func(n int) T) catalog.Page[T] {
 func ask(ctx context.Context, conn source.Connection, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
-		query := catalog.AlbumQuery{
-			Artist: req.ref, Genre: req.genre, Decade: req.decade, Offset: req.offset, Limit: req.limit, Sort: req.sort,
-			Reversed: req.reversed,
-		}
-		page, err := conn.Browser.Albums(ctx, query)
+		page, err := conn.Browser.Albums(ctx, req.albums)
 
 		return answer{albums: page, tracks: nil}, err
 	case kindAlbumTracks:
@@ -318,9 +312,7 @@ func ask(ctx context.Context, conn source.Connection, req request) (answer, erro
 			return answer{}, errNoListing
 		}
 
-		page, err := conn.Artists.Artists(ctx, catalog.ArtistQuery{
-			Offset: req.offset, Limit: req.limit, Sort: req.artists, Reversed: req.reversed,
-		})
+		page, err := conn.Artists.Artists(ctx, req.artists)
 
 		return answer{artists: page}, err
 	case kindTracks:
@@ -328,9 +320,7 @@ func ask(ctx context.Context, conn source.Connection, req request) (answer, erro
 			return answer{}, errNoListing
 		}
 
-		page, err := conn.Tracks.Tracks(ctx, catalog.TrackQuery{
-			Offset: req.offset, Limit: req.limit, Sort: req.tracks, Reversed: req.reversed,
-		})
+		page, err := conn.Tracks.Tracks(ctx, req.tracks)
 
 		return answer{trackPage: page}, err
 	default:

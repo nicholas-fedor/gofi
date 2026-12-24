@@ -207,6 +207,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 		_, card := r.cellOf(t, "╭─ YouTube", fullTop)
 		assert.Contains(t, r.Lines()[card], "● connected", "the source joined the sources, and the test answered")
 		assert.Equal(t, 1, tested.Tests)
-		assert.Equal(t, "probe\nanonymous", accts.YouTube.Called())
+		assert.Equal(t, "probe\nanonymous\nprobe", accts.YouTube.Called(),
+			"the card looks at yt-dlp once the test of the source ends")
 	})
 }

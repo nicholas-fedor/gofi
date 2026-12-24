@@ -334,7 +334,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 }
 
 // TestListingChecksServers covers the check of a server the registry lists before any call told its
-// status, which the TUI tests once and whose card in the Sources view reads connected.
+// status, which the TUI checks once and whose card in the Sources view reads connected.
 func TestListingChecksServers(t *testing.T) {
 	t.Parallel()
 
@@ -345,23 +345,23 @@ func TestListingChecksServers(t *testing.T) {
 		})
 		r.Size(120, 36)
 
-		tests := 0
+		checks := 0
 		r.Put(&source.Connection{
 			Browser: rig.ListingBrowser("subsonic:9", 2, 2), Key: "subsonic:9", Name: "Den", Kind: "subsonic",
 			Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true,
-			Test: func(context.Context) (source.Tested, error) {
-				tests++
+			Check: func(context.Context) error {
+				checks++
 
-				return source.Tested{User: "", Playlists: 0, Counted: false}, nil
+				return nil
 			},
 		})
 
-		assert.Equal(t, 1, tests, "the server is checked as it is listed")
+		assert.Equal(t, 1, checks, "the server is checked as it is listed")
 
 		r.Press(panelview.TabSources.Key())
 		assert.Contains(t, r.Frame(), "● connected")
 		assert.NotContains(t, r.Frame(), "not checked")
-		assert.Equal(t, 1, tests, "a server is checked once")
+		assert.Equal(t, 1, checks, "a server is checked once")
 	})
 }
 

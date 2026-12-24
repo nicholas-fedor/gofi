@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
-
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -31,14 +29,16 @@ type Probes struct {
 	// Keyring asks the OS keyring whether it answers.
 	Keyring KeyringProbe
 	// Running returns the audio output and ffmpeg checks of the gofi that runs on the data
-	// directory, such as [Remote.Checks] gives.
+	// directory, such as [Remote.Devices] gives.
 	//
 	// It returns [ipc.ErrNotRunning] when none runs, and the doctor then opens the audio device and
 	// looks for ffmpeg itself. It is nil to always do that.
 	Running RunningProbe
-	// YouTube finds yt-dlp and the JavaScript runtimes it can use, or is nil to leave the YouTube
-	// checks out.
-	YouTube func(ctx context.Context) toolchain.Toolchain
+	// RunningYouTube returns the YouTube checks of the gofi that runs on the data directory, such as
+	// [Remote.YouTube] gives. The doctor calls it only after Running was answered.
+	RunningYouTube RunningProbe
+	// YouTube makes the YouTube checks while no gofi answers.
+	YouTube YouTube
 }
 
 // prefs are the settings the checks follow.
@@ -52,7 +52,7 @@ type prefs struct {
 // Run reads the settings the checks follow.
 //
 // It runs every check and writes the report. While a gofi runs on the data directory, the audio
-// output and ffmpeg checks report what it plays through, and no second audio device is opened. A
+// output, ffmpeg, and YouTube checks are its own, and no second audio device is opened. A
 // setting that cannot be read keeps its default, and the failure shows as a warning. A gofi that does
 // not answer within 5 seconds, such as one stuck opening its audio output, fails the report.
 //
@@ -68,23 +68,25 @@ type prefs struct {
 func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) error {
 	current, err := readPrefs(ctx, read)
 
-	checks := make([]Check, 0, 8) //nolint:mnd // One settings warning, the four checks and YouTube's three.
+	checks := make([]Check, 0, 8) //nolint:mnd // One settings warning, four checks, and YouTube's three.
 	if err != nil {
 		checks = append(checks, Check{
 			Err: nil, Name: "settings", Detail: "", Warn: "not read, so the checks use the defaults: " + err.Error(),
 		})
 	}
 
-	checks = append(checks, devices(ctx, probes, current.rate)...)
+	played, answered := devices(ctx, probes, current.rate)
+
+	checks = append(checks, played...)
 	checks = append(checks,
 		CheckDesktop(ctx, probes.Desktop),
 		checkKeyring(ctx, probes.Keyring, current.backend),
 	)
 
-	if probes.YouTube != nil {
-		tools := probes.YouTube(ctx)
-
-		checks = append(checks, checkYouTube(&tools)...)
+	if answered {
+		checks = append(checks, runningYouTube(ctx, probes.RunningYouTube)...)
+	} else {
+		checks = append(checks, probes.YouTube.Checks(ctx)...)
 	}
 
 	return report(out, checks)
@@ -143,7 +145,8 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 // Returns:
 //   - []Check: the audio output check and the ffmpeg check, or a failing check of the running gofi
 //     that could not be asked or did not answer within 5 seconds.
-func devices(ctx context.Context, probes *Probes, rate int) []Check {
+//   - bool: whether a running gofi answered.
+func devices(ctx context.Context, probes *Probes, rate int) ([]Check, bool) {
 	if probes.Running != nil {
 		askCtx, cancel := context.WithTimeout(ctx, runningTimeout)
 		defer cancel()
@@ -152,13 +155,34 @@ func devices(ctx context.Context, probes *Probes, rate int) []Check {
 
 		switch {
 		case err == nil:
-			return found
+			return found, true
 		case !errors.Is(err, ipc.ErrNotRunning):
-			return []Check{{Err: err, Name: "running gofi", Detail: "", Warn: ""}}
+			return []Check{{Err: err, Name: "running gofi", Detail: "", Warn: ""}}, false
 		default:
 			// The doctor checks for itself when gofi is not running.
 		}
 	}
 
-	return []Check{checkAudio(ctx, probes.Audio, rate), checkFFmpeg(ctx)}
+	return []Check{checkAudio(ctx, probes.Audio, rate), checkFFmpeg(ctx)}, false
+}
+
+// runningYouTube returns the running gofi's YouTube checks, waiting up to 30 seconds for the programs
+// it runs.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - probe: asks the running gofi.
+//
+// Returns:
+//   - []Check: the checks, or a warning when the running gofi does not give them.
+func runningYouTube(ctx context.Context, probe RunningProbe) []Check {
+	ctx, cancel := context.WithTimeout(ctx, youTubeTimeout)
+	defer cancel()
+
+	found, err := probe(ctx)
+	if err != nil {
+		return []Check{{Err: nil, Name: ytdlpName, Detail: "", Warn: "not checked: " + err.Error()}}
+	}
+
+	return found
 }

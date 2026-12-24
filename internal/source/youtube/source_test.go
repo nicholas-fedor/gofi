@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
@@ -30,6 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -87,17 +89,17 @@ func TestOpenFails(t *testing.T) {
 	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 
 	_, err = src.Open(t.Context(), "dQw4w9WgXcQ")
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	require.ErrorIs(t, err, refusal.ErrUnavailable)
 
 	_, err = src.OpenAt(t.Context(), "dQw4w9WgXcQ", 1)
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	require.ErrorIs(t, err, refusal.ErrUnavailable)
 	assert.Len(t, yt.Runs(t), 1, "a video marked unavailable opens and seeks without yt-dlp")
 
 	data := audioFixture(t, "dash.webm")
 	blocked := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 
 	ctx, cancel := context.WithCancel(t.Context())
-	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+	client := &http.Client{Transport: httpxtest.RoundTripFunc(func(*http.Request) (*http.Response, error) {
 		cancel()
 
 		return nil, context.Canceled
@@ -153,22 +155,6 @@ func TestBrowse(t *testing.T) {
 	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 }
 
-// TestDescribe covers the check of the Sources view's test. yt-dlp runs and names its version.
-func TestDescribe(t *testing.T) {
-	t.Parallel()
-
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-
-	software, err := newTestSource(t, yt, nil).describe(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19", software)
-
-	broken := ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 1})
-
-	_, err = newTestSource(t, broken, nil).describe(t.Context())
-	require.Error(t, err)
-}
-
 // TestConnect covers building the source of each kind of account:
 //   - one with no account or with cookies opens no secrets store.
 //   - a Google account reads its client and refresh token.
@@ -215,8 +201,6 @@ func TestConnect(t *testing.T) {
 
 	_, err = connect(ctx, nil, &unknown, runner, http.DefaultClient, Endpoints{})
 	require.ErrorContains(t, err, "the YouTube source records a sign-in gofi does not know")
-
-	assert.Equal(t, "1 playlist", playlistCount(1))
 }
 
 // offHost is how a pinned client words an address off the hosts it may connect to.
@@ -228,7 +212,7 @@ const offHost = "refused an address off the hosts the service serves its media f
 func TestMediaClientPinned(t *testing.T) {
 	t.Parallel()
 
-	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	client := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusPartialContent, Body: http.NoBody, Request: req}, nil
 	})}
 	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
@@ -243,7 +227,7 @@ func TestMediaClientPinned(t *testing.T) {
 		return err
 	}
 
-	src := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
+	src := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{YouTube: "", Google: "", LoopbackMedia: false})
 
 	require.NoError(t, get(src, "https://rr3---sn-abc.googlevideo.com/videoplayback"))
 	require.EqualError(t, get(src, "https://media.example/videoplayback"),
@@ -251,7 +235,7 @@ func TestMediaClientPinned(t *testing.T) {
 	require.EqualError(t, get(src, "http://127.0.0.1:8080/media"),
 		`request audio: Get "http://127.0.0.1:8080": `+offHost+": 127.0.0.1")
 
-	loopback := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
+	loopback := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{YouTube: "", Google: "", LoopbackMedia: true})
 	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))
 }
 

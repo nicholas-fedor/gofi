@@ -9,37 +9,11 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
-
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source/steps"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
-
-// addRefused names the manager's refusal of an add before anything is asked.
-//
-// A name no source may take, or one another source has, fails as it is. A kind that is not ready
-// fails as its sign-in's failures do, such as when a missing yt-dlp says to install it.
-//
-// Parameters:
-//   - add: the kind's addition, whose failure starts the refusal's text.
-//   - name: the source's name.
-//   - err: the refusal.
-//
-// Returns:
-//   - error: the refusal, wrapped as it reads.
-func addRefused(add *addition, name string, err error) error {
-	switch {
-	case errors.Is(err, accounts.ErrBadName), errors.Is(err, accounts.ErrReservedName),
-		errors.Is(err, accounts.ErrExists), errors.Is(err, manager.ErrUnknownKind):
-		return err
-	default:
-		return signInFailed(add, name, "", err)
-	}
-}
 
 // signInFailed names the failure of a new source's sign-in, starting as the kind's addition words
 // it, such as add and the source's name.
@@ -52,7 +26,7 @@ func addRefused(add *addition, name string, err error) error {
 // Parameters:
 //   - add: the kind's addition.
 //   - name: the source's name.
-//   - method: the sign-in method, or "" for a refusal before the sign-in.
+//   - method: the sign-in method.
 //   - err: the failure.
 //
 // Returns:
@@ -61,12 +35,10 @@ func signInFailed(add *addition, name, method string, err error) error {
 	failure := fmt.Sprintf(add.failure, name)
 
 	switch {
-	case errors.Is(err, toolchain.ErrNoYtdlp):
-		return fmt.Errorf("%s: %w (%s)", failure, err, installYtdlp)
 	case errors.Is(err, signin.ErrSeveralChoices):
 		return fmt.Errorf("%s: %w (name one with --server)", failure, err)
-	case method != signin.MethodGoogle:
-		return fmt.Errorf("%s: %w", failure, err)
+	case errors.Is(err, toolchain.ErrNoYtdlp), method != signin.MethodGoogle:
+		return fmt.Errorf("%s: %w", failure, hintYtdlp(err))
 	case errors.Is(err, steps.ErrNotApproved), errors.Is(err, signin.ErrNeedsUser):
 		return err
 	default:
@@ -128,32 +100,32 @@ func addedSoundCloud(out io.Writer, added *addedSource) error {
 		added.account.User)
 }
 
-// addedYouTube reports a YouTube source added, with how it reaches the account. The source plays
-// through yt-dlp and shows in gofi from its next start.
+// addedYouTube reports a YouTube source added, with how it reaches the account and the yt-dlp found.
+// The source shows in gofi from its next start.
 //
 // Parameters:
 //   - out: where the report goes.
-//   - added: the source added, whose note is yt-dlp's version.
+//   - added: the source added.
 //
 // Returns:
-//   - error: the source's sign-in gofi cannot read, or the write failure.
+//   - error: the write failure.
 func addedYouTube(out io.Writer, added *addedSource) error {
-	login, err := youtubelogin.Of(added.account)
-	if err != nil {
-		return fmt.Errorf("add %s: %w", added.name, err)
+	return output.Line(out, "Added %s (%s). It shows in gofi from its next start.\n", added.name, added.found.Summary)
+}
+
+// hintYtdlp says to install yt-dlp in a failure for the lack of it.
+//
+// Parameters:
+//   - err: the failure, or nil.
+//
+// Returns:
+//   - error: err with the hint, or err as it is for another failure.
+func hintYtdlp(err error) error {
+	if errors.Is(err, toolchain.ErrNoYtdlp) {
+		return fmt.Errorf("%w (%s)", err, installYtdlp)
 	}
 
-	switch {
-	case login.Google:
-		return output.Line(out, "Added %s (%s), which plays YouTube through yt-dlp %s. It shows in gofi from its "+
-			"next start.\n", added.name, login.Summary(), added.note)
-	case login.Cookies != nil:
-		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s with cookies from %s. It shows "+
-			"in gofi from its next start.\n", added.name, added.note, browsers.Title(login.Cookies.Browser))
-	default:
-		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s. It shows in gofi from its next "+
-			"start.\n", added.name, added.note)
-	}
+	return err
 }
 
 // youTubeHelp returns the full help of "source add youtube".
@@ -164,9 +136,9 @@ func addedYouTube(out io.Writer, added *addedSource) error {
 // Returns:
 //   - string: the help.
 func youTubeHelp(decl *accounts.Declaration) string {
-	return "Add YouTube and YouTube Music. They need yt-dlp and a JavaScript runtime like Deno. gofi doctor " +
-		"checks both. The source is called " + decl.DefaultName +
-		" unless you name it.\n\n" +
+	return "Add YouTube and YouTube Music. The source is called " + decl.DefaultName + " unless you name it.\n\n" +
+		"Browser cookies and live streams need yt-dlp and a JavaScript runtime like Deno. gofi doctor checks " +
+		"both.\n\n" +
 		"Without a flag, gofi searches and plays without an account. Use one flag or both to list your " +
 		"playlists. Quit gofi first."
 }

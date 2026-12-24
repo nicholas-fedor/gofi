@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
-
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -166,8 +164,7 @@ func testedServer(
 }
 
 // testedSignIn reports the check of a source of a kind that signs in again with --sign-in, such as
-// YouTube, through its yt-dlp runs, or SoundCloud through its renewed sign-in. The report includes
-// what the check read of the account.
+// YouTube, or SoundCloud through its renewed sign-in. The report includes what the check found.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -177,20 +174,18 @@ func testedServer(
 //   - err: the check's failure, or nil.
 //
 // Returns:
-//   - error: [toolchain.ErrNoYtdlp] with what to do, a failure matching [source.ErrSignIn] that
-//     says how to sign in again, the check's failure, or the write failure.
+//   - error: a failure matching [source.ErrSignIn] that says how to sign in again, the check's failure,
+//     which says to install a missing yt-dlp, or the write failure.
 func testedSignIn(
 	out io.Writer, acct *accounts.Account, decl *accounts.Declaration, found *signin.Result, err error,
 ) error {
 	switch {
 	case err == nil:
 		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
-	case errors.Is(err, toolchain.ErrNoYtdlp):
-		return fmt.Errorf("test %s: %w (%s)", acct.Name, err, installYtdlp)
 	case errors.Is(err, source.ErrSignIn):
 		return fmt.Errorf("test %s: %w (%s)", acct.Name, err, signInAgainHint(acct, decl))
 	default:
-		return fmt.Errorf("test %s: %w", acct.Name, err)
+		return fmt.Errorf("test %s: %w", acct.Name, hintYtdlp(err))
 	}
 }
 

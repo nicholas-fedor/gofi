@@ -23,7 +23,7 @@
 │                      ││                                                                                              │
 │                      ││╭─ YouTube ─ YouTube ───────────────────────────────────────────────────────── ● connected ─╮ │
 │                      │││ youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search       │ │
-│                      │││ Credentials OS keyring                                 Test    Sign in    Edit    Remove  │ │
+│                      │││ Credentials OS keyring · yt-dlp 2026.08.19             Test    Sign in    Edit    Remove  │ │
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
 │  ⛭ Settings          ││                                                                                              │

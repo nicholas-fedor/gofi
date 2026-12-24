@@ -34,6 +34,7 @@ func TestDrawStatus(t *testing.T) {
 			want: "× Dial tcp: no…", tone: theme.Error,
 		},
 		{name: "warn", status: Status{Text: "no JS runtime", Tone: ToneWarn}, want: "▲ no JS runtime", tone: theme.Warning},
+		{name: "note", status: Status{Text: "yt-dlp not found", Tone: ToneNote}, want: "yt-dlp not fou…", tone: theme.TextDim},
 		{name: "blank", status: Status{Text: "", Tone: ToneNone}, want: "", tone: theme.Text},
 	}
 

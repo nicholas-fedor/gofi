@@ -21,15 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Deps has the kinds the source commands sign in with and the yt-dlp a YouTube source runs. The
-// composition root gives them.
-type Deps struct {
-	// Kinds are the kinds the commands sign in with, by kind, such as [accounts.KindSubsonic].
-	Kinds map[string]accounts.Kind
-	// Ytdlp looks for yt-dlp on the PATH and reads its version, which "source add youtube" reports.
-	Ytdlp func(ctx context.Context) (string, error)
-}
-
 // options holds the parts of the outside world the source commands use.
 type options struct {
 	// Secrets opens the credential store the user chose.
@@ -40,28 +31,26 @@ type options struct {
 	HTTP *http.Client
 	// Kinds are the kinds the commands sign in with, by kind.
 	Kinds map[string]accounts.Kind
-	// Ytdlp looks for yt-dlp on the PATH and reads its version.
-	Ytdlp func(ctx context.Context) (string, error)
 	// Wait is how long a sign-in may take, or 0 for as long as each of its prompts allows.
 	Wait time.Duration
 }
 
 // newOptions returns the outside world the source commands use. It has the terminal for questions,
-// the credential store the settings name, an HTTP client, and what the composition root gives.
+// the credential store the settings name, and an HTTP client.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions.
 //   - sess: the session.
-//   - deps: the kinds and the yt-dlp check.
+//   - kinds: the kinds the commands sign in with, by kind.
 //
 // Returns:
 //   - *options: the options.
-func newOptions(cmd *cobra.Command, sess *session.Session, deps Deps) *options {
+func newOptions(cmd *cobra.Command, sess *session.Session, kinds map[string]accounts.Kind) *options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 
 	return &options{
-		Secrets: openSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Kinds: deps.Kinds,
-		Ytdlp: deps.Ytdlp, Wait: 0,
+		Secrets: openSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Kinds: kinds,
+		Wait: 0,
 	}
 }
 

@@ -14,7 +14,7 @@ ok    audio output  PipeWire, each track at its own rate, stereo, float32
 ok    ffmpeg        /usr/bin/ffmpeg, resamples with soxr
 warn  desktop       session bus, but no notification service
 ok    keyring       Secret Service on the session bus
-warn  yt-dlp        not installed, which YouTube needs
+ok    yt-dlp        not installed, optional
 ```
 
 A `warn` turns off one feature. A `FAIL` needs fixing.
@@ -25,7 +25,7 @@ A `warn` turns off one feature. A `FAIL` needs fixing.
 | ffmpeg                         | Install it to play [more formats](../usage/audio/#formats)                           |
 | desktop                        | Media keys do not work, or your terminal shows the notifications                     |
 | keyring                        | Unlock your keyring or use an [encrypted file](../usage/credentials/#encrypted-file) |
-| yt-dlp, yt-dlp-ejs, js runtime | Install what [YouTube needs](../usage/sources/youtube/#requirements)                 |
+| yt-dlp, yt-dlp-ejs, js runtime | Install or update what [yt-dlp needs](../usage/sources/youtube/#yt-dlp)              |
 
 ## The Log
 
@@ -45,7 +45,7 @@ A loudness normalizer undoes the change. Turn it off for gofi. Autogain in EasyE
 
 It may need [ffmpeg](../usage/audio/#formats). Install it and restart gofi. Some radio streams are [not supported](../usage/sources/radio/#supported-streams).
 
-When YouTube videos fail, update yt-dlp first.
+When YouTube videos fail, install or update [yt-dlp](../usage/sources/youtube/#yt-dlp).
 
 ## Sources
 

@@ -97,6 +97,7 @@ func TestRun(t *testing.T) {
 
 					return tt.keyring
 				},
+				YouTube: noYtdlpHere(),
 			}
 
 			err := Run(t.Context(), &out, tt.read(t), probes)
@@ -176,8 +177,9 @@ func failing(t *testing.T) Settings {
 // TestRunAsksRunningGofi covers the audio output and ffmpeg checks while a gofi runs on the data
 // directory.
 //
-// The report shows the running gofi's, and the doctor opens no audio device. With no gofi running,
-// the doctor opens the device itself. A running gofi that cannot be asked fails the report, and the
+// The report shows the running gofi's, and the doctor opens no audio device. The YouTube checks are the
+// running gofi's too, or a warning when it does not give them. With no gofi running, the doctor opens
+// the device and looks for yt-dlp itself. A running gofi that cannot be asked fails the report, and the
 // doctor still opens no device beside it.
 func TestRunAsksRunningGofi(t *testing.T) {
 	t.Parallel()
@@ -190,6 +192,8 @@ func TestRunAsksRunningGofi(t *testing.T) {
 	tests := []struct {
 		// err is the running gofi probe's failure.
 		err error
+		// youTubeErr is the failure of the running gofi's YouTube checks.
+		youTubeErr error
 		// wantErr is the error Run returns, or nil.
 		wantErr error
 		// name names the case.
@@ -199,11 +203,18 @@ func TestRunAsksRunningGofi(t *testing.T) {
 		// wantOpened reports whether the doctor opens the audio device itself.
 		wantOpened bool
 	}{
-		{name: "running", err: nil, wantLines: []string{"in the running gofi", "/usr/bin/ffmpeg"}},
-		{name: "not running", err: ipc.ErrNotRunning, wantOpened: true, wantLines: []string{"44100 Hz, stereo"}},
+		{name: "running", wantLines: []string{"in the running gofi", "/usr/bin/ffmpeg", "/opt/yt-dlp 2026.08.19"}},
+		{
+			name: "running without YouTube checks", youTubeErr: errNoDatabase,
+			wantLines: []string{"in the running gofi", "warn  yt-dlp", "not checked: database is locked"},
+		},
+		{
+			name: "not running", err: ipc.ErrNotRunning, wantOpened: true,
+			wantLines: []string{"44100 Hz, stereo", "not installed, optional"},
+		},
 		{
 			name: "unreachable", err: errNoDatabase, wantErr: errChecksFailed,
-			wantLines: []string{"FAIL  running gofi", errNoDatabase.Error()},
+			wantLines: []string{"FAIL  running gofi", errNoDatabase.Error(), "not installed, optional"},
 		},
 	}
 
@@ -231,6 +242,10 @@ func TestRunAsksRunningGofi(t *testing.T) {
 
 					return running, nil
 				},
+				RunningYouTube: func(context.Context) ([]Check, error) {
+					return []Check{{Err: nil, Name: "yt-dlp", Detail: "/opt/yt-dlp 2026.08.19", Warn: ""}}, tt.youTubeErr
+				},
+				YouTube: noYtdlpHere(),
 			}
 
 			err := Run(t.Context(), &out, reading("44100", secrets.BackendKeyring)(t), probes)
@@ -272,6 +287,12 @@ func TestRunUnansweredGofi(t *testing.T) {
 			Desktop: func(context.Context) (string, error) { return "dunst", nil },
 			Keyring: func(context.Context) error { return nil },
 			Running: func(ctx context.Context) ([]Check, error) { return nil, hangs(ctx) },
+			RunningYouTube: func(context.Context) ([]Check, error) {
+				assert.Fail(t, "the doctor asks a gofi that did not answer nothing more")
+
+				return nil, errNoDatabase
+			},
+			YouTube: noYtdlpHere(),
 		}
 
 		read := func(ctx context.Context, _ func(ctx context.Context, cfg settings.Reader) error) error {

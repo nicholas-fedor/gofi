@@ -137,6 +137,19 @@ func TestKeepsGoogle(t *testing.T) {
 	assert.False(t, KeepsGoogle(&soundcloud), "a SoundCloud source's app shares the fields' names")
 }
 
+// TestNeedsYtdlp covers the sources that work only with yt-dlp. Those read a browser's cookies, whether
+// they use a Google account too or not.
+func TestNeedsYtdlp(t *testing.T) {
+	t.Parallel()
+
+	firefox := &browsers.Cookies{Browser: "firefox", Profile: ""}
+
+	assert.True(t, Login{Cookies: firefox}.NeedsYtdlp())
+	assert.True(t, Login{Cookies: firefox, Google: true}.NeedsYtdlp())
+	assert.False(t, Login{Google: true}.NeedsYtdlp())
+	assert.False(t, Login{}.NeedsYtdlp())
+}
+
 // TestCookiesInputs covers the inputs that name a browser and its profile and the ones that read
 // no cookies. It also covers the room each leaves for a Google account's client.
 func TestCookiesInputs(t *testing.T) {

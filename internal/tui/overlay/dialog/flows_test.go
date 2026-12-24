@@ -903,7 +903,8 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 		assert.NotContains(t, fr.Frame(), "╭─ Sign in to YouTube", "the sign-in closed the dialog")
 		assert.Equal(t, 1, renewed.Tests)
-		assert.Equal(t, "again "+accountstest.YouTubeKey+"\nrelink "+accountstest.YouTubeKey, adder.Called())
+		assert.Equal(t, "again "+accountstest.YouTubeKey+"\nrelink "+accountstest.YouTubeKey+"\nprobe",
+			adder.Called(), "the card looks at yt-dlp once the test of the source ends")
 
 		openCard(t, fr, "YouTube")
 		fr.Press(keymap.Test)

@@ -15,8 +15,9 @@ import (
 
 // NewCommand creates the doctor command.
 //
-// While gofi runs, the command reports the audio device and the ffmpeg the running gofi plays with.
-// Otherwise it opens the audio device at the audio.sample_rate setting and looks for ffmpeg itself.
+// While gofi runs, the command reports the audio device, the ffmpeg, and the yt-dlp the running gofi
+// plays with. Otherwise it opens the audio device at the audio.sample_rate setting and looks for ffmpeg
+// and yt-dlp itself.
 // It checks the OS keyring unless secrets.backend names the encrypted file.
 //
 // Parameters:
@@ -28,15 +29,19 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
 		Short: "Check that gofi can run on this system",
-		Long: "Check the audio output, ffmpeg, the desktop session, the OS keyring, and what YouTube needs. A " +
-			"warning turns off one feature. A failure needs fixing.\n\n" +
-			"While gofi runs, doctor reports the audio output and ffmpeg it uses. The keyring check reads no " +
-			"credentials.",
+		Long: "Check the audio output, ffmpeg, the desktop session, the OS keyring, and yt-dlp. A warning turns " +
+			"off one feature. A failure needs fixing.\n\n" +
+			"While gofi runs, doctor reports the audio output, ffmpeg, and yt-dlp it uses. The keyring check " +
+			"reads no credentials.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			probes := &doctor.Probes{
 				Audio: openAudio, Desktop: notify.Probe, Keyring: secrets.NewKeyring(0).Check,
-				Running: askRunning(rootFlags.DataDir), YouTube: ytdlp.Probe,
+				Running:        askRunning(rootFlags.DataDir, doctor.Remote.Devices),
+				RunningYouTube: askRunning(rootFlags.DataDir, doctor.Remote.YouTube),
+				YouTube: doctor.YouTube{
+					Ytdlp: ytdlp.Installed(), Accounts: listAccounts(rootFlags.DataDir),
+				},
 			}
 
 			return doctor.Run(cmd.Context(), cmd.OutOrStdout(), readSettings(rootFlags.DataDir), probes)

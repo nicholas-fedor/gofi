@@ -4,6 +4,7 @@
 package youtube
 
 import (
+	"context"
 	"io"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -108,7 +110,7 @@ func TestCookieViewer(t *testing.T) {
 	assert.Equal(t, "memb3rsOnly", found.Tracks[3].Ref)
 
 	_, _, err = anonymous.Link(ctx, "https://youtu.be/ageRestrict")
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	require.ErrorIs(t, err, refusal.ErrUnavailable)
 
 	tracks, _, err := signedIn.Link(ctx, "https://youtu.be/ageRestrict")
 	require.NoError(t, err)
@@ -193,9 +195,9 @@ func TestCookiesEveryRun(t *testing.T) {
 		require.NoError(t, err, ref)
 	}
 
-	described, err := src.describe(ctx)
+	found, err := src.verify(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work), 7 playlists", described)
+	assert.Equal(t, "only through yt-dlp 2026.08.19, cookies from Firefox (work), 7 playlists", found.summary("2026.08.19"))
 
 	runs := yt.Runs(t)
 	require.GreaterOrEqual(t, len(runs), 12)
@@ -211,7 +213,8 @@ func TestCookiesEveryRun(t *testing.T) {
 	template := resolve[slices.Index(resolve, "--print")+1]
 
 	for _, run := range runs {
-		if slices.Contains(run, "--version") || slices.Contains(run, template) {
+		checked := strings.Contains(run[len(run)-1], "jNQXAC9IVRw")
+		if slices.Contains(run, "--version") || slices.Contains(run, template) && !checked {
 			assert.NotContains(t, run, "--cookies-from-browser", "versions and playback resolves read no cookies")
 
 			continue
@@ -442,21 +445,27 @@ func TestBothLikedMusic(t *testing.T) {
 	require.ErrorContains(t, err, "the YouTube Data API v3 is not enabled in the Google Cloud project")
 }
 
-// TestBothDescribe covers the source test of a source with both ways, which gives yt-dlp's version,
-// both ways with the channel's name, and how many playlists it lists.
-func TestBothDescribe(t *testing.T) {
+// TestBothCheck covers the source test of a source with both ways, which gives yt-dlp's version,
+// both ways with the channel's name, and how many playlists it lists. A second test asks again.
+func TestBothCheck(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 3})
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-	src := newBothSource(t, yt, api)
+	src := newBothSource(t, ytdlptest.New(t, workingRules(t)...), api)
 
-	described, err := src.describe(t.Context())
+	found, err := src.verify(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists", described)
+	assert.Equal(t, "only through yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists",
+		found.summary("2026.08.19"))
 	assert.NotNil(t, src.currentLogin().Cookies)
 	assert.True(t, src.currentLogin().Google)
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
+
+	calls := len(api.Calls())
+
+	_, err = src.verify(t.Context())
+	require.NoError(t, err)
+	assert.Greater(t, len(api.Calls()), calls, "each test asks again")
 }
 
 // keptListing returns a listing a Google account's source might keep. It has Liked Music, Liked
@@ -523,13 +532,15 @@ func TestPlaylistOrders(t *testing.T) {
 		},
 	}
 
+	for _, src := range []*service{withGoogle, withCookies} {
+		_, err := src.library.fresh.Load(t.Context(), func(context.Context) ([]catalog.Playlist, error) { return keptListing(), nil })
+		require.NoError(t, err)
+	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tt.src.library.keep(keptListing(), map[string]bool{})
-
-			// A page past the first reads the kept listing.
 			page, err := tt.src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 10, Sort: tt.order})
 			require.NoError(t, err)
 			assert.Equal(t, 6, page.Total)

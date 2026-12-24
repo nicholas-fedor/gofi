@@ -58,6 +58,10 @@ const (
 	Permission
 	// DiskFull is a disk with no space left.
 	DiskFull
+	// NoYtdlp is a yt-dlp that is not installed, for what only yt-dlp plays or lists.
+	NoYtdlp
+	// YtdlpFailed is a yt-dlp that failed for a reason of its own.
+	YtdlpFailed
 )
 
 // Of returns what went wrong in a failure. The outermost kind marked with [Mark], [New], or

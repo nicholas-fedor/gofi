@@ -8,5 +8,5 @@ package e2eenv
 // Returns:
 //   - []string: the variables' names.
 func variables() []string {
-	return []string{ListenBrainzEnv, LastfmEnv, PlexTVEnv, RadioBrowserEnv, GoogleEnv, SoundCloudEnv}
+	return []string{ListenBrainzEnv, LastfmEnv, PlexTVEnv, RadioBrowserEnv, GoogleEnv, YouTubeEnv, SoundCloudEnv}
 }

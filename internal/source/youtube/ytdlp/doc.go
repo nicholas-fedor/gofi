@@ -7,6 +7,6 @@
 // goes through a shell, and is waited for.
 //
 // Each error identifies the kind of failure yt-dlp reported, such as a video that needs a sign-in,
-// with every link cut to its host. [Probe] reports the yt-dlp, yt-dlp-ejs, and JavaScript runtimes
-// gofi doctor shows.
+// with every link cut to its host. The refusals of YouTube that yt-dlp repeats are those of the
+// refusal package. [Runner.Probe] reports how yt-dlp and the JavaScript runtimes are doing.
 package ytdlp

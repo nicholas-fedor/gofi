@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -18,6 +19,7 @@ import (
 // fake on the network, which are YouTube and SoundCloud:
 //   - the Add YouTube dialog with a Google account's client typed in, with its browser menu open,
 //     or showing the Google code that expires in 29:41.
+//   - the Add YouTube dialog without yt-dlp, with the browser cookies off or on.
 //   - the Edit YouTube dialog of a source that reads Brave's cookies, adding a Google account.
 //   - the Add SoundCloud dialog with an app's client typed in, or waiting for the user to allow
 //     gofi.
@@ -41,6 +43,14 @@ func serviceBoards(t *testing.T, board string) (boardBuild, bool) {
 	case "flow-add-youtube-120x36-browser-menu":
 		return serviceFlowBoard(newServiceAccounts(t), menuYouTube, func(r *rig.Rig) {
 			r.Press(keymap.Space, keymap.NextFocus, keymap.Enter)
+		}), true
+	case "flow-add-youtube-120x36-no-ytdlp":
+		return serviceFlowBoard(withoutYtdlp(t), menuYouTube, typeGoogleClient), true
+	case "flow-add-youtube-120x36-no-ytdlp-cookies":
+		return serviceFlowBoard(withoutYtdlp(t), menuYouTube, func(r *rig.Rig) {
+			// The browser and its profile follow the cookies' row once it is on.
+			r.Press(keymap.Space, keymap.NextFocus, keymap.NextFocus)
+			typeGoogleClient(r)
 		}), true
 	case "flow-add-youtube-120x36-google-code":
 		accts := newServiceAccounts(t)
@@ -158,6 +168,22 @@ func newServiceAccounts(t *testing.T) *accountstest.Accounts {
 		Status: source.StatusUnchecked,
 	})
 	accts.SoundCloud = accountstest.NewSoundCloud(t, new(boardSoundCloudSource()))
+
+	return accts
+}
+
+// withoutYtdlp returns the sign-in of the service boards on a computer without yt-dlp.
+//
+// Parameters:
+//   - t: the test, whose end stops the fakes on the network.
+//
+// Returns:
+//   - *accountstest.Accounts: the sign-in.
+func withoutYtdlp(t *testing.T) *accountstest.Accounts {
+	t.Helper()
+
+	accts := newServiceAccounts(t)
+	accts.YouTube.Tools = toolchain.Toolchain{}
 
 	return accts
 }

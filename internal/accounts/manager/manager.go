@@ -125,33 +125,25 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 // CheckNew refuses what cannot be added before anything is asked, and returns the name a new source
 // of kind takes.
 //
-// It is the first call of an add. It refuses a kind that is not ready to add, such as YouTube on a
-// computer without yt-dlp.
-//
-// Then it refuses a name the user typed when no source may take it or another source has it in any
-// case.
+// It is the first call of an add. It refuses a name the user typed when no source may take it or
+// another source has it in any case.
 //
 // With no name typed, a kind with a name of its own gives it, or a free variant of it, such as
 // YouTube-2, once a source has it. Any other kind's source is named after what its sign-in finds.
 //
 // Parameters:
-//   - ctx: bounds the check and the query.
+//   - ctx: bounds the query.
 //   - kind: the source's kind, such as [accounts.KindYouTube].
 //   - name: the name the user typed, or "".
 //
 // Returns:
 //   - string: the name, or "" for a source [Manager.Add] names after its sign-in.
-//   - error: [ErrUnknownKind], the kind's refusal that it is not ready, [accounts.ErrBadName],
-//     [accounts.ErrReservedName], [accounts.ErrExists], or the query failure.
+//   - error: [ErrUnknownKind], [accounts.ErrBadName], [accounts.ErrReservedName],
+//     [accounts.ErrExists], or the query failure.
 func (m *Manager) CheckNew(ctx context.Context, kind, name string) (string, error) {
 	signer, err := m.connector.accountKind(kind)
 	if err != nil {
 		return "", err
-	}
-
-	err = signer.Ready(ctx)
-	if err != nil {
-		return "", err //nolint:wrapcheck // The kind's refusal says what is missing.
 	}
 
 	return m.newName(ctx, signer, name)

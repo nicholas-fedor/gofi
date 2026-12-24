@@ -14,13 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // YouTube is a manager of YouTube sources whose adds and edits answer from memory with the source
@@ -230,7 +230,7 @@ func (f *YouTube) edit(_ context.Context, key, name, _ string, in *signin.Inputs
 		ID:     0, InSearch: true,
 	}
 
-	edited, err := youtube.Kind{}.Revise(&kept, in)
+	edited, err := f.kind().Revise(&kept, in)
 	if err != nil {
 		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
@@ -243,15 +243,6 @@ func (f *YouTube) edit(_ context.Context, key, name, _ string, in *signin.Inputs
 	f.record("edit " + key + " " + name + " " + login.Summary())
 
 	return f.Source, f.Err
-}
-
-// anyYtdlp finds a yt-dlp the fake's sign-ins never run.
-//
-// Returns:
-//   - *ytdlp.Runner: nil.
-//   - error: nil.
-func anyYtdlp() (*ytdlp.Runner, error) {
-	return nil, nil //nolint:nilnil // The fake's sign-ins ask nothing of yt-dlp.
 }
 
 // editSignIn finishes the sign-in, waiting while held.
@@ -317,6 +308,20 @@ func (f *YouTube) finish(
 	return f.Source, found, f.Err
 }
 
+// kind returns the YouTube kind on a computer with yt-dlp, whose runs all fail, or without it, as Tools
+// says.
+//
+// Returns:
+//   - youtube.Kind: the kind.
+func (f *YouTube) kind() youtube.Kind {
+	runner := ytdlptest.Idle()
+	if f.Tools.Health() == toolchain.Missing {
+		runner = ytdlptest.Missing()
+	}
+
+	return youtube.Kind{Ytdlp: runner, Ends: youtube.Endpoints{YouTube: "", Google: "", LoopbackMedia: false}}
+}
+
 // record keeps a call.
 //
 // Parameters:
@@ -351,11 +356,14 @@ func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) 
 		signin.FieldClientSecret: secrets.New(googletest.ClientSecret),
 	}, SignInAgain: false}
 
-	kind := youtube.Kind{Find: anyYtdlp, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}}
-
-	flow, err := kind.Begin(ctx, method, given, nil, nil, f.API.Client())
+	flow, err := f.kind().Begin(ctx, method, given, nil, nil, f.API.Client())
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The fake hands back the kind's refusal.
+	}
+
+	if method == signin.MethodCookies {
+		// The kind's own step runs yt-dlp.
+		flow = signin.Once(func(context.Context) (signin.Result, error) { return signin.Result{}, nil })
 	}
 
 	cookies := ""

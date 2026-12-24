@@ -8,12 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -164,12 +164,7 @@ func (s *service) summary(ctx context.Context) (card, error) {
 // Returns:
 //   - string: such as nick, 1 playlist, or nick, 5 playlists.
 func (s card) String() string {
-	count := strconv.Itoa(s.Playlists) + " playlists"
-	if s.Playlists == 1 {
-		count = "1 playlist"
-	}
-
-	return s.User + ", " + count
+	return s.User + ", " + format.Plural(s.Playlists, "playlist")
 }
 
 // newService returns the source of a signed-in account.

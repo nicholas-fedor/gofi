@@ -10,23 +10,24 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// library remembers the account's last listing of playlists, read for its first page, so the later
-// pages of a listing come from the same one. It also remembers which of its playlists the Data API
-// lists.
+// library remembers the account's last listing of playlists, and which of them the Data API lists.
 type library struct {
-	// api holds the refs of a Google account's last listing, whose videos the Data API reads.
-	api map[string]bool
+	// listed holds the ref of each playlist of the last listing, and whether the Data API reads its
+	// videos.
+	listed map[string]bool
 	// channel is the channel name a Google account's last listing read, or "".
 	channel string
-	// listed is the last listing, or nil before one.
-	listed []catalog.Playlist
-	// mu guards every field.
+	// fresh keeps the last listing for ten minutes. Each page comes from it, in any order.
+	fresh cache.Kept[[]catalog.Playlist]
+	// mu guards every field but fresh.
 	mu sync.Mutex
 	// read reports whether a Google account's listing read the channel.
 	read bool
@@ -43,9 +44,8 @@ var hiddenTitles = []string{"Private video", "Deleted video"}
 // Liked Music and Liked Videos come first. With browser cookies, Watch later and History come next.
 // Then come the playlists the user made or saved, in the query's order.
 //
-// YouTube's own order is the one it lists them in, and gofi sorts them for the others. The first
-// page reads the listing afresh, and the later pages read the same one. A source with no account
-// lists none.
+// YouTube's own order is the one it lists them in, and gofi sorts them for the others. A source with
+// no account lists none.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -66,17 +66,12 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, nil
 	}
 
-	listed := s.keptListing
-	if query.Offset == 0 {
-		listed = s.listing
-	}
-
-	kept, err := listed(ctx)
+	listed, err := s.library.fresh.Load(ctx, s.listing)
 	if err != nil {
-		return catalog.Page[catalog.Playlist]{}, err
+		return catalog.Page[catalog.Playlist]{}, err //nolint:wrapcheck // The listing's failure says what failed.
 	}
 
-	all, err := ordered(kept, &query)
+	all, err := ordered(listed, &query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -91,7 +86,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 // history, up to its first thousand.
 //
 // The playlists a Google account's listing read through the Data API are read through it. The rest
-// are read through yt-dlp, with the user's browser cookies when the source reads them. A source
+// are read from YouTube itself, or through yt-dlp with the browser cookies the source reads. A source
 // with both reads Liked Music through the cookies when the API did not list it, or when the API
 // fails to read it.
 //
@@ -116,11 +111,11 @@ func (s *service) PlaylistTracks(ctx context.Context, playlist string) ([]catalo
 	return tracks, err
 }
 
-// feedTracks lists the videos of a playlist through yt-dlp, up to its first thousand, with the
-// user's browser cookies when the source reads them.
+// feedTracks lists the videos of a playlist from YouTube itself or through yt-dlp, up to its first
+// thousand, or a mix's first 50.
 //
 // Parameters:
-//   - ctx: bounds the run.
+//   - ctx: bounds the requests and the run.
 //   - playlist: the playlist ID, or [links.History].
 //
 // Returns:
@@ -132,12 +127,8 @@ func (s *service) feedTracks(ctx context.Context, playlist string) ([]catalog.Tr
 		return nil, err
 	}
 
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
-
-	listing, err := s.list(ctx, args.Playlist(page))
+	listing, err := s.read(ctx, s.askPlaylist(playlist, "", libraryLimit),
+		func(args ytdlp.Args) []string { return args.Playlist(page) })
 	if err != nil {
 		return nil, fmt.Errorf("list playlist %s: %w", playlist, err)
 	}
@@ -145,25 +136,7 @@ func (s *service) feedTracks(ctx context.Context, playlist string) ([]catalog.Tr
 	return listing.tracks(s.key, s.locked()), nil
 }
 
-// keptListing returns the account's listing of playlists read last, or reads one when none was read
-// yet.
-//
-// Parameters:
-//   - ctx: bounds the run or the calls of a new listing.
-//
-// Returns:
-//   - []catalog.Playlist: the listing. The caller does not change it.
-//   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
-//     it.
-func (s *service) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
-	if kept, ok := s.library.kept(); ok {
-		return kept, nil
-	}
-
-	return s.listing(ctx)
-}
-
-// listing reads the account's whole listing of playlists afresh, and keeps it for the later pages.
+// listing reads the account's whole listing of playlists, and remembers how each one is read.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -282,7 +255,7 @@ func (l *library) byAPI(ref string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	return l.api[ref]
+	return l.listed[ref]
 }
 
 // byCookies reports whether the last listing included a playlist it did not read through the Data
@@ -297,9 +270,9 @@ func (l *library) byCookies(ref string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	listed := slices.ContainsFunc(l.listed, func(one catalog.Playlist) bool { return one.Ref == ref })
+	viaAPI, listed := l.listed[ref]
 
-	return listed && !l.api[ref]
+	return listed && !viaAPI
 }
 
 // channelName returns the channel name a Google account's last listing read.
@@ -314,7 +287,7 @@ func (l *library) channelName() (string, bool) {
 	return l.channel, l.read
 }
 
-// keep remembers a listing.
+// keep remembers how each playlist of a listing is read.
 //
 // Parameters:
 //   - all: the listing.
@@ -324,19 +297,10 @@ func (l *library) keep(all []catalog.Playlist, api map[string]bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	l.listed, l.api = all, api
-}
-
-// kept returns the listing read last.
-//
-// Returns:
-//   - []catalog.Playlist: the listing.
-//   - bool: whether one was read.
-func (l *library) kept() ([]catalog.Playlist, bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	return l.listed, l.listed != nil
+	l.listed = make(map[string]bool, len(all))
+	for i := range all {
+		l.listed[all[i].Ref] = api[all[i].Ref]
+	}
 }
 
 // setChannel remembers the channel name a Google account's listing read.
@@ -355,7 +319,10 @@ func (l *library) setChannel(name string) {
 // Returns:
 //   - *library: the library.
 func newLibrary() *library {
-	return &library{listed: nil, api: map[string]bool{}, channel: "", mu: sync.Mutex{}, read: false}
+	return &library{
+		fresh: cache.Kept[[]catalog.Playlist]{}, listed: map[string]bool{}, channel: "", mu: sync.Mutex{},
+		read: false,
+	}
 }
 
 // ordered returns a listing of the account's playlists in an order.

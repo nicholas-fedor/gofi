@@ -23,7 +23,7 @@
 │                      ││                                                                                              │
 │                      ││╭─ YouTube ─ YouTube ───────────────────────────────────────────────────────── ● connected ─╮ │
 │                      │││ youtube.com · cookies from Brave · Google account off · in search                         │ │
-│                      │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
+│                      │││ Credentials OS keyring · yt-dlp 2026.08.19                        Test    Edit    Remove  │ │
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
 │  ⛭ Settings          ││                                                                                              │

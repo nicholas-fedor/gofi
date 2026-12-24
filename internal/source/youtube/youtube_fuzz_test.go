@@ -4,14 +4,13 @@
 package youtube
 
 import (
-	"errors"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // Fuzz limits.
@@ -23,16 +22,15 @@ const (
 	fuzzKey = "youtube:1"
 )
 
-// FuzzDecodeListing feeds arbitrary bytes to the listing decoder as the last line of yt-dlp's
-// output. It turns the entries into tracks and playlists as the source does, and checks that:
-//   - a failure wraps [ytdlp.ErrBadOutput].
+// FuzzDecodeListing reads arbitrary bytes as the JSON yt-dlp prints for a listing. It turns the
+// entries into tracks and playlists as the source does, and checks that:
 //   - every track has a video ID as its ref and album ref, trimmed text, and no negative length.
 //   - every playlist and feed playlist has a playlist ID.
 //   - a remembered thumbnail is a link.
 //
 // The seed corpus has the yt-dlp listings of the unit tests, which are a video, a search, a
 // playlist search, a playlist, the feed of the user's playlists, watch later, and history. It also
-// has output with lines before the JSON, and entries that are hidden, upcoming, or of other kinds.
+// has entries that are hidden, upcoming, or of other kinds.
 func FuzzDecodeListing(f *testing.F) {
 	for _, name := range []string{
 		"video.json", "search.json", "playlist-search.json", "playlist.json", "feed.json", "watch-later.json",
@@ -47,13 +45,12 @@ func FuzzDecodeListing(f *testing.F) {
 	}
 
 	for _, seed := range []string{
-		"[youtube] Extracting\n{\"id\":\"Xb1-3_zQ0aA\",\"title\":\"  Night  \",\"duration\":-4}\n",
+		`{"id":"Xb1-3_zQ0aA","title":"  Night  ","duration":-4}`,
 		`{"entries":[{"id":"Xb1-3_zQ0aA","title":"[Private video]"},{"id":"Xb1-3_zQ0aB","live_status":"is_upcoming"},` +
 			`{"id":"Xb1-3_zQ0aC","availability":"needs_auth"},{"id":"too short","ie_key":"Youtube"},` +
 			`{"_type":"url","ie_key":"YoutubeTab","id":"VLPLabc","url":"https://www.youtube.com/playlist?list=x y"}]}`,
 		`{"entries":[{"id":"Xb1-3_zQ0aA","duration":4.5,` +
 			`"thumbnails":[{"url":" https://i.ytimg.com/a.jpg","width":-1,"height":-1}]}]}`,
-		"\n\n",
 	} {
 		f.Add([]byte(seed))
 	}
@@ -63,12 +60,9 @@ func FuzzDecodeListing(f *testing.F) {
 			return
 		}
 
-		listing, err := decodeEntry(ytdlp.LastLine(out))
-		if err != nil {
-			if !errors.Is(err, ytdlp.ErrBadOutput) {
-				t.Fatalf("failed without ErrBadOutput: %v", err)
-			}
+		var listing entry
 
+		if json.Unmarshal(out, &listing) != nil {
 			return
 		}
 

@@ -614,57 +614,6 @@ func (_c *MockKind_PlanEdit_Call) RunAndReturn(run func(acct *accounts.Account, 
 	return _c
 }
 
-// Ready provides a mock function for the type MockKind
-func (_mock *MockKind) Ready(ctx context.Context) error {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Ready")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockKind_Ready_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Ready'
-type MockKind_Ready_Call struct {
-	*mock.Call
-}
-
-// Ready is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MockKind_Expecter) Ready(ctx any) *MockKind_Ready_Call {
-	return &MockKind_Ready_Call{Call: _e.mock.On("Ready", ctx)}
-}
-
-func (_c *MockKind_Ready_Call) Run(run func(ctx context.Context)) *MockKind_Ready_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockKind_Ready_Call) Return(err error) *MockKind_Ready_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockKind_Ready_Call) RunAndReturn(run func(ctx context.Context) error) *MockKind_Ready_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // Revise provides a mock function for the type MockKind
 func (_mock *MockKind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	ret := _mock.Called(acct, in)

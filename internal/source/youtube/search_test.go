@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 )
 
 // searchRules returns the fake's answers to a search. They give the videos and then the playlists
@@ -170,10 +170,10 @@ func TestLinkFails(t *testing.T) {
 	assert.Empty(t, yt.Runs(t))
 
 	_, _, err = src.Link(t.Context(), "https://youtu.be/upc0mingLiv")
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	require.ErrorIs(t, err, refusal.ErrUnavailable)
 
 	_, _, err = src.Link(t.Context(), "https://www.youtube.com/playlist?list=PLmissing00")
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	require.ErrorIs(t, err, refusal.ErrUnavailable)
 
 	_, _, err = src.Link(t.Context(), "https://youtu.be/nTR4o5Qy9dk")
 	require.Error(t, err)

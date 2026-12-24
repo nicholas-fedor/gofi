@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
@@ -52,21 +53,6 @@ func TestGetRange(t *testing.T) {
 		assert.Equal(t, isExpired, expired(err), sig)
 		assert.NotContains(t, err.Error(), "sig=")
 	}
-}
-
-// roundTripFunc sends a request.
-type roundTripFunc func(req *http.Request) (*http.Response, error)
-
-// RoundTrip sends the request.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *http.Response: the response.
-//   - error: the function's failure.
-func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req)
 }
 
 // TestGetEarly covers a URL that YouTube refuses at first. Get asks for it again every half second
@@ -141,7 +127,7 @@ func TestGetEarlyCanceled(t *testing.T) {
 // Returns:
 //   - *Client: the client.
 func earlyClient(status int, served time.Time) *Client {
-	return NewClient(&http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	return NewClient(&http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		code := status
 		if !time.Now().Before(served) {
 			code = http.StatusPartialContent

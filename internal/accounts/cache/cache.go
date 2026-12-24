@@ -53,35 +53,22 @@ type browser struct {
 
 // request identifies one call to the browser behind a cache, and keys the answer kept for it.
 //
-// An Albums or a Playlists call fills in every field of its query. Queries that differ in any field
-// never share an answer, even when only their order differs.
+// It holds the whole query of a listing, so queries that differ in any field never share an answer, even
+// when only their order differs.
 type request struct {
-	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the playlist
-	// Ref of a PlaylistTracks call, or "" for the artist, track, and playlist listings.
+	// ref is the album Ref of an AlbumTracks call, the playlist Ref of a PlaylistTracks call, or "" for
+	// the listings.
 	ref string
-	// genre is the genre of an Albums call, or "" for every genre and the other methods.
-	genre string
-	// decade is the decade of an Albums call, or 0 for every year and the other methods.
-	decade int
-	// offset is how many entries come before the page of a listing, or 0 for AlbumTracks and
-	// PlaylistTracks.
-	offset int
-	// limit is the most entries the page of a listing may have, or 0 for AlbumTracks and
-	// PlaylistTracks.
-	limit int
-	// sort is the order of an Albums call, or [catalog.SortAdded] for the other methods.
-	sort catalog.AlbumSort
-	// lists is the order of a Playlists call, or 0 for the other methods.
-	lists catalog.PlaylistSort
-	// tracks is the order of a Tracks call, or [catalog.TrackArtist] for the other methods.
-	tracks catalog.TrackSort
-	// artists is the order of an Artists call, or [catalog.ArtistName] for the other methods.
-	artists catalog.ArtistSort
+	// albums is the query of an Albums call.
+	albums catalog.AlbumQuery
+	// artists is the query of an Artists call.
+	artists catalog.ArtistQuery
+	// tracks is the query of a Tracks call.
+	tracks catalog.TrackQuery
+	// playlists is the query of a Playlists call.
+	playlists catalog.PlaylistQuery
 	// kind is the method called.
 	kind kind
-	// reversed reports whether an Albums, an Artists, or a Tracks call runs its order the other
-	// way, and is false for the other methods.
-	reversed bool
 }
 
 // kind says which method of the browser behind a cache a request calls.
@@ -194,11 +181,9 @@ func (b *browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 //   - catalog.Page[catalog.Album]: the page. The caller may change its albums.
 //   - error: the failure next returned.
 func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	req := request{
-		ref: query.Artist, genre: query.Genre, decade: query.Decade, offset: query.Offset, limit: query.Limit,
-		sort: query.Sort, lists: 0, tracks: catalog.TrackArtist, artists: catalog.ArtistName, kind: kindAlbums,
-		reversed: query.Reversed,
-	}
+	var req request
+
+	req.kind, req.albums = kindAlbums, query
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -335,10 +320,9 @@ func (b *browser) refresh() {
 func (b *browser) trackList(
 	ctx context.Context, kind kind, ref string, fetch func(ctx context.Context, ref string) ([]catalog.Track, error),
 ) ([]catalog.Track, error) {
-	req := request{
-		ref: ref, genre: "", decade: 0, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0,
-		tracks: catalog.TrackArtist, artists: catalog.ArtistName, kind: kind, reversed: false,
-	}
+	var req request
+
+	req.kind, req.ref = kind, ref
 
 	held, gen, ok := b.lookup(req)
 	if ok {

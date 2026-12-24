@@ -28,8 +28,8 @@ type Accounts interface {
 	accounts.Declarer
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kindName, method string, in *signin.Inputs) (signin.Result, error)
-	// CheckNew refuses a kind that is not ready to add, such as YouTube without yt-dlp, and returns
-	// the name a new source of kind takes, or "" for one named after its sign-in.
+	// CheckNew returns the name a new source of kind takes, or "" for one named after its sign-in. It
+	// refuses a name no source may take or another source has.
 	CheckNew(ctx context.Context, kindName, name string) (string, error)
 	// Begin starts signing in to a new source of kind, once CheckNew took the add.
 	Begin(ctx context.Context, kindName, method string, in *signin.Inputs) (signin.Flow, error)

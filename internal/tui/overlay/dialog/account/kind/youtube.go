@@ -8,7 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -18,8 +17,8 @@ import (
 const (
 	// youTubeTitle is the title of the dialog that adds a YouTube source.
 	youTubeTitle = "Add YouTube"
-	// noYtdlpCopy says yt-dlp is not on the PATH.
-	noYtdlpCopy = "yt-dlp not found"
+	// noYtdlpCopy says yt-dlp is not on the PATH, which refuses a browser's cookies.
+	noYtdlpCopy = "yt-dlp not found · Browser cookies need it"
 	// badProfileCopy is the status line of a profile yt-dlp cannot read.
 	badProfileCopy = "The profile cannot start with - or hold ::"
 	// badClientCopy is the status line of an OAuth client Google refuses.
@@ -59,10 +58,7 @@ func youTube() Kind {
 			},
 		}},
 		Failures: []Failure{
-			{
-				Is: toolchain.ErrNoYtdlp, Keeps: false,
-				Text: noYtdlpCopy + style.Separator + signindialog.SeeDoctorCopy,
-			},
+			{Is: toolchain.ErrNoYtdlp, Text: noYtdlpCopy, Keeps: false},
 			{Is: browsers.ErrBadProfile, Text: badProfileCopy, Keeps: false},
 			{Is: signin.ErrInvalidClient, Text: badClientCopy, Keeps: false},
 			{Is: signin.ErrDenied, Text: googleDeniedCopy, Keeps: false},

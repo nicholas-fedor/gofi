@@ -78,7 +78,7 @@ func Served(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
-		Test: nil, Err: nil,
+		Check: nil, Test: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: slices.Clone(lists), Key: acct.Key(),
 		Paging: catalog.Paging{Rows: serverPageRows, Local: false},
@@ -107,11 +107,16 @@ func Served(
 	orders := server.Orders()
 
 	conn.Reversible, conn.ArtistSorts, conn.TrackSorts = orders.Reversible, orders.Artists, orders.Tracks
-	conn.Test = func(ctx context.Context) (source.Tested, error) {
+
+	check := func(ctx context.Context) error {
 		_, err := server.Describe(ctx)
 
-		//nolint:wrapcheck // The server's errors say what failed.
-		return source.Tested{User: "", Playlists: 0, Counted: false}, err
+		return err //nolint:wrapcheck // The server's errors say what failed.
+	}
+
+	conn.Check = check
+	conn.Test = func(ctx context.Context) (source.Tested, error) {
+		return source.Tested{Limits: nil, User: "", Playlists: 0, Counted: false}, check(ctx)
 	}
 
 	conn.Refresh, conn.Mirror, conn.Stars = server.Forget, server, server.Stars()

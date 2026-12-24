@@ -80,10 +80,9 @@ func Wrap(conn *source.Connection, ttl time.Duration, rows int) source.Connectio
 //   - catalog.Page[catalog.Artist]: the page. The caller may change its artists.
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
-	req := request{
-		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
-		tracks: catalog.TrackArtist, artists: query.Sort, kind: kindArtists, reversed: query.Reversed,
-	}
+	var req request
+
+	req.kind, req.artists = kindArtists, query
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -115,10 +114,9 @@ func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 //   - catalog.Page[catalog.Track]: the page. The caller may change its tracks.
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
-	req := request{
-		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
-		tracks: query.Sort, artists: catalog.ArtistName, kind: kindTracks, reversed: query.Reversed,
-	}
+	var req request
+
+	req.kind, req.tracks = kindTracks, query
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -152,11 +150,9 @@ func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 func (b *browser) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
-	req := request{
-		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded,
-		lists: query.Sort, tracks: catalog.TrackArtist, artists: catalog.ArtistName, kind: kindPlaylists,
-		reversed: false,
-	}
+	var req request
+
+	req.kind, req.playlists = kindPlaylists, query
 
 	held, gen, ok := b.lookup(req)
 	if ok {

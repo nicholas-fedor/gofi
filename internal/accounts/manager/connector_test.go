@@ -310,14 +310,6 @@ func (connectKind) Declaration() accounts.Declaration {
 	return accounts.Declaration{Name: "connect"}
 }
 
-// Ready reports the kind ready.
-//
-// Returns:
-//   - error: nil.
-func (connectKind) Ready(context.Context) error {
-	return nil
-}
-
 // MethodOf tells no methods apart.
 //
 // Returns:

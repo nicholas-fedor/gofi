@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
@@ -39,6 +40,8 @@ type formatFetcher struct {
 // Endpoints are where a YouTube source reaches its services besides yt-dlp. Only the end-to-end
 // tests change them, to reach their fakes. The zero Endpoints are YouTube's and Google's own.
 type Endpoints struct {
+	// YouTube is the address of a server with the paths of YouTube's internal API, or "" for YouTube.
+	YouTube string
 	// Google is the base URL of a server with Google's paths that the sign-in and the Data API send
 	// their requests to, or "" for Google.
 	Google string
@@ -66,8 +69,8 @@ var (
 //
 // A video marked unavailable fails at once, without yt-dlp.
 //
-// gofi fetches the audio itself in ranges, without cookies, when yt-dlp gives a plain HTTPS media
-// URL and the first range answers. A signed URL's first range answers both when yt-dlp holds
+// gofi fetches the audio itself in ranges, without cookies, when YouTube or yt-dlp gives a plain HTTPS
+// media URL and the first range answers. A signed URL's first range answers both when yt-dlp holds
 // cookies for its host and when it holds none.
 //
 // Otherwise, such as for a live stream or a URL YouTube refuses without cookies, yt-dlp downloads
@@ -80,7 +83,7 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
-//   - error: an error for a bad ref, [ytdlp.ErrUnavailable], or the resolve or start failure.
+//   - error: an error for a bad ref, [refusal.ErrUnavailable], or the resolve or start failure.
 func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
 		body, err := s.media.Open(ctx, ref, file, 0)
@@ -123,7 +126,7 @@ func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, starting at or before offset.
-//   - error: an error for a bad ref, [ytdlp.ErrUnavailable], or the resolve or start failure.
+//   - error: an error for a bad ref, [refusal.ErrUnavailable], or the resolve or start failure.
 func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
 		cut, err := seek.Find(ctx, formatFetcher{media: s.media, file: file}, offset)
@@ -198,19 +201,14 @@ func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio)
 		return nil, err
 	}
 
-	selector := file.FormatID
-	if selector == "" {
-		selector = ytdlp.AudioFormat
-	}
-
 	args, err := s.args()
 	if err != nil {
 		return nil, err
 	}
 
-	run := args.Pipe(page, selector)
+	run := args.Pipe(page, file.FormatID)
 	if file.Info != nil {
-		run = args.PipeInfo(selector)
+		run = args.PipeInfo(file.FormatID)
 	}
 
 	err = file.WaitAvailable(ctx)
@@ -234,8 +232,8 @@ func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio)
 // play opens a video through direct with its cached or resolved format.
 //
 // A format gofi does not fetch itself goes to yt-dlp's download. When YouTube refuses the first
-// request of a cached format, the format is dropped and resolved again once. A fresh format it
-// refuses goes to yt-dlp's download.
+// request of a cached format, or of one it gave gofi itself, the format is dropped and resolved again
+// once. A fresh format yt-dlp resolved that YouTube refuses goes to yt-dlp's download.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -245,22 +243,22 @@ func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio)
 //
 // Returns:
 //   - *audio.Stream: the stream.
-//   - error: an error for a bad ref, [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
+//   - error: an error for a bad ref, [refusal.ErrUnavailable] for a video marked unavailable, or the resolve or
 //     start failure.
 func (s *service) play(
 	ctx context.Context, ref string, direct func(file *resolve.Audio) (*audio.Stream, error),
 ) (*audio.Stream, error) {
 	if s.resolver.Unavailable(ref) {
-		return nil, fmt.Errorf("open %s: %w", ref, ytdlp.ErrUnavailable)
+		return nil, fmt.Errorf("open %s: %w", ref, refusal.ErrUnavailable)
 	}
 
-	file, cached, err := s.resolver.Format(ctx, ref)
+	file, again, err := s.resolver.Format(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
 
 	stream, err := fetchDirect(file, direct)
-	if cached && errors.Is(err, ranged.ErrRefused) && ctx.Err() == nil {
+	if again && errors.Is(err, ranged.ErrRefused) && ctx.Err() == nil {
 		s.resolver.Drop(ref, file)
 
 		file, _, err = s.resolver.Format(ctx, ref)
@@ -275,11 +273,38 @@ func (s *service) play(
 		return stream, nil
 	}
 
+	return s.takeOver(ctx, ref, file, err)
+}
+
+// takeOver plays a video that gofi could not fetch itself through yt-dlp's download.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the video ID.
+//   - file: the resolved format.
+//   - fetched: why gofi's own fetch failed.
+//
+// Returns:
+//   - *audio.Stream: the stream.
+//   - error: the cause of ctx, or the start failure. A fetch that failed on the network says why when
+//     yt-dlp is not installed or failed itself.
+func (s *service) takeOver(ctx context.Context, ref string, file *resolve.Audio, fetched error) (*audio.Stream, error) {
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("open %s: %w", ref, context.Cause(ctx))
 	}
 
-	return s.openPipe(ctx, ref, file)
+	stream, err := s.openPipe(ctx, ref, file)
+
+	switch {
+	case err == nil:
+		return stream, nil
+	case errors.Is(fetched, errNotDirect), errors.Is(fetched, ranged.ErrRefused):
+		// Only yt-dlp plays a format that gofi does not fetch or that YouTube refuses.
+		return nil, err
+	default:
+		//nolint:wrapcheck // Both failures name the video.
+		return nil, ytdlp.Reason(fmt.Errorf("open %s: %w", ref, fetched), err)
+	}
 }
 
 // Fetch reads a byte range of the format's file.

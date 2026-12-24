@@ -118,6 +118,9 @@ func cardBoard(card boardSource, listed string, keys ...string) boardBuild {
 
 		cfg := designConfig(t, append(sourcesLineup(), card.src))
 		cfg.Accounts.Listed = append(cfg.Accounts.Listed, card.acct)
+		// A YouTube card shows the yt-dlp this finds. It starts no fake Google, which the bubble could
+		// not wait on.
+		cfg.SignIn.YouTube = &accountstest.YouTube{Tools: accountstest.BoardToolchain()}
 
 		r := openSources(t, board, width, height, cfg)
 		if listed != "" {
@@ -148,7 +151,7 @@ func youtubeCard(acct accounts.Account) boardSource {
 	src := designSource(&library.AlbumsBrowser{}, boardYouTubeKey, "YouTube", youtubeHost,
 		[]catalog.AlbumSort{catalog.SortAdded}, source.StatusConnected)
 	src.Searcher, src.Test, src.Kind, src.Label = card.src.Searcher, card.src.Test, card.src.Kind, card.src.Label
-	src.Lists, src.PlaylistsOnly = youtubeBoardLister(), true
+	src.Check, src.Lists, src.PlaylistsOnly = card.src.Check, youtubeBoardLister(), true
 	card.src = src
 
 	return card
@@ -164,12 +167,13 @@ func youtubeCard(acct accounts.Account) boardSource {
 func soundcloudCard() boardSource {
 	plain := boardSoundCloudSource()
 	tested := &accountstest.SummarizingServer{
-		Account:   source.Tested{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists, Counted: true},
+		Account:   source.Tested{Limits: nil, User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists, Counted: true},
 		Summaries: 0,
 	}
 	src := designSource(&library.AlbumsBrowser{}, boardSoundCloudKey, "SoundCloud", soundcloudHost,
 		[]catalog.AlbumSort{catalog.SortAdded}, source.StatusConnected)
-	src.Searcher, src.Test, src.Kind, src.Label, src.PlaylistsOnly = tested, tested.Test, plain.Kind, plain.Label, true
+	src.Searcher, src.Check, src.Test = tested, tested.Check, tested.Test
+	src.Kind, src.Label, src.PlaylistsOnly = plain.Kind, plain.Label, true
 
 	return boardSource{src: src, acct: accountstest.SoundCloudAccount()}
 }
@@ -248,11 +252,12 @@ func sourcesLineup() []source.Connection {
 	jellyfin := designSource(rig.ListingBrowser(accountstest.JellyfinKey, accountstest.JellyfinAlbums,
 		accountstest.JellyfinAlbums), accountstest.JellyfinKey, "Jellyfin", "", catalog.AlbumSorts(),
 		source.StatusConnected)
-	jellyfin.Searcher, jellyfin.Test, jellyfin.Kind, jellyfin.Label = server, server.Test, accounts.KindJellyfin, "Jellyfin"
+	jellyfin.Searcher, jellyfin.Check, jellyfin.Test = server, server.Check, server.Test
+	jellyfin.Kind, jellyfin.Label = accounts.KindJellyfin, "Jellyfin"
 
 	navidrome := srcs[2]
-	navidrome.Searcher, navidrome.Test, navidrome.Kind, navidrome.Label = server, server.Test, accounts.KindSubsonic,
-		"Subsonic"
+	navidrome.Searcher, navidrome.Check, navidrome.Test = server, server.Check, server.Test
+	navidrome.Kind, navidrome.Label = accounts.KindSubsonic, "Subsonic"
 	navidrome.Host = ""
 
 	plex := source.Connection{

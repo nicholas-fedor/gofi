@@ -16,5 +16,5 @@
 //
 // Each call to the Data API costs one unit of the project's daily quota. One call reads the channel
 // or the liked playlists, and one reads 50 playlists, 50 of a playlist's videos, or 50 of their
-// lengths. Search is left to yt-dlp, since a search through the Data API uses a hundred units.
+// lengths. The driver does not search through the Data API, which allows a project 100 searches a day.
 package google

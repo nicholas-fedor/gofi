@@ -44,7 +44,7 @@ func argCases(a Args) []argCase {
 		{name: "feed", args: a.Playlist(links.FeedPage), last: links.Home + "/feed/playlists"},
 		{name: "video", args: a.Video(links.Home + "/watch?v=abcdefghijk"), last: links.Home + "/watch?v=abcdefghijk"},
 		{name: "resolve", args: a.Resolve(links.Home+"/watch?v=abcdefghijk", "251"), last: links.Home + "/watch?v=abcdefghijk"},
-		{name: "pipe", args: a.Pipe(links.Home+"/watch?v=abcdefghijk", AudioFormat), last: links.Home + "/watch?v=abcdefghijk"},
+		{name: "pipe", args: a.Pipe(links.Home+"/watch?v=abcdefghijk", ""), last: links.Home + "/watch?v=abcdefghijk"},
 	}
 }
 
@@ -96,14 +96,18 @@ func TestCookieArgs(t *testing.T) {
 }
 
 // TestResolveArgs covers the resolve and the pipe, and the format they keep to. The resolve prints
-// the media template and downloads nothing, while the pipe writes to stdout.
+// the media template and downloads nothing, while the pipe writes to stdout. Each also finds the format
+// when yt-dlp numbers it, as it does for a video in several languages. Without an ID, each takes the best
+// audio.
 func TestResolveArgs(t *testing.T) {
 	t.Parallel()
+
+	const numbered = "140/bestaudio[format_id^=140-][format_id!*=drc]"
 
 	anonymous := Args{cookies: nil}
 
 	resolve := anonymous.Resolve(links.Home+"/watch?v=abcdefghijk", "140")
-	assert.Equal(t, "140", resolve[slices.Index(resolve, "--format")+1])
+	assert.Equal(t, numbered, resolve[slices.Index(resolve, "--format")+1])
 	assert.Equal(t, mediaTemplate, resolve[slices.Index(resolve, "--print")+1])
 	assert.Contains(t, resolve, "--no-playlist")
 
@@ -112,10 +116,17 @@ func TestResolveArgs(t *testing.T) {
 
 	pipe := anonymous.Pipe(links.Home+"/watch?v=abcdefghijk", "140")
 	assert.Equal(t, "-", pipe[slices.Index(pipe, "--output")+1])
-	assert.Equal(t, "140", pipe[slices.Index(pipe, "--format")+1])
+	assert.Equal(t, numbered, pipe[slices.Index(pipe, "--format")+1])
+
+	for _, best := range [][]string{
+		anonymous.Resolve(links.Home+"/watch?v=abcdefghijk", ""), anonymous.Pipe(links.Home+"/watch?v=abcdefghijk", ""),
+		anonymous.PipeInfo(""),
+	} {
+		assert.Equal(t, bestAudio, best[slices.Index(best, "--format")+1])
+	}
 
 	info := Cookies("firefox").PipeInfo("140")
-	assert.Equal(t, "140", info[slices.Index(info, "--format")+1])
+	assert.Equal(t, numbered, info[slices.Index(info, "--format")+1])
 	assert.Equal(t, []string{"--output", "-", "--load-info-json", "-"}, info[len(info)-4:])
 	assert.Equal(t, "firefox", info[slices.Index(info, "--cookies-from-browser")+1])
 	assert.NotContains(t, info, "--", "the download from the info names no link")
@@ -161,12 +172,4 @@ func countOf(args []string, text string) int {
 	}
 
 	return count
-}
-
-// TestLastLine covers taking the last line yt-dlp printed.
-func TestLastLine(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "{}", string(LastLine([]byte("noise\n{}\n\n"))))
-	assert.Empty(t, string(LastLine(nil)))
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/spf13/cobra"
@@ -16,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
@@ -100,11 +102,11 @@ func TestTestYouTubeFails(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, addYouTube(t.Context(), &out, sess, "", noAccount(), youTubeOptions(t, answering("1", nil))))
+	require.NoError(t, addYouTube(t.Context(), &out, sess, "", noAccount(), youTubeOptions(t, installed(t))))
 
-	gone := youTubeOptions(t, nil)
+	gone := youTubeOptions(t, ytdlptest.Missing())
 	gone.Kinds = map[string]accounts.Kind{
-		accounts.KindYouTube: describing(youTubeKind(false), "", toolchain.ErrNoYtdlp, func(secrets.Store) {}),
+		accounts.KindYouTube: describing(youtube.Kind{Ytdlp: ytdlptest.Missing()}, "", toolchain.ErrNoYtdlp, func(secrets.Store) {}),
 	}
 
 	err := testAccount(t.Context(), &out, sess, "YouTube", gone)

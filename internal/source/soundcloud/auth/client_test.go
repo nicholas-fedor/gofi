@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -179,7 +180,7 @@ func TestPostFailures(t *testing.T) {
 	require.ErrorAs(t, err, &signInErr)
 	assert.Equal(t, "SoundCloud's sign-in answered HTTP 400: invalid_request", signInErr.Error())
 
-	broken := &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+	broken := &http.Client{Transport: httpxtest.RoundTripFunc(func(*http.Request) (*http.Response, error) {
 		return nil, errors.New("unreachable")
 	})}
 
@@ -188,7 +189,7 @@ func TestPostFailures(t *testing.T) {
 	assert.NotContains(t, err.Error(), "secret")
 
 	reset := errors.New("connection reset")
-	cut := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	cut := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(iotest.ErrReader(reset)),
 			Request: req,
@@ -202,7 +203,7 @@ func TestPostFailures(t *testing.T) {
 
 	stop := errors.New("stopped")
 	ending, cancel := context.WithCancelCause(t.Context())
-	midBody := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	midBody := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		cancel(stop)
 
 		return &http.Response{
@@ -217,7 +218,7 @@ func TestPostFailures(t *testing.T) {
 	assert.Equal(t, "renew the SoundCloud sign-in: reach SoundCloud: stopped", err.Error())
 
 	sent := false
-	counting := &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+	counting := &http.Client{Transport: httpxtest.RoundTripFunc(func(*http.Request) (*http.Response, error) {
 		sent = true
 
 		return nil, errors.New("unreachable")

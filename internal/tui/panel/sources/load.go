@@ -69,11 +69,20 @@ type serverAccount struct {
 	Method string
 }
 
-// Open reads the details the cards show, as the view opens.
+// Open reads the details the cards show, and how yt-dlp is, as the view opens.
 //
 // Returns:
 //   - tea.Cmd: the command that reads them and delivers them to Update.
 func (s *State) Open() tea.Cmd {
+	return tea.Batch(s.Reread(), s.probeYtdlp())
+}
+
+// Reread reads the details the cards show again, after a change to the settings, the credentials, or a
+// source. It leaves out how yt-dlp is, which none of them changes.
+//
+// Returns:
+//   - tea.Cmd: the command that reads them and delivers them to Update.
+func (s *State) Reread() tea.Cmd {
 	deps := s.deps
 
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
@@ -85,8 +94,9 @@ func (s *State) Open() tea.Cmd {
 
 // Update takes in the outcome of one of the view's calls.
 //
-// A failed call is logged and changes nothing. A test sets the source's status, and a change of
-// search or a removal changes the source list, and tells the caller so.
+// A failed call is logged and changes nothing. A test sets the source's status, and the test of a
+// YouTube source looks at yt-dlp again. A change of search or a removal changes the source list, and
+// tells the caller so.
 //
 // Once credentials go to another store, the view reads its details again. An ask to sign in to a
 // source again asks with the source's account. An ask to focus a source's card puts the cursor on
@@ -96,8 +106,8 @@ func (s *State) Open() tea.Cmd {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the command delivering a [view.SourcesChangedMsg] when the source list changed, or
-//     nil.
+//   - tea.Cmd: the command delivering a [view.SourcesChangedMsg] when the source list changed, the
+//     read or the look that follows the message, or nil.
 //   - bool: whether the message was the view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
@@ -106,7 +116,9 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case testedMsg:
-		s.landTest(&msg)
+		return s.landTest(&msg), true
+	case ytdlpMsg:
+		s.tools = &msg.tools
 
 		return nil, true
 	case view.SourceSearchMsg:
@@ -116,7 +128,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case ask.StoreChangedMsg:
-		return s.Open(), true
+		return s.Reread(), true
 	case ask.AgainMsg:
 		return s.signIn(msg.Key), true
 	case removedMsg:
@@ -188,7 +200,7 @@ func (s *State) join(msg *ask.ServerAddedMsg) tea.Cmd {
 
 	s.deps.Lineup.Add(&src)
 
-	return tea.Batch(s.Open(), s.test(src.Key))
+	return tea.Batch(s.Reread(), s.test(src.Key))
 }
 
 // landAccount takes in what an account dialog did, whether the dialog still shows or not:
@@ -270,7 +282,7 @@ func (s *State) replace(src *source.Connection) tea.Cmd {
 
 	s.follow(focused.Key)
 
-	return tea.Batch(s.Open(), relist, s.test(src.Key))
+	return tea.Batch(s.Reread(), relist, s.test(src.Key))
 }
 
 // keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or

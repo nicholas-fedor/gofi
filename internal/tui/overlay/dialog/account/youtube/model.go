@@ -91,8 +91,8 @@ type Form struct {
 	editing string
 	// had is how an edited source signed in as the dialog opened, or no account for an add.
 	had youtubelogin.Login
-	// probe is what the check of yt-dlp found.
-	probe form.Status
+	// tools is what the check of yt-dlp found, or nil while it runs.
+	tools *toolchain.Toolchain
 	// browsers are the browsers the picker offers, the ones found on this computer first.
 	browsers []browsers.Choice
 	// name is the source's name, which only an edit shows.
@@ -184,7 +184,7 @@ func New(host *Host) *Form {
 	add := &Form{
 		deps: host.Deps, word: host.Word, status: host.Status, keptID: secrets.Secret{}, editing: "",
 		had: youtubelogin.Login{Cookies: nil, Channel: "", Google: false}, browsers: browserList,
-		probe: form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, name: form.NewInput(""),
+		tools: nil, name: form.NewInput(""),
 		clientID: form.NewInput(""), clientSecret: form.NewMaskedInput(),
 		menu:    pickerMenu{control: 0, cursor: 0, open: false},
 		browser: browsers.StartChoice(browserList), profile: lastUsed,

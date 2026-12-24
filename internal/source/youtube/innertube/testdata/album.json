@@ -1,0 +1,16 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "microformat": {
+    "microformatDataRenderer": {
+      "urlCanonical": "https://music.youtube.com/playlist?list=OLAK5uy_fakeFakeFakeFakeFake01",
+      "title": "Coastline",
+      "siteName": "YouTube Music",
+      "ogType": "music.album"
+    }
+  }
+}

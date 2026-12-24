@@ -95,8 +95,8 @@ type SourcesView interface {
 
 	// OpenMenu opens the add source menu, with the cursor on its first kind.
 	OpenMenu()
-	// Open reads the details the cards show again.
-	Open() tea.Cmd
+	// Reread reads the details the cards show again.
+	Reread() tea.Cmd
 	// YouTubeLogin returns how a YouTube source signs in, and whether it keeps a Google sign-in.
 	YouTubeLogin(key string) (youtubelogin.Login, bool)
 }

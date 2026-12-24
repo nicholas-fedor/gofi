@@ -5,6 +5,7 @@ package youtube
 
 import (
 	"bytes"
+	"container/list"
 	"context"
 	"errors"
 	"fmt"
@@ -13,29 +14,40 @@ import (
 	"net/url"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// thumbs remembers the thumbnail to show for each video and playlist the source listed. It
-// remembers only the latest 2,048 refs, in memory alone. The art of a listed video or playlist is
-// fetched from the image yt-dlp or the Data API named for it.
+// thumbs remembers the thumbnail to show for each video and playlist the source listed, in memory
+// alone. The art of a listed video or playlist is fetched from the image that YouTube itself, yt-dlp,
+// or the Data API named for it.
 type thumbs struct {
 	// urls maps a ref to its thumbnail.
-	urls map[string]string
-	// order lists the remembered refs, the oldest first.
-	order []string
+	urls map[string]keptThumb
+	// order lists the remembered refs, the one listed longest ago first.
+	order *list.List
 	// mu guards the thumbnails and their order.
 	mu sync.Mutex
 }
 
+// keptThumb is the thumbnail remembered for a ref.
+type keptThumb struct {
+	// el is the ref's element in the order, whose value is the ref.
+	el *list.Element
+	// url is the image's address, or "" for a ref without one.
+	url string
+}
+
 // Thumbnails.
 const (
-	// thumbLimit is how many refs' thumbnails are remembered.
-	thumbLimit = 2048
+	// thumbLimit is how many refs' thumbnails are remembered. It is as many as the rows of the
+	// listings that answer again, so such a listing still has the thumbnail of each of its rows.
+	thumbLimit = cache.DefaultRows
 	// videoThumb is the thumbnail every video has, 480 by 360, for a video gofi has not listed
 	// since it started, such as one in a restored queue.
 	videoThumb = "https://i.ytimg.com/vi/%s/hqdefault.jpg"
@@ -52,7 +64,7 @@ var imageHosts = []string{"ytimg.com", "googleusercontent.com"}
 // has not listed, such as the one a restored queue's videos came from, is looked up.
 //
 // A Google account looks it up through the Data API. Otherwise, or when the API has no image for
-// it, yt-dlp looks it up and lists its first video alone.
+// it, YouTube itself or yt-dlp looks it up and lists its first video alone.
 //
 // The image a lookup finds is remembered, and so is a playlist with no image, so that gofi looks up
 // neither again.
@@ -148,15 +160,11 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 		return nil, err
 	}
 
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
-
-	listing, err := s.list(ctx, args.FirstEntry(page))
+	listing, err := s.read(ctx, s.askPlaylist(playlist, "", 1),
+		func(args ytdlp.Args) []string { return args.FirstEntry(page) })
 
 	switch {
-	case errors.Is(err, ytdlp.ErrUnavailable):
+	case errors.Is(err, refusal.ErrUnavailable):
 		return nil, nil
 	case err != nil:
 		return nil, fmt.Errorf("look up the thumbnail of %s: %w", playlist, err)
@@ -180,7 +188,7 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 // remembers what it finds.
 //
 // For a Google account, that is the image the Data API names. Otherwise, or when the API cannot
-// say, it is the image yt-dlp gives when it lists the playlist with its first video.
+// say, it is the image YouTube itself or yt-dlp gives when it lists the playlist with its first video.
 //
 // A playlist the listing named through browser cookies, such as Watch later, looks up its image
 // through them too. A playlist with none is remembered as having none.
@@ -206,12 +214,12 @@ func (s *service) playlistThumb(ctx context.Context, playlist string) (string, e
 		}
 	}
 
-	list, err := s.listedThumbs(ctx, playlist)
+	listed, err := s.listedThumbs(ctx, playlist)
 	if err != nil {
 		return "", err
 	}
 
-	s.thumbs.keep(playlist, list)
+	s.thumbs.keep(playlist, listed)
 
 	target, known := s.thumbs.lookup(playlist)
 	if !known {
@@ -226,16 +234,16 @@ func (s *service) playlistThumb(ctx context.Context, playlist string) (string, e
 // Returns:
 //   - *thumbs: the memory.
 func newThumbs() *thumbs {
-	return &thumbs{urls: make(map[string]string), order: nil, mu: sync.Mutex{}}
+	return &thumbs{urls: make(map[string]keptThumb), order: list.New(), mu: sync.Mutex{}}
 }
 
-// keep remembers the thumbnail to show for a ref, out of those yt-dlp listed for it.
+// keep remembers the thumbnail to show for a ref, out of those listed for it.
 //
 // Parameters:
 //   - ref: the video or playlist ID.
-//   - list: its thumbnails, the best last.
-func (t *thumbs) keep(ref string, list []thumbnail) {
-	best := pickThumb(list)
+//   - listed: its thumbnails, the best last.
+func (t *thumbs) keep(ref string, listed []thumbnail) {
+	best := pickThumb(listed)
 	if ref == "" || best == "" {
 		return
 	}
@@ -258,9 +266,9 @@ func (t *thumbs) lookup(ref string) (string, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	target, known := t.urls[ref]
+	kept, known := t.urls[ref]
 
-	return target, known
+	return kept.url, known
 }
 
 // miss remembers that a ref has no thumbnail, so it is not looked up again.
@@ -278,23 +286,27 @@ func (t *thumbs) miss(ref string) {
 	t.remember(ref, "")
 }
 
-// remember stores what a ref's thumbnail is, dropping the oldest ref past 2,048 refs. The caller
-// holds mu.
+// remember stores what a ref's thumbnail is, dropping the ref listed longest ago past 25,000 refs. The
+// caller holds mu.
 //
 // Parameters:
 //   - ref: the video or playlist ID.
 //   - target: the image URL, or "" for none.
 func (t *thumbs) remember(ref, target string) {
-	if _, known := t.urls[ref]; !known {
-		t.order = append(t.order, ref)
+	kept, known := t.urls[ref]
+	if known {
+		t.order.MoveToBack(kept.el)
+	} else {
+		kept.el = t.order.PushBack(ref)
 	}
 
-	t.urls[ref] = target
+	kept.url = target
+	t.urls[ref] = kept
 
-	if len(t.order) > thumbLimit {
-		delete(t.urls, t.order[0])
-
-		t.order = t.order[1:]
+	if t.order.Len() > thumbLimit {
+		if oldest, ok := t.order.Remove(t.order.Front()).(string); ok {
+			delete(t.urls, oldest)
+		}
 	}
 }
 
@@ -302,14 +314,14 @@ func (t *thumbs) remember(ref, target string) {
 // else the largest, or else the last, which yt-dlp lists as its best.
 //
 // Parameters:
-//   - list: the thumbnails.
+//   - listed: the thumbnails.
 //
 // Returns:
 //   - string: the image URL, or "" for no http or https thumbnail.
-func pickThumb(list []thumbnail) string {
+func pickThumb(listed []thumbnail) string {
 	var square, largest, last thumbnail
 
-	for _, thumb := range list {
+	for _, thumb := range listed {
 		if !links.IsLink(thumb.URL) {
 			continue
 		}

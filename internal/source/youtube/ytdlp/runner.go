@@ -4,10 +4,11 @@
 package ytdlp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -16,147 +17,101 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
-// Runner runs yt-dlp with fixed argument lists and reads what it prints, with each run bound to its
-// context. The end of the context kills yt-dlp and the processes it started, and each run is waited
-// for.
+// Runner runs yt-dlp with fixed argument lists and reads what it prints.
+//
+// It looks for yt-dlp at each run, so a yt-dlp installed or updated while gofi runs serves the next
+// one. A run without yt-dlp fails with [toolchain.ErrNoYtdlp].
+//
+// It remembers whether yt-dlp works, for [Runner.Probe]. It is safe for concurrent use.
 type Runner struct {
+	// look finds a program on the PATH.
+	look LookFunc
 	// command builds each process.
 	command CommandFunc
-	// path is the yt-dlp executable.
-	path string
-}
-
-// CommandFunc builds a process that runs a program with arguments, bound to a context, or a process
-// of a test's own.
-type CommandFunc func(ctx context.Context, name string, args ...string) *exec.Cmd
-
-// tailBuffer keeps the last bytes written to it, for yt-dlp's error stream, which ends with the
-// error that matters.
-type tailBuffer struct {
-	// data holds the bytes kept.
-	data []byte
-	// mu guards data, since exec copies the stream on its own goroutine.
+	// failure is why the last run that says anything of yt-dlp failed because of yt-dlp itself, or nil.
+	failure error
+	// mu guards failure and proved.
 	mu sync.Mutex
-	// limit is how many bytes are kept.
-	limit int
+	// proved reports whether yt-dlp read the test video in this run of gofi.
+	proved bool
 }
 
-// yt-dlp run limits.
+// LookFunc returns the path of a program on the PATH, as [exec.LookPath] does.
+type LookFunc func(file string) (string, error)
+
 const (
 	// Program is the name yt-dlp is looked up by on the PATH.
 	Program = "yt-dlp"
-	// outputLimit is the most a run may print, enough for a flat playlist of a thousand entries.
-	outputLimit = 16 << 20
-	// stderrLimit is how much of yt-dlp's error stream is kept.
-	stderrLimit = 64 << 10
-	// messageLimit is the most runes of yt-dlp's message that an error includes.
-	messageLimit = 300
-	// waitDelay bounds waiting for yt-dlp's pipes once it is killed.
-	waitDelay = 2 * time.Second
 	// versionTimeout bounds asking yt-dlp for its version.
 	versionTimeout = 15 * time.Second
-	// runLimit bounds any run that prints, such as a playlist's listing, so a yt-dlp that hangs
-	// never holds its caller for longer.
-	runLimit = time.Minute
 )
 
-// errOutputTooLarge is returned for a run that printed more than gofi reads.
-var errOutputTooLarge = errors.New("yt-dlp printed more than gofi reads")
-
-// FindRunner looks for yt-dlp on the PATH.
+// Installed returns the runner of the yt-dlp on the PATH.
 //
 // Returns:
 //   - *Runner: the runner.
-//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not on the PATH.
-func FindRunner() (*Runner, error) {
-	path, err := exec.LookPath(Program)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", toolchain.ErrNoYtdlp, err)
-	}
-
-	return NewRunner(path, exec.CommandContext), nil
+func Installed() *Runner {
+	return NewRunner(exec.LookPath, exec.CommandContext)
 }
 
-// InstalledVersion looks for yt-dlp on the PATH and runs it for its version. A command that adds a
-// YouTube source checks yt-dlp this way before it asks anything.
+// NewRunner returns a runner of the yt-dlp that a lookup finds. [Installed] looks on the PATH, and
+// tests pass a lookup and a command of a fake.
 //
 // Parameters:
-//   - ctx: bounds the run.
-//
-// Returns:
-//   - string: the version, such as 2026.08.19.
-//   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not on the PATH, or the run's failure.
-func InstalledVersion(ctx context.Context) (string, error) {
-	runner, err := FindRunner()
-	if err != nil {
-		return "", err
-	}
-
-	return runner.Version(ctx)
-}
-
-// NewRunner returns a runner of the yt-dlp at path. [FindRunner] finds the one on PATH, and tests
-// pass a command that runs a fake.
-//
-// Parameters:
-//   - path: the yt-dlp executable.
-//   - command: builds each process, [exec.CommandContext] outside tests.
+//   - look: finds yt-dlp and the JavaScript runtimes.
+//   - command: builds each process.
 //
 // Returns:
 //   - *Runner: the runner.
-func NewRunner(path string, command CommandFunc) *Runner {
-	return &Runner{command: command, path: path}
+func NewRunner(look LookFunc, command CommandFunc) *Runner {
+	return &Runner{look: look, command: command, failure: nil, mu: sync.Mutex{}, proved: false}
 }
 
-// Output runs yt-dlp to its end, for at most a minute, and returns what it printed.
+// Path returns where yt-dlp is.
+//
+// Returns:
+//   - string: the path of yt-dlp.
+//   - error: [toolchain.ErrNoYtdlp].
+func (r *Runner) Path() (string, error) {
+	found, err := r.find()
+
+	return found.path, err
+}
+
+// Proved records that yt-dlp read the test video, which [Runner.Probe] then reports until yt-dlp
+// fails.
+func (r *Runner) Proved() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.proved = true
+}
+
+// Read runs yt-dlp to its end, for at most a minute, and decodes the JSON it prints on its last line.
 //
 // Parameters:
 //   - ctx: bounds the run, which is killed when it ends.
 //   - args: the arguments. That is a fixed list with "--" before any link.
+//   - into: points at what the JSON decodes into.
 //
 // Returns:
-//   - []byte: what yt-dlp printed on its output.
-//   - error: an error for a run that printed more than 16 MiB, an error with yt-dlp's last error
-//     line for a failed run, the error of ctx or of the limit when either ended the run, or the
-//     start failure.
-func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
-	ctx, stop := context.WithTimeout(ctx, runLimit)
-	defer stop()
-
-	runCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	cmd, stderr := r.prepare(runCtx, args)
-
-	out, err := cmd.StdoutPipe()
+//   - error: [toolchain.ErrNoYtdlp], an error for a run that printed more than 16 MiB, an error with
+//     yt-dlp's last error line for a failed run, the error of ctx or of the limit when either ended
+//     the run, [ErrFailed] when yt-dlp does not start, or [ErrBadOutput].
+func (r *Runner) Read(ctx context.Context, args []string, into any) error {
+	found, err := r.find()
 	if err != nil {
-		return nil, fmt.Errorf("start yt-dlp: %w", err)
+		return err
 	}
 
-	err = cmd.Start()
-	if err != nil {
-		return nil, fmt.Errorf("start yt-dlp: %w", err)
+	out, err := found.output(ctx, args)
+	if err == nil {
+		err = decode(out, into)
 	}
 
-	data, readErr := io.ReadAll(io.LimitReader(out, outputLimit+1))
-	if len(data) > outputLimit {
-		cancel()
-	}
+	r.note(err)
 
-	waitErr := cmd.Wait()
-
-	switch {
-	case len(data) > outputLimit:
-		return nil, errOutputTooLarge
-	case ctx.Err() != nil:
-		return nil, fmt.Errorf("yt-dlp: %w", context.Cause(ctx))
-	case waitErr != nil:
-		return nil, runErrorOf(waitErr, stderr.String())
-	case readErr != nil:
-		return nil, fmt.Errorf("read yt-dlp output: %w", readErr)
-	default:
-		return data, nil
-	}
+	return err
 }
 
 // Version asks yt-dlp for its version.
@@ -166,12 +121,19 @@ func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 //
 // Returns:
 //   - string: the version, such as 2026.08.19.
-//   - error: an error with yt-dlp's last error line for a failed run, or the start failure.
+//   - error: [toolchain.ErrNoYtdlp], an error with yt-dlp's last error line for a failed run, or
+//     [ErrFailed] when yt-dlp does not start.
 func (r *Runner) Version(ctx context.Context) (string, error) {
+	found, err := r.find()
+	if err != nil {
+		return "", err
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
 	defer cancel()
 
-	out, err := r.Output(ctx, []string{"--version"})
+	// The version prints without a word of YouTube, so it says nothing of whether yt-dlp works there.
+	out, err := found.output(ctx, []string{"--version"})
 	if err != nil {
 		return "", err
 	}
@@ -179,55 +141,54 @@ func (r *Runner) Version(ctx context.Context) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// String returns what is kept.
+// find looks for yt-dlp.
 //
 // Returns:
-//   - string: the end of the stream.
-func (b *tailBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	return string(b.data)
-}
-
-// Write keeps the end of what is written.
-//
-// Parameters:
-//   - chunk: the bytes.
-//
-// Returns:
-//   - int: len(chunk), since every write succeeds.
-//   - error: always nil.
-func (b *tailBuffer) Write(chunk []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	b.data = append(b.data, chunk...)
-	if len(b.data) > b.limit {
-		b.data = append([]byte(nil), b.data[len(b.data)-b.limit:]...)
+//   - program: yt-dlp.
+//   - error: [toolchain.ErrNoYtdlp].
+func (r *Runner) find() (program, error) {
+	path, err := r.look(Program)
+	if err != nil {
+		return program{command: nil, path: ""}, fmt.Errorf("%w: %w", toolchain.ErrNoYtdlp, err)
 	}
 
-	return len(chunk), nil
+	return program{command: r.command, path: path}, nil
 }
 
-// prepare builds one yt-dlp process. It runs in a process group of its own where the system has
-// them. Its error stream is kept, and its pipes close soon after it is killed.
+// note remembers what the end of a run says of yt-dlp. A run that failed because of the video, the
+// network, or its caller says nothing.
 //
 // Parameters:
-//   - ctx: bounds the process.
-//   - args: the arguments.
+//   - err: how the run ended, or nil.
+func (r *Runner) note(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	switch {
+	case err == nil:
+		r.failure = nil
+	case errors.Is(err, ErrFailed):
+		r.failure, r.proved = err, false
+	default:
+		// The failure is not yt-dlp's.
+	}
+}
+
+// decode reads the JSON on the last line of what yt-dlp printed that is not blank.
+//
+// Parameters:
+//   - out: the output.
+//   - into: points at what the JSON decodes into.
 //
 // Returns:
-//   - *[exec.Cmd]: the process, not started.
-//   - *tailBuffer: what it writes to its error stream.
-func (r *Runner) prepare(ctx context.Context, args []string) (*exec.Cmd, *tailBuffer) {
-	cmd := r.command(ctx, r.path, args...)
-	stderr := &tailBuffer{data: nil, mu: sync.Mutex{}, limit: stderrLimit}
+//   - error: [ErrBadOutput].
+func decode(out []byte, into any) error {
+	lines := bytes.Split(bytes.TrimSpace(out), []byte("\n"))
 
-	cmd.Stderr = stderr
-	cmd.WaitDelay = waitDelay
+	err := json.Unmarshal(lines[len(lines)-1], into)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrBadOutput, err)
+	}
 
-	group(cmd)
-
-	return cmd, stderr
+	return nil
 }

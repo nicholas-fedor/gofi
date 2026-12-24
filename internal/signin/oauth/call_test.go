@@ -17,22 +17,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 )
-
-// roundTrip sends a request.
-type roundTrip func(req *http.Request) (*http.Response, error)
-
-// RoundTrip sends the request.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *http.Response: the response.
-//   - error: the function's failure.
-func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req)
-}
 
 // testConfig returns a client of a token endpoint and a device endpoint at example.com.
 //
@@ -72,7 +59,7 @@ func refresh(ctx context.Context) (*oauth2.Token, error) {
 // Returns:
 //   - *http.Client: the client.
 func answering(status int, body io.Reader) *http.Client {
-	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	return &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(body),
 			Request: req,
@@ -118,7 +105,7 @@ func TestCall(t *testing.T) {
 	assert.Equal(t, "read Svc's answer: connection reset", err.Error())
 
 	unreachable := errors.New("unreachable")
-	broken := &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+	broken := &http.Client{Transport: httpxtest.RoundTripFunc(func(*http.Request) (*http.Response, error) {
 		return nil, unreachable
 	})}
 
@@ -128,7 +115,7 @@ func TestCall(t *testing.T) {
 
 	stop := errors.New("stopped")
 	ending, cancel := context.WithCancelCause(t.Context())
-	midBody := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	midBody := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		cancel(stop)
 
 		return &http.Response{
@@ -152,7 +139,7 @@ func TestCallEndsRequests(t *testing.T) {
 	t.Parallel()
 
 	// hanging answers no request until the request's context ends.
-	hanging := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	hanging := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		<-req.Context().Done()
 
 		return nil, context.Cause(req.Context())

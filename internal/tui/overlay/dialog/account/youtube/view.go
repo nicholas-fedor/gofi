@@ -105,7 +105,7 @@ func (f *Form) Draw(cv *canvas.Canvas, area *layout.Rect, title string, pal *sty
 
 	status := *f.status
 	if status.Tone == form.ToneNone {
-		status = f.probe
+		status = f.ytdlpStatus()
 	}
 
 	form.DrawStatus(cv, col, rect.Row+form.Top, width, &status, pal)

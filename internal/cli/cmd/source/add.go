@@ -47,10 +47,6 @@ type addedSource struct {
 	account *accounts.Account
 	// found is what the sign-in found.
 	found *signin.Result
-	// values are the text fields the sign-in took, by field name.
-	values map[string]string
-	// note is what the kind noted, such as yt-dlp's version.
-	note string
 	// name is the source's name.
 	name string
 }
@@ -63,23 +59,23 @@ const plainWarning = "Warning: the address is plain http outside a private netwo
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - deps: the kinds the subcommands sign in with, and the yt-dlp they check.
+//   - kinds: the kinds the subcommands sign in with, by kind.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
+func addCommand(rootFlags *root.Flags, kinds map[string]accounts.Kind) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add",
 		Short: "Add a music server, YouTube, or SoundCloud",
 		Args:  cobra.NoArgs,
 	}
 
-	kinds := manager.NewConnector(deps.Kinds)
+	connector := manager.NewConnector(kinds)
 
 	for i := range additions {
-		decl := accounts.DeclarationOf(additions[i].kind, kinds)
+		decl := accounts.DeclarationOf(additions[i].kind, connector)
 
-		cmd.AddCommand(addSubcommand(rootFlags, &additions[i], &decl, deps))
+		cmd.AddCommand(addSubcommand(rootFlags, &additions[i], &decl, kinds))
 	}
 
 	return cmd
@@ -92,11 +88,13 @@ func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 //   - rootFlags: the root flags.
 //   - add: the kind's addition.
 //   - decl: the declaration of the kind, or the zero one for a kind the commands were not given.
-//   - deps: the kinds the subcommand signs in with, and the yt-dlp it checks.
+//   - kinds: the kinds the subcommand signs in with, by kind.
 //
 // Returns:
 //   - *cobra.Command: the subcommand.
-func addSubcommand(rootFlags *root.Flags, add *addition, decl *accounts.Declaration, deps Deps) *cobra.Command {
+func addSubcommand(
+	rootFlags *root.Flags, add *addition, decl *accounts.Declaration, kinds map[string]accounts.Kind,
+) *cobra.Command {
 	var addFlags sourceflags.AddFlags
 
 	args := cobra.ExactArgs(1 + len(add.args))
@@ -123,7 +121,7 @@ func addSubcommand(rootFlags *root.Flags, add *addition, decl *accounts.Declarat
 				}
 
 				return addSource(cmd.Context(), cmd.OutOrStdout(), sess, add, name, rest, &addFlags,
-					newOptions(cmd, sess, deps))
+					newOptions(cmd, sess, kinds))
 			},
 		),
 	}
@@ -166,7 +164,7 @@ func addSource(
 		return err
 	}
 
-	flow, note, err := beginAdd(ctx, out, accts, add, req, opts)
+	flow, err := beginAdd(ctx, out, accts, add, req, opts)
 	if err != nil {
 		return err
 	}
@@ -181,17 +179,14 @@ func addSource(
 		return fmt.Errorf("add %s: %w", req.name, err)
 	}
 
-	return add.added(out, &addedSource{
-		account: &stored, found: &found, values: req.values, note: note, name: req.name,
-	})
+	return add.added(out, &addedSource{account: &stored, found: &found, name: req.name})
 }
 
 // checkAdd checks what an add takes before anything is asked.
 //
 // The addition first fills the fields the arguments and the flags give, and refuses what they leave
-// out or get wrong. The manager then refuses a kind that is not ready, such as YouTube without
-// yt-dlp, and a name no source may take or another source has. checkAdd warns about a server at
-// plain http outside a private network.
+// out or get wrong. The manager then refuses a name no source may take or another source has. checkAdd
+// warns about a server at plain http outside a private network.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
@@ -204,8 +199,7 @@ func addSource(
 //
 // Returns:
 //   - *addRequest: the add to make.
-//   - error: what the addition refuses, the kind's or the name's refusal, or the warning's
-//     failure.
+//   - error: what the addition refuses, the name's refusal, or the warning's failure.
 func checkAdd(
 	ctx context.Context, out io.Writer, accts *manager.Manager, add *addition, name string, args []string,
 	af *sourceflags.AddFlags,
@@ -220,16 +214,14 @@ func checkAdd(
 		return nil, err //nolint:wrapcheck // signin names the method it does not know.
 	}
 
-	shown := cmp.Or(name, decl.DefaultName)
-
-	values, err := add.fill(shown, method, args, af)
+	values, err := add.fill(cmp.Or(name, decl.DefaultName), method, args, af)
 	if err != nil {
 		return nil, err
 	}
 
 	name, err = accts.CheckNew(ctx, add.kind, name)
 	if err != nil {
-		return nil, addRefused(add, shown, err)
+		return nil, err
 	}
 
 	if rawURL := values[signin.FieldURL]; rawURL != "" {
@@ -254,52 +246,41 @@ func checkAdd(
 //   - accts: the accounts manager.
 //   - add: the kind's addition.
 //   - req: the add.
-//   - opts: the prompt and the yt-dlp check.
+//   - opts: the prompt.
 //
 // Returns:
 //   - signin.Flow: the sign-in, which the manager stores.
-//   - string: what the kind notes for the report, such as yt-dlp's version.
 //   - error: the store's or the prompt's failure, or a sign-in failure as the addition names it.
 //
 //nolint:ireturn // The manager takes the sign-in as a flow.
 func beginAdd(
 	ctx context.Context, out io.Writer, accts *manager.Manager, add *addition, req *addRequest, opts *options,
-) (signin.Flow, string, error) {
+) (signin.Flow, error) {
 	declared := req.method
 
 	if slices.ContainsFunc(declared.Fields, func(field signin.Field) bool { return field.Secret }) {
 		_, err := accts.OpenSecrets(ctx)
 		if err != nil {
-			return nil, "", err
+			return nil, err
 		}
 	}
 
 	given, err := steps.AskSecrets(ctx, declared, add.questions, req.values[signin.FieldUser], opts.stepOptions())
 	if err != nil {
-		return nil, "", err //nolint:wrapcheck // The question names what it asked.
+		return nil, err //nolint:wrapcheck // The question names what it asked.
 	}
 
 	flow, err := accts.Begin(ctx, add.kind, declared.Name, declared.Inputs(req.values, given))
 	if err != nil {
-		return nil, "", signInFailed(add, req.name, declared.Name, err)
-	}
-
-	note := ""
-	if add.note != nil {
-		note, err = add.note(ctx, opts)
-		if err != nil {
-			_ = flow.Close()
-
-			return nil, "", fmt.Errorf("add %s: %w", req.name, err)
-		}
+		return nil, signInFailed(add, req.name, declared.Name, err)
 	}
 
 	flow, err = add.steps.Take(ctx, out, flow, opts.stepOptions())
 	if err != nil {
-		return nil, "", signInFailed(add, req.name, declared.Name, err)
+		return nil, signInFailed(add, req.name, declared.Name, err)
 	}
 
-	return flow, note, nil
+	return flow, nil
 }
 
 // warnPlain warns about an address at plain http outside a private network.

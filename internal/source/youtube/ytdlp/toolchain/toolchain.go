@@ -4,22 +4,30 @@
 package toolchain
 
 import (
-	"errors"
 	"strconv"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/cause"
 )
 
-// Toolchain is what gofi doctor finds of yt-dlp and the JavaScript runtimes yt-dlp needs to
-// solve YouTube's challenges.
+// Toolchain is what a probe finds of yt-dlp and the JavaScript runtimes yt-dlp needs to solve
+// YouTube's challenges, and what gofi's runs of yt-dlp say of it.
 type Toolchain struct {
+	// Failure is why yt-dlp's last run failed for a reason of its own, or nil.
+	Failure error
 	// Ytdlp is yt-dlp itself.
 	Ytdlp Tool
-	// EJS is the version of the yt-dlp-ejs challenge scripts yt-dlp loads, or "" when it loads none
-	// or yt-dlp is not installed.
-	EJS string
 	// Runtimes are the supported runtimes on the PATH, in the order yt-dlp prefers them.
 	Runtimes []Runtime
+	// Outdated reports whether yt-dlp is more than 90 days old.
+	Outdated bool
+	// Proved reports whether a source's Test played a video through yt-dlp, and yt-dlp did not fail
+	// since.
+	Proved bool
 }
+
+// Health is how yt-dlp is doing.
+type Health int
 
 // Tool is a program gofi looked for on the PATH.
 type Tool struct {
@@ -48,8 +56,64 @@ type Runtime struct {
 	Max string
 }
 
+// The healths of yt-dlp.
+const (
+	// Found is a yt-dlp that is installed and has shown no trouble.
+	Found Health = iota + 1
+	// Proved is a yt-dlp that a source's Test played a video through.
+	Proved
+	// Missing is a yt-dlp that is not installed.
+	Missing
+	// Failed is a yt-dlp that does not run, or whose last run failed for a reason of its own.
+	Failed
+	// NoRuntime is a yt-dlp without a JavaScript runtime it supports.
+	NoRuntime
+	// Outdated is a yt-dlp more than 90 days old, which YouTube's changes may have broken.
+	Outdated
+)
+
+// FreshDays is how many days old a yt-dlp may be before it counts as out of date. yt-dlp has a release at
+// least that often, and warns of an older one itself.
+const FreshDays = 90
+
 // ErrNoYtdlp is returned when yt-dlp is not installed.
-var ErrNoYtdlp = errors.New("yt-dlp is not installed")
+var ErrNoYtdlp = cause.New("yt-dlp is not installed", cause.NoYtdlp)
+
+// Health returns how yt-dlp is doing. Of several troubles, it is the one to fix first.
+//
+// Returns:
+//   - Health: the health.
+func (t *Toolchain) Health() Health {
+	switch {
+	case t.Ytdlp.Path == "":
+		return Missing
+	case t.Ytdlp.Err != nil, t.Failure != nil:
+		return Failed
+	case t.Runtime() == nil:
+		return NoRuntime
+	case t.Outdated:
+		return Outdated
+	case t.Proved:
+		return Proved
+	default:
+		return Found
+	}
+}
+
+// Runtime returns the JavaScript runtime yt-dlp uses. That is the first it prefers whose version
+// gofi could read and yt-dlp supports, or that is newer than those.
+//
+// Returns:
+//   - *Runtime: the runtime, or nil when there is none.
+func (t *Toolchain) Runtime() *Runtime {
+	for i := range t.Runtimes {
+		if t.Runtimes[i].Err == nil && !t.Runtimes[i].TooOld() {
+			return &t.Runtimes[i]
+		}
+	}
+
+	return nil
+}
 
 // TooNew reports whether the runtime is newer than yt-dlp supports.
 //

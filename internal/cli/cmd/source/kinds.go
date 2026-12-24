@@ -4,7 +4,6 @@
 package source
 
 import (
-	"context"
 	"errors"
 	"fmt"
 
@@ -42,9 +41,6 @@ type addition struct {
 	// prepare checks and fills what the kind takes beyond its flags before anything is asked. It
 	// is nil for a kind with nothing to prepare.
 	prepare preparer
-	// note returns what the kind's report notes once its sign-in started, such as yt-dlp's version,
-	// or is nil for a kind that notes nothing.
-	note func(ctx context.Context, opts *options) (string, error)
 	// added reports the source added.
 	added reporter
 	// failure starts the text of a failure of the sign-in, with %s for the source's name, such as
@@ -124,7 +120,7 @@ var additions = []addition{
 			signin.FieldAPIKey:   {Prompt: "API key: ", Failure: "ask for API key"},
 		},
 		missing: map[string]error{signin.FieldUser: errNoUser},
-		steps:   steps.Stepper{Prompt: nil}, prepare: nil, note: nil,
+		steps:   steps.Stepper{Prompt: nil}, prepare: nil,
 		failure: addingFailure, again: "", added: addedSummary,
 	},
 	{
@@ -139,7 +135,7 @@ var additions = []addition{
 		steps: steps.Stepper{
 			Prompt: func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
 		},
-		prepare: nil, note: nil, failure: "log in to %s", again: "log in", added: addedSummary,
+		prepare: nil, failure: "log in to %s", again: "log in", added: addedSummary,
 	},
 	{
 		kind: accounts.KindPlex, use: "plex NAME", short: "Add a Plex Media Server",
@@ -151,7 +147,7 @@ var additions = []addition{
 		steps: steps.Stepper{
 			Prompt: func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
 		},
-		prepare: nil, note: nil, failure: addingFailure, again: "", added: addedPlex,
+		prepare: nil, failure: addingFailure, again: "", added: addedPlex,
 	},
 	{
 		kind: accounts.KindYouTube, use: "youtube [NAME]",
@@ -167,7 +163,7 @@ var additions = []addition{
 				return fmt.Sprintf(googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
 			},
 		},
-		prepare: prepareYouTube, note: ytdlpVersion, failure: addingFailure, again: googleFailure,
+		prepare: prepareYouTube, failure: addingFailure, again: googleFailure,
 		added: addedYouTube,
 	},
 	{
@@ -183,7 +179,7 @@ var additions = []addition{
 				return fmt.Sprintf(soundCloudPrompt, prompt.Redirect, prompt.URL)
 			},
 		},
-		prepare: nil, note: nil, failure: addingFailure, again: "sign in to SoundCloud",
+		prepare: nil, failure: addingFailure, again: "sign in to SoundCloud",
 		added: addedSoundCloud,
 	},
 }
@@ -336,22 +332,4 @@ func prepareYouTube(name string, af *sourceflags.AddFlags, values map[string]str
 	values[youtubelogin.FieldBrowser], values[youtubelogin.FieldProfile] = cookies.Browser, cookies.Profile
 
 	return nil
-}
-
-// ytdlpVersion asks yt-dlp for its version, which the report of a YouTube source added names.
-//
-// Parameters:
-//   - ctx: bounds the run.
-//   - opts: finds yt-dlp.
-//
-// Returns:
-//   - string: the version.
-//   - error: the run's failure.
-func ytdlpVersion(ctx context.Context, opts *options) (string, error) {
-	version, err := opts.Ytdlp(ctx)
-	if err != nil {
-		return "", fmt.Errorf("check yt-dlp: %w", err)
-	}
-
-	return version, nil
 }

@@ -7,26 +7,12 @@ import (
 	"net/http"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// roundTrip sends a request.
-type roundTrip func(req *http.Request) (*http.Response, error)
-
 // testRedirect is the redirect address the tests sign in with.
 const testRedirect = "http://127.0.0.1:8765/callback"
-
-// RoundTrip sends the request.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *http.Response: the response.
-//   - error: the function's failure.
-func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req)
-}
 
 // fakeClient returns a client of the fake's app, with SoundCloud's addresses the fake answers.
 //
@@ -69,7 +55,7 @@ func cannedClient(client *http.Client) *Client {
 // Returns:
 //   - *http.Client: the client.
 func answering(status int, body string) *http.Client {
-	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	return &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: status, Header: http.Header{}, Body: readCloser(body), Request: req,
 		}, nil

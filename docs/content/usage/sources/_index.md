@@ -10,7 +10,7 @@ weight: 21
 | [Navidrome and Subsonic](subsonic/)   | A server account                               |
 | [Jellyfin](jellyfin/)                 | A server account                               |
 | [Plex](plex/)                         | A Plex account                                 |
-| [YouTube and YouTube Music](youtube/) | yt-dlp and ffmpeg. An account is optional      |
+| [YouTube and YouTube Music](youtube/) | ffmpeg. An account and yt-dlp are optional     |
 | [SoundCloud](soundcloud/)             | ffmpeg and an app you register with SoundCloud |
 | [Internet radio](radio/)              | Nothing                                        |
 | [Podcasts](podcasts/)                 | The podcast's feed address                     |

@@ -38,15 +38,16 @@ type follower interface {
 
 // Check is the result of one check.
 type Check struct {
-	// Err is why the check failed, or nil when it passed.
-	Err error
+	// Err is why the check failed, or nil when it passed. It stays out of the running gofi's answers,
+	// whose checks do not fail.
+	Err error `json:"-"`
 	// Name is what was checked.
-	Name string
+	Name string `json:"name"`
 	// Detail describes a passing result.
-	Detail string
+	Detail string `json:"detail"`
 	// Warn describes a result that works with limits, such as a missing optional tool, which does
 	// not fail the report.
-	Warn string
+	Warn string `json:"warn"`
 }
 
 // silence is a frame source that produces silence.
@@ -64,6 +65,9 @@ const (
 	// runningTimeout bounds each wait for the running gofi, which answers nothing until it has
 	// started.
 	runningTimeout = 5 * time.Second
+	// youTubeTimeout bounds the running gofi's YouTube checks, which run yt-dlp and its runtimes for
+	// their versions.
+	youTubeTimeout = 30 * time.Second
 )
 
 // errChecksFailed is returned by [Run] when any check failed.

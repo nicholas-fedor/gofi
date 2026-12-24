@@ -1,0 +1,94 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "onResponseReceivedCommands": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "itemSectionRenderer": {
+              "contents": [
+                {
+                  "videoRenderer": {
+                    "videoId": "fakeVideo07",
+                    "thumbnail": {
+                      "thumbnails": [
+                        {
+                          "url": "https://i.ytimg.com/vi/fakeVideo07/hq720.jpg",
+                          "width": 360,
+                          "height": 202
+                        },
+                        {
+                          "url": "https://i.ytimg.com/vi/fakeVideo07/hq720.jpg",
+                          "width": 720,
+                          "height": 405
+                        }
+                      ]
+                    },
+                    "title": {
+                      "runs": [
+                        {
+                          "text": "Night Drive (Live)",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCfakeFakeFakeFakeFake01"
+                            }
+                          }
+                        }
+                      ],
+                      "accessibility": {
+                        "accessibilityData": {
+                          "label": "Night Drive (Live)"
+                        }
+                      }
+                    },
+                    "longBylineText": {
+                      "runs": [
+                        {
+                          "text": "The Coastals",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCfakeFakeFakeFakeFake01"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "shortBylineText": {
+                      "runs": [
+                        {
+                          "text": "The Coastals",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCfakeFakeFakeFakeFake01"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "viewCountText": {
+                      "simpleText": "1,204 views"
+                    },
+                    "lengthText": {
+                      "accessibility": {
+                        "accessibilityData": {
+                          "label": "5:24"
+                        }
+                      },
+                      "simpleText": "5:24"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "targetId": "search-feed"
+      }
+    }
+  ]
+}

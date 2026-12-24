@@ -80,7 +80,7 @@ gofi plays MP3, FLAC, Ogg Vorbis, and WAV files without any of these.
 | Dependency                                                          | Needed for                                              |
 |---------------------------------------------------------------------|---------------------------------------------------------|
 | [ffmpeg](https://ffmpeg.org)                                        | AAC, ALAC, Opus, YouTube, SoundCloud, and some stations |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) and a JavaScript runtime | YouTube                                                 |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) and a JavaScript runtime | YouTube live streams and browser cookies                |
 
 Run `gofi doctor` to check what gofi finds on your system.
 

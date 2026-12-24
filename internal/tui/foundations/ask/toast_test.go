@@ -109,6 +109,8 @@ func TestFailureBody(t *testing.T) {
 		{kind: cause.MissingFile, want: "File not found"},
 		{kind: cause.Permission, want: "Permission denied"},
 		{kind: cause.DiskFull, want: "Disk full"},
+		{kind: cause.NoYtdlp, want: "yt-dlp not installed"},
+		{kind: cause.YtdlpFailed, want: "yt-dlp failed"},
 	}
 
 	for _, tt := range tests {

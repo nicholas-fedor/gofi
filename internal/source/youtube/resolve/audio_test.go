@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -83,7 +83,7 @@ func TestResolve(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: "noise\n" + youtubetest.ResolveOutput(t, "webm", 1234)})
 	resolver := newTestResolver(yt, false)
 
-	found, err := resolver.resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
+	found, err := resolver.resolvePlay(t.Context(), "dQw4w9WgXcQ", "")
 	require.NoError(t, err)
 
 	assert.Equal(t, "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=1", found.URL)
@@ -97,8 +97,7 @@ func TestResolve(t *testing.T) {
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 1)
-	assert.Equal(t, ytdlp.AudioFormat, runs[0][slices.Index(runs[0], "--format")+1])
-	assert.Equal(t, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", runs[0][len(runs[0])-1])
+	assert.Equal(t, ytdlp.Args{}.Resolve("https://www.youtube.com/watch?v=dQw4w9WgXcQ", ""), runs[0])
 }
 
 // TestResolveUnsized covers a format whose size and extension yt-dlp does not give, and one that
@@ -112,7 +111,7 @@ func TestResolveUnsized(t *testing.T) {
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, format)})
 
-	found, err := newTestResolver(yt, false).resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
+	found, err := newTestResolver(yt, false).resolvePlay(t.Context(), "dQw4w9WgXcQ", "")
 	require.NoError(t, err)
 
 	assert.True(t, found.Fetchable())
@@ -145,7 +144,7 @@ func TestResolveAvailable(t *testing.T) {
 
 			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, chosen)})
 
-			found, err := newTestResolver(yt, false).resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+			found, err := newTestResolver(yt, false).resolvePlay(t.Context(), testVideo, "")
 			require.NoError(t, err)
 
 			assert.WithinDuration(t, tt.want, found.Available, 5*time.Second)
@@ -188,15 +187,15 @@ func TestResolveFails(t *testing.T) {
 		ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: Private video\n"})
 	resolver := newTestResolver(yt, false)
 
-	_, err := resolver.resolvePlay(t.Context(), "-x", ytdlp.AudioFormat)
+	_, err := resolver.resolvePlay(t.Context(), "-x", "")
 	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 	assert.Empty(t, yt.Runs(t))
 
-	_, err = resolver.resolvePlay(t.Context(), "badoutput0x", ytdlp.AudioFormat)
+	_, err = resolver.resolvePlay(t.Context(), "badoutput0x", "")
 	require.ErrorIs(t, err, ytdlp.ErrBadOutput)
 
-	_, err = resolver.resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	_, err = resolver.resolvePlay(t.Context(), "dQw4w9WgXcQ", "")
+	require.ErrorIs(t, err, refusal.ErrUnavailable)
 }
 
 // TestFetchable covers which formats gofi fetches itself. Those are plain HTTP and HTTPS files at
@@ -222,4 +221,26 @@ func TestFetchable(t *testing.T) {
 	} {
 		assert.False(t, other.Fetchable(), "%+v", other)
 	}
+}
+
+// TestRequest covers a request for a range of the media, which repeats the headers that go with the URL
+// and leaves the format's own unchanged. The failure for a URL that does not parse keeps the signature
+// out.
+func TestRequest(t *testing.T) {
+	t.Parallel()
+
+	file := Audio{URL: "https://rr1.googlevideo.com/v?sig=s3cret", Header: http.Header{"User-Agent": {"test"}}}
+
+	req, err := file.Request(t.Context(), 5, 9)
+	require.NoError(t, err)
+	assert.Equal(t, http.MethodGet, req.Method)
+	assert.Equal(t, file.URL, req.URL.String())
+	assert.Equal(t, http.Header{"User-Agent": {"test"}, "Range": {"bytes=5-9"}}, req.Header)
+	assert.Equal(t, http.Header{"User-Agent": {"test"}}, file.Header)
+
+	bad := Audio{URL: "https://rr1.googlevideo.com/%zz?sig=s3cret"}
+
+	_, err = bad.Request(t.Context(), 0, 1)
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "s3cret")
 }

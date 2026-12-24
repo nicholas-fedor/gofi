@@ -48,7 +48,7 @@ type SourceAdmin struct {
 
 // TestedServer is a server's searcher that answers tests with Err and counts them.
 type TestedServer struct {
-	// Err is what Test returns.
+	// Err is what Check and Test return.
 	Err error
 	// Tests counts the calls to Test.
 	Tests int
@@ -256,6 +256,14 @@ func (f *SourceAdmin) SetInSearch(_ context.Context, key string, on bool) error 
 	return f.SearchErr
 }
 
+// Check returns Err, as the server's check when gofi starts.
+//
+// Returns:
+//   - error: Err.
+func (s *TestedServer) Check(context.Context) error {
+	return s.Err
+}
+
 // Search finds nothing.
 //
 // Returns:
@@ -273,7 +281,7 @@ func (s *TestedServer) Search(context.Context, string, catalog.Kind, int) (catal
 func (s *TestedServer) Test(context.Context) (source.Tested, error) {
 	s.Tests++
 
-	return source.Tested{User: "", Playlists: 0, Counted: false}, s.Err
+	return source.Tested{Limits: nil, User: "", Playlists: 0, Counted: false}, s.Err
 }
 
 // Test returns what the test read of the account, or the test's failure.

@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
@@ -176,8 +177,8 @@ func TestArtUnlistedGoogle(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--playlist-end 1", Cat: fixturePath(t, "playlist.json")})
 
 	acct := googleAccount()
-	toMedia := redirectClient(t, media.Server())
-	split := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	toMedia := youtubetest.Redirect(t, media.Server())
+	split := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if strings.HasSuffix(req.URL.Hostname(), "googleapis.com") {
 			return api.Client().Transport.RoundTrip(req)
 		}
@@ -214,20 +215,22 @@ func TestPickThumb(t *testing.T) {
 	assert.Empty(t, pickThumb(nil))
 }
 
-// TestThumbsBound covers the memory of thumbnails, which keeps the latest refs alone.
+// TestThumbsBound covers the memory of thumbnails, which keeps the refs listed last alone. A ref listed
+// again counts from then.
 func TestThumbsBound(t *testing.T) {
 	t.Parallel()
 
 	memory := newThumbs()
 
-	for i := range thumbLimit + 1 {
+	for i := range thumbLimit {
 		memory.keep("ref"+strconv.Itoa(i), []thumbnail{{URL: "https://i.ytimg.com/" + strconv.Itoa(i)}})
 	}
 
-	memory.keep("ref5", []thumbnail{{URL: "https://i.ytimg.com/again"}})
+	memory.keep("ref0", []thumbnail{{URL: "https://i.ytimg.com/again"}})
+	memory.keep("another", []thumbnail{{URL: "https://i.ytimg.com/another"}})
 
-	assert.Empty(t, memory.get("ref0"), "the oldest is dropped")
-	assert.Equal(t, "https://i.ytimg.com/again", memory.get("ref5"))
+	assert.Empty(t, memory.get("ref1"), "the ref listed longest ago is dropped")
+	assert.Equal(t, "https://i.ytimg.com/again", memory.get("ref0"))
 	assert.Len(t, memory.urls, thumbLimit)
 
 	memory.keep("", []thumbnail{{URL: "https://x"}})

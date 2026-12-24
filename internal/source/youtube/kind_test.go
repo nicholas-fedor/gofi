@@ -4,6 +4,8 @@
 package youtube
 
 import (
+	"net/http"
+	"slices"
 	"testing"
 	"testing/synctest"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
@@ -63,26 +66,26 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 		manager: nil, api: googletest.New(t, opts), creds: secretstest.NewMemory(), registry: source.NewRegistry(),
 		db: openDB(t),
 	}
-	f.manager = f.with(secrets.NewHolder(f.creds, nil, nil), readyYtdlp(t))
+	f.manager = f.with(secrets.NewHolder(f.creds, nil, nil), ytdlptest.New(t, workingRules(t)...).Runner())
 
 	return f
 }
 
 // with returns a manager over the fixture's database and registry, with a secrets holder and a
-// yt-dlp finder in place of the fixture's own.
+// yt-dlp in place of the fixture's own.
 //
 // Parameters:
 //   - creds: holds the secrets store.
-//   - find: looks for yt-dlp.
+//   - runner: runs yt-dlp.
 //
 // Returns:
 //   - *manager.Manager: the manager.
-func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner, error)) *manager.Manager {
+func (f *managerFixture) with(creds *secrets.Holder, runner *ytdlp.Runner) *manager.Manager {
 	return manager.New(&manager.Options{
 		Registry: f.registry, Removed: nil, Creds: creds, HTTP: f.api.Client(),
 		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{
-			accounts.KindYouTube: Kind{Find: find, Ends: Endpoints{}},
+			accounts.KindYouTube: Kind{Ytdlp: runner, Ends: Endpoints{}},
 		},
 	})
 }
@@ -129,40 +132,6 @@ func (f *managerFixture) summaryOf(t *testing.T, key string) string {
 	return login.Summary()
 }
 
-// noYtdlp finds no yt-dlp, such as on a system without it.
-//
-// Returns:
-//   - *ytdlp.Runner: nil.
-//   - error: [toolchain.ErrNoYtdlp].
-func noYtdlp() (*ytdlp.Runner, error) {
-	return nil, toolchain.ErrNoYtdlp
-}
-
-// anyYtdlp finds a yt-dlp that the tests never run, since they ask nothing of it.
-//
-// Returns:
-//   - *ytdlp.Runner: nil.
-//   - error: nil.
-func anyYtdlp() (*ytdlp.Runner, error) {
-	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
-}
-
-// readyYtdlp finds a fake yt-dlp that prints its version, which is all an add checks and all these
-// tests run.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - func() (*ytdlp.Runner, error): finds the fake.
-func readyYtdlp(t *testing.T) func() (*ytdlp.Runner, error) {
-	t.Helper()
-
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-
-	return func() (*ytdlp.Runner, error) { return yt.Runner(), nil }
-}
-
 // cookieInputs returns the inputs that name a browser and its profile.
 //
 // Parameters:
@@ -199,7 +168,7 @@ func TestKindAdd(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t, &googletest.Options{})
-	f.manager = f.with(secrets.NewHolder(nil, nil, nil), readyYtdlp(t))
+	f.manager = f.with(secrets.NewHolder(nil, nil, nil), ytdlptest.New(t, workingRules(t)...).Runner())
 
 	accountstest.Add(t, f.db, nil, &accounts.Account{
 		Kind: accounts.KindYouTube, Name: "youtube", URL: links.Home, InSearch: true,
@@ -208,7 +177,7 @@ func TestKindAdd(t *testing.T) {
 	anon := f.add(t, signin.MethodNone, cookieInputs("firefox", ""))
 	assert.Equal(t, "YouTube-2", anon.Name, "youtube is taken in another case")
 	assert.True(t, holds(t, f.registry, anon.Key))
-	assert.Same(t, anon.Browser, anon.Link, "the source reads links")
+	assert.NotNil(t, anon.Link, "the source reads links")
 	assert.True(t, anon.PlaylistsOnly)
 	assert.Equal(t, "no account", f.summaryOf(t, anon.Key), "no account reads no cookies")
 
@@ -260,39 +229,39 @@ func TestKindBeginRefusals(t *testing.T) {
 	})
 }
 
-// TestKindWithoutYtdlp covers an add being refused before it asks anything, signs in, records anything, or
-// calls Google when yt-dlp is not installed.
-//
-// It also covers a source of an account whose yt-dlp is missing. That source fails with the reason, plays
-// nothing, and reads no links.
+// TestKindWithoutYtdlp covers a computer without yt-dlp. A source of an anonymous viewer is added and
+// tested, and it plays, lists, and searches through YouTube itself. A source that reads browser cookies
+// stays usable where it can, and its check says what is missing.
 func TestKindWithoutYtdlp(t *testing.T) {
 	t.Parallel()
 
-	f := newManagerFixture(t, &googletest.Options{})
-	manager := f.with(secrets.NewHolder(f.creds, nil, nil), noYtdlp)
 	ctx := t.Context()
+	api, media := youtubetest.NewAPI(t, answerAsked(1<<10)), youtubetest.NewMedia(t, make([]byte, 1<<10))
+	kind := Kind{Ytdlp: ytdlptest.Missing(), Ends: Endpoints{YouTube: api.URL(), Google: "", LoopbackMedia: false}}
+	plain := accounts.Account{ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: links.Home}
 
-	_, err := manager.CheckNew(ctx, accounts.KindYouTube, "")
-	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
+	conn := kind.Connect(ctx, &plain, nil, testClient(t, media))
+	require.NoError(t, conn.Err)
+	assert.Equal(t, source.StatusUnchecked, conn.Status)
 
-	all, err := accounts.List(ctx, f.db)
+	found, err := conn.Searcher.Search(ctx, "night drive", catalog.KindAll, 5)
 	require.NoError(t, err)
-	assert.Empty(t, all)
-	assert.Empty(t, f.api.Calls())
+	assert.Len(t, found.Tracks, 2)
 
-	acct := cookieAccount()
-	kind := Kind{Find: noYtdlp, Ends: Endpoints{}}
+	stream, err := conn.Open.Open(ctx, askedVideo)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
 
-	conn := kind.Connect(ctx, &acct, nil, nil)
-	require.ErrorIs(t, conn.Err, toolchain.ErrNoYtdlp)
-	assert.Equal(t, source.StatusOffline, conn.Status)
-	assert.Nil(t, conn.Open)
-	assert.Nil(t, conn.Link)
+	cookies := cookieAccount()
+
+	conn = kind.Connect(ctx, &cookies, nil, testClient(t, media))
+	require.NoError(t, conn.Err)
+	assert.NotNil(t, conn.Open)
 
 	_, err = conn.Lists.Playlists(ctx, sourcesQuery())
-	require.ErrorIs(t, err, toolchain.ErrNoYtdlp, "the source still lists, failing with the reason")
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 
-	_, err = kind.Check(ctx, &acct, nil, nil, nil)
+	_, err = kind.Check(ctx, &cookies, nil, nil, testClient(t, media))
 	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 }
 
@@ -313,22 +282,86 @@ func TestKindConnectGoogle(t *testing.T) {
 	require.NoError(t, lost.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, signin.FieldClientID): secrets.New(googletest.ClientID)}))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
-		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}}.Connect(ctx, &acct, creds, api.Client())
+		conn := Kind{Ytdlp: ytdlptest.Missing(), Ends: Endpoints{}}.Connect(ctx, &acct, creds, api.Client())
 		require.Error(t, conn.Err, name)
 		assert.Equal(t, source.StatusSignIn, conn.Status, name)
 	}
 
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-	kind := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Ends: Endpoints{}}
+	kind := Kind{Ytdlp: ytdlptest.New(t, workingRules(t)...).Runner(), Ends: Endpoints{}}
 
-	checked, err := kind.Check(ctx, &acct, nil, googleStore(t, &acct), api.Client())
+	found, err := kind.Check(ctx, &acct, nil, googleStore(t, &acct), api.Client())
 	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19, Google account · nick, 4 playlists", checked.Summary)
+	assert.Equal(t, "only through yt-dlp 2026.08.19, Google account · nick, 4 playlists", found.Summary)
 
 	conn := kind.Connect(ctx, &acct, googleStore(t, &acct), api.Client())
 	require.NoError(t, conn.Err)
 	assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks},
 		conn.PlaylistSorts, "a Google account's playlists list by their videos too")
+}
+
+// TestKindKeepsListings covers a playlist that opens again. Its videos come from memory, and from
+// YouTube again after a refresh.
+func TestKindKeepsListings(t *testing.T) {
+	t.Parallel()
+
+	api := youtubetest.NewAPI(t, answerAsked(0))
+	acct := accounts.Account{ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: links.Home}
+	kind := Kind{Ytdlp: ytdlptest.Missing(), Ends: Endpoints{YouTube: api.URL(), Google: "", LoopbackMedia: false}}
+
+	conn := kind.Connect(t.Context(), &acct, nil, &http.Client{})
+	require.NoError(t, conn.Err)
+
+	for range 2 {
+		tracks, err := conn.Lists.PlaylistTracks(t.Context(), askedList)
+		require.NoError(t, err)
+		assert.Equal(t, []string{askedVideo, "fakeVideo02"}, trackRefs(tracks))
+	}
+
+	assert.Len(t, api.Requests(), 1)
+
+	conn.Refresh()
+
+	_, err := conn.Lists.PlaylistTracks(t.Context(), askedList)
+	require.NoError(t, err)
+	assert.Len(t, api.Requests(), 2)
+}
+
+// TestKindKeepsPlaylists covers the playlists of an account in a second order and in that order run the
+// other way. gofi sorts both from the listing it read before. A refresh reads the listing again.
+func TestKindKeepsPlaylists(t *testing.T) {
+	t.Parallel()
+
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2})
+	acct := googleAccount()
+
+	conn := Kind{Ytdlp: ytdlptest.Missing(), Ends: Endpoints{}}.Connect(t.Context(), &acct, googleStore(t, &acct), api.Client())
+	require.NoError(t, conn.Err)
+
+	list := func(order catalog.PlaylistSort, reversed bool) []catalog.Playlist {
+		page, err := conn.Lists.Playlists(t.Context(), catalog.PlaylistQuery{
+			Offset: 0, Limit: 50, Sort: order, Reversed: reversed,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, 4, page.Total)
+
+		return page.Items
+	}
+
+	list(catalog.PlaylistSourceOrder, false)
+
+	calls := len(api.Calls())
+
+	list(catalog.PlaylistTracks, false)
+
+	// Liked Music and Liked Videos stay first in every order.
+	byName, reversed := list(catalog.PlaylistName, false), list(catalog.PlaylistName, true)
+	slices.Reverse(reversed[2:])
+	assert.Equal(t, byName, reversed)
+	assert.Len(t, api.Calls(), calls)
+
+	conn.Refresh()
+	list(catalog.PlaylistName, false)
+	assert.Greater(t, len(api.Calls()), calls)
 }
 
 // TestKindEdit covers editing a source with no account through the manager:
@@ -427,7 +460,7 @@ func TestKindRevise(t *testing.T) {
 			acct := googleAccount()
 			acct.Extra = tt.extra
 
-			got, err := Kind{}.Revise(&acct, &signin.Inputs{Text: tt.text, Secrets: nil})
+			got, err := Kind{Ytdlp: ytdlptest.New(t).Runner(), Ends: Endpoints{}}.Revise(&acct, &signin.Inputs{Text: tt.text, Secrets: nil})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got.Extra)
 			assert.Equal(t, acct.User, got.User, "the channel stays")
@@ -448,7 +481,7 @@ func TestKindRevise(t *testing.T) {
 func TestCookiesOfNone(t *testing.T) {
 	t.Parallel()
 
-	cookies, err := cookiesOf(nil, youtubelogin.CookiesInputs(nil))
+	cookies, err := Kind{}.cookiesOf(nil, youtubelogin.CookiesInputs(nil))
 	require.NoError(t, err)
 	assert.Nil(t, cookies, "an empty browser reads no cookies")
 }
@@ -460,7 +493,7 @@ func TestMethods(t *testing.T) {
 
 	values := map[string]string{youtubelogin.FieldBrowser: "firefox"}
 	given := map[string]secrets.Secret{signin.FieldClientID: secrets.New("id"), signin.FieldClientSecret: secrets.New("secret")}
-	kind := Kind{Find: nil, Ends: Endpoints{Google: "", LoopbackMedia: false}}
+	kind := Kind{Ytdlp: ytdlptest.New(t).Runner(), Ends: Endpoints{YouTube: "", Google: "", LoopbackMedia: false}}
 	methods := kind.Methods()
 
 	assert.Equal(t, []string{signin.MethodNone, signin.MethodCookies, signin.MethodGoogle}, methodNames(methods))
@@ -524,7 +557,7 @@ func TestReviseForgottenGoogle(t *testing.T) {
 		assert.Empty(t, back.Fields, "forgetting deletes the client and the refresh token")
 		assert.Empty(t, f.creds.Items())
 
-		_, err = Kind{}.Revise(&back, cookieInputs("firefox", ""))
+		_, err = Kind{Ytdlp: ytdlptest.New(t).Runner(), Ends: Endpoints{}}.Revise(&back, cookieInputs("firefox", ""))
 		require.NoError(t, err)
 
 		on := cookieInputs("firefox", "")

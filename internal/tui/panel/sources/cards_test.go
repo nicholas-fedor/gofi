@@ -30,6 +30,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/sources/card"
 )
 
+// keptIn returns how a card shows a store that keeps credentials.
+//
+// Parameters:
+//   - backend: the secrets.backend setting.
+//
+// Returns:
+//   - card.Part: the store's name, brighter than the word none.
+func keptIn(backend string) card.Part {
+	return card.Part{Text: sourcecard.BackendName(backend), Tone: theme.TextMuted}
+}
+
 // TestServerCard covers what a server's card shows in each status:
 //   - the address, user, albums, and search on the first row.
 //   - the status word and its color.
@@ -52,7 +63,7 @@ func TestServerCard(t *testing.T) {
 		// details is the first row of the card.
 		details string
 		// stored is where the card says the credentials are kept.
-		stored string
+		stored card.Part
 		// button is the card's first button, which Edit and Remove follow.
 		button string
 		// status is the card's status.
@@ -64,47 +75,47 @@ func TestServerCard(t *testing.T) {
 	}{
 		{
 			name: "connected", kind: accounts.KindSubsonic, state: source.StatusConnected,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keptIn(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
 		},
 		{
 			name: "not checked", kind: accounts.KindJellyfin, state: source.StatusUnchecked,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keptIn(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim},
 		},
 		{
 			name: "offline", kind: accounts.KindSubsonic, state: source.StatusOffline, err: errUnreachable,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keptIn(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphFailed, Word: sourcecard.OfflineCopy, Tone: theme.Error},
 		},
 		{
 			name: "sign in", kind: accounts.KindJellyfin, state: source.StatusSignIn, err: source.ErrSignIn,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keptIn(secrets.BackendKeyring),
 			button: caption.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "plex not linked", kind: accounts.KindPlex, state: source.StatusSignIn,
 			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			details: "Not linked · in search", stored: noCredentialsCopy, button: caption.SignInCopy,
+			details: "Not linked · in search", stored: noCredentials(), button: caption.SignInCopy,
 			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
 			name: "plex signed out", kind: accounts.KindPlex, state: source.StatusSignIn,
 			err:     fmt.Errorf("den: %w", tv.ErrSignedOut),
-			details: "Not linked · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.SignInCopy,
+			details: "Not linked · in search", stored: keptIn(secrets.BackendKeyring), button: caption.SignInCopy,
 			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			name: "keyring out of reach", kind: accounts.KindJellyfin,
 			state:   source.StatusSignIn,
 			err:     fmt.Errorf("open secrets: %w", secrets.ErrUnavailable),
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keptIn(secrets.BackendKeyring),
 			button: caption.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "testing", kind: accounts.KindSubsonic, state: source.StatusOffline, testing: true,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keptIn(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent},
 		},
 	}
@@ -175,7 +186,7 @@ func TestServerCardBeforeDetails(t *testing.T) {
 	require.Len(t, cards, 4)
 	assert.True(t, cards[0].Focused)
 	assert.Equal(t, "in search", cards[1].Details)
-	assert.Empty(t, cards[1].Stored)
+	assert.Empty(t, cards[1].Stored.Text)
 	assert.Equal(t, "Credentials", card.CredentialsLine(&cards[1]))
 }
 
@@ -195,7 +206,7 @@ func TestLocalCard(t *testing.T) {
 	assert.Equal(t, card.Card{
 		Status: sourcecard.Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, Name: localName,
 		Kind: sourcecard.FilesCopy, Details: "~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search",
-		Stored: noCredentialsCopy, Buttons: []string{editButtonCopy}, Focused: false,
+		Stored: noCredentials(), Buttons: []string{editButtonCopy}, Focused: false,
 	}, shown)
 
 	s.local = sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false}
@@ -204,7 +215,7 @@ func TestLocalCard(t *testing.T) {
 
 	assert.Equal(t, card.Card{
 		Status: sourcecard.Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}, Name: localName,
-		Kind: sourcecard.FilesCopy, Details: "1,046 albums · not in search", Stored: noCredentialsCopy, Buttons: []string{editButtonCopy},
+		Kind: sourcecard.FilesCopy, Details: "1,046 albums · not in search", Stored: noCredentials(), Buttons: []string{editButtonCopy},
 		Focused: false,
 	}, s.localCard(&src))
 }
@@ -315,7 +326,7 @@ func TestSoundCloudCards(t *testing.T) {
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
 	s.details.servers[accountstest.SoundCloudKey] = serverAccount{URL: "https://soundcloud.com", User: "nick", Method: ""}
-	s.summaries[accountstest.SoundCloudKey] = source.Tested{User: "nick", Playlists: accountstest.SoundCloudPlaylists, Counted: true}
+	s.summaries[accountstest.SoundCloudKey] = source.Tested{Limits: nil, User: "nick", Playlists: accountstest.SoundCloudPlaylists, Counted: true}
 
 	src, ok := s.byKey(accountstest.SoundCloudKey)
 	require.True(t, ok)
@@ -323,7 +334,7 @@ func TestSoundCloudCards(t *testing.T) {
 	shown := s.soundcloudCard(&src)
 	assert.Equal(t, "SoundCloud", shown.Kind)
 	assert.Equal(t, "soundcloud.com · nick · 6 playlists · in search", shown.Details)
-	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), shown.Stored)
+	assert.Equal(t, keptIn(secrets.BackendKeyring), shown.Stored)
 	assert.Equal(t, []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}, shown.Buttons)
 
 	delete(s.summaries, accountstest.SoundCloudKey)
@@ -333,7 +344,7 @@ func TestSoundCloudCards(t *testing.T) {
 	assert.Equal(t, "soundcloud.com · nick · 4 playlists · in search", s.soundcloudCard(&src).Details)
 
 	src.Err = fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound)
-	assert.Equal(t, noCredentialsCopy, s.soundcloudCard(&src).Stored)
+	assert.Equal(t, noCredentials(), s.soundcloudCard(&src).Stored)
 
 	cards := s.cards()
 	assert.Equal(t, "SoundCloud", cards[len(cards)-1].Kind, "the cards list SoundCloud's own card")
@@ -345,7 +356,7 @@ func TestSoundCloudTest(t *testing.T) {
 	t.Parallel()
 
 	server := &accountstest.SummarizingServer{
-		Err: nil, Tests: 0, Account: source.Tested{User: "sarah", Playlists: 1, Counted: true},
+		Err: nil, Tests: 0, Account: source.Tested{Limits: nil, User: "sarah", Playlists: 1, Counted: true},
 		Summaries: 0,
 	}
 	src := soundcloudSource(server.Test)
@@ -363,7 +374,7 @@ func TestSoundCloudTest(t *testing.T) {
 	server.Err = source.ErrSignIn
 	msg, _ = s.test(accountstest.SoundCloudKey)().(testedMsg)
 	s.landTest(&msg)
-	assert.Equal(t, source.Tested{User: "sarah", Playlists: 1, Counted: true}, s.summaries[accountstest.SoundCloudKey])
+	assert.Equal(t, source.Tested{Limits: nil, User: "sarah", Playlists: 1, Counted: true}, s.summaries[accountstest.SoundCloudKey])
 
 	other := soundcloudSource(nil)
 	other.Key, other.Name = "soundcloud:7", "Other"
@@ -394,55 +405,55 @@ func TestYouTubeCards(t *testing.T) {
 		name    string
 		backend string
 		details string
-		stored  string
+		stored  card.Part
 		buttons []string
 		known   bool
 		kept    bool
 	}{
 		{
 			name: "google", known: true, kept: true, login: youtubelogin.Login{Channel: "nick", Google: true},
-			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
+			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keptIn(secrets.BackendKeyring),
 			buttons: []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google without its credentials", known: true, kept: true, login: youtubelogin.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
+			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentials(),
 			buttons: []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "both", known: true, kept: true, login: youtubelogin.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
-			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy},
+			stored:  keptIn(secrets.BackendKeyring), buttons: []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google kept off with cookies", known: true, kept: true, login: youtubelogin.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
-			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
+			stored:  keptIn(secrets.BackendKeyring), buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google kept off alone", known: true, kept: true, backend: secrets.BackendFile, login: youtubelogin.Login{},
-			details: "youtube.com · Google account off · in search", stored: sourcecard.BackendName(secrets.BackendFile),
+			details: "youtube.com · Google account off · in search", stored: keptIn(secrets.BackendFile),
 			buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "google forgotten with cookies", known: true, kept: false, login: youtubelogin.Login{Cookies: brave},
-			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentialsCopy,
+			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentials(),
 			buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "cookies", known: true,
 			login:   youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
-			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
+			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentials(),
 			buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
 			name: "no account", known: true, login: youtubelogin.Login{},
-			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
+			details: "youtube.com · no account · in search", stored: noCredentials(),
 			buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 		{
-			name: "not read yet", known: false, details: "youtube.com · 14 playlists · in search", stored: noCredentialsCopy,
+			name: "not read yet", known: false, details: "youtube.com · 14 playlists · in search", stored: noCredentials(),
 			buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy},
 		},
 	}

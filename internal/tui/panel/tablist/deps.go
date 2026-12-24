@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
@@ -99,6 +100,8 @@ type Deps struct {
 	Backend sourcesview.Backend
 	// Folders reads the music folders the Sources view names.
 	Folders sourcesview.Folders
+	// Ytdlp looks at yt-dlp, whose state the Sources view shows with a YouTube source, or is nil.
+	Ytdlp func(ctx context.Context) toolchain.Toolchain
 	// Kinds declares the kinds of source listed in the add source menu, or is nil to declare none.
 	// The Playlists and Search views read what each declares of its tracks.
 	Kinds accounts.Declarer

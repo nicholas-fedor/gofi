@@ -34,6 +34,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan/scanner"
 	"github.com/nicholas-fedor/gofi/internal/source/podcast"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // playerSources are what the player plays from and what the radio source reports, registered before
@@ -56,6 +57,8 @@ type playerSources struct {
 	directory *directory.Client
 	// picks are the stations played from Browse without being added.
 	picks *stations.Picks
+	// ytdlp runs yt-dlp for the YouTube sources, and remembers whether it works.
+	ytdlp *ytdlp.Runner
 	// kinds sign in to the music servers and build them, by kind.
 	kinds map[string]accounts.Kind
 	// copies keeps the copies of the music servers' listings, which their sources list from.
@@ -88,7 +91,8 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 	articles := sortkeys.New(sess.Settings, log, scanner.New(sess.Store), mirrored)
 	mirrored.UseArticles(articles.Current)
 
-	servers := kinds(&over, ffmpeg.Installed(), articles.Current)
+	runner := ytdlp.Installed()
+	servers := kinds(&over, runner, ffmpeg.Installed(), articles.Current)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 	radioSource := radio.NewSource(client)
 
@@ -123,7 +127,7 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 		secrets: secrets.NewHolder(creds, later, secrets.KeepInFile(sess, path)), terminal: onTerminal,
 		registry: registry, pods: pods, episodes: episodes, radio: radioSource,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
-		kinds: servers, copies: copies, articles: articles, http: client,
+		ytdlp: runner, kinds: servers, copies: copies, articles: articles, http: client,
 		scrobbling: scrobbleServices(&over),
 	}, nil
 }

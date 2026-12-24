@@ -44,7 +44,7 @@ func boardSoundCloudSource() source.Connection {
 	tested := &accountstest.TestedServer{Err: nil, Tests: 0}
 
 	return source.Connection{
-		Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardSoundCloudKey,
+		Browser: nil, Searcher: tested, Check: tested.Check, Test: tested.Test, Err: nil, Key: boardSoundCloudKey,
 		Name: "SoundCloud", Kind: accounts.KindSoundCloud, Label: "SoundCloud", Host: soundcloudHost, Status: source.StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
 	}

@@ -4,18 +4,16 @@
 package youtube
 
 import (
-	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// entry is a video or a playlist as yt-dlp prints it. It is an entry of a flat listing, such as a
-// search result, or the fields of one video.
+// entry is a video or a playlist as yt-dlp prints it, and what YouTube itself answers takes the same
+// form. It is an entry of a flat listing, such as a search result, or the fields of one video.
 //
 //nolint:tagliatelle // The fields match yt-dlp's info dictionary.
 type entry struct {
@@ -78,34 +76,17 @@ const (
 	topicSuffix = " - Topic"
 	// liveUpcoming marks a live video that has not started.
 	liveUpcoming = "is_upcoming"
+	// availabilityMembers marks a video for the members of a channel.
+	availabilityMembers = "subscriber_only"
 )
 
 var (
 	// lockedAvailability lists the availabilities an anonymous viewer cannot play.
-	lockedAvailability = []string{"needs_auth", "premium_only", "subscriber_only"}
+	lockedAvailability = []string{"needs_auth", "premium_only", availabilityMembers}
 	// placeholderTitles are the titles a flat listing gives a video its viewer cannot see at all.
 	// No account plays such a video but its owner's, whose listing names it.
 	placeholderTitles = []string{"[Private video]", "[Deleted video]"}
 )
-
-// decodeEntry reads one JSON object yt-dlp printed.
-//
-// Parameters:
-//   - data: what yt-dlp printed.
-//
-// Returns:
-//   - entry: the video or playlist.
-//   - error: [ytdlp.ErrBadOutput].
-func decodeEntry(data []byte) (entry, error) {
-	var found entry
-
-	err := json.Unmarshal(data, &found)
-	if err != nil {
-		return entry{}, fmt.Errorf("%w: %w", ytdlp.ErrBadOutput, err)
-	}
-
-	return found, nil
-}
 
 // isPlaylist reports whether a flat entry is a playlist, which a video or a channel is not.
 //
@@ -193,6 +174,22 @@ func (e *entry) tracks(key string, locked []string) []catalog.Track {
 	return found
 }
 
+// detailsEntry returns the entry of a video YouTube itself describes.
+//
+// Parameters:
+//   - details: the video, and the song it plays.
+//
+// Returns:
+//   - entry: the video.
+func detailsEntry(details *innertube.Details) entry {
+	found := videoEntry(&details.Video)
+
+	found.Track, found.Album = details.Song.Title, details.Song.Album
+	found.Artists, found.ReleaseYear = details.Song.Artists, details.Song.Year
+
+	return found
+}
+
 // firstOf returns the first text that is not blank.
 //
 // Parameters:
@@ -210,6 +207,26 @@ func firstOf(texts ...string) string {
 	return ""
 }
 
+// listingEntry returns the listing of what YouTube itself lists.
+//
+// Parameters:
+//   - items: the videos or the playlists.
+//   - as: returns the entry of one.
+//
+// Returns:
+//   - entry: the listing.
+func listingEntry[T any](items []T, as func(item *T) entry) entry {
+	var listing entry
+
+	listing.Entries = make([]entry, 0, len(items))
+
+	for i := range items {
+		listing.Entries = append(listing.Entries, as(&items[i]))
+	}
+
+	return listing
+}
+
 // owner returns a channel's name without the " - Topic" of a channel YouTube makes for an
 // artist.
 //
@@ -220,6 +237,29 @@ func firstOf(texts ...string) string {
 //   - string: the name.
 func owner(channel string) string {
 	return strings.TrimSuffix(strings.TrimSpace(channel), topicSuffix)
+}
+
+// playlistEntry returns the entry of a playlist YouTube itself lists.
+//
+// Parameters:
+//   - list: the playlist.
+//
+// Returns:
+//   - entry: the playlist.
+func playlistEntry(list *innertube.Playlist) entry {
+	var found entry
+
+	// The listing leaves out an entry without a page.
+	page, err := links.PlaylistPage(list.ID)
+	if err == nil {
+		found.URL = page
+	}
+
+	found.IEKey, found.ID = extractorTab, list.ID
+	found.Title, found.Channel, found.PlaylistCount = list.Title, list.Owner, list.Count
+	found.Thumbnails = thumbnailsOf(list.Thumbnails)
+
+	return found
 }
 
 // containsString reports whether a list contains a text.
@@ -238,4 +278,28 @@ func containsString(list []string, text string) bool {
 	}
 
 	return false
+}
+
+// videoEntry returns the entry of a video YouTube itself lists.
+//
+// Parameters:
+//   - video: the video.
+//
+// Returns:
+//   - entry: the video.
+func videoEntry(video *innertube.Video) entry {
+	var found entry
+
+	found.IEKey, found.ID, found.Title, found.Channel = extractorVideo, video.ID, video.Title, video.Channel
+	found.Duration, found.Thumbnails = video.Duration.Seconds(), thumbnailsOf(video.Thumbnails)
+
+	if video.Upcoming {
+		found.LiveStatus = liveUpcoming
+	}
+
+	if video.Locked {
+		found.Availability = availabilityMembers
+	}
+
+	return found
 }

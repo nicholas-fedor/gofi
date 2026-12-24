@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,8 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/drivers"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // The fake server's account.
@@ -43,18 +41,15 @@ const (
 // the kinds differ from gofi's own in three ways:
 //   - a sign-in that waits for approval checks every millisecond.
 //   - SoundCloud's sign-in listens on a free port.
-//   - YouTube finds yt-dlp without running it.
+//   - YouTube finds no yt-dlp.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
 func testKinds() map[string]accounts.Kind {
-	kinds := drivers.Kinds(&drivers.Config{
-		Find: nil, PlexTV: "", SoundCloud: "", Listen: "127.0.0.1:0", Google: "", Poll: time.Millisecond,
-		LoopbackMedia: false, FFmpeg: false,
+	return drivers.Kinds(&drivers.Config{
+		Ytdlp: ytdlptest.Missing(), PlexTV: "", SoundCloud: "", Listen: "127.0.0.1:0", Google: "", YouTube: "",
+		Poll: time.Millisecond, LoopbackMedia: false, FFmpeg: false,
 	})
-	kinds[accounts.KindYouTube] = youTubeKind(true)
-
-	return kinds
 }
 
 // withKind has opts sign in with signer for a kind, beside the test kinds.
@@ -67,48 +62,6 @@ func withKind(opts *options, kind string, signer accounts.Kind) {
 	kinds := testKinds()
 	kinds[kind] = signer
 	opts.Kinds = kinds
-}
-
-// readyYouTube is the YouTube kind with the readiness the test gives, in place of a check that runs
-// yt-dlp.
-type readyYouTube struct {
-	youtube.Kind
-
-	// ready is what Ready returns.
-	ready error
-}
-
-// Ready reports what the test gives.
-//
-// Returns:
-//   - error: the test's readiness.
-func (k readyYouTube) Ready(context.Context) error {
-	return k.ready
-}
-
-// youTubeKind returns a YouTube kind that finds yt-dlp, or does not, without running it.
-//
-// Parameters:
-//   - found: whether yt-dlp is found.
-//
-// Returns:
-//   - readyYouTube: the kind.
-func youTubeKind(found bool) readyYouTube {
-	ready := error(nil)
-	if !found {
-		ready = toolchain.ErrNoYtdlp
-	}
-
-	return readyYouTube{
-		Find: func() (*ytdlp.Runner, error) {
-			if !found {
-				return nil, toolchain.ErrNoYtdlp
-			}
-
-			return nil, nil
-		},
-		Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, ready: ready,
-	}
 }
 
 // addSubsonic adds a Subsonic server as "gofi source add subsonic NAME URL" does.

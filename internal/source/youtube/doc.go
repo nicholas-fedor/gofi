@@ -1,23 +1,30 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package youtube plays YouTube and YouTube Music through yt-dlp, which the user installs.
+// Package youtube plays YouTube and YouTube Music. It asks YouTube itself through [innertube.Client]
+// and runs yt-dlp, which the user installs, for what YouTube does not answer.
+//
+// YouTube itself answers an anonymous viewer's searches, playlists, and links. yt-dlp reads them when
+// that fails, and always for a source with browser cookies. yt-dlp is optional otherwise, and a video
+// only it can play then fails with [toolchain.ErrNoYtdlp].
+//
+// The playlists and their videos are kept in memory for ten minutes, or until the source refreshes.
+// A search always asks again.
 //
 // Only [ytdlp.Runner] runs yt-dlp. Each run has a fixed argument list, "--" before every link or
-// search term, its context, a cap on what it prints, and a Wait for its process. Search, playlists,
-// and links come from what yt-dlp prints as JSON.
+// search term, its context, a cap on what it prints, and a Wait for its process. gofi reads what
+// yt-dlp prints as JSON.
 //
-// Playback resolves the video first. yt-dlp prints the chosen audio format's media URL and request
-// headers without downloading. gofi fetches the audio itself through a read-ahead, in ranges of at
+// Playback resolves the video first. YouTube itself or yt-dlp gives the media URL and the request
+// headers of the audio format. gofi fetches the audio itself through a read-ahead, in ranges of at
 // most 10 MB, and ffmpeg decodes it through stdin.
 //
 // The fetch sends no cookies, since the URL is signed.
 //
-// Because a resolve takes yt-dlp a second or two, the resolved format is cached in memory by video
-// ID until ten minutes before its URL expires. The cache holds at most 64 formats and drops the
-// oldest first.
+// The resolved format is cached in memory by video ID until ten minutes before its URL expires. The
+// cache holds at most 64 formats and drops the one used longest ago first.
 //
-// An open, a seek, and a renewal of the same video soon after run no yt-dlp. A cached URL YouTube
+// An open, a seek, and a renewal of the same video soon after resolve nothing. A cached URL YouTube
 // refuses is dropped and resolved once more.
 //
 // The TUI requests a warm of the row under the cursor. A warm resolves into that cache ahead of the
@@ -49,8 +56,8 @@
 // With both, the playlists come from the Data API, except Watch later and History, which come from
 // the cookies because the API cannot read them. Search runs with the cookies.
 //
-// Playback resolves a video without the cookies first, since yt-dlp then reads no cookies and asks
-// YouTube less. It resolves with them only when YouTube asks to sign in, such as for an
+// Playback resolves a video without the cookies first, since YouTube itself then answers and yt-dlp
+// asks YouTube less. It resolves with them only when YouTube asks to sign in, such as for an
 // age-restricted, members-only, or private video. After that, the video resolves with the cookies
 // for the session, and after the bot check, every video does for ten minutes.
 //

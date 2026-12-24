@@ -5,8 +5,10 @@ package doctor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -46,20 +48,23 @@ func openAudio(ctx context.Context, opts output.Options, src output.FrameSource)
 	return out, nil
 }
 
-// askRunning returns how the doctor requests the audio output and ffmpeg checks of the gofi that
-// runs on a data directory, through [session.Running].
+// askRunning returns how the doctor requests checks of the gofi that runs on a data directory,
+// through [session.Running].
 //
 // Parameters:
 //   - dataDir: the data directory override, or "" for the default.
+//   - ask: requests the checks, such as [doctor.Remote.Devices].
 //
 // Returns:
 //   - doctor.RunningProbe: the request, which returns [ipc.ErrNotRunning] when no gofi runs.
-func askRunning(dataDir string) doctor.RunningProbe {
+func askRunning(
+	dataDir string, ask func(remote doctor.Remote, ctx context.Context) ([]doctor.Check, error),
+) doctor.RunningProbe {
 	return func(ctx context.Context) ([]doctor.Check, error) {
 		var checks []doctor.Check
 
 		err := session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
-			found, err := doctor.Remote{Client: client}.Checks(ctx)
+			found, err := ask(doctor.Remote{Client: client}, ctx)
 			if err != nil {
 				return fmt.Errorf("ask the running gofi: %w", err)
 			}
@@ -86,5 +91,27 @@ func readSettings(dataDir string) doctor.Settings {
 		return session.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg settings.Lister) error {
 			return fn(ctx, cfg)
 		})
+	}
+}
+
+// listAccounts returns how the doctor lists the sources of a data directory, which it reads without
+// the instance lock.
+//
+// Parameters:
+//   - dataDir: the data directory override, or "" for the default.
+//
+// Returns:
+//   - func(context.Context) ([]accounts.Account, error): the listing, empty for a directory gofi has
+//     not opened yet.
+func listAccounts(dataDir string) func(ctx context.Context) ([]accounts.Account, error) {
+	return func(ctx context.Context) ([]accounts.Account, error) {
+		sess, err := session.OpenReadOnly(ctx, dataDir)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // The session says what failed.
+		}
+
+		all, err := accounts.List(ctx, sess.Store)
+
+		return all, errors.Join(err, sess.Close())
 	}
 }

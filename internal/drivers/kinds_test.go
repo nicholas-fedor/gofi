@@ -26,7 +26,7 @@ import (
 func TestKinds(t *testing.T) {
 	t.Parallel()
 
-	find := func() (*ytdlp.Runner, error) { return new(ytdlp.Runner), nil }
+	runner := new(ytdlp.Runner)
 
 	tests := []struct {
 		name       string
@@ -35,7 +35,7 @@ func TestKinds(t *testing.T) {
 		plex       plex.Kind
 		soundcloud soundcloud.Kind
 		ends       youtube.Endpoints
-		finds      bool
+		ytdlp      *ytdlp.Runner
 	}{
 		{
 			name:       "zero config takes the defaults",
@@ -43,20 +43,20 @@ func TestKinds(t *testing.T) {
 			jellyfin:   jellyfin.Kind{Poll: accounts.SignInPoll, FFmpeg: false},
 			plex:       plex.Kind{TV: tv.DefaultTV, Poll: accounts.SignInPoll},
 			soundcloud: soundcloud.Kind{Listen: auth.ListenAddress, Base: ""},
-			ends:       youtube.Endpoints{Google: "", LoopbackMedia: false},
-			finds:      false,
+			ends:       youtube.Endpoints{YouTube: "", Google: "", LoopbackMedia: false},
+			ytdlp:      nil,
 		},
 		{
 			name: "config sets every value",
 			cfg: Config{
-				Find: find, PlexTV: "http://plex.test", SoundCloud: "http://sc.test", Listen: "127.0.0.1:0",
-				Google: "http://google.test", Poll: time.Millisecond, LoopbackMedia: true, FFmpeg: true,
+				Ytdlp: runner, PlexTV: "http://plex.test", SoundCloud: "http://sc.test", Listen: "127.0.0.1:0",
+				Google: "http://google.test", YouTube: "http://yt.test", Poll: time.Millisecond, LoopbackMedia: true, FFmpeg: true,
 			},
 			jellyfin:   jellyfin.Kind{Poll: time.Millisecond, FFmpeg: true},
 			plex:       plex.Kind{TV: "http://plex.test", Poll: time.Millisecond},
 			soundcloud: soundcloud.Kind{Listen: "127.0.0.1:0", Base: "http://sc.test"},
-			ends:       youtube.Endpoints{Google: "http://google.test", LoopbackMedia: true},
-			finds:      true,
+			ends:       youtube.Endpoints{YouTube: "http://yt.test", Google: "http://google.test", LoopbackMedia: true},
+			ytdlp:      runner,
 		},
 	}
 
@@ -75,7 +75,11 @@ func TestKinds(t *testing.T) {
 			yt, ok := kinds[accounts.KindYouTube].(youtube.Kind)
 			require.True(t, ok)
 			assert.Equal(t, tt.ends, yt.Ends)
-			assert.Equal(t, tt.finds, yt.Find != nil)
+			require.NotNil(t, yt.Ytdlp, "without a runner, the sources run the yt-dlp on the PATH")
+
+			if tt.ytdlp != nil {
+				assert.Same(t, tt.ytdlp, yt.Ytdlp)
+			}
 		})
 	}
 }

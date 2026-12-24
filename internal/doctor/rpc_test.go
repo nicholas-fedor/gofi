@@ -5,6 +5,7 @@ package doctor
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -18,18 +19,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
-// serveDoctor serves the doctor's method over player and no ffmpeg on a socket until the test ends,
-// and returns a client of it.
+// serveDoctor serves the doctor's methods on a socket until the test ends, over player, no ffmpeg, and
+// the YouTube checks passed in, and returns a client of them.
 //
 // Parameters:
 //   - t: the test.
 //   - player: the running gofi's controller.
+//   - youTube: the running gofi's YouTube checks.
 //
 // Returns:
 //   - *ipc.Client: the client, closed when the test ends.
-func serveDoctor(t *testing.T, player Player) *ipc.Client {
+func serveDoctor(t *testing.T, player Player, youTube YouTube) *ipc.Client {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "s")
@@ -38,7 +41,7 @@ func serveDoctor(t *testing.T, player Player) *ipc.Client {
 
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{Log: &log})
-	Serve(srv, player, nil)
+	Serve(srv, player, nil, youTube)
 
 	ctx, cancel := context.WithCancel(t.Context())
 
@@ -58,10 +61,10 @@ func serveDoctor(t *testing.T, player Player) *ipc.Client {
 	return client
 }
 
-// TestRemoteChecks covers the running gofi's audio output, through the device its player plays
+// TestRemoteDevices covers the running gofi's audio output, through the device its player plays
 // through now, and ffmpeg, which warns when it found none, crossing the socket. A failure to read
 // the state fails the call.
-func TestRemoteChecks(t *testing.T) {
+func TestRemoteDevices(t *testing.T) {
 	t.Parallel()
 
 	player := mocks.NewMockPlayer(t)
@@ -69,7 +72,7 @@ func TestRemoteChecks(t *testing.T) {
 		Output: output.Device{Backend: "pulse: Speakers", Format: "float32", SampleRate: 96_000},
 	}, nil).Once()
 
-	checks, err := Remote{Client: serveDoctor(t, player)}.Checks(t.Context())
+	checks, err := Remote{Client: serveDoctor(t, player, noYtdlpHere())}.Devices(t.Context())
 	require.NoError(t, err)
 	require.Len(t, checks, 2)
 	assert.Equal(t, "pulse: Speakers, 96000 Hz, stereo, float32, in the running gofi", checks[0].Detail)
@@ -78,8 +81,27 @@ func TestRemoteChecks(t *testing.T) {
 
 	player.EXPECT().State(mock.Anything).Return(playback.State{}, errNoDatabase).Once()
 
-	_, err = Remote{Client: serveDoctor(t, player)}.Checks(t.Context())
+	_, err = Remote{Client: serveDoctor(t, player, noYtdlpHere())}.Devices(t.Context())
 	require.ErrorContains(t, err, errNoDatabase.Error())
+}
+
+// TestRemoteYouTube covers the running gofi's YouTube checks crossing the socket as they were made
+// there, with their warnings.
+func TestRemoteYouTube(t *testing.T) {
+	t.Parallel()
+
+	running := YouTube{
+		Ytdlp: foundTools{ejs: "", tools: toolchain.Toolchain{
+			Ytdlp:    toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"},
+			Runtimes: []toolchain.Runtime{jsRuntime("deno", "2.9.7")}, Failure: errors.New("exit status 1"),
+		}},
+		Accounts: noYtdlpHere().Accounts,
+	}
+
+	checks, err := Remote{Client: serveDoctor(t, mocks.NewMockPlayer(t), running)}.YouTube(t.Context())
+	require.NoError(t, err)
+	require.Len(t, checks, 3)
+	assert.Equal(t, running.Checks(t.Context()), checks)
 }
 
 // TestRunningDetail covers describing an output whose sound system and format are empty.

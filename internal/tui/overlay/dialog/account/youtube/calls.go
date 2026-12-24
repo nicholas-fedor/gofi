@@ -89,7 +89,7 @@ func (f *Form) Land(msg tea.Msg) bool {
 	switch msg := msg.(type) {
 	case probedMsg:
 		if msg.owner == f {
-			f.probe = probeStatus(&msg.tools, f.word)
+			f.tools = &msg.tools
 		}
 
 		return msg.owner == f

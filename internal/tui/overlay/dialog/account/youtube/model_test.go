@@ -217,7 +217,7 @@ func TestNewYouTubeForm(t *testing.T) {
 	assert.Equal(t, cookiesControl, f.focus)
 	assert.Equal(t, cookiesControl, f.focus)
 	assert.Equal(t, "firefox", f.browserName(), "Firefox until the browsers on the computer are known")
-	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, f.probe)
+	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, f.ytdlpStatus())
 	assert.True(t, designtest.Masks(t, &f.clientSecret))
 }
 
