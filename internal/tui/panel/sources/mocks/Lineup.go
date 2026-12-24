@@ -8,10 +8,9 @@
 package mocks
 
 import (
-	mock "github.com/stretchr/testify/mock"
-
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	mock "github.com/stretchr/testify/mock"
 )
 
 // NewMockLineup creates a new instance of MockLineup. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

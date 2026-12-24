@@ -11,10 +11,9 @@ import (
 	"context"
 	"io"
 
-	mock "github.com/stretchr/testify/mock"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	mock "github.com/stretchr/testify/mock"
 )
 
 // NewMockServer creates a new instance of MockServer. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

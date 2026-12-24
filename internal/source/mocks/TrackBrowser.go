@@ -10,9 +10,8 @@ package mocks
 import (
 	"context"
 
-	mock "github.com/stretchr/testify/mock"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	mock "github.com/stretchr/testify/mock"
 )
 
 // NewMockTrackBrowser creates a new instance of MockTrackBrowser. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
