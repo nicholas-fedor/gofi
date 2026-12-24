@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Play YouTube without yt-dlp by @nicholas-fedor in [#48](https://github.com/nicholas-fedor/gofi/pull/48)
+
 ### Fixed
 
 - Tell a client that gofi has too many connections by @nicholas-fedor in [#36](https://github.com/nicholas-fedor/gofi/pull/36)
