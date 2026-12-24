@@ -82,8 +82,20 @@ func TestRuntime(t *testing.T) {
 func TestRuntimeString(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "deno 2.9.7", (&Runtime{Name: "deno", Version: "2.9.7"}).String())
-	assert.Equal(t, "quickjs", (&Runtime{Name: "quickjs"}).String())
+	// tests are runtimes with how each prints.
+	for name, tt := range map[string]struct {
+		want    string
+		runtime Runtime
+	}{
+		"with a version":    {runtime: Runtime{Name: "deno", Version: "2.9.7"}, want: "deno 2.9.7"},
+		"without a version": {runtime: Runtime{Name: "quickjs"}, want: "quickjs"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.runtime.String())
+		})
+	}
 }
 
 // TestCompareVersions covers comparing dotted versions number by number.

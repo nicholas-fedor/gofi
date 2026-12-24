@@ -81,7 +81,11 @@ func TestStatus(t *testing.T) {
 		http.StatusTooManyRequests:    cause.RateLimited,
 		http.StatusServiceUnavailable: cause.ServerError,
 	} {
-		assert.Equal(t, want, cause.Of(Status(code)), "HTTP %d", code)
+		t.Run(http.StatusText(code), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, cause.Of(Status(code)))
+		})
 	}
 
 	assert.EqualError(t, Status(http.StatusForbidden), "request refused: HTTP 403")

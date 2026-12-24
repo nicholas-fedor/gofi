@@ -4,6 +4,7 @@
 package toolchain
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -77,6 +78,9 @@ const (
 // FreshDays is how many days old a yt-dlp may be before it counts as out of date. yt-dlp has a release at
 // least that often, and warns of an older one itself.
 const FreshDays = 90
+
+// A runtime prints as its name and version.
+var _ fmt.Stringer = (*Runtime)(nil)
 
 // ErrNoYtdlp is returned when yt-dlp is not installed.
 var ErrNoYtdlp = cause.New("yt-dlp is not installed", cause.NoYtdlp)
