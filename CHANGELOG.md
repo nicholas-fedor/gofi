@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 
+- Wait for the screen a test acts on by @nicholas-fedor in [#46](https://github.com/nicholas-fedor/gofi/pull/46)
 - Share the seeded start and check every test for leaks by @nicholas-fedor in [#44](https://github.com/nicholas-fedor/gofi/pull/44)
 - Wait for whole frames and scan for leaks after gofi exits by @nicholas-fedor in [#40](https://github.com/nicholas-fedor/gofi/pull/40)
 
