@@ -143,7 +143,7 @@ func editSource(
 
 	summary, err := editKind(ctx, out, accts, &acct, &decl, newName, change, opts)
 	if err != nil {
-		return fmt.Errorf("edit %s: %w", acct.Name, err)
+		return fmt.Errorf("edit %s: %w", acct.Name, hintYtdlp(err))
 	}
 
 	if newName != acct.Name {

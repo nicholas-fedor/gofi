@@ -1,0 +1,102 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "microformat": {
+    "microformatDataRenderer": {
+      "urlCanonical": "http://www.youtube.com/playlist?list=PLfakeFakeFakeFake01"
+    }
+  },
+  "onResponseReceivedActions": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "lockupViewModel": {
+              "contentImage": {
+                "thumbnailViewModel": {
+                  "image": {
+                    "sources": [
+                      {
+                        "url": "https://i.ytimg.com/vi/fakeVideo07/hq720.jpg",
+                        "width": 168,
+                        "height": 94
+                      },
+                      {
+                        "url": "https://i.ytimg.com/vi/fakeVideo07/hq720.jpg",
+                        "width": 336,
+                        "height": 189
+                      }
+                    ]
+                  },
+                  "overlays": [
+                    {
+                      "thumbnailBottomOverlayViewModel": {
+                        "badges": [
+                          {
+                            "thumbnailBadgeViewModel": {
+                              "text": "5:24",
+                              "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "thumbnailHoverOverlayToggleActionsViewModel": {
+                        "buttons": []
+                      }
+                    }
+                  ]
+                }
+              },
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "Night Drive (Live)"
+                  },
+                  "metadata": {
+                    "contentMetadataViewModel": {
+                      "metadataRows": [
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "The Coastals"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "metadataParts": [
+                            {
+                              "text": {
+                                "content": "1.2K views"
+                              }
+                            },
+                            {
+                              "text": {
+                                "content": "2 years ago"
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "delimiter": " • "
+                    }
+                  }
+                }
+              },
+              "contentId": "fakeVideo07",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO"
+            }
+          }
+        ],
+        "targetId": "PLfakeFakeFakeFake01"
+      }
+    }
+  ]
+}

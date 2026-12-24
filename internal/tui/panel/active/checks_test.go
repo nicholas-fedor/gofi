@@ -20,15 +20,15 @@ import (
 
 // TestCheck covers the check of the servers no call has told the status of. A server that answers
 // reads connected, and one that fails reads offline with its failure logged. One that could not be
-// built reads its failure, and one without a test is left unchecked.
+// built reads its failure, and one without a check is left unchecked.
 //
 // Each is checked once, and a message that is no check's outcome is left alone.
 func TestCheck(t *testing.T) {
 	t.Parallel()
 
 	list := MockSources(t, 4)
-	list[0].Test = func(context.Context) (source.Tested, error) { return source.Tested{}, nil }
-	list[1].Test = func(context.Context) (source.Tested, error) { return source.Tested{}, errUnreachable }
+	list[0].Check = func(context.Context) error { return nil }
+	list[1].Check = func(context.Context) error { return errUnreachable }
 	list[2].Err = source.ErrSignIn
 
 	follower := sourcelist.NewFollower(nil)

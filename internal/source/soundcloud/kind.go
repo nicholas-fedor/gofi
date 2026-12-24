@@ -164,7 +164,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
-		Test: nil, Err: nil,
+		Check: nil, Test: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: playlistSorts(), Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind,
 		Paging: catalog.Paging{Rows: 0, Local: false},
@@ -183,13 +183,18 @@ func (k Kind) Connect(
 	}
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Avail = src, src, src, src, src
+	conn.Check = func(ctx context.Context) error {
+		_, err := src.summary(ctx)
+
+		return err
+	}
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		summary, err := src.summary(ctx)
 		if err != nil {
-			return source.Tested{User: "", Playlists: 0, Counted: false}, err
+			return source.Tested{Limits: nil, User: "", Playlists: 0, Counted: false}, err
 		}
 
-		return source.Tested{User: summary.User, Playlists: summary.Playlists, Counted: true}, nil
+		return source.Tested{Limits: nil, User: summary.User, Playlists: summary.Playlists, Counted: true}, nil
 	}
 	conn.Player = source.Player{Open: src, Seek: src, Warm: nil, Report: nil, Live: false}
 
@@ -268,14 +273,6 @@ func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan,
 	}
 
 	return plan, nil
-}
-
-// Ready reports a SoundCloud source ready to add, since it needs nothing of this computer.
-//
-// Returns:
-//   - error: nil.
-func (Kind) Ready(context.Context) error {
-	return nil
 }
 
 // Revise returns the account as it is, since an edit of a SoundCloud source changes its name alone.

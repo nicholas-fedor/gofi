@@ -1,0 +1,135 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "contents": {
+    "twoColumnWatchNextResults": {
+      "playlist": {
+        "playlist": {
+          "title": "Mix - Night Drive",
+          "contents": [
+            {
+              "playlistPanelVideoRenderer": {
+                "title": {
+                  "accessibility": {
+                    "accessibilityData": {
+                      "label": "Night Drive (Official Video)"
+                    }
+                  },
+                  "simpleText": "Night Drive (Official Video)"
+                },
+                "longBylineText": {
+                  "runs": [
+                    {
+                      "text": "The Coastals",
+                      "navigationEndpoint": {
+                        "browseEndpoint": {
+                          "browseId": "UCfakeFakeFakeFakeFake01"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "shortBylineText": {
+                  "runs": [
+                    {
+                      "text": "The Coastals",
+                      "navigationEndpoint": {
+                        "browseEndpoint": {
+                          "browseId": "UCfakeFakeFakeFakeFake01"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "thumbnail": {
+                  "thumbnails": [
+                    {
+                      "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+                      "width": 168,
+                      "height": 94
+                    },
+                    {
+                      "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+                      "width": 336,
+                      "height": 189
+                    }
+                  ]
+                },
+                "lengthText": {
+                  "simpleText": "3:33"
+                },
+                "videoId": "fakeVideo01",
+                "playlistSetVideoId": "1"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "title": {
+                  "accessibility": {
+                    "accessibilityData": {
+                      "label": "Night Drive 10 Hours"
+                    }
+                  },
+                  "simpleText": "Night Drive 10 Hours"
+                },
+                "longBylineText": {
+                  "runs": [
+                    {
+                      "text": "Harbor Lights",
+                      "navigationEndpoint": {
+                        "browseEndpoint": {
+                          "browseId": "UCfakeFakeFakeFakeFake01"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "shortBylineText": {
+                  "runs": [
+                    {
+                      "text": "Harbor Lights",
+                      "navigationEndpoint": {
+                        "browseEndpoint": {
+                          "browseId": "UCfakeFakeFakeFakeFake01"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "thumbnail": {
+                  "thumbnails": [
+                    {
+                      "url": "https://i.ytimg.com/vi/fakeVideo02/hq720.jpg",
+                      "width": 168,
+                      "height": 94
+                    },
+                    {
+                      "url": "https://i.ytimg.com/vi/fakeVideo02/hq720.jpg",
+                      "width": 336,
+                      "height": 189
+                    }
+                  ]
+                },
+                "lengthText": {
+                  "simpleText": "10:00:03"
+                },
+                "videoId": "fakeVideo02",
+                "playlistSetVideoId": "1"
+              }
+            },
+            {
+              "messageRenderer": {}
+            }
+          ],
+          "currentIndex": 0,
+          "playlistId": "RDfakeVideo01",
+          "isInfinite": true
+        }
+      }
+    }
+  }
+}

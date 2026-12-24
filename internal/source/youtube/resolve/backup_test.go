@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"net"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -18,7 +19,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // The hosts of the backup tests.
@@ -64,12 +64,22 @@ func (d *fakeDNS) lookup(_ context.Context, name string) ([]string, error) {
 	return []string{"192.0.2.1"}, nil
 }
 
-// noProxy reports that no proxy applies to an address.
+// lookupResolver returns a resolver that runs the fake and finds hosts through a lookup.
+//
+// Parameters:
+//   - yt: the fake yt-dlp.
+//   - lookup: the DNS lookup.
 //
 // Returns:
-//   - bool: false.
-func noProxy(*url.URL) bool {
-	return false
+//   - *Resolver: the resolver.
+func lookupResolver(
+	yt *ytdlptest.Fake, lookup func(ctx context.Context, host string) ([]string, error),
+) *Resolver {
+	cfg := offlineConfig(yt.Runner())
+
+	cfg.Lookup = lookup
+
+	return New(cfg)
 }
 
 // mediaAt returns a media URL.
@@ -129,8 +139,7 @@ func TestResolveBackupHost(t *testing.T) {
 			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, chosen)})
 			dns := &fakeDNS{known: tt.known, asked: nil}
 
-			found, err := New(yt.Runner(), nil, trustsMedia, dns.lookup, noProxy).
-				resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+			found, err := lookupResolver(yt, dns.lookup).resolvePlay(t.Context(), testVideo, "")
 			require.NoError(t, err)
 
 			assert.Equal(t, mediaAt(tt.want, sites), found.URL)
@@ -163,7 +172,7 @@ func TestFormatLookupCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
-	resolver := New(yt.Runner(), nil, trustsMedia, func(lookupCtx context.Context, name string) ([]string, error) {
+	resolver := lookupResolver(yt, func(lookupCtx context.Context, name string) ([]string, error) {
 		if name == backupHost+"." {
 			cancel()
 		}
@@ -173,14 +182,14 @@ func TestFormatLookupCanceled(t *testing.T) {
 		}
 
 		return dns.lookup(lookupCtx, name)
-	}, noProxy)
+	})
 
 	_, _, err := resolver.Format(ctx, testVideo)
 	require.ErrorIs(t, err, context.Canceled)
 
-	found, cached, err := resolver.Format(t.Context(), testVideo)
+	found, again, err := resolver.Format(t.Context(), testVideo)
 	require.NoError(t, err)
-	assert.False(t, cached)
+	assert.False(t, again)
 	assert.Contains(t, found.URL, backupHost)
 }
 
@@ -189,14 +198,14 @@ func TestFormatLookupCanceled(t *testing.T) {
 func TestReachableNoAnswer(t *testing.T) {
 	t.Parallel()
 
-	runner := ytdlptest.New(t).Runner()
+	yt := ytdlptest.New(t)
 
 	synctest.Test(t, func(t *testing.T) {
-		resolver := New(runner, nil, trustsMedia, func(ctx context.Context, name string) ([]string, error) {
+		resolver := lookupResolver(yt, func(ctx context.Context, name string) ([]string, error) {
 			<-ctx.Done()
 
 			return nil, &net.DNSError{Err: "i/o timeout", Name: name, IsTimeout: true}
-		}, noProxy)
+		})
 		address := mediaAt(assignedHost, "mn=sn-near,sn-far&fvip=3")
 		start := time.Now()
 
@@ -211,9 +220,18 @@ func TestReachableProxied(t *testing.T) {
 	t.Parallel()
 
 	dns := &fakeDNS{known: map[string]error{backupHost: nil}, asked: nil}
-	resolver := New(ytdlptest.New(t).Runner(), nil, trustsMedia, dns.lookup, func(target *url.URL) bool {
-		return target.Hostname() == assignedHost
-	})
+	cfg := offlineConfig(ytdlptest.New(t).Runner())
+
+	cfg.Lookup = dns.lookup
+	cfg.Client = &http.Client{Transport: &http.Transport{Proxy: func(req *http.Request) (*url.URL, error) {
+		if req.URL.Hostname() != assignedHost {
+			return nil, nil //nolint:nilnil // A nil address with a nil error means no proxy.
+		}
+
+		return &url.URL{Scheme: "http", Host: "proxy.test"}, nil
+	}}}
+
+	resolver := New(cfg)
 	address := mediaAt(assignedHost, "mn=sn-near,sn-far&fvip=3")
 
 	assert.Equal(t, address, resolver.reachable(t.Context(), address))
@@ -226,7 +244,7 @@ func TestReachableUntrusted(t *testing.T) {
 	t.Parallel()
 
 	dns := &fakeDNS{known: nil, asked: nil}
-	resolver := New(ytdlptest.New(t).Runner(), nil, trustsMedia, dns.lookup, noProxy)
+	resolver := lookupResolver(ytdlptest.New(t), dns.lookup)
 
 	for _, address := range []string{
 		"", "https://%zz/", mediaAt("rr1---sn-near.example.com", "mn=sn-near,sn-far&fvip=3"),

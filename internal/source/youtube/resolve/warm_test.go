@@ -35,9 +35,9 @@ func TestWarm(t *testing.T) {
 	require.NoError(t, resolver.Warm(t.Context(), testVideo))
 	assert.Len(t, yt.Runs(t), 1)
 
-	_, cached, err := resolver.Format(t.Context(), testVideo)
+	_, again, err := resolver.Format(t.Context(), testVideo)
 	require.NoError(t, err)
-	assert.True(t, cached)
+	assert.True(t, again)
 	assert.Len(t, yt.Runs(t), 1, "the format after a warm runs no resolve")
 
 	clock.advance(6*time.Hour - freshMargin)

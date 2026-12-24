@@ -6,6 +6,7 @@ package source
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/cli/owner"
@@ -19,11 +20,11 @@ const searchArgs = 2
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory selects the session.
-//   - deps: the kinds the commands sign in with, and the yt-dlp they check.
+//   - kinds: the kinds the commands sign in with, by kind, such as [accounts.KindSubsonic].
 //
 // Returns:
 //   - *cobra.Command: the command.
-func NewCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
+func NewCommand(rootFlags *root.Flags, kinds map[string]accounts.Kind) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
 		Short: "Manage music servers, YouTube, and SoundCloud",
@@ -31,8 +32,8 @@ func NewCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		addCommand(rootFlags, deps), editCommand(rootFlags, deps), listCommand(rootFlags),
-		testCommand(rootFlags, deps), removeCommand(rootFlags, deps), searchCommand(rootFlags),
+		addCommand(rootFlags, kinds), editCommand(rootFlags, kinds), listCommand(rootFlags),
+		testCommand(rootFlags, kinds), removeCommand(rootFlags, kinds), searchCommand(rootFlags),
 	)
 
 	return cmd
@@ -42,11 +43,11 @@ func NewCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - deps: the kinds the edit signs in with.
+//   - kinds: the kinds the edit signs in with, by kind.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
+func editCommand(rootFlags *root.Flags, kinds map[string]accounts.Kind) *cobra.Command {
 	var editFlags sourceflags.EditFlags
 
 	cmd := &cobra.Command{
@@ -75,7 +76,7 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 				}
 
 				return editSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], &change,
-					newOptions(cmd, sess, deps))
+					newOptions(cmd, sess, kinds))
 			},
 		),
 	}
@@ -118,11 +119,11 @@ func listCommand(rootFlags *root.Flags) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - deps: the kinds that build the sources it logs in to.
+//   - kinds: the kinds that build the sources it logs in to, by kind.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
+func testCommand(rootFlags *root.Flags, kinds map[string]accounts.Kind) *cobra.Command {
 	return &cobra.Command{
 		Use:   "test NAME",
 		Short: "Sign in to a source with its stored credentials",
@@ -130,7 +131,7 @@ func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return testSource(cmd, rootFlags, args[0], func(sess *session.Session) *options {
-				return newOptions(cmd, sess, deps)
+				return newOptions(cmd, sess, kinds)
 			})
 		},
 	}
@@ -140,18 +141,18 @@ func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - deps: the kinds, which go into the options.
+//   - kinds: the kinds, by kind, which go into the options.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
+func removeCommand(rootFlags *root.Flags, kinds map[string]accounts.Kind) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "Remove a source, its credentials, and its songs in the queue",
 		Args:  cobra.ExactArgs(1),
 		RunE: owner.Locking(rootFlags, errRemoveWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, deps))
+				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, kinds))
 			},
 		),
 	}

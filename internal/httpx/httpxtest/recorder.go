@@ -48,7 +48,13 @@ type Transport struct {
 	Handler http.Handler
 }
 
-var _ http.RoundTripper = Transport{}
+// RoundTripFunc is a function that serves as an [http.RoundTripper].
+type RoundTripFunc func(req *http.Request) (*http.Response, error)
+
+var (
+	_ http.RoundTripper = Transport{}
+	_ http.RoundTripper = RoundTripFunc(nil)
+)
 
 // NewRecorder starts a recorder, which stops when the test ends.
 //
@@ -172,6 +178,18 @@ func (t Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp.Request = req
 
 	return resp, nil
+}
+
+// RoundTrip sends one request through the function.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *[http.Response]: the function's response.
+//   - error: the function's failure.
+func (f RoundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
 }
 
 // serve records a request and answers it with an empty JSON object. A body it cannot read is

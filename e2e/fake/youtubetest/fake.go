@@ -4,7 +4,6 @@
 package youtubetest
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -12,23 +11,33 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
 // Fake is a fake of what gofi's YouTube source connects to, so that gofi sends no request to
-// YouTube. It puts a yt-dlp on the sandbox's PATH that answers gofi's runs from fixtures. A media
-// server serves a WebM file by byte ranges.
+// YouTube. It puts a yt-dlp on the sandbox's PATH that answers gofi's runs from fixtures. A server
+// answers YouTube's internal API and serves a WebM file by byte ranges.
 type Fake struct {
-	// server serves the media.
+	// server answers the API and serves the media.
 	server *httptest.Server
+	// api answers the API and records its requests.
+	api *API
 	// media holds the media file and records its requests.
 	media *Media
-	// dir holds the fake yt-dlp.
+	// dir holds the fake yt-dlp and Deno, and the folder with ffmpeg alone.
 	dir string
+	// version is the version of the fake yt-dlp, which is a day old.
+	version string
+	// refuses reports whether the API refuses every request.
+	refuses atomic.Bool
 }
 
 // The fake YouTube's videos.
@@ -51,12 +60,16 @@ const (
 	YouTubeWatchLater = "WL"
 	// youtubeMedia is the fixture the media server serves, from the module root.
 	youtubeMedia = "internal/stream/seek/testdata/dash.webm"
+	// mediaPath is the path the server serves the media at.
+	mediaPath = "/videoplayback"
 	// youtubeLength is the fixture's length in seconds.
-	youtubeLength = 45.0
+	youtubeLength = 45
 	// youtubeURLLife is how long the fake's media URL lasts.
 	youtubeURLLife = 6 * time.Hour
 	// youtubeChunk is the most bytes yt-dlp says one media request may ask for.
 	youtubeChunk = 10 << 20
+	// opusFormat is the ID of the fixture's format, which YouTube gives its best Opus files.
+	opusFormat = 251
 	// scriptMode is the mode of the fake yt-dlp, which runs.
 	scriptMode = 0o700
 	// ytdlpArgvFile is the file in the sandbox's home that the fake yt-dlp writes each run's
@@ -67,85 +80,7 @@ const (
 	argSeparator = "\x1f"
 )
 
-// The keys and values of yt-dlp's info dictionaries that the fake's answers repeat.
-const (
-	// infoType is the key of an entry's type.
-	infoType = "_type"
-	// infoURL is the key of an entry's page or media, and the type of a flat entry.
-	infoURL = "url"
-	// infoPlaylist is the type of a listing, such as a search's.
-	infoPlaylist = "playlist"
-	// infoTitle is the key of an entry's title.
-	infoTitle = "title"
-	// playlistVideos is how many videos the fake playlist holds.
-	playlistVideos = 2
-)
-
-// fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
-// verbs are what it prints for:
-//   - a search.
-//   - a resolve.
-//   - the second video's metadata.
-//   - the playlist search.
-//   - the listing of the signed-in user's playlists.
-//   - the listings of the playlist and of Watch later.
-//
-// It prints an empty listing for the lookup of a playlist's thumbnail. It finds a resolve by the
-// start of gofi's media template. Each run first appends its arguments to yt-dlp-argv in HOME, one
-// line a run with each argument ended by the byte 0x1f. It does so in one write. That keeps the
-// lines of concurrent runs apart.
-const fakeYtdlp = `#!/bin/sh
-# A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
-args="$*"
-if [ -n "$HOME" ]; then
-	line=$(printf '%%s\037' "$@")
-	printf '%%s\n' "$line" >> "$HOME/` + ytdlpArgvFile + `"
-fi
-case "$args" in
-*--version*)
-	echo 2026.08.19
-	;;
-*--playlist-end*)
-	echo '{"_type": "playlist", "entries": []}'
-	;;
-*ytsearch*)
-	cat <<'JSON'
-%[1]s
-JSON
-	;;
-*search_query*)
-	cat <<'JSON'
-%[4]s
-JSON
-	;;
-*feed/playlists*)
-	cat <<'JSON'
-%[6]s
-JSON
-	;;
-*'"video":%%(.{id'*)
-	cat <<'JSON'
-%[2]s
-JSON
-	;;
-*` + YouTubeSecond + `*)
-	cat <<'JSON'
-%[3]s
-JSON
-	;;
-*list=` + youtubePlaylist + `*|*list=` + YouTubeWatchLater + `*)
-	cat <<'JSON'
-%[5]s
-JSON
-	;;
-*)
-	echo "ERROR: the fake yt-dlp has no answer for: $args" >&2
-	exit 2
-	;;
-esac
-`
-
-// New starts the media server and writes the fake yt-dlp.
+// New starts the server and writes the fake yt-dlp.
 //
 // The caller closes it.
 //
@@ -173,20 +108,17 @@ func New() (*Fake, error) {
 		return nil, fmt.Errorf("create the fake yt-dlp: %w", err)
 	}
 
-	yt := &Fake{server: nil, media: mediaFile(data), dir: dir}
+	yt := &Fake{server: nil, api: nil, media: mediaFile(data), dir: dir, version: "", refuses: atomic.Bool{}}
 
+	yt.version = time.Now().AddDate(0, 0, -1).Format("2006.01.02")
+	yt.api = &API{server: nil, answer: yt.answer, asked: nil, mu: sync.Mutex{}}
 	yt.server = httptest.NewServer(http.HandlerFunc(yt.serve))
 
-	script, err := yt.script()
-	if err == nil {
-		//nolint:gosec // The fake yt-dlp runs, so its owner needs the execute bit.
-		err = os.WriteFile(filepath.Join(dir, "yt-dlp"), []byte(script), scriptMode)
-	}
-
+	err = yt.install()
 	if err != nil {
 		yt.Close()
 
-		return nil, fmt.Errorf("write the fake yt-dlp: %w", err)
+		return nil, err
 	}
 
 	return yt, nil
@@ -222,19 +154,52 @@ func Runs(home string) ([][]string, error) {
 	return runs, nil
 }
 
-// Close stops the media server and removes the fake yt-dlp.
+// Asked returns the requests gofi sent YouTube's internal API so far, in order.
+//
+// Returns:
+//   - []Request: the requests, without those for a visitor ID.
+func (y *Fake) Asked() []Request {
+	return y.api.Requests()
+}
+
+// Close stops the server and removes the fake yt-dlp.
 func (y *Fake) Close() {
 	y.server.Close()
 
 	_ = os.RemoveAll(y.dir)
 }
 
-// Env returns the environment that puts the fake yt-dlp first on the PATH.
+// Env returns the environment that puts the fake yt-dlp and Deno first on the PATH and the server in the
+// place of YouTube.
 //
 // Returns:
-//   - []string: the PATH entry.
+//   - []string: the entries.
 func (y *Fake) Env() []string {
-	return []string{"PATH=" + y.dir + string(os.PathListSeparator) + os.Getenv("PATH")}
+	return []string{
+		"PATH=" + y.dir + string(os.PathListSeparator) + os.Getenv("PATH"), e2eenv.YouTubeEnv + "=" + y.server.URL,
+	}
+}
+
+// EnvWithoutYtdlp returns the environment that puts the server in the place of YouTube on a computer
+// without yt-dlp. Its PATH finds ffmpeg alone.
+//
+// Returns:
+//   - []string: the entries.
+//   - error: the failure to set up the folder of the PATH.
+func (y *Fake) EnvWithoutYtdlp() ([]string, error) {
+	bin := filepath.Join(y.dir, "bin")
+
+	err := os.Mkdir(bin, scriptMode)
+	if err != nil {
+		return nil, fmt.Errorf("create the PATH: %w", err)
+	}
+
+	err = fixture.LinkFFmpeg(bin)
+	if err != nil {
+		return nil, fmt.Errorf("fill the PATH: %w", err)
+	}
+
+	return []string{"PATH=" + bin, e2eenv.YouTubeEnv + "=" + y.server.URL}, nil
 }
 
 // Ranges returns the Range headers of the media requests so far, in order.
@@ -247,119 +212,113 @@ func (y *Fake) Ranges() []string {
 	return ranges
 }
 
-// script returns the fake yt-dlp, whose answers are what the real one prints:
-//   - a flat search.
-//   - a resolve through gofi's media template.
-//   - a video's metadata.
-//   - a flat playlist search.
-//   - a flat playlist listing.
-//   - the flat listing of the signed-in user's playlists, which has the playlist and Watch later.
-//
-// Returns:
-//   - string: the script.
-//   - error: the encoding failure.
-func (y *Fake) script() (string, error) {
-	video := func(id, title, channel string) map[string]any {
-		return map[string]any{
-			infoType: infoURL, "ie_key": "Youtube", "id": id, infoURL: "https://www.youtube.com/watch?v=" + id,
-			infoTitle: title, "duration": youtubeLength, "channel": channel, "uploader": channel,
-		}
-	}
-
-	search := map[string]any{
-		infoType: infoPlaylist, "id": "fake drive",
-		"entries": []any{
-			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
-			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
-		},
-	}
-
-	// The URL of the media expires hours from now. gofi keeps a URL that has not expired for the
-	// opens that follow.
-	expires := strconv.FormatInt(time.Now().Add(youtubeURLLife).Unix(), 10)
-
-	resolve := map[string]any{
-		"video": map[string]any{
-			"id": YouTubeFirst, infoTitle: YouTubeFirstTitle, "extractor": "youtube", "extractor_key": "Youtube",
-			"webpage_url": "https://www.youtube.com/watch?v=" + YouTubeFirst, "is_live": false,
-		},
-		"format": map[string]any{
-			"format_id": "251", infoURL: y.server.URL + "/videoplayback?expire=" + expires + "&sig=fake", "ext": "webm",
-			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.media.data),
-			"duration": youtubeLength, "http_headers": map[string]string{"User-Agent": "gofi-e2e"},
-			"downloader_options": map[string]int{"http_chunk_size": youtubeChunk},
-		},
-	}
-
-	second := map[string]any{
-		"id": YouTubeSecond, infoTitle: YouTubeSecondTitle, "channel": "E2E Band", "duration": youtubeLength,
-	}
-
-	playlists, feed := playlistAnswers()
-
-	listing := map[string]any{
-		infoType: infoPlaylist, "id": youtubePlaylist, infoTitle: YouTubePlaylistTitle, "channel": "E2E Band",
-		"entries": []any{
-			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
-			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
-		},
-	}
-
-	replies := []any{search, resolve, second, playlists, listing, feed}
-	answers := make([]any, 0, len(replies))
-
-	for _, answer := range replies {
-		data, err := json.Marshal(answer)
-		if err != nil {
-			return "", fmt.Errorf("encode the fake's answers: %w", err)
-		}
-
-		answers = append(answers, string(data))
-	}
-
-	return fmt.Sprintf(fakeYtdlp, answers...), nil
+// Refuse makes YouTube's internal API refuse every request from now on, so that gofi turns to yt-dlp.
+func (y *Fake) Refuse() {
+	y.refuses.Store(true)
 }
 
-// serve answers a media request with the bytes in its range.
+// YtdlpVersion returns the version of the fake yt-dlp, which is new enough for gofi not to call it out of
+// date.
+//
+// Returns:
+//   - string: the version, such as 2026.08.19.
+func (y *Fake) YtdlpVersion() string {
+	return y.version
+}
+
+// answer answers a request to YouTube's internal API with the videos and the playlist the fake yt-dlp
+// has.
+//
+// Parameters:
+//   - asked: the request.
+//
+// Returns:
+//   - any: the answer, or nil to refuse the request.
+func (y *Fake) answer(asked *Request) any {
+	if y.refuses.Load() {
+		return nil
+	}
+
+	videos := []Video{
+		{
+			ID: YouTubeFirst, Title: YouTubeFirstTitle, Channel: "E2E Band - Topic", Description: "",
+			Clock: "0:45", Seconds: youtubeLength,
+		},
+		{
+			ID: YouTubeSecond, Title: YouTubeSecondTitle, Channel: "E2E Band", Description: "", Clock: "0:45",
+			Seconds: youtubeLength,
+		},
+	}
+
+	switch asked.Endpoint {
+	case EndpointSearch:
+		if asked.Params == VideoSearch {
+			return SearchPage(SearchedVideo(&videos[0]), SearchedVideo(&videos[1]))
+		}
+
+		return SearchPage(ListedPlaylist(youtubePlaylist, YouTubePlaylistTitle, "E2E Band", playlistVideos))
+	case EndpointBrowse:
+		return PlaylistPage(videos...)
+	case EndpointPlayer:
+		if asked.Context.Client.Name != OpusApp {
+			return nil
+		}
+
+		// gofi checks and tests a source with a video of its own choice, which plays as the first one.
+		at := slices.IndexFunc(videos, func(one Video) bool { return one.ID == asked.VideoID })
+		played := videos[max(at, 0)]
+
+		played.ID = asked.VideoID
+
+		return PlayerPage(&played, AudioFormat(opusFormat, OpusType, y.mediaURL(), len(y.media.data)))
+	default:
+		return nil
+	}
+}
+
+// install writes the fake yt-dlp and Deno into the fake's folder.
+//
+// Returns:
+//   - error: the failure to build or to write one.
+func (y *Fake) install() error {
+	ytdlp, err := y.script()
+	if err != nil {
+		return err
+	}
+
+	for name, script := range map[string]string{"yt-dlp": ytdlp, "deno": fakeDeno} {
+		//nolint:gosec // The fakes run, so their owner needs the execute bit.
+		err = os.WriteFile(filepath.Join(y.dir, name), []byte(script), scriptMode)
+		if err != nil {
+			return fmt.Errorf("write the fake %s: %w", name, err)
+		}
+	}
+
+	return nil
+}
+
+// mediaURL returns the address of the media, which expires hours from now. gofi keeps an address that
+// has not expired for the opens that follow.
+//
+// Returns:
+//   - string: the address.
+func (y *Fake) mediaURL() string {
+	return y.server.URL + mediaPath + "?expire=" + strconv.FormatInt(time.Now().Add(youtubeURLLife).Unix(), 10) +
+		"&sig=fake"
+}
+
+// serve answers a request to the API, or a media request with the bytes in its range.
 //
 // Parameters:
 //   - resp: receives the answer.
-//   - req: the request. Any path but a video's gets a 404.
+//   - req: the request. Any other path gets a 404.
 func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
-	if !strings.HasSuffix(req.URL.Path, "/videoplayback") {
+	switch {
+	case strings.HasPrefix(req.URL.Path, APIPath):
+		y.api.ServeHTTP(resp, req)
+	case req.URL.Path == mediaPath:
+		y.media.serve(resp, req)
+	default:
 		resp.WriteHeader(http.StatusNotFound)
-
-		return
 	}
-
-	y.media.serve(resp, req)
-}
-
-// playlistAnswers returns the fake's flat listings of playlists. The playlist search finds the
-// playlist, and the listing of the signed-in user's playlists has the playlist and Watch later.
-//
-// Returns:
-//   - search: the playlist search.
-//   - feed: the user's playlists.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func playlistAnswers() (search, feed map[string]any) {
-	roadTrip := map[string]any{
-		infoType: infoURL, "ie_key": "YoutubeTab", "id": youtubePlaylist,
-		infoURL: "https://www.youtube.com/playlist?list=" + youtubePlaylist, infoTitle: YouTubePlaylistTitle,
-		"channel": "E2E Band", "playlist_count": playlistVideos,
-	}
-
-	watchLater := map[string]any{
-		infoType: infoURL, "ie_key": "YoutubeTab", "id": YouTubeWatchLater,
-		infoURL: "https://www.youtube.com/playlist?list=" + YouTubeWatchLater, infoTitle: "Watch later",
-		"playlist_count": playlistVideos,
-	}
-
-	search = map[string]any{infoType: infoPlaylist, "id": "fake drive", "entries": []any{roadTrip}}
-	feed = map[string]any{
-		infoType: infoPlaylist, "id": "playlists", infoTitle: "Playlists", "entries": []any{roadTrip, watchLater},
-	}
-
-	return search, feed
 }

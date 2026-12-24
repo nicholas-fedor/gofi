@@ -34,7 +34,7 @@ func TestEditYouTube(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		sess, store, _ := fixture(t)
 		ctx := t.Context()
-		unopened := youTubeOptions(t, answering("2026.08.19", nil))
+		unopened := youTubeOptions(t, installed(t))
 
 		var out bytes.Buffer
 

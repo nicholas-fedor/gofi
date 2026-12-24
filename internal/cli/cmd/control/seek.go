@@ -12,16 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
-)
-
-// Clock positions.
-const (
-	// clockParts is the most colon-separated parts a clock position has, which are hours, minutes,
-	// and seconds.
-	clockParts = 3
-	// clockBase is the number of seconds in a minute and minutes in an hour.
-	clockBase = 60
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // errBadPosition is returned for a seek position that does not parse.
@@ -104,7 +95,12 @@ func parsePosition(body string) (time.Duration, error) {
 	}
 
 	if strings.Contains(body, ":") {
-		return parseClock(body)
+		clock, ok := format.ParseClock(body)
+		if !ok {
+			return 0, errBadPosition
+		}
+
+		return clock, nil
 	}
 
 	pos, err := time.ParseDuration(body)
@@ -113,39 +109,4 @@ func parsePosition(body string) (time.Duration, error) {
 	}
 
 	return pos, nil
-}
-
-// parseClock parses a clock position.
-//
-// Parameters:
-//   - body: m:ss or h:mm:ss.
-//
-// Returns:
-//   - [time.Duration]: the position.
-//   - error: a failure showing the accepted forms when body does not parse or is past the longest
-//     Duration, about 292 years.
-func parseClock(body string) (time.Duration, error) {
-	parts := strings.Split(body, ":")
-	if len(parts) > clockParts {
-		return 0, errBadPosition
-	}
-
-	// Each part fits 32 bits, so the seconds of three fit 64 bits without wrapping.
-	var total uint64
-
-	for i, part := range parts {
-		value, err := strconv.ParseUint(part, 10, 32)
-		if err != nil || (i > 0 && value >= clockBase) {
-			return 0, errBadPosition
-		}
-
-		total = total*clockBase + value
-	}
-
-	position, ok := audio.FrameTime(int64(total), 1)
-	if !ok {
-		return 0, errBadPosition
-	}
-
-	return position, nil
 }

@@ -101,7 +101,7 @@ func TestTestedServers(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, found.Albums)
 
-	read := source.Tested{User: "nick", Playlists: 6, Counted: true}
+	read := source.Tested{Limits: nil, User: "nick", Playlists: 6, Counted: true}
 	account := &SummarizingServer{
 		Err: nil, Tests: 0, Account: read, Summaries: 0,
 	}

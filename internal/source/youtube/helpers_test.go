@@ -4,10 +4,7 @@
 package youtube
 
 import (
-	"errors"
 	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,51 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// roundTripFunc sends a request.
-type roundTripFunc func(req *http.Request) (*http.Response, error)
-
 // testKey is the key of the tests' sources.
 const testKey = "youtube:1"
-
-// errNoNetwork is what a test's client returns for every request when the test has no server.
-var errNoNetwork = errors.New("the test reaches no network")
-
-// RoundTrip sends the request.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *http.Response: the response.
-//   - error: the function's failure.
-func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req)
-}
-
-// redirectClient returns a client that sends every request to one server, whatever host the request
-// names. The tests can then name YouTube's hosts and contact none of them.
-//
-// Parameters:
-//   - t: the test.
-//   - server: the server.
-//
-// Returns:
-//   - *http.Client: the client.
-func redirectClient(t *testing.T, server *httptest.Server) *http.Client {
-	t.Helper()
-
-	target, err := url.Parse(server.URL)
-	require.NoError(t, err)
-
-	base := server.Client().Transport
-
-	return &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
-		sent := req.Clone(req.Context())
-		sent.URL.Scheme, sent.URL.Host, sent.Host = target.Scheme, target.Host, ""
-
-		return base.RoundTrip(sent)
-	})}
-}
 
 // fixture reads a file of testdata.
 //
@@ -152,7 +106,24 @@ func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) 
 	t.Helper()
 
 	return newService(yt.Runner(), testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
-		Endpoints{Google: "", LoopbackMedia: false})
+		Endpoints{YouTube: "", Google: "", LoopbackMedia: false})
+}
+
+// workingRules returns the answers of a yt-dlp that works for a source's check, which asks for its version
+// and resolves a video.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - []ytdlptest.Rule: the answers.
+func workingRules(t *testing.T) []ytdlptest.Rule {
+	t.Helper()
+
+	return []ytdlptest.Rule{
+		{Match: "--version", Stdout: "2026.08.19\n"},
+		{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", 0)},
+	}
 }
 
 // testClient returns the client a test source fetches with. It sends every request to the media
@@ -167,13 +138,11 @@ func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) 
 func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 	t.Helper()
 
-	if server != nil {
-		return redirectClient(t, server.Server())
+	if server == nil {
+		return youtubetest.Offline()
 	}
 
-	return &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
-		return nil, errNoNetwork
-	})}
+	return youtubetest.Redirect(t, server.Server())
 }
 
 // assertCookies checks that a run reads the cookies of a browser and profile.

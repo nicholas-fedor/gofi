@@ -73,9 +73,6 @@ type Options struct {
 	Quota bool
 }
 
-// roundTrip sends a request.
-type roundTrip func(req *http.Request) (*http.Response, error)
-
 // The fake's credentials and codes. The tests look for each in errors and logs, which must never
 // hold one.
 const (
@@ -166,7 +163,7 @@ func (f *Fake) Change(change func(opts *Options)) {
 func (f *Fake) Client() *http.Client {
 	served := httpxtest.Transport{Handler: http.HandlerFunc(f.serve)}
 
-	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+	return &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		err := req.Context().Err()
 		if err != nil {
 			if req.Body != nil {
@@ -337,18 +334,6 @@ func (f *Fake) token(resp http.ResponseWriter, req *http.Request) {
 	default:
 		oauthError(resp, http.StatusBadRequest, "unsupported_grant_type", "Invalid grant_type.")
 	}
-}
-
-// RoundTrip sends the request.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *[http.Response]: the response.
-//   - error: the failure.
-func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req)
 }
 
 // oauthError answers with an OAuth error.

@@ -10,8 +10,9 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // NewMockStarrer creates a new instance of MockStarrer. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

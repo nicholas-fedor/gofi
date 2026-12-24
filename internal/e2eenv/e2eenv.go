@@ -17,6 +17,8 @@ type Overrides struct {
 	// Google is the base URL of a fake Google, which serves the sign-in and the YouTube Data API on
 	// Google's paths.
 	Google string
+	// YouTube is the address of a fake YouTube, which answers the requests to its internal API.
+	YouTube string
 	// SoundCloud is the base URL of a fake SoundCloud, which serves the sign-in, the API, and the
 	// streams on SoundCloud's paths.
 	SoundCloud string
@@ -40,6 +42,8 @@ const (
 	RadioBrowserEnv = "GOFI_E2E_RADIO_BROWSER"
 	// GoogleEnv names the base URL of a fake Google.
 	GoogleEnv = "GOFI_E2E_GOOGLE"
+	// YouTubeEnv names the address of a fake YouTube.
+	YouTubeEnv = "GOFI_E2E_YOUTUBE"
 	// SoundCloudEnv names the base URL of a fake SoundCloud.
 	SoundCloudEnv = "GOFI_E2E_SOUNDCLOUD"
 )

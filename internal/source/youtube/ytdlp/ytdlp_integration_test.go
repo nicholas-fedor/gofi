@@ -6,12 +6,9 @@ package ytdlp_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"slices"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -22,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -35,10 +33,10 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// TestRunnerOutput covers a run's output. What yt-dlp prints comes back whole, and yt-dlp receives
-// the arguments as given. A failed run gives an error with the kind of failure it is and yt-dlp's
-// last error line, whose links are cut to their hosts.
-func TestRunnerOutput(t *testing.T) {
+// TestRunnerRead covers a run whose JSON gofi reads. yt-dlp receives the arguments as given. A failed run
+// gives an error with the kind of failure it is and yt-dlp's last error line, whose links are cut to
+// their hosts.
+func TestRunnerRead(t *testing.T) {
 	t.Parallel()
 
 	// cases lists a fake's answer with what the run gives.
@@ -49,7 +47,7 @@ func TestRunnerOutput(t *testing.T) {
 		message string
 		kind    error
 	}{
-		{name: "printed", rule: ytdlptest.Rule{Match: "", Stdout: "hello\n"}, want: "hello\n"},
+		{name: "printed", rule: ytdlptest.Rule{Match: "", Stdout: "noise\n\"hello\"\n"}, want: "hello"},
 		{
 			name: "unavailable",
 			rule: ytdlptest.Rule{
@@ -58,18 +56,19 @@ func TestRunnerOutput(t *testing.T) {
 					"See https://rr1---sn-x.googlevideo.com/videoplayback?sig=SECRET for more\n",
 			},
 			message: "[youtube] abcdefghijk: Video unavailable. See https://rr1---sn-x.googlevideo.com for more",
-			kind:    ytdlp.ErrUnavailable,
+			kind:    refusal.ErrUnavailable,
 		},
 		{
 			name:    "bot check",
 			rule:    ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: [youtube] abc: Sign in to confirm you're not a bot\n"},
 			message: "[youtube] abc: Sign in to confirm you're not a bot",
-			kind:    ytdlp.ErrSignIn,
+			kind:    refusal.ErrSignIn,
 		},
 		{
 			name:    "no error line",
 			rule:    ytdlptest.Rule{Match: "", Exit: 2, Stderr: "Usage: yt-dlp [OPTIONS] URL\n\x1b[0;31mbad option\x1b[0m\n"},
 			message: "[0;31mbad option[0m",
+			kind:    ytdlp.ErrFailed,
 		},
 	}
 
@@ -79,10 +78,12 @@ func TestRunnerOutput(t *testing.T) {
 
 			yt := ytdlptest.New(t, tc.rule)
 
-			out, err := yt.Runner().Output(t.Context(), []string{"--flag", "--", "https://youtu.be/x"})
+			var out string
+
+			err := yt.Runner().Read(t.Context(), []string{"--flag", "--", "https://youtu.be/x"}, &out)
 			if tc.message == "" {
 				require.NoError(t, err)
-				assert.Equal(t, tc.want, string(out))
+				assert.Equal(t, tc.want, out)
 				assert.Equal(t, [][]string{{"--flag", "--", "https://youtu.be/x"}}, yt.Runs(t))
 
 				return
@@ -91,12 +92,7 @@ func TestRunnerOutput(t *testing.T) {
 			require.EqualError(t, err, "yt-dlp: "+tc.message)
 			assert.NotContains(t, err.Error(), "SECRET")
 
-			if tc.kind != nil {
-				require.ErrorIs(t, err, tc.kind)
-			} else {
-				require.NotErrorIs(t, err, ytdlp.ErrUnavailable)
-				require.NotErrorIs(t, err, ytdlp.ErrSignIn)
-			}
+			require.ErrorIs(t, err, tc.kind)
 		})
 	}
 }
@@ -111,7 +107,7 @@ func TestRunnerLimits(t *testing.T) {
 
 		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "", Flood: ytdlp.OutputLimit + 1})
 
-		_, err := yt.Runner().Output(t.Context(), []string{"--"})
+		err := yt.Runner().Read(t.Context(), []string{"--"}, nil)
 		require.EqualError(t, err, "yt-dlp printed more than gofi reads")
 	})
 
@@ -124,7 +120,7 @@ func TestRunnerLimits(t *testing.T) {
 		defer cancel()
 
 		start := time.Now()
-		_, err := yt.Runner().Output(ctx, []string{"--"})
+		err := yt.Runner().Read(ctx, []string{"--"}, nil)
 
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		assert.Less(t, time.Since(start), 10*time.Second, "the run was killed")
@@ -141,10 +137,8 @@ func TestRunnerVersion(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "2026.08.19", version)
 
-	missing := ytdlp.NewRunner("/no/such/yt-dlp", exec.CommandContext)
-
-	_, err = missing.Version(t.Context())
-	require.Error(t, err)
+	_, err = ytdlptest.Idle().Version(t.Context())
+	require.ErrorIs(t, err, ytdlp.ErrFailed)
 }
 
 // pipeArgs are the arguments of a download to yt-dlp's output.
@@ -234,55 +228,106 @@ func TestPipe(t *testing.T) {
 	t.Run("no program", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := ytdlp.NewRunner("/no/such/yt-dlp", exec.CommandContext).Pipe(t.Context(), []string{"--"}, nil)
-		require.Error(t, err)
+		runner := ytdlptest.Idle()
+
+		_, err := runner.Pipe(t.Context(), []string{"--"}, nil)
+		require.ErrorIs(t, err, ytdlp.ErrFailed)
+		require.ErrorIs(t, runner.Probe(t.Context()).Failure, ytdlp.ErrFailed)
 	})
 }
 
-// errNotOnPath is what the tests' lookups return for a program they do not list.
-var errNotOnPath = errors.New("not on the PATH")
-
-// lookIn returns a lookup that finds only the programs named, under /fake.
-//
-// Parameters:
-//   - names: the programs on the fake PATH.
-//
-// Returns:
-//   - ytdlp.LookFunc: the lookup.
-func lookIn(names ...string) ytdlp.LookFunc {
-	return func(file string) (string, error) {
-		if slices.Contains(names, file) {
-			return "/fake/" + file, nil
-		}
-
-		return "", errNotOnPath
-	}
-}
-
-// TestProbe covers gofi doctor finding yt-dlp's version and the yt-dlp-ejs it loads. It finds each
-// runtime on the PATH in yt-dlp's order with its version, except QuickJS, which is found but not
-// run. Node 20 is too old and Bun 1.4.2 too new.
-func TestProbe(t *testing.T) {
+// TestPipeHealth covers what a download says of yt-dlp. A download that crashed counts against it, and one
+// that finished clears that. One that gofi closed before its end says nothing.
+func TestPipeHealth(t *testing.T) {
 	t.Parallel()
 
 	yt := ytdlptest.New(t,
-		ytdlptest.Rule{Match: "as=yt-dlp --version", Stdout: "2026.08.19\n"},
-		ytdlptest.Rule{
+		ytdlptest.Rule{Match: "crash", Exit: 1, Stderr: "Traceback (most recent call last):\nTypeError: bad\n"},
+		ytdlptest.Rule{Match: "hang", Sleep: "1m"}, ytdlptest.Rule{Match: "", Stdout: "audio"},
+	)
+	runner := yt.Runner()
+
+	play := func(args ...string) error {
+		body, err := runner.Pipe(t.Context(), args, nil)
+		require.NoError(t, err)
+
+		_, err = io.ReadAll(body)
+		require.NoError(t, body.Close())
+
+		return err
+	}
+
+	require.ErrorIs(t, play("crash"), ytdlp.ErrFailed)
+	require.ErrorIs(t, runner.Probe(t.Context()).Failure, ytdlp.ErrFailed)
+
+	hung, err := runner.Pipe(t.Context(), []string{"hang"}, nil)
+	require.NoError(t, err)
+	require.NoError(t, hung.Close())
+	require.ErrorIs(t, runner.Probe(t.Context()).Failure, ytdlp.ErrFailed)
+
+	require.NoError(t, play("play"))
+	require.NoError(t, runner.Probe(t.Context()).Failure)
+}
+
+// TestCanceledHealth covers runs that a caller gave up before they started. They say nothing of yt-dlp, which
+// stays proved.
+func TestCanceledHealth(t *testing.T) {
+	t.Parallel()
+
+	runner := ytdlptest.New(t, probeRules("2026.08.19")...).Runner()
+	runner.Proved()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	require.ErrorIs(t, runner.Read(ctx, pipeArgs, new(string)), context.Canceled)
+
+	_, err := runner.Pipe(ctx, pipeArgs, nil)
+	require.ErrorIs(t, err, context.Canceled)
+
+	health := runner.Probe(t.Context())
+	require.NoError(t, health.Failure)
+	assert.True(t, health.Proved)
+}
+
+// probeRules returns the answers of a computer with yt-dlp of a version and four JavaScript runtimes, of
+// which Node is too old and Bun too new.
+//
+// Parameters:
+//   - version: yt-dlp's version.
+//
+// Returns:
+//   - []ytdlptest.Rule: the answers.
+func probeRules(version string) []ytdlptest.Rule {
+	return []ytdlptest.Rule{
+		{Match: "as=yt-dlp --version", Stdout: version + "\n"},
+		{
 			Match: "as=yt-dlp --ignore-config --no-plugin-dirs --verbose", Exit: 2,
-			Stderr: "[debug] yt-dlp version stable@2026.08.19\n" +
+			Stderr: "[debug] yt-dlp version stable@" + version + "\n" +
 				"[debug] Optional libraries: Cryptodome-3.23.0, certifi-2026.07.22, yt_dlp_ejs-0.8.0\n" +
 				"yt-dlp: error: You must provide at least one URL.\n",
 		},
-		ytdlptest.Rule{Match: "as=deno --version", Stdout: "deno 2.9.7 (stable, release, x86_64-unknown-linux-gnu)\nv8 15.0\n"},
-		ytdlptest.Rule{Match: "as=node --version", Stdout: "v20.11.0\n"},
-		ytdlptest.Rule{Match: "as=bun --version", Stdout: "1.4.2\n"},
-	)
+		{Match: "as=deno --version", Stdout: "deno 2.9.7 (stable, release, x86_64-unknown-linux-gnu)\nv8 15.0\n"},
+		{Match: "as=node --version", Stdout: "v20.11.0\n"},
+		{Match: "as=bun --version", Stdout: "1.4.2\n"},
+		{Match: "--crash", Exit: 1},
+		{Match: "", Stdout: "{}\n"},
+	}
+}
 
-	found := ytdlp.ProbeWith(t.Context(), lookIn("yt-dlp", "deno", "node", "qjs", "bun"), yt.Command())
+// TestProbe covers finding yt-dlp's version. It finds each runtime on the PATH in yt-dlp's order with its
+// version, except QuickJS, which is found but not run.
+func TestProbe(t *testing.T) {
+	t.Parallel()
+
+	yt := ytdlptest.New(t, probeRules("2026.08.19")...)
+
+	found := yt.RunnerWith("yt-dlp", "deno", "node", "qjs", "bun").Probe(t.Context())
 
 	require.NoError(t, found.Ytdlp.Err)
 	assert.Equal(t, toolchain.Tool{Err: nil, Path: "/fake/yt-dlp", Version: "2026.08.19"}, found.Ytdlp)
-	assert.Equal(t, "0.8.0", found.EJS)
+	require.NoError(t, found.Failure)
+	assert.False(t, found.Proved)
 
 	require.Len(t, found.Runtimes, 4)
 
@@ -297,26 +342,60 @@ func TestProbe(t *testing.T) {
 	assert.False(t, found.Runtimes[2].TooOld(), "an unread version is not too old")
 	assert.True(t, found.Runtimes[3].TooNew())
 	assert.False(t, found.Runtimes[0].TooNew())
-	assert.Len(t, yt.Runs(t), 5, "yt-dlp twice and three runtimes once each, QuickJS never")
+	assert.Len(t, yt.Runs(t), 4, "yt-dlp and three runtimes once each, QuickJS never")
 }
 
-// TestProbeMissing covers a PATH without yt-dlp or any runtime, and a runtime whose version
-// output is not one gofi reads.
+// TestProbeHealth covers how yt-dlp is doing after gofi's own runs. A crash counts until a run works, and a
+// source's Test that played a video counts until a crash.
+func TestProbeHealth(t *testing.T) {
+	t.Parallel()
+
+	runner := ytdlptest.New(t, probeRules("2099.01.01")...).RunnerWith("yt-dlp", "deno")
+	health := func() toolchain.Health { return new(runner.Probe(t.Context())).Health() }
+
+	assert.Equal(t, toolchain.Found, health())
+
+	runner.Proved()
+	assert.Equal(t, toolchain.Proved, health())
+
+	require.ErrorIs(t, runner.Read(t.Context(), []string{"--crash"}, nil), ytdlp.ErrFailed)
+	assert.Equal(t, toolchain.Failed, health())
+
+	require.NoError(t, runner.Read(t.Context(), []string{"--"}, new(struct{})))
+	assert.Equal(t, toolchain.Found, health())
+
+	old := ytdlptest.New(t, probeRules("2020.01.01")...).RunnerWith("yt-dlp", "deno")
+	assert.Equal(t, toolchain.Outdated, new(old.Probe(t.Context())).Health())
+}
+
+// TestEJS covers the version of yt-dlp-ejs, which yt-dlp's debug header lists. A yt-dlp without it, and a
+// computer without yt-dlp, give none.
+func TestEJS(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "0.8.0", ytdlptest.New(t, probeRules("2026.08.19")...).Runner().EJS(t.Context()))
+	assert.Empty(t, ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 2}).Runner().EJS(t.Context()))
+	assert.Empty(t, ytdlptest.Missing().EJS(t.Context()))
+}
+
+// TestProbeMissing covers a PATH without yt-dlp or any runtime, a runtime whose version output is not one
+// gofi reads, and a runtime that fails, whose error names it alone.
 func TestProbeMissing(t *testing.T) {
 	t.Parallel()
 
-	found := ytdlp.ProbeWith(t.Context(), lookIn(), exec.CommandContext)
+	found := ytdlptest.Missing().Probe(t.Context())
 
 	require.ErrorIs(t, found.Ytdlp.Err, toolchain.ErrNoYtdlp)
-	assert.Empty(t, found.EJS)
 	assert.Empty(t, found.Runtimes)
+	assert.Equal(t, toolchain.Missing, found.Health())
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "as=yt-dlp --version", Stdout: "2026.08.19\n"},
-		ytdlptest.Rule{Match: "as=yt-dlp", Exit: 2}, ytdlptest.Rule{Match: "as=node", Stdout: "node, version unknown\n"})
+		ytdlptest.Rule{Match: "as=deno", Exit: 3}, ytdlptest.Rule{Match: "as=node", Stdout: "node, version unknown\n"})
 
-	found = ytdlp.ProbeWith(t.Context(), lookIn("yt-dlp", "node"), yt.Command())
+	found = yt.RunnerWith("yt-dlp", "deno", "node").Probe(t.Context())
 
-	assert.Empty(t, found.EJS, "yt-dlp lists no yt-dlp-ejs")
-	require.Len(t, found.Runtimes, 1)
-	require.ErrorIs(t, found.Runtimes[0].Err, ytdlp.ErrNoVersion)
+	require.Len(t, found.Runtimes, 2)
+	require.EqualError(t, found.Runtimes[0].Err, "run /fake/deno --version: exit status 3")
+	require.ErrorIs(t, found.Runtimes[1].Err, ytdlp.ErrNoVersion)
+	assert.Equal(t, toolchain.NoRuntime, found.Health())
 }

@@ -49,9 +49,6 @@ type Kind interface {
 	// Declaration tells the frontends the kind's names, its sign-in methods, and the rules its add
 	// and edit follow.
 	Declaration() Declaration
-	// Ready refuses to add a source of the kind that could not play, such as a YouTube source on a
-	// computer without yt-dlp. A kind that needs nothing of the computer is always ready.
-	Ready(ctx context.Context) error
 	// MethodOf returns the sign-in method an account's stored credential fields belong to, or ""
 	// for a kind whose edit does not tell its methods apart.
 	MethodOf(acct *Account) string

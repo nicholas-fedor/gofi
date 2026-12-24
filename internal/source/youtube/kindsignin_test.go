@@ -44,7 +44,7 @@ import (
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
-	decl := Kind{Find: anyYtdlp, Ends: Endpoints{}}.Declaration()
+	decl := Kind{}.Declaration()
 
 	assert.Equal(t, accounts.KindYouTube, decl.Name)
 	assert.Equal(t, "YouTube", decl.DefaultName)
@@ -63,23 +63,78 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, youtubelogin.GoogleFields())
 }
 
-// TestKindReady covers the check an add makes of yt-dlp. One prints its version, one is not
-// installed, and one fails to run.
-func TestKindReady(t *testing.T) {
+// TestKindNeedsYtdlp covers the cookies of a browser on a computer without yt-dlp, which alone reads them. A
+// new source and an edit refuse them. A source that reads them already keeps them through an edit and a
+// sign-in to a Google account.
+func TestKindNeedsYtdlp(t *testing.T) {
 	t.Parallel()
 
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-	ready := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Ends: Endpoints{}}
-	require.NoError(t, ready.Ready(t.Context()))
+	missing := Kind{Ytdlp: ytdlptest.Missing(), Ends: Endpoints{}}
+	firefox := cookieInputs("firefox", "")
 
-	missing := Kind{Find: noYtdlp, Ends: Endpoints{}}
-	require.ErrorIs(t, missing.Ready(t.Context()), toolchain.ErrNoYtdlp)
+	for _, method := range []string{signin.MethodCookies, signin.MethodGoogle} {
+		_, err := missing.Begin(t.Context(), method, firefox, nil, nil, nil)
+		require.ErrorIs(t, err, toolchain.ErrNoYtdlp, method)
+		require.ErrorContains(t, err, "read browser cookies: yt-dlp is not installed", method)
+	}
 
-	broken := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stderr: "ERROR: broken\n", Exit: 1})
-	failing := Kind{Find: func() (*ytdlp.Runner, error) { return broken.Runner(), nil }, Ends: Endpoints{}}
-	err := failing.Ready(t.Context())
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "check yt-dlp")
+	plain := accounts.Account{Kind: accounts.KindYouTube, Name: "yt"}
+	require.ErrorIs(t, missing.CheckEdit(&plain, firefox), toolchain.ErrNoYtdlp)
+
+	_, err := missing.Revise(&plain, firefox)
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
+	require.NoError(t, missing.CheckEdit(&plain, cookieInputs("", "")))
+
+	reads := cookieAccount()
+	require.NoError(t, missing.CheckEdit(&reads, cookieInputs("firefox", "work")), "the same browser and profile")
+	require.NoError(t, missing.CheckEdit(&reads, &signin.Inputs{}))
+	require.ErrorIs(t, missing.CheckEdit(&reads, cookieInputs("brave", "")), toolchain.ErrNoYtdlp)
+
+	flow, err := missing.Begin(t.Context(), signin.MethodGoogle, clientInputs(), &reads, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, flow.Close())
+}
+
+// TestKindSummary covers how the sign-in of a new source describes the source, with the yt-dlp installed. A
+// source with no account does without one, or with one that does not run. A source of a browser's cookies
+// is refused with one that does not run.
+func TestKindSummary(t *testing.T) {
+	t.Parallel()
+
+	broken := ytdlptest.New(t, ytdlptest.Rule{Match: "", Stderr: "ERROR: broken\n", Exit: 1}).Runner()
+	working := ytdlptest.New(t, workingRules(t)...).Runner()
+
+	// tests are the computer's yt-dlp and the sign-in with the summary, or "" for a refusal.
+	for name, tt := range map[string]struct {
+		runner  *ytdlp.Runner
+		method  string
+		browser string
+		want    string
+	}{
+		"none":           {runner: working, method: signin.MethodNone, want: "no account, yt-dlp 2026.08.19"},
+		"none, missing":  {runner: ytdlptest.Missing(), method: signin.MethodNone, want: "no account, no yt-dlp"},
+		"none, broken":   {runner: broken, method: signin.MethodNone, want: "no account, yt-dlp failed: yt-dlp: broken"},
+		"cookies":        {runner: working, method: signin.MethodCookies, browser: "firefox", want: "cookies from Firefox, yt-dlp 2026.08.19"},
+		"cookies,broken": {runner: broken, method: signin.MethodCookies, browser: "firefox", want: ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			flow, err := Kind{Ytdlp: tt.runner, Ends: Endpoints{}}.Begin(t.Context(), tt.method,
+				cookieInputs(tt.browser, ""), nil, nil, nil)
+			require.NoError(t, err)
+
+			found, err := signin.Finish(t.Context(), flow)
+			if tt.want == "" {
+				require.EqualError(t, err, "read browser cookies: yt-dlp: broken")
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, found.Summary)
+		})
+	}
 }
 
 // TestKindPlanEdit covers the Google rule of an edit. Turning on a Google account the source keeps
@@ -406,7 +461,7 @@ func TestGoogleNoStore(t *testing.T) {
 	key := f.add(t, signin.MethodNone, cookieInputs("", "")).Key
 	f.manager = f.with(secrets.NewHolder(nil, func(context.Context) (secrets.Store, error) {
 		return nil, secrets.ErrUnavailable
-	}, nil), readyYtdlp(t))
+	}, nil), ytdlptest.New(t, workingRules(t)...).Runner())
 
 	_, err := f.manager.Begin(ctx, accounts.KindYouTube, signin.MethodGoogle, clientInputs())
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
@@ -468,7 +523,7 @@ func TestNoSecretLeaks(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
+		yt := ytdlptest.New(t, workingRules(t)...)
 
 		var failures []error
 
@@ -501,7 +556,7 @@ func TestNoSecretLeaks(t *testing.T) {
 				failures = append(failures, err)
 			}
 
-			_, err = src.describe(ctx)
+			_, err = src.verify(ctx)
 			if err != nil {
 				failures = append(failures, err)
 			}

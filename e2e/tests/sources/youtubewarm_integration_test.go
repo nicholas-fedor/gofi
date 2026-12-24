@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
-	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
@@ -30,7 +29,7 @@ const warmTimeout = 10 * time.Second
 func TestYouTubeWarm(t *testing.T) {
 	t.Parallel()
 
-	_, tui := startYouTube(t, "--cookies-from-browser", "firefox")
+	yt, tui := startYouTube(t, "--cookies-from-browser", "firefox")
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)
@@ -42,12 +41,10 @@ func TestYouTubeWarm(t *testing.T) {
 	tui.WaitForFunc(t, "Watch later's videos", suite.ContainsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
 		suite.ScreenTimeout)
 
-	waitResolve(t, tui.Term().Sandbox(), youtubetest.YouTubeFirst)
+	waitResolve(t, yt, youtubetest.YouTubeFirst)
 
 	tui.Press("j")
-	waitResolve(t, tui.Term().Sandbox(), youtubetest.YouTubeSecond)
-
-	before := resolveCount(t, tui.Term().Sandbox())
+	waitResolve(t, yt, youtubetest.YouTubeSecond)
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the last video playing",
@@ -55,50 +52,40 @@ func TestYouTubeWarm(t *testing.T) {
 			return suite.ContainsAll(youtubetest.YouTubeSecondTitle)(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, suite.ScreenTimeout)
 
-	assert.Equal(t, before, resolveCount(t, tui.Term().Sandbox()), "the warmed video plays with no new resolve")
+	assert.Equal(t, []string{youtubetest.YouTubeFirst, youtubetest.YouTubeSecond}, resolvedVideos(yt), "the warmed video plays with no new resolve")
 }
 
-// waitResolve waits until yt-dlp has resolved a video for playback.
+// resolvedVideos returns the videos gofi asked YouTube to play, without the one it checks the source with.
+// gofi asks two of YouTube's apps for each video, and one of them counts.
 //
 // Parameters:
-//   - t: the test.
-//   - sb: the sandbox whose runs are counted.
-//   - video: the video ID.
-func waitResolve(t *testing.T, sb *harness.Sandbox, video string) {
-	t.Helper()
-
-	page := "https://www.youtube.com/watch?v=" + video
-
-	require.Eventually(t, func() bool {
-		runs, err := youtubetest.Runs(sb.Home)
-
-		return err == nil && slices.ContainsFunc(runs, func(run []string) bool {
-			return resolves(run) && run[len(run)-1] == page
-		})
-	}, warmTimeout, 50*time.Millisecond, "%s resolved", video)
-}
-
-// resolveCount counts the runs of yt-dlp that resolved a video for playback.
-//
-// Parameters:
-//   - t: the test.
-//   - sb: the sandbox whose runs are counted.
+//   - yt: the fake YouTube.
 //
 // Returns:
-//   - int: how many.
-func resolveCount(t *testing.T, sb *harness.Sandbox) int {
-	t.Helper()
+//   - []string: the video IDs, in order.
+func resolvedVideos(yt *youtubetest.Fake) []string {
+	var found []string
 
-	runs, err := youtubetest.Runs(sb.Home)
-	require.NoError(t, err)
-
-	count := 0
-
-	for _, run := range runs {
-		if resolves(run) {
-			count++
+	for _, asked := range yt.Asked() {
+		played := asked.Endpoint == youtubetest.EndpointPlayer && asked.Context.Client.Name == youtubetest.OpusApp
+		if played && asked.VideoID != checkedVideo {
+			found = append(found, asked.VideoID)
 		}
 	}
 
-	return count
+	return found
+}
+
+// waitResolve waits until gofi has asked YouTube to play a video.
+//
+// Parameters:
+//   - t: the test.
+//   - yt: the fake YouTube.
+//   - video: the video ID.
+func waitResolve(t *testing.T, yt *youtubetest.Fake, video string) {
+	t.Helper()
+
+	require.Eventually(t, func() bool {
+		return slices.Contains(resolvedVideos(yt), video)
+	}, warmTimeout, 50*time.Millisecond, "%s resolved", video)
 }

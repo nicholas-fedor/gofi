@@ -5,7 +5,6 @@ package manager
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"testing"
 
@@ -34,8 +33,6 @@ type fakeKind struct {
 	checked []accounts.Account
 	// connect builds the servers, or is nil for none.
 	connect connectKind
-	// ready is what Ready returns.
-	ready error
 	// decl is what Declaration returns beyond the kind's name.
 	decl accounts.Declaration
 	// plan is what PlanEdit returns.
@@ -44,8 +41,6 @@ type fakeKind struct {
 	renew secrets.Secret
 	// refuse is what CheckEdit returns.
 	refuse error
-	// readied counts the calls to Ready.
-	readied int
 }
 
 // The fake is a kind the manager signs in to.
@@ -375,16 +370,6 @@ func (k *fakeKind) Declaration() accounts.Declaration {
 	return decl
 }
 
-// Ready counts the call and fails as the test says.
-//
-// Returns:
-//   - error: the test's failure, or nil.
-func (k *fakeKind) Ready(context.Context) error {
-	k.readied++
-
-	return k.ready
-}
-
 // MethodOf tells no methods apart.
 //
 // Returns:
@@ -454,35 +439,6 @@ func TestApproved(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 	assert.Nil(t, finishing)
 	assert.Nil(t, release)
-}
-
-// TestManagerBeginReady covers a sign-in probing no readiness.
-//
-// Begin leaves it to CheckNew. That is the first call of an add, so a tool is probed once per add.
-// A sign-in again never asks, so a user can still repair a source the kind is not ready for.
-func TestManagerBeginReady(t *testing.T) {
-	t.Parallel()
-
-	errNoTool := errors.New("the tool is not installed")
-	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
-		Name: "Navidrome", URL: "https://music.example", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
-	}, ready: errNoTool}
-	manager, creds, _ := signInFixture(t, kind)
-	ctx := t.Context()
-
-	_, _, err := addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
-	require.NoError(t, err)
-	assert.Zero(t, kind.readied, "Begin probes nothing")
-
-	all, err := manager.Accounts(ctx)
-	require.NoError(t, err)
-	require.Len(t, all, 1)
-
-	flow, err := manager.BeginAgain(ctx, all[0].Key(), signin.MethodPassword, passwordIn("nick"))
-	require.NoError(t, err, "a sign-in again repairs a source the kind is not ready for")
-	require.NoError(t, flow.Close())
-	assert.Zero(t, kind.readied, "BeginAgain probes nothing")
-	assert.NotEmpty(t, creds.Items())
 }
 
 // TestManagerAddNamed covers the name an add gives a source. That is the one the user typed, or

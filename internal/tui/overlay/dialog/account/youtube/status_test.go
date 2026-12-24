@@ -14,14 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// TestProbeStatus covers the status line of each thing the check of yt-dlp can find:
+// TestYtdlpStatus covers the status line of each thing the check of yt-dlp can find:
 //   - yt-dlp and the runtime it uses.
 //   - QuickJS without a version.
 //   - a runtime too new, and none or none supported.
-//   - yt-dlp missing.
-//
-// A missing yt-dlp reads in the dialog's kind's words or as not running.
-func TestProbeStatus(t *testing.T) {
+//   - a yt-dlp that does not run.
+//   - yt-dlp missing, which is a note.
+//   - yt-dlp missing with the Browser cookies row checked, which is a warning in the words of the
+//     dialog's kind.
+func TestYtdlpStatus(t *testing.T) {
 	t.Parallel()
 
 	found := toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
@@ -29,9 +30,10 @@ func TestProbeStatus(t *testing.T) {
 	broken := toolchain.Runtime{Err: errors.New("exit 1"), Name: "deno", Path: "/usr/bin/deno", Min: "2.3.0"}
 
 	tests := []struct {
-		name  string
-		tools toolchain.Toolchain
-		want  form.Status
+		name    string
+		tools   toolchain.Toolchain
+		want    form.Status
+		cookies bool
 	}{
 		{
 			name: "deno", tools: accounts.BoardToolchain(),
@@ -59,15 +61,22 @@ func TestProbeStatus(t *testing.T) {
 		},
 		{
 			name: "missing", tools: toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: toolchain.ErrNoYtdlp}},
-			want: word(toolchain.ErrNoYtdlp),
+			want: form.Status{Text: "yt-dlp not found · live streams and cookies need it", Tone: form.ToneNote},
+		},
+		{
+			name: "missing with cookies", tools: toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: toolchain.ErrNoYtdlp}},
+			cookies: true, want: form.Status{Text: word(toolchain.ErrNoYtdlp).Text, Tone: form.ToneWarn},
 		},
 		{
 			name: "broken", tools: toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
-			want: form.Status{Text: "yt-dlp does not run · see gofi doctor", Tone: form.ToneFailed},
+			want: form.Status{Text: "yt-dlp does not run · see gofi doctor", Tone: form.ToneWarn},
 		},
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, tt.want, probeStatus(&tt.tools, word), tt.name)
+		f := ytAdd(t, newFakeYouTube(t), accounts.Ways{Cookies: tt.cookies})
+		f.tools = &tt.tools
+
+		assert.Equal(t, tt.want, f.ytdlpStatus(), tt.name)
 	}
 }

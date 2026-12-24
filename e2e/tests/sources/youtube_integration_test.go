@@ -24,12 +24,17 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// TestYouTube covers YouTube turned on headless with "gofi source add youtube". It runs through
-// a fake yt-dlp on the PATH and a media server that takes the place of YouTube's:
+// checkedVideo is the video gofi checks and tests a YouTube source with.
+const checkedVideo = "jNQXAC9IVRw"
+
+// TestYouTube covers YouTube turned on headless with "gofi source add youtube". A fake server takes the
+// place of YouTube:
 //   - the search lists the videos and the playlist in the YouTube group.
 //   - enter plays a video, which gofi fetches by byte ranges and ffmpeg decodes.
 //   - shift+right seeks it through its Cues to a range partway through the file.
 //   - gofi play with a youtu.be link replaces the queue with the video it names.
+//
+// YouTube itself answers each step, and yt-dlp only runs for its version.
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +75,40 @@ func TestYouTube(t *testing.T) {
 	out, err = tui.Term().Sandbox().Run(t.Context(), "", "source", "list")
 	require.NoError(t, err)
 	assert.Regexp(t, `^YouTube +youtube +https://www\.youtube\.com`, out)
+
+	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
+	require.NoError(t, err)
+
+	for _, run := range runs {
+		assert.Contains(t, run, "--version", "yt-dlp only gave its version")
+	}
 }
 
-// TestYouTubePlaylists covers YouTube's playlists through the fake yt-dlp:
+// TestYouTubeRefused covers a YouTube that refuses gofi itself. yt-dlp then finds the video and resolves
+// it, and gofi plays it.
+func TestYouTubeRefused(t *testing.T) {
+	t.Parallel()
+
+	yt, tui := startYouTube(t)
+
+	yt.Refuse()
+
+	tui.Press("/")
+	tui.Type("fake drive")
+	tui.WaitForFunc(t, "the YouTube group", suite.ContainsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), suite.ScreenTimeout)
+
+	tui.Press("enter", "enter")
+	tui.WaitForFunc(t, "the video playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
+
+	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
+	require.NoError(t, err)
+
+	assert.NotNil(t, ytdlpRun(runs, "ytsearch"), "yt-dlp searched: %q", runs)
+	assert.NotNil(t, ytdlpRun(runs, `{"video":%(`), "yt-dlp resolved the video: %q", runs)
+	assert.NotEmpty(t, yt.Asked(), "gofi asked YouTube itself first")
+}
+
+// TestYouTubePlaylists covers the playlists YouTube itself finds and lists:
 //   - 7 opens the Playlists view on gofi's own playlists.
 //   - ] moves it to the YouTube source with no account, which lists none.
 //   - f there finds playlists alone.
@@ -111,7 +147,7 @@ func TestYouTubePlaylists(t *testing.T) {
 // TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
 // "gofi source add youtube --cookies-from-browser firefox". Inside the running gofi:
 //   - the search of the running TUI runs yt-dlp with "--cookies-from-browser firefox".
-//   - the resolve of the video it plays runs without it, since the video plays without cookies.
+//   - the video it plays comes from YouTube itself, since the video plays without cookies.
 //   - the Playlists view lists the account's Liked Music, Liked Videos, Watch later, and History,
 //     then its own playlist.
 //
@@ -121,7 +157,7 @@ func TestYouTubePlaylists(t *testing.T) {
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
-	_, tui := startYouTube(t, "--cookies-from-browser", "firefox")
+	yt, tui := startYouTube(t, "--cookies-from-browser", "firefox")
 
 	tui.Press("/")
 	tui.Type("fake drive")
@@ -142,11 +178,70 @@ func TestYouTubeCookies(t *testing.T) {
 	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
 	require.NoError(t, err)
 
-	search, resolve := ytdlpRun(runs, "ytsearch"), ytdlpRun(runs, `{"video":%(`)
-	require.NotNil(t, search, "the TUI searched through yt-dlp: %q", runs)
-	require.NotNil(t, resolve, "the TUI resolved the video through yt-dlp: %q", runs)
+	require.NotNil(t, ytdlpRun(runs, "ytsearch"), "the TUI searched through yt-dlp: %q", runs)
+
+	for _, asked := range yt.Asked() {
+		assert.Equal(t, youtubetest.EndpointPlayer, asked.Endpoint, "gofi asked YouTube itself for the video alone")
+	}
 
 	checkCookieRuns(t, runs)
+}
+
+// TestYouTubeTool covers yt-dlp on the card of a YouTube source, which shows its version. A test of the
+// source then plays a video through it, and the card marks the version.
+func TestYouTubeTool(t *testing.T) {
+	t.Parallel()
+
+	yt, tui := startYouTube(t)
+
+	tui.Press(terminal.ViewSources)
+	tui.WaitFor(t, "Credentials none · yt-dlp "+yt.YtdlpVersion(), suite.ScreenTimeout)
+
+	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
+	require.NoError(t, err)
+	assert.Nil(t, ytdlpRun(runs, checkedVideo), "gofi starts without a run that resolves a video: %q", runs)
+
+	tui.Press("down", "t")
+	tui.WaitForFunc(t, "the tested source", suite.ContainsAll("● connected", "Credentials none · yt-dlp ✓ "+yt.YtdlpVersion()),
+		suite.ScreenTimeout)
+
+	runs, err = youtubetest.Runs(tui.Term().Sandbox().Home)
+	require.NoError(t, err)
+	assert.NotNil(t, ytdlpRun(runs, checkedVideo), "the test resolves a video: %q", runs)
+}
+
+// TestYouTubeWithoutYtdlp covers YouTube on a computer without yt-dlp:
+//   - the card of the source says so, and its test passes.
+//   - the Edit dialog says that browser cookies need it.
+//   - the search finds a video, which plays.
+func TestYouTubeWithoutYtdlp(t *testing.T) {
+	t.Parallel()
+
+	env, err := newYouTube(t).EnvWithoutYtdlp()
+	require.NoError(t, err)
+
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddYouTube(ctx, sb)
+	}, env...)
+
+	tui.Press(terminal.ViewSources)
+	tui.WaitFor(t, "Credentials none · yt-dlp not found", suite.ScreenTimeout)
+
+	tui.Press("down", "t")
+	tui.WaitForFunc(t, "the tested source", suite.ContainsAll("● connected", "yt-dlp not found"), suite.ScreenTimeout)
+
+	tui.Press("e")
+	tui.WaitFor(t, "yt-dlp not found · live streams and cookies need it", suite.ScreenTimeout)
+
+	tui.Press("tab", "enter")
+	tui.WaitFor(t, "▲ yt-dlp not found · Browser cookies need it", suite.ScreenTimeout)
+
+	tui.Press("esc", "/")
+	tui.Type("fake drive")
+	tui.WaitForFunc(t, "the YouTube group", suite.ContainsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), suite.ScreenTimeout)
+
+	tui.Press("enter", "enter")
+	tui.WaitForFunc(t, "the video playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
 }
 
 // newYouTube starts a fake YouTube, which closes when the test ends. It skips the test without ffmpeg.

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -26,13 +27,12 @@ const (
 
 // searchAll finds the videos and the playlists that match a query, in YouTube's order.
 //
-// It runs two searches at once. The videos come through yt-dlp's "ytsearch" prefix, and the
-// playlists through YouTube's search page with its playlist filter. YouTube Music's own search
-// gives yt-dlp each song's ID and title alone, without its artist, length, or thumbnail, so
+// It runs two searches at once, one for the videos and one for the playlists. YouTube Music's own
+// search gives yt-dlp each song's ID and title alone, without its artist, length, or thumbnail, so
 // YouTube's search serves both. A failed or slow playlist search leaves the videos found.
 //
 // Parameters:
-//   - ctx: bounds the runs.
+//   - ctx: bounds the searches.
 //   - query: the words to match.
 //   - limit: the most videos and the most playlists to return, at most 50.
 //
@@ -79,10 +79,10 @@ func (s *service) searchAll(ctx context.Context, query string, limit int) (catal
 // Search finds the videos and the playlists that match a query, or the matches of one kind alone.
 //
 // A search of one kind runs only the playlist search or the video search. Search finds no artists
-// or albums because YouTube's search does not find them, and runs no yt-dlp for them.
+// or albums because YouTube's search does not find them, and asks nothing for them.
 //
 // Parameters:
-//   - ctx: bounds the run.
+//   - ctx: bounds the search.
 //   - query: the words to match.
 //   - kind: the kind of match to return, or [catalog.KindAll] for every kind.
 //   - limit: the most matches to return, at most 50.
@@ -149,12 +149,8 @@ func (s *service) Link(ctx context.Context, raw string) ([]catalog.Track, int, e
 		return []catalog.Track{track}, 0, nil
 	}
 
-	args, err := s.args()
-	if err != nil {
-		return nil, 0, err
-	}
-
-	listing, err := s.list(ctx, args.Playlist(found.Page()))
+	listing, err := s.read(ctx, s.askPlaylist(found.Playlist, found.Video, libraryLimit),
+		func(args ytdlp.Args) []string { return args.Playlist(found.Page()) })
 	if err != nil {
 		return nil, 0, fmt.Errorf("read link: %w", err)
 	}
@@ -173,29 +169,25 @@ func (s *service) Link(ctx context.Context, raw string) ([]catalog.Track, int, e
 //
 // Returns:
 //   - catalog.Track: the video as a track.
-//   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ytdlp.ErrBadOutput], or the run's
+//   - error: [refusal.ErrUnavailable] for a video that cannot play, [ytdlp.ErrBadOutput], or the run's
 //     failure.
 func (s *service) video(ctx context.Context, found links.Target) (catalog.Track, error) {
-	args, err := s.args()
-	if err != nil {
-		return catalog.Track{}, err
-	}
+	video, err := s.read(ctx, func(ctx context.Context) (entry, error) {
+		details, err := s.tube.Video(ctx, found.Video)
+		if err == nil {
+			// A linked video plays next, and the answer has its audio.
+			s.resolver.Learn(ctx, found.Video, details.Audio)
+		}
 
-	out, err := s.runner.Output(ctx, args.Video(found.Page()))
-	if err != nil {
-		return catalog.Track{}, fmt.Errorf("read link: %w", err)
-	}
-
-	video, err := decodeEntry(ytdlp.LastLine(out))
+		return detailsEntry(&details), err
+	}, func(args ytdlp.Args) []string { return args.Video(found.Page()) })
 	if err != nil {
 		return catalog.Track{}, fmt.Errorf("read link: %w", err)
 	}
 
 	if !video.isVideo(s.locked()) {
-		return catalog.Track{}, fmt.Errorf("read link: %w: %s", ytdlp.ErrUnavailable, found.Video)
+		return catalog.Track{}, fmt.Errorf("read link: %w: %s", refusal.ErrUnavailable, found.Video)
 	}
-
-	s.thumbs.keep(video.ID, video.Thumbnails)
 
 	return video.track(s.key), nil
 }
@@ -219,10 +211,10 @@ func (e *entry) playlists(key string) []catalog.Playlist {
 	return found
 }
 
-// searchPlaylists runs YouTube's playlist search.
+// searchPlaylists finds the playlists that match a query.
 //
 // Parameters:
-//   - ctx: bounds the run.
+//   - ctx: bounds the search.
 //   - query: the cleaned query.
 //   - limit: the most playlists.
 //
@@ -230,12 +222,11 @@ func (e *entry) playlists(key string) []catalog.Playlist {
 //   - []catalog.Playlist: the playlists, in YouTube's order.
 //   - error: the run's failure.
 func (s *service) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
+	listing, err := s.read(ctx, func(ctx context.Context) (entry, error) {
+		found, err := s.tube.SearchPlaylists(ctx, query, limit)
 
-	listing, err := s.list(ctx, args.PlaylistSearch(links.PlaylistSearchPage(query), limit))
+		return listingEntry(found, playlistEntry), err
+	}, func(args ytdlp.Args) []string { return args.PlaylistSearch(links.PlaylistSearchPage(query), limit) })
 	if err != nil {
 		return nil, fmt.Errorf("search playlists: %w", err)
 	}
@@ -243,10 +234,10 @@ func (s *service) searchPlaylists(ctx context.Context, query string, limit int) 
 	return listing.playlists(s.key), nil
 }
 
-// searchVideos runs yt-dlp's video search.
+// searchVideos finds the videos that match a query.
 //
 // Parameters:
-//   - ctx: bounds the run.
+//   - ctx: bounds the search.
 //   - query: the cleaned query.
 //   - limit: the most videos.
 //
@@ -254,12 +245,11 @@ func (s *service) searchPlaylists(ctx context.Context, query string, limit int) 
 //   - []catalog.Track: the playable videos, in YouTube's order.
 //   - error: the run's failure.
 func (s *service) searchVideos(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
+	listing, err := s.read(ctx, func(ctx context.Context) (entry, error) {
+		found, err := s.tube.SearchVideos(ctx, query, limit)
 
-	listing, err := s.list(ctx, args.Search(query, limit))
+		return listingEntry(found, videoEntry), err
+	}, func(args ytdlp.Args) []string { return args.Search(query, limit) })
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}

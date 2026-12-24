@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
@@ -37,7 +36,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd(sourcecmd.Deps{}, scrobble.Services{
+	root := cmd.NewRootCmd(nil, scrobble.Services{
 		listenbrainz.NewService(listenbrainz.DefaultURL), lastfm.NewService(lastfm.DefaultURL),
 	}, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))

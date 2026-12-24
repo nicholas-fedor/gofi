@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
@@ -59,9 +60,9 @@ func audioFixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// newTestClient returns a client that fetches from server and renews through the fake. Its resolver
-// trusts every address, since the server listens on the loopback address. It has
-// no DNS lookup, which only a URL with a backup host needs.
+// newTestClient returns a client that fetches from server and renews through the fake. Its resolver has
+// no network, which leaves the videos to yt-dlp. It trusts every address, since the server listens on
+// the loopback address. It has no DNS lookup, which only a URL with a backup host needs.
 //
 // Parameters:
 //   - yt: the fake yt-dlp.
@@ -71,9 +72,13 @@ func audioFixture(t *testing.T, name string) []byte {
 // Returns:
 //   - *Client: the client.
 func newTestClient(yt *ytdlptest.Fake, server *youtubetest.Media, idle time.Duration) *Client {
-	trusts := func(*url.URL) bool { return true }
+	offline := youtubetest.Offline()
+	resolver := resolve.New(&resolve.Config{
+		Tube: innertube.NewClient(offline, ""), Runner: yt.Runner(), Client: offline, Cookies: nil,
+		Trusts: func(*url.URL) bool { return true }, Lookup: nil,
+	})
 
-	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts, nil, nil), idle)
+	return NewClient(server.Server().Client(), resolver, idle)
 }
 
 // testMedia returns a resolved format of the fixture data under sig on server, read in ranges of 16

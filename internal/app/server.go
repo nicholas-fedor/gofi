@@ -56,7 +56,9 @@ func newServer(started *player, takeover ipc.Takeover, quit func()) *ipc.Server 
 	podcasts.Serve(srv, srcs.pods, playing)
 	manager.ServeSearch(srv, manager.NewSearchPicker(keep.accounts, started.events.SearchChanged))
 	scan.Serve(srv, keep.library)
-	doctor.Serve(srv, started.ctrl, started.devices.ffmpeg)
+	doctor.Serve(srv, started.ctrl, started.devices.ffmpeg, doctor.YouTube{
+		Ytdlp: srcs.ytdlp, Accounts: keep.accounts.Accounts,
+	})
 
 	return srv
 }
@@ -64,15 +66,18 @@ func newServer(started *player, takeover ipc.Takeover, quit func()) *ipc.Server 
 // kinds returns the kind of each source gofi signs in to and plays from.
 //
 // Parameters:
-//   - over: the end-to-end tests' addresses of plex.tv, SoundCloud, and Google, or none.
+//   - over: the end-to-end tests' addresses of plex.tv, SoundCloud, Google, and YouTube, or none.
+//   - runner: runs yt-dlp for the YouTube sources.
 //   - withFFmpeg: whether ffmpeg is installed.
 //   - articles: returns the articles names sort without.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
-func kinds(over *e2eenv.Overrides, withFFmpeg bool, articles func() catalog.Articles) map[string]accounts.Kind {
+func kinds(
+	over *e2eenv.Overrides, runner *ytdlp.Runner, withFFmpeg bool, articles func() catalog.Articles,
+) map[string]accounts.Kind {
 	return drivers.Kinds(&drivers.Config{
-		Find: ytdlp.FindRunner, PlexTV: over.PlexTV, SoundCloud: over.SoundCloud, Listen: "", Google: over.Google,
-		Poll: 0, LoopbackMedia: over.LoopbackMedia, FFmpeg: withFFmpeg, Articles: articles,
+		Ytdlp: runner, PlexTV: over.PlexTV, SoundCloud: over.SoundCloud, Listen: "", Google: over.Google,
+		YouTube: over.YouTube, Poll: 0, LoopbackMedia: over.LoopbackMedia, FFmpeg: withFFmpeg, Articles: articles,
 	})
 }

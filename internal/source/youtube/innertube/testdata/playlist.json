@@ -1,0 +1,322 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "selected": true,
+            "content": {
+              "sectionListRenderer": {
+                "contents": [
+                  {
+                    "itemSectionRenderer": {
+                      "contents": [
+                        {
+                          "lockupViewModel": {
+                            "contentImage": {
+                              "thumbnailViewModel": {
+                                "image": {
+                                  "sources": [
+                                    {
+                                      "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+                                      "width": 168,
+                                      "height": 94
+                                    },
+                                    {
+                                      "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+                                      "width": 336,
+                                      "height": 189
+                                    }
+                                  ]
+                                },
+                                "overlays": [
+                                  {
+                                    "thumbnailBottomOverlayViewModel": {
+                                      "badges": [
+                                        {
+                                          "thumbnailBadgeViewModel": {
+                                            "text": "3:33",
+                                            "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "thumbnailHoverOverlayToggleActionsViewModel": {
+                                      "buttons": []
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "metadata": {
+                              "lockupMetadataViewModel": {
+                                "title": {
+                                  "content": "Night Drive (Official Video)"
+                                },
+                                "metadata": {
+                                  "contentMetadataViewModel": {
+                                    "metadataRows": [
+                                      {
+                                        "metadataParts": [
+                                          {
+                                            "text": {
+                                              "content": "The Coastals"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "metadataParts": [
+                                          {
+                                            "text": {
+                                              "content": "1.2K views"
+                                            }
+                                          },
+                                          {
+                                            "text": {
+                                              "content": "2 years ago"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "delimiter": " • "
+                                  }
+                                }
+                              }
+                            },
+                            "contentId": "fakeVideo01",
+                            "contentType": "LOCKUP_CONTENT_TYPE_VIDEO"
+                          }
+                        },
+                        {
+                          "lockupViewModel": {
+                            "contentImage": {
+                              "thumbnailViewModel": {
+                                "image": {
+                                  "sources": [
+                                    {
+                                      "url": "https://i.ytimg.com/vi/fakeVideo05/hq720.jpg",
+                                      "width": 168,
+                                      "height": 94
+                                    },
+                                    {
+                                      "url": "https://i.ytimg.com/vi/fakeVideo05/hq720.jpg",
+                                      "width": 336,
+                                      "height": 189
+                                    }
+                                  ]
+                                },
+                                "overlays": [
+                                  {
+                                    "thumbnailBottomOverlayViewModel": {
+                                      "badges": [
+                                        {
+                                          "thumbnailBadgeViewModel": {
+                                            "text": "4:05",
+                                            "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "thumbnailHoverOverlayToggleActionsViewModel": {
+                                      "buttons": []
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "metadata": {
+                              "lockupMetadataViewModel": {
+                                "title": {
+                                  "content": "Night Drive (Members)"
+                                },
+                                "metadata": {
+                                  "contentMetadataViewModel": {
+                                    "metadataRows": [
+                                      {
+                                        "metadataParts": [
+                                          {
+                                            "text": {
+                                              "content": "The Coastals"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "metadataParts": [
+                                          {
+                                            "text": {
+                                              "content": "1.2K views"
+                                            }
+                                          },
+                                          {
+                                            "text": {
+                                              "content": "2 years ago"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "badges": [
+                                          {
+                                            "badgeViewModel": {
+                                              "badgeText": "Members only",
+                                              "badgeStyle": "BADGE_MEMBERS_ONLY"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "delimiter": " • "
+                                  }
+                                }
+                              }
+                            },
+                            "contentId": "fakeVideo05",
+                            "contentType": "LOCKUP_CONTENT_TYPE_VIDEO"
+                          }
+                        },
+                        {
+                          "lockupViewModel": {
+                            "contentImage": {
+                              "thumbnailViewModel": {
+                                "image": {
+                                  "sources": [
+                                    {
+                                      "url": "https://i.ytimg.com/vi/fakeVideo04/hq720.jpg",
+                                      "width": 168,
+                                      "height": 94
+                                    },
+                                    {
+                                      "url": "https://i.ytimg.com/vi/fakeVideo04/hq720.jpg",
+                                      "width": 336,
+                                      "height": 189
+                                    }
+                                  ]
+                                },
+                                "overlays": [
+                                  {
+                                    "thumbnailBottomOverlayViewModel": {
+                                      "badges": [
+                                        {
+                                          "thumbnailBadgeViewModel": {
+                                            "text": "Upcoming",
+                                            "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "thumbnailHoverOverlayToggleActionsViewModel": {
+                                      "buttons": []
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "metadata": {
+                              "lockupMetadataViewModel": {
+                                "title": {
+                                  "content": "Night Drive (Premiere)"
+                                },
+                                "metadata": {
+                                  "contentMetadataViewModel": {
+                                    "metadataRows": [
+                                      {
+                                        "metadataParts": [
+                                          {
+                                            "text": {
+                                              "content": "The Coastals"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "metadataParts": [
+                                          {
+                                            "text": {
+                                              "content": "1.2K views"
+                                            }
+                                          },
+                                          {
+                                            "text": {
+                                              "content": "2 years ago"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "delimiter": " • "
+                                  }
+                                }
+                              }
+                            },
+                            "contentId": "fakeVideo04",
+                            "contentType": "LOCKUP_CONTENT_TYPE_VIDEO"
+                          }
+                        },
+                        {
+                          "continuationItemViewModel": {
+                            "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+                            "continuationCommand": {
+                              "innertubeCommand": {
+                                "continuationCommand": {
+                                  "token": "fake-page-2",
+                                  "request": "CONTINUATION_REQUEST_TYPE_BROWSE"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "continuationItemViewModel": {
+                      "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+                      "continuationCommand": {
+                        "innertubeCommand": {
+                          "continuationCommand": {
+                            "token": "fake-recommended",
+                            "request": "CONTINUATION_REQUEST_TYPE_BROWSE"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "microformat": {
+    "microformatDataRenderer": {
+      "urlCanonical": "http://www.youtube.com/playlist?list=PLfakeFakeFakeFake01",
+      "title": "Night Drive Mix",
+      "thumbnail": {
+        "thumbnails": [
+          {
+            "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+            "width": 480,
+            "height": 270
+          }
+        ]
+      }
+    }
+  }
+}

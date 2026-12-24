@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -130,11 +131,21 @@ func (s *State) landSearch(msg *view.SourceSearchMsg) tea.Cmd {
 //
 // Parameters:
 //   - msg: the outcome.
-func (s *State) landTest(msg *testedMsg) {
+//
+// Returns:
+//   - tea.Cmd: the look at yt-dlp, which the test of a YouTube source may have run, or nil.
+func (s *State) landTest(msg *testedMsg) tea.Cmd {
 	delete(s.testing, msg.key)
 
-	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("source test failed")
+	log := s.deps.Log.With().Str("source", msg.key).Logger()
+
+	switch {
+	case msg.err != nil:
+		log.Warn().Err(msg.err).Msg("source test failed")
+	case msg.tested.Limits != nil:
+		log.Warn().Err(msg.tested.Limits).Msg("source test passed with limits")
+	default:
+		// The source works in full.
 	}
 
 	if msg.err == nil {
@@ -142,6 +153,12 @@ func (s *State) landTest(msg *testedMsg) {
 	}
 
 	s.deps.Lineup.Noted(msg.key, msg.err)
+
+	if src, ok := s.byKey(msg.key); !ok || src.Kind != accounts.KindYouTube {
+		return nil
+	}
+
+	return s.probeYtdlp()
 }
 
 // press presses the button of the focused card at its right.
@@ -255,7 +272,9 @@ func (s *State) test(key string) tea.Cmd {
 
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		if test == nil {
-			return testedMsg{err: built, tested: source.Tested{User: "", Playlists: 0, Counted: false}, key: key}
+			nothing := source.Tested{Limits: nil, User: "", Playlists: 0, Counted: false}
+
+			return testedMsg{err: built, tested: nothing, key: key}
 		}
 
 		tested, err := test(ctx)

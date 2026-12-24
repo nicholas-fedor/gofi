@@ -26,10 +26,11 @@ func TestReadEnvironment(t *testing.T) {
 	t.Setenv(RadioBrowserEnv, "http://127.0.0.1:4")
 	t.Setenv(GoogleEnv, "http://127.0.0.1:5")
 	t.Setenv(SoundCloudEnv, "http://127.0.0.1:6")
+	t.Setenv(YouTubeEnv, "http://127.0.0.1:7")
 
 	assert.Equal(t, Overrides{
 		ListenBrainz: "http://127.0.0.1:1", Lastfm: "http://127.0.0.1:2", PlexTV: "http://127.0.0.1:3",
 		RadioBrowser: "http://127.0.0.1:4", Google: "http://127.0.0.1:5",
-		SoundCloud: "http://127.0.0.1:6", LoopbackMedia: true, NullAudio: true,
+		SoundCloud: "http://127.0.0.1:6", YouTube: "http://127.0.0.1:7", LoopbackMedia: true, NullAudio: true,
 	}, Read())
 }

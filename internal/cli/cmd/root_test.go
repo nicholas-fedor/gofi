@@ -12,7 +12,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 
 	"github.com/stretchr/testify/assert"
@@ -48,7 +47,7 @@ func refusePlayer(t *testing.T) Player {
 func TestNewRootCmd(t *testing.T) {
 	t.Parallel()
 
-	root := NewRootCmd(source.Deps{}, nil, refusePlayer(t), refusePlayer(t))
+	root := NewRootCmd(nil, nil, refusePlayer(t), refusePlayer(t))
 
 	assert.Equal(t, "gofi", root.Use)
 	assert.True(t, root.SilenceUsage)
@@ -80,7 +79,7 @@ func TestRootRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := NewRootCmd(source.Deps{}, nil, refusePlayer(t), refusePlayer(t))
+			root := NewRootCmd(nil, nil, refusePlayer(t), refusePlayer(t))
 			root.SetArgs(tt.args)
 			root.SetOut(io.Discard)
 			root.SetErr(io.Discard)
@@ -98,7 +97,7 @@ func TestRootHelp(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd(source.Deps{}, nil, refusePlayer(t), refusePlayer(t))
+	root := NewRootCmd(nil, nil, refusePlayer(t), refusePlayer(t))
 	root.SetArgs([]string{"--help"})
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -115,7 +114,7 @@ func TestRootRunsSubcommand(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd(source.Deps{}, nil, refusePlayer(t), refusePlayer(t))
+	root := NewRootCmd(nil, nil, refusePlayer(t), refusePlayer(t))
 	root.SetArgs([]string{"version"})
 	root.SetOut(&out)
 
@@ -130,7 +129,7 @@ func TestRootStartsPlayer(t *testing.T) {
 
 	var dataDir, logLevel string
 
-	root := NewRootCmd(source.Deps{}, nil, func(_ context.Context, dir, level string) error {
+	root := NewRootCmd(nil, nil, func(_ context.Context, dir, level string) error {
 		dataDir, logLevel = dir, level
 
 		return nil
@@ -149,7 +148,7 @@ func TestRegisterCmds(t *testing.T) {
 	t.Parallel()
 
 	rootCmd := &cobra.Command{Use: "gofi"}
-	registerCmds(rootCmd, &root.Flags{}, source.Deps{}, nil, nil)
+	registerCmds(rootCmd, &root.Flags{}, nil, nil, nil)
 
 	names := make([]string, 0, len(rootCmd.Commands()))
 	for _, sub := range rootCmd.Commands() {

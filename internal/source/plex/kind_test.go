@@ -388,7 +388,6 @@ func TestKindEdits(t *testing.T) {
 	acct := accounts.Account{Kind: accounts.KindPlex, URL: "https://10.0.0.2:32400", User: "nick"}
 	none := signin.Inputs{Text: nil, Secrets: nil}
 
-	require.NoError(t, kind.Ready(t.Context()))
 	assert.Empty(t, kind.MethodOf(&acct))
 	require.NoError(t, kind.CheckEdit(&acct, &none))
 

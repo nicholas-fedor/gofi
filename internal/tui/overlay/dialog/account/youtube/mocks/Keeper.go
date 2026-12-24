@@ -10,8 +10,9 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
 // NewMockKeeper creates a new instance of MockKeeper. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

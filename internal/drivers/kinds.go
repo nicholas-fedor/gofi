@@ -20,11 +20,10 @@ import (
 )
 
 // Config is what the kinds of one gofi differ by. Its zero value gives kinds that reach the
-// services' own addresses and find no yt-dlp, which is enough for what reads their declarations
-// alone, such as the CLI reference and the TUI's fakes.
+// services' own addresses and run the yt-dlp on the PATH.
 type Config struct {
-	// Find looks for yt-dlp or is nil when nothing signs in.
-	Find func() (*ytdlp.Runner, error)
+	// Ytdlp runs yt-dlp, or is nil for the one on the PATH.
+	Ytdlp *ytdlp.Runner
 	// Articles returns the articles names sort without where gofi sorts a server's albums, or is
 	// nil for the default list.
 	Articles func() catalog.Articles
@@ -37,6 +36,8 @@ type Config struct {
 	Listen string
 	// Google is the base URL of a server with Google's paths, or "" for Google.
 	Google string
+	// YouTube is the address of a server with the paths of YouTube's internal API, or "" for YouTube.
+	YouTube string
 	// Poll is how long a sign-in that waits for approval sleeps between its checks, or 0 for
 	// [accounts.SignInPoll].
 	Poll time.Duration
@@ -58,14 +59,19 @@ type Config struct {
 func Kinds(cfg *Config) map[string]accounts.Kind {
 	poll := cmp.Or(cfg.Poll, accounts.SignInPoll)
 
+	runner := cfg.Ytdlp
+	if runner == nil {
+		runner = ytdlp.Installed()
+	}
+
 	return map[string]accounts.Kind{
 		accounts.KindSubsonic:   subsonic.Kind{Articles: cfg.Articles},
 		accounts.KindJellyfin:   jellyfin.Kind{Poll: poll, FFmpeg: cfg.FFmpeg},
 		accounts.KindPlex:       plex.Kind{TV: cmp.Or(cfg.PlexTV, tv.DefaultTV), Poll: poll, Articles: cfg.Articles},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: cmp.Or(cfg.Listen, auth.ListenAddress), Base: cfg.SoundCloud},
 		accounts.KindYouTube: youtube.Kind{
-			Find: cfg.Find,
-			Ends: youtube.Endpoints{Google: cfg.Google, LoopbackMedia: cfg.LoopbackMedia},
+			Ytdlp: runner,
+			Ends:  youtube.Endpoints{YouTube: cfg.YouTube, Google: cfg.Google, LoopbackMedia: cfg.LoopbackMedia},
 		},
 	}
 }

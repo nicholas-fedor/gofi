@@ -5,7 +5,9 @@ description: "Add YouTube and YouTube Music"
 type: docs
 ---
 
-Add YouTube and YouTube Music. They need yt-dlp and a JavaScript runtime like Deno. gofi doctor checks both. The source is called YouTube unless you name it.
+Add YouTube and YouTube Music. The source is called YouTube unless you name it.
+
+Browser cookies and live streams need yt-dlp and a JavaScript runtime like Deno. gofi doctor checks both.
 
 Without a flag, gofi searches and plays without an account. Use one flag or both to list your playlists. Quit gofi first.
 

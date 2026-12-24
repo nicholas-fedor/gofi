@@ -112,7 +112,7 @@ gofi plays MP3, FLAC, Ogg Vorbis, and WAV without any of these.
 | Dependency                                                          | Needed for                                                                                                              |
 |---------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | [ffmpeg](https://ffmpeg.org)                                        | [Other formats](../../usage/audio/#formats) like AAC and Opus. YouTube, SoundCloud, and some radio stations also need it |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) and a JavaScript runtime | [YouTube](../../usage/sources/youtube/)                                                                                 |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) and a JavaScript runtime | [YouTube live streams and browser cookies](../../usage/sources/youtube/#yt-dlp)                                         |
 | A keyring. macOS, Windows, and most Linux desktops have one          | Storing credentials. Without one, gofi can use an [encrypted file](../../usage/credentials/#encrypted-file)             |
 
 On Linux, gofi plays through PipeWire or PulseAudio. It uses ALSA when neither runs.

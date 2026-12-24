@@ -1,0 +1,525 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "estimatedResults": "1204",
+  "contents": {
+    "twoColumnSearchResultsRenderer": {
+      "primaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            {
+              "itemSectionRenderer": {
+                "contents": [
+                  {
+                    "adSlotRenderer": {
+                      "adSlotMetadata": {
+                        "slotId": "1"
+                      }
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "fakeVideo01",
+                      "thumbnail": {
+                        "thumbnails": [
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+                            "width": 360,
+                            "height": 202
+                          },
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo01/hq720.jpg",
+                            "width": 720,
+                            "height": 405
+                          }
+                        ]
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Night Drive (Official Video)",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Night Drive (Official Video)"
+                          }
+                        }
+                      },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "shortBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "viewCountText": {
+                        "simpleText": "1,204 views"
+                      },
+                      "lengthText": {
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "3:33"
+                          }
+                        },
+                        "simpleText": "3:33"
+                      },
+                      "badges": [
+                        {
+                          "metadataBadgeRenderer": {
+                            "style": "BADGE_STYLE_TYPE_SIMPLE",
+                            "label": "x"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "fakeVideo02",
+                      "thumbnail": {
+                        "thumbnails": [
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo02/hq720.jpg",
+                            "width": 360,
+                            "height": 202
+                          },
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo02/hq720.jpg",
+                            "width": 720,
+                            "height": 405
+                          }
+                        ]
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Night Drive 10 Hours",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Night Drive 10 Hours"
+                          }
+                        }
+                      },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          },
+                          {
+                            "text": " and ",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          },
+                          {
+                            "text": "Harbor Lights",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "shortBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          },
+                          {
+                            "text": " and ",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          },
+                          {
+                            "text": "Harbor Lights",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "viewCountText": {
+                        "simpleText": "1,204 views"
+                      },
+                      "lengthText": {
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "10:00:03"
+                          }
+                        },
+                        "simpleText": "10:00:03"
+                      }
+                    }
+                  },
+                  {
+                    "channelRenderer": {
+                      "channelId": "UCfakeFakeFakeFakeFake01"
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "fakeVideo03",
+                      "thumbnail": {
+                        "thumbnails": [
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo03/hq720.jpg",
+                            "width": 360,
+                            "height": 202
+                          },
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo03/hq720.jpg",
+                            "width": 720,
+                            "height": 405
+                          }
+                        ]
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Night Drive Radio",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Night Drive Radio"
+                          }
+                        }
+                      },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "Harbor Lights",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "shortBylineText": {
+                        "runs": [
+                          {
+                            "text": "Harbor Lights",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "viewCountText": {
+                        "simpleText": "1,204 views"
+                      },
+                      "badges": [
+                        {
+                          "metadataBadgeRenderer": {
+                            "style": "BADGE_STYLE_TYPE_LIVE_NOW",
+                            "label": "x"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "fakeVideo04",
+                      "thumbnail": {
+                        "thumbnails": [
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo04/hq720.jpg",
+                            "width": 360,
+                            "height": 202
+                          },
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo04/hq720.jpg",
+                            "width": 720,
+                            "height": 405
+                          }
+                        ]
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Night Drive (Premiere)",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Night Drive (Premiere)"
+                          }
+                        }
+                      },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "shortBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "viewCountText": {
+                        "simpleText": "1,204 views"
+                      },
+                      "upcomingEventData": {
+                        "startTime": "1798761600"
+                      }
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "fakeVideo05",
+                      "thumbnail": {
+                        "thumbnails": [
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo05/hq720.jpg",
+                            "width": 360,
+                            "height": 202
+                          },
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo05/hq720.jpg",
+                            "width": 720,
+                            "height": 405
+                          }
+                        ]
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Night Drive (Members)",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Night Drive (Members)"
+                          }
+                        }
+                      },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "shortBylineText": {
+                        "runs": [
+                          {
+                            "text": "The Coastals",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "viewCountText": {
+                        "simpleText": "1,204 views"
+                      },
+                      "lengthText": {
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "4:05"
+                          }
+                        },
+                        "simpleText": "4:05"
+                      },
+                      "badges": [
+                        {
+                          "metadataBadgeRenderer": {
+                            "style": "BADGE_STYLE_TYPE_MEMBERS_ONLY",
+                            "label": "x"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "fakeVideo06",
+                      "thumbnail": {
+                        "thumbnails": [
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo06/hq720.jpg",
+                            "width": 360,
+                            "height": 202
+                          },
+                          {
+                            "url": "https://i.ytimg.com/vi/fakeVideo06/hq720.jpg",
+                            "width": 720,
+                            "height": 405
+                          }
+                        ]
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Night Drive (Film)",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Night Drive (Film)"
+                          }
+                        }
+                      },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "Harbor Films",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "shortBylineText": {
+                        "runs": [
+                          {
+                            "text": "Harbor Films",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "UCfakeFakeFakeFakeFake01"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "viewCountText": {
+                        "simpleText": "1,204 views"
+                      },
+                      "lengthText": {
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "1:31:00"
+                          }
+                        },
+                        "simpleText": "1:31:00"
+                      },
+                      "badges": [
+                        {
+                          "metadataBadgeRenderer": {
+                            "style": "BADGE_STYLE_TYPE_PREMIUM",
+                            "label": "x"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "continuationItemRenderer": {
+                "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+                "continuationEndpoint": {
+                  "continuationCommand": {
+                    "token": "fake-page-2",
+                    "request": "CONTINUATION_REQUEST_TYPE_SEARCH"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

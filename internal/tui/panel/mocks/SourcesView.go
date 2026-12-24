@@ -50,52 +50,6 @@ func (_m *MockSourcesView) EXPECT() *MockSourcesView_Expecter {
 	return &MockSourcesView_Expecter{mock: &_m.Mock}
 }
 
-// Open provides a mock function for the type MockSourcesView
-func (_mock *MockSourcesView) Open() tea.Cmd {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for Open")
-	}
-
-	var r0 tea.Cmd
-	if returnFunc, ok := ret.Get(0).(func() tea.Cmd); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(tea.Cmd)
-		}
-	}
-	return r0
-}
-
-// MockSourcesView_Open_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Open'
-type MockSourcesView_Open_Call struct {
-	*mock.Call
-}
-
-// Open is a helper method to define mock.On call
-func (_e *MockSourcesView_Expecter) Open() *MockSourcesView_Open_Call {
-	return &MockSourcesView_Open_Call{Call: _e.mock.On("Open")}
-}
-
-func (_c *MockSourcesView_Open_Call) Run(run func()) *MockSourcesView_Open_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *MockSourcesView_Open_Call) Return(cmd tea.Cmd) *MockSourcesView_Open_Call {
-	_c.Call.Return(cmd)
-	return _c
-}
-
-func (_c *MockSourcesView_Open_Call) RunAndReturn(run func() tea.Cmd) *MockSourcesView_Open_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // OpenMenu provides a mock function for the type MockSourcesView
 func (_mock *MockSourcesView) OpenMenu() {
 	_mock.Called()
@@ -126,6 +80,52 @@ func (_c *MockSourcesView_OpenMenu_Call) Return() *MockSourcesView_OpenMenu_Call
 
 func (_c *MockSourcesView_OpenMenu_Call) RunAndReturn(run func()) *MockSourcesView_OpenMenu_Call {
 	_c.Run(run)
+	return _c
+}
+
+// Reread provides a mock function for the type MockSourcesView
+func (_mock *MockSourcesView) Reread() tea.Cmd {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Reread")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func() tea.Cmd); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
+}
+
+// MockSourcesView_Reread_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Reread'
+type MockSourcesView_Reread_Call struct {
+	*mock.Call
+}
+
+// Reread is a helper method to define mock.On call
+func (_e *MockSourcesView_Expecter) Reread() *MockSourcesView_Reread_Call {
+	return &MockSourcesView_Reread_Call{Call: _e.mock.On("Reread")}
+}
+
+func (_c *MockSourcesView_Reread_Call) Run(run func()) *MockSourcesView_Reread_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockSourcesView_Reread_Call) Return(cmd tea.Cmd) *MockSourcesView_Reread_Call {
+	_c.Call.Return(cmd)
+	return _c
+}
+
+func (_c *MockSourcesView_Reread_Call) RunAndReturn(run func() tea.Cmd) *MockSourcesView_Reread_Call {
+	_c.Call.Return(run)
 	return _c
 }
 

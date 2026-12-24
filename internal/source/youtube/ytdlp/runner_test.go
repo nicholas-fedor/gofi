@@ -4,46 +4,74 @@
 package ytdlp
 
 import (
+	"errors"
 	"testing"
-
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
-// TestFindRunnerMissing covers looking for yt-dlp on a PATH without it.
-func TestFindRunnerMissing(t *testing.T) {
+// TestInstalledMissing covers the runner of the yt-dlp on the PATH when the PATH has none.
+func TestInstalledMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
-	_, err := FindRunner()
+	_, err := Installed().Path()
 	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
+
+	_, err = Installed().Version(t.Context())
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
+
+	require.ErrorIs(t, Installed().Read(t.Context(), nil, nil), toolchain.ErrNoYtdlp)
+
+	_, err = Installed().Pipe(t.Context(), nil, nil)
+	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
+
+	assert.Empty(t, Installed().EJS(t.Context()))
 }
 
-// TestInstalledVersionMissing covers asking for the version of yt-dlp on a PATH without it.
-func TestInstalledVersionMissing(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-
-	_, err := InstalledVersion(t.Context())
-	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
-}
-
-// TestTailBuffer covers keeping only the end of a long error stream.
-func TestTailBuffer(t *testing.T) {
+// TestNote covers what the runs say of yt-dlp. A failure of its own counts until a run works, and ends
+// what a source's Test proved. A failure of the video or the network says nothing.
+func TestNote(t *testing.T) {
 	t.Parallel()
 
-	buf := &tailBuffer{data: nil, limit: 4}
+	runner := NewRunner(nil, nil)
 
-	_, _ = buf.Write([]byte("abc"))
-	_, _ = buf.Write([]byte("def"))
+	runner.Proved()
+	runner.note(refusal.ErrUnavailable)
+	runner.note(errLookup)
+	runner.note(errors.New("exit status 1"))
+	require.NoError(t, runner.failure)
+	assert.True(t, runner.proved)
 
-	assert.Equal(t, "cdef", buf.String())
+	runner.note(ErrBadOutput)
+	require.ErrorIs(t, runner.failure, ErrBadOutput)
+	assert.False(t, runner.proved)
+
+	runner.note(refusal.ErrUnavailable)
+	require.Error(t, runner.failure, "a video that is gone does not clear yt-dlp's own failure")
+
+	runner.note(nil)
+	require.NoError(t, runner.failure)
+	assert.False(t, runner.proved)
 }
 
-// TestProbeArgs covers the probe's run. It prints yt-dlp's debug header, ignores the user's
-// configuration and plugins, and enables no JavaScript runtime.
-func TestProbeArgs(t *testing.T) {
+// TestDecode covers the last line yt-dlp prints, which is the JSON gofi reads, and output with none.
+func TestDecode(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, []string{"--ignore-config", "--no-plugin-dirs", "--verbose", "--no-js-runtimes"}, probeArgs())
+	var found struct {
+		ID string `json:"id"`
+	}
+
+	require.NoError(t, decode([]byte("noise\n{\"id\":\"a\"}\n\n"), &found))
+	assert.Equal(t, "a", found.ID)
+
+	for _, out := range []string{"", "\n\n", "WARNING: not json", "{\"id\":\"a\"}\nnoise"} {
+		err := decode([]byte(out), &found)
+		require.ErrorIs(t, err, ErrBadOutput, out)
+		require.ErrorIs(t, err, ErrFailed, out)
+	}
 }

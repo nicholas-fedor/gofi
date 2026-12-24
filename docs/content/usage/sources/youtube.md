@@ -4,19 +4,26 @@ description: Play YouTube and YouTube Music with or without an account
 weight: 5
 ---
 
-gofi plays YouTube and YouTube Music through [yt-dlp](https://github.com/yt-dlp/yt-dlp). You do not need an account.
+gofi needs [ffmpeg](https://ffmpeg.org) to play YouTube and YouTube Music. An account and [yt-dlp](#yt-dlp) are optional.
 
 > [!WARNING]
 > YouTube's terms do not allow playing its audio outside its own players. yt-dlp also warns that using your account with it can get the account banned.
 
-## Requirements
+## yt-dlp
 
-- **yt-dlp.** Update it first when videos stop playing.
+gofi uses yt-dlp for:
+
+- Browser cookies
+- Live streams
+- Videos that gofi cannot get from YouTube directly
+
+Install these to use it:
+
+- **[yt-dlp](https://github.com/yt-dlp/yt-dlp).** Update it first when live streams or browser cookies stop working.
 - **A JavaScript runtime.** yt-dlp recommends [Deno](https://deno.com). Its [EJS guide](https://github.com/yt-dlp/yt-dlp/wiki/EJS) lists the others and the versions it supports.
 - **yt-dlp-ejs.** Official yt-dlp releases include it. With pip, install `yt-dlp[default]`. A distribution's package may leave it out.
-- **ffmpeg.**
 
-`gofi doctor` checks all four.
+`gofi doctor` checks all three. Testing the source also tries yt-dlp on a video.
 
 ## Choosing an Account
 
@@ -27,6 +34,7 @@ gofi plays YouTube and YouTube Music through [yt-dlp](https://github.com/yt-dlp/
 | Your playlists                  | No         | Yes             | The ones you made            |
 | Watch Later and History         | No         | Yes             | No                           |
 | Private and members-only videos | No         | Yes             | No                           |
+| Needs yt-dlp                    | No         | Yes             | No                           |
 | Setup                           | None       | Pick a browser  | Create a Google Cloud client |
 
 Browser cookies and a Google account work together. gofi then uses the Google account for your playlists because it is faster.
@@ -132,4 +140,5 @@ gofi play https://youtu.be/dQw4w9WgXcQ
 - A YouTube Music library's albums, artists, and songs cannot be listed. Songs you liked are in **Liked Music**.
 - YouTube playlists are read-only in gofi.
 - gofi lists the first 1,000 videos of a playlist.
+- gofi keeps each playlist for 10 minutes. Press `ctrl+r` to read it again.
 - gofi skips private, removed, and blocked videos. They show as `unavailable`.

@@ -83,6 +83,8 @@ var causeWords = map[cause.Kind]string{
 	cause.MissingFile: "File not found",
 	cause.Permission:  "Permission denied",
 	cause.DiskFull:    "Disk full",
+	cause.NoYtdlp:     "yt-dlp not installed",
+	cause.YtdlpFailed: "yt-dlp failed",
 }
 
 // Failure returns the title and the body of the toast for a failure, as [playback.Describe] tells

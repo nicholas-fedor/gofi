@@ -124,22 +124,30 @@ func TestResolveCacheFresh(t *testing.T) {
 	}
 }
 
-// TestResolveCacheEvicts covers the cap, which drops the entry kept first once one too many is
-// kept.
+// TestResolveCacheEvicts covers the cap, which drops the entry used longest ago once one too many is
+// kept. A video that plays stays while others warm.
 func TestResolveCacheEvicts(t *testing.T) {
 	t.Parallel()
 
 	cache := newResolveCache(newTestClock().now)
 	url := signedURL(testEpoch.Add(time.Hour))
 
-	for i := range cacheEntries + 1 {
+	for i := range cacheEntries {
 		cache.keep(strconv.Itoa(i), &Audio{URL: url})
 	}
 
 	_, ok := cache.fresh("0")
-	assert.False(t, ok, "the oldest entry went")
+	require.True(t, ok)
 
-	for i := 1; i <= cacheEntries; i++ {
+	cache.keep(strconv.Itoa(cacheEntries), &Audio{URL: url})
+
+	_, ok = cache.fresh("1")
+	assert.False(t, ok, "the entry used longest ago went")
+
+	_, ok = cache.fresh("0")
+	assert.True(t, ok, "the entry in use stayed")
+
+	for i := 2; i <= cacheEntries; i++ {
 		_, ok = cache.fresh(strconv.Itoa(i))
 		assert.True(t, ok, "%+v", i)
 	}
@@ -170,8 +178,36 @@ func TestResolveCacheDrop(t *testing.T) {
 
 	_, ok = cache.fresh("a")
 	assert.False(t, ok)
-	assert.True(t, cache.isGone("a"))
-	assert.False(t, cache.isGone("b"))
+	assert.True(t, cache.Unavailable("a"))
+	assert.False(t, cache.Unavailable("b"))
+}
+
+// TestResolveCacheIndirect covers dropping a refused format. The video resolves through yt-dlp first from
+// then on when YouTube gave gofi the URL itself and the URL had not expired.
+func TestResolveCacheIndirect(t *testing.T) {
+	t.Parallel()
+
+	for name, tt := range map[string]struct {
+		url    string
+		direct bool
+		want   bool
+	}{
+		"direct":          {url: signedURL(testEpoch.Add(time.Hour)), direct: true, want: true},
+		"direct, undated": {url: "https://rr1---sn-fake.googlevideo.com/videoplayback", direct: true, want: true},
+		"direct, expired": {url: signedURL(testEpoch), direct: true, want: false},
+		"from yt-dlp":     {url: signedURL(testEpoch.Add(time.Hour)), direct: false, want: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cache := newResolveCache(newTestClock().now)
+
+			cache.Drop("a", &Audio{URL: tt.url, asked: tt.direct})
+
+			assert.Equal(t, tt.want, cache.isIndirect("a"))
+			assert.False(t, cache.isIndirect("b"))
+		})
+	}
 }
 
 // TestResolveCacheFlights covers a second caller joining a resolve in flight, and the end of the

@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 
-	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/drivers"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
@@ -80,10 +79,7 @@ func document(out string) error {
 	// declare what the source commands' help names, such as SoundCloud's redirect address, and sign
 	// in to nothing here. The scrobbling services give the scrobble commands their names and call
 	// nothing either.
-	tree := cmd.NewRootCmd(sourcecmd.Deps{
-		Kinds: drivers.Kinds(new(drivers.Config)),
-		Ytdlp: nil,
-	}, scrobble.Services{
+	tree := cmd.NewRootCmd(drivers.Kinds(new(drivers.Config)), scrobble.Services{
 		listenbrainz.NewService(listenbrainz.DefaultURL), lastfm.NewService(lastfm.DefaultURL),
 	}, nil, nil)
 	tree.InitDefaultCompletionCmd()

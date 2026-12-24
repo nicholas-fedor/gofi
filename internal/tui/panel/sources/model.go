@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -94,6 +95,9 @@ type Deps struct {
 	// Declarer declares each kind of source, whose declaration says which servers sign in by
 	// linking, or is nil to declare none.
 	Declarer accounts.Declarer
+	// Ytdlp looks at yt-dlp and the JavaScript runtimes it needs, which the YouTube cards show, or
+	// is nil to show nothing of it.
+	Ytdlp func(ctx context.Context) toolchain.Toolchain
 	// Log receives the failures of the calls that set no source's status.
 	Log *zerolog.Logger
 	// Kinds are the kinds of source listed in the add source menu, in its order.
@@ -116,6 +120,8 @@ type State struct {
 	// summaries holds what the last test of each source read of its account, by key, which a
 	// SoundCloud source's card shows.
 	summaries map[string]source.Tested
+	// tools is what the last look at yt-dlp found, or nil before the first.
+	tools *toolchain.Toolchain
 	// removing is the key of the source the remove dialog is open for, or "" when it is closed.
 	removing string
 	// details holds what the cards show beyond the source list.
@@ -159,7 +165,7 @@ var (
 func New(rt *view.Runtime, deps Deps) *State {
 	return &State{
 		rt: rt, deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
-		summaries: map[string]source.Tested{}, removing: "",
+		summaries: map[string]source.Tested{}, tools: nil, removing: "",
 		details: details{
 			servers: map[string]serverAccount{}, logins: map[string]youtubelogin.Login{}, googles: nil, backend: "",
 			folders: nil,

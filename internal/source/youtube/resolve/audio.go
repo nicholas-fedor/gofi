@@ -14,11 +14,12 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Audio is a video's chosen audio format as yt-dlp resolved it.
+// Audio is a video's chosen audio format as YouTube or yt-dlp gave it.
 //
 // Its URL is signed, so it lives in memory only, in the open that uses it and in the resolve cache
 // until ten minutes before it expires. It is never written to disk, logged, sent over IPC, or
@@ -30,7 +31,7 @@ type Audio struct {
 	// Available is when YouTube serves the URL at the latest. It may refuse the URL until then. It
 	// is at most 30 seconds after the resolve.
 	Available time.Time
-	// Header holds the request headers yt-dlp gives for the URL, which the requests repeat.
+	// Header holds the request headers that go with the URL, which the requests repeat.
 	Header http.Header
 	// trusts reports whether gofi fetches media from an address itself.
 	trusts func(target *url.URL) bool
@@ -43,8 +44,8 @@ type Audio struct {
 	// protocol is how the format is fetched, such as https or m3u8_native.
 	protocol string
 	// Info is the video with the format alone, for a download that skips extracting the video
-	// again, or nil when yt-dlp printed too little to build it. It holds the signed URL, so it
-	// lives in memory as the URL does.
+	// again, or nil when YouTube gave the format itself or yt-dlp printed too little to build it. It
+	// holds the signed URL, so it lives in memory as the URL does.
 	Info []byte
 	// Size is the file's size in bytes, or -1 when yt-dlp does not give it.
 	Size int64
@@ -52,6 +53,9 @@ type Audio struct {
 	Chunk int64
 	// Duration is the video's length, or 0 when unknown.
 	Duration time.Duration
+	// asked reports whether YouTube gave the format itself, so yt-dlp can still resolve the video
+	// when YouTube refuses the URL.
+	asked bool
 }
 
 // resolved is what the media template prints.
@@ -164,6 +168,28 @@ func (a *Audio) Fetchable() bool {
 	return err == nil && target.User == nil && a.trusts(target)
 }
 
+// Request returns a request for a range of the media.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - first: the first byte.
+//   - last: the last byte.
+//
+// Returns:
+//   - *[http.Request]: the request, with the headers that go with the URL.
+//   - error: an error for a URL that does not parse, with the URL cut to its host.
+func (a *Audio) Request(ctx context.Context, first, last int64) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.URL, http.NoBody)
+	if err != nil {
+		return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))
+	}
+
+	req.Header = a.Header.Clone()
+	req.Header.Set("Range", httpx.RangeHeader(first, last))
+
+	return req, nil
+}
+
 // WaitAvailable waits until YouTube serves the URL, at most 30 seconds after the resolve.
 //
 // Parameters:
@@ -204,13 +230,13 @@ func (f *format) available() time.Time {
 // Parameters:
 //   - ctx: bounds the run and the DNS lookups.
 //   - ref: the video ID.
-//   - selector: the format selector, such as [ytdlp.AudioFormat], or a format ID to renew.
+//   - id: the format ID to renew, or "" for the best audio.
 //   - args: the run's arguments, with the source's cookie pair or without one.
 //
 // Returns:
 //   - *Audio: the format.
 //   - error: an error for a bad ref, [ytdlp.ErrBadOutput], the cause of ctx, or the run's failure.
-func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp.Args) (*Audio, error) {
+func (r *Resolver) resolve(ctx context.Context, ref, id string, args ytdlp.Args) (*Audio, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {
 		return nil, err
@@ -221,21 +247,17 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 	limited, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
-	out, err := r.runner.Output(limited, args.Resolve(page, selector))
-	if err != nil {
-		return nil, fmt.Errorf("resolve %s: %w", ref, err)
-	}
-
 	var (
 		found  resolved
 		chosen format
 	)
 
-	err = json.Unmarshal(ytdlp.LastLine(out), &found)
-	if err == nil {
-		err = json.Unmarshal(found.Format, &chosen)
+	err = r.runner.Read(limited, args.Resolve(page, id), &found)
+	if err != nil {
+		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
 
+	err = json.Unmarshal(found.Format, &chosen)
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w: %w", ref, ytdlp.ErrBadOutput, err)
 	}
@@ -272,7 +294,7 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 	return &Audio{
 		Header: header, URL: chosen.URL, FormatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
 		Size: size, Chunk: chunk, Duration: length, Info: downloadInfo(&found, chosen.URL, header), trusts: r.trusts,
-		Available: chosen.available(),
+		Available: chosen.available(), asked: false,
 	}, nil
 }
 

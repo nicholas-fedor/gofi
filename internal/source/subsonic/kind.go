@@ -262,14 +262,6 @@ func (k Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.Edit
 	return accounts.EditPlan{SignIn: "", Method: method, Forget: nil}, nil
 }
 
-// Ready reports a Subsonic server ready to add, since it needs nothing of this computer.
-//
-// Returns:
-//   - error: nil.
-func (Kind) Ready(context.Context) error {
-	return nil
-}
-
 // Revise returns the account at the address and as the user the edit gives.
 //
 // Parameters:

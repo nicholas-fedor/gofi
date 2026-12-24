@@ -118,7 +118,7 @@ func New(ctx context.Context, deps *Deps) Views {
 	views.Sources = sourcesview.New(rts.For(sourcesview.Tab().Count, sourcesview.Tab().Title), sourcesview.Deps{
 		Lineup:   deps.Sources.ForTab(sourcelist.CountAlbums, deps.Log, sourcesview.Title),
 		Accounts: deps.Accounts, Backend: deps.Backend, Folders: deps.Folders, Log: deps.Log,
-		Kinds: addKinds(deps.Kinds), Declarer: deps.Kinds,
+		Kinds: addKinds(deps.Kinds), Declarer: deps.Kinds, Ytdlp: deps.Ytdlp,
 	})
 	views.NowPlaying = nowplaying.New(rts.Plain(), nowplaying.Deps{
 		Reports: deps.Scrobble, ServiceName: scrobble.LabelOf, SourceName: deps.SourceTitle,

@@ -277,7 +277,6 @@ func TestKindEdits(t *testing.T) {
 	acct := accounts.Account{Kind: accounts.KindSoundCloud, User: "nick"}
 	none := signin.Inputs{Text: nil, Secrets: nil}
 
-	require.NoError(t, testKind.Ready(t.Context()))
 	assert.Empty(t, testKind.MethodOf(&acct))
 	require.NoError(t, testKind.CheckEdit(&acct, &none))
 

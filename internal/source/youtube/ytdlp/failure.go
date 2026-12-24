@@ -4,39 +4,34 @@
 package ytdlp
 
 import (
+	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/cause"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 )
 
 // runError is a yt-dlp run that failed, with what yt-dlp said about it.
 type runError struct {
 	// Err is how the run ended, such as its exit status.
 	Err error
-	// kind is the kind of failure the message names, such as [ErrUnavailable] or [ErrSignIn], or
-	// nil.
+	// kind is the kind of failure the message names, such as [refusal.ErrUnavailable] or [ErrFailed],
+	// or nil.
 	kind error
 	// Message is yt-dlp's last error line, with each link cut to its host, or "".
 	Message string
 }
 
+// errorLabel starts the lines in which yt-dlp says why a run failed.
+const errorLabel = "ERROR:"
+
 var (
-	// ErrUnavailable is matched by a run that failed because the video or playlist is not
-	// available, such as a private or removed video.
-	ErrUnavailable = cause.New("not available on YouTube", cause.Unavailable)
-	// ErrSignIn is matched by a run that failed because YouTube asks to sign in, such as for an
-	// age-restricted video or a check that the viewer is not a bot.
-	ErrSignIn = cause.New("YouTube asks to sign in", cause.SignIn)
-	// ErrBotCheck is matched by a run that failed because YouTube asks to sign in to confirm the
-	// viewer is not a bot, and matches [ErrSignIn].
-	ErrBotCheck = fmt.Errorf("YouTube checks for bots: %w", ErrSignIn)
-	// ErrPrivate is matched by a run that failed on a private video, which only an account it is
-	// shared with plays, and matches [ErrUnavailable].
-	ErrPrivate = fmt.Errorf("private video: %w", ErrUnavailable)
-	// errRateLimited is matched by a run that failed because YouTube limits the requests for now.
-	errRateLimited = cause.New("YouTube limits the requests for now", cause.RateLimited)
+	// ErrFailed is matched by a run that failed because of yt-dlp itself. That is one that did not
+	// start, crashed, or found no way to read a video that YouTube plays.
+	ErrFailed = cause.New("yt-dlp failed", cause.YtdlpFailed)
+	// ErrBadOutput is returned when yt-dlp prints something gofi cannot read. It matches [ErrFailed].
+	ErrBadOutput = fmt.Errorf("%w: it printed something gofi cannot read", ErrFailed)
 	// errLookup is matched by a run that failed because a server's name was not found.
 	errLookup = cause.New("yt-dlp could not find a server's name", cause.Lookup)
 	// errRefused is matched by a run that failed because a server refused the connection.
@@ -50,19 +45,6 @@ var (
 
 // What yt-dlp's messages say, in lower case, by the kind of failure they name.
 var (
-	// botPhrases mark YouTube's check that the viewer is not a bot.
-	botPhrases = []string{"not a bot"}
-	// privatePhrases mark a private video.
-	privatePhrases = []string{"private video", "this video is private"}
-	// signInPhrases mark a failure that signing in fixes, such as an age-restricted or members-only
-	// video, or any reason YouTube gives that yt-dlp follows with its hint to pass cookies.
-	signInPhrases = []string{
-		"sign in to confirm", "confirm your age", "inappropriate for some users", "members-only",
-		"--cookies for the authentication", "login details are needed", "available for registered users",
-	}
-	// transientPhrases mark a refusal that passes, such as YouTube's rate limit, which no video is
-	// marked unavailable for.
-	transientPhrases = []string{"try again later", "rate-limited"}
 	// lookupPhrases mark a server name that was not found.
 	lookupPhrases = []string{
 		"failed to resolve", "name or service not known", "temporary failure in name resolution",
@@ -74,10 +56,10 @@ var (
 	unreachablePhrases = []string{"network is unreachable", "no route to host"}
 	// timeoutPhrases mark a server that did not answer in time.
 	timeoutPhrases = []string{"timed out"}
-	// unavailablePhrases mark a video or playlist that is removed or blocked where the user is.
-	unavailablePhrases = []string{
-		"video unavailable", "has been removed", "is not available", "no longer available", "does not exist",
-		"available in your country", "not available from your location", "blocked it in your country",
+	// failedPhrases mark a failure of yt-dlp itself. yt-dlp asks to report each error it did not
+	// expect. It finds no format when it could not read the ones YouTube has.
+	failedPhrases = []string{
+		"please report this issue", "requested format is not available", "no video formats found",
 	}
 )
 
@@ -96,14 +78,135 @@ func (e *runError) Error() string {
 // Unwrap returns how the run ended, and the kind of failure its message describes.
 //
 // Returns:
-//   - []error: the run's error and then [ErrUnavailable] or [ErrSignIn] when the message describes
-//     one.
+//   - []error: the run's error, and then the kind when the message has one.
 func (e *runError) Unwrap() []error {
 	if e.kind == nil {
 		return []error{e.Err}
 	}
 
 	return []error{e.Err, e.kind}
+}
+
+// Fallback returns what YouTube itself gives, or runs yt-dlp for it when YouTube does not serve.
+//
+// Parameters:
+//   - ctx: bounds both.
+//   - ask: asks YouTube itself.
+//   - run: runs yt-dlp.
+//
+// Returns:
+//   - T: what the first that served gave.
+//   - error: the cause of ctx, or what [Reason] makes of both failures.
+//
+//nolint:ireturn // T is the type of what is asked for, not an interface.
+func Fallback[T any](ctx context.Context, ask, run func(ctx context.Context) (T, error)) (T, error) {
+	var none T
+
+	found, asked := ask(ctx)
+	if asked == nil {
+		return found, nil
+	}
+
+	if ctx.Err() != nil {
+		return none, fmt.Errorf("ask YouTube: %w", context.Cause(ctx))
+	}
+
+	found, err := run(ctx)
+	if err != nil {
+		return none, Reason(asked, err)
+	}
+
+	return found, nil
+}
+
+// Prefer returns what yt-dlp gives, or asks YouTube itself when yt-dlp is not installed or failed itself.
+// It serves what YouTube refused gofi before, which yt-dlp is likelier to get.
+//
+// Parameters:
+//   - ctx: bounds both.
+//   - run: runs yt-dlp.
+//   - ask: asks YouTube itself.
+//
+// Returns:
+//   - T: what the first that served gave.
+//   - error: the run's failure, or what [Reason] makes of both failures.
+//
+//nolint:ireturn // T is the type of what is asked for, not an interface.
+func Prefer[T any](ctx context.Context, run, ask func(ctx context.Context) (T, error)) (T, error) {
+	var none T
+
+	found, failed := run(ctx)
+	if failed == nil {
+		return found, nil
+	}
+
+	if ctx.Err() != nil || !troubled(failed) {
+		return none, failed
+	}
+
+	found, err := ask(ctx)
+	if err != nil {
+		return none, Reason(err, failed)
+	}
+
+	return found, nil
+}
+
+// Reason returns why a step failed that asked YouTube itself first and then ran yt-dlp.
+//
+// The run's failure says why, unless yt-dlp is not installed or failed itself. YouTube's own refusal
+// then says why, when it names something gofi reads, such as a removed video or a network that is
+// down.
+//
+// Parameters:
+//   - asked: why YouTube's answer did not serve.
+//   - run: why the run failed.
+//
+// Returns:
+//   - error: the reason. A run's failure that gives no more than yt-dlp's own trouble holds asked too.
+func Reason(asked, run error) error {
+	switch {
+	case !troubled(run):
+		return run
+	case cause.Of(asked) != cause.Unknown:
+		return asked
+	default:
+		return fmt.Errorf("%w (YouTube itself: %w)", run, asked)
+	}
+}
+
+// troubled reports whether a run failed because of yt-dlp itself, which says nothing of what was asked
+// for.
+//
+// Parameters:
+//   - run: why the run failed.
+//
+// Returns:
+//   - bool: whether yt-dlp is not installed or failed itself.
+func troubled(run error) bool {
+	kind := cause.Of(run)
+
+	return kind == cause.NoYtdlp || kind == cause.YtdlpFailed
+}
+
+// ended returns how a run of yt-dlp ended.
+//
+// Parameters:
+//   - ctx: the run's context, whose end killed it.
+//   - waited: how waiting for it ended.
+//   - stderr: the end of its error stream.
+//
+// Returns:
+//   - error: the cause of ctx, an error with yt-dlp's last error line for a failed run, or nil.
+func ended(ctx context.Context, waited error, stderr *tailBuffer) error {
+	switch {
+	case ctx.Err() != nil:
+		return fmt.Errorf("yt-dlp: %w", context.Cause(ctx))
+	case waited != nil:
+		return runErrorOf(waited, stderr.String())
+	default:
+		return nil
+	}
 }
 
 // runErrorOf describes a failed run from what yt-dlp wrote to its error stream.
@@ -115,20 +218,27 @@ func (e *runError) Unwrap() []error {
 // Returns:
 //   - *runError: the failure, with yt-dlp's last error line and the kind it names.
 func runErrorOf(err error, stderr string) *runError {
-	msg := lastError(stderr)
+	line, labeled := lastError(stderr)
 
-	return &runError{Err: err, kind: failureKind(msg), Message: msg}
+	kind := failureKind(line)
+	if kind == nil && !labeled {
+		// yt-dlp labels every reason it has, so a run without one crashed or refused its arguments.
+		kind = ErrFailed
+	}
+
+	return &runError{Err: err, kind: kind, Message: shorten(line)}
 }
 
 // lastError returns yt-dlp's last error line without its "ERROR:" label, or its last line when it
-// wrote no error line. The line is scrubbed and cut to 300 runes.
+// wrote no error line.
 //
 // Parameters:
 //   - stderr: the end of the error stream.
 //
 // Returns:
-//   - string: the message, or "" when yt-dlp wrote nothing.
-func lastError(stderr string) string {
+//   - string: the line as yt-dlp wrote it, or "" when it wrote nothing.
+//   - bool: whether it is an error line.
+func lastError(stderr string) (string, bool) {
 	var last, lastErr string
 
 	for line := range strings.Lines(stderr) {
@@ -137,19 +247,30 @@ func lastError(stderr string) string {
 		switch {
 		case line == "":
 			continue
-		case strings.HasPrefix(line, "ERROR:"):
-			lastErr = strings.TrimSpace(strings.TrimPrefix(line, "ERROR:"))
+		case strings.HasPrefix(line, errorLabel):
+			lastErr = strings.TrimSpace(strings.TrimPrefix(line, errorLabel))
 		default:
 			last = line
 		}
 	}
 
-	msg := lastErr
-	if msg == "" {
-		msg = last
+	if lastErr != "" {
+		return lastErr, true
 	}
 
-	msg = scrub(msg)
+	return last, false
+}
+
+// shorten makes a line of yt-dlp's fit to show and log. Each link in it is cut to its host, and the
+// line to 300 runes.
+//
+// Parameters:
+//   - line: the line.
+//
+// Returns:
+//   - string: the message.
+func shorten(line string) string {
+	msg := scrub(line)
 	if runes := []rune(msg); len(runes) > messageLimit {
 		msg = string(runes[:messageLimit]) + "…"
 	}
@@ -163,34 +284,21 @@ func lastError(stderr string) string {
 //   - msg: the message.
 //
 // Returns:
-//   - error: [ErrBotCheck], [ErrSignIn], [ErrPrivate], [ErrUnavailable], a failure of the network
-//     or the rate limit that matches its [cause.Kind], or nil.
+//   - error: a failure of the network that matches its [cause.Kind], [ErrFailed], what [refusal.Of]
+//     reads in the message, or nil.
 func failureKind(msg string) error {
-	lower := strings.ToLower(msg)
-	has := func(phrase string) bool { return strings.Contains(lower, phrase) }
-
-	// kinds are in the order they are checked, since a private video's message also asks to sign
-	// in.
-	kinds := []struct {
-		kind    error
-		phrases []string
-	}{
-		{ErrBotCheck, botPhrases},
-		{ErrPrivate, privatePhrases},
-		{ErrSignIn, signInPhrases},
-		{errRateLimited, transientPhrases},
-		{errLookup, lookupPhrases},
-		{errRefused, refusedPhrases},
-		{errUnreachable, unreachablePhrases},
-		{errTimeout, timeoutPhrases},
-		{ErrUnavailable, unavailablePhrases},
+	own := refusal.Match(msg, []refusal.Named{
+		{Err: errLookup, Phrases: lookupPhrases},
+		{Err: errRefused, Phrases: refusedPhrases},
+		{Err: errUnreachable, Phrases: unreachablePhrases},
+		{Err: errTimeout, Phrases: timeoutPhrases},
+		{Err: ErrFailed, Phrases: failedPhrases},
+	})
+	if own != nil {
+		return own //nolint:wrapcheck // The error is the kind itself.
 	}
 
-	for _, named := range kinds {
-		if slices.ContainsFunc(named.phrases, has) {
-			return named.kind
-		}
-	}
-
-	return nil
+	// "Requested format is not available" also reads as a video that is not available, so a refusal is
+	// looked for last.
+	return refusal.Of(msg) //nolint:wrapcheck // The refusal is the kind itself.
 }

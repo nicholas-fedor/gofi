@@ -5,6 +5,7 @@ package resolve
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"slices"
@@ -16,7 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
 // What yt-dlp 2026.08.19 prints for the videos it cannot resolve.
@@ -67,12 +71,29 @@ func trustsMedia(target *url.URL) bool {
 // Returns:
 //   - *Resolver: the resolver.
 func newTestResolver(yt *ytdlptest.Fake, cookies bool) *Resolver {
-	var args func() (ytdlp.Args, error)
+	cfg := offlineConfig(yt.Runner())
 	if cookies {
-		args = func() (ytdlp.Args, error) { return ytdlp.Cookies("firefox:work"), nil }
+		cfg.Cookies = func() (ytdlp.Args, error) { return ytdlp.Cookies("firefox:work"), nil }
 	}
 
-	return New(yt.Runner(), args, trustsMedia, nil, nil)
+	return New(cfg)
+}
+
+// offlineConfig returns what a resolver without a network resolves with. YouTube itself never
+// answers it, which leaves the videos to yt-dlp.
+//
+// Parameters:
+//   - runner: runs yt-dlp.
+//
+// Returns:
+//   - *Config: the config, which trusts YouTube's media hosts and has no cookies and no DNS lookup.
+func offlineConfig(runner *ytdlp.Runner) *Config {
+	client := youtubetest.Offline()
+
+	return &Config{
+		Tube: innertube.NewClient(client, ""), Runner: runner, Client: client, Cookies: nil, Trusts: trustsMedia,
+		Lookup: nil,
+	}
 }
 
 // withCookies reports whether a run's arguments include the cookie pair.
@@ -138,10 +159,10 @@ func TestResolveBotCheck(t *testing.T) {
 
 	resolver.now = clock.now
 
-	_, err := resolver.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+	_, err := resolver.resolvePlay(t.Context(), testVideo, "")
 	require.NoError(t, err)
 
-	_, err = resolver.resolvePlay(t.Context(), "aaaaaaaaaaa", ytdlp.AudioFormat)
+	_, err = resolver.resolvePlay(t.Context(), "aaaaaaaaaaa", "")
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)
@@ -150,7 +171,7 @@ func TestResolveBotCheck(t *testing.T) {
 
 	clock.advance(botPause)
 
-	_, err = resolver.resolvePlay(t.Context(), "bbbbbbbbbbb", ytdlp.AudioFormat)
+	_, err = resolver.resolvePlay(t.Context(), "bbbbbbbbbbb", "")
 	require.NoError(t, err)
 
 	runs = yt.Runs(t)
@@ -169,9 +190,9 @@ func TestUnavailableVideos(t *testing.T) {
 
 	assert.False(t, resolver.Unavailable(testVideo))
 
-	require.ErrorIs(t, resolver.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
+	require.ErrorIs(t, resolver.Warm(t.Context(), testVideo), refusal.ErrUnavailable)
 	assert.True(t, resolver.Unavailable(testVideo))
-	require.ErrorIs(t, resolver.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
+	require.ErrorIs(t, resolver.Warm(t.Context(), testVideo), refusal.ErrUnavailable)
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 1, "a marked video runs no yt-dlp")
@@ -180,7 +201,7 @@ func TestUnavailableVideos(t *testing.T) {
 	private := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: privateMessage})
 	shared := newTestResolver(private, true)
 
-	require.ErrorIs(t, shared.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
+	require.ErrorIs(t, shared.Warm(t.Context(), testVideo), refusal.ErrUnavailable)
 	assert.Len(t, private.Runs(t), 2, "a private video tries the account's cookies")
 	assert.True(t, shared.Unavailable(testVideo))
 }
@@ -203,7 +224,7 @@ func TestSignInIsNotUnavailable(t *testing.T) {
 
 			_, _, err := resolver.Format(t.Context(), testVideo)
 			require.Error(t, err)
-			require.NotErrorIs(t, err, ytdlp.ErrUnavailable)
+			require.NotErrorIs(t, err, refusal.ErrUnavailable)
 
 			_, _, err = resolver.Format(t.Context(), testVideo)
 			require.Error(t, err)
@@ -222,8 +243,8 @@ func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	resolver := newTestResolver(yt, true)
 
 	for range 2 {
-		_, err := resolver.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
-		require.ErrorIs(t, err, ytdlp.ErrSignIn)
+		_, err := resolver.resolvePlay(t.Context(), testVideo, "")
+		require.ErrorIs(t, err, refusal.ErrSignIn)
 	}
 
 	runs := yt.Runs(t)
@@ -237,9 +258,41 @@ func TestCookieNeedKeptOnSuccess(t *testing.T) {
 func TestFailureFixes(t *testing.T) {
 	t.Parallel()
 
-	assert.False(t, gone(fmt.Errorf("resolve: %w", ytdlp.ErrSignIn)))
-	assert.True(t, gone(fmt.Errorf("resolve: %w", ytdlp.ErrUnavailable)))
-	assert.True(t, cookiesFix(fmt.Errorf("resolve: %w", ytdlp.ErrPrivate)))
-	assert.True(t, cookiesFix(fmt.Errorf("resolve: %w", ytdlp.ErrSignIn)))
-	assert.False(t, cookiesFix(fmt.Errorf("resolve: %w", ytdlp.ErrUnavailable)))
+	assert.False(t, gone(fmt.Errorf("resolve: %w", refusal.ErrSignIn)))
+	assert.True(t, gone(fmt.Errorf("resolve: %w", refusal.ErrUnavailable)))
+	assert.True(t, cookiesFix(fmt.Errorf("resolve: %w", refusal.ErrPrivate)))
+	assert.True(t, cookiesFix(fmt.Errorf("resolve: %w", refusal.ErrSignIn)))
+	assert.False(t, cookiesFix(fmt.Errorf("resolve: %w", refusal.ErrUnavailable)))
+}
+
+// TestResolveWithoutYtdlp covers a source on a computer without yt-dlp. A video that YouTube says is gone
+// is marked, one that asks to sign in fails with that, and one that YouTube gives no file for says that
+// yt-dlp is missing.
+func TestResolveWithoutYtdlp(t *testing.T) {
+	t.Parallel()
+
+	// tests are YouTube's reasons with the failure and whether the video is marked.
+	for name, tt := range map[string]struct {
+		want   error
+		reason string
+		gone   bool
+	}{
+		"gone":    {reason: "This video is unavailable", want: refusal.ErrUnavailable, gone: true},
+		"sign in": {reason: "Sign in to confirm your age", want: refusal.ErrSignIn, gone: false},
+		"other":   {reason: "Not here", want: toolchain.ErrNoYtdlp, gone: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			api := youtubetest.NewAPI(t, refuseVideo(tt.reason))
+			cfg := offlineConfig(ytdlptest.Missing())
+			cfg.Tube = innertube.NewClient(&http.Client{}, api.URL())
+
+			resolver := New(cfg)
+
+			_, _, err := resolver.Format(t.Context(), testVideo)
+			require.ErrorIs(t, err, tt.want)
+			assert.Equal(t, tt.gone, resolver.Unavailable(testVideo))
+		})
+	}
 }

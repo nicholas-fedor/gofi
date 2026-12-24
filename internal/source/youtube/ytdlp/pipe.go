@@ -9,25 +9,18 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os/exec"
 	"sync"
 )
 
 // pipeBody is the output of a yt-dlp that downloads a video's audio to it. It reads to the end of
 // the download, and closing it kills yt-dlp and waits for it.
 type pipeBody struct {
-	// err is how yt-dlp ended, once it has.
-	err error
 	// out is yt-dlp's output.
 	out io.ReadCloser
-	// cmd is the running yt-dlp.
-	cmd *exec.Cmd
-	// cancel kills it.
+	// cancel kills yt-dlp.
 	cancel context.CancelFunc
-	// stderr is the end of its error stream.
-	stderr *tailBuffer
-	// once waits for it once.
-	once sync.Once
+	// wait waits for yt-dlp and returns how it ended, the same each time.
+	wait func() error
 	// ended reports that the download's last byte was read, which only Read reads and changes.
 	ended bool
 }
@@ -40,7 +33,8 @@ var _ io.ReadCloser = (*pipeBody)(nil)
 //   - error: always nil. How yt-dlp ended shows in the last Read.
 func (p *pipeBody) Close() error {
 	p.cancel()
-	p.wait()
+
+	_ = p.wait() //nolint:errcheck // The last Read returns how yt-dlp ended.
 
 	return nil
 }
@@ -52,8 +46,7 @@ func (p *pipeBody) Close() error {
 //
 // Returns:
 //   - int: how many bytes were read.
-//   - error: a bare [io.EOF] when yt-dlp finished the download, or an error with yt-dlp's last
-//     error
+//   - error: a bare [io.EOF] when yt-dlp finished the download, or an error with yt-dlp's last error
 //     line when it failed.
 func (p *pipeBody) Read(dst []byte) (int, error) {
 	if p.ended {
@@ -70,7 +63,6 @@ func (p *pipeBody) Read(dst []byte) (int, error) {
 	}
 
 	p.ended = true
-	p.wait()
 
 	return read, p.end()
 }
@@ -81,21 +73,12 @@ func (p *pipeBody) Read(dst []byte) (int, error) {
 //   - error: a bare [io.EOF] when yt-dlp finished it, or an error with yt-dlp's last error line
 //     when it failed.
 func (p *pipeBody) end() error {
-	if p.err != nil {
-		return p.err
+	err := p.wait()
+	if err != nil {
+		return err
 	}
 
 	return io.EOF
-}
-
-// wait waits for yt-dlp once, and keeps how it ended.
-func (p *pipeBody) wait() {
-	p.once.Do(func() {
-		err := p.cmd.Wait()
-		if err != nil {
-			p.err = runErrorOf(err, p.stderr.String())
-		}
-	})
 }
 
 // Pipe starts yt-dlp downloading to its output, for the stream to read.
@@ -109,29 +92,37 @@ func (p *pipeBody) wait() {
 // Returns:
 //   - [io.ReadCloser]: the download. The caller closes it. A failed run reads as an error with
 //     yt-dlp's last error line once its output ends.
-//   - error: the start failure.
+//   - error: [toolchain.ErrNoYtdlp], the cause of ctx when it ended first, or [ErrFailed] when yt-dlp
+//     does not start.
 func (r *Runner) Pipe(ctx context.Context, args []string, input []byte) (io.ReadCloser, error) {
+	found, err := r.find()
+	if err != nil {
+		return nil, err
+	}
+
 	ctx, cancel := context.WithCancel(ctx)
 
-	cmd, stderr := r.prepare(ctx, args)
+	cmd, stderr := found.prepare(ctx, args)
 
 	if input != nil {
 		cmd.Stdin = bytes.NewReader(input)
 	}
 
-	out, err := cmd.StdoutPipe()
+	out, err := start(ctx, cmd, stderr)
 	if err != nil {
 		cancel()
+		r.note(err)
 
-		return nil, fmt.Errorf("start yt-dlp: %w", err)
+		return nil, err
 	}
 
-	err = cmd.Start()
-	if err != nil {
-		cancel()
+	wait := sync.OnceValue(func() error {
+		err := ended(ctx, cmd.Wait(), stderr)
 
-		return nil, fmt.Errorf("start yt-dlp: %w", err)
-	}
+		r.note(err)
 
-	return &pipeBody{err: nil, out: out, cmd: cmd, cancel: cancel, stderr: stderr, once: sync.Once{}, ended: false}, nil
+		return err
+	})
+
+	return &pipeBody{out: out, cancel: cancel, wait: wait, ended: false}, nil
 }

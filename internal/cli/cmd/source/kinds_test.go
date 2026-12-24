@@ -603,7 +603,7 @@ func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, use
 
 			return store, nil
 		},
-		Ask: user.asker(), HTTP: fake.Client(), Ytdlp: nil,
+		Ask: user.asker(), HTTP: fake.Client(),
 		Kinds: map[string]accounts.Kind{
 			accounts.KindSoundCloud: soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""},
 		},

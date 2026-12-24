@@ -39,7 +39,7 @@ const (
 // playlists through yt-dlp.
 //
 // Opening Watch later lists its videos through yt-dlp with the browser's cookies. It warms the
-// first video through a resolve without them, since the video plays without cookies.
+// first video through YouTube itself, since the video plays without cookies.
 func TestYouTubeBoth(t *testing.T) {
 	t.Parallel()
 

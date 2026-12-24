@@ -8,11 +8,9 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
@@ -32,7 +30,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// service plays, searches, and lists YouTube and YouTube Music through yt-dlp.
+// service plays, searches, and lists YouTube and YouTube Music. It asks YouTube itself as an anonymous
+// viewer, and yt-dlp when YouTube's answer does not serve or the browser cookies are needed.
 //
 // Every item it lists has its key, and its refs are video and playlist IDs. How it uses the user's
 // account follows the account's [youtubelogin.Login].
@@ -40,6 +39,8 @@ import (
 // It is an anonymous viewer, or it uses the user's browser cookies, which yt-dlp reads for every
 // run, the YouTube Data API for the playlists, or both, each where it serves.
 type service struct {
+	// tube asks YouTube itself.
+	tube *innertube.Client
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
 	// art fetches the thumbnails, from YouTube's image hosts alone.
@@ -79,11 +80,12 @@ var (
 // HTTP client, and sends no request.
 //
 // Parameters:
-//   - runner: runs yt-dlp, from [ytdlp.FindRunner].
+//   - runner: runs yt-dlp, such as [ytdlp.Installed].
 //   - client: the HTTP client, such as the one [httpx.NewClient] returns.
 //   - key: the key the source is registered under, which its items have too.
 //   - login: how the source signs in, which for the zero Login is as an anonymous viewer.
-//   - ends: where the source fetches the media from, the zero Endpoints for YouTube's own hosts.
+//   - ends: the servers the source uses for YouTube and the media, and the zero Endpoints gives their
+//     own.
 //
 // Returns:
 //   - *service: the source.
@@ -91,7 +93,8 @@ func newService(
 	runner *ytdlp.Runner, client *http.Client, key string, login youtubelogin.Login, ends Endpoints,
 ) *service {
 	src := &service{
-		runner: runner, art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
+		tube: innertube.NewClient(client, ends.YouTube), runner: runner,
+		art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
 		library: newLibrary(), resolver: nil, media: nil, where: browsers.System(), key: key, login: login,
 		idle: readahead.StreamIdle,
 	}
@@ -103,8 +106,10 @@ func newService(
 		cookies = src.args
 	}
 
-	src.resolver = resolve.New(runner, cookies, ends.trusts, net.DefaultResolver.LookupHost,
-		func(target *url.URL) bool { return httpx.Proxied(client, target) })
+	src.resolver = resolve.New(&resolve.Config{
+		Tube: src.tube, Runner: runner, Client: client, Cookies: cookies, Trusts: ends.trusts,
+		Lookup: net.DefaultResolver.LookupHost,
+	})
 	src.media = ranged.NewClient(httpx.Pinned(client, ends.trusts), src.resolver, src.idle)
 
 	return src
@@ -123,10 +128,10 @@ func newService(
 //   - ctx: bounds the credential reads.
 //   - creds: the secrets store, or nil for an account that keeps no credentials.
 //   - acct: the YouTube account.
-//   - runner: runs yt-dlp, from [ytdlp.FindRunner].
+//   - runner: runs yt-dlp, such as [ytdlp.Installed].
 //   - client: the HTTP client, such as the one [httpx.NewClient] returns.
-//   - ends: the servers the source uses for Google and the media, and the zero Endpoints gives
-//     their own.
+//   - ends: the servers the source uses for YouTube, Google, and the media, and the zero Endpoints
+//     gives their own.
 //
 // Returns:
 //   - *service: the source.
@@ -215,67 +220,6 @@ func (s *service) currentLogin() youtubelogin.Login {
 	return login
 }
 
-// describe checks that yt-dlp runs, and with an account, that the account's playlists list.
-//
-// Parameters:
-//   - ctx: bounds the run and the listing.
-//
-// Returns:
-//   - string: such as yt-dlp 2026.08.19, or yt-dlp 2026.08.19, cookies from Firefox, 14 playlists.
-//   - error: the run's failure, or the listing's, which matches [source.ErrSignIn] when signing in
-//     again fixes it.
-func (s *service) describe(ctx context.Context) (string, error) {
-	version, err := s.runner.Version(ctx)
-	if err != nil {
-		return "", err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the check.
-	}
-
-	described := ytdlp.Program + " " + version
-	if s.login.Anonymous() {
-		return described, nil
-	}
-
-	all, err := s.listing(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	login := s.currentLogin()
-
-	return strings.Join([]string{described, login.Summary(), playlistCount(len(all))}, ", "), nil
-}
-
-// list runs yt-dlp for a flat listing and remembers the thumbnails of its entries.
-//
-// Parameters:
-//   - ctx: bounds the run.
-//   - args: the run's arguments.
-//
-// Returns:
-//   - entry: the listing.
-//   - error: [ytdlp.ErrBadOutput], or the run's failure.
-func (s *service) list(ctx context.Context, args []string) (entry, error) {
-	out, err := s.runner.Output(ctx, args)
-	if err != nil {
-		return entry{}, err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the listing.
-	}
-
-	listing, err := decodeEntry(ytdlp.LastLine(out))
-	if err != nil {
-		return entry{}, err
-	}
-
-	if listing.ID != "" && len(listing.Thumbnails) > 0 {
-		s.thumbs.keep(listing.ID, listing.Thumbnails)
-	}
-
-	for i := range listing.Entries {
-		s.thumbs.keep(listing.Entries[i].ID, listing.Entries[i].Thumbnails)
-	}
-
-	return listing, nil
-}
-
 // locked returns the availabilities of the videos the source's viewer cannot play.
 //
 // For an anonymous viewer, or one whose library alone comes from a Google account, those are the
@@ -332,19 +276,4 @@ func googleSession(
 	app := google.NewClient(client, base, values[signin.FieldClientID], values[signin.FieldClientSecret])
 
 	return app.Session(keeper, &token), nil
-}
-
-// playlistCount writes how many playlists a listing holds.
-//
-// Parameters:
-//   - count: how many.
-//
-// Returns:
-//   - string: such as 1 playlist or 14 playlists.
-func playlistCount(count int) string {
-	if count == 1 {
-		return "1 playlist"
-	}
-
-	return strconv.Itoa(count) + " playlists"
 }

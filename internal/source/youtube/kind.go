@@ -14,6 +14,7 @@ import (
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -24,12 +25,13 @@ import (
 
 // Kind adds YouTube sources for the accounts manager and the source commands, and builds their
 // sources. A source uses YouTube as an anonymous viewer, through a browser's cookies, through a
-// Google account, or through both. It keeps playlists alone and plays through yt-dlp.
+// Google account, or through both. It keeps playlists alone.
 type Kind struct {
-	// Find looks for yt-dlp.
-	Find func() (*ytdlp.Runner, error)
-	// Ends are the servers the sources use for Google and the media, and the zero Endpoints gives
-	// their own.
+	// Ytdlp runs yt-dlp, which the sources need only for browser cookies and for what YouTube does not
+	// give gofi itself, such as live streams.
+	Ytdlp *ytdlp.Runner
+	// Ends are the servers the sources use for YouTube, Google, and the media, and the zero Endpoints
+	// gives their own.
 	Ends Endpoints
 }
 
@@ -54,8 +56,8 @@ var (
 )
 
 // Begin starts adding a YouTube source with method, or signing an existing one in to a Google
-// account again. With no account or cookies, the flow's only step finds yt-dlp. With a Google
-// account, the flow signs in through the device flow.
+// account again. With no account or cookies, the flow has one step, which needs nothing of the user.
+// With a Google account, the flow signs in through the device flow.
 //
 // Parameters:
 //   - method: [signin.MethodNone], [signin.MethodCookies], or [signin.MethodGoogle].
@@ -67,28 +69,35 @@ var (
 //
 // Returns:
 //   - signin.Flow: the flow.
-//   - error: [signin.ErrUnknownMethod], or [browsers.ErrUnknown] or [browsers.ErrBadProfile] for
-//     cookies gofi cannot read.
+//   - error: [signin.ErrUnknownMethod], [browsers.ErrUnknown] or [browsers.ErrBadProfile] for
+//     cookies gofi cannot read, or [toolchain.ErrNoYtdlp] for cookies the source did not read
+//     before.
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (k Kind) Begin(
 	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store,
 	client *http.Client,
 ) (signin.Flow, error) {
-	cookies, err := cookiesOf(existing, in)
+	cookies, err := k.cookiesOf(existing, in)
 	if err != nil {
 		return nil, err
 	}
 
 	switch method {
 	case signin.MethodNone:
-		return k.found(&youtubelogin.Login{Cookies: nil, Channel: "", Google: false}), nil
+		return signin.Once(func(ctx context.Context) (signin.Result, error) {
+			login := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
+
+			return signedIn(&login, nil, describeYtdlp(k.Ytdlp.Version(ctx))), nil
+		}), nil
 	case signin.MethodCookies:
 		if cookies == nil {
 			return nil, fmt.Errorf("%w: no browser", browsers.ErrUnknown)
 		}
 
-		return k.found(&youtubelogin.Login{Cookies: cookies, Channel: "", Google: false}), nil
+		return signin.Once(func(ctx context.Context) (signin.Result, error) {
+			return k.cookiesResult(ctx, cookies)
+		}), nil
 	case signin.MethodGoogle:
 		id, secret := in.Secrets[signin.FieldClientID], in.Secrets[signin.FieldClientSecret]
 		start := func(ctx context.Context) (*google.Link, error) {
@@ -101,58 +110,20 @@ func (k Kind) Begin(
 			}
 		}
 
-		return &googleFlow{start: start, find: k.Find, link: nil, cookies: cookies, done: false}, nil
+		return &googleFlow{start: start, runner: k.Ytdlp, link: nil, cookies: cookies, done: false}, nil
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
 }
 
-// Check builds the source of a YouTube account and checks that yt-dlp runs, and with an
-// account, that the account's playlists list.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - acct: the account.
-//   - creds: the secrets store with a Google account's sign-in, or nil.
-//   - client: sends the calls.
-//
-// Returns:
-//   - signin.Result: the summary, such as yt-dlp 2026.08.19, cookies from Firefox, 14 playlists.
-//   - error: [toolchain.ErrNoYtdlp], or the check's failure, which matches [source.ErrSignIn] when
-//     signing in again fixes it.
-func (k Kind) Check(
-	ctx context.Context, acct *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store,
-	client *http.Client,
-) (signin.Result, error) {
-	runner, err := k.Find()
-	if err != nil {
-		return signin.Result{}, err
-	}
-
-	src, err := connect(ctx, creds, acct, runner, client, k.Ends)
-	if err != nil {
-		return signin.Result{}, err
-	}
-
-	summary, err := src.describe(ctx)
-	if err != nil {
-		return signin.Result{}, err
-	}
-
-	return signin.Result{
-		Secrets: nil, Extra: acct.Extra, Name: name, URL: acct.URL, User: acct.User, Software: "",
-		Summary: summary, Albums: signin.UnknownCount,
-	}, nil
-}
-
 // Connect builds the source of a YouTube account, which keeps playlists alone and searches.
 //
 // It also fetches thumbnails and reads the links the user names. Its listings leave out the videos
-// its viewer cannot play, such as those that need an account for a source signed in to none.
+// its viewer cannot play, such as those that need an account for a source signed in to none. Each
+// listing is kept for ten minutes, or until the source's Refresh.
 //
-// When yt-dlp is missing or the sign-in cannot be read, every listing and search of the source
-// fails with the reason, and the source's status says why. A source named "youtube" shows as
-// YouTube.
+// When the sign-in cannot be read, every listing and search of the source fails with the reason, and
+// the source's status says why. A source named "youtube" shows as YouTube.
 //
 // Parameters:
 //   - ctx: bounds a Google account's credential reads.
@@ -171,7 +142,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
-		Test: nil, Err: nil,
+		Check: nil, Test: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: nil,
 		Paging:        catalog.Paging{Rows: 0, Local: false},
@@ -179,14 +150,7 @@ func (k Kind) Connect(
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 
-	runner, err := k.Find()
-
-	var src *service
-
-	if err == nil {
-		src, err = connect(ctx, creds, acct, runner, client, k.Ends)
-	}
-
+	src, err := connect(ctx, creds, acct, k.Ytdlp, client, k.Ends)
 	if err != nil {
 		down := source.Unreachable{Err: err}
 
@@ -197,15 +161,16 @@ func (k Kind) Connect(
 	}
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Link = src, src, src, src, src
-	conn.PlaylistSorts = src.playlistSorts()
+	conn.PlaylistSorts, conn.Refresh = src.playlistSorts(), src.library.fresh.Forget
+	conn.Check = src.answers
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
-		_, err := src.describe(ctx)
+		found, err := src.verify(ctx)
 
-		return source.Tested{User: "", Playlists: 0, Counted: false}, err
+		return source.Tested{Limits: found.limits(), User: "", Playlists: 0, Counted: false}, err
 	}
 	conn.Player = source.Player{Open: src, Seek: src, Warm: src.resolver, Report: nil, Live: false}
 
-	return conn
+	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }
 
 // Keeps reports whether a sign-in with method keeps credentials. A Google account keeps its OAuth
@@ -278,15 +243,15 @@ func (Kind) Methods() []signin.Method {
 // Returns:
 //   - accounts.Account: the account after the edit.
 //   - error: an error to turn on a Google account the source keeps no sign-in for, since that signs
-//     in through the device flow, or [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies
-//     gofi cannot read.
-func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
+//     in through the device flow, [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies gofi
+//     cannot read, or [toolchain.ErrNoYtdlp] for cookies the source did not read before.
+func (k Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	was, err := youtubelogin.Of(acct)
 	if err != nil {
 		was = youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 	}
 
-	cookies, err := cookiesOf(acct, in)
+	cookies, err := k.cookiesOf(acct, in)
 	if err != nil {
 		return accounts.Account{}, err
 	}
@@ -311,28 +276,10 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 	return edited, nil
 }
 
-// found returns a sign-in whose only step finds yt-dlp and hands out login.
-//
-// Parameters:
-//   - login: how the source signs in.
-//
-// Returns:
-//   - signin.Flow: the sign-in.
-//
-//nolint:ireturn // A kind hands out the flow of its sign-in.
-func (k Kind) found(login *youtubelogin.Login) signin.Flow {
-	return signin.Once(func(context.Context) (signin.Result, error) {
-		_, err := k.Find()
-		if err != nil {
-			return signin.Result{}, err
-		}
-
-		return result(login, nil), nil
-	})
-}
-
 // cookiesOf returns the browser and profile a sign-in or an edit reads cookies from. Those are the
 // ones in gives, or the existing source's when it gives none. An empty browser in it means none.
+//
+// Only yt-dlp reads them, so cookies the source does not read yet need it installed.
 //
 // Parameters:
 //   - existing: the source, or nil for a new one.
@@ -340,11 +287,13 @@ func (k Kind) found(login *youtubelogin.Login) signin.Flow {
 //
 // Returns:
 //   - *browsers.Cookies: the browser and profile, or nil for none.
-//   - error: [browsers.ErrUnknown] or [browsers.ErrBadProfile].
-func cookiesOf(existing *accounts.Account, in *signin.Inputs) (*browsers.Cookies, error) {
+//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile], or [toolchain.ErrNoYtdlp].
+func (k Kind) cookiesOf(existing *accounts.Account, in *signin.Inputs) (*browsers.Cookies, error) {
+	kept := keptCookies(existing)
+
 	browser, given := in.Text[youtubelogin.FieldBrowser]
 	if !given {
-		return keptCookies(existing), nil
+		return kept, nil
 	}
 
 	if browser == "" {
@@ -356,7 +305,51 @@ func cookiesOf(existing *accounts.Account, in *signin.Inputs) (*browsers.Cookies
 		return nil, err //nolint:wrapcheck // The browsers error is the message the commands and the TUI show.
 	}
 
+	if kept == nil || *kept != cookies {
+		_, err = k.Ytdlp.Path()
+		if err != nil {
+			return nil, fmt.Errorf("read browser cookies: %w", err)
+		}
+	}
+
 	return &cookies, nil
+}
+
+// cookiesResult returns what a sign-in with a browser's cookies found, once yt-dlp runs.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - cookies: the browser and profile.
+//
+// Returns:
+//   - signin.Result: the result.
+//   - error: the failure of the run that prints yt-dlp's version.
+func (k Kind) cookiesResult(ctx context.Context, cookies *browsers.Cookies) (signin.Result, error) {
+	version, err := k.Ytdlp.Version(ctx)
+	if err != nil {
+		return signin.Result{}, fmt.Errorf("read browser cookies: %w", err)
+	}
+
+	login := youtubelogin.Login{Cookies: cookies, Channel: "", Google: false}
+
+	return signedIn(&login, nil, describeYtdlp(version, nil)), nil
+}
+
+// signedIn returns what a sign-in found, with the login's details, the credentials, a name after
+// YouTube, and a summary of the login and of the yt-dlp installed.
+//
+// Parameters:
+//   - login: how the source signs in.
+//   - fields: a Google account's OAuth client and refresh token, or nil.
+//   - tool: describes yt-dlp, as describeYtdlp does.
+//
+// Returns:
+//   - signin.Result: the result.
+func signedIn(login *youtubelogin.Login, fields map[string]secrets.Secret, tool string) signin.Result {
+	return signin.Result{
+		Secrets: fields, Extra: login.Extra(), Name: name, URL: links.Home, User: login.Channel, Software: "",
+		Summary: login.Summary() + summaryJoin + tool, Albums: signin.UnknownCount,
+	}
 }
 
 // keptCookies returns the browser and profile a source reads cookies from.
@@ -378,20 +371,4 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 	}
 
 	return browsers.Clone(login.Cookies)
-}
-
-// result returns what a sign-in found, with the login's details, the credentials, a name after
-// YouTube, and the login's summary.
-//
-// Parameters:
-//   - login: how the source signs in.
-//   - fields: a Google account's OAuth client and refresh token, or nil.
-//
-// Returns:
-//   - signin.Result: the result.
-func result(login *youtubelogin.Login, fields map[string]secrets.Secret) signin.Result {
-	return signin.Result{
-		Secrets: fields, Extra: login.Extra(), Name: name, URL: links.Home, User: login.Channel, Software: "",
-		Summary: login.Summary(), Albums: signin.UnknownCount,
-	}
 }

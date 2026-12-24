@@ -133,14 +133,6 @@ func (*fakeKind) Declaration() Declaration {
 	return Declaration{Name: "fake"}
 }
 
-// Ready reports the kind ready.
-//
-// Returns:
-//   - error: nil.
-func (*fakeKind) Ready(context.Context) error {
-	return nil
-}
-
 // MethodOf tells no methods apart.
 //
 // Returns:

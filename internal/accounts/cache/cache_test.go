@@ -152,7 +152,7 @@ func TestBrowserKeysShelves(t *testing.T) {
 
 	every := albumsReq("", 0, 100)
 	genre, decade, reversed := every, every, every
-	genre.genre, decade.decade, reversed.reversed = "Trip hop", 1990, true
+	genre.albums.Genre, decade.albums.Decade, reversed.albums.Reversed = "Trip hop", 1990, true
 
 	for _, req := range []request{every, genre, decade, reversed, every, genre, decade, reversed} {
 		askAll(t, browsing(cached), req)
@@ -176,7 +176,7 @@ func TestBrowserKeysTrackOrders(t *testing.T) {
 
 	byArtist := trackPageReq(0, 50)
 	byTitle, reversed := byArtist, byArtist
-	byTitle.tracks, reversed.reversed = catalog.TrackTitle, true
+	byTitle.tracks.Sort, reversed.tracks.Reversed = catalog.TrackTitle, true
 
 	for _, req := range []request{byArtist, byTitle, reversed, byArtist, byTitle, reversed} {
 		_, err := ask(t.Context(), listed, req)
@@ -200,7 +200,7 @@ func TestBrowserKeysArtistOrders(t *testing.T) {
 
 	byName := artistsReq(0, 50)
 	byAlbums, reversed := byName, byName
-	byAlbums.artists, reversed.reversed = catalog.ArtistAlbums, true
+	byAlbums.artists.Sort, reversed.artists.Reversed = catalog.ArtistAlbums, true
 
 	for _, req := range []request{byName, byAlbums, reversed, byName, byAlbums, reversed} {
 		_, err := ask(t.Context(), listed, req)

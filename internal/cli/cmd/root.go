@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/auth"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/config"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/control"
@@ -50,14 +51,16 @@ type Player func(ctx context.Context, dataDir, logLevel string) error
 // NewRootCmd creates the gofi root command with all subcommands registered.
 //
 // Parameters:
-//   - sources: the kinds the source commands sign in with, and the yt-dlp they check.
+//   - kinds: the kinds the source commands sign in with, by kind.
 //   - scrobbling: the scrobbling services the scrobble commands link and list.
 //   - play: builds and runs the player when the root command runs without a subcommand.
 //   - service: builds and runs the player without the TUI, for gofi serve.
 //
 // Returns:
 //   - *cobra.Command: the configured root command.
-func NewRootCmd(sources source.Deps, scrobbling scrobble.Services, play, service Player) *cobra.Command {
+func NewRootCmd(
+	kinds map[string]accounts.Kind, scrobbling scrobble.Services, play, service Player,
+) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:           "gofi",
 		Short:         "Terminal music player",
@@ -92,7 +95,7 @@ func NewRootCmd(sources source.Deps, scrobbling scrobble.Services, play, service
 		return play(cmd.Context(), flags.DataDir, flags.Level())
 	}
 
-	registerCmds(rootCmd, flags, sources, scrobbling, service)
+	registerCmds(rootCmd, flags, kinds, scrobbling, service)
 
 	return rootCmd
 }
@@ -102,11 +105,12 @@ func NewRootCmd(sources source.Deps, scrobbling scrobble.Services, play, service
 // Parameters:
 //   - rootCmd: the root command.
 //   - rootFlags: the root flags.
-//   - sources: the kinds the source commands sign in with, and the yt-dlp they check.
+//   - kinds: the kinds the source commands sign in with, by kind.
 //   - scrobbling: the scrobbling services the scrobble commands link.
 //   - service: builds and runs the player without the TUI, for gofi serve.
 func registerCmds(
-	rootCmd *cobra.Command, rootFlags *root.Flags, sources source.Deps, scrobbling scrobble.Services, service Player,
+	rootCmd *cobra.Command, rootFlags *root.Flags, kinds map[string]accounts.Kind, scrobbling scrobble.Services,
+	service Player,
 ) {
 	rootCmd.AddCommand(
 		auth.NewCommand(rootFlags),
@@ -121,7 +125,7 @@ func registerCmds(
 		radio.NewCommand(rootFlags),
 		scrobblecmd.NewCommand(rootFlags, scrobbling),
 		serve.NewCommand(rootFlags, serve.Service(service)),
-		source.NewCommand(rootFlags, sources),
+		source.NewCommand(rootFlags, kinds),
 		theme.NewCommand(rootFlags),
 		version.NewCommand(),
 	)

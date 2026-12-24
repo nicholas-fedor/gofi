@@ -145,7 +145,7 @@ func (s *State) localCard(src *sourcecard.Source) card.Card {
 	return card.Card{
 		Status: s.localBadge(), Name: src.Name, Kind: sourcecard.FilesCopy,
 		Details: format.Join(strings.Join(parts, style.Separator), s.albums(src.Key), watching, src.SearchWord()),
-		Stored:  noCredentialsCopy, Buttons: []string{editButtonCopy}, Focused: false,
+		Stored:  noCredentials(), Tool: nil, Buttons: []string{editButtonCopy}, Focused: false,
 	}
 }
 
@@ -174,15 +174,26 @@ func (s *State) serverCard(src *sourcecard.Source) card.Card {
 		}
 	}
 
-	stored := sourcecard.BackendName(s.details.backend)
+	return card.Card{
+		Status: s.statusOf(src), Name: src.Name, Kind: src.KindName(), Details: shown, Stored: s.stored(src),
+		Tool: nil, Buttons: []string{button, editButtonCopy, box.RemoveCopy}, Focused: false,
+	}
+}
+
+// stored returns where a source's credentials are kept, which is where the settings say unless the
+// secrets store has lost them.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - card.Part: the place, or no text while the settings are not read.
+func (s *State) stored(src *sourcecard.Source) card.Part {
 	if errors.Is(src.Err, secrets.ErrNotFound) {
-		stored = noCredentialsCopy
+		return noCredentials()
 	}
 
-	return card.Card{
-		Status: s.statusOf(src), Name: src.Name, Kind: src.KindName(), Details: shown, Stored: stored,
-		Buttons: []string{button, editButtonCopy, box.RemoveCopy}, Focused: false,
-	}
+	return card.Part{Text: sourcecard.BackendName(s.details.backend), Tone: theme.TextMuted}
 }
 
 // statusOf returns how a server's card shows its status, which is checking while a test runs and
@@ -251,14 +262,9 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card.Card {
 		// No test or listing has counted the playlists yet.
 	}
 
-	stored := sourcecard.BackendName(s.details.backend)
-	if errors.Is(src.Err, secrets.ErrNotFound) {
-		stored = noCredentialsCopy
-	}
-
 	return card.Card{
 		Status: s.statusOf(src), Name: src.Name, Kind: src.KindName(),
-		Details: format.Join(append(parts, src.SearchWord())...), Stored: stored,
+		Details: format.Join(append(parts, src.SearchWord())...), Stored: s.stored(src), Tool: nil,
 		Buttons: []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}, Focused: false,
 	}
 }
@@ -273,7 +279,7 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card.Card {
 // search.
 //
 // Only a Google account keeps credentials, whether it is on or off, which live where the settings
-// say.
+// say. How yt-dlp is follows them.
 //
 // The card of a source whose Google account is on, beside cookies or not, offers Sign in after
 // Test, to renew a sign-in Google refuses. Browser cookies alone and a Google account turned off
@@ -302,7 +308,8 @@ func (s *State) youtubeCard(src *sourcecard.Source) card.Card {
 
 	shown := card.Card{
 		Status: s.statusOf(src), Name: src.Name, Kind: src.KindName(),
-		Details: format.Join(append(parts, src.SearchWord())...), Stored: noCredentialsCopy,
+		Details: format.Join(append(parts, src.SearchWord())...), Stored: noCredentials(),
+		Tool:    ytdlpParts(s.tools, &login),
 		Buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy}, Focused: false,
 	}
 
@@ -310,8 +317,8 @@ func (s *State) youtubeCard(src *sourcecard.Source) card.Card {
 		shown.Buttons = []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}
 	}
 
-	if kept && !errors.Is(src.Err, secrets.ErrNotFound) {
-		shown.Stored = sourcecard.BackendName(s.details.backend)
+	if kept {
+		shown.Stored = s.stored(src)
 	}
 
 	return shown
@@ -338,6 +345,14 @@ func loginParts(login youtubelogin.Login, kept bool) []string {
 	default:
 		return []string{googleOffCopy}
 	}
+}
+
+// noCredentials returns what the card of a source without credentials names as their place.
+//
+// Returns:
+//   - card.Part: the word none, dimmer than a place.
+func noCredentials() card.Part {
+	return card.Part{Text: noCredentialsCopy, Tone: theme.TextDim}
 }
 
 // signsIn reports whether enter on a source's card signs in to it.

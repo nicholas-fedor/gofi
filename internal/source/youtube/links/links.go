@@ -30,16 +30,18 @@ const (
 	Home = "https://www.youtube.com"
 	// searchPage is YouTube's search page, which the query follows.
 	searchPage = Home + "/results?search_query="
-	// playlistFilter is YouTube's search filter for playlists.
-	playlistFilter = "EgIQAw=="
+	// PlaylistFilter is YouTube's search filter for playlists.
+	PlaylistFilter = "EgIQAw=="
 	// FeedPage is the page of the playlists the signed-in user made or saved.
 	FeedPage = Home + "/feed/playlists"
 	// historyPage is the page of the videos the signed-in user watched, newest first.
 	historyPage = Home + "/feed/history"
 	// musicHome is the address of YouTube Music.
 	musicHome = "https://music.youtube.com"
-	// albumPrefix starts the browse ID of a YouTube Music album.
-	albumPrefix = "MPRE"
+	// AlbumPrefix starts the browse ID of a YouTube Music album.
+	AlbumPrefix = "MPRE"
+	// PlaylistPrefix starts the browse ID of a playlist's page, where PL… is VLPL….
+	PlaylistPrefix = "VL"
 	// queryLimit is the most runes of a search query gofi sends.
 	queryLimit = 200
 )
@@ -169,7 +171,7 @@ func PlaylistPage(ref string) (string, error) {
 // Returns:
 //   - string: the page URL, with the query escaped.
 func PlaylistSearchPage(query string) string {
-	return searchPage + url.QueryEscape(query) + "&sp=" + url.QueryEscape(playlistFilter)
+	return searchPage + url.QueryEscape(query) + "&sp=" + url.QueryEscape(PlaylistFilter)
 }
 
 // CleanQuery readies a search query for yt-dlp by turning control characters into spaces, trimming
@@ -205,7 +207,7 @@ func (t Target) Page() string {
 		return home + "/watch?v=" + t.Video + "&list=" + t.Playlist
 	case t.Video != "":
 		return home + "/watch?v=" + t.Video
-	case strings.HasPrefix(t.Playlist, albumPrefix):
+	case strings.HasPrefix(t.Playlist, AlbumPrefix):
 		return musicHome + "/browse/" + t.Playlist
 	default:
 		return home + "/playlist?list=" + t.Playlist
@@ -254,7 +256,7 @@ func pageTarget(path, v string, found Target) Target {
 		found.Video = v
 	case len(parts) == 2 && (parts[0] == "shorts" || parts[0] == "live" || parts[0] == "embed"):
 		found.Video = parts[1]
-	case len(parts) == 2 && parts[0] == "browse" && strings.HasPrefix(parts[1], albumPrefix):
+	case len(parts) == 2 && parts[0] == "browse" && strings.HasPrefix(parts[1], AlbumPrefix):
 		found.Playlist = parts[1]
 	default:
 		// A playlist page gives only its list, which the target already has. Any other page gives

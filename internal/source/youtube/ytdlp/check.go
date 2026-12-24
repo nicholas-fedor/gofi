@@ -7,16 +7,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
-
-// lookFunc finds a program on the PATH.
-type lookFunc func(file string) (string, error)
 
 // runtimeSpec is a JavaScript runtime yt-dlp supports.
 type runtimeSpec struct {
@@ -34,8 +30,12 @@ type runtimeSpec struct {
 	asks bool
 }
 
-// probeTimeout bounds each program gofi doctor runs.
-const probeTimeout = 10 * time.Second
+const (
+	// probeTimeout bounds each program a probe runs.
+	probeTimeout = 10 * time.Second
+	// versionDate is how the first ten characters of yt-dlp's version give its date.
+	versionDate = "2006.01.02"
+)
 
 var (
 	// errNoVersion is returned for a runtime whose --version prints no version.
@@ -51,74 +51,24 @@ var (
 	ejsLibrary = regexp.MustCompile(`yt_dlp_ejs-(\d[0-9A-Za-z.]*)`)
 )
 
-// Probe finds yt-dlp, the yt-dlp-ejs scripts it loads, and the JavaScript runtimes on the PATH. It
-// runs yt-dlp only for its version and its debug header, which contact nothing. It runs each
-// runtime only with --version, and QuickJS not at all.
+// EJS returns the version of the yt-dlp-ejs scripts yt-dlp loads, which solve YouTube's challenges. It
+// reads yt-dlp's debug header, which contacts nothing.
 //
 // Parameters:
-//   - ctx: bounds the runs.
+//   - ctx: bounds the run, which takes 10 seconds at most.
 //
 // Returns:
-//   - toolchain.Toolchain: what was found.
-func Probe(ctx context.Context) toolchain.Toolchain {
-	return probeWith(ctx, exec.LookPath, exec.CommandContext)
-}
-
-// probeWith finds the toolchain with the lookups and processes given.
-//
-// Parameters:
-//   - ctx: bounds the runs.
-//   - look: finds a program on the PATH.
-//   - command: builds each process.
-//
-// Returns:
-//   - toolchain.Toolchain: what was found.
-func probeWith(ctx context.Context, look lookFunc, command CommandFunc) toolchain.Toolchain {
-	found := toolchain.Toolchain{Ytdlp: toolchain.Tool{Err: nil, Path: "", Version: ""}, EJS: "", Runtimes: nil}
-
-	path, err := look(Program)
+//   - string: the version, or "" when yt-dlp lists none or is not installed.
+func (r *Runner) EJS(ctx context.Context) string {
+	found, err := r.find()
 	if err != nil {
-		found.Ytdlp.Err = fmt.Errorf("%w: %w", toolchain.ErrNoYtdlp, err)
-	} else {
-		runner := NewRunner(path, command)
-
-		found.Ytdlp.Path = path
-		found.Ytdlp.Version, found.Ytdlp.Err = runner.Version(ctx)
-		found.EJS = runner.ejs(ctx)
+		return ""
 	}
 
-	for _, spec := range runtimeSpecs {
-		runtimePath, lookErr := look(spec.file)
-		if lookErr != nil {
-			continue
-		}
-
-		rt := toolchain.Runtime{
-			Err: nil, Name: spec.name, Path: runtimePath, Version: "", Min: spec.minVersion, Max: spec.maxVersion,
-		}
-
-		if spec.asks {
-			rt.Version, rt.Err = askVersion(ctx, command, runtimePath, spec.prefix)
-		}
-
-		found.Runtimes = append(found.Runtimes, rt)
-	}
-
-	return found
-}
-
-// ejs returns the version of the yt-dlp-ejs scripts yt-dlp loads, from its debug header.
-//
-// Parameters:
-//   - ctx: bounds the run.
-//
-// Returns:
-//   - string: the version, or "" when yt-dlp lists none.
-func (r *Runner) ejs(ctx context.Context) string {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
-	cmd, stderr := r.prepare(ctx, probeArgs())
+	cmd, stderr := found.prepare(ctx, probeArgs())
 
 	// With no link, yt-dlp prints its header and fails, and the header is all gofi reads.
 	_ = cmd.Run() //nolint:errcheck // yt-dlp exits with an error when no link is named.
@@ -131,38 +81,102 @@ func (r *Runner) ejs(ctx context.Context) string {
 	return match[1]
 }
 
+// Probe finds yt-dlp and the JavaScript runtimes on the PATH, and tells what gofi's own runs say of
+// yt-dlp.
+//
+// It runs yt-dlp and each runtime for the version alone, which contacts nothing, and QuickJS not at
+// all.
+//
+// Parameters:
+//   - ctx: bounds the runs, which take 15 seconds each at most.
+//
+// Returns:
+//   - toolchain.Toolchain: what was found.
+func (r *Runner) Probe(ctx context.Context) toolchain.Toolchain {
+	r.mu.Lock()
+
+	found := toolchain.Toolchain{
+		Failure: r.failure, Ytdlp: toolchain.Tool{Err: nil, Path: "", Version: ""}, Runtimes: nil, Outdated: false,
+		Proved: r.proved,
+	}
+
+	r.mu.Unlock()
+
+	found.Ytdlp.Path, found.Ytdlp.Err = r.Path()
+	if found.Ytdlp.Err == nil {
+		found.Ytdlp.Version, found.Ytdlp.Err = r.Version(ctx)
+		found.Outdated = outdated(found.Ytdlp.Version, time.Now())
+	}
+
+	for _, spec := range runtimeSpecs {
+		path, err := r.look(spec.file)
+		if err != nil {
+			continue
+		}
+
+		rt := toolchain.Runtime{
+			Err: nil, Name: spec.name, Path: path, Version: "", Min: spec.minVersion, Max: spec.maxVersion,
+		}
+
+		if spec.asks {
+			rt.Version, rt.Err = askVersion(ctx, program{command: r.command, path: path}, spec.prefix)
+		}
+
+		found.Runtimes = append(found.Runtimes, rt)
+	}
+
+	return found
+}
+
 // askVersion runs a runtime with --version and reads the version it prints.
 //
 // Parameters:
 //   - ctx: bounds the run.
-//   - command: builds the process.
-//   - path: the runtime.
+//   - from: the runtime.
 //   - prefix: comes before the version, such as v for node.
 //
 // Returns:
 //   - string: the version, such as 2.9.7.
 //   - error: a failure that says the runtime printed no version, or the run's failure.
-func askVersion(ctx context.Context, command CommandFunc, path, prefix string) (string, error) {
+func askVersion(ctx context.Context, from program, prefix string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
-	runner := NewRunner(path, command)
+	cmd, _ := from.prepare(ctx, []string{"--version"})
 
-	out, err := runner.Output(ctx, []string{"--version"})
+	out, err := cmd.Output()
 	if err != nil {
-		return "", fmt.Errorf("run %s --version: %w", path, err)
+		return "", fmt.Errorf("run %s --version: %w", from.path, err)
 	}
 
 	line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
 
 	version, ok := strings.CutPrefix(strings.TrimSpace(line), prefix)
 	if !ok || version == "" {
-		return "", fmt.Errorf("run %s --version: %w", path, errNoVersion)
+		return "", fmt.Errorf("run %s --version: %w", from.path, errNoVersion)
 	}
 
 	version, _, _ = strings.Cut(version, " ")
 
 	return version, nil
+}
+
+// outdated reports whether a version of yt-dlp is out of date.
+//
+// Parameters:
+//   - version: the version, which starts with its date, such as 2026.08.19.
+//   - now: the time now.
+//
+// Returns:
+//   - bool: whether the version is more than 90 days old, or false for one without a date.
+func outdated(version string, now time.Time) bool {
+	if len(version) < len(versionDate) {
+		return false
+	}
+
+	released, err := time.Parse(versionDate, version[:len(versionDate)])
+
+	return err == nil && now.Sub(released) > toolchain.FreshDays*24*time.Hour
 }
 
 // probeArgs returns the run that prints yt-dlp's debug header and contacts nothing. The header

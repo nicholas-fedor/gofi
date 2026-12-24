@@ -7,9 +7,11 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -74,6 +76,9 @@ const coverDirEnv = "GOCOVERDIR"
 // second for late reports otherwise.
 const exitAtOnce = "GORACE=atexit_sleep_ms=0"
 
+// errIdle is why the runs of [Idle] fail.
+var errIdle = errors.New("the fake starts no program")
+
 // New sets up a fake yt-dlp with rules, in a directory of the test's own.
 //
 // Parameters:
@@ -99,29 +104,26 @@ func New(t *testing.T, rules ...Rule) *Fake {
 	return &Fake{path: path, setup: fake}
 }
 
-// Command returns the factory of the fake's processes, for code that takes one in place of a
-// runner, such as a probe of the tools on PATH.
-//
-// Each process runs the test binary as the fake of the program it names. It writes its coverage
-// report to a folder of its own, since the names Go gives the files can clash when two processes exit
-// at once.
+// Idle returns a runner on a computer with yt-dlp alone, whose runs all fail without starting anything.
 //
 // Returns:
-//   - ytdlp.CommandFunc: the factory.
-func (f *Fake) Command() ytdlp.CommandFunc {
-	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		//nolint:gosec // The fake runs the test binary itself, with arguments the test's own code built.
-		cmd := exec.CommandContext(ctx, os.Args[0], args...)
+//   - *ytdlp.Runner: the runner.
+func Idle() *ytdlp.Runner {
+	return ytdlp.NewRunner(finding(ytdlp.Program), func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		cmd := exec.CommandContext(ctx, name, args...)
 
-		// A process whose folder cannot be made fails to start with that error.
-		var cover string
-
-		cover, cmd.Err = os.MkdirTemp(filepath.Dir(f.path), "cover")
-		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name), exitAtOnce,
-			coverDirEnv+"="+cover)
+		cmd.Err = errIdle
 
 		return cmd
-	}
+	})
+}
+
+// Missing returns a runner on a computer without yt-dlp and without a JavaScript runtime.
+//
+// Returns:
+//   - *ytdlp.Runner: the runner, which starts nothing.
+func Missing() *ytdlp.Runner {
+	return ytdlp.NewRunner(finding(), exec.CommandContext)
 }
 
 // Input returns what the last run that read info on its input read.
@@ -144,12 +146,23 @@ func (f *Fake) Input(t *testing.T) string {
 	return string(data)
 }
 
-// Runner returns a runner of the fake.
+// Runner returns a runner of the fake on a computer with yt-dlp alone.
 //
 // Returns:
 //   - *ytdlp.Runner: the runner, whose processes run the test binary as the fake.
 func (f *Fake) Runner() *ytdlp.Runner {
-	return ytdlp.NewRunner("/fake/yt-dlp", f.Command())
+	return f.RunnerWith(ytdlp.Program)
+}
+
+// RunnerWith returns a runner of the fake on a computer with some programs.
+//
+// Parameters:
+//   - files: the programs on the PATH, such as yt-dlp and deno.
+//
+// Returns:
+//   - *ytdlp.Runner: the runner, whose processes run the test binary as the fake.
+func (f *Fake) RunnerWith(files ...string) *ytdlp.Runner {
+	return ytdlp.NewRunner(finding(files...), f.command())
 }
 
 // Runs returns the arguments of every run so far, in order.
@@ -183,4 +196,45 @@ func (f *Fake) Runs(t *testing.T) [][]string {
 	}
 
 	return runs
+}
+
+// command returns the factory of the fake's processes.
+//
+// Each process runs the test binary as the fake of the program it names. It writes its coverage
+// report to a folder of its own, since the names Go gives the files can clash when two processes exit
+// at once.
+//
+// Returns:
+//   - ytdlp.CommandFunc: the factory.
+func (f *Fake) command() ytdlp.CommandFunc {
+	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		//nolint:gosec // The fake runs the test binary itself, with arguments the test's own code built.
+		cmd := exec.CommandContext(ctx, os.Args[0], args...)
+
+		// A process whose folder cannot be made fails to start with that error.
+		var cover string
+
+		cover, cmd.Err = os.MkdirTemp(filepath.Dir(f.path), "cover")
+		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name), exitAtOnce,
+			coverDirEnv+"="+cover)
+
+		return cmd
+	}
+}
+
+// finding returns the lookup of a computer with some programs.
+//
+// Parameters:
+//   - files: the programs on the PATH.
+//
+// Returns:
+//   - ytdlp.LookFunc: the lookup, which finds each of them in /fake.
+func finding(files ...string) ytdlp.LookFunc {
+	return func(file string) (string, error) {
+		if !slices.Contains(files, file) {
+			return "", &exec.Error{Name: file, Err: exec.ErrNotFound}
+		}
+
+		return "/fake/" + file, nil
+	}
 }

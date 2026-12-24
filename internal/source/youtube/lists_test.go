@@ -34,8 +34,8 @@ import (
 // link alone or with the VL prefix of its browse page. Videos and entries that name no playlist are
 // left out.
 //
-// Watch later is not listed twice even though the listing names it. The first page lists afresh and
-// the later pages read the same listing.
+// Watch later is not listed twice even though the listing names it. Every page reads the same listing
+// until the source forgets it.
 func TestCookiePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -67,13 +67,17 @@ func TestCookiePlaylists(t *testing.T) {
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 7, past.Total)
 
-	require.Len(t, yt.Runs(t), 1, "the later pages read the first page's listing")
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 3, Sort: catalog.PlaylistSourceOrder})
+	require.NoError(t, err)
+	require.Len(t, yt.Runs(t), 1, "every page reads one listing")
+
+	src.library.fresh.Forget()
 
 	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 3, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)
-	require.Len(t, runs, 2, "the first page lists afresh")
+	require.Len(t, runs, 2, "a forgotten listing is read again")
 	assertCookies(t, runs[0], testCookies)
 	assert.Equal(t, links.Home+"/feed/playlists", runs[0][len(runs[0])-1])
 
@@ -261,6 +265,7 @@ func TestGooglePlaylists(t *testing.T) {
 	assert.Equal(t, "Google account · nick", login.Summary(), "the listing read the channel's name")
 
 	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
+	src.library.fresh.Forget()
 
 	again, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
@@ -324,7 +329,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Revoked: true})
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, workingRules(t)...)
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
@@ -335,7 +340,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	_, err = src.PlaylistTracks(ctx, links.LikedVideos)
 	require.ErrorIs(t, err, source.ErrSignIn)
 
-	_, err = src.describe(ctx)
+	_, err = src.verify(ctx)
 	require.ErrorIs(t, err, source.ErrSignIn)
 
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
@@ -346,23 +351,25 @@ func TestGoogleSignedOut(t *testing.T) {
 	require.NotErrorIs(t, err, source.ErrSignIn)
 }
 
-// TestGoogleDescribe covers the source test of a Google account. It gives yt-dlp's version, the
-// account with its channel's name now, and how many playlists it lists.
-func TestGoogleDescribe(t *testing.T) {
+// TestGoogleCheck covers the source test of a Google account. It gives yt-dlp's version, the account with
+// its channel's name now, and how many playlists it lists.
+func TestGoogleCheck(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 12})
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, workingRules(t)...)
 
-	described, err := newGoogleSource(t, yt, api).describe(t.Context())
+	found, err := newGoogleSource(t, yt, api).verify(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19, Google account · nick, 14 playlists", described)
+	assert.Equal(t, "only through yt-dlp 2026.08.19, Google account · nick, 14 playlists", found.summary("2026.08.19"))
+	assert.False(t, slices.ContainsFunc(yt.Runs(t), func(run []string) bool { return slices.Contains(run, "--version") }),
+		"only the summary needs the version, and the caller gives it")
 
 	empty := googletest.New(t, &googletest.Options{})
 
-	described, err = newGoogleSource(t, yt, empty).describe(t.Context())
+	found, err = newGoogleSource(t, yt, empty).verify(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19, Google account, 1 playlist", described,
+	assert.Equal(t, "only through yt-dlp 2026.08.19, Google account, 1 playlist", found.summary("2026.08.19"),
 		"an account without a channel has no likes, and LM is what the API gives")
 }
 

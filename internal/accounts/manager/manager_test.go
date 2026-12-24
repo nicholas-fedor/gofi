@@ -368,31 +368,24 @@ func TestManagerRemoveFails(t *testing.T) {
 
 // TestManagerCheckNew covers the checks of the first call of an add, before anything is asked.
 //
-// A kind that is not ready refuses the add, probed once. A name the user typed is refused when
-// another source has it in any case, or when no source may take it.
+// A name the user typed is refused when another source has it in any case, or when no source may take
+// it.
 //
 // A kind's own name is the default, and a free variant of it once a source has it. A kind with no
 // name of its own leaves the name to the sign-in.
 func TestManagerCheckNew(t *testing.T) {
 	t.Parallel()
 
-	errNoTool := errors.New("the tool is not installed")
 	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
 		Name: "YouTube", URL: "https://www.youtube.com", Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
-	}, decl: accounts.Declaration{Name: accounts.KindSubsonic, DefaultName: "YouTube"}, ready: errNoTool}
+	}, decl: accounts.Declaration{Name: accounts.KindSubsonic, DefaultName: "YouTube"}}
 	manager, _, _ := signInFixture(t, kind)
 	ctx := t.Context()
-
-	_, err := manager.CheckNew(ctx, accounts.KindSubsonic, "")
-	require.ErrorIs(t, err, errNoTool, "a kind that is not ready refuses the add")
-	assert.Equal(t, 1, kind.readied)
-	assert.Empty(t, kind.users, "nothing signs in before the kind is ready")
-
-	kind.ready = nil
 
 	name, err := manager.CheckNew(ctx, accounts.KindSubsonic, "")
 	require.NoError(t, err)
 	assert.Equal(t, "YouTube", name)
+	assert.Empty(t, kind.users, "nothing signs in yet")
 
 	_, _, err = addThrough(t, manager, signin.MethodPassword, passwordIn("nick"))
 	require.NoError(t, err)

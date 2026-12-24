@@ -4,6 +4,7 @@
 package youtube
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -12,16 +13,31 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
+
+// entryFixture reads a listing or a video that yt-dlp printed.
+//
+// Parameters:
+//   - t: the test.
+//   - name: the fixture's file.
+//
+// Returns:
+//   - *entry: the listing or the video.
+func entryFixture(t *testing.T, name string) *entry {
+	t.Helper()
+
+	found := new(entry)
+	require.NoError(t, json.Unmarshal(fixture(t, name), found))
+
+	return found
+}
 
 // TestSearchTracks covers the videos of a flat search. Each plays by its ID and is by its channel
 // without " - Topic". An upcoming premiere, a members-only video, and a channel are left out.
 func TestSearchTracks(t *testing.T) {
 	t.Parallel()
 
-	listing, err := decodeEntry(fixture(t, "search.json"))
-	require.NoError(t, err)
+	listing := entryFixture(t, "search.json")
 
 	tracks := listing.tracks(testKey, lockedAvailability)
 	require.Len(t, tracks, 3)
@@ -40,8 +56,7 @@ func TestSearchTracks(t *testing.T) {
 func TestSearchPlaylists(t *testing.T) {
 	t.Parallel()
 
-	listing, err := decodeEntry(fixture(t, "playlist-search.json"))
-	require.NoError(t, err)
+	listing := entryFixture(t, "playlist-search.json")
 
 	assert.Equal(t, []catalog.Playlist{
 		{
@@ -61,8 +76,7 @@ func TestSearchPlaylists(t *testing.T) {
 func TestPlaylistListing(t *testing.T) {
 	t.Parallel()
 
-	listing, err := decodeEntry(fixture(t, "playlist.json"))
-	require.NoError(t, err)
+	listing := entryFixture(t, "playlist.json")
 
 	assert.Equal(t, catalog.Playlist{
 		Source: testKey, Ref: "PLfakeNightDriveMix0000000000000001", Title: "Night Drive Essentials",
@@ -83,8 +97,7 @@ func TestPlaylistListing(t *testing.T) {
 func TestVideoTrack(t *testing.T) {
 	t.Parallel()
 
-	video, err := decodeEntry(fixture(t, "video.json"))
-	require.NoError(t, err)
+	video := entryFixture(t, "video.json")
 	require.True(t, video.isVideo(lockedAvailability))
 
 	track := video.track(testKey)
@@ -96,12 +109,4 @@ func TestVideoTrack(t *testing.T) {
 
 	video.Artist = ""
 	assert.Equal(t, "The Coastals, Ada Lune", video.track(testKey).Artist, "the artists list stands in")
-}
-
-// TestDecodeEntryFails covers output that is not JSON.
-func TestDecodeEntryFails(t *testing.T) {
-	t.Parallel()
-
-	_, err := decodeEntry([]byte("WARNING: not json"))
-	require.ErrorIs(t, err, ytdlp.ErrBadOutput)
 }

@@ -32,7 +32,7 @@ func TestYouTubeFailures(t *testing.T) {
 		err  error
 		want string
 	}{
-		{err: fmt.Errorf("add YouTube: %w", toolchain.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
+		{err: fmt.Errorf("add YouTube: %w", toolchain.ErrNoYtdlp), want: "yt-dlp not found · Browser cookies need it"},
 		{err: browsers.ErrBadProfile, want: badProfileCopy},
 		{err: fmt.Errorf("start the Google sign-in: %w", signin.ErrInvalidClient), want: badClientCopy},
 		{err: signin.ErrDenied, want: googleDeniedCopy},

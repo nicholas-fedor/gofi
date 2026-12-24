@@ -113,7 +113,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		// The Sources view, while it is the open tab, reads its details again, since they show the
 		// music folders.
 		if m.panel.Tabs().Current() == panelview.TabSources {
-			return tea.Batch(read, m.panel.SourcesView().Open()), true
+			return tea.Batch(read, m.panel.SourcesView().Reread()), true
 		}
 
 		return read, true

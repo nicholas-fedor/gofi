@@ -8,8 +8,9 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // NewMockAvailabilityChecker creates a new instance of MockAvailabilityChecker. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

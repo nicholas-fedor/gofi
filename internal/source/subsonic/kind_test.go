@@ -572,7 +572,6 @@ func TestKindDeclaration(t *testing.T) {
 }
 
 // TestKindEdits covers how a Subsonic server's edit goes:
-//   - it is always ready.
 //   - its method is read from the stored fields.
 //   - its summary gives the user and address.
 //   - every edit is taken.
@@ -584,7 +583,6 @@ func TestKindEdits(t *testing.T) {
 	key := accounts.Account{Kind: accounts.KindSubsonic, URL: "https://music.example", Fields: []string{"apikey"}}
 	salted := accounts.Account{Kind: accounts.KindSubsonic, URL: "https://music.example", User: "nick"}
 
-	require.NoError(t, kind.Ready(t.Context()))
 	assert.Equal(t, signin.MethodAPIKey, kind.MethodOf(&key))
 
 	summary, err := kind.Summary(&salted)

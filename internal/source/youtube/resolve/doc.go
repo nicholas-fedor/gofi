@@ -1,12 +1,19 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package resolve resolves a YouTube video, through yt-dlp, to the audio format that gofi plays,
-// and keeps what it resolved.
+// Package resolve resolves a YouTube video to the audio format that gofi plays, and keeps what it
+// resolved.
 //
-// yt-dlp prints the chosen format's media URL and request headers without downloading. Because a
-// resolve takes yt-dlp a second or two, the format is cached in memory by video ID until ten
-// minutes before its URL expires. The cache holds at most 64 formats and drops the oldest first.
+// It asks YouTube itself first, which takes well under a second. YouTube refuses the rest of some files
+// partway, and the resolver takes a file only when YouTube serves its last bytes. An Opus file comes
+// before an AAC file.
+//
+// yt-dlp resolves the video when YouTube itself gives no such file, which takes a few seconds. It also
+// resolves a live stream, a video that needs an account, and for the session a video whose URL YouTube
+// refused.
+//
+// The format is cached in memory by video ID until ten minutes before its URL expires. The cache holds
+// at most 64 formats and drops the one used longest ago first.
 //
 // At most two warms resolve at a time, and a video resolving already is waited on rather than
 // resolved twice.

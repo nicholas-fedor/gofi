@@ -16,7 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // The titles of the playlists YouTube keeps for every signed-in account, and the prefix of the IDs
@@ -30,9 +32,6 @@ const (
 	watchLaterTitle = "Watch later"
 	// historyTitle is what the listing calls History.
 	historyTitle = "History"
-	// browsePrefix starts the IDs YouTube's listing of the user's playlists may give, where PL… is
-	// VLPL….
-	browsePrefix = "VL"
 )
 
 // accountPlaylist returns one of the playlists YouTube keeps for every signed-in account.
@@ -61,12 +60,7 @@ func (s *service) accountPlaylist(id, owner string) catalog.Playlist {
 //   - []catalog.Playlist: the playlists.
 //   - error: the run's failure.
 func (s *service) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) {
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
-
-	listing, err := s.list(ctx, args.Playlist(links.FeedPage))
+	listing, err := s.runEntry(ctx, func(args ytdlp.Args) []string { return args.Playlist(links.FeedPage) })
 	if err != nil {
 		return nil, fmt.Errorf("list your playlists: %w", err)
 	}
@@ -350,8 +344,8 @@ func (e *entry) feedID() (string, bool) {
 		id = parsed.Query().Get("list")
 	}
 
-	if len(id) > len(browsePrefix) {
-		id = strings.TrimPrefix(id, browsePrefix)
+	if len(id) > len(links.PlaylistPrefix) {
+		id = strings.TrimPrefix(id, links.PlaylistPrefix)
 	}
 
 	return id, links.PlaylistID.MatchString(id) && !links.VideoID.MatchString(id)
@@ -379,17 +373,18 @@ func accountTitle(id string) string {
 	}
 }
 
-// thumbnailsOf turns the Data API's images into the thumbnails the source remembers.
+// thumbnailsOf turns the images the Data API or YouTube itself names into the thumbnails the source
+// remembers.
 //
 // Parameters:
 //   - images: the images, the largest last.
 //
 // Returns:
 //   - []thumbnail: the thumbnails, in the same order.
-func thumbnailsOf(images []google.Thumbnail) []thumbnail {
+func thumbnailsOf[T google.Thumbnail | innertube.Thumbnail](images []T) []thumbnail {
 	found := make([]thumbnail, 0, len(images))
 	for _, image := range images {
-		found = append(found, thumbnail{URL: image.URL, Width: image.Width, Height: image.Height})
+		found = append(found, thumbnail(image))
 	}
 
 	return found

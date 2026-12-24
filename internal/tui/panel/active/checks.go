@@ -35,14 +35,12 @@ func (s *Sources) Check(run ask.Run) tea.Cmd {
 	due := s.follower.TakeUnchecked()
 
 	for i := range due {
-		key, test, built := due[i].Key, due[i].Test, due[i].Err
+		key, check, built := due[i].Key, due[i].Check, due[i].Err
 
 		switch {
-		case test != nil:
+		case check != nil:
 			checks = append(checks, run(func(ctx context.Context) tea.Msg {
-				_, err := test(ctx)
-
-				return checkedMsg{err: err, key: key}
+				return checkedMsg{err: check(ctx), key: key}
 			}))
 		case built != nil:
 			checks = append(checks, func() tea.Msg { return checkedMsg{err: built, key: key} })

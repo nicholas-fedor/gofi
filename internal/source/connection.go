@@ -90,11 +90,14 @@ type Connection struct {
 	// Stars keeps the favorites the server holds for its user, or is nil for a source whose
 	// favorites gofi keeps alone, such as the local files or a Plex server.
 	Stars Starrer
-	// Test checks the source with what it was built with.
+	// Check tells whether the source answers, with what it was built with. gofi runs it for every
+	// server as the TUI starts, so it does no more than that takes and reads no credentials.
 	//
-	// It sends one request and reads no credentials. Then it says what the check read of the
-	// account. Test is nil for a source with nothing to check, such as the local files or a server
-	// that could not be built.
+	// It is nil for a source with nothing to check, such as the local files or a server that could
+	// not be built.
+	Check func(ctx context.Context) error
+	// Test checks all the source works with, which the user asks for, and says what it read of the
+	// account. It reads no credentials. It is nil where Check is.
 	Test func(ctx context.Context) (Tested, error)
 	// Err is why the server could not be connected, or nil.
 	Err error
@@ -144,6 +147,9 @@ type Connection struct {
 // Tested is what a source's test read of its account, for its card. A source whose test reads
 // nothing of the account, such as a music server, gives the zero Tested.
 type Tested struct {
+	// Limits is why the source works only in part, such as a failed yt-dlp for a YouTube source that
+	// plays without it, or nil.
+	Limits error
 	// User is the account's user name on the service, or "".
 	User string
 	// Playlists is how many playlists the source lists, or 0 when the test did not count them.

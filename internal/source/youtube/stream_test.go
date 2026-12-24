@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
@@ -160,7 +161,7 @@ func TestOpenBackupHost(t *testing.T) {
 
 	// The client connects to a host only when DNS has it, as the real one does.
 	reached := testClient(t, server)
-	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	client := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		_, err := lookup(req.Context(), req.URL.Hostname())
 		if err != nil {
 			return nil, err
@@ -170,7 +171,9 @@ func TestOpenBackupHost(t *testing.T) {
 	})}
 
 	src := newTestSource(t, yt, server)
-	src.resolver = resolve.New(yt.Runner(), nil, Endpoints{}.trusts, lookup, func(*url.URL) bool { return false })
+	src.resolver = resolve.New(&resolve.Config{
+		Tube: src.tube, Runner: yt.Runner(), Client: client, Cookies: nil, Trusts: Endpoints{}.trusts, Lookup: lookup,
+	})
 	src.media = ranged.NewClient(client, src.resolver, src.idle)
 
 	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
@@ -195,7 +198,7 @@ func TestOpenEarly(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, format)})
 	reached := testClient(t, server)
 
-	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	client := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		// The first request alone is refused.
 		defer server.Refuse("1", 0)
 
@@ -244,7 +247,7 @@ func TestOpenFallsBack(t *testing.T) {
 			require.Len(t, runs, 2, "the resolve, then the download")
 
 			pipe := runs[1]
-			assert.Equal(t, "251", pipe[slices.Index(pipe, "--format")+1])
+			assert.Contains(t, pipe[slices.Index(pipe, "--format")+1], "251/", "the download keeps to the format")
 			assert.Equal(t, []string{"--output", "-", "--load-info-json", "-"}, pipe[len(pipe)-4:])
 			assert.NotContains(t, pipe, "--", "the download names no link")
 			assert.Equal(t, cookies, slices.Contains(pipe, "--cookies-from-browser"))
@@ -565,7 +568,7 @@ func TestOpenAtFallsBack(t *testing.T) {
 
 			runs := yt.Runs(t)
 			require.Len(t, runs, 2, "the resolve, then the download")
-			assert.Equal(t, "251", runs[1][slices.Index(runs[1], "--format")+1])
+			assert.Contains(t, runs[1][slices.Index(runs[1], "--format")+1], "251/", "the download keeps to the format")
 			assert.Equal(t, cookies, slices.Contains(runs[1], "--cookies-from-browser"))
 			assertInfo(t, yt.Input(t))
 		})
@@ -742,7 +745,7 @@ func TestEndpointsTrusts(t *testing.T) {
 			target, err := url.Parse(tt.raw)
 			require.NoError(t, err)
 			assert.Equal(t, tt.strict, Endpoints{}.trusts(target), "without loopback")
-			assert.Equal(t, tt.loopback, Endpoints{Google: "", LoopbackMedia: true}.trusts(target), "with loopback")
+			assert.Equal(t, tt.loopback, Endpoints{YouTube: "", Google: "", LoopbackMedia: true}.trusts(target), "with loopback")
 		})
 	}
 }

@@ -3,12 +3,6 @@
 
 package ytdlp
 
-// LookFunc lets the integration tests give [ProbeWith] a PATH of their own.
-type LookFunc = lookFunc
-
-// ProbeWith lets the integration tests probe with their own PATH and the fake yt-dlp.
-var ProbeWith = probeWith
-
 // OutputLimit lets the integration tests print more than a run may.
 const OutputLimit = outputLimit
 

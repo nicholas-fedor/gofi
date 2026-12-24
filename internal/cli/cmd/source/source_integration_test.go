@@ -10,7 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
@@ -22,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -35,12 +36,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// gofi runs the root command with arguments against a data directory, with every kind of source. It
-// signs YouTube sources in with a kind that looks for yt-dlp on the PATH.
+// gofi runs the root command with arguments against a data directory, on a computer with yt-dlp.
 //
 // Parameters:
 //   - t: the test.
@@ -53,19 +52,33 @@ import (
 func gofi(t *testing.T, data string, args ...string) (string, error) {
 	t.Helper()
 
+	return gofiWith(t, ytdlptest.New(t).Runner(), data, args...)
+}
+
+// gofiWith runs the root command with arguments against a data directory, with every kind of source.
+//
+// Parameters:
+//   - t: the test.
+//   - runner: runs yt-dlp for the YouTube sources.
+//   - data: the data directory.
+//   - args: the command line after the data directory flag.
+//
+// Returns:
+//   - string: what the command wrote.
+//   - error: the command's failure.
+func gofiWith(t *testing.T, runner *ytdlp.Runner, data string, args ...string) (string, error) {
+	t.Helper()
+
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd(source.Deps{
-		Kinds: map[string]accounts.Kind{
-			accounts.KindSubsonic:   subsonic.Kind{},
-			accounts.KindJellyfin:   jellyfin.Kind{Poll: 0, FFmpeg: false},
-			accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
-			accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
-			accounts.KindYouTube: youtube.Kind{
-				Find: ytdlp.FindRunner, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false},
-			},
+	root := cmd.NewRootCmd(map[string]accounts.Kind{
+		accounts.KindSubsonic:   subsonic.Kind{},
+		accounts.KindJellyfin:   jellyfin.Kind{Poll: 0, FFmpeg: false},
+		accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
+		accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
+		accounts.KindYouTube: youtube.Kind{
+			Ytdlp: runner, Ends: youtube.Endpoints{YouTube: "", Google: "", LoopbackMedia: false},
 		},
-		Ytdlp: ytdlp.InstalledVersion,
 	}, nil, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
@@ -268,19 +281,24 @@ func TestSourceReadsOutdated(t *testing.T) {
 	require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 }
 
-// TestSourceAddYouTubeWithoutYtdlp covers turning YouTube on where yt-dlp is not installed, which
-// the command says before it records a source. The PATH holds nothing, so no real program runs.
+// TestSourceAddYouTubeWithoutYtdlp covers turning YouTube on where yt-dlp is not installed. Browser
+// cookies need it, and the command says so before it records a source. A source without an account needs
+// none.
 func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	t.Parallel()
 
 	data := t.TempDir()
 
-	_, err := gofi(t, data, "source", "add", "youtube")
+	_, err := gofiWith(t, ytdlptest.Missing(), data, "source", "add", "youtube", "--cookies-from-browser", "firefox")
 	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 
-	out, err := gofi(t, data, "source", "list")
+	out, err := gofiWith(t, ytdlptest.Missing(), data, "source", "list")
 	require.NoError(t, err)
 	assert.Contains(t, out, "No sources yet")
+
+	out, err = gofiWith(t, ytdlptest.Missing(), data, "source", "add", "youtube")
+	require.NoError(t, err)
+	assert.Equal(t, "Added YouTube (no account, no yt-dlp). It shows in gofi from its next start.\n", out)
 }
 
 // TestSourceAddYouTubeFlags covers the flags that access a YouTube account. Both go together, and a

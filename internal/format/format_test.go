@@ -78,6 +78,27 @@ func TestClock(t *testing.T) {
 	}
 }
 
+// TestParseClock covers the lengths [Clock] writes, and the texts that are none, such as a number without
+// a colon, a part over 59, and a length no Duration fits.
+func TestParseClock(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]time.Duration{
+		"0:00": 0, "4:05": 4*time.Minute + 5*time.Second, "1:02:03": time.Hour + 2*time.Minute + 3*time.Second,
+		"90:00": 90 * time.Minute, "10:00:03": 10*time.Hour + 3*time.Second,
+	} {
+		length, ok := ParseClock(text)
+		assert.True(t, ok, text)
+		assert.Equal(t, want, length, text)
+	}
+
+	for _, text := range []string{"", "90", "4:60", "1:60:00", "1:2:3:4", "-4:05", "4:", ":05", "LIVE", "4294967295:00:00"} {
+		length, ok := ParseClock(text)
+		assert.False(t, ok, text)
+		assert.Zero(t, length, text)
+	}
+}
+
 // TestMinutes covers a length to the nearest minute, in hours and minutes. The lengths are over an
 // hour, under an hour, on the hour, under a minute, and unknown.
 func TestMinutes(t *testing.T) {

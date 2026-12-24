@@ -67,8 +67,8 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 // BeginAgain starts signing in to the source with key again and also opens the secrets store for a
 // source that keeps credentials.
 //
-// It does not check that the kind is ready, so a sign-in again can repair a source. The kind starts
-// from the source's account and its stored credentials, such as the device its tokens are tied to.
+// The kind starts from the source's account and its stored credentials, such as the device its tokens
+// are tied to.
 //
 // BeginAgain takes the sign-in's first step, so credentials the source keeps that do not serve fail
 // before the user is shown anything, and has the flow hand out that step first.

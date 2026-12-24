@@ -10,7 +10,6 @@ import (
 	"syscall"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/process"
@@ -36,11 +35,9 @@ func Run() int {
 
 	// The commands sign in to servers and test them but never play from them or sort their albums,
 	// so they need no ffmpeg and no articles.
-	sources := sourcecmd.Deps{
-		Kinds: kinds(&over, false, nil), Ytdlp: ytdlp.InstalledVersion,
-	}
+	signIns := kinds(&over, ytdlp.Installed(), false, nil)
 
-	err := cmd.NewRootCmd(sources, scrobbleServices(&over), play, serve).ExecuteContext(ctx)
+	err := cmd.NewRootCmd(signIns, scrobbleServices(&over), play, serve).ExecuteContext(ctx)
 	if err != nil {
 		// An error can quote what a server or a file sent. Printing it through output keeps
 		// escape sequences off the terminal.

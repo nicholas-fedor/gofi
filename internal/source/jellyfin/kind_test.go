@@ -452,7 +452,6 @@ func TestKindEdits(t *testing.T) {
 	}
 	sameUser := signin.Inputs{Text: map[string]string{signin.FieldUser: "nick"}, Secrets: nil}
 
-	require.NoError(t, kind.Ready(t.Context()))
 	assert.Empty(t, kind.MethodOf(&acct))
 	require.ErrorIs(t, kind.CheckEdit(&acct, &newUser), accounts.ErrNewUserSignsIn)
 	require.NoError(t, kind.CheckEdit(&acct, &withPassword))

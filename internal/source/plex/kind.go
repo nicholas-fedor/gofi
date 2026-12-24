@@ -205,14 +205,6 @@ func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan,
 	return plan, nil
 }
 
-// Ready reports a Plex server ready to add, since it needs nothing of this computer.
-//
-// Returns:
-//   - error: nil.
-func (Kind) Ready(context.Context) error {
-	return nil
-}
-
 // Revise returns the account as it is, since an edit of a Plex source changes its name alone.
 //
 // Parameters:

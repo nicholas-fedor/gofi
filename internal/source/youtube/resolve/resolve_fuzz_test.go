@@ -7,8 +7,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
-
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // maxFuzzOutput is the largest yt-dlp output the fuzz target reads. It is larger than every seed
@@ -22,8 +20,7 @@ const maxFuzzOutput = 1 << 16
 // headers.
 //
 // The seed corpus holds resolves of the test video with a plain format and with one whose
-// headers and fields include cookies, a resolve with no video ID, and output with lines before
-// the JSON.
+// headers and fields include cookies, and a resolve with no video ID.
 func FuzzResolveOutput(f *testing.F) {
 	video := `{"id":"dQw4w9WgXcQ","title":"Never Gonna","extractor":"youtube","live_status":"not_live",` +
 		`"cookies":"SID=1"}`
@@ -32,7 +29,7 @@ func FuzzResolveOutput(f *testing.F) {
 		`{"video":` + video + `,"format":{"format_id":"251","url":"https://rr1---sn-abc.googlevideo.com/videoplayback",` +
 			`"ext":"webm","protocol":"https","filesize":3500000,"duration":212.1,` +
 			`"downloader_options":{"http_chunk_size":10485760},"http_headers":{"User-Agent":"Mozilla/5.0"}}}`,
-		"[info] 251\n" + `{"video":` + video + `,"format":{"format_id":"140","cookies":"SID=1",` +
+		`{"video":` + video + `,"format":{"format_id":"140","cookies":"SID=1",` +
 			`"http_headers":{"cookie":"SID=1","COOKIE":"SID=2","Accept":"*/*"}}}`,
 		`{"video":{"title":"no id"},"format":{"format_id":"251"}}`,
 		`{"video":{"id":"x"},"format":{}}`,
@@ -51,7 +48,7 @@ func FuzzResolveOutput(f *testing.F) {
 			chosen format
 		)
 
-		if json.Unmarshal(ytdlp.LastLine(out), &found) != nil || json.Unmarshal(found.Format, &chosen) != nil {
+		if json.Unmarshal(out, &found) != nil || json.Unmarshal(found.Format, &chosen) != nil {
 			return
 		}
 

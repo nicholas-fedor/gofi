@@ -167,6 +167,14 @@ func (l Login) Extra() map[string]string {
 	return extra
 }
 
+// NeedsYtdlp reports whether the source works only with yt-dlp, which alone reads a browser's cookies.
+//
+// Returns:
+//   - bool: whether it reads them.
+func (l Login) NeedsYtdlp() bool {
+	return l.Cookies != nil
+}
+
 // Summary describes the sign-in as the Sources view and the source test show it.
 //
 // Returns:
