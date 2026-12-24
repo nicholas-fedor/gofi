@@ -23,7 +23,7 @@ func TestFavoriteKey(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press("o")
 	tui.WaitFor(t, "gofi › Now playing", suite.ScreenTimeout)
@@ -44,11 +44,11 @@ func TestRecentlyPlayed(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 	tui.WaitForFunc(t, "Angel heard for 30 seconds", suite.ElapsedAtLeast(31*time.Second, time.Minute), 45*time.Second)
 
 	tui.Press(terminal.ViewPlaylists)
-	tui.WaitForFunc(t, "a play counted", suite.ContainsAll("Recently played", "gofi"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "gofi's own lists", suite.ContainsAll("Playlists 2", "Recently played", "+ New playlist"), suite.ScreenTimeout)
 
 	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "Angel at the top of Recently played", func(screen []string) bool {
@@ -77,8 +77,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 
 	tui := suite.StartFull(t, "", nil)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
+	suite.OpenAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press("P")
 	tui.WaitForFunc(t, "the Add to playlist menu", suite.ContainsAll("Add to playlist", "+ New playlist"), suite.ScreenTimeout)
@@ -111,7 +110,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	tui.WaitForFunc(t, "gofi's own lists", suite.ContainsAll("source gofi ▾", "Favorites", "+ New playlist"), suite.ScreenTimeout)
 
 	tui.Press("n")
-	tui.WaitFor(t, "New playlist", suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the New playlist dialog", suite.ContainsAll("New playlist", "Name", "Create"), suite.ScreenTimeout)
 	tui.Type("Road Trip")
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the new playlist", suite.ContainsAll("Playlists 3", "Road Trip"), suite.ScreenTimeout)
@@ -120,7 +119,10 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	tui.WaitForFunc(t, "the Rename playlist dialog", suite.ContainsAll("Rename playlist", "Road Trip", "Save"), suite.ScreenTimeout)
 	tui.Type(" 2026")
 	tui.Press("enter")
-	tui.WaitFor(t, "Road Trip 2026", suite.ScreenTimeout)
+	// The dialog's field shows the new name too. The wait ends only once the dialog is gone.
+	tui.WaitForFunc(t, "the renamed playlist", func(screen []string) bool {
+		return terminal.Contains(screen, "Road Trip 2026") && !terminal.Contains(screen, "Rename playlist")
+	}, suite.ScreenTimeout)
 
 	out, err := sb.Run(t.Context(), "", "playlist", "list")
 	require.NoError(t, err)

@@ -66,10 +66,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 
 	started := time.Now()
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Protection", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Karmacoma playing", suite.ContainsAll("Now playing", "Karmacoma"), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Protection", "Karmacoma")
 
 	require.Eventually(t, func() bool { return len(fake.Submissions()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now arrives as the track starts")
@@ -138,10 +135,7 @@ func TestScrobbleLastfm(t *testing.T) {
 	assert.Contains(t, login, "Linked Last.fm as "+lastfmtest.User)
 
 	tui.WaitFor(t, "Protection", suite.StartTimeout)
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Protection", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Karmacoma playing", suite.ContainsAll("Now playing", "Karmacoma"), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Protection", "Karmacoma")
 
 	require.Eventually(t, func() bool { return len(fake.Playing()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now reaches Last.fm as the track starts")
@@ -170,9 +164,7 @@ func TestScrobbleServer(t *testing.T) {
 
 	started := time.Now()
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Protection", suite.ScreenTimeout)
-	tui.Press("enter")
+	suite.PlayAlbum(t, tui, "Protection", "Karmacoma")
 
 	require.Eventually(t, func() bool { return len(server.Scrobbles()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now arrives as the song starts")

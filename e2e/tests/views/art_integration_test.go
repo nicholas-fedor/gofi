@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
-	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
 // Cells of the 120x36 layout the cover test reads.
@@ -71,10 +70,9 @@ func TestCoverArt(t *testing.T) {
 	}, suite.ScreenTimeout, 20*time.Millisecond, "the art placeholder has a color of its own")
 	assert.False(t, suite.SameColor(placeholder, coverColor), "the placeholder shows while nothing plays")
 
-	tui.Press("enter")
-	tui.WaitForFunc(t, "the album detail's cover", func(screen []string) bool {
-		return terminal.Contains(screen, "gofi › Albums › Mezzanine") &&
-			suite.SameColor(suite.BackgroundAt(t, tui, detailArtCol, detailArtRow), coverColor)
+	suite.OpenAlbum(t, tui, "Mezzanine", "Angel")
+	tui.WaitForFunc(t, "the album detail's cover", func([]string) bool {
+		return suite.SameColor(suite.BackgroundAt(t, tui, detailArtCol, detailArtRow), coverColor)
 	}, suite.ScreenTimeout)
 
 	tui.Press("enter")

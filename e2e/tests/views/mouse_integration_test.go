@@ -65,8 +65,7 @@ func TestMouse(t *testing.T) {
 
 	x, y = tui.Locate("Unfinished Sympathy")
 	tui.DoubleClick(x, y)
-	tui.WaitForFunc(t, "Unfinished Sympathy playing",
-		suite.ContainsAll("▶  2  Unfinished Sympathy", "Now playing", "0:01"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "Unfinished Sympathy playing", suite.TrackPlaying(2, "Unfinished Sympathy"), suite.ScreenTimeout)
 
 	tui.ClickText("▐ ▌")
 	tui.WaitFor(t, "│  ▶  │", suite.ScreenTimeout)
@@ -81,7 +80,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	y := lastRow(t, tui.Term().Screen(), "%")
 	x, _, ok := designtest.Locate([]string{tui.Term().Screen()[y]}, "♪ ")
@@ -114,7 +113,7 @@ func TestMouseModeIcons(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	// The album detail's Shuffle button shows the shuffle glyph too, so the icons are found by the
 	// skip controls beside them.

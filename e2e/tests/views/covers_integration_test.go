@@ -27,7 +27,7 @@ func TestNowPlayingView(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press("o")
 	tui.WaitForFunc(t, "the Now playing view",
@@ -97,8 +97,7 @@ func TestPlayFailureToast(t *testing.T) {
 	gone := filepath.Join(tui.Term().Sandbox().Music, "Massive Attack", "Mezzanine", "01 Angel.wav")
 	require.NoError(t, os.Remove(gone))
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
+	suite.OpenAlbum(t, tui, "Mezzanine", "Angel")
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the error toast", suite.ContainsAll("× Could not play", "L shows the log"), suite.ScreenTimeout)
 

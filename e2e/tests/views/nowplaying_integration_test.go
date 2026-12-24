@@ -27,10 +27,9 @@ func TestNowPlayingDetails(t *testing.T) {
 
 	tui := suite.StartFull(t, "", nil)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
+	suite.OpenAlbum(t, tui, "Mezzanine", "Angel")
 	tui.Press("j", "enter")
-	tui.WaitForFunc(t, "Risingson playing", suite.ContainsAll("▶  2  Risingson", "0:01"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "Risingson playing", suite.TrackPlaying(2, "Risingson"), suite.ScreenTimeout)
 
 	tui.Press("o")
 	tui.WaitForFunc(t, "the details", suite.ContainsAll(
@@ -55,10 +54,7 @@ func TestNowPlayingServerHost(t *testing.T) {
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi"), suite.ScreenTimeout)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Music Is Math playing", suite.ContainsAll("Music Is Math", "0:01"), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Geogaddi", "Music Is Math")
 
 	tui.Press("o")
 	tui.WaitForFunc(t, "the server's details", suite.ContainsAll(

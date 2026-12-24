@@ -117,7 +117,7 @@ func TestRenameSource(t *testing.T) {
 	tui := startYouTubeSources(t)
 
 	tui.Press("e")
-	tui.WaitFor(t, "YouTube", suite.ScreenTimeout)
+	tui.WaitFor(t, "╭─ Edit YouTube ─", suite.ScreenTimeout)
 
 	tui.Press("backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace")
 	tui.Type("Tubes")
