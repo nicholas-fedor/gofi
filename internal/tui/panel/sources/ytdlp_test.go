@@ -96,6 +96,12 @@ func TestYtdlpParts(t *testing.T) {
 			want: []card.Part{{Text: "▲ no JS runtime", Tone: theme.Warning}},
 		},
 		{
+			name: "a runtime too new", change: func(tools *toolchain.Toolchain) {
+				tools.Runtimes = []toolchain.Runtime{{Name: "bun", Version: "1.4.2", Min: "1.2.11", Max: "1.3.14"}}
+			},
+			want: []card.Part{{Text: "▲ bun 1.4.2 too new", Tone: theme.Warning}},
+		},
+		{
 			name: "failed", change: func(tools *toolchain.Toolchain) { tools.Failure = toolchain.ErrNoYtdlp },
 			want: []card.Part{{Text: "× failed", Tone: theme.Error}},
 		},

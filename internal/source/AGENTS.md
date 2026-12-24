@@ -29,7 +29,7 @@ Drivers use these file names.
 
 - Ask YouTube itself through `youtube/innertube` first and run yt-dlp when that fails. YouTube documents none of that API and changes it without notice. Keep the yt-dlp run of every step.
 - `youtube/innertube` returns an error for an answer it cannot read, never an empty result.
-- Only `youtube/refusal` reads the reasons YouTube gives for a refusal. Both ways to ask use it.
+- Only `youtube/refusal` reads the reasons and the HTTP statuses YouTube refuses with. Both ways to ask use it.
 - Run yt-dlp only from `youtube/ytdlp`. Follow the [ffmpeg rules](../audio/AGENTS.md#ffmpeg) and put `--` before every link.
 - The driver shares code with the frontends only through `youtube/browsers`, `youtube/links`, `youtube/login`, and `youtube/ytdlp/toolchain`. These import no driver.
 

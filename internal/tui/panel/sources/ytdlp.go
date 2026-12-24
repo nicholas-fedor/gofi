@@ -25,16 +25,6 @@ type ytdlpMsg struct {
 	tools toolchain.Toolchain
 }
 
-// How a YouTube card words yt-dlp's state, from the yt-dlp board.
-const (
-	// ytdlpMissingCopy says yt-dlp is not installed.
-	ytdlpMissingCopy = "not found"
-	// ytdlpOutdatedCopy says yt-dlp is more than 90 days old.
-	ytdlpOutdatedCopy = "out of date"
-	// ytdlpFailedCopy says yt-dlp does not run, or that its last run failed.
-	ytdlpFailedCopy = "failed"
-)
-
 // probeYtdlp looks at yt-dlp for the cards of the YouTube sources.
 //
 // Returns:
@@ -71,8 +61,11 @@ func ytdlpParts(tools *toolchain.Toolchain, login *youtubelogin.Login) []card.Pa
 	}
 
 	lead := card.Part{Text: caption.YtdlpLabel + " ", Tone: theme.TextDim}
+	trouble := caption.YtdlpTrouble(tools)
 
 	switch tools.Health() {
+	case toolchain.Found:
+		return []card.Part{lead, {Text: tools.Ytdlp.Version, Tone: theme.TextMuted}}
 	case toolchain.Proved:
 		return []card.Part{
 			lead,
@@ -81,17 +74,13 @@ func ytdlpParts(tools *toolchain.Toolchain, login *youtubelogin.Login) []card.Pa
 		}
 	case toolchain.Missing:
 		if !login.NeedsYtdlp() {
-			return []card.Part{lead, {Text: ytdlpMissingCopy, Tone: theme.TextMuted}}
+			return []card.Part{lead, {Text: trouble, Tone: theme.TextMuted}}
 		}
 
-		return []card.Part{lead, {Text: style.GlyphSignIn + " " + ytdlpMissingCopy, Tone: theme.Warning}}
+		return []card.Part{lead, {Text: style.GlyphSignIn + " " + trouble, Tone: theme.Warning}}
 	case toolchain.Failed:
-		return []card.Part{lead, {Text: style.GlyphFailed + " " + ytdlpFailedCopy, Tone: theme.Error}}
-	case toolchain.NoRuntime:
-		return []card.Part{lead, {Text: style.GlyphSignIn + " " + caption.NoRuntimeCopy, Tone: theme.Warning}}
-	case toolchain.Outdated:
-		return []card.Part{lead, {Text: style.GlyphSignIn + " " + ytdlpOutdatedCopy, Tone: theme.Warning}}
+		return []card.Part{lead, {Text: style.GlyphFailed + " " + trouble, Tone: theme.Error}}
 	default:
-		return []card.Part{lead, {Text: tools.Ytdlp.Version, Tone: theme.TextMuted}}
+		return []card.Part{lead, {Text: style.GlyphSignIn + " " + trouble, Tone: theme.Warning}}
 	}
 }

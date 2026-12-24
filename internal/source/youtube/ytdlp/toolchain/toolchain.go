@@ -70,6 +70,8 @@ const (
 	NoRuntime
 	// Outdated is a yt-dlp more than 90 days old, which YouTube's changes may have broken.
 	Outdated
+	// RuntimeTooNew is a yt-dlp whose JavaScript runtime is newer than it supports.
+	RuntimeTooNew
 )
 
 // FreshDays is how many days old a yt-dlp may be before it counts as out of date. yt-dlp has a release at
@@ -84,15 +86,23 @@ var ErrNoYtdlp = cause.New("yt-dlp is not installed", cause.NoYtdlp)
 // Returns:
 //   - Health: the health.
 func (t *Toolchain) Health() Health {
+	used := t.Runtime()
+
 	switch {
 	case t.Ytdlp.Path == "":
 		return Missing
-	case t.Ytdlp.Err != nil, t.Failure != nil:
+	case t.Ytdlp.Err != nil:
 		return Failed
-	case t.Runtime() == nil:
+	case used == nil:
+		// yt-dlp needs a runtime to play YouTube, so the lack of one comes before a run that failed.
 		return NoRuntime
+	case t.Failure != nil:
+		return Failed
 	case t.Outdated:
+		// A newer yt-dlp may support a newer runtime too.
 		return Outdated
+	case used.TooNew():
+		return RuntimeTooNew
 	case t.Proved:
 		return Proved
 	default:
@@ -113,6 +123,18 @@ func (t *Toolchain) Runtime() *Runtime {
 	}
 
 	return nil
+}
+
+// String names the runtime with its version.
+//
+// Returns:
+//   - string: such as deno 2.9.7, or the name alone without a version.
+func (r *Runtime) String() string {
+	if r.Version == "" {
+		return r.Name
+	}
+
+	return r.Name + " " + r.Version
 }
 
 // TooNew reports whether the runtime is newer than yt-dlp supports.

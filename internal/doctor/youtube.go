@@ -179,8 +179,7 @@ func runtimeCheck(tools *toolchain.Toolchain) Check {
 	}
 
 	if used.TooNew() {
-		check.Warn = fmt.Sprintf("%s %s is newer than %s, the newest %s yt-dlp supports", used.Name, used.Version,
-			used.Max, used.Name)
+		check.Warn = fmt.Sprintf("%s is newer than %s, the newest %s yt-dlp supports", used, used.Max, used.Name)
 	}
 
 	return check
@@ -214,14 +213,11 @@ func describe(rt *toolchain.Runtime) string {
 	switch {
 	case rt.Err != nil:
 		return rt.Name + " (version unknown)"
-	case rt.Version == "":
-		// QuickJS has no --version, so gofi names it alone.
-		return rt.Name
 	case rt.TooOld():
-		return rt.Name + " " + rt.Version + " (older than " + rt.Min + ")"
+		return rt.String() + " (older than " + rt.Min + ")"
 	case rt.TooNew():
-		return rt.Name + " " + rt.Version + " (newer than " + rt.Max + ")"
+		return rt.String() + " (newer than " + rt.Max + ")"
 	default:
-		return rt.Name + " " + rt.Version
+		return rt.String()
 	}
 }

@@ -98,8 +98,8 @@ func TestPostHeaders(t *testing.T) {
 	assert.Empty(t, sent.Get("Cookie"))
 }
 
-// TestPostFailures covers the requests that get no answer gofi reads. A refusal matches its cause, and
-// an address in the answer is in no error.
+// TestPostFailures covers the requests that get no answer gofi reads. A failing server matches its cause,
+// a refusal of gofi's request matches none, and an address in the answer is in no error.
 func TestPostFailures(t *testing.T) {
 	t.Parallel()
 
@@ -110,7 +110,7 @@ func TestPostFailures(t *testing.T) {
 		status int
 		want   cause.Kind
 	}{
-		"refused":       {body: signed, status: http.StatusForbidden, want: cause.Forbidden},
+		"refused":       {body: signed, status: http.StatusForbidden, want: cause.Unknown},
 		"broken":        {body: signed, status: http.StatusBadGateway, want: cause.ServerError},
 		"no JSON":       {body: "<html>" + signed, status: http.StatusOK, want: cause.Unknown},
 		"another shape": {body: `{"responseContext":"` + signed + `"}`, status: http.StatusOK, want: cause.Unknown},

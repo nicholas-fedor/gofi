@@ -338,7 +338,8 @@ func TestAskOpenRefused(t *testing.T) {
 }
 
 // TestAskOpenFails covers a video whose audio gofi cannot fetch on a computer without yt-dlp. A failure of
-// the network says why. A refusal says that yt-dlp is missing, since only yt-dlp may get past it.
+// the network or of YouTube's servers says why. A refusal says that yt-dlp is missing, since only yt-dlp
+// may get past it.
 func TestAskOpenFails(t *testing.T) {
 	t.Parallel()
 
@@ -350,6 +351,7 @@ func TestAskOpenFails(t *testing.T) {
 	}{
 		"network": {status: 0, err: &net.DNSError{Err: "no such host", Name: "media.test", IsNotFound: true}, want: cause.Lookup},
 		"refused": {status: http.StatusForbidden, err: nil, want: cause.NoYtdlp},
+		"busy":    {status: http.StatusServiceUnavailable, err: nil, want: cause.ServerError},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
