@@ -79,21 +79,21 @@ func TestFailedPlay(t *testing.T) {
 		}
 
 		tui := suite.StartFull(t, "", nil)
-		suite.PlayMezzanine(t, tui)
+		suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 		locked := filepath.Join(tui.Term().Sandbox().Music, "Massive Attack", "Blue Lines", "01 Safe from Harm.wav")
 		require.NoError(t, os.Chmod(locked, 0))
 		// The mode comes back before the sandbox is checked for leaks, which reads every file.
 		t.Cleanup(func() { _ = os.Chmod(locked, 0o600) })
 
-		tui.Press("esc", "down", "enter")
-		tui.WaitForFunc(t, "Blue Lines", suite.ContainsAll("gofi › Albums › Blue Lines", "Safe from Harm"), suite.ScreenTimeout)
+		tui.Press("esc", "down")
+		suite.OpenAlbum(t, tui, "Blue Lines", "Safe from Harm")
 
 		tui.Press("enter")
 		// The next track shows while it still opens. The wait ends only once it has opened.
 		tui.WaitForFunc(t, "the next track", func(screen []string) bool {
-			return suite.ContainsAll("Could not play Safe from Harm", "Unfinished Sympathy")(screen) &&
-				!terminal.Contains(screen, "Angel") && !terminal.Contains(screen, "◐ loading")
+			return suite.ContainsAll("Could not play Safe from Harm", "▶  2  Unfinished Sympathy")(screen) &&
+				!terminal.Contains(screen, "◐ loading")
 		}, suite.ScreenTimeout)
 
 		status := suite.StatusOf(t, tui)

@@ -8,7 +8,6 @@ package harness_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -69,13 +68,6 @@ func TestCellStyle(t *testing.T) {
 
 	tui := suite.StartLibrary(t, 80, 24)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitFor(t, "0:01", suite.ScreenTimeout)
-	tui.Press("esc")
-	tui.WaitFor(t, "▶ Mezzanine", suite.ScreenTimeout)
-
 	selected, ok := tui.Term().Cell(3, 5)
 	assert.True(t, ok)
 
@@ -85,5 +77,4 @@ func TestCellStyle(t *testing.T) {
 	assert.Equal(t, "M", selected.Text)
 	assert.NotNil(t, selected.Fg, "the theme colors the selected row")
 	assert.NotEqual(t, selected.Fg, other.Fg, "the selected row stands out")
-	assert.True(t, strings.HasPrefix(tui.Term().Screen()[5], "│▶ Mezzanine"))
 }

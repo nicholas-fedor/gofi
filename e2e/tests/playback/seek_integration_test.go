@@ -29,25 +29,7 @@ func TestSeekRemote(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
-	})
-
-	tui.Press("]")
-	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi"), suite.ScreenTimeout)
-
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Music Is Math playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
-
-	tui.Press("shift+right")
-	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
-
-	at, ok := suite.Elapsed(tui.Term().Screen())
-	require.True(t, ok)
-
-	tui.WaitForFunc(t, "the song playing on", suite.ElapsedAtLeast(at+2*time.Second, time.Minute), suite.ScreenTimeout)
+	seekRemote(t, server)
 
 	assert.NotEmpty(t, server.Ranges(), "the seek asked for part of the file")
 }
@@ -65,6 +47,22 @@ func TestSeekRemoteTranscode(t *testing.T) {
 	t.Cleanup(server.Close)
 	server.ServeFLAC()
 
+	seekRemote(t, server)
+
+	transcodes := server.Transcodes()
+	require.NotEmpty(t, transcodes, "the seek asked for a transcode")
+	assert.GreaterOrEqual(t, transcodes[0], 31, "from the seek's offset")
+}
+
+// seekRemote plays the newest album of a music server, seeks 30 seconds on with shift+right, and waits
+// until the song plays on from there.
+//
+// Parameters:
+//   - t: the test.
+//   - server: the server.
+func seekRemote(t *testing.T, server *subsonictest.Fake) {
+	t.Helper()
+
 	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
@@ -72,10 +70,7 @@ func TestSeekRemoteTranscode(t *testing.T) {
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi"), suite.ScreenTimeout)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Music Is Math playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Geogaddi", "Music Is Math")
 
 	tui.Press("shift+right")
 	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
@@ -84,8 +79,4 @@ func TestSeekRemoteTranscode(t *testing.T) {
 	require.True(t, ok)
 
 	tui.WaitForFunc(t, "the song playing on", suite.ElapsedAtLeast(at+2*time.Second, time.Minute), suite.ScreenTimeout)
-
-	transcodes := server.Transcodes()
-	require.NotEmpty(t, transcodes, "the seek asked for a transcode")
-	assert.GreaterOrEqual(t, transcodes[0], 31, "from the seek's offset")
 }

@@ -77,7 +77,7 @@ func TestQueueView(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press(terminal.ViewQueue)
 	tui.WaitForFunc(t, "the queue",
@@ -107,7 +107,7 @@ func TestAlbumDetailView(t *testing.T) {
 		suite.ScreenTimeout)
 
 	tui.Press("j", "enter")
-	tui.WaitForFunc(t, "Risingson playing", suite.ContainsAll("▶  2  Risingson", "Next", "0:01"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "Risingson playing", suite.TrackPlaying(2, "Risingson"), suite.ScreenTimeout)
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the albums", suite.ContainsAll("╭─ Albums 3 ", "▶ Mezzanine"), suite.ScreenTimeout)
@@ -124,14 +124,19 @@ func TestRadioView(t *testing.T) {
 
 		return err
 	})
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "Radio 1 station", "Station", "FIP"), suite.ScreenTimeout)
 
-	// Had n skipped the track, Risingson would play and no row would name Angel.
+	at, ok := suite.Elapsed(tui.Term().Screen())
+	require.True(t, ok)
+
+	// Had n skipped the track, Risingson would play and no row would name Angel. The wait counts from the
+	// key press, so the screen from before it does not pass.
 	tui.Press("n")
-	tui.WaitForFunc(t, "Angel still playing", suite.ContainsAll("FIP", "Angel", "0:04"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "three more seconds", suite.ElapsedAtLeast(at+3*time.Second, time.Minute), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "Angel still playing", suite.ContainsAll("FIP", "Angel"), suite.ScreenTimeout)
 }
 
 // TestSourcesView covers the Sources view listing the local files and a Subsonic server added
@@ -172,28 +177,6 @@ func longAlbum() []fixture.Album {
 	return []fixture.Album{{Title: "Long Player", Artist: "Test Artist", Tracks: tracks, Year: 2020}}
 }
 
-// progressRow returns the row of the Now playing panel's progress bar, which holds the position.
-//
-// Parameters:
-//   - t: the test.
-//   - screen: the screen's rows.
-//
-// Returns:
-//   - string: the row, or empty when the screen has none.
-func progressRow(t *testing.T, screen []string) string {
-	t.Helper()
-
-	for _, row := range screen {
-		if strings.Contains(row, "●─") {
-			return row
-		}
-	}
-
-	require.Failf(t, "no progress bar", "%s", strings.Join(screen, "\n"))
-
-	return ""
-}
-
 // TestArtistsView covers the Artists view:
 //   - 1 opens it on the local artists.
 //   - down moves to Massive Attack, whose albums list by year. Blue Lines from 1991 comes before
@@ -219,7 +202,8 @@ func TestArtistsView(t *testing.T) {
 
 	tui.Press("right", "right", "enter")
 	tui.WaitForFunc(t, "Safe from Harm playing",
-		suite.ContainsAll("▶ 1  Safe from Harm", "Next", "Unfinished Sympathy", "0:01"), suite.ScreenTimeout)
+		suite.ContainsAll("▶ 1  Safe from Harm", "Next", "Unfinished Sympathy"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "a second played", suite.ElapsedAtLeast(time.Second, 10*time.Second), suite.ScreenTimeout)
 
 	tui.Press("left", "left", "A", terminal.ViewQueue)
 	tui.WaitForFunc(t, "the artist's albums queued by year", suite.ContainsAll(
@@ -257,7 +241,8 @@ func TestTracksView(t *testing.T) {
 	tui.WaitForFunc(t, "the last track", suite.ContainsAll("Song 120", "108–120 of 120"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the last track playing", suite.ContainsAll("▶ Song 120", "0:01"), suite.ScreenTimeout)
+	tui.WaitFor(t, "▶ Song 120", suite.ScreenTimeout)
+	tui.WaitForFunc(t, "a second played", suite.ElapsedAtLeast(time.Second, 10*time.Second), suite.ScreenTimeout)
 }
 
 // TestAlbumGridView covers the Albums grid:
@@ -276,25 +261,25 @@ func TestAlbumGridView(t *testing.T) {
 		return suite.ContainsAll("╭────────────────╮", "Blue Lines", "Homogenic")(screen) && !terminal.Contains(screen, "Length")
 	}, suite.ScreenTimeout)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Angel playing", suite.ContainsAll("Angel", "0:01"), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press("space")
 	tui.WaitFor(t, "│  ▶  │", suite.ScreenTimeout)
 
-	paused := progressRow(t, tui.Term().Screen())
+	paused, ok := suite.Elapsed(tui.Term().Screen())
+	require.True(t, ok)
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the cards again", func(screen []string) bool {
 		return suite.ContainsAll("▶ Mezzanine", "Homogenic")(screen) && !terminal.Contains(screen, "› Mezzanine")
 	}, suite.ScreenTimeout)
 
-	tui.Press("right", "enter")
-	tui.WaitForFunc(t, "Blue Lines", suite.ContainsAll("gofi › Albums › Blue Lines", "Safe from Harm"), suite.ScreenTimeout)
+	tui.Press("right")
+	suite.OpenAlbum(t, tui, "Blue Lines", "Safe from Harm")
 
-	assert.Equal(t, paused, progressRow(t, tui.Term().Screen()), "right moved the cursor rather than seek")
+	at, ok := suite.Elapsed(tui.Term().Screen())
+	require.True(t, ok)
+	assert.Equal(t, paused, at, "right moved the cursor rather than seek")
 }
 
 // TestBrowseSourceKeys covers the source keys on the Artists and Tracks tabs:
@@ -355,6 +340,6 @@ func TestWideAlbumColumns(t *testing.T) {
 			strings.Contains(screen[row], " ago │")
 	}, suite.ScreenTimeout)
 
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 	tui.WaitFor(t, "● Local  WAV · 8-bit · 8 kHz", suite.ScreenTimeout)
 }

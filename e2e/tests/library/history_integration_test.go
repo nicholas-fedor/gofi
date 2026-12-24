@@ -23,7 +23,7 @@ func TestHistoryRecordsPlays(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 	tui.WaitForFunc(t, "Angel heard for 30 seconds", suite.ElapsedAtLeast(31*time.Second, time.Minute), 45*time.Second)
 
 	ctx, cancel := context.WithTimeout(t.Context(), suite.ScreenTimeout)

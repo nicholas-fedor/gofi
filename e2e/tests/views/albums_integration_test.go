@@ -84,10 +84,7 @@ func TestMiniPlayer(t *testing.T) {
 
 	tui := suite.StartLibrary(t, 80, 24)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Angel playing", suite.ContainsAll("Angel", "Next", "Risingson", "0:01"), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Resize(37, 12)
 	tui.WaitForFunc(t, "the mini player",

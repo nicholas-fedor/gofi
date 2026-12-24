@@ -118,17 +118,3 @@ func StartSeeded(t *testing.T, opts harness.Options) *harness.TUI {
 
 	return tui
 }
-
-// PlayMezzanine opens Mezzanine, the newest album, and plays it from its first track.
-//
-// Parameters:
-//   - t: the test.
-//   - tui: the running gofi, on its albums.
-func PlayMezzanine(t *testing.T, tui *harness.TUI) {
-	t.Helper()
-
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Angel playing", ContainsAll("Now playing", "Angel", "0:01"), ScreenTimeout)
-}

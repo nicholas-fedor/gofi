@@ -75,7 +75,7 @@ func TestOwnPlaylistsWhileRunning(t *testing.T) {
 	tui := suite.StartFull(t, "", nil)
 	sb := tui.Term().Sandbox()
 
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's built-in lists alone",

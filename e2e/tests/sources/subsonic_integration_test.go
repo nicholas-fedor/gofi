@@ -41,10 +41,7 @@ func TestSubsonicSource(t *testing.T) {
 	tui.Press("esc", "esc", "]")
 	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("Navidrome ▾", "Geogaddi", "Heligoland"), suite.ScreenTimeout)
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "a streamed song playing", suite.ContainsAll("Music Is Math", "Dawn Chorus", "0:01"), suite.ScreenTimeout)
+	suite.PlayAlbum(t, tui, "Geogaddi", "Music Is Math")
 
 	tui.Snapshot("subsonic-playing")
 

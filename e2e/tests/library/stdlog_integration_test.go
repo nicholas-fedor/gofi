@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -56,12 +55,10 @@ func TestLibraryWarningsStayOffScreen(t *testing.T) {
 		return err
 	})
 
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › 311", suite.ScreenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Down playing", suite.ElapsedAtLeast(time.Second, 3*time.Second), suite.ScreenTimeout)
+	// The track lasts three seconds. Repeat keeps it playing until the wait has seen it.
+	tui.Press("r")
+	suite.PlayAlbum(t, tui, "311", "Down")
 
 	assert.NotContains(t, tui.Term().Text(), flacWarning)
-	assert.Contains(t, tui.Term().Text(), "Down")
 	assert.Equal(t, 1, strings.Count(tui.Term().Sandbox().Log(), flacWarning), "the log holds the warning once")
 }

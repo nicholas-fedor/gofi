@@ -7,6 +7,7 @@ package suite
 
 import (
 	"context"
+	"fmt"
 	"image/color"
 	"regexp"
 	"strconv"
@@ -146,5 +147,24 @@ func ElapsedAtLeast(from, to time.Duration) func(screen []string) bool {
 		at, ok := Elapsed(screen)
 
 		return ok && at >= from && at < to
+	}
+}
+
+// TrackPlaying returns a check that the open album marks a track as playing and that a second of it has
+// played.
+//
+// Parameters:
+//   - number: the track's number on the album.
+//   - title: the track's title.
+//
+// Returns:
+//   - func([]string) bool: the check.
+func TrackPlaying(number int, title string) func(screen []string) bool {
+	row := fmt.Sprintf("▶%3d  %s", number, title)
+
+	return func(screen []string) bool {
+		at, ok := Elapsed(screen)
+
+		return ok && at >= time.Second && terminal.Contains(screen, row)
 	}
 }

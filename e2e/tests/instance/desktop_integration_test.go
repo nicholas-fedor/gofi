@@ -89,7 +89,7 @@ func TestDesktopIntegrations(t *testing.T) {
 
 	waitOwned(t, client, true)
 
-	suite.PlayMezzanine(t, tui)
+	suite.PlayAlbum(t, tui, "Mezzanine", "Angel")
 
 	player := client.Object(mprisName, mprisPath)
 	waitProperty(t, player, "PlaybackStatus", "Playing")
@@ -105,7 +105,7 @@ func TestDesktopIntegrations(t *testing.T) {
 	assert.Equal(t, "Angel · Massive Attack\nMezzanine · 1998", next(t, service.shown))
 
 	require.NoError(t, player.CallWithContext(t.Context(), playerIface+".Next", 0).Err)
-	tui.WaitForFunc(t, "Risingson playing", suite.ContainsAll("Now playing", "Risingson"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "Risingson playing", suite.TrackPlaying(2, "Risingson"), suite.ScreenTimeout)
 	assert.Equal(t, "Risingson · Massive Attack\nMezzanine · 1998", next(t, service.shown))
 
 	gofi := client.Object(gofiName, mprisPath)
