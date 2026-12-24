@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Show the same yt-dlp state everywhere by @nicholas-fedor in [#50](https://github.com/nicholas-fedor/gofi/pull/50)
 - Tell a client that gofi has too many connections by @nicholas-fedor in [#36](https://github.com/nicholas-fedor/gofi/pull/36)
 - Quit on ctrl+c at the passphrase prompt by @nicholas-fedor in [#34](https://github.com/nicholas-fedor/gofi/pull/34)
 - Answer commands sent while gofi starts by @nicholas-fedor in [#30](https://github.com/nicholas-fedor/gofi/pull/30)
