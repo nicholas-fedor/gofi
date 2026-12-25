@@ -53,7 +53,7 @@ func TestTracksOf(t *testing.T) {
 
 	src := &service{known: newNotes(), key: "soundcloud:7"}
 
-	got := src.tracksOf([]track{{URN: "soundcloud:tracks:1", Title: "One"}, {URN: "soundcloud:users:2"}})
+	got := src.tracksOf([]track{{URN: "soundcloud:tracks:1", Title: "One"}, {URN: "soundcloud:users:2"}}, time.Now())
 	require.Len(t, got, 1)
 	assert.Equal(t, "soundcloud:7", got[0].Source)
 	require.ErrorIs(t, checkTrack("soundcloud:tracks:x"), errBadRef)
@@ -65,7 +65,7 @@ func TestTracksOf(t *testing.T) {
 func TestLengths(t *testing.T) {
 	t.Parallel()
 
-	src := &service{known: newNotes(), key: "soundcloud:7"}
+	src, now := &service{known: newNotes(), key: "soundcloud:7"}, time.Now()
 
 	// tests lists each length the API writes and the length it gives.
 	tests := []struct {
@@ -85,8 +85,8 @@ func TestLengths(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, src.trackOf(&track{URN: "soundcloud:tracks:1", Duration: tt.ms}).Duration)
-			assert.Equal(t, tt.want, src.playlistOf(&playlist{URN: "soundcloud:playlists:1", Duration: tt.ms}).Duration)
+			assert.Equal(t, tt.want, src.trackOf(&track{URN: "soundcloud:tracks:1", Duration: tt.ms}, now).Duration)
+			assert.Equal(t, tt.want, src.playlistOf(&playlist{URN: "soundcloud:playlists:1", Duration: tt.ms}, now).Duration)
 		})
 	}
 }

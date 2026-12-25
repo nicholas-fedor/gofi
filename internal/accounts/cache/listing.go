@@ -14,7 +14,8 @@ import (
 // Wrap returns a copy of a connection with its browser and each of its listings answered through
 // one cache in front of them.
 //
-// The cache keeps answers up to a limit of rows, each for a time to live.
+// The cache keeps answers up to a limit of rows, each for a time to live. An answer the connection makes
+// from a [Kept] value goes stale with that value when it goes stale first.
 //
 // The listings are the connection's artists, its tracks, and its playlists. A listing the
 // connection lacks is nil in the copy too.
@@ -99,6 +100,8 @@ func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		return held.clone().artists, nil
 	}
 
+	ctx = expiring(ctx)
+
 	page, err := b.artists.Artists(ctx, query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err //nolint:wrapcheck // The cache passes the error through.
@@ -132,6 +135,8 @@ func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 	if ok {
 		return held.clone().trackPage, nil
 	}
+
+	ctx = expiring(ctx)
 
 	page, err := b.tracks.Tracks(ctx, query)
 	if err != nil {
@@ -168,6 +173,8 @@ func (b *browser) Playlists(
 	if ok {
 		return held.clone().playlists, nil
 	}
+
+	ctx = expiring(ctx)
 
 	page, err := b.playlists.Playlists(ctx, query)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
@@ -106,12 +107,14 @@ func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, l
 func (s *service) searchTracks(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	var found page[track]
 
+	asked := time.Now()
+
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query), "tracks"), &found)
 	if err != nil {
 		return nil, fmt.Errorf("search SoundCloud's tracks: %w", err)
 	}
 
-	return s.tracksOf(found.Collection[:min(len(found.Collection), limit)]), nil
+	return s.tracksOf(found.Collection[:min(len(found.Collection), limit)], asked), nil
 }
 
 // searchPlaylists asks SoundCloud's playlist search for one page, without the playlists' tracks.
@@ -130,6 +133,8 @@ func (s *service) searchTracks(ctx context.Context, query string, limit int) ([]
 func (s *service) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	var found page[playlist]
 
+	asked := time.Now()
+
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query, "show_tracks", "false"), "playlists"), &found)
 	if err != nil {
 		return nil, fmt.Errorf("search SoundCloud's playlists: %w", err)
@@ -139,7 +144,7 @@ func (s *service) searchPlaylists(ctx context.Context, query string, limit int) 
 
 	for i := range found.Collection[:min(len(found.Collection), limit)] {
 		if playlistURN.MatchString(found.Collection[i].URN) {
-			lists = append(lists, s.playlistOf(&found.Collection[i]))
+			lists = append(lists, s.playlistOf(&found.Collection[i], asked))
 		}
 	}
 

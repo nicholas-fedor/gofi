@@ -58,6 +58,10 @@ type note struct {
 
 // noted is one ref's note, linked to its neighbors in the order the refs were listed.
 type noted struct {
+	// asked is when the listing the note comes from was asked for.
+	asked time.Time
+	// listed is when the ref was last in a listing.
+	listed time.Time
 	// older is the neighbor listed before it, or nil for the oldest.
 	older *noted
 	// newer is the neighbor listed after it, or nil for the newest.
@@ -68,7 +72,8 @@ type noted struct {
 	found note
 }
 
-// notes remembers what the listings said, by ref, of the 25,000 refs listed last.
+// notes remembers what the listings said, by ref, of the 20,000 refs listed last and of every ref listed
+// in the last 11 minutes.
 type notes struct {
 	// byRef maps each ref to its note.
 	byRef map[string]*noted
@@ -80,9 +85,14 @@ type notes struct {
 	mu sync.Mutex
 }
 
-// maxNotes is the most refs the listing notes remember. It is as many as the rows the source's cache
-// keeps, since a playlist that opens from the cache is not noted again.
-const maxNotes = cache.DefaultRows
+// How much the listing notes remember.
+const (
+	// maxNotes is how many of the refs listed last keep their notes at any age.
+	maxNotes = 20000
+	// noteTTL is how long every ref keeps its note. A playlist that opens from the source's cache is not
+	// noted again. The cache keeps its tracks for 10 minutes, and their notes stay a minute longer.
+	noteTTL = cache.DefaultTTL + time.Minute
+)
 
 var (
 	_ source.Source              = (*service)(nil)
@@ -222,28 +232,37 @@ func (n *notes) get(ref string) (note, bool) {
 	return held.found, true
 }
 
-// keep remembers what a listing said of a ref, as the ref listed last. Past 25,000 refs it forgets
-// the ref listed longest ago.
+// keep remembers what a listing said of a ref, as the ref listed last. Past 20,000 refs it forgets
+// those listed longest ago, once they were listed more than 11 minutes ago.
+//
+// A listing that was asked for first can answer last. Its note does not replace the newer one.
 //
 // Parameters:
 //   - ref: the ref.
 //   - found: the note.
-func (n *notes) keep(ref string, found note) {
+//   - asked: when the listing was asked for.
+func (n *notes) keep(ref string, found note, asked time.Time) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
+	now := time.Now()
+
 	held, ok := n.byRef[ref]
-	if ok {
-		held.found = found
-		n.unlink(held)
-	} else {
-		held = &noted{older: nil, newer: nil, ref: ref, found: found}
+	if !ok {
+		held = &noted{asked: asked, listed: now, older: nil, newer: nil, ref: ref, found: found}
 		n.byRef[ref] = held
+	} else {
+		n.unlink(held)
+
+		held.listed = now
+		if !asked.Before(held.asked) {
+			held.asked, held.found = asked, found
+		}
 	}
 
 	n.push(held)
 
-	if len(n.byRef) > maxNotes {
+	for len(n.byRef) > maxNotes && now.Sub(n.oldest.listed) > noteTTL {
 		oldest := n.oldest
 		n.unlink(oldest)
 		delete(n.byRef, oldest.ref)

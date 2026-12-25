@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
@@ -69,12 +70,14 @@ func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Tra
 		return nil, fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
+	asked := time.Now()
+
 	items, err := collect[track](ctx, s.api, s.api.path(query, segments...), maxTracks)
 	if err != nil {
 		return nil, fmt.Errorf("list %s: %w", ref, err)
 	}
 
-	return s.tracksOf(items), nil
+	return s.tracksOf(items, asked), nil
 }
 
 // Playlists returns one page of what the Playlists view lists for the account. Likes and Reposts
@@ -130,6 +133,8 @@ func (s *service) listing(ctx context.Context) (listing, error) {
 		wg             sync.WaitGroup
 	)
 
+	asked := time.Now()
+
 	wg.Go(func() { meErr = s.api.get(ctx, s.api.path(nil, "me"), &me) })
 	wg.Go(func() {
 		first := s.api.path(listQuery(pageLimit, "show_tracks", "false"), "me", "playlists")
@@ -168,7 +173,7 @@ func (s *service) listing(ctx context.Context) (listing, error) {
 
 	for i := range sent {
 		if playlistURN.MatchString(sent[i].URN) {
-			own = append(own, s.datedPlaylistOf(&sent[i]))
+			own = append(own, s.datedPlaylistOf(&sent[i], asked))
 		}
 	}
 

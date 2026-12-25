@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
@@ -114,7 +115,7 @@ func FuzzAPIAnswer(f *testing.F) {
 func checkTracks(t *testing.T, src *service, items []track) {
 	t.Helper()
 
-	converted := src.tracksOf(items)
+	converted := src.tracksOf(items, time.Now())
 	if len(converted) > len(items) {
 		t.Fatalf("kept %d tracks of %d", len(converted), len(items))
 	}
@@ -144,7 +145,7 @@ func checkPlaylists(t *testing.T, src *service, items []playlist) {
 			continue
 		}
 
-		list := src.playlistOf(&items[i])
+		list := src.playlistOf(&items[i], time.Now())
 		if list.Ref != items[i].URN {
 			t.Fatalf("kept the playlist %+v", list)
 		}
