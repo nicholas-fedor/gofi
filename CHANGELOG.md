@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep following gofi across a restart on Windows by @nicholas-fedor in [#28](https://github.com/nicholas-fedor/gofi/pull/28)
 - Play when the media host is missing or refuses at first by @nicholas-fedor in [#26](https://github.com/nicholas-fedor/gofi/pull/26)
 
+### Performance
+
+- Keep playlists for ten minutes by @nicholas-fedor in [#54](https://github.com/nicholas-fedor/gofi/pull/54)
+
 ### Documentation
 
 - Add the GitHub social preview image by @nicholas-fedor in [#32](https://github.com/nicholas-fedor/gofi/pull/32)
