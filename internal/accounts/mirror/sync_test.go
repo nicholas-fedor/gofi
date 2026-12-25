@@ -6,8 +6,6 @@ package mirror
 import (
 	"context"
 	"errors"
-	"slices"
-	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -34,6 +32,8 @@ type library struct {
 	albums []catalog.Album
 	// tracks are the tracks, in listing order.
 	tracks []catalog.Track
+	// unplayable has the refs of the tracks the server cannot play. It cannot play one without a ref either.
+	unplayable map[string]bool
 	// markers counts the answers about the library.
 	markers int
 	// albumPages counts the album pages asked for.
@@ -125,9 +125,12 @@ func (l *library) DatedTracks(
 		total = catalog.TotalUnknown
 	}
 
-	return catalog.Page[catalog.DatedTrack]{
-		Items: paged(datedOf(l.tracks), query.Offset, query.Limit), Total: total,
-	}, nil
+	page := paged(datedOf(l.tracks), query.Offset, query.Limit)
+	for i := range page {
+		page[i].Unplayable = page[i].Track.Ref == "" || l.unplayable[page[i].Track.Ref]
+	}
+
+	return catalog.Page[catalog.DatedTrack]{Items: page, Total: total}, nil
 }
 
 // asked returns how many requests of each kind the server answered.
@@ -180,7 +183,8 @@ func newLibrary(artists int, marker string) *library {
 
 	return &library{
 		markerErr: nil, albumsErr: nil, tracksErr: nil, marker: marker, albums: albums, tracks: tracksOf(albums),
-		markers: 0, albumPages: 0, trackPages: 0, mu: sync.Mutex{}, uncounted: false, grows: false,
+		unplayable: map[string]bool{},
+		markers:    0, albumPages: 0, trackPages: 0, mu: sync.Mutex{}, uncounted: false, grows: false,
 	}
 }
 
@@ -308,22 +312,62 @@ func TestSyncPages(t *testing.T) {
 	assert.Equal(t, 3600, tracks)
 }
 
-// TestCopyPages covers a listing whose pages repeat rows already read:
-//   - A short page of them ends a listing without a size, such as after a source left out rows.
-//   - A full page of them fails the copy of such a listing, since the server ignores the offset.
-//   - A listing with a size may have several near its end. The one here counts three rows it leaves out.
-func TestCopyPages(t *testing.T) {
+// TestSyncUnplayable covers a server that cannot play the 500 tracks of its second page. The copy leaves them
+// out and goes on to the tracks after them.
+func TestSyncUnplayable(t *testing.T) {
 	t.Parallel()
 
-	// playable returns the page of the rows at an offset, without those a source leaves out.
-	playable := func(rows []string, offset, limit int) []string {
-		return slices.DeleteFunc(paged(rows, offset, limit), func(row string) bool { return row == "-" })
+	s, _ := newStore(t)
+	lib := newLibrary(100, "scan-1")
+	lib.uncounted = true
+
+	for _, track := range lib.tracks[pageRows : 2*pageRows] {
+		lib.unplayable[track.Ref] = true
 	}
 
-	full := make([]string, pageRows)
-	for i := range full {
-		full[i] = strconv.Itoa(i)
+	_, err := s.Sync(t.Context(), server, lib)
+	require.NoError(t, err)
+
+	_, tracks := totals(t, s)
+	assert.Equal(t, 700, tracks, "1,200 tracks without the 500 of the second page")
+}
+
+// TestSyncWithoutIDs covers a server that lists 1,001 tracks in a row without an ID, which fill its second and
+// third pages. The copy leaves them out and goes on to the tracks after them.
+func TestSyncWithoutIDs(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newStore(t)
+	lib := newLibrary(150, "scan-1")
+	lib.uncounted = true
+
+	for i := pageRows - 1; i < 3*pageRows; i++ {
+		lib.tracks[i].Ref = ""
 	}
+
+	_, err := s.Sync(t.Context(), server, lib)
+	require.NoError(t, err)
+
+	_, tracks := totals(t, s)
+	assert.Equal(t, 799, tracks, "1,800 tracks without the 1,001 that have no ID")
+}
+
+// TestTrackIdentity covers a track listed once without its file and once with it. Each has its own identity, so a copy
+// that reads both keeps the playable one.
+func TestTrackIdentity(t *testing.T) {
+	t.Parallel()
+
+	track := catalog.DatedTrack{Track: catalog.Track{Ref: "tr-1", Title: "One"}}
+	assert.Equal(t, "tr-1", trackIdentity(&track))
+
+	track.Unplayable = true
+	assert.NotEqual(t, "tr-1", trackIdentity(&track))
+}
+
+// TestCopyPages covers a listing with pages that have no new row. One such page is passed over, since rows can
+// move to later pages during a copy. A second one in a row fails the copy, since the server ignores the offset.
+func TestCopyPages(t *testing.T) {
+	t.Parallel()
 
 	// tests lists the listings.
 	tests := []struct {
@@ -341,20 +385,22 @@ func TestCopyPages(t *testing.T) {
 		asked int
 	}{
 		{
-			name: "a short page again", want: []string{"a", "b"}, total: catalog.TotalUnknown, asked: 2,
-			page: func(int) []string { return []string{"a", "b"} },
+			name: "one repeated page", want: []string{"a", "b", "c"}, total: catalog.TotalUnknown, asked: 4,
+			page: func(offset int) []string { return paged([]string{"a", "b", "a", "b", "c"}, offset, 2) },
 		},
 		{
-			name: "rows left out without a size", want: []string{"a", "b", "c"}, total: catalog.TotalUnknown, asked: 2,
-			page: func(offset int) []string { return playable([]string{"a", "-", "b", "-", "c"}, offset, 5) },
+			name: "one repeated page with a size", want: []string{"a", "b", "c"}, total: 5, asked: 3,
+			page: func(offset int) []string { return paged([]string{"a", "b", "a", "b", "c"}, offset, 2) },
 		},
 		{
-			name: "a full page again", want: full, total: catalog.TotalUnknown, asked: 2, wantErr: errRepeats,
-			page: func(int) []string { return full },
+			name: "the same page each time", want: []string{"a", "b"}, total: catalog.TotalUnknown, asked: 3,
+			wantErr: errRepeats,
+			page:    func(int) []string { return []string{"a", "b"} },
 		},
 		{
-			name: "rows left out", want: []string{"a", "b", "c"}, total: 6, asked: 5,
-			page: func(offset int) []string { return playable([]string{"a", "b", "-", "-", "-", "c"}, offset, 4) },
+			name: "the same page up to the size", want: []string{"a", "b"}, total: 3, asked: 3,
+			wantErr: errRepeats,
+			page:    func(int) []string { return []string{"a", "b"} },
 		},
 	}
 

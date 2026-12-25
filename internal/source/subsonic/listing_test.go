@@ -6,6 +6,7 @@ package subsonic
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"testing"
 	"time"
@@ -125,6 +126,32 @@ func TestServerDatedTracks(t *testing.T) {
 
 	_, err = plain.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 3})
 	require.ErrorIs(t, err, source.ErrNoTrackListing)
+}
+
+// TestServerDatedTracksUnplayable covers a song without an ID, which cannot be played. The dated listing marks
+// it in its place, and the listing of playable tracks leaves it out.
+func TestServerDatedTracksUnplayable(t *testing.T) {
+	t.Parallel()
+
+	client := sourceOf(t, subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		subsonictest.WriteReply(w, "searchResult3", map[string]any{
+			"song": []map[string]any{{"id": "s1"}, {"id": ""}, {"id": "s2"}},
+		})
+	})).client
+	server := &server{client: client, key: serverKey}
+	server.openSubsonic.Store(new(true))
+
+	dated, err := server.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, dated.Items, 3)
+
+	for i, unplayable := range []bool{false, true, false} {
+		assert.Equal(t, unplayable, dated.Items[i].Unplayable, "song %d", i)
+	}
+
+	tracks, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackArtist})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"s1", "s2"}, trackRefs(tracks.Items))
 }
 
 // TestServerTracksSplitsLargePages covers a page larger than one search3 call returns asking for

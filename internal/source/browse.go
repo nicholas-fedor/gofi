@@ -87,8 +87,9 @@ type ArtistBrowser interface {
 type Mirrored interface {
 	// Albums returns one page of the server's albums.
 	Albums(ctx context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error)
-	// DatedTracks returns one page of every track the server can play, in a stable order of the
-	// server's own, each with when the server added it.
+	// DatedTracks returns one page of every track the server lists, in a stable order of the server's
+	// own, each with when the server added it. A track it cannot play is marked and not left out,
+	// because offsets count it too.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -225,7 +226,7 @@ type Server interface {
 
 	// Describe checks the server and returns the software it runs, such as "navidrome", or "".
 	Describe(ctx context.Context) (string, error)
-	// DatedTracks returns one page of every track the server can play with when it added each.
+	// DatedTracks returns one page of every track the server lists with when it added each.
 	DatedTracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error)
 	// Marker returns what the server says of its library now.
 	Marker(ctx context.Context) (string, error)

@@ -127,9 +127,8 @@ func TestConverters(t *testing.T) {
 	assert.Empty(t, Playable([]int(nil), odd))
 }
 
-// TestDatedTracks covers the tracks a server lists with when it added each. The ones it can play
-// keep their order, their times, and their sort titles, and the rest are left out. The tracks come
-// back without their times in the same order.
+// TestDatedTracks covers the tracks a server lists with when it added each. All keep their order, their
+// times, and their sort titles, and the one it cannot play is marked.
 func TestDatedTracks(t *testing.T) {
 	t.Parallel()
 
@@ -146,17 +145,16 @@ func TestDatedTracks(t *testing.T) {
 	day := time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
 	items := []sent{{id: "t1", added: day, sortName: "One"}, {id: "", added: day}, {id: "t2", added: time.Time{}}}
 
-	dated := PlayableDated(items,
+	dated := Dated(items,
 		func(item *sent) (Track, bool) { return Track{Ref: item.id}, item.id != "" },
 		func(item *sent) time.Time { return item.added },
 		func(item *sent) string { return item.sortName })
 
 	assert.Equal(t, []DatedTrack{
 		{Added: day, SortTitle: "One", Track: Track{Ref: "t1"}},
+		{Added: day, SortTitle: "", Track: Track{}, Unplayable: true},
 		{Added: time.Time{}, SortTitle: "", Track: Track{Ref: "t2"}},
 	}, dated)
-	assert.Equal(t, []Track{{Ref: "t1"}, {Ref: "t2"}}, Undated(dated))
-	assert.Empty(t, Undated(nil))
 }
 
 // TestCollect covers a listing read whole.

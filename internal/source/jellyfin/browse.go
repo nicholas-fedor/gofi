@@ -108,7 +108,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 //   - query: the page.
 //
 // Returns:
-//   - catalog.Page[catalog.DatedTrack]: the playable tracks, and how many the listing holds. A
+//   - catalog.Page[catalog.DatedTrack]: the tracks, and how many the listing holds. A
 //     track the server sends no date for has the zero time.
 //   - error: [catalog.ErrBadListQuery], or the call failure.
 func (s *server) DatedTracks(
@@ -130,7 +130,7 @@ func (s *server) DatedTracks(
 	}
 
 	return catalog.Page[catalog.DatedTrack]{
-		Items: catalog.PlayableDated(items, s.track, (*api.Item).Added,
+		Items: catalog.Dated(items, s.track, (*api.Item).Added,
 			func(item *api.Item) string { return item.SortName }), Total: total,
 	}, nil
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"strconv"
 	"time"
 
@@ -32,7 +33,7 @@ const (
 	staleAfter = 24 * time.Hour
 )
 
-// errRepeats is returned for a listing that would never end, since the server ignores the offset.
+// errRepeats is returned for a listing with two pages in a row that have no new row.
 var errRepeats = errors.New("the server lists the same rows again and again")
 
 // Resync copies a server's albums and tracks again, whatever the server says of its library.
@@ -142,7 +143,7 @@ func (s *Store) copyAlbums(ctx context.Context, key string, server source.Mirror
 
 // copyTracks writes a new copy of a server's tracks and makes it the one the listings read. A
 // server that lists no tracks, such as a Subsonic server without the OpenSubsonic extensions, keeps
-// no copy of them.
+// no copy of them. Tracks the server cannot play are left out.
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
@@ -167,8 +168,12 @@ func (s *Store) copyTracks(
 		func(offset int) (catalog.Page[catalog.DatedTrack], error) {
 			return server.DatedTracks(ctx, catalog.ListQuery{Offset: offset, Limit: pageRows})
 		},
-		func(track *catalog.DatedTrack) string { return track.Track.Ref },
-		func(tracks []catalog.DatedTrack) error { return fill.Tracks(ctx, tracks) },
+		trackIdentity,
+		func(tracks []catalog.DatedTrack) error {
+			return fill.Tracks(ctx, slices.DeleteFunc(tracks, func(track catalog.DatedTrack) bool {
+				return track.Unplayable
+			}))
+		},
 	)
 
 	switch {
@@ -271,13 +276,10 @@ func (a *albumSum) add(album *catalog.Album) {
 // copyPages reads a whole listing a page of 500 rows at a time and hands each page's rows on.
 //
 // A row the listing gives twice, such as when it shifts between two pages, is handed on once. The
-// listing ends at an empty page, or once every row of a listing that tells its size was read.
+// listing ends at an empty page, or at a page with a new row that reaches the size the listing tells.
 //
-// A listing that does not tell its size also ends at a page that repeats rows already read. That page is the
-// listing's last when it is short. When it is full, the server ignores the offset, and the copy fails.
-//
-// A listing that tells its size may repeat such pages near its end, since a source can leave out rows that the
-// size counts.
+// A page without a new row is passed over, since a library that changes during the copy moves rows to later
+// pages. A second one in a row fails the copy, since the server then seems to ignore the offset.
 //
 // Parameters:
 //   - list: returns the page of the listing that starts at an offset.
@@ -285,11 +287,12 @@ func (a *albumSum) add(album *catalog.Album) {
 //   - keep: takes each page's rows, without the ones handed on before.
 //
 // Returns:
-//   - error: the failure of list or keep, or of a listing that would never end.
+//   - error: the failure of list or keep, or of a listing that repeats itself.
 func copyPages[Row any](
 	list func(offset int) (catalog.Page[Row], error), ref func(row *Row) string, keep func(rows []Row) error,
 ) error {
 	seen := map[string]struct{}{}
+	repeated := false // Whether the page before had no new row.
 
 	for offset := 0; ; {
 		page, err := list(offset)
@@ -298,13 +301,11 @@ func copyPages[Row any](
 		}
 
 		fresh := unseen(page.Items, ref, seen)
-		if len(fresh) == 0 && page.Total == catalog.TotalUnknown {
-			if len(page.Items) < pageRows {
-				return nil
-			}
-
+		if len(fresh) == 0 && repeated {
 			return errRepeats
 		}
+
+		repeated = len(fresh) == 0
 
 		err = keep(fresh)
 		if err != nil {
@@ -312,10 +313,29 @@ func copyPages[Row any](
 		}
 
 		offset += len(page.Items)
-		if page.Total != catalog.TotalUnknown && offset >= page.Total {
+		if !repeated && page.Total != catalog.TotalUnknown && offset >= page.Total {
 			return nil
 		}
 	}
+}
+
+// trackIdentity returns what tells a listed track from the others.
+//
+// A server may list many tracks without an ID, which it cannot play. Those are told apart by what else the
+// server says of them. A track with an ID that cannot be played yet differs from the same track once it can.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - string: the Ref of a playable track, or the Ref of another with its artist, album, title, and numbers.
+func trackIdentity(track *catalog.DatedTrack) string {
+	if !track.Unplayable {
+		return track.Track.Ref
+	}
+
+	return fmt.Sprintf("\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%d\x1f%d", track.Track.Ref, track.Track.Artist,
+		track.Track.Album, track.Track.AlbumRef, track.Track.Title, track.Track.Disc, track.Track.Number)
 }
 
 // unseen returns the rows of a page that no page before it had, and remembers them.
