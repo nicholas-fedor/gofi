@@ -161,7 +161,7 @@ func (k Kind) Connect(
 	}
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Link = src, src, src, src, src
-	conn.PlaylistSorts, conn.Refresh = src.playlistSorts(), src.library.fresh.Forget
+	conn.PlaylistSorts, conn.Refresh = src.playlistSorts(), src.library.Forget
 	conn.Check = src.answers
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		found, err := src.verify(ctx)

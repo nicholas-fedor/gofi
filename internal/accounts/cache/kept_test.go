@@ -202,54 +202,80 @@ func TestKeptAnswered(t *testing.T) {
 	})
 }
 
-// TestKeptForgetDuringFetch covers Forget while a fetch runs. The next Load fetches again instead of
-// waiting for it. The value of the older fetch arrives later and is not kept, and neither is an answer made
-// from it.
+// TestKeptForgetDuringFetch covers Forget while a fetch runs for two Loads. Neither gets the value of that
+// fetch. One of them fetches again and the other waits for it, and the value they get is kept.
 func TestKeptForgetDuringFetch(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		var (
-			kept    Kept[string]
+			kept    Kept[int32]
 			fetches atomic.Int32
 			wg      sync.WaitGroup
-			older   string
-			oldErr  error
 		)
 
 		ctx := recording(t.Context())
 
+		for range 2 {
+			wg.Go(func() {
+				value, err := kept.Load(ctx, slowFetch(&fetches, nil))
+				if err != nil {
+					t.Error(err)
+				}
+
+				assert.Equal(t, int32(2), value)
+			})
+		}
+
+		synctest.Wait()
+		kept.Forget()
+		wg.Wait()
+
+		used := recorded(ctx)
+		require.Len(t, used, 2)
+		assert.True(t, used[0].lasts(time.Now()))
+		assert.Same(t, used[0], used[1])
+
+		value, err := kept.Load(t.Context(), slowFetch(&fetches, nil))
+		require.NoError(t, err)
+		assert.Equal(t, int32(2), value)
+	})
+}
+
+// TestKeptForgetJoins covers a Load whose fetch outlasts a newer one that began after Forget. It gets the newer
+// value without another fetch.
+func TestKeptForgetJoins(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		var (
+			kept    Kept[int32]
+			fetches atomic.Int32
+			wg      sync.WaitGroup
+		)
+
 		wg.Go(func() {
-			older, oldErr = kept.Load(ctx, func(context.Context) (string, error) {
+			value, err := kept.Load(t.Context(), func(context.Context) (int32, error) {
 				time.Sleep(time.Minute)
 
-				return "old", nil
+				return 0, nil
 			})
+			if err != nil {
+				t.Error(err)
+			}
+
+			assert.Equal(t, int32(1), value)
 		})
 		synctest.Wait()
 
 		kept.Forget()
 
-		fetch := func(context.Context) (string, error) {
-			fetches.Add(1)
-
-			return "new", nil
-		}
-
-		_, err := kept.Load(t.Context(), fetch)
+		value, err := kept.Load(t.Context(), slowFetch(&fetches, nil))
 		require.NoError(t, err)
+		assert.Equal(t, int32(1), value)
 
 		wg.Wait()
-
-		require.NoError(t, oldErr)
-		assert.Equal(t, "old", older)
-		require.Len(t, recorded(ctx), 1)
-		assert.False(t, recorded(ctx)[0].lasts(time.Now()))
-
-		value, err := kept.Load(t.Context(), fetch)
-		require.NoError(t, err)
-		assert.Equal(t, "new", value)
-		assert.Equal(t, int32(1), fetches.Load())
+		assert.Equal(t, int32(1), kept.Last())
 	})
 }
 
@@ -304,6 +330,47 @@ func TestKeptStaleAfterWait(t *testing.T) {
 		time.Sleep(DefaultTTL)
 		cancel()
 		wg.Wait()
+	})
+}
+
+// TestKeptLast covers the value kept last. It is the same while a new fetch runs, after one that failed, after
+// one that Forget dropped, and once it is stale. The next value that is kept replaces it.
+func TestKeptLast(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		var (
+			kept    Kept[int32]
+			fetches atomic.Int32
+		)
+
+		// renewed fetches a value while last is kept.
+		renewed := func(last int32, failure error) error {
+			_, err := kept.Renew(t.Context(), func(ctx context.Context) (int32, error) {
+				value, fetchErr := slowFetch(&fetches, failure)(ctx)
+				assert.Equal(t, last, kept.Last())
+
+				if value == 3 {
+					kept.Forget()
+				}
+
+				return value, fetchErr
+			})
+
+			return err
+		}
+
+		require.NoError(t, renewed(0, nil))
+		assert.Equal(t, int32(1), kept.Last())
+
+		require.ErrorIs(t, renewed(1, errKeptFetch), errKeptFetch)
+		assert.Equal(t, int32(1), kept.Last())
+
+		require.NoError(t, renewed(1, nil))
+		assert.Equal(t, int32(4), kept.Last(), "the value Forget dropped is fetched again")
+
+		time.Sleep(DefaultTTL)
+		assert.Equal(t, int32(4), kept.Last())
 	})
 }
 

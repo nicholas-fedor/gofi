@@ -206,7 +206,7 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 func (s *service) playlistThumb(ctx context.Context, playlist string) (string, error) {
 	var refused error
 
-	if s.session != nil && !s.library.byCookies(playlist) {
+	if s.session != nil && !s.library.Last().byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)
 		if err == nil && len(found) > 0 {
 			s.thumbs.keep(playlist, thumbnailsOf(found[0].Thumbnails))

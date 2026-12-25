@@ -25,6 +25,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
+// halfReply is an answer that ends before its JSON does.
+const halfReply = `{"subsonic-response":{"status":"ok",`
+
 // threeGroups is a getArtists answer with three index groups in the server's order.
 //
 // The Beatles sorts under B because the server ignores the leading article, so it comes before
@@ -172,6 +175,8 @@ func TestScanStatusLacked(t *testing.T) {
 		{name: "a general error", body: failedReply(codeGeneric), status: http.StatusOK, want: cause.NotFound},
 		{name: "not found", body: failedReply(codeNotFound), status: http.StatusOK, want: cause.NotFound},
 		{name: "a web page", body: "<html></html>", status: http.StatusOK, want: cause.NotFound},
+		{name: "half an answer", body: halfReply, status: http.StatusOK, want: cause.Unknown},
+		{name: "no answer", body: "", status: http.StatusOK, want: cause.Unknown},
 		{name: "HTTP 404", body: "", status: http.StatusNotFound, want: cause.NotFound},
 		{name: "HTTP 501", body: "", status: http.StatusNotImplemented, want: cause.NotFound},
 		{name: "HTTP 400", body: "", status: http.StatusBadRequest, want: cause.Unknown},
@@ -209,12 +214,10 @@ func TestScanStatusLacked(t *testing.T) {
 func TestScanStatusCutShort(t *testing.T) {
 	t.Parallel()
 
-	const half = `{"subsonic-response":{"status":"ok",`
-
 	dropping := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Length", strconv.Itoa(2*len(half)))
+		w.Header().Set("Content-Length", strconv.Itoa(2*len(halfReply)))
 
-		_, err := io.WriteString(w, half)
+		_, err := io.WriteString(w, halfReply)
 		assert.NoError(t, err)
 	})
 
@@ -227,7 +230,7 @@ func TestScanStatusCutShort(t *testing.T) {
 	defer cancel()
 
 	stalling := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
-		_, writeErr := io.WriteString(w, half)
+		_, writeErr := io.WriteString(w, halfReply)
 		assert.NoError(t, writeErr)
 		assert.NoError(t, http.NewResponseController(w).Flush())
 		cancel()

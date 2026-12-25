@@ -18,7 +18,7 @@ import (
 // as long as the cache keeps its answers. Its zero value keeps nothing, and it is safe for
 // concurrent use.
 type Kept[T any] struct {
-	// last is the fetch whose value is kept, or nil.
+	// last is the fetch whose value was kept last, or nil. Its freshness says whether Load may still use it.
 	last *load[T]
 	// running is the fetch that runs, or nil.
 	running *load[T]
@@ -61,8 +61,8 @@ type lookups struct {
 // lookupsKey is the context key of a call's lookups.
 type lookupsKey struct{}
 
-// Forget drops the kept value for the next Load to fetch again. The Loads that wait for a running
-// fetch still get its value, which is not kept.
+// Forget drops the kept value and the value of a running fetch. The next Load fetches again, and so does a
+// call that waits for the running fetch. Last still returns the value that was kept.
 func (k *Kept[T]) Forget() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -71,12 +71,33 @@ func (k *Kept[T]) Forget() {
 		k.last.freshness.dropped.Store(true)
 	}
 
-	k.last, k.running = nil, nil
+	k.running = nil
+}
+
+// Last returns the value that was kept last, which may be stale or dropped. A driver reads from it how to open
+// the items it listed from the value. Every value that Load or Renew returns was kept first.
+//
+// Returns:
+//   - T: the value, or the zero value before the first one.
+//
+//nolint:ireturn // T is the value type the driver names, not an interface.
+func (k *Kept[T]) Last() T {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	if k.last == nil {
+		var zero T
+
+		return zero
+	}
+
+	return k.last.value
 }
 
 // Load returns the kept value while it is fresh, or fetches it and keeps it for 10 minutes unless
 // the fetch fails. A Load that comes while another one fetches waits for that fetch, and fetches
-// itself when the other's caller gave up. Callers share the value, so they must not change it.
+// itself when the other's caller gave up. A Load whose value Forget dropped before it was kept loads again.
+// Callers share the value, so they must not change it.
 //
 // An answer the source makes from the value goes stale with it in the cache [Wrap] puts in front of the
 // source. It also goes stale once Renew or Forget drops the value.
@@ -133,9 +154,6 @@ func (k *Kept[T]) lasting(
 		one, first := k.claim(ctx, until)
 		if first {
 			k.run(ctx, one, fetch)
-			one.record(ctx)
-
-			return one.value, one.err
 		}
 
 		err := one.wait(ctx)
@@ -145,7 +163,8 @@ func (k *Kept[T]) lasting(
 			return zero, err
 		}
 
-		if !one.abandoned {
+		dropped := one.err == nil && one.freshness.dropped.Load()
+		if !dropped && (first || !one.abandoned) {
 			one.record(ctx)
 
 			return one.value, one.err
