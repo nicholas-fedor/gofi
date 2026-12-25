@@ -17,8 +17,8 @@ import (
 // browser is a [source.Browser] that keeps the answers of another one in memory.
 //
 // It keeps one answer per request, up to a fixed number of answers, and drops the least recently
-// used one to make room. An answer older than its time to live is requested again, and so is one made
-// from a [Kept] value that went stale.
+// used one to make room. An answer is requested again once it is older than its time to live, or once a
+// condition set with [While] ends.
 //
 // Answers are copied in and out, so callers cannot change what the cache stores. A browser is safe
 // for concurrent use, and it never holds its lock while it waits on the browser behind it.
@@ -81,8 +81,8 @@ type entry struct {
 	expires time.Time
 	// el is the answer's element in the order list of its browser, whose value is the request.
 	el *list.Element
-	// lookups has how long each [Kept] value next made the answer from is fresh.
-	lookups []*freshness
+	// conditions are what the answer depends on.
+	conditions []condition
 	// answer is what next returned.
 	answer answer
 }
@@ -208,6 +208,18 @@ func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return page, nil
 }
 
+// drop removes a kept answer. The caller holds the browser's lock.
+//
+// Parameters:
+//   - req: the request it answers.
+//   - held: the answer.
+func (b *browser) drop(req request, held *entry) {
+	b.order.Remove(held.el)
+
+	b.held -= held.answer.rows()
+	delete(b.entries, req)
+}
+
 // evict drops the least recently used answers until the rows of the kept ones are within the
 // browser's limit. The caller holds the browser's lock.
 func (b *browser) evict() {
@@ -223,10 +235,11 @@ func (b *browser) evict() {
 //
 // It keeps nothing when the call was canceled or when the cache's time to live is zero or less. It
 // does not keep an answer that alone has more rows than the cache keeps. Nor does it keep anything
-// when Refresh ran after gen was read.
+// when Refresh ran after gen was read. An answer whose conditions ended during the call leaves the kept one
+// in place.
 //
 // Parameters:
-//   - ctx: the context of the call to next, which has the lookups the call used.
+//   - ctx: the context of the call to next, which has the conditions of the answer.
 //   - req: the request.
 //   - gen: the generation lookup returned before next was asked.
 //   - ans: what next returned.
@@ -235,30 +248,23 @@ func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer)
 		return
 	}
 
-	kept := ans.clone()
+	kept := &entry{expires: time.Now().Add(b.ttl), el: nil, conditions: recorded(ctx), answer: ans.clone()}
 
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	if gen != b.generation {
+	if gen != b.generation || !kept.fresh() {
 		return
 	}
-
-	expires, used := time.Now().Add(b.ttl), recorded(ctx)
 
 	if held, ok := b.entries[req]; ok {
-		b.held += kept.rows() - held.answer.rows()
-
-		held.answer, held.expires, held.lookups = kept, expires, used
-		b.order.MoveToFront(held.el)
-		b.evict()
-
-		return
+		b.drop(req, held)
 	}
 
-	b.entries[req] = &entry{expires: expires, el: b.order.PushFront(req), lookups: used, answer: kept}
+	kept.el = b.order.PushFront(req)
+	b.entries[req] = kept
 
-	b.held += kept.rows()
+	b.held += kept.answer.rows()
 	b.evict()
 }
 
@@ -282,10 +288,7 @@ func (b *browser) lookup(req request) (answer, uint64, bool) {
 	}
 
 	if !held.fresh() {
-		b.order.Remove(held.el)
-
-		b.held -= held.answer.rows()
-		delete(b.entries, req)
+		b.drop(req, held)
 
 		return answer{}, b.generation, false
 	}
@@ -349,16 +352,13 @@ func (b *browser) trackList(
 	return tracks, nil
 }
 
-// fresh reports whether neither the answer nor a [Kept] value it was made from went stale.
+// fresh reports whether the answer is within its time to live and still meets its conditions.
 //
 // Returns:
 //   - bool: whether the answer may still be given.
 func (e *entry) fresh() bool {
-	now := time.Now()
-
-	return now.Before(e.expires) && !slices.ContainsFunc(e.lookups, func(used *freshness) bool {
-		return !used.lasts(now)
-	})
+	return time.Now().Before(e.expires) &&
+		!slices.ContainsFunc(e.conditions, func(holds condition) bool { return !holds() })
 }
 
 // clone returns a copy of the answer that shares no slice with it.

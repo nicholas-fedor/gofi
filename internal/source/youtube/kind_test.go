@@ -438,6 +438,45 @@ func TestKindChecksAgain(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 2)
 }
 
+// TestKindReadsAgain covers Liked Music in memory when a check finds that the Data API has stopped listing it.
+// Its videos then come through the browser cookies. A playlist the API still lists keeps its videos in memory.
+func TestKindReadsAgain(t *testing.T) {
+	t.Parallel()
+
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
+	yt := ytdlptest.New(t, slices.Concat(workingRules(t), bothRules(t))...)
+	acct := bothAccount()
+
+	conn := Kind{Ytdlp: yt.Runner(), Ends: Endpoints{}}.Connect(t.Context(), &acct, googleStore(t, &acct), api.Client())
+	require.NoError(t, conn.Err)
+
+	// opened returns how many Data API calls and yt-dlp runs it takes to open a playlist.
+	opened := func(ref string) [2]int {
+		calls, runs := len(api.Calls()), len(yt.Runs(t))
+
+		_, err := conn.Lists.PlaylistTracks(t.Context(), ref)
+		require.NoError(t, err)
+
+		return [2]int{len(api.Calls()) - calls, len(yt.Runs(t)) - runs}
+	}
+
+	_, err := conn.Lists.Playlists(t.Context(), sourcesQuery())
+	require.NoError(t, err)
+
+	for _, ref := range []string{links.LikedMusic, googletest.PlaylistID(0)} {
+		assert.Equal(t, [2]int{2, 0}, opened(ref), "%s comes through the API", ref)
+	}
+
+	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
+	require.NoError(t, conn.Check(t.Context()))
+
+	assert.Equal(t, [2]int{0, 1}, opened(links.LikedMusic), "Liked Music comes through the cookies")
+
+	for _, ref := range []string{links.LikedMusic, googletest.PlaylistID(0)} {
+		assert.Equal(t, [2]int{0, 0}, opened(ref), "%s comes from memory", ref)
+	}
+}
+
 // TestKindEdit covers editing a source with no account through the manager:
 //   - to a browser's cookies and a new name.
 //   - to a Google account it keeps no sign-in for, which fails.

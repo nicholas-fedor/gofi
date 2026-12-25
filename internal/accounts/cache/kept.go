@@ -6,7 +6,6 @@ package cache
 import (
 	"context"
 	"fmt"
-	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -49,18 +48,6 @@ type freshness struct {
 	dropped atomic.Bool
 }
 
-// lookups are the kept values one call to a source used, by how long they are fresh. They are safe for
-// concurrent use, since a source may make several lookups at once.
-type lookups struct {
-	// used has the freshness of each value.
-	used []*freshness
-	// mu guards used.
-	mu sync.Mutex
-}
-
-// lookupsKey is the context key of a call's lookups.
-type lookupsKey struct{}
-
 // Forget drops the kept value and the value of a running fetch. The next Load fetches again, and so does a
 // call that waits for the running fetch. Last still returns the value that was kept.
 func (k *Kept[T]) Forget() {
@@ -76,6 +63,9 @@ func (k *Kept[T]) Forget() {
 
 // Last returns the value that was kept last, which may be stale or dropped. A driver reads from it how to open
 // the items it listed from the value. Every value that Load or Renew returns was kept first.
+//
+// The cache still gives an answer made from this value after the value went stale. A driver uses [While] when
+// the answer depends on it.
 //
 // Returns:
 //   - T: the value, or the zero value before the first one.
@@ -165,7 +155,9 @@ func (k *Kept[T]) lasting(
 
 		dropped := one.err == nil && one.freshness.dropped.Load()
 		if !dropped && (first || !one.abandoned) {
-			one.record(ctx)
+			if one.err == nil {
+				one.freshness.record(ctx)
+			}
 
 			return one.value, one.err
 		}
@@ -252,22 +244,6 @@ func (k *Kept[T]) run(ctx context.Context, one *load[T], fetch func(ctx context.
 	one.err, one.abandoned = err, err != nil && ctx.Err() != nil
 }
 
-// record adds the value to the lookups of the call it is for. The fetch has ended.
-//
-// Parameters:
-//   - ctx: the context of the call, which has lookups when a cache made it.
-func (l *load[T]) record(ctx context.Context) {
-	call, ok := ctx.Value(lookupsKey{}).(*lookups)
-	if !ok || l.err != nil {
-		return
-	}
-
-	call.mu.Lock()
-	defer call.mu.Unlock()
-
-	call.used = append(call.used, l.freshness)
-}
-
 // wait waits until the fetch ends.
 //
 // Parameters:
@@ -301,32 +277,10 @@ func (f *freshness) lasts(until time.Time) bool {
 	return !f.dropped.Load() && until.Before(f.expires)
 }
 
-// recording returns the context to call a source with. The lookups the call uses record themselves in it.
+// record ties the answer of a call to the value, for as long as the value is fresh. The fetch has ended.
 //
 // Parameters:
-//   - ctx: the context of the caller.
-//
-// Returns:
-//   - [context.Context]: the context.
-func recording(ctx context.Context) context.Context {
-	return context.WithValue(ctx, lookupsKey{}, &lookups{used: nil, mu: sync.Mutex{}})
-}
-
-// recorded returns how long the lookups a call used are fresh.
-//
-// Parameters:
-//   - ctx: the context the call was made with. The call has ended.
-//
-// Returns:
-//   - []*freshness: the freshness of each lookup, or nil for a call that used none.
-func recorded(ctx context.Context) []*freshness {
-	call, ok := ctx.Value(lookupsKey{}).(*lookups)
-	if !ok {
-		return nil
-	}
-
-	call.mu.Lock()
-	defer call.mu.Unlock()
-
-	return slices.Clone(call.used)
+//   - ctx: the context of the call.
+func (f *freshness) record(ctx context.Context) {
+	While(ctx, func() bool { return f.lasts(time.Now()) })
 }

@@ -231,10 +231,10 @@ func TestKeptForgetDuringFetch(t *testing.T) {
 		kept.Forget()
 		wg.Wait()
 
-		used := recorded(ctx)
-		require.Len(t, used, 2)
-		assert.True(t, used[0].lasts(time.Now()))
-		assert.Same(t, used[0], used[1])
+		conditions := recorded(ctx)
+		require.Len(t, conditions, 2)
+		assert.True(t, conditions[0]())
+		assert.True(t, conditions[1]())
 
 		value, err := kept.Load(t.Context(), slowFetch(&fetches, nil))
 		require.NoError(t, err)

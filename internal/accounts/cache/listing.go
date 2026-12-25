@@ -14,8 +14,8 @@ import (
 // Wrap returns a copy of a connection with its browser and each of its listings answered through
 // one cache in front of them.
 //
-// The cache keeps answers up to a limit of rows, each for a time to live. An answer the connection makes
-// from a [Kept] value goes stale with that value when it goes stale first.
+// The cache keeps answers up to a limit of rows, each for a time to live. A condition the connection sets
+// with [While] can end that time sooner.
 //
 // The connection is [source.Monitored] behind the cache, so an answer from the cache does not change the
 // copy's ServiceStatus.

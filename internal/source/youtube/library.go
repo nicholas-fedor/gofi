@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
@@ -92,7 +93,12 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 //   - error: an error for a bad ref, or the listing's failure, which matches [source.ErrSignIn]
 //     when signing in again fixes it.
 func (s *service) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
-	if !s.viaAPI(playlist) {
+	viaAPI := s.viaAPI(playlist)
+
+	// A later listing may change the way the playlist is read.
+	cache.While(ctx, func() bool { return s.viaAPI(playlist) == viaAPI })
+
+	if !viaAPI {
 		return s.feedTracks(ctx, playlist)
 	}
 
