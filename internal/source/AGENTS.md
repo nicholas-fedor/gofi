@@ -9,6 +9,7 @@
 - A source whose items are live says so with `source.Player.Live`.
 - A source's capabilities are fields of `source.Connection` and `source.Player`. Never find them with a type assertion.
 - `source.Connection.Check` runs for every server each time the TUI starts. Keep it to the least that shows the source answers. Everything slower belongs in `Test`, which the user asks for.
+- `source.Connection.ServiceStatus` turns connected only after an HTTP response. Call `source.Answered` where a driver gets an answer from its service another way, such as through yt-dlp.
 - The registry lists local files first.
 
 Drivers use these file names.

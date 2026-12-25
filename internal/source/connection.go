@@ -99,6 +99,13 @@ type Connection struct {
 	// Test checks all the source works with, which the user asks for, and says what it read of the
 	// account. It reads no credentials. It is nil where Check is.
 	Test func(ctx context.Context) (Tested, error)
+	// ServiceStatus returns the status the last listing, search, or check gave the source's service,
+	// or [StatusUnchecked] before the first one. A listing from memory or from gofi's own copy leaves
+	// the status as it is. [Monitored] sets it.
+	//
+	// It is nil for a source without a service, such as the local files, and for a server that could
+	// not be connected.
+	ServiceStatus func() Status
 	// Err is why the server could not be connected, or nil.
 	Err error
 	// Key is the key the source is registered under in a [Registry], such as "local" or
@@ -248,7 +255,8 @@ var ErrNotAllowed = cause.New("the server does not allow this account to do that
 //   - err: the call's error, or nil.
 //
 // Returns:
-//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]). It
+//   - Status: [StatusConnected] for nil, a listing the source lacks ([errors.ErrUnsupported]), a
+//     refusal of one operation ([ErrNotAllowed]), or a scan that runs ([ErrLibraryBusy]). It
 //     is [StatusSignIn] for an error that signing in again fixes, which is [ErrSignIn] or a keyring
 //     that cannot be reached ([secrets.ErrUnavailable]). It is [StatusOffline] for any other error.
 func StatusOf(err error) Status {
@@ -259,9 +267,9 @@ func StatusOf(err error) Status {
 		// The credentials are in a keyring that is unavailable. Signing in again stores new ones
 		// where gofi can read them.
 		return StatusSignIn
-	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, ErrNotAllowed):
-		// The server answered and only lacks the listing, such as tracks on a plain Subsonic
-		// server, or refused the one operation to the account, and either way stays connected.
+	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, ErrNotAllowed), errors.Is(err, ErrLibraryBusy):
+		// The server answered. It lacks the listing, such as tracks on a plain Subsonic server,
+		// refused the one operation to the account, or scans its library.
 		return StatusConnected
 	default:
 		return StatusOffline
@@ -314,5 +322,25 @@ func (c *Connection) Sorting() Sorting {
 	return Sorting{
 		Albums: slices.Clone(c.Sorts), Reversible: slices.Clone(c.Reversible),
 		Artists: slices.Clone(c.ArtistSorts), Tracks: slices.Clone(c.TrackSorts),
+	}
+}
+
+// itemStatusOf returns the status the outcome of a call for one item gives a source, such as a call for
+// the tracks of an album. What a server says of its library is an item too, since some servers do not tell.
+//
+// Parameters:
+//   - err: the call's error, or nil.
+//
+// Returns:
+//   - Status: [StatusUnchecked] for an item the service does not have or does not hand out, and the
+//     status of [StatusOf] for any other outcome.
+func itemStatusOf(err error) Status {
+	switch cause.Of(err) {
+	case cause.NotFound, cause.Unavailable, cause.Forbidden:
+		// A proxy whose server is down gives the same failure, so it does not show that the service
+		// answers either.
+		return StatusUnchecked
+	default:
+		return StatusOf(err)
 	}
 }

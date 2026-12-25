@@ -197,7 +197,8 @@ func (s *server) Forget() {
 //
 // Returns:
 //   - string: the marker.
-//   - error: [source.ErrLibraryBusy] while the server scans, or the call failure.
+//   - error: [source.ErrLibraryBusy] while the server scans, a not-found failure from a server that lacks
+//     getScanStatus, or the call failure.
 func (s *server) Marker(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

@@ -142,7 +142,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
-		Check: nil, Test: nil, Err: nil,
+		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: nil,
 		Paging:        catalog.Paging{Rows: 0, Local: false},

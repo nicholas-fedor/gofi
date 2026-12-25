@@ -4,10 +4,13 @@
 package api
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -69,6 +72,23 @@ func TestResponseErrors(t *testing.T) {
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), client.auth.Token.Reveal(), "the token stays out of errors")
 	assert.NotContains(t, err.Error(), "t=", "the query stays out of errors")
+}
+
+// TestReceived covers a response body that reads as it is and remembers only a failed read. The end of the
+// body is no failure.
+func TestReceived(t *testing.T) {
+	t.Parallel()
+
+	const body = `{"subsonic-response":{"status":"ok"}}`
+
+	whole := &received{body: strings.NewReader(body), err: nil}
+	require.NoError(t, iotest.TestReader(whole, []byte(body)))
+	require.NoError(t, whole.err)
+
+	broken := &received{body: iotest.ErrReader(io.ErrClosedPipe), err: nil}
+	_, err := io.ReadAll(broken)
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+	require.ErrorIs(t, broken.err, io.ErrClosedPipe)
 }
 
 // TestStatusFailure covers what a response with an error status means.

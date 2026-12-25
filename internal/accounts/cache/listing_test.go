@@ -232,6 +232,61 @@ func TestWrapExpiresWithKept(t *testing.T) {
 	})
 }
 
+// TestWrapDropsRenewed covers the pages a source cuts from a lookup it fetches again. Every page then comes
+// from the new lookup. A page that used no lookup stays, also when its answer arrives after the fetch.
+func TestWrapDropsRenewed(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		next := newFakeBrowser()
+		indexed := &indexedArtists{next: next, index: Kept[int]{}, reads: 0}
+		conn := Wrap(&source.Connection{Browser: next, Artists: indexed, Tracks: next}, DefaultTTL, DefaultRows)
+		first, second, live := artistsReq(0, 10), artistsReq(10, 10), trackPageReq(0, 10)
+
+		askAll(t, conn, first)
+
+		var wg sync.WaitGroup
+
+		hold := next.holdCalls()
+
+		wg.Go(func() {
+			_, err := ask(t.Context(), conn, live)
+			assert.NoError(t, err)
+		})
+		synctest.Wait()
+
+		_, err := indexed.index.Renew(t.Context(), indexed.read)
+		require.NoError(t, err)
+		close(hold)
+		wg.Wait()
+
+		askAll(t, conn, first, second, live)
+
+		assert.Equal(t, 2, indexed.reads)
+		assert.Equal(t, 2, next.count(first), "both pages come from the new index")
+		assert.Equal(t, 1, next.count(live))
+	})
+}
+
+// TestWrapServiceStatus covers a service that goes down after a listing. The listing from memory leaves the
+// service offline.
+func TestWrapServiceStatus(t *testing.T) {
+	t.Parallel()
+
+	next := newFakeBrowser()
+	conn := Wrap(&source.Connection{
+		Browser: next, Artists: &indexedArtists{next: next, index: Kept[int]{}, reads: 0},
+		Check: func(context.Context) error { return errDown },
+	}, DefaultTTL, DefaultRows)
+
+	askAll(t, conn, artistsReq(0, 10))
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
+
+	require.ErrorIs(t, conn.Check(t.Context()), errDown)
+	askAll(t, conn, artistsReq(0, 10))
+	assert.Equal(t, source.StatusOffline, conn.ServiceStatus())
+}
+
 // TestWrapRefreshForgets covers the wrapped Refresh, which runs the connection's own, such as a server's
 // Forget. A call made while the connection forgets can get an old answer, and the refresh drops it too.
 func TestWrapRefreshForgets(t *testing.T) {
@@ -444,16 +499,28 @@ func trackPageReq(offset, limit int) request {
 func (a *indexedArtists) Artists(
 	ctx context.Context, q catalog.ArtistQuery,
 ) (catalog.Page[catalog.Artist], error) {
-	_, err := a.index.Load(ctx, func(context.Context) (int, error) {
-		a.reads++
-
-		return a.reads, nil
-	})
+	_, err := a.index.Load(ctx, a.read)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
 
 	return a.next.Artists(ctx, q)
+}
+
+// read reads the index, which the service answers.
+//
+// Parameters:
+//   - ctx: the context of the call.
+//
+// Returns:
+//   - int: how often the index was read.
+//   - error: always nil.
+func (a *indexedArtists) read(ctx context.Context) (int, error) {
+	a.reads++
+
+	source.Answered(ctx)
+
+	return a.reads, nil
 }
 
 // newFakePlaylists returns a fake playlist listing that answers every call.

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -27,6 +28,8 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // youtubeKey is the key of the YouTube source of the playlists tests.
@@ -309,6 +312,39 @@ func TestSearchPlaylists(t *testing.T) {
 		r.Press("a")
 		assert.Empty(t, r.Toasts(), "the add of the playlist fails nothing")
 		assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.Asked)
+	})
+}
+
+// TestSearchSignInStays covers a source whose search tells that the account has to sign in again. A playlist
+// opened before then opens again from memory, which leaves the source asking to sign in. The next failed
+// search does not warn a second time.
+func TestSearchSignInStays(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lister, youtube := newPlaylistLister(), emptySearcher()
+		conn := youtubeLister(youtube, lister)
+		r := playlistsRig(t, nil, cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows))
+
+		r.Press(panelview.TabPlaylists.Key(), "enter", "esc")
+		require.Equal(t, []string{lister.Listing[0].Ref}, lister.Asked)
+
+		youtube.Reply = library.AnswerWith(0, catalog.Results{}, source.ErrSignIn)
+
+		searched(t, r, "teardrop")
+		require.Len(t, r.Toasts(), 1)
+		require.Equal(t, toast.SignInTitle("YouTube"), r.Toasts()[0].Title)
+
+		r.Press("esc", "esc", "esc")
+		require.Empty(t, r.Toasts())
+		require.False(t, showing(r))
+
+		r.Press("enter")
+		require.Contains(t, r.Frame(), lister.Tracks[0].Title)
+		require.Len(t, lister.Asked, 1, "the playlist opens from memory")
+
+		searched(t, r, "teardrop")
+		assert.Empty(t, r.Toasts(), "the source still asks to sign in")
 	})
 }
 

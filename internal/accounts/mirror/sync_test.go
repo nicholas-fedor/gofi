@@ -80,14 +80,19 @@ func (l *library) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.P
 
 // Marker returns what the server says of its library.
 //
+// Parameters:
+//   - ctx: the context of the call.
+//
 // Returns:
 //   - string: the marker.
 //   - error: the failure the test set.
-func (l *library) Marker(context.Context) (string, error) {
+func (l *library) Marker(ctx context.Context) (string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	l.markers++
+
+	source.Answered(ctx)
 
 	return l.marker, l.markerErr
 }

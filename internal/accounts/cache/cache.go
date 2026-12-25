@@ -81,6 +81,8 @@ type entry struct {
 	expires time.Time
 	// el is the answer's element in the order list of its browser, whose value is the request.
 	el *list.Element
+	// lookups has how long each [Kept] value next made the answer from is fresh.
+	lookups []*freshness
 	// answer is what next returned.
 	answer answer
 }
@@ -191,7 +193,7 @@ func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return held.clone().albums, nil
 	}
 
-	ctx = expiring(ctx)
+	ctx = recording(ctx)
 
 	page, err := b.next.Albums(ctx, query)
 	if err != nil {
@@ -224,7 +226,7 @@ func (b *browser) evict() {
 // when Refresh ran after gen was read.
 //
 // Parameters:
-//   - ctx: the context of the call to next, which says when the lookups the call used go stale.
+//   - ctx: the context of the call to next, which has the lookups the call used.
 //   - req: the request.
 //   - gen: the generation lookup returned before next was asked.
 //   - ans: what next returned.
@@ -242,19 +244,19 @@ func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer)
 		return
 	}
 
-	expires := staleAt(ctx, b.ttl)
+	expires, used := time.Now().Add(b.ttl), recorded(ctx)
 
 	if held, ok := b.entries[req]; ok {
 		b.held += kept.rows() - held.answer.rows()
 
-		held.answer, held.expires = kept, expires
+		held.answer, held.expires, held.lookups = kept, expires, used
 		b.order.MoveToFront(held.el)
 		b.evict()
 
 		return
 	}
 
-	b.entries[req] = &entry{expires: expires, el: b.order.PushFront(req), answer: kept}
+	b.entries[req] = &entry{expires: expires, el: b.order.PushFront(req), lookups: used, answer: kept}
 
 	b.held += kept.rows()
 	b.evict()
@@ -279,7 +281,7 @@ func (b *browser) lookup(req request) (answer, uint64, bool) {
 		return answer{}, b.generation, false
 	}
 
-	if !time.Now().Before(held.expires) {
+	if !held.fresh() {
 		b.order.Remove(held.el)
 
 		b.held -= held.answer.rows()
@@ -332,7 +334,7 @@ func (b *browser) trackList(
 		return held.clone().tracks, nil
 	}
 
-	ctx = expiring(ctx)
+	ctx = recording(ctx)
 
 	tracks, err := fetch(ctx, ref)
 	if err != nil {
@@ -345,6 +347,18 @@ func (b *browser) trackList(
 	})
 
 	return tracks, nil
+}
+
+// fresh reports whether neither the answer nor a [Kept] value it was made from went stale.
+//
+// Returns:
+//   - bool: whether the answer may still be given.
+func (e *entry) fresh() bool {
+	now := time.Now()
+
+	return now.Before(e.expires) && !slices.ContainsFunc(e.lookups, func(used *freshness) bool {
+		return !used.lasts(now)
+	})
 }
 
 // clone returns a copy of the answer that shares no slice with it.

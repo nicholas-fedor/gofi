@@ -103,11 +103,27 @@ func TestServe(t *testing.T) {
 
 		require.NotNil(t, src.Genres, "the server lists its genres")
 		assert.Nil(t, src.Decades, "and not its decades")
-		assert.Same(t, server, src.Searcher)
+
+		found := catalog.Results{Tracks: []catalog.Track{{Source: "subsonic:3", Ref: "s1", Title: "Teardrop"}}}
+		server.EXPECT().Search(mock.Anything, "tear", catalog.KindTracks, 5).Return(found, nil).Twice()
+
+		for range 2 {
+			results, searchErr := src.Searcher.Search(t.Context(), "tear", catalog.KindTracks, 5)
+			require.NoError(t, searchErr)
+			assert.Equal(t, found, results, "the server answers each search itself")
+		}
+
 		assert.Same(t, stars, src.Stars, "the server keeps its user's favorites")
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")
-		assert.Same(t, server, src.Mirror, "the server answers a copy of its listings itself, past the cache")
+
+		server.EXPECT().Marker(mock.Anything).Return("scan-1", nil).Twice()
+
+		for range 2 {
+			marker, markerErr := src.Mirror.Marker(t.Context())
+			require.NoError(t, markerErr)
+			assert.Equal(t, "scan-1", marker, "the server answers a copy of its listings itself, past the cache")
+		}
 
 		server.EXPECT().RenamePlaylist(mock.Anything, "pl-1", "Day").Return(nil).Once()
 		require.NotNil(t, src.Editor, "the server changes its playlists")

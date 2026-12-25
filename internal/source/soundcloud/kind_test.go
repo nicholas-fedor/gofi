@@ -248,6 +248,35 @@ func TestKindChecksAgain(t *testing.T) {
 	require.ErrorIs(t, conn.Check(t.Context()), source.ErrSignIn)
 }
 
+// TestKindServiceStatus covers the status of SoundCloud's service. A search for albums, which SoundCloud has
+// none of, tells nothing. The check connects it. Once the account has to sign in again, the playlists gofi
+// keeps leave that status as it is.
+func TestKindServiceStatus(t *testing.T) {
+	t.Parallel()
+
+	fake, acct := soundcloudtest.New(t, nil), testAccount()
+
+	conn := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
+	require.NoError(t, conn.Err)
+
+	_, err := conn.Searcher.Search(t.Context(), "night drive", catalog.KindAlbums, 10)
+	require.NoError(t, err)
+	assert.Equal(t, source.StatusUnchecked, conn.ServiceStatus())
+
+	require.NoError(t, conn.Check(t.Context()))
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
+
+	fake.Change(func(opts *soundcloudtest.Options) { opts.Revoked = true })
+	fake.DropAccess()
+
+	_, err = conn.Searcher.Search(t.Context(), "night drive", catalog.KindTracks, 10)
+	require.ErrorIs(t, err, source.ErrSignIn)
+
+	_, err = conn.Lists.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistName})
+	require.NoError(t, err)
+	assert.Equal(t, source.StatusSignIn, conn.ServiceStatus())
+}
+
 // keysOf returns the field names of credentials.
 //
 // Parameters:

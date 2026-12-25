@@ -166,7 +166,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
-		Check: nil, Test: nil, Err: nil,
+		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: playlistSorts(), Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind,
 		Paging: catalog.Paging{Rows: 0, Local: false},
@@ -186,6 +186,11 @@ func (k Kind) Connect(
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Avail = src, src, src, src, src
 	conn.Refresh = src.lists.Forget
+	conn.Check = func(ctx context.Context) error {
+		_, err := src.summary(ctx)
+
+		return err
+	}
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		summary, err := src.summary(ctx)
 		if err != nil {
@@ -196,17 +201,7 @@ func (k Kind) Connect(
 	}
 	conn.Player = source.Player{Open: src, Seek: src, Warm: nil, Report: nil, Live: false}
 
-	wrapped := cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
-
-	// Each terminal that attaches to gofi serve can check the source again. The test reads the account
-	// again, since a kept listing would pass the check of an account that has to sign in again.
-	wrapped.Check = func(ctx context.Context) error {
-		_, err := wrapped.Test(ctx)
-
-		return err //nolint:wrapcheck // The test's failure says what failed.
-	}
-
-	return wrapped
+	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }
 
 // Declaration tells the frontends of SoundCloud sources.

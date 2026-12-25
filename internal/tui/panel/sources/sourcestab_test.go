@@ -4,6 +4,7 @@
 package sources_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -259,7 +260,11 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				server := sourcemocks.NewMockServer(t)
-				server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Twice()
+				server.EXPECT().Describe(mock.Anything).RunAndReturn(func(ctx context.Context) (string, error) {
+					source.Answered(ctx)
+
+					return "navidrome", tt.err
+				}).Twice()
 				server.EXPECT().Forget().Return().Once()
 				server.EXPECT().Source().Return(nil).Once()
 				server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()

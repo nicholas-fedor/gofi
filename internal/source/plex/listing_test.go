@@ -14,7 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestServerListings covers the walk of the artist and track listings across two music
@@ -145,6 +147,24 @@ func TestServerSectionsKept(t *testing.T) {
 	_, _, err := plexArtistRefs(t, server, catalog.ListQuery{Offset: 0, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 2, count.calls(plexSections), "forgotten libraries are listed again")
+}
+
+// TestServerPagesConnect covers a page over the music libraries the server keeps. It takes a request of its
+// own, so it tells that Plex answers.
+func TestServerPagesConnect(t *testing.T) {
+	t.Parallel()
+
+	server, count, _ := countedServer(t, [2]int{3, 2})
+
+	_, _, err := plexArtistRefs(t, server, catalog.ListQuery{Offset: 0, Limit: 2})
+	require.NoError(t, err)
+
+	conn := accounts.Served(&server.acct, "Plex", nil, server, nil)
+
+	_, err = conn.Artists.Artists(t.Context(), catalog.ArtistQuery{Offset: 2, Limit: 2, Sort: catalog.ArtistName})
+	require.NoError(t, err)
+	assert.Equal(t, 1, count.calls(plexSections), "the libraries are listed once")
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
 }
 
 // TestServerListingsCarryKey covers a listed artist and a listed track having the source key.

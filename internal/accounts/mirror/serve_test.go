@@ -290,6 +290,38 @@ func TestServe(t *testing.T) {
 	assert.Contains(t, keeper.takeAsked(), server, "a refresh asks for a new copy")
 }
 
+// TestServeStatus covers the status of a server gofi copies. The copies leave a server that is down offline.
+// The next call that copies its listings connects it again.
+func TestServeStatus(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newStore(t)
+	log := zerolog.Nop()
+	server0, lib := &live{asked: 0}, newLibrary(3, "scan-1")
+	monitored := source.Monitored(&source.Connection{Key: server, Browser: server0, Mirror: lib})
+	conn := NewKeeper(s, &log).Serve(&monitored)
+
+	_, err := s.Sync(t.Context(), server, conn.Mirror)
+	require.NoError(t, err)
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
+
+	lib.set(func(l *library) { l.markerErr = errDown })
+
+	_, err = s.Sync(t.Context(), server, conn.Mirror)
+	require.ErrorIs(t, err, errDown)
+
+	_, err = conn.Browser.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 5, Sort: catalog.SortName})
+	require.NoError(t, err)
+	assert.Zero(t, server0.asked, "the copy lists the albums")
+	assert.Equal(t, source.StatusOffline, conn.ServiceStatus())
+
+	lib.set(func(l *library) { l.markerErr = nil })
+
+	_, err = s.Sync(t.Context(), server, conn.Mirror)
+	require.NoError(t, err)
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
+}
+
 // TestServeLeaves covers what the mirror leaves as it is. A connection with no server to copy
 // keeps its listings and its paging. A served connection that lacks the artist listing and the
 // track listing does not gain them.

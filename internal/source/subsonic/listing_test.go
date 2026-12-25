@@ -14,9 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // TestServerTracks covers pages of every song from an OpenSubsonic server and a page larger than
@@ -152,6 +154,51 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 		Source: serverKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50",
 		AlbumRef: "al50", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 	}, page.Items[0])
+}
+
+// TestServerAnswersFromMemory covers what a plain Subsonic server's source lists without a request. That is
+// the track listing the server lacks, a page of the artist index it keeps, and the decades. The status is
+// unchecked until the check connects the server.
+func TestServerAnswersFromMemory(t *testing.T) {
+	t.Parallel()
+
+	server, _ := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: false})
+
+	_, err := server.Describe(t.Context())
+	require.NoError(t, err)
+
+	_, err = server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
+	require.NoError(t, err)
+
+	conn := accounts.Served(new(accounts.Account), "Subsonic", nil, server, nil)
+
+	_, err = conn.Tracks.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1})
+	require.ErrorIs(t, err, source.ErrNoTrackListing)
+
+	_, err = conn.Artists.Artists(t.Context(), catalog.ArtistQuery{Offset: 1, Limit: 1})
+	require.NoError(t, err)
+
+	_, err = conn.Decades(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, source.StatusUnchecked, conn.ServiceStatus())
+
+	require.NoError(t, conn.Check(t.Context()))
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
+}
+
+// TestServerMissingAlbum covers an album the server does not have, such as one deleted since it was listed.
+// The lack of one album leaves the server's status as the check set it.
+func TestServerMissingAlbum(t *testing.T) {
+	t.Parallel()
+
+	server, _ := connected(t, subsonictest.Catalog{Albums: 1, Total: true, OpenSubsonic: true})
+	conn := accounts.Served(new(accounts.Account), "Subsonic", nil, server, nil)
+
+	require.NoError(t, conn.Check(t.Context()))
+
+	_, err := conn.Browser.AlbumTracks(t.Context(), "gone")
+	require.ErrorIs(t, err, api.ErrNotFound)
+	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
 }
 
 // TestServerTracksNeedOpenSubsonic covers the ping that tells whether a server can list every

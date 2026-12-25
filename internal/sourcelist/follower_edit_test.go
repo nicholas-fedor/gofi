@@ -4,6 +4,7 @@
 package sourcelist
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -135,6 +136,48 @@ func TestLineupReplaceRenamed(t *testing.T) {
 
 	assert.True(t, set.Replace(&source.Connection{Key: "m:2", Name: "Aardvark"}))
 	assert.Equal(t, []string{source.LocalKey, "m:2", "a:1", "z:3"}, keysOf(set.All()))
+}
+
+// TestLineupReportService covers a source that tells the status of its service. The source has that status
+// after each call, whatever the call returned:
+//   - a listing from memory leaves a source that needs a new sign-in as it is.
+//   - a failure that another call's answer followed leaves the source connected.
+//   - a source that is still unchecked keeps the status it was listed with.
+//
+// A canceled call changes nothing.
+func TestLineupReportService(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the outcomes of a call.
+	tests := []struct {
+		// err is what the call returned.
+		err error
+		// name names the case.
+		name string
+		// service is the status of the service.
+		service source.Status
+		// want is the status the source has then.
+		want source.Status
+	}{
+		{name: "from memory", err: nil, service: source.StatusSignIn, want: source.StatusSignIn},
+		{name: "answered since", err: errUnreachable, service: source.StatusConnected, want: source.StatusConnected},
+		{name: "unchecked", err: nil, service: source.StatusUnchecked, want: source.StatusOffline},
+		{name: "canceled", err: context.Canceled, service: source.StatusConnected, want: source.StatusOffline},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			list := mockSources(t, 1)
+			list[0].Status, list[0].ServiceStatus = source.StatusOffline, func() source.Status { return tt.service }
+
+			set := NewFollower(list)
+			set.Report("s0", tt.err)
+
+			assert.Equal(t, tt.want, set.All()[0].Status)
+		})
+	}
 }
 
 // listingOf returns a registry listing of sources, each as often as builds says.
