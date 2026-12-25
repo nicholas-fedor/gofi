@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -99,7 +100,7 @@ var (
 	// A token of the last lasts seven days, and signing in again fixes it.
 	ErrSignedOut = errors.New("the Google account needs signing in again")
 	// errNotFound is returned for a playlist the YouTube Data API does not have.
-	errNotFound = errors.New("not found in the YouTube Data API")
+	errNotFound = cause.New("not found in the YouTube Data API", cause.NotFound)
 	// errNoChannel is returned for a call about the account's own channel when the account has
 	// no YouTube channel.
 	errNoChannel = errors.New("the Google account has no YouTube channel")
@@ -137,6 +138,14 @@ func (e *oauthError) Error() string {
 //   - string: the API's reason and message, with the status.
 func (e *apiError) Error() string {
 	return answered("the YouTube Data API", e.Status, e.Reason, e.Message)
+}
+
+// Unwrap returns the status as a [cause.StatusError].
+//
+// Returns:
+//   - error: the status.
+func (e *apiError) Unwrap() error {
+	return cause.Status(e.Status)
 }
 
 // oauthAnswer reads an error answer of an OAuth endpoint.

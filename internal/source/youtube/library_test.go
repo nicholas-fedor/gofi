@@ -457,8 +457,8 @@ func TestBothCheck(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "only through yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists",
 		found.summary("2026.08.19"))
-	assert.NotNil(t, src.currentLogin().Cookies)
-	assert.True(t, src.currentLogin().Google)
+	assert.NotNil(t, src.login.Cookies)
+	assert.True(t, src.login.Google)
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
 
 	calls := len(api.Calls())
@@ -466,6 +466,41 @@ func TestBothCheck(t *testing.T) {
 	_, err = src.verify(t.Context())
 	require.NoError(t, err)
 	assert.Greater(t, len(api.Calls()), calls, "each test asks again")
+}
+
+// TestPlaylistRoutes covers a playlist that a new listing leaves out, such as one the user deleted. The Data
+// API reads its videos until the new listing is kept. That holds while the listing is read, and after a refresh
+// drops it and it is read again.
+func TestPlaylistRoutes(t *testing.T) {
+	t.Parallel()
+
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 3})
+	src := newGoogleSource(t, ytdlptest.New(t), api)
+	left := googletest.PlaylistID(1)
+
+	_, err := src.Playlists(t.Context(), sourcesQuery())
+	require.NoError(t, err)
+	require.True(t, src.viaAPI(left))
+
+	api.Change(func(opts *googletest.Options) { opts.Playlists = 1 })
+
+	reads := 0
+
+	listed, err := src.library.Renew(t.Context(), func(ctx context.Context) (library, error) {
+		found, readErr := src.listing(ctx)
+		assert.True(t, src.viaAPI(left), "the listing that has the playlist is still kept")
+
+		reads++
+		if reads == 1 {
+			src.library.Forget()
+		}
+
+		return found, readErr
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 2, reads)
+	assert.NotContains(t, refsOf(listed.playlists), left)
+	assert.False(t, src.viaAPI(left), "the new listing is kept")
 }
 
 // keptListing returns a listing a Google account's source might keep. It has Liked Music, Liked
@@ -533,7 +568,9 @@ func TestPlaylistOrders(t *testing.T) {
 	}
 
 	for _, src := range []*service{withGoogle, withCookies} {
-		_, err := src.library.fresh.Load(t.Context(), func(context.Context) ([]catalog.Playlist, error) { return keptListing(), nil })
+		_, err := src.library.Load(t.Context(), func(context.Context) (library, error) {
+			return library{playlists: keptListing()}, nil
+		})
 		require.NoError(t, err)
 	}
 

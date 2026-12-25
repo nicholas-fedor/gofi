@@ -162,41 +162,38 @@ func (s *service) googlePlaylist(found *google.Playlist) catalog.Playlist {
 //   - ctx: bounds the calls and the run.
 //
 // Returns:
-//   - []catalog.Playlist: the playlists.
-//   - map[string]bool: the refs of the playlists whose videos the Data API reads.
+//   - library: the listing.
 //   - error: the calls' or the run's failure.
-func (s *service) googleListing(ctx context.Context) ([]catalog.Playlist, map[string]bool, error) {
+func (s *service) googleListing(ctx context.Context) (library, error) {
 	channel, err := s.session.Channel(ctx)
 	if err != nil {
-		return nil, nil, fmt.Errorf("list your playlists: %w", err)
+		return library{}, fmt.Errorf("list your playlists: %w", err)
 	}
-
-	s.library.setChannel(channel.Title)
 
 	if channel.Title == "" && s.login.Cookies != nil {
-		all, feedErr := s.feedPlaylists(ctx)
+		found, feedErr := s.feedPlaylists(ctx)
 		if feedErr != nil {
-			return nil, nil, feedErr
+			return library{}, feedErr
 		}
 
-		return all, map[string]bool{}, nil
+		return library{api: nil, channel: "", playlists: found}, nil
 	}
 
-	all, err := s.googlePlaylists(ctx, &channel)
+	found, err := s.googlePlaylists(ctx, &channel)
 	if err != nil {
-		return nil, nil, err
+		return library{}, err
 	}
 
-	api := make(map[string]bool, len(all))
-	for i := range all {
-		api[all[i].Ref] = true
+	api := make(map[string]bool, len(found))
+	for i := range found {
+		api[found[i].Ref] = true
 	}
 
 	if s.login.Cookies != nil {
-		all = s.withCookieLists(all)
+		found = s.withCookieLists(found, channel.Title)
 	}
 
-	return all, api, nil
+	return library{api: api, channel: channel.Title, playlists: found}, nil
 }
 
 // googlePlaylists reads a Google account's playlists through the Data API.

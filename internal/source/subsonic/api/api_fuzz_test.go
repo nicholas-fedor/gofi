@@ -6,6 +6,7 @@ package api
 import (
 	"bytes"
 	"errors"
+	"io"
 	"testing"
 )
 
@@ -13,13 +14,13 @@ import (
 // the bound makes each run fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecode feeds arbitrary bytes to the response decoder. It checks that a failure is an
-// [*APIError] or wraps the failure for a response that is not Subsonic JSON. A decoded response
-// must have the ok status.
+// FuzzDecode feeds arbitrary bytes to the response decoder. It checks that a failure is an [*APIError], wraps
+// the failure for a response that is not Subsonic JSON, or is [io.ErrUnexpectedEOF] for one that ends before its
+// JSON does. A decoded response must have the ok status.
 //
 // The seed corpus holds the search3, getAlbumList2, getArtists, getAlbum, and getPlaylist answers
 // of the unit tests. It also holds a failed answer and replay gain values past their limits. Last,
-// it holds answers whose album or playlist is missing.
+// it holds answers whose album or playlist is missing, and an answer cut in half.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
 		everyKind, pageOfTwo, pageOfOne, threeGroups,
@@ -34,6 +35,7 @@ func FuzzDecode(f *testing.F) {
 		`{"subsonic-response":{"status":"ok","playlist":{"entry":[]}}}`,
 		`{"subsonic-response":{"status":"ok","artists":{"index":[{"name":"A"},{"name":"B","artist":[]}]}}}`,
 		`[[[[[[[[[[]]]]]]]]]]`,
+		halfReply,
 	} {
 		f.Add([]byte(seed))
 	}
@@ -45,8 +47,9 @@ func FuzzDecode(f *testing.F) {
 
 		resp, err := decodeResponse(bytes.NewReader(data), "fuzz")
 		if err != nil {
-			if _, sent := errors.AsType[*APIError](err); !sent && !errors.Is(err, errBadResponse) {
-				t.Fatalf("failed without an API error or ErrBadResponse: %v", err)
+			_, sent := errors.AsType[*APIError](err)
+			if !sent && !errors.Is(err, errBadResponse) && !errors.Is(err, io.ErrUnexpectedEOF) {
+				t.Fatalf("failed as neither an API error, a bad response, nor a cut one: %v", err)
 			}
 
 			return

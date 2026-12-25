@@ -252,17 +252,24 @@ func (c *Client) do(req *http.Request, method string) (*http.Response, error) {
 //
 // Returns:
 //   - *response: the response.
-//   - error: an [*APIError] when the server reported one, or an error for a body that is not
-//     Subsonic JSON.
+//   - error: an [*APIError] when the server reported one, an error for a body that is not Subsonic JSON, or
+//     the failure to read the body. That is [io.ErrUnexpectedEOF] for a body that ends before its JSON does.
 func decodeResponse(body io.Reader, method string) (*response, error) {
 	var env envelope
 
 	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(&env)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", method, errBadResponse)
-	}
+
+	_, malformed := errors.AsType[*json.SyntaxError](err)
+	_, mistyped := errors.AsType[*json.UnmarshalTypeError](err)
 
 	switch {
+	case malformed, mistyped:
+		return nil, fmt.Errorf("%s: %w", method, errBadResponse)
+	case errors.Is(err, io.EOF):
+		// A caller would take a bare end of file for the end of a stream.
+		return nil, fmt.Errorf("%s: read the answer: %w", method, io.ErrUnexpectedEOF)
+	case err != nil:
+		return nil, fmt.Errorf("%s: read the answer: %w", method, err)
 	case env.Response.Error != nil:
 		return nil, fmt.Errorf("%s: %w", method, env.Response.Error)
 	case env.Response.Status != statusOK:

@@ -5,11 +5,14 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 )
 
 // artistIndex is the getArtists result, which groups every artist under an index letter.
@@ -195,18 +198,47 @@ func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 //
 // Returns:
 //   - ScanStatus: the scan's state, with the fields the server does not send at their zero values.
-//   - error: an error for an answer with no status, or the call failure.
+//   - error: a [cause.NotFound] failure from a server that lacks the method, or the call failure.
 func (c *Client) ScanStatus(ctx context.Context) (ScanStatus, error) {
 	resp, err := c.call(ctx, "getScanStatus", nil)
+	if err == nil && resp.ScanStatus == nil {
+		err = fmt.Errorf("getScanStatus: %w", errBadResponse)
+	}
+
+	if lacksMethod(err) {
+		err = cause.Mark(err, cause.NotFound)
+	}
+
 	if err != nil {
 		return ScanStatus{}, err
 	}
 
-	if resp.ScanStatus == nil {
-		return ScanStatus{}, fmt.Errorf("getScanStatus: %w", errBadResponse)
+	return *resp.ScanStatus, nil
+}
+
+// lacksMethod reports whether a call failed because the server does not have the method. The API has no
+// error code for that. Some servers send HTTP 501. Some send a generic error, which may also be another
+// failure of the one method. Others send a page that is not Subsonic's.
+//
+// The failure of an HTTP 404 needs no check here, since it is a [cause.NotFound] already.
+//
+// Parameters:
+//   - err: the call failure, or nil.
+//
+// Returns:
+//   - bool: whether the server answered so.
+func lacksMethod(err error) bool {
+	refusal, refused := errors.AsType[*APIError](err)
+	if refused {
+		return refusal.Code == codeGeneric
 	}
 
-	return *resp.ScanStatus, nil
+	status, failed := errors.AsType[*cause.StatusError](err)
+	if failed {
+		return status.Code == http.StatusNotImplemented
+	}
+
+	return errors.Is(err, errBadResponse)
 }
 
 // flatten joins the index groups into one list with one allocation. The list is in group order

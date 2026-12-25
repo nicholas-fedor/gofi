@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"slices"
 	"strings"
 	"sync"
@@ -42,7 +43,7 @@ type Recorder struct {
 // Tests in a synctest bubble use it, because time there stands still while a goroutine waits on a
 // network connection. The handler gets a copy of the request whose body is never nil. The response
 // has the handler's status, headers, and body, and its Request field is the request it was made
-// for.
+// for. A [httptrace.ClientTrace] in the request's context hears of the response's first byte.
 type Transport struct {
 	// Handler serves the requests.
 	Handler http.Handler
@@ -176,6 +177,11 @@ func (t Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp := recorder.Result()
 
 	resp.Request = req
+
+	trace := httptrace.ContextClientTrace(req.Context())
+	if trace != nil && trace.GotFirstResponseByte != nil {
+		trace.GotFirstResponseByte()
+	}
 
 	return resp, nil
 }

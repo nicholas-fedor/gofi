@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
@@ -87,7 +88,8 @@ func (r *Runner) Proved() {
 	r.proved = true
 }
 
-// Read runs yt-dlp to its end, for at most a minute, and decodes the JSON it prints on its last line.
+// Read runs yt-dlp to its end, for at most a minute, and decodes the JSON it prints on its last line. It
+// marks the call the context belongs to as [source.Answered] once yt-dlp printed any.
 //
 // Parameters:
 //   - ctx: bounds the run, which is killed when it ends.
@@ -106,6 +108,9 @@ func (r *Runner) Read(ctx context.Context, args []string, into any) error {
 
 	out, err := found.output(ctx, args)
 	if err == nil {
+		// yt-dlp prints JSON only for what YouTube answered.
+		source.Answered(ctx)
+
 		err = decode(out, into)
 	}
 

@@ -248,23 +248,28 @@ func (f *Follower) Replace(src *source.Connection) bool {
 	return true
 }
 
-// Report sets the status of a source from the outcome of a call made for it. The outcome of a
-// canceled call says nothing about the source and is dropped.
+// Report sets the status of a source once a call made for it ended. The outcome of a canceled call
+// says nothing about the source and is dropped.
+//
+// A source with a service has the status its last call to the service gave. The call reported may be a
+// listing from memory, which succeeds while the service is down.
 //
 // Parameters:
 //   - key: the key of the source. A key the follower does not hold changes nothing.
 //   - err: the call's error, or nil.
 func (f *Follower) Report(key string, err error) {
-	if errors.Is(err, context.Canceled) {
+	index := f.IndexOf(key)
+	if index < 0 || errors.Is(err, context.Canceled) {
 		return
 	}
 
-	for i := range f.list {
-		if f.list[i].Key == key {
-			f.list[i].Status = source.StatusOf(err)
+	src, status := &f.list[index], source.StatusOf(err)
+	if src.ServiceStatus != nil {
+		status = src.ServiceStatus()
+	}
 
-			return
-		}
+	if status != source.StatusUnchecked {
+		src.Status = status
 	}
 }
 

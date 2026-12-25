@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -158,7 +159,7 @@ func TestErrorsSignIn(t *testing.T) {
 // in one request.
 //
 // A bad address is the address rule of every server. An operation the user is not allowed is
-// refused to the account.
+// refused to the account. The server's codes read as the kind of failure they stand for.
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 
@@ -175,4 +176,8 @@ func TestClientErrorCategories(t *testing.T) {
 	require.NotErrorIs(t, errMethodConflict, signin.ErrRefused)
 	require.ErrorIs(t, errBadURL, accounts.ErrBadURL)
 	require.ErrorIs(t, &APIError{Code: 50, Message: "role"}, source.ErrNotAllowed)
+	assert.Equal(t, cause.SignIn, cause.Of(&APIError{Code: 40, Message: "wrong"}))
+	assert.Equal(t, cause.Forbidden, cause.Of(&APIError{Code: 50, Message: "role"}))
+	assert.Equal(t, cause.NotFound, cause.Of(&APIError{Code: 70, Message: "gone"}))
+	assert.Equal(t, cause.Unknown, cause.Of(&APIError{Code: 0, Message: "other"}))
 }

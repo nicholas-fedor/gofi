@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"strings"
 	"testing"
 
@@ -79,6 +80,28 @@ func TestTransport(t *testing.T) {
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	assert.Equal(t, "pong", string(body))
+}
+
+// TestTransportTraces covers a client trace in a request's context. It hears that the response began, as it
+// does of a response from the network. A trace without that hook is left alone.
+func TestTransportTraces(t *testing.T) {
+	t.Parallel()
+
+	client := &http.Client{Transport: Transport{Handler: http.NotFoundHandler()}}
+	began := 0
+
+	for _, trace := range []*httptrace.ClientTrace{{GotFirstResponseByte: func() { began++ }}, {}} {
+		ctx := httptrace.WithClientTrace(t.Context(), trace)
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://fake.test/", nil)
+		require.NoError(t, err)
+
+		resp, err := client.Do(req)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+	}
+
+	assert.Equal(t, 1, began)
 }
 
 // TestTransportNoBody covers a request without a body. The handler gets it with an empty body that

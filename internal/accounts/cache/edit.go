@@ -129,10 +129,7 @@ func (b *browser) forgetPlaylists() {
 
 	for req, held := range b.entries {
 		if req.kind == kindPlaylists || req.kind == kindPlaylistTracks {
-			b.order.Remove(held.el)
-
-			b.held -= held.answer.rows()
-			delete(b.entries, req)
+			b.drop(req, held)
 		}
 	}
 }

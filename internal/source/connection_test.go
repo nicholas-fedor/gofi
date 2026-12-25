@@ -35,6 +35,7 @@ func TestStatusOf(t *testing.T) {
 		{name: "keyring out of reach", err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable), want: StatusSignIn},
 		{name: "no track listing", err: fmt.Errorf("tracks: %w", ErrNoTrackListing), want: StatusConnected},
 		{name: "not allowed", err: fmt.Errorf("stream: %w", ErrNotAllowed), want: StatusConnected},
+		{name: "scanning", err: fmt.Errorf("marker: %w", ErrLibraryBusy), want: StatusConnected},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
 		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
 		{name: "unknown source", err: errUnknownSource, want: StatusOffline},

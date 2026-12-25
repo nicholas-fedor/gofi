@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -24,6 +25,33 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
+
+// slowCatalog answers every request in memory after 20 seconds, as a server with a large library can.
+type slowCatalog struct {
+	// served is what the server has.
+	served subsonictest.Catalog
+}
+
+// RoundTrip returns the catalog's response, 20 seconds after the request.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: why the request's context ended before the response.
+func (s *slowCatalog) RoundTrip(req *http.Request) (*http.Response, error) {
+	select {
+	case <-req.Context().Done():
+		return nil, req.Context().Err()
+	case <-time.After(20 * time.Second):
+	}
+
+	answer := httptest.NewRecorder()
+	s.served.Serve(answer, req)
+
+	return answer.Result(), nil
+}
 
 // TestServerAlbums covers pages of the newest albums with and without the total Navidrome sends.
 //
@@ -491,6 +519,31 @@ func TestServerArtistIndexKept(t *testing.T) {
 	_, err = server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 2, count.calls("/rest/getArtists"), "a forgotten index is asked for again")
+}
+
+// TestServerArtistsForgotten covers a refresh while a slow server still sends its artist index. The index is
+// asked for again, and that call gets the whole API timeout too.
+func TestServerArtistsForgotten(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		slow := &slowCatalog{served: subsonictest.Catalog{Albums: 5, Total: true, OpenSubsonic: true}}
+		acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: "http://navidrome.test", ID: 3}
+
+		server, err := newServer(
+			&acct, map[string]secrets.Secret{"apikey": secrets.New(subsonictest.CatalogKey)}, &http.Client{Transport: slow},
+		)
+		require.NoError(t, err)
+
+		asked := time.Now()
+
+		time.AfterFunc(10*time.Second, server.Forget)
+
+		page, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 5})
+		require.NoError(t, err)
+		assert.Equal(t, 3, page.Total)
+		assert.Equal(t, 40*time.Second, time.Since(asked), "the index is asked for twice")
+	})
 }
 
 // TestServerArtistsCarryKey covers an artist becoming a listed artist with the source key,

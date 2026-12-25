@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
@@ -49,8 +50,9 @@ type service struct {
 	thumbs *thumbs
 	// session reads the playlists through the Data API for a Google account, or is nil.
 	session *google.Session
-	// library remembers the account's last listing of playlists.
-	library *library
+	// library keeps the account's last listing of playlists for ten minutes. Each page comes from it, in any
+	// order.
+	library cache.Kept[library]
 	// resolver resolves the videos to the formats the source plays, and keeps them while their URLs
 	// are fresh.
 	resolver *resolve.Resolver
@@ -95,7 +97,7 @@ func newService(
 	src := &service{
 		tube: innertube.NewClient(client, ends.YouTube), runner: runner,
 		art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
-		library: newLibrary(), resolver: nil, media: nil, where: browsers.System(), key: key, login: login,
+		library: cache.Kept[library]{}, resolver: nil, media: nil, where: browsers.System(), key: key, login: login,
 		idle: readahead.StreamIdle,
 	}
 
@@ -204,20 +206,6 @@ func (s *service) args() (ytdlp.Args, error) {
 	}
 
 	return ytdlp.Cookies(spec), nil
-}
-
-// currentLogin returns how the source signs in, with the channel name the last listing of a Google
-// account read.
-//
-// Returns:
-//   - youtubelogin.Login: the sign-in.
-func (s *service) currentLogin() youtubelogin.Login {
-	login := s.login
-	if channel, ok := s.library.channelName(); ok {
-		login.Channel = channel
-	}
-
-	return login
 }
 
 // locked returns the availabilities of the videos the source's viewer cannot play.

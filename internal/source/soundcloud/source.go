@@ -148,7 +148,7 @@ func (s *service) Availability(ref string) catalog.Availability {
 }
 
 // summary returns the account's username and how many playlists the Playlists view lists for it, Likes
-// and Reposts among them. Both come from the kept listing. It reads a new one when none is kept.
+// and Reposts among them. Both come from a new listing, which the view then shows.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -159,7 +159,7 @@ func (s *service) Availability(ref string) catalog.Availability {
 //     The calls' failure matches [source.ErrSignIn] when signing in again fixes it. The store's
 //     failure leaves the account working until gofi quits.
 func (s *service) summary(ctx context.Context) (card, error) {
-	found, err := s.lists.Load(ctx, s.listing)
+	found, err := s.lists.Renew(ctx, s.listing)
 	if err != nil {
 		return card{}, err //nolint:wrapcheck // The listing's failure says what failed.
 	}

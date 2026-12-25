@@ -16,6 +16,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -100,7 +101,7 @@ func retrieved(status int, body string) *oauth2.RetrieveError {
 //   - a project without the API, or one over its quota.
 //   - a token without the scope.
 //   - a missing playlist.
-//   - any other answer, as an error with the API's reason and message.
+//   - any other answer, as an error with the API's reason and message, and the kind of its status.
 func TestAPIAnswer(t *testing.T) {
 	t.Parallel()
 
@@ -115,6 +116,7 @@ func TestAPIAnswer(t *testing.T) {
 	assert.Equal(t, errQuota, apiAnswer(http.StatusForbidden, reason("dailyLimitExceeded")))
 	assert.Equal(t, ErrSignedOut, apiAnswer(http.StatusForbidden, reason("insufficientPermissions")))
 	assert.Equal(t, errNotFound, apiAnswer(http.StatusNotFound, reason("playlistNotFound")))
+	assert.Equal(t, cause.NotFound, cause.Of(errNotFound))
 	assert.Equal(t, errNoChannel, apiAnswer(http.StatusNotFound, reason("channelNotFound")))
 
 	unknown := apiAnswer(http.StatusNotFound, reason("videoNotFound"))
@@ -122,6 +124,9 @@ func TestAPIAnswer(t *testing.T) {
 
 	other := apiAnswer(http.StatusInternalServerError, reason("backendError"))
 	assert.Equal(t, "the YouTube Data API answered HTTP 500: backendError: m", other.Error())
+
+	refused := apiAnswer(http.StatusForbidden, reason("playlistItemsNotAccessible"))
+	assert.Equal(t, cause.Forbidden, cause.Of(refused))
 
 	bare := apiAnswer(http.StatusBadGateway, []byte("<html>"))
 	assert.Equal(t, "the YouTube Data API answered HTTP 502", bare.Error())

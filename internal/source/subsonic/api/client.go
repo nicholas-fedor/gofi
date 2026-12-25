@@ -79,6 +79,8 @@ const (
 
 // Subsonic error codes gofi tells apart.
 const (
+	// codeGeneric is a failure the API has no code for, such as a method the server does not have.
+	codeGeneric = 0
 	// codeWrongCredentials means the user or password is wrong.
 	codeWrongCredentials = 40
 	// codeTokenUnsupported means the server cannot check tokens, such as with LDAP.
@@ -159,33 +161,26 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("server error %d: %s", e.Code, e.Message)
 }
 
-// Is matches the package error the code stands for, and every error that one matches, such as
-// [source.ErrSignIn] for refused credentials.
-//
-// Parameters:
-//   - target: the error to compare with.
+// Unwrap returns the package error the code stands for. The failure then matches every error that one
+// matches, such as [source.ErrSignIn] for refused credentials, and has its [cause.Kind].
 //
 // Returns:
-//   - bool: whether e means target.
-func (e *APIError) Is(target error) bool {
-	var known error
-
+//   - error: the package error, or nil for a code gofi does not tell apart.
+func (e *APIError) Unwrap() error {
 	switch e.Code {
 	case codeWrongCredentials, codeBadAPIKey:
-		known = errBadCredentials
+		return errBadCredentials
 	case codeTokenUnsupported:
-		known = errTokenUnsupported
+		return errTokenUnsupported
 	case codeMethodUnsupported:
-		known = errMethodUnsupported
+		return errMethodUnsupported
 	case codeMethodConflict:
-		known = errMethodConflict
+		return errMethodConflict
 	case codeNotAuthorized:
-		known = source.ErrNotAllowed
+		return source.ErrNotAllowed
 	case codeNotFound:
-		known = ErrNotFound
+		return ErrNotFound
 	default:
-		return false
+		return nil
 	}
-
-	return errors.Is(known, target)
 }

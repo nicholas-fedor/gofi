@@ -71,7 +71,7 @@ func TestCookiePlaylists(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, yt.Runs(t), 1, "every page reads one listing")
 
-	src.library.fresh.Forget()
+	src.library.Forget()
 
 	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 3, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
@@ -261,11 +261,12 @@ func TestGooglePlaylists(t *testing.T) {
 	}, api.Calls(), "the channel, the liked playlists by ID, then three pages")
 	assert.Empty(t, yt.Runs(t))
 
-	login := src.currentLogin()
-	assert.Equal(t, "Google account · nick", login.Summary(), "the listing read the channel's name")
+	summary, err := src.checkLists(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, ", Google account · nick, 122 playlists", summary, "the listing read the channel's name")
 
 	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
-	src.library.fresh.Forget()
+	src.library.Forget()
 
 	again, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)

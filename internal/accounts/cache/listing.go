@@ -14,8 +14,11 @@ import (
 // Wrap returns a copy of a connection with its browser and each of its listings answered through
 // one cache in front of them.
 //
-// The cache keeps answers up to a limit of rows, each for a time to live. An answer the connection makes
-// from a [Kept] value goes stale with that value when it goes stale first.
+// The cache keeps answers up to a limit of rows, each for a time to live. A condition the connection sets
+// with [While] can end that time sooner.
+//
+// The connection is [source.Monitored] behind the cache, so an answer from the cache does not change the
+// copy's ServiceStatus.
 //
 // The listings are the connection's artists, its tracks, and its playlists. A listing the
 // connection lacks is nil in the copy too.
@@ -33,13 +36,12 @@ import (
 // Returns:
 //   - source.Connection: a copy of conn, answered through the cache.
 func Wrap(conn *source.Connection, ttl time.Duration, rows int) source.Connection {
-	cached := newBrowser(conn.Browser, ttl, rows)
+	wrapped := source.Monitored(conn)
+	cached := newBrowser(wrapped.Browser, ttl, rows)
 
-	cached.artists, cached.tracks, cached.playlists = conn.Artists, conn.Tracks, conn.Lists
+	cached.artists, cached.tracks, cached.playlists = wrapped.Artists, wrapped.Tracks, wrapped.Lists
 
-	wrapped := *conn
-
-	forget, test := conn.Refresh, conn.Test
+	forget, test := wrapped.Refresh, wrapped.Test
 	refresh := func() {
 		if forget != nil {
 			forget()
@@ -100,7 +102,7 @@ func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		return held.clone().artists, nil
 	}
 
-	ctx = expiring(ctx)
+	ctx = recording(ctx)
 
 	page, err := b.artists.Artists(ctx, query)
 	if err != nil {
@@ -136,7 +138,7 @@ func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		return held.clone().trackPage, nil
 	}
 
-	ctx = expiring(ctx)
+	ctx = recording(ctx)
 
 	page, err := b.tracks.Tracks(ctx, query)
 	if err != nil {
@@ -174,7 +176,7 @@ func (b *browser) Playlists(
 		return held.clone().playlists, nil
 	}
 
-	ctx = expiring(ctx)
+	ctx = recording(ctx)
 
 	page, err := b.playlists.Playlists(ctx, query)
 	if err != nil {

@@ -19,6 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 )
 
+// playedSize is how many bytes the audio of a video has that the fake of YouTube plays.
+const playedSize = 4 << 10
+
 // checkedSource returns a source of an anonymous viewer whose YouTube plays every video, or refuses it.
 //
 // Parameters:
@@ -31,9 +34,21 @@ import (
 func checkedSource(t *testing.T, runner *ytdlp.Runner, refusal string) *service {
 	t.Helper()
 
-	const size = 4 << 10
+	return newAnsweredSource(t, runner, playingAPI(t, refusal), youtubetest.NewMedia(t, make([]byte, playedSize)))
+}
 
-	api := youtubetest.NewAPI(t, func(asked *youtubetest.Request) any {
+// playingAPI returns a fake of YouTube itself that plays every video, or refuses it.
+//
+// Parameters:
+//   - t: the test.
+//   - refusal: YouTube's reason to refuse a video, or "" to play it.
+//
+// Returns:
+//   - *youtubetest.API: the fake.
+func playingAPI(t *testing.T, refusal string) *youtubetest.API {
+	t.Helper()
+
+	return youtubetest.NewAPI(t, func(asked *youtubetest.Request) any {
 		if asked.Endpoint != youtubetest.EndpointPlayer {
 			return nil
 		}
@@ -45,10 +60,8 @@ func checkedSource(t *testing.T, runner *ytdlp.Runner, refusal string) *service 
 		video := youtubetest.Video{ID: asked.VideoID, Title: "Night Drive", Seconds: 19}
 		address := "https://rr1---sn-fake.googlevideo.com/videoplayback"
 
-		return youtubetest.PlayerPage(&video, youtubetest.AudioFormat(251, youtubetest.OpusType, address, size))
+		return youtubetest.PlayerPage(&video, youtubetest.AudioFormat(251, youtubetest.OpusType, address, playedSize))
 	})
-
-	return newAnsweredSource(t, runner, api, youtubetest.NewMedia(t, make([]byte, size)))
 }
 
 // TestVerify covers the full check of a source with no account:

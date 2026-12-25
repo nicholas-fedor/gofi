@@ -151,7 +151,7 @@ func (s *service) verify(ctx context.Context) (checked, error) {
 // answers checks that the source answers, as gofi starts. It runs yt-dlp only for a listing with the
 // browser cookies and for a video YouTube refuses gofi itself.
 //
-// It keeps the account's playlists it lists, which the Playlists view then shows.
+// It lists the account's playlists again and keeps them, which the Playlists view then shows.
 //
 // Parameters:
 //   - ctx: bounds the requests and the runs.
@@ -177,7 +177,7 @@ func (s *service) answers(ctx context.Context) error {
 	wg.Go(func() { playErr = s.resolver.Answers(ctx) })
 
 	if !s.login.Anonymous() {
-		wg.Go(func() { _, listErr = s.library.fresh.Load(ctx, s.listing) })
+		wg.Go(func() { _, listErr = s.library.Renew(ctx, s.listing) })
 	}
 
 	wg.Wait()
@@ -200,14 +200,18 @@ func (s *service) answers(ctx context.Context) error {
 //     ", cookies from Firefox, 14 playlists".
 //   - error: the listing's failure.
 func (s *service) checkLists(ctx context.Context) (string, error) {
-	all, err := s.library.fresh.Load(ctx, s.listing)
+	listed, err := s.library.Load(ctx, s.listing)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The listing's own failure says what failed.
 	}
 
-	login := s.currentLogin()
+	login := s.login
+	if s.session != nil {
+		// The user may have renamed the channel since the sign-in.
+		login.Channel = listed.channel
+	}
 
-	return summaryJoin + login.Summary() + summaryJoin + format.Plural(len(all), "playlist"), nil
+	return summaryJoin + login.Summary() + summaryJoin + format.Plural(len(listed.playlists), "playlist"), nil
 }
 
 // describeYtdlp describes yt-dlp in the summary of a sign-in or a check.

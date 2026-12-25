@@ -364,6 +364,119 @@ func TestKindKeepsPlaylists(t *testing.T) {
 	assert.Greater(t, len(api.Calls()), calls)
 }
 
+// TestKindServiceStatus covers the status of YouTube's service, for each way a source lists its playlists.
+// The playlists connect it. A search for albums, which YouTube has none of, tells nothing. The playlists of a
+// source without an account, which has none, tell nothing either.
+func TestKindServiceStatus(t *testing.T) {
+	t.Parallel()
+
+	google, cookies, plain := googleAccount(), cookieAccount(), cookieAccount()
+	plain.Extra = nil
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")})
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2})
+
+	// tests lists the accounts and the status their playlists give.
+	tests := []struct {
+		// client sends the source's requests.
+		client *http.Client
+		// name names the case.
+		name string
+		// acct is the account.
+		acct accounts.Account
+		// want is the status.
+		want source.Status
+	}{
+		{name: "a Google account", acct: google, client: api.Client(), want: source.StatusConnected},
+		{name: "cookies, through yt-dlp", acct: cookies, client: youtubetest.Offline(), want: source.StatusConnected},
+		{name: "no account", acct: plain, client: youtubetest.Offline(), want: source.StatusUnchecked},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			kind := Kind{Ytdlp: yt.Runner(), Ends: Endpoints{}}
+
+			conn := kind.Connect(t.Context(), &tt.acct, googleStore(t, &google), tt.client)
+			require.NoError(t, conn.Err)
+
+			_, err := conn.Searcher.Search(t.Context(), "night drive", catalog.KindAlbums, 10)
+			require.NoError(t, err)
+			assert.Equal(t, source.StatusUnchecked, conn.ServiceStatus())
+
+			_, err = conn.Lists.Playlists(t.Context(), sourcesQuery())
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, conn.ServiceStatus())
+		})
+	}
+}
+
+// TestKindChecksAgain covers the check of a source that keeps its account's playlists. The check lists them
+// again, so it tells of an account that has to sign in again since. The Playlists view takes what the check
+// listed.
+func TestKindChecksAgain(t *testing.T) {
+	t.Parallel()
+
+	api, media := playingAPI(t, ""), youtubetest.NewMedia(t, make([]byte, playedSize))
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")})
+	kind := Kind{Ytdlp: yt.Runner(), Ends: Endpoints{YouTube: api.URL(), Google: "", LoopbackMedia: false}}
+	acct := cookieAccount()
+
+	conn := kind.Connect(t.Context(), &acct, nil, testClient(t, media))
+	require.NoError(t, conn.Err)
+
+	list := func(order catalog.PlaylistSort) {
+		_, err := conn.Lists.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: order})
+		require.NoError(t, err)
+	}
+
+	list(catalog.PlaylistSourceOrder)
+	require.NoError(t, conn.Check(t.Context()))
+	list(catalog.PlaylistName)
+
+	assert.Len(t, yt.Runs(t), 2)
+}
+
+// TestKindReadsAgain covers Liked Music in memory when a check finds that the Data API has stopped listing it.
+// Its videos then come through the browser cookies. A playlist the API still lists keeps its videos in memory.
+func TestKindReadsAgain(t *testing.T) {
+	t.Parallel()
+
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
+	yt := ytdlptest.New(t, slices.Concat(workingRules(t), bothRules(t))...)
+	acct := bothAccount()
+
+	conn := Kind{Ytdlp: yt.Runner(), Ends: Endpoints{}}.Connect(t.Context(), &acct, googleStore(t, &acct), api.Client())
+	require.NoError(t, conn.Err)
+
+	// opened returns how many Data API calls and yt-dlp runs it takes to open a playlist.
+	opened := func(ref string) [2]int {
+		calls, runs := len(api.Calls()), len(yt.Runs(t))
+
+		_, err := conn.Lists.PlaylistTracks(t.Context(), ref)
+		require.NoError(t, err)
+
+		return [2]int{len(api.Calls()) - calls, len(yt.Runs(t)) - runs}
+	}
+
+	_, err := conn.Lists.Playlists(t.Context(), sourcesQuery())
+	require.NoError(t, err)
+
+	for _, ref := range []string{links.LikedMusic, googletest.PlaylistID(0)} {
+		assert.Equal(t, [2]int{2, 0}, opened(ref), "%s comes through the API", ref)
+	}
+
+	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
+	require.NoError(t, conn.Check(t.Context()))
+
+	assert.Equal(t, [2]int{0, 1}, opened(links.LikedMusic), "Liked Music comes through the cookies")
+
+	for _, ref := range []string{links.LikedMusic, googletest.PlaylistID(0)} {
+		assert.Equal(t, [2]int{0, 0}, opened(ref), "%s comes from memory", ref)
+	}
+}
+
 // TestKindEdit covers editing a source with no account through the manager:
 //   - to a browser's cookies and a new name.
 //   - to a Google account it keeps no sign-in for, which fails.

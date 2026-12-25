@@ -170,7 +170,7 @@ func TestConnect(t *testing.T) {
 
 	src, err := connect(ctx, nil, &anonymous, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
-	assert.True(t, src.currentLogin().Anonymous())
+	assert.True(t, src.login.Anonymous())
 	assert.Equal(t, "youtube:3", src.key)
 
 	cookies := cookieAccount()

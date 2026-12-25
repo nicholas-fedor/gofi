@@ -4,8 +4,10 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -19,8 +21,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
+
+// halfReply is an answer that ends before its JSON does.
+const halfReply = `{"subsonic-response":{"status":"ok",`
 
 // threeGroups is a getArtists answer with three index groups in the server's order.
 //
@@ -106,7 +112,7 @@ func TestArtists(t *testing.T) {
 }
 
 // TestScanStatus covers what getScanStatus says. It gives the count, whether a scan runs, and the
-// time of the last scan where the server sends it. An answer without a status is refused.
+// time of the last scan where the server sends it.
 func TestScanStatus(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +124,6 @@ func TestScanStatus(t *testing.T) {
 		body string
 		// want is the status.
 		want ScanStatus
-		// fails reports whether the answer is refused.
-		fails bool
 	}{
 		{
 			name: "navidrome",
@@ -132,7 +136,6 @@ func TestScanStatus(t *testing.T) {
 			body: `{"subsonic-response":{"status":"ok","scanStatus":{"scanning":true,"count":12}}}`,
 			want: ScanStatus{LastScan: "", Count: 12, Scanning: true},
 		},
-		{name: "no status", body: `{"subsonic-response":{"status":"ok"}}`, want: ScanStatus{}, fails: true},
 	}
 
 	for _, tt := range tests {
@@ -145,16 +148,109 @@ func TestScanStatus(t *testing.T) {
 			})
 
 			got, err := newClient(t, server, subsonictest.ServerPassword).ScanStatus(t.Context())
-			if tt.fails {
-				require.ErrorIs(t, err, errBadResponse)
-
-				return
-			}
-
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// TestScanStatusLacked covers a server without getScanStatus. Each way such servers answer the call gives a
+// [cause.NotFound] failure. A server that is down, that refuses the account, or that refuses every call keeps
+// the kind of its own.
+func TestScanStatusLacked(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the answers.
+	tests := []struct {
+		// name names the case.
+		name string
+		// body is the answer's body.
+		body string
+		// status is its HTTP status.
+		status int
+		// want is the kind of the failure.
+		want cause.Kind
+	}{
+		{name: "no status", body: `{"subsonic-response":{"status":"ok"}}`, status: http.StatusOK, want: cause.NotFound},
+		{name: "a general error", body: failedReply(codeGeneric), status: http.StatusOK, want: cause.NotFound},
+		{name: "not found", body: failedReply(codeNotFound), status: http.StatusOK, want: cause.NotFound},
+		{name: "a web page", body: "<html></html>", status: http.StatusOK, want: cause.NotFound},
+		{name: "half an answer", body: halfReply, status: http.StatusOK, want: cause.Unknown},
+		{name: "no answer", body: "", status: http.StatusOK, want: cause.Unknown},
+		{name: "HTTP 404", body: "", status: http.StatusNotFound, want: cause.NotFound},
+		{name: "HTTP 501", body: "", status: http.StatusNotImplemented, want: cause.NotFound},
+		{name: "HTTP 400", body: "", status: http.StatusBadRequest, want: cause.Unknown},
+		{name: "HTTP 407", body: "", status: http.StatusProxyAuthRequired, want: cause.Unknown},
+		{name: "HTTP 408", body: "", status: http.StatusRequestTimeout, want: cause.Unknown},
+		{name: "HTTP 503", body: "", status: http.StatusServiceUnavailable, want: cause.ServerError},
+		{name: "not allowed", body: failedReply(codeNotAuthorized), status: http.StatusOK, want: cause.Forbidden},
+		{name: "signed out", body: failedReply(codeWrongCredentials), status: http.StatusOK, want: cause.SignIn},
+		{name: "missing parameter", body: failedReply(10), status: http.StatusOK, want: cause.Unknown},
+		{name: "older client", body: failedReply(20), status: http.StatusOK, want: cause.Unknown},
+		{name: "older server", body: failedReply(30), status: http.StatusOK, want: cause.Unknown},
+		{name: "trial over", body: failedReply(60), status: http.StatusOK, want: cause.Unknown},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+
+				_, err := io.WriteString(w, tt.body)
+				assert.NoError(t, err)
+			})
+
+			_, err := newClient(t, server, subsonictest.ServerPassword).ScanStatus(t.Context())
+			assert.Equal(t, tt.want, cause.Of(err), "%+v", err)
+		})
+	}
+}
+
+// TestScanStatusCutShort covers an answer gofi cannot read to its end. A connection that drops halfway and a
+// call that ends while the server sends give the failure to read the answer. The kind of the failure is not
+// [cause.NotFound], since the server may have getScanStatus.
+func TestScanStatusCutShort(t *testing.T) {
+	t.Parallel()
+
+	dropping := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", strconv.Itoa(2*len(halfReply)))
+
+		_, err := io.WriteString(w, halfReply)
+		assert.NoError(t, err)
+	})
+
+	_, err := newClient(t, dropping, subsonictest.ServerPassword).ScanStatus(t.Context())
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	require.NotErrorIs(t, err, errBadResponse)
+	assert.Equal(t, cause.Unknown, cause.Of(err))
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	stalling := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, writeErr := io.WriteString(w, halfReply)
+		assert.NoError(t, writeErr)
+		assert.NoError(t, http.NewResponseController(w).Flush())
+		cancel()
+		<-r.Context().Done()
+	})
+
+	_, err = newClient(t, stalling, subsonictest.ServerPassword).ScanStatus(ctx)
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, cause.Unknown, cause.Of(err))
+}
+
+// failedReply returns the answer of a server that reports an error.
+//
+// Parameters:
+//   - code: the Subsonic error code.
+//
+// Returns:
+//   - string: the body.
+func failedReply(code int) string {
+	return fmt.Sprintf(`{"subsonic-response":{"status":"failed","error":{"code":%d,"message":"no"}}}`, code)
 }
 
 // TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through one

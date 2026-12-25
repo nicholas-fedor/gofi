@@ -211,7 +211,7 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 // first, or the fewest run the other way, with ties in the server's name order.
 //
 // Parameters:
-//   - ctx: bounds the call, within the API timeout.
+//   - ctx: bounds each call within the API timeout.
 //   - query: the page.
 //
 // Returns:
@@ -229,10 +229,13 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 		return catalog.Page[catalog.Artist]{}, fmt.Errorf("%w: artists by %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
+	index, err := s.artists.Load(ctx, func(ctx context.Context) ([]api.Artist, error) {
+		// A refresh during the call has the index asked for again, which takes a timeout of its own.
+		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+		defer cancel()
 
-	index, err := s.artists.Load(ctx, s.client.Artists)
+		return s.client.Artists(callCtx)
+	})
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err //nolint:wrapcheck // The api client says what failed.
 	}

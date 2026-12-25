@@ -142,7 +142,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
-		Check: nil, Test: nil, Err: nil,
+		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: nil,
 		Paging:        catalog.Paging{Rows: 0, Local: false},
@@ -161,7 +161,7 @@ func (k Kind) Connect(
 	}
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Link = src, src, src, src, src
-	conn.PlaylistSorts, conn.Refresh = src.playlistSorts(), src.library.fresh.Forget
+	conn.PlaylistSorts, conn.Refresh = src.playlistSorts(), src.library.Forget
 	conn.Check = src.answers
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		found, err := src.verify(ctx)
