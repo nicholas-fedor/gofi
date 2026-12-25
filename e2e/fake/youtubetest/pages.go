@@ -43,6 +43,20 @@ const (
 	thumbHeight = 404
 )
 
+// AlertPage returns the page of a playlist that YouTube does not show, with an alert in its place.
+//
+// Parameters:
+//   - kind: the alert's type, such as ERROR.
+//   - says: what YouTube tells the viewer.
+//
+// Returns:
+//   - map[string]any: the answer to [EndpointBrowse].
+func AlertPage(kind, says string) map[string]any {
+	alert := object{"type": kind, keyText: object{"runs": []any{object{keyText: says}}}}
+
+	return object{"alerts": []any{object{"alertRenderer": alert}}}
+}
+
 // AudioFormat returns a stereo audio format of the player.
 //
 // Parameters:

@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/innertube"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 )
 
@@ -85,7 +84,7 @@ func answerAsked(size int) func(asked *youtubetest.Request) any {
 	}
 }
 
-// newAskedSource returns a source of an anonymous viewer that a fake of YouTube itself answers.
+// newAskedSource returns a source of an anonymous viewer whose YouTube has the two videos and the playlist.
 //
 // Parameters:
 //   - t: the test.
@@ -103,10 +102,7 @@ func newAskedSource(
 
 	api, media := youtubetest.NewAPI(t, answerAsked(len(data))), youtubetest.NewMedia(t, data)
 
-	src := newService(yt.Runner(), testClient(t, media), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
-		Endpoints{YouTube: api.URL(), Google: "", LoopbackMedia: false})
-
-	return src, api, media
+	return newAnsweredSource(t, yt.Runner(), api, media), api, media
 }
 
 // TestAskSearch covers a search that YouTube itself answers. The tracks and the playlists are as yt-dlp's
@@ -235,6 +231,34 @@ func TestAskRefusals(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 2)
 }
 
+// TestAskMissing covers a link to a playlist that YouTube does not show, on a computer without yt-dlp. The
+// failure says that it is not available when YouTube does, and else that yt-dlp is missing.
+func TestAskMissing(t *testing.T) {
+	t.Parallel()
+
+	// tests are YouTube's reasons with what went wrong.
+	for name, tt := range map[string]struct {
+		reason string
+		want   cause.Kind
+	}{
+		"gone":           {reason: "The playlist does not exist.", want: cause.Unavailable},
+		"another reason": {reason: "Unknown error.", want: cause.NoYtdlp},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			api := youtubetest.NewAPI(t, func(*youtubetest.Request) any { return youtubetest.AlertPage("ERROR", tt.reason) })
+			src := newAnsweredSource(t, ytdlptest.Missing(), api, youtubetest.NewMedia(t, nil))
+
+			_, _, err := src.Link(t.Context(), "https://www.youtube.com/playlist?list="+askedList)
+			assert.Equal(t, tt.want, cause.Of(err), "%+v", err)
+
+			_, err = src.PlaylistTracks(t.Context(), askedList)
+			assert.Equal(t, tt.want, cause.Of(err), "%+v", err)
+		})
+	}
+}
+
 // TestAskCookies covers a source with browser cookies. yt-dlp alone searches for it, since YouTube
 // answers the signed-in user differently.
 func TestAskCookies(t *testing.T) {
@@ -357,9 +381,8 @@ func TestAskOpenFails(t *testing.T) {
 			t.Parallel()
 
 			data := audioFixture(t, "dash.webm")
-			src := newService(ytdlptest.Missing(), testClient(t, youtubetest.NewMedia(t, data)), testKey,
-				youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
-				Endpoints{YouTube: youtubetest.NewAPI(t, answerAsked(len(data))).URL(), Google: "", LoopbackMedia: false})
+			src := newAnsweredSource(t, ytdlptest.Missing(), youtubetest.NewAPI(t, answerAsked(len(data))),
+				youtubetest.NewMedia(t, data))
 
 			src.media = ranged.NewClient(&http.Client{Transport: httpxtest.RoundTripFunc(func(*http.Request) (*http.Response, error) {
 				if tt.err != nil {

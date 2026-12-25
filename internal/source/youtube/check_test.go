@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
@@ -49,9 +48,7 @@ func checkedSource(t *testing.T, runner *ytdlp.Runner, refusal string) *service 
 		return youtubetest.PlayerPage(&video, youtubetest.AudioFormat(251, youtubetest.OpusType, address, size))
 	})
 
-	return newService(runner, testClient(t, youtubetest.NewMedia(t, make([]byte, size))), testKey,
-		youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
-		Endpoints{YouTube: api.URL(), Google: "", LoopbackMedia: false})
+	return newAnsweredSource(t, runner, api, youtubetest.NewMedia(t, make([]byte, size)))
 }
 
 // TestVerify covers the full check of a source with no account:

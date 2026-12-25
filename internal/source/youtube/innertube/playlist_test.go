@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 )
 
 // titles returns the titles of videos.
@@ -173,18 +174,68 @@ func TestPlaylistCurated(t *testing.T) {
 	assert.Equal(t, "VLRDCLAK5uy_fake", api.Requests()[0].BrowseID)
 }
 
-// TestPlaylistFailures covers a playlist gofi cannot read. YouTube answers for a private one without
-// videos, and a request that fails partway fails the listing.
-func TestPlaylistFailures(t *testing.T) {
+// TestPlaylistRefused covers a playlist that YouTube does not show. gofi says so for a reason it knows and for
+// an album that does not exist, whose page has none. Any other page without videos is one gofi cannot read.
+func TestPlaylistRefused(t *testing.T) {
 	t.Parallel()
 
-	client, _ := newTestClient(t, func(*youtubetest.Request) any { return fixture(t, "private.json") })
+	const (
+		playlist = "PLfakeFakeFakeFake01"
+		album    = "MPREb_fakeFake01"
+	)
 
-	_, err := client.Playlist(t.Context(), "PLfakeFakeFakeFake01", "", 1000)
-	require.ErrorIs(t, err, errUnreadable)
+	notice := youtubetest.AlertPage("INFO", "Unavailable videos are hidden")
 
-	_, err = client.Playlist(t.Context(), "RDfakeVideo01", "", 1000)
-	require.ErrorIs(t, err, errUnreadable)
+	// tests are what is asked for and YouTube's answer, with the failure and what it says.
+	for name, tt := range map[string]struct {
+		answer any
+		want   error
+		id     string
+		says   string
+	}{
+		"private": {id: playlist, answer: fixture(t, "private.json"), want: refusal.ErrUnavailable, says: "does not exist"},
+		"another reason": {
+			id: playlist, answer: youtubetest.AlertPage("ERROR", "Unknown error."), want: errUnreadable, says: "Unknown error.",
+		},
+		"a notice":   {id: playlist, answer: notice, want: errUnreadable},
+		"gone album": {id: album, answer: fixture(t, "album-gone.json"), want: refusal.ErrUnavailable, says: "album"},
+		"mix":        {id: "RDfakeVideo01", answer: youtubetest.MixPage(), want: errUnreadable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			client, api := newTestClient(t, func(*youtubetest.Request) any { return tt.answer })
+
+			_, err := client.Playlist(t.Context(), tt.id, "", 1000)
+			require.ErrorIs(t, err, tt.want)
+			require.ErrorContains(t, err, tt.says)
+			assert.Len(t, api.Requests(), 1)
+		})
+	}
+}
+
+// TestPlaylistRefusedPartway covers a later page that YouTube does not show. The playlist ends with the
+// videos of the pages before it.
+func TestPlaylistRefusedPartway(t *testing.T) {
+	t.Parallel()
+
+	client, api := newTestClient(t, func(asked *youtubetest.Request) any {
+		if asked.Continuation == "" {
+			return fixture(t, "playlist.json")
+		}
+
+		return fixture(t, "private.json")
+	})
+
+	found, err := client.Playlist(t.Context(), "PLfakeFakeFakeFake01", "", 1000)
+	require.NoError(t, err)
+	assert.NotEmpty(t, found.Videos)
+	assert.Len(t, api.Requests(), 2)
+}
+
+// TestPlaylistFailures covers a request that fails partway, which fails the listing.
+func TestPlaylistFailures(t *testing.T) {
+	t.Parallel()
 
 	partway, _ := newTestClient(t, func(asked *youtubetest.Request) any {
 		if asked.Continuation == "" && asked.BrowseID == "VLPLfakeFakeFakeFake01" {
@@ -195,7 +246,7 @@ func TestPlaylistFailures(t *testing.T) {
 	})
 
 	for _, playlist := range []string{"PLfakeFakeFakeFake01", "MPREb_fakeFake01", "RDfakeVideo01"} {
-		_, err = partway.Playlist(t.Context(), playlist, "", 1000)
+		_, err := partway.Playlist(t.Context(), playlist, "", 1000)
 		require.Error(t, err, playlist)
 	}
 }

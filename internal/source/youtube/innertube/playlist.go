@@ -4,11 +4,13 @@
 package innertube
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/refusal"
 )
 
 // Listing is the start of a playlist's videos.
@@ -30,6 +32,9 @@ const (
 	mixLimit = 50
 )
 
+// alertError is the type of the alert that YouTube shows in place of a page.
+const alertError = "ERROR"
+
 // music is the YouTube Music website, which has the pages of the albums.
 var music = app{
 	Name: "WEB_REMIX", Version: "1.20260707.12.00", Language: language, DeviceMake: "", DeviceModel: "", OSName: "",
@@ -47,8 +52,9 @@ var music = app{
 //
 // Returns:
 //   - Listing: the videos an anonymous viewer sees, and the playlist's thumbnails.
-//   - error: a request's failure, or an error when gofi finds no video in the answer, such as for a
-//     private playlist.
+//   - error: a request's failure, what [refusal.Of] reads in YouTube's reason for a playlist it does not
+//     show, [refusal.ErrUnavailable] for an album that does not exist, or an error when gofi finds no
+//     video in the answer.
 func (c *Client) Playlist(ctx context.Context, playlist, video string, limit int) (Listing, error) {
 	if strings.HasPrefix(playlist, mixPrefix) && !strings.HasPrefix(playlist, curatedPrefix) {
 		videos, err := c.mix(ctx, playlist, video, min(limit, mixLimit))
@@ -81,6 +87,11 @@ func (c *Client) Playlist(ctx context.Context, playlist, video string, limit int
 		}
 
 		if ask == &first {
+			err = answer.refused()
+			if err != nil {
+				return nil, nil, err
+			}
+
 			thumbnails = answer.Microformat.MicroformatDataRenderer.Thumbnail.Thumbnails
 		}
 
@@ -100,7 +111,8 @@ func (c *Client) Playlist(ctx context.Context, playlist, video string, limit int
 //
 // Returns:
 //   - string: the playlist ID.
-//   - error: the request's failure, or an error for a page without a playlist.
+//   - error: the request's failure, [refusal.ErrUnavailable] for an album that does not exist, or an error
+//     for a page without a playlist.
 func (c *Client) albumPlaylist(ctx context.Context, album string) (string, error) {
 	var (
 		ask    request
@@ -114,7 +126,15 @@ func (c *Client) albumPlaylist(ctx context.Context, album string) (string, error
 		return "", err
 	}
 
-	found, err := links.Parse(answer.Microformat.MicroformatDataRenderer.URLCanonical)
+	about := &answer.Microformat.MicroformatDataRenderer
+
+	// YouTube gives no reason for an album that does not exist. The page has no address and is kept out of
+	// search engines.
+	if about.URLCanonical == "" && about.Noindex {
+		return "", fmt.Errorf("read the album: %w", refusal.ErrUnavailable)
+	}
+
+	found, err := links.Parse(about.URLCanonical)
 	if err != nil || found.Playlist == "" {
 		return "", fmt.Errorf("%w: the album has no playlist", errUnreadable)
 	}
@@ -198,6 +218,24 @@ func (a *browseAnswer) entries() ([]item, string) {
 
 	// The link to the next page is the last entry.
 	return found, found[len(found)-1].token()
+}
+
+// refused returns why YouTube shows no playlist on the page.
+//
+// Returns:
+//   - error: what [refusal.Of] reads in YouTube's reason, an error with a reason it does not know, or nil for
+//     a page without one.
+func (a *browseAnswer) refused() error {
+	for i := range a.Alerts {
+		alert := &a.Alerts[i].AlertRenderer
+		if alert.Type == alertError {
+			reason := alert.Text.String()
+
+			return fmt.Errorf("%w: %s", cmp.Or(refusal.Of(reason), errUnreadable), reason)
+		}
+	}
+
+	return nil
 }
 
 // readAll reads what the entries of a page show.

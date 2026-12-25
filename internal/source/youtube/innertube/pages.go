@@ -36,8 +36,24 @@ type (
 		Contents browseColumns `json:"contents"`
 		// OnResponseReceivedActions add a later page's entries.
 		OnResponseReceivedActions []more `json:"onResponseReceivedActions"`
+		// Alerts are the alerts above the page, or in place of it.
+		Alerts []pageAlert `json:"alerts"`
 		// Microformat wraps the page's description for other sites.
 		Microformat microformat `json:"microformat"`
+	}
+
+	// pageAlert wraps an alert.
+	pageAlert struct {
+		// AlertRenderer is the alert.
+		AlertRenderer alertText `json:"alertRenderer"`
+	}
+
+	// alertText is an alert, which YouTube shows the viewer.
+	alertText struct {
+		// Type is ERROR for an alert in place of the page.
+		Type string `json:"type"`
+		// Text is what it says, such as that the playlist does not exist.
+		Text text `json:"text"`
 	}
 
 	// browseColumns wraps the columns of the page.
@@ -77,6 +93,8 @@ type (
 		URLCanonical string `json:"urlCanonical"`
 		// Thumbnail has the playlist's thumbnails.
 		Thumbnail images `json:"thumbnail"`
+		// Noindex reports whether search engines leave the page out.
+		Noindex bool `json:"noindex"`
 	}
 )
 

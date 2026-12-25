@@ -109,6 +109,25 @@ func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) 
 		Endpoints{YouTube: "", Google: "", LoopbackMedia: false})
 }
 
+// newAnsweredSource returns a source of an anonymous viewer that a fake of YouTube itself answers.
+//
+// Parameters:
+//   - t: the test.
+//   - runner: runs yt-dlp.
+//   - api: the fake.
+//   - server: the media server.
+//
+// Returns:
+//   - *service: the source, keyed youtube:1.
+func newAnsweredSource(
+	t *testing.T, runner *ytdlp.Runner, api *youtubetest.API, server *youtubetest.Media,
+) *service {
+	t.Helper()
+
+	return newService(runner, testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
+		Endpoints{YouTube: api.URL(), Google: "", LoopbackMedia: false})
+}
+
 // workingRules returns the answers of a yt-dlp that works for a source's check, which asks for its version
 // and resolves a video.
 //

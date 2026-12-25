@@ -6,6 +6,7 @@ package ytdlp
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/cause"
@@ -41,13 +42,23 @@ var (
 	errUnreachable = cause.New("yt-dlp has no route to a server", cause.Unreachable)
 	// errTimeout is matched by a run that failed because a server did not answer in time.
 	errTimeout = cause.New("a server did not answer yt-dlp in time", cause.Timeout)
+	// errMix is matched by a run that failed because yt-dlp does not list a mix by its ID. It does not match
+	// [ErrFailed], since yt-dlp works for everything else.
+	errMix = cause.New("yt-dlp does not list a mix by its ID", cause.YtdlpFailed)
 )
+
+// mixMessage finds what yt-dlp says of a mix it reads by the mix's ID. YouTube shows no one the page of a
+// mix, even of one that plays.
+var mixMessage = regexp.MustCompile(`\[youtube:tab\] RD[\w-]+: .*is unviewable`)
 
 // What yt-dlp's messages say, in lower case, by the kind of failure they name.
 var (
-	// lookupPhrases mark a server name that was not found.
+	// albumPhrases mark a YouTube Music album that does not exist.
+	albumPhrases = []string{"failed to resolve album to playlist"}
+	// lookupPhrases mark a server name that was not found. The quote starts the name, since yt-dlp also
+	// says that it failed to resolve an album or a link.
 	lookupPhrases = []string{
-		"failed to resolve", "name or service not known", "temporary failure in name resolution",
+		"failed to resolve '", "name or service not known", "temporary failure in name resolution",
 		"nodename nor servname", "getaddrinfo failed",
 	}
 	// refusedPhrases mark a server that refused the connection.
@@ -284,10 +295,16 @@ func shorten(line string) string {
 //   - msg: the message.
 //
 // Returns:
-//   - error: a failure of the network that matches its [cause.Kind], [ErrFailed], what [refusal.Of]
-//     reads in the message, or nil.
+//   - error: [refusal.ErrUnavailable] for a missing album, a failure of the network or of a mix that matches
+//     its [cause.Kind], [ErrFailed], what [refusal.Of] reads in the message, or nil.
 func failureKind(msg string) error {
+	if mixMessage.MatchString(msg) {
+		return errMix
+	}
+
+	// The album comes before yt-dlp's own failures, since yt-dlp asks to report a missing album too.
 	own := refusal.Match(msg, []refusal.Named{
+		{Err: refusal.ErrUnavailable, Phrases: albumPhrases},
 		{Err: errLookup, Phrases: lookupPhrases},
 		{Err: errRefused, Phrases: refusedPhrases},
 		{Err: errUnreachable, Phrases: unreachablePhrases},

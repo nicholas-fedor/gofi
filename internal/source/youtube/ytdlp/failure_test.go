@@ -112,6 +112,7 @@ func TestReason(t *testing.T) {
 		"gone without yt-dlp":       {asked: refusal.ErrUnavailable, run: missing, want: refusal.ErrUnavailable},
 		"gone with a failed yt-dlp": {asked: refusal.ErrUnavailable, run: failed, want: refusal.ErrUnavailable},
 		"unread without yt-dlp":     {asked: unread, run: missing, want: toolchain.ErrNoYtdlp},
+		"a mix by its ID":           {asked: errTimeout, run: errMix, want: errTimeout},
 	} {
 		require.ErrorIs(t, Reason(tt.asked, tt.run), tt.want, name)
 	}
@@ -231,7 +232,8 @@ func TestEnded(t *testing.T) {
 
 // TestFailureKinds covers what each of yt-dlp's messages names. YouTube's refusals read as the refusal
 // package has them. A failure of the network reads as what failed, such as a server name that was not
-// found. An error yt-dlp asks to report, and a video it finds no format of, are failures of its own.
+// found. An error yt-dlp asks to report, and a video it finds no format of, are failures of its own. A mix
+// it reads by its ID is a failure of the mix, not of yt-dlp.
 func TestFailureKinds(t *testing.T) {
 	t.Parallel()
 
@@ -252,6 +254,12 @@ func TestFailureKinds(t *testing.T) {
 		{msg: "The uploader has not made this video available in your country", want: refusal.ErrUnavailable},
 		{msg: "This video is not available from your location due to geo restriction", want: refusal.ErrUnavailable},
 		{msg: "This video has been removed by the uploader", want: refusal.ErrUnavailable},
+		{
+			msg: "ERROR: [youtube:tab] MPREb_x: Failed to resolve album to playlist; please report this issue on " +
+				"https://github.com/yt-dlp/yt-dlp/issues", want: refusal.ErrUnavailable,
+		},
+		{msg: "ERROR: [youtube:tab] MLCT: YouTube said: This playlist type is unviewable.", want: refusal.ErrUnavailable},
+		{msg: "ERROR: [youtube:tab] RDfakeVideo01: YouTube said: This playlist type is unviewable.", want: errMix},
 		{msg: ageMessage, want: refusal.ErrSignIn},
 		{msg: botMessage, want: refusal.ErrBotCheck},
 		{
@@ -262,6 +270,7 @@ func TestFailureKinds(t *testing.T) {
 			msg: "[download] Got error: Failed to resolve 'rr1---sn-abc.googlevideo.com' (Name or service not " +
 				"known). Giving up after 10 retries", want: errLookup,
 		},
+		{msg: "ERROR: [youtube:tab] PLx: Failed to resolve url (does the playlist exist?)", want: nil},
 		{msg: "Unable to download webpage: <urlopen error [Errno 111] Connection refused>", want: errRefused},
 		{msg: "Unable to download webpage: <urlopen error [Errno 101] Network is unreachable>", want: errUnreachable},
 		{msg: "[download] Got error: The read operation timed out", want: errTimeout},

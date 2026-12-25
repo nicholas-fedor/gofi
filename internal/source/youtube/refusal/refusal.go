@@ -54,10 +54,11 @@ var (
 	// transientPhrases mark a refusal that passes, such as YouTube's rate limit, which no video is
 	// marked unavailable for.
 	transientPhrases = []string{"try again later", "rate-limited"}
-	// unavailablePhrases mark a video or playlist that is removed or blocked where the user is.
+	// unavailablePhrases mark a video or playlist that is removed, blocked where the user is, or shown to
+	// no one.
 	unavailablePhrases = []string{
 		"video unavailable", "video is unavailable", "has been removed", "is not available", "no longer available",
-		"does not exist",
+		"does not exist", "is unviewable",
 		"available in your country", "not available from your location", "blocked it in your country",
 	}
 )

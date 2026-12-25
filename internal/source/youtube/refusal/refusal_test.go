@@ -33,6 +33,7 @@ func TestOf(t *testing.T) {
 		{reason: "The uploader has not made this video available in your country", want: ErrUnavailable},
 		{reason: "This video is not available from your location due to geo restriction", want: ErrUnavailable},
 		{reason: "The playlist does not exist.", want: ErrUnavailable},
+		{reason: "This playlist type is unviewable.", want: ErrUnavailable},
 		{reason: "[youtube] abc: Private video. Sign in if you've been granted access to this video.", want: ErrPrivate},
 		{reason: "Video unavailable. This video is private", want: ErrPrivate},
 		{reason: "Sign in to confirm your age", want: ErrSignIn},
