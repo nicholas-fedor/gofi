@@ -32,6 +32,9 @@ const (
 	staleAfter = 24 * time.Hour
 )
 
+// errRepeats is returned for a listing that would never end, since the server ignores the offset.
+var errRepeats = errors.New("the server lists the same rows again and again")
+
 // Resync copies a server's albums and tracks again, whatever the server says of its library.
 //
 // Parameters:
@@ -270,35 +273,37 @@ func (a *albumSum) add(album *catalog.Album) {
 // A row the listing gives twice, such as when it shifts between two pages, is handed on once. The
 // listing ends at an empty page, or once every row of a listing that tells its size was read.
 //
+// A listing that does not tell its size also ends at a page that repeats rows already read. That page is the
+// listing's last when it is short. When it is full, the server ignores the offset, and the copy fails.
+//
+// A listing that tells its size may repeat such pages near its end, since a source can leave out rows that the
+// size counts.
+//
 // Parameters:
 //   - list: returns the page of the listing that starts at an offset.
 //   - ref: returns what identifies a row.
 //   - keep: takes each page's rows, without the ones handed on before.
 //
 // Returns:
-//   - error: the failure of list or keep.
+//   - error: the failure of list or keep, or of a listing that would never end.
 func copyPages[Row any](
 	list func(offset int) (catalog.Page[Row], error), ref func(row *Row) string, keep func(rows []Row) error,
 ) error {
 	seen := map[string]struct{}{}
 
-	for offset, more := 0, true; more; {
+	for offset := 0; ; {
 		page, err := list(offset)
-		if err != nil {
+		if err != nil || len(page.Items) == 0 {
 			return err
 		}
 
-		fresh := make([]Row, 0, len(page.Items))
-
-		for i := range page.Items {
-			id := ref(&page.Items[i])
-			if _, twice := seen[id]; twice {
-				continue
+		fresh := unseen(page.Items, ref, seen)
+		if len(fresh) == 0 && page.Total == catalog.TotalUnknown {
+			if len(page.Items) < pageRows {
+				return nil
 			}
 
-			seen[id] = struct{}{}
-
-			fresh = append(fresh, page.Items[i])
+			return errRepeats
 		}
 
 		err = keep(fresh)
@@ -307,9 +312,34 @@ func copyPages[Row any](
 		}
 
 		offset += len(page.Items)
+		if page.Total != catalog.TotalUnknown && offset >= page.Total {
+			return nil
+		}
+	}
+}
 
-		more = len(page.Items) > 0 && (page.Total == catalog.TotalUnknown || offset < page.Total)
+// unseen returns the rows of a page that no page before it had, and remembers them.
+//
+// Parameters:
+//   - rows: the page's rows.
+//   - ref: returns what identifies a row.
+//   - seen: has what identifies each row read so far. The rows of the page are added to it.
+//
+// Returns:
+//   - []Row: the rows, in a new slice.
+func unseen[Row any](rows []Row, ref func(row *Row) string, seen map[string]struct{}) []Row {
+	fresh := make([]Row, 0, len(rows))
+
+	for i := range rows {
+		id := ref(&rows[i])
+		if _, twice := seen[id]; twice {
+			continue
+		}
+
+		seen[id] = struct{}{}
+
+		fresh = append(fresh, rows[i])
 	}
 
-	return nil
+	return fresh
 }

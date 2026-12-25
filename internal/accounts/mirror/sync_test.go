@@ -6,6 +6,8 @@ package mirror
 import (
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -304,6 +306,85 @@ func TestSyncPages(t *testing.T) {
 	albums, tracks := totals(t, s)
 	assert.Equal(t, 1200, albums, "the album listed again after the listing grew is kept once")
 	assert.Equal(t, 3600, tracks)
+}
+
+// TestCopyPages covers a listing whose pages repeat rows already read:
+//   - A short page of them ends a listing without a size, such as after a source left out rows.
+//   - A full page of them fails the copy of such a listing, since the server ignores the offset.
+//   - A listing with a size may have several near its end. The one here counts three rows it leaves out.
+func TestCopyPages(t *testing.T) {
+	t.Parallel()
+
+	// playable returns the page of the rows at an offset, without those a source leaves out.
+	playable := func(rows []string, offset, limit int) []string {
+		return slices.DeleteFunc(paged(rows, offset, limit), func(row string) bool { return row == "-" })
+	}
+
+	full := make([]string, pageRows)
+	for i := range full {
+		full[i] = strconv.Itoa(i)
+	}
+
+	// tests lists the listings.
+	tests := []struct {
+		// wantErr is the failure of the copy, or nil.
+		wantErr error
+		// page returns the page of the listing at an offset.
+		page func(offset int) []string
+		// name names the case.
+		name string
+		// want are the rows handed on.
+		want []string
+		// total is the size the listing gives.
+		total int
+		// asked is how many pages are asked for.
+		asked int
+	}{
+		{
+			name: "a short page again", want: []string{"a", "b"}, total: catalog.TotalUnknown, asked: 2,
+			page: func(int) []string { return []string{"a", "b"} },
+		},
+		{
+			name: "rows left out without a size", want: []string{"a", "b", "c"}, total: catalog.TotalUnknown, asked: 2,
+			page: func(offset int) []string { return playable([]string{"a", "-", "b", "-", "c"}, offset, 5) },
+		},
+		{
+			name: "a full page again", want: full, total: catalog.TotalUnknown, asked: 2, wantErr: errRepeats,
+			page: func(int) []string { return full },
+		},
+		{
+			name: "rows left out", want: []string{"a", "b", "c"}, total: 6, asked: 5,
+			page: func(offset int) []string { return playable([]string{"a", "b", "-", "-", "-", "c"}, offset, 4) },
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				asked int
+				kept  []string
+			)
+
+			err := copyPages(
+				func(offset int) (catalog.Page[string], error) {
+					asked++
+
+					return catalog.Page[string]{Items: tt.page(offset), Total: tt.total}, nil
+				},
+				func(row *string) string { return *row },
+				func(rows []string) error {
+					kept = append(kept, rows...)
+
+					return nil
+				},
+			)
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, kept)
+			assert.Equal(t, tt.asked, asked)
+		})
+	}
 }
 
 // TestSyncWithoutTracks covers a server that lists no tracks. The mirror copies its albums and
