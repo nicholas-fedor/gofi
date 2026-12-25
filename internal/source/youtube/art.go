@@ -191,7 +191,8 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 // say, it is the image YouTube itself or yt-dlp gives when it lists the playlist with its first video.
 //
 // A playlist the listing named through browser cookies, such as Watch later, looks up its image
-// through them too. A playlist with none is remembered as having none.
+// through them too. A playlist with none is remembered as having none, unless the API failed. YouTube
+// shows an anonymous viewer no private playlist, so only the API can tell that one is gone.
 //
 // Parameters:
 //   - ctx: bounds the lookup.
@@ -200,8 +201,11 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 // Returns:
 //   - string: the image URL, or "" when neither the playlist nor its first video has one, or the
 //     playlist is gone.
-//   - error: an error for a video's ID, or the yt-dlp run's failure.
+//   - error: an error for a video's ID, the yt-dlp run's failure, or the API's when nothing else gives an
+//     image.
 func (s *service) playlistThumb(ctx context.Context, playlist string) (string, error) {
+	var refused error
+
 	if s.session != nil && !s.library.byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)
 		if err == nil && len(found) > 0 {
@@ -212,6 +216,8 @@ func (s *service) playlistThumb(ctx context.Context, playlist string) (string, e
 		if known {
 			return target, nil
 		}
+
+		refused = err
 	}
 
 	listed, err := s.listedThumbs(ctx, playlist)
@@ -222,11 +228,17 @@ func (s *service) playlistThumb(ctx context.Context, playlist string) (string, e
 	s.thumbs.keep(playlist, listed)
 
 	target, known := s.thumbs.lookup(playlist)
-	if !known {
-		s.thumbs.miss(playlist)
+	if known {
+		return target, nil
 	}
 
-	return target, nil
+	if refused != nil {
+		return "", fmt.Errorf("look up the thumbnail of %s: %w", playlist, refused)
+	}
+
+	s.thumbs.miss(playlist)
+
+	return "", nil
 }
 
 // newThumbs returns an empty memory of thumbnails.

@@ -43,6 +43,30 @@ func pixel(t *testing.T) []byte {
 	return out.Bytes()
 }
 
+// splitClient returns a client that sends to the fake Data API for Google's hosts, and to the media server as
+// [youtubetest.Redirect] does otherwise.
+//
+// Parameters:
+//   - t: the test.
+//   - api: the fake Data API.
+//   - media: the media server.
+//
+// Returns:
+//   - *[http.Client]: the client.
+func splitClient(t *testing.T, api *googletest.Fake, media *youtubetest.Media) *http.Client {
+	t.Helper()
+
+	toGoogle, toMedia := api.Client().Transport, youtubetest.Redirect(t, media.Server()).Transport
+
+	return &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(req.URL.Hostname(), "googleapis.com") {
+			return toGoogle.RoundTrip(req)
+		}
+
+		return toMedia.RoundTrip(req)
+	})}
+}
+
 // TestArt covers each video's art:
 //   - the largest thumbnail of a video a search listed.
 //   - the square cover of a YouTube Music song.
@@ -113,7 +137,8 @@ func TestArtMissing(t *testing.T) {
 //
 // yt-dlp lists the playlist with its first video alone. The playlist's own thumbnail shows, or else
 // the first video's, or else the first video's standard thumbnail, or no art when there is none of
-// them or the playlist is gone. Each playlist is looked up once.
+// them or the playlist is gone. Each playlist is looked up once. A failed lookup is tried again, such as one
+// of a mix, whose page YouTube does not show.
 func TestArtUnlistedPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -128,6 +153,8 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 		ytdlptest.Rule{Match: "PLnothing", Stdout: `{"id": "PLnothing", "entries": []}`},
 		ytdlptest.Rule{Match: "PLgone", Exit: 1, Stderr: "ERROR: [youtube:tab] PLgone: The playlist does not exist.\n"},
 		ytdlptest.Rule{Match: "PLbroken", Exit: 1, Stderr: "ERROR: Unable to download API page\n"},
+		ytdlptest.Rule{Match: "RDfakeVideo01", Exit: 1, Stderr: "ERROR: [youtube:tab] RDfakeVideo01: YouTube said: " +
+			"This playlist type is unviewable.\n"},
 	)
 	src := newTestSource(t, yt, server)
 	ctx := t.Context()
@@ -154,13 +181,13 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 
 	assert.Len(t, yt.Runs(t), 5, "a playlist with no art is not looked up again")
 
-	for range 2 {
-		_, _, err := src.Art(ctx, "PLbroken")
-		require.Error(t, err)
-		require.NotErrorIs(t, err, source.ErrNoArt)
+	for _, ref := range []string{"PLbroken", "RDfakeVideo01", "PLbroken", "RDfakeVideo01"} {
+		_, _, err := src.Art(ctx, ref)
+		require.Error(t, err, ref)
+		require.NotErrorIs(t, err, source.ErrNoArt, ref)
 	}
 
-	assert.Len(t, yt.Runs(t), 7, "a failed lookup is tried again")
+	assert.Len(t, yt.Runs(t), 9, "a failed lookup is tried again")
 
 	_, _, err := src.Art(ctx, "not a ref")
 	require.ErrorIs(t, err, source.ErrNoArt)
@@ -177,16 +204,8 @@ func TestArtUnlistedGoogle(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--playlist-end 1", Cat: fixturePath(t, "playlist.json")})
 
 	acct := googleAccount()
-	toMedia := youtubetest.Redirect(t, media.Server())
-	split := &http.Client{Transport: httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
-		if strings.HasSuffix(req.URL.Hostname(), "googleapis.com") {
-			return api.Client().Transport.RoundTrip(req)
-		}
 
-		return toMedia.Transport.RoundTrip(req)
-	})}
-
-	src, err := connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), split, Endpoints{})
+	src, err := connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), splitClient(t, api, media), Endpoints{})
 	require.NoError(t, err)
 
 	for _, ref := range []string{links.LikedVideos, "RDfakeMix0001"} {
@@ -197,6 +216,34 @@ func TestArtUnlistedGoogle(t *testing.T) {
 
 	assert.Equal(t, []string{"/vi/LL/480x360.jpg", "/vi/nTR4o5Qy9dk/hqdefault.jpg"}, media.RequestPaths())
 	require.Len(t, yt.Runs(t), 1, "only the mix needs yt-dlp")
+}
+
+// TestArtGoogleFails covers the art of a Google account's private playlist while the Data API fails. YouTube
+// itself does not show the playlist, which is not remembered as one without art.
+func TestArtGoogleFails(t *testing.T) {
+	t.Parallel()
+
+	media := youtubetest.NewMedia(t, pixel(t))
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Quota: true})
+	tube := youtubetest.NewAPI(t, func(*youtubetest.Request) any {
+		return youtubetest.AlertPage("ERROR", "The playlist does not exist.")
+	})
+
+	acct := googleAccount()
+
+	src, err := connect(t.Context(), googleStore(t, &acct), &acct, ytdlptest.Missing(), splitClient(t, api, media),
+		Endpoints{YouTube: tube.URL(), Google: "", LoopbackMedia: false})
+	require.NoError(t, err)
+
+	_, _, err = src.Art(t.Context(), googletest.PlaylistID(0))
+	require.Error(t, err)
+	require.NotErrorIs(t, err, source.ErrNoArt)
+
+	api.Change(func(opts *googletest.Options) { opts.Quota = false })
+
+	body, _, err := src.Art(t.Context(), googletest.PlaylistID(0))
+	require.NoError(t, err)
+	require.NoError(t, body.Close())
 }
 
 // TestPickThumb covers choosing a thumbnail. It takes the largest square one, else the largest,

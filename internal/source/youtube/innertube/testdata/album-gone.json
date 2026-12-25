@@ -1,0 +1,13 @@
+{
+  "responseContext": {
+    "visitorData": "fake-visitor",
+    "mainAppWebResponseContext": {
+      "loggedOut": true
+    }
+  },
+  "microformat": {
+    "microformatDataRenderer": {
+      "noindex": true
+    }
+  }
+}

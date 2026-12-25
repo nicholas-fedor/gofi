@@ -33,7 +33,7 @@ func TestInstalledMissing(t *testing.T) {
 }
 
 // TestNote covers what the runs say of yt-dlp. A failure of its own counts until a run works, and ends
-// what a source's Test proved. A failure of the video or the network says nothing.
+// what a source's Test proved. A failure of the video, the network, or a mix says nothing.
 func TestNote(t *testing.T) {
 	t.Parallel()
 
@@ -42,6 +42,7 @@ func TestNote(t *testing.T) {
 	runner.Proved()
 	runner.note(refusal.ErrUnavailable)
 	runner.note(errLookup)
+	runner.note(errMix)
 	runner.note(errors.New("exit status 1"))
 	require.NoError(t, runner.failure)
 	assert.True(t, runner.proved)
