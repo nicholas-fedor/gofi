@@ -79,6 +79,7 @@ func TestWrap(t *testing.T) {
 			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
 			assert.Nil(t, cached.Lists, "lists no playlists")
 			assert.NotNil(t, cached.Refresh, "refreshes")
+			assert.Nil(t, cached.Test, "has no test")
 			assert.IsType(t, &browser{}, cached.Browser)
 
 			reqs := []request{albumsReq("", 0, 10), tracksReq("al-1")}
@@ -193,20 +194,47 @@ func TestWrapRefreshAndTTL(t *testing.T) {
 	})
 }
 
-// TestWrapRefreshForgets covers a connection's own Refresh, such as a server's Forget, which the
-// wrapped Refresh runs after dropping the cache's answers.
+// TestWrapRefreshForgets covers the wrapped Refresh, which runs the connection's own, such as a server's
+// Forget. A call made while the connection forgets can get an old answer, and the refresh drops it too.
 func TestWrapRefreshForgets(t *testing.T) {
 	t.Parallel()
 
-	conn := listing(newFakeBrowser())
-	forgets := 0
-	conn.Refresh = func() { forgets++ }
+	var cached source.Connection
+
+	next, req := newFakeBrowser(), artistsReq(0, 10)
+	conn := listing(next)
+	conn.Refresh = func() { askAll(t, cached, req) }
+
+	cached = Wrap(&conn, time.Minute, DefaultRows)
+	cached.Refresh()
+	askAll(t, cached, req)
+
+	assert.Equal(t, 2, next.count(req), "the refresh drops the answer from before the connection forgot")
+}
+
+// TestWrapTestRefreshes covers the wrapped Test, which refreshes first. The connection's own Test then
+// finds nothing kept, and the listings after it are new ones.
+func TestWrapTestRefreshes(t *testing.T) {
+	t.Parallel()
+
+	next, req, forgot := newFakeBrowser(), artistsReq(0, 10), false
+	conn := listing(next)
+	conn.Refresh = func() { forgot = true }
+	conn.Test = func(context.Context) (source.Tested, error) {
+		assert.True(t, forgot, "the connection forgets before its test")
+
+		return source.Tested{User: "nick"}, errDown
+	}
 
 	cached := Wrap(&conn, time.Minute, DefaultRows)
-	cached.Refresh()
-	cached.Refresh()
+	askAll(t, cached, req)
 
-	assert.Equal(t, 2, forgets)
+	tested, err := cached.Test(t.Context())
+	require.ErrorIs(t, err, errDown)
+	assert.Equal(t, source.Tested{User: "nick"}, tested)
+
+	askAll(t, cached, req)
+	assert.Equal(t, 2, next.count(req))
 }
 
 // TestWrapDoesNotKeepFailures covers the cache returning an error from a listing unchanged, and a

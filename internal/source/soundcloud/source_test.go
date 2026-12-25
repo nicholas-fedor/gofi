@@ -43,12 +43,14 @@ func TestSummary(t *testing.T) {
 
 	creds.SetDown(true)
 	fake.DropAccess()
+	src.lists.Forget()
 
 	_, err = src.summary(t.Context())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "SoundCloud: keep the renewed sign-in")
 
 	creds.SetDown(false)
+	src.lists.Forget()
 
 	summary, err := src.summary(t.Context())
 	require.NoError(t, err)
@@ -57,7 +59,7 @@ func TestSummary(t *testing.T) {
 	assert.Equal(t, "nick, 1 playlist", card{User: "nick", Playlists: 1}.String())
 }
 
-// TestNotes covers the notes holding at most 20,000 refs.
+// TestNotes covers the notes holding at most 25,000 refs.
 //
 // Each ref past that bound drops the ref listed longest ago and keeps every other note. A ref
 // listed again, the oldest, or one from the middle, counts as listed last. The order the notes keep

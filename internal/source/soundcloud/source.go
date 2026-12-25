@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -32,8 +33,9 @@ type service struct {
 	media *http.Client
 	// known remembers what the listings said of each track and playlist.
 	known *notes
-	// lists remembers the last listing of the account's playlists.
-	lists *listing
+	// lists keeps the last listing of the account's playlists for ten minutes. Each page comes from
+	// it, in any order.
+	lists cache.Kept[listing]
 	// key is the source's key in a [source.Registry], such as soundcloud:4.
 	key string
 }
@@ -66,7 +68,7 @@ type noted struct {
 	found note
 }
 
-// notes remembers what the listings said, by ref, of the 20,000 refs listed last.
+// notes remembers what the listings said, by ref, of the 25,000 refs listed last.
 type notes struct {
 	// byRef maps each ref to its note.
 	byRef map[string]*noted
@@ -78,8 +80,9 @@ type notes struct {
 	mu sync.Mutex
 }
 
-// maxNotes is the most refs the listing notes remember.
-const maxNotes = 20000
+// maxNotes is the most refs the listing notes remember. It is as many as the rows the source's cache
+// keeps, since a playlist that opens from the cache is not noted again.
+const maxNotes = cache.DefaultRows
 
 var (
 	_ source.Source              = (*service)(nil)
@@ -134,8 +137,8 @@ func (s *service) Availability(ref string) catalog.Availability {
 	return found.access
 }
 
-// summary reads the account's username and how many playlists the Playlists view lists for it,
-// Likes and Reposts among them.
+// summary returns the account's username and how many playlists the Playlists view lists for it, Likes
+// and Reposts among them. Both come from the kept listing. It reads a new one when none is kept.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -146,9 +149,9 @@ func (s *service) Availability(ref string) catalog.Availability {
 //     The calls' failure matches [source.ErrSignIn] when signing in again fixes it. The store's
 //     failure leaves the account working until gofi quits.
 func (s *service) summary(ctx context.Context) (card, error) {
-	all, me, err := s.listing(ctx)
+	found, err := s.lists.Load(ctx, s.listing)
 	if err != nil {
-		return card{}, err
+		return card{}, err //nolint:wrapcheck // The listing's failure says what failed.
 	}
 
 	err = s.api.session.Unsaved()
@@ -156,7 +159,7 @@ func (s *service) summary(ctx context.Context) (card, error) {
 		return card{}, fmt.Errorf("SoundCloud: %w", err)
 	}
 
-	return card{User: me.Username, Playlists: len(all)}, nil
+	return card{User: found.user, Playlists: len(found.pinned) + len(found.own)}, nil
 }
 
 // String writes the summary as the card and source test show it.
@@ -186,7 +189,8 @@ func newService(client *http.Client, session *oauth.Session, base, key string) (
 	}
 
 	return &service{
-		api: reader, media: httpx.Pinned(client, reader.onCDN), known: newNotes(), lists: newListing(), key: key,
+		api: reader, media: httpx.Pinned(client, reader.onCDN), known: newNotes(), lists: cache.Kept[listing]{},
+		key: key,
 	}, nil
 }
 
@@ -218,7 +222,7 @@ func (n *notes) get(ref string) (note, bool) {
 	return held.found, true
 }
 
-// keep remembers what a listing said of a ref, as the ref listed last. Past 20,000 refs it forgets
+// keep remembers what a listing said of a ref, as the ref listed last. Past 25,000 refs it forgets
 // the ref listed longest ago.
 //
 // Parameters:

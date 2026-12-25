@@ -56,5 +56,6 @@ gofi source edit SoundCloud --sign-in
 - Tracks that SoundCloud offers only as a 30-second preview show `preview only` and do not play.
 - Tracks blocked in your country show `unavailable`.
 - Playlists are read-only.
+- gofi keeps each playlist for 10 minutes. Press `ctrl+r` to read it again.
 - SoundCloud allows an app 15,000 plays a day.
 - `gofi source test SoundCloud` works only while gofi is closed.

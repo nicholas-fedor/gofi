@@ -90,15 +90,23 @@ func TestPlaylistOrders(t *testing.T) {
 		want []string
 		// order is what the page is asked for in.
 		order catalog.PlaylistSort
+		// reversed runs the order the other way.
+		reversed bool
 	}{
 		{order: catalog.PlaylistAdded, want: []string{"Likes", "Reposts", "Late Night", "Empty", "Road Trip"}},
 		{order: catalog.PlaylistName, want: []string{"Likes", "Reposts", "Empty", "Late Night", "Road Trip"}},
+		{
+			order: catalog.PlaylistName, reversed: true,
+			want: []string{"Likes", "Reposts", "Road Trip", "Late Night", "Empty"},
+		},
 		{order: catalog.PlaylistChanged, want: []string{"Likes", "Reposts", "Road Trip", "Late Night", "Empty"}},
 		{order: catalog.PlaylistTracks, want: []string{"Likes", "Reposts", "Road Trip", "Late Night", "Empty"}},
 	}
 
 	for _, tt := range tests {
-		page, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: tt.order})
+		page, err := src.Playlists(t.Context(), catalog.PlaylistQuery{
+			Offset: 0, Limit: 10, Sort: tt.order, Reversed: tt.reversed,
+		})
 		require.NoError(t, err)
 
 		got := make([]string, 0, len(page.Items))

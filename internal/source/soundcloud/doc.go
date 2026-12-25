@@ -18,6 +18,9 @@
 // soundcloud:tracks:123, and a playlist's is its URN or likes or reposts. Tracks SoundCloud serves
 // only as a preview, or blocks, are listed with their [catalog.Availability] and not played.
 //
+// The playlists and their tracks are kept in memory for ten minutes, or until the source refreshes. A
+// search always asks again.
+//
 // A track plays from GET /tracks/{urn}/streams as AAC over HLS in fragmented MP4, which ffmpeg
 // decodes. It plays at 160 kbit/s, or else at 96 kbit/s.
 //

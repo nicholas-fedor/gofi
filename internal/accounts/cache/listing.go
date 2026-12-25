@@ -19,9 +19,9 @@ import (
 // The listings are the connection's artists, its tracks, and its playlists. A listing the
 // connection lacks is nil in the copy too.
 //
-// The copy's Refresh drops every kept answer, listings included, then runs the connection's own
-// Refresh, such as a server's Forget. Each change the copy's Editor makes drops the kept playlists
-// and their tracks.
+// The copy's Refresh runs the connection's own Refresh, such as a server's Forget, then drops every
+// kept answer, listings included. The copy's Test refreshes first, so what it reads is new. Each change
+// the copy's Editor makes drops the kept playlists and their tracks.
 //
 // Parameters:
 //   - conn: the connection whose browser and listings answer what the cache does not hold, which
@@ -38,14 +38,24 @@ func Wrap(conn *source.Connection, ttl time.Duration, rows int) source.Connectio
 
 	wrapped := *conn
 
-	forget := conn.Refresh
-
-	wrapped.Browser = cached
-	wrapped.Refresh = func() {
-		cached.refresh()
-
+	forget, test := conn.Refresh, conn.Test
+	refresh := func() {
 		if forget != nil {
 			forget()
+		}
+
+		// A call made while the connection forgets can get an old answer. Dropping the answers last
+		// drops that one too.
+		cached.refresh()
+	}
+
+	wrapped.Browser, wrapped.Refresh = cached, refresh
+
+	if test != nil {
+		wrapped.Test = func(ctx context.Context) (source.Tested, error) {
+			refresh()
+
+			return test(ctx)
 		}
 	}
 

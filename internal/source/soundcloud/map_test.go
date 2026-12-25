@@ -51,7 +51,7 @@ func TestAvailabilityOf(t *testing.T) {
 func TestTracksOf(t *testing.T) {
 	t.Parallel()
 
-	src := &service{api: nil, media: nil, known: newNotes(), lists: newListing(), key: "soundcloud:7"}
+	src := &service{known: newNotes(), key: "soundcloud:7"}
 
 	got := src.tracksOf([]track{{URN: "soundcloud:tracks:1", Title: "One"}, {URN: "soundcloud:users:2"}})
 	require.Len(t, got, 1)
@@ -65,7 +65,7 @@ func TestTracksOf(t *testing.T) {
 func TestLengths(t *testing.T) {
 	t.Parallel()
 
-	src := &service{api: nil, media: nil, known: newNotes(), lists: newListing(), key: "soundcloud:7"}
+	src := &service{known: newNotes(), key: "soundcloud:7"}
 
 	// tests lists each length the API writes and the length it gives.
 	tests := []struct {

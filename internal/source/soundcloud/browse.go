@@ -9,21 +9,19 @@ import (
 	"net/url"
 	"slices"
 	"sync"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// listing remembers the last listing of the account's playlists. The pages after the first come
-// from that listing.
+// listing is one reading of the account and its playlists.
 type listing struct {
-	// at is when the listing was read, or the zero time before the first.
-	at time.Time
-	// playlists are Likes, Reposts, and then the account's playlists, each with its dates.
-	playlists []catalog.DatedPlaylist
-	// mu guards the fields above.
-	mu sync.Mutex
+	// user is the account's username.
+	user string
+	// pinned are Likes and Reposts, which come first in every order.
+	pinned []catalog.Playlist
+	// own are the account's playlists, in the API's order.
+	own []catalog.DatedPlaylist
 }
 
 // The refs of the playlists SoundCloud keeps for the account, and how they are read.
@@ -36,13 +34,8 @@ const (
 	likesTitle = "Likes"
 	// repostsTitle is what the Playlists view calls the reposted tracks.
 	repostsTitle = "Reposts"
-	// keptLists is how many playlists SoundCloud keeps for every account, which are Likes and
-	// Reposts.
-	keptLists = 2
 	// maxTracks is the most tracks one playlist lists.
 	maxTracks = maxPages * pageLimit
-	// listingTTL is how long a listing serves the pages after its first.
-	listingTTL = time.Minute
 	// everyAccess is the access value that requests every track of a listing, whatever the
 	// account's access. The tracks SoundCloud serves as a preview, or blocks, are listed with their
 	// availability.
@@ -88,8 +81,7 @@ func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Tra
 // come first, and then the account's own playlists in the query's order.
 //
 // The API's "/me/playlists" takes no order. gofi sorts the playlists from the whole listing by
-// their created_at, title, last_modified, and track_count. The first page reads the listing again,
-// and the pages after it come from that listing while it is fresh.
+// their created_at, title, last_modified, and track_count.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -105,53 +97,53 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	listed, ok := s.lists.fresh()
-	if query.Offset == 0 || !ok {
-		listed, _, err = s.listing(ctx)
-		if err != nil {
-			return catalog.Page[catalog.Playlist]{}, err
-		}
+	found, err := s.lists.Load(ctx, s.listing)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err //nolint:wrapcheck // The listing's failure says what failed.
 	}
 
-	// Likes and Reposts stay first.
-	kept := catalog.Convert(listed[:keptLists], func(list *catalog.DatedPlaylist) catalog.Playlist {
-		return list.Playlist
-	})
-
-	own, err := catalog.SortPlaylists(listed[keptLists:], query)
+	own, err := catalog.SortPlaylists(found.own, query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	all := slices.Concat(kept, own)
+	all := slices.Concat(found.pinned, own)
 
 	return catalog.Page[catalog.Playlist]{
 		Items: catalog.PageItems(all, query.Offset, query.Limit), Total: len(all),
 	}, nil
 }
 
-// listing reads the account and its playlists, and remembers them.
+// listing reads the account and its playlists at once.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - []catalog.DatedPlaylist: Likes and Reposts, without dates, then the account's playlists in
-//     the API's order.
-//   - account: the account.
+//   - listing: the username and the playlists.
 //   - error: as the API calls return.
-func (s *service) listing(ctx context.Context) ([]catalog.DatedPlaylist, account, error) {
-	var me account
+func (s *service) listing(ctx context.Context) (listing, error) {
+	var (
+		me             account
+		sent           []playlist
+		meErr, listErr error
+		wg             sync.WaitGroup
+	)
 
-	err := s.api.get(ctx, s.api.path(nil, "me"), &me)
-	if err != nil {
-		return nil, account{}, fmt.Errorf("read the SoundCloud account: %w", err)
+	wg.Go(func() { meErr = s.api.get(ctx, s.api.path(nil, "me"), &me) })
+	wg.Go(func() {
+		first := s.api.path(listQuery(pageLimit, "show_tracks", "false"), "me", "playlists")
+
+		sent, listErr = collect[playlist](ctx, s.api, first, maxTracks)
+	})
+	wg.Wait()
+
+	if meErr != nil {
+		return listing{}, fmt.Errorf("read the SoundCloud account: %w", meErr)
 	}
 
-	own, err := collect[playlist](ctx, s.api, s.api.path(listQuery(pageLimit, "show_tracks", "false"), "me",
-		"playlists"), maxTracks)
-	if err != nil {
-		return nil, account{}, fmt.Errorf("list the SoundCloud playlists: %w", err)
+	if listErr != nil {
+		return listing{}, fmt.Errorf("list the SoundCloud playlists: %w", listErr)
 	}
 
 	likes := me.LikesCount
@@ -159,65 +151,28 @@ func (s *service) listing(ctx context.Context) ([]catalog.DatedPlaylist, account
 		likes = me.PublicFavoritesCount
 	}
 
-	all := make([]catalog.DatedPlaylist, 0, len(own)+keptLists)
-
-	all = append(all,
-		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
+	pinned := []catalog.Playlist{
+		{
 			Source: s.key, Ref: likesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
 			Smart: false, ReadOnly: false,
-		}},
+		},
 		// The account's count of reposts includes its reposted playlists too, so the number of
 		// reposted tracks is unknown.
-		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
+		{
 			Source: s.key, Ref: repostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
 			Smart: false, ReadOnly: false,
-		}},
-	)
+		},
+	}
 
-	for i := range own {
-		if playlistURN.MatchString(own[i].URN) {
-			all = append(all, s.datedPlaylistOf(&own[i]))
+	own := make([]catalog.DatedPlaylist, 0, len(sent))
+
+	for i := range sent {
+		if playlistURN.MatchString(sent[i].URN) {
+			own = append(own, s.datedPlaylistOf(&sent[i]))
 		}
 	}
 
-	s.lists.keep(all)
-
-	return all, me, nil
-}
-
-// newListing returns a listing nothing has read yet.
-//
-// Returns:
-//   - *listing: the listing.
-func newListing() *listing {
-	return &listing{at: time.Time{}, playlists: nil, mu: sync.Mutex{}}
-}
-
-// fresh returns the last listing while it is fresh.
-//
-// Returns:
-//   - []catalog.DatedPlaylist: the playlists. The caller does not change them.
-//   - bool: whether a listing was read within the last minute.
-func (l *listing) fresh() ([]catalog.DatedPlaylist, bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	if l.at.IsZero() || time.Since(l.at) > listingTTL {
-		return nil, false
-	}
-
-	return l.playlists, true
-}
-
-// keep remembers a listing.
-//
-// Parameters:
-//   - playlists: the playlists.
-func (l *listing) keep(playlists []catalog.DatedPlaylist) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	l.at, l.playlists = time.Now(), playlists
+	return listing{user: me.Username, pinned: pinned, own: own}, nil
 }
 
 // collect reads every page of a listing and follows each page's next address on the API's host, up

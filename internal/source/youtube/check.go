@@ -190,7 +190,7 @@ func (s *service) answers(ctx context.Context) error {
 	return playErr //nolint:wrapcheck // The error names the video.
 }
 
-// checkLists lists the account's playlists again, whatever gofi remembers of them.
+// checkLists lists the account's playlists for the summary of a check.
 //
 // Parameters:
 //   - ctx: bounds the listing.
@@ -200,8 +200,6 @@ func (s *service) answers(ctx context.Context) error {
 //     ", cookies from Firefox, 14 playlists".
 //   - error: the listing's failure.
 func (s *service) checkLists(ctx context.Context) (string, error) {
-	s.library.fresh.Forget()
-
 	all, err := s.library.fresh.Load(ctx, s.listing)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The listing's own failure says what failed.

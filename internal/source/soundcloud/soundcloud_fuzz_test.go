@@ -51,7 +51,7 @@ func FuzzDecodeListing(f *testing.F) {
 			return
 		}
 
-		src := &service{api: nil, media: nil, known: newNotes(), lists: newListing(), key: "soundcloud:1"}
+		src := &service{known: newNotes(), key: "soundcloud:1"}
 
 		var tracks page[track]
 
