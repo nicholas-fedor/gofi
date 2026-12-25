@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -142,7 +143,8 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 // SoundCloud.
 //
 // The source keeps playlists alone and lists them in the order they were added, and it searches and
-// fetches covers. It tells how much of each track SoundCloud lets gofi play.
+// fetches covers. It tells how much of each track SoundCloud lets gofi play. Each listing is kept for
+// ten minutes, or until the source's Refresh.
 //
 // A source that could not be built fails every listing and search with the reason, which its status
 // gives too, or the status for signing in again when the sign-in is missing from the store. A
@@ -183,11 +185,7 @@ func (k Kind) Connect(
 	}
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Avail = src, src, src, src, src
-	conn.Check = func(ctx context.Context) error {
-		_, err := src.summary(ctx)
-
-		return err
-	}
+	conn.Refresh = src.lists.Forget
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		summary, err := src.summary(ctx)
 		if err != nil {
@@ -198,7 +196,17 @@ func (k Kind) Connect(
 	}
 	conn.Player = source.Player{Open: src, Seek: src, Warm: nil, Report: nil, Live: false}
 
-	return conn
+	wrapped := cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
+
+	// Each terminal that attaches to gofi serve can check the source again. The test reads the account
+	// again, since a kept listing would pass the check of an account that has to sign in again.
+	wrapped.Check = func(ctx context.Context) error {
+		_, err := wrapped.Test(ctx)
+
+		return err //nolint:wrapcheck // The test's failure says what failed.
+	}
+
+	return wrapped
 }
 
 // Declaration tells the frontends of SoundCloud sources.

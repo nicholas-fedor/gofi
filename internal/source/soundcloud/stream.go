@@ -172,6 +172,8 @@ func (s *service) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser,
 //   - error: [source.ErrNoArt] for Likes and Reposts, an error for a ref that is no track or
 //     playlist, or the call's failure.
 func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
+	asked := time.Now()
+
 	switch {
 	case ref == likesRef, ref == repostsRef:
 		return note{}, source.ErrNoArt
@@ -184,7 +186,7 @@ func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
 		}
 
 		item.URN = ref
-		s.trackOf(&item)
+		s.trackOf(&item, asked)
 	case playlistURN.MatchString(ref):
 		var item playlist
 
@@ -194,7 +196,7 @@ func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
 		}
 
 		item.URN = ref
-		s.playlistOf(&item)
+		s.playlistOf(&item, asked)
 	default:
 		return note{}, fmt.Errorf("%w: %q", errBadRef, ref)
 	}

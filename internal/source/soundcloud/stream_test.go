@@ -294,7 +294,7 @@ func TestArtHosts(t *testing.T) {
 		"soundcloud:tracks:902": "https://i1.sndcdn.com.example/artworks-1-large.jpg",
 		"soundcloud:tracks:903": "http://i1.sndcdn.com/artworks-1-large.jpg",
 	} {
-		src.known.keep(ref, note{artwork: artwork, access: catalog.Available})
+		src.known.keep(ref, note{artwork: artwork, access: catalog.Available}, time.Now())
 
 		_, _, err := src.Art(t.Context(), ref)
 		require.ErrorIs(t, err, source.ErrNoArt, artwork)

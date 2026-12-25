@@ -29,6 +29,17 @@ type fakePlaylists struct {
 	mu sync.Mutex
 }
 
+// indexedArtists is a [source.ArtistBrowser] that cuts its pages from an index it keeps, as a Subsonic
+// server does.
+type indexedArtists struct {
+	// next answers each page.
+	next *fakeBrowser
+	// index is the kept index.
+	index Kept[int]
+	// reads counts how often the index was read.
+	reads int
+}
+
 // The fake browser offers both listings.
 var (
 	_ source.ArtistBrowser = (*fakeBrowser)(nil)
@@ -36,6 +47,8 @@ var (
 )
 
 var _ source.PlaylistBrowser = (*fakePlaylists)(nil)
+
+var _ source.ArtistBrowser = (*indexedArtists)(nil)
 
 // TestWrap covers the connection Wrap returns keeping each listing exactly when the connection
 // behind it has it. The connection gains Refresh either way and caches every method it has.
@@ -79,6 +92,7 @@ func TestWrap(t *testing.T) {
 			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
 			assert.Nil(t, cached.Lists, "lists no playlists")
 			assert.NotNil(t, cached.Refresh, "refreshes")
+			assert.Nil(t, cached.Test, "has no test")
 			assert.IsType(t, &browser{}, cached.Browser)
 
 			reqs := []request{albumsReq("", 0, 10), tracksReq("al-1")}
@@ -193,20 +207,72 @@ func TestWrapRefreshAndTTL(t *testing.T) {
 	})
 }
 
-// TestWrapRefreshForgets covers a connection's own Refresh, such as a server's Forget, which the
-// wrapped Refresh runs after dropping the cache's answers.
+// TestWrapExpiresWithKept covers a page a source cuts from a lookup it keeps. The page goes stale with
+// the lookup, even when it was cut a second before then. A page that used no lookup is fresh for its
+// whole time to live. The clock is the fake one of a synctest bubble.
+func TestWrapExpiresWithKept(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		next := newFakeBrowser()
+		indexed := &indexedArtists{next: next, index: Kept[int]{}, reads: 0}
+		cached := Wrap(&source.Connection{Browser: next, Artists: indexed, Tracks: next}, DefaultTTL, DefaultRows)
+		early, late, live := artistsReq(0, 10), artistsReq(10, 10), trackPageReq(0, 10)
+
+		askAll(t, cached, early)
+		time.Sleep(DefaultTTL - time.Second)
+		askAll(t, cached, early, late, live)
+		assert.Equal(t, 1, indexed.reads, "both pages come from one reading")
+
+		time.Sleep(time.Second)
+		askAll(t, cached, early, late, live)
+
+		assert.Equal(t, 2, indexed.reads)
+		assert.Equal(t, map[request]int{early: 2, late: 2, live: 1}, next.counts())
+	})
+}
+
+// TestWrapRefreshForgets covers the wrapped Refresh, which runs the connection's own, such as a server's
+// Forget. A call made while the connection forgets can get an old answer, and the refresh drops it too.
 func TestWrapRefreshForgets(t *testing.T) {
 	t.Parallel()
 
-	conn := listing(newFakeBrowser())
-	forgets := 0
-	conn.Refresh = func() { forgets++ }
+	var cached source.Connection
+
+	next, req := newFakeBrowser(), artistsReq(0, 10)
+	conn := listing(next)
+	conn.Refresh = func() { askAll(t, cached, req) }
+
+	cached = Wrap(&conn, time.Minute, DefaultRows)
+	cached.Refresh()
+	askAll(t, cached, req)
+
+	assert.Equal(t, 2, next.count(req), "the refresh drops the answer from before the connection forgot")
+}
+
+// TestWrapTestRefreshes covers the wrapped Test, which refreshes first. The connection's own Test then
+// finds nothing kept, and the listings after it are new ones.
+func TestWrapTestRefreshes(t *testing.T) {
+	t.Parallel()
+
+	next, req, forgot := newFakeBrowser(), artistsReq(0, 10), false
+	conn := listing(next)
+	conn.Refresh = func() { forgot = true }
+	conn.Test = func(context.Context) (source.Tested, error) {
+		assert.True(t, forgot, "the connection forgets before its test")
+
+		return source.Tested{User: "nick"}, errDown
+	}
 
 	cached := Wrap(&conn, time.Minute, DefaultRows)
-	cached.Refresh()
-	cached.Refresh()
+	askAll(t, cached, req)
 
-	assert.Equal(t, 2, forgets)
+	tested, err := cached.Test(t.Context())
+	require.ErrorIs(t, err, errDown)
+	assert.Equal(t, source.Tested{User: "nick"}, tested)
+
+	askAll(t, cached, req)
+	assert.Equal(t, 2, next.count(req))
 }
 
 // TestWrapDoesNotKeepFailures covers the cache returning an error from a listing unchanged, and a
@@ -364,6 +430,30 @@ func artistsReq(offset, limit int) request {
 //   - request: the request.
 func trackPageReq(offset, limit int) request {
 	return request{tracks: catalog.TrackQuery{Offset: offset, Limit: limit}, kind: kindTracks}
+}
+
+// Artists reads the index when none is kept, and returns the queried page.
+//
+// Parameters:
+//   - ctx: the context of the call.
+//   - q: the page to return.
+//
+// Returns:
+//   - catalog.Page[catalog.Artist]: the page.
+//   - error: the failure of the index or the page.
+func (a *indexedArtists) Artists(
+	ctx context.Context, q catalog.ArtistQuery,
+) (catalog.Page[catalog.Artist], error) {
+	_, err := a.index.Load(ctx, func(context.Context) (int, error) {
+		a.reads++
+
+		return a.reads, nil
+	})
+	if err != nil {
+		return catalog.Page[catalog.Artist]{}, err
+	}
+
+	return a.next.Artists(ctx, q)
 }
 
 // newFakePlaylists returns a fake playlist listing that answers every call.

@@ -17,7 +17,8 @@ import (
 // browser is a [source.Browser] that keeps the answers of another one in memory.
 //
 // It keeps one answer per request, up to a fixed number of answers, and drops the least recently
-// used one to make room. An answer older than its time to live is requested again.
+// used one to make room. An answer older than its time to live is requested again, and so is one made
+// from a [Kept] value that went stale.
 //
 // Answers are copied in and out, so callers cannot change what the cache stores. A browser is safe
 // for concurrent use, and it never holds its lock while it waits on the browser behind it.
@@ -190,6 +191,8 @@ func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return held.clone().albums, nil
 	}
 
+	ctx = expiring(ctx)
+
 	page, err := b.next.Albums(ctx, query)
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The cache passes next's error through unchanged.
@@ -221,7 +224,7 @@ func (b *browser) evict() {
 // when Refresh ran after gen was read.
 //
 // Parameters:
-//   - ctx: the context of the call to next.
+//   - ctx: the context of the call to next, which says when the lookups the call used go stale.
 //   - req: the request.
 //   - gen: the generation lookup returned before next was asked.
 //   - ans: what next returned.
@@ -239,7 +242,7 @@ func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer)
 		return
 	}
 
-	expires := time.Now().Add(b.ttl)
+	expires := staleAt(ctx, b.ttl)
 
 	if held, ok := b.entries[req]; ok {
 		b.held += kept.rows() - held.answer.rows()
@@ -328,6 +331,8 @@ func (b *browser) trackList(
 	if ok {
 		return held.clone().tracks, nil
 	}
+
+	ctx = expiring(ctx)
 
 	tracks, err := fetch(ctx, ref)
 	if err != nil {

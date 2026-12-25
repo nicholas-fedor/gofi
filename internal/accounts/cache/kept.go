@@ -34,6 +34,18 @@ type load[T any] struct {
 	abandoned bool
 }
 
+// expiry is when the answer of one call to a source goes stale, as the lookups the call used say. It is
+// safe for concurrent use, since a source may make several lookups at once.
+type expiry struct {
+	// at is when the first of the lookups goes stale, or the zero time for a call that used none.
+	at time.Time
+	// mu guards at.
+	mu sync.Mutex
+}
+
+// expiryKey is the context key of a call's expiry.
+type expiryKey struct{}
+
 // Forget drops the kept value for the next Load to fetch again. The Loads that wait for a running
 // fetch still get its value, which is not kept.
 func (k *Kept[T]) Forget() {
@@ -46,6 +58,9 @@ func (k *Kept[T]) Forget() {
 // Load returns the kept value while it is fresh, or fetches it and keeps it for 10 minutes unless
 // the fetch fails. A Load that comes while another one fetches waits for that fetch, and fetches
 // itself when the other's caller gave up. Callers share the value, so they must not change it.
+//
+// An answer the source makes from the value goes stale with it in the cache [Wrap] puts in front of the
+// source.
 //
 // Parameters:
 //   - ctx: bounds the fetch and the wait.
@@ -61,6 +76,7 @@ func (k *Kept[T]) Load(ctx context.Context, fetch func(ctx context.Context) (T, 
 		one, first := k.claim()
 		if first {
 			k.run(ctx, one, fetch)
+			one.date(ctx)
 
 			return one.value, one.err
 		}
@@ -73,6 +89,8 @@ func (k *Kept[T]) Load(ctx context.Context, fetch func(ctx context.Context) (T, 
 		}
 
 		if !one.abandoned {
+			one.date(ctx)
+
 			return one.value, one.err
 		}
 	}
@@ -139,6 +157,24 @@ func (k *Kept[T]) run(ctx context.Context, one *load[T], fetch func(ctx context.
 	one.err, one.abandoned = err, err != nil && ctx.Err() != nil
 }
 
+// date tells the call the value is for when the value goes stale. The fetch has ended.
+//
+// Parameters:
+//   - ctx: the context of the call, which has an expiry when a cache made it.
+func (l *load[T]) date(ctx context.Context) {
+	call, ok := ctx.Value(expiryKey{}).(*expiry)
+	if !ok || l.err != nil {
+		return
+	}
+
+	call.mu.Lock()
+	defer call.mu.Unlock()
+
+	if call.at.IsZero() || l.expires.Before(call.at) {
+		call.at = l.expires
+	}
+}
+
 // wait waits until the fetch ends.
 //
 // Parameters:
@@ -159,4 +195,40 @@ func (l *load[T]) wait(ctx context.Context) error {
 	case <-ctx.Done():
 		return fmt.Errorf("wait for the server: %w", context.Cause(ctx))
 	}
+}
+
+// expiring returns the context to call a source with. The lookups the call uses record in it when they go
+// stale.
+//
+// Parameters:
+//   - ctx: the context of the call.
+//
+// Returns:
+//   - [context.Context]: the context.
+func expiring(ctx context.Context) context.Context {
+	return context.WithValue(ctx, expiryKey{}, &expiry{at: time.Time{}, mu: sync.Mutex{}})
+}
+
+// staleAt returns when the answer of a call goes stale. That is after the time to live, or sooner when a
+// lookup the call used goes stale first.
+//
+// Parameters:
+//   - ctx: the context the call was made with. The call has ended.
+//   - ttl: the time to live.
+//
+// Returns:
+//   - [time.Time]: when the answer goes stale.
+func staleAt(ctx context.Context, ttl time.Duration) time.Time {
+	at := time.Now().Add(ttl)
+
+	if call, ok := ctx.Value(expiryKey{}).(*expiry); ok {
+		call.mu.Lock()
+		defer call.mu.Unlock()
+
+		if !call.at.IsZero() && call.at.Before(at) {
+			at = call.at
+		}
+	}
+
+	return at
 }

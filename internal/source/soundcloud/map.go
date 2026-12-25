@@ -138,12 +138,13 @@ var (
 //
 // Parameters:
 //   - item: the playlist.
+//   - asked: when the listing it came in was asked for.
 //
 // Returns:
 //   - catalog.Playlist: the playlist, whose ref is its URN, with no length when the API writes a
 //     negative one or one too long for a duration.
-func (s *service) playlistOf(item *playlist) catalog.Playlist {
-	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: catalog.Available})
+func (s *service) playlistOf(item *playlist, asked time.Time) catalog.Playlist {
+	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: catalog.Available}, asked)
 
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
@@ -162,12 +163,13 @@ func (s *service) playlistOf(item *playlist) catalog.Playlist {
 //
 // Parameters:
 //   - item: the playlist.
+//   - asked: when the listing it came in was asked for.
 //
 // Returns:
 //   - catalog.DatedPlaylist: the playlist, with when it was created and last changed.
-func (s *service) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
+func (s *service) datedPlaylistOf(item *playlist, asked time.Time) catalog.DatedPlaylist {
 	return catalog.DatedPlaylist{
-		Created: apiDate(item.CreatedAt), Changed: apiDate(item.LastModified), Playlist: s.playlistOf(item),
+		Created: apiDate(item.CreatedAt), Changed: apiDate(item.LastModified), Playlist: s.playlistOf(item, asked),
 	}
 }
 
@@ -176,11 +178,12 @@ func (s *service) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
 //
 // Parameters:
 //   - item: the track.
+//   - asked: when the listing it came in was asked for.
 //
 // Returns:
 //   - catalog.Track: the track. Its ref and album ref are its URN with no length when the API
 //     writes a negative one or one too long for a duration.
-func (s *service) trackOf(item *track) catalog.Track {
+func (s *service) trackOf(item *track, asked time.Time) catalog.Track {
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		length = 0
@@ -191,7 +194,7 @@ func (s *service) trackOf(item *track) catalog.Track {
 		artwork = item.User.AvatarURL
 	}
 
-	s.known.keep(item.URN, note{artwork: artwork, access: availabilityOf(item.Access)})
+	s.known.keep(item.URN, note{artwork: artwork, access: availabilityOf(item.Access)}, asked)
 
 	return catalog.Track{
 		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, ArtistRef: "", Album: "",
@@ -205,15 +208,16 @@ func (s *service) trackOf(item *track) catalog.Track {
 //
 // Parameters:
 //   - items: the tracks.
+//   - asked: when the listing they came in was asked for.
 //
 // Returns:
 //   - []catalog.Track: the tracks, in order, without those that have no URN.
-func (s *service) tracksOf(items []track) []catalog.Track {
+func (s *service) tracksOf(items []track, asked time.Time) []catalog.Track {
 	tracks := make([]catalog.Track, 0, len(items))
 
 	for i := range items {
 		if trackURN.MatchString(items[i].URN) {
-			tracks = append(tracks, s.trackOf(&items[i]))
+			tracks = append(tracks, s.trackOf(&items[i], asked))
 		}
 	}
 

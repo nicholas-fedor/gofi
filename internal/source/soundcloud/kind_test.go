@@ -170,6 +170,84 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrSignIn)
 }
 
+// TestKindKeepsListings covers a playlist that opens again. Its tracks come from memory with their
+// availability, and from SoundCloud again after a refresh.
+func TestKindKeepsListings(t *testing.T) {
+	t.Parallel()
+
+	fake, acct := soundcloudtest.New(t, nil), testAccount()
+
+	conn := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
+	require.NoError(t, conn.Err)
+
+	for range 2 {
+		likes, err := conn.Lists.PlaylistTracks(t.Context(), likesRef)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"Night Drive", "Morning Light", "Teaser", "Locked Away"}, titles(likes))
+		assert.Equal(t, catalog.PreviewOnly, conn.Avail.Availability(likes[2].Ref))
+	}
+
+	assert.Len(t, fake.Calls(), 1)
+
+	conn.Refresh()
+
+	_, err := conn.Lists.PlaylistTracks(t.Context(), likesRef)
+	require.NoError(t, err)
+	assert.Len(t, fake.Calls(), 2)
+}
+
+// TestKindKeepsPlaylists covers one reading of the account's playlists, which answers the check as gofi
+// starts and every order. A refresh reads them again. The user's test does too, and the listings after
+// it come from what it read.
+func TestKindKeepsPlaylists(t *testing.T) {
+	t.Parallel()
+
+	fake, acct := soundcloudtest.New(t, nil), testAccount()
+
+	conn := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
+	require.NoError(t, conn.Err)
+
+	list := func(order catalog.PlaylistSort) {
+		page, err := conn.Lists.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: order})
+		require.NoError(t, err)
+		assert.Equal(t, 5, page.Total)
+	}
+
+	require.NoError(t, conn.Check(t.Context()))
+	list(catalog.PlaylistAdded)
+	list(catalog.PlaylistName)
+	assert.ElementsMatch(t, []string{"GET /me", "GET /me/playlists"}, fake.Calls())
+
+	conn.Refresh()
+	list(catalog.PlaylistName)
+	assert.Len(t, fake.Calls(), 4)
+
+	tested, err := conn.Test(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, source.Tested{Limits: nil, User: "nick", Playlists: 5, Counted: true}, tested)
+	list(catalog.PlaylistName)
+	assert.Len(t, fake.Calls(), 6)
+}
+
+// TestKindChecksAgain covers the check of a source that keeps a listing. It asks SoundCloud again, so it
+// tells of an account that has to sign in again since the listing was read.
+func TestKindChecksAgain(t *testing.T) {
+	t.Parallel()
+
+	fake, acct := soundcloudtest.New(t, nil), testAccount()
+
+	conn := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
+	require.NoError(t, conn.Err)
+
+	_, err := conn.Lists.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistAdded})
+	require.NoError(t, err)
+
+	fake.Change(func(opts *soundcloudtest.Options) { opts.Revoked = true })
+	fake.DropAccess()
+
+	require.ErrorIs(t, conn.Check(t.Context()), source.ErrSignIn)
+}
+
 // keysOf returns the field names of credentials.
 //
 // Parameters:
