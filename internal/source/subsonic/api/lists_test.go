@@ -154,58 +154,16 @@ func TestScanStatus(t *testing.T) {
 	}
 }
 
-// TestScanStatusLacked covers a server without getScanStatus. Each way such servers answer the call gives a
-// [cause.NotFound] failure. A server that is down, that refuses the account, or that refuses every call keeps
-// the kind of its own.
-func TestScanStatusLacked(t *testing.T) {
+// TestScanStatusMissing covers an answer without a scan status, which is as good as no such method.
+func TestScanStatusMissing(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the answers.
-	tests := []struct {
-		// name names the case.
-		name string
-		// body is the answer's body.
-		body string
-		// status is its HTTP status.
-		status int
-		// want is the kind of the failure.
-		want cause.Kind
-	}{
-		{name: "no status", body: `{"subsonic-response":{"status":"ok"}}`, status: http.StatusOK, want: cause.NotFound},
-		{name: "a general error", body: failedReply(codeGeneric), status: http.StatusOK, want: cause.NotFound},
-		{name: "not found", body: failedReply(codeNotFound), status: http.StatusOK, want: cause.NotFound},
-		{name: "a web page", body: "<html></html>", status: http.StatusOK, want: cause.NotFound},
-		{name: "half an answer", body: halfReply, status: http.StatusOK, want: cause.Unknown},
-		{name: "no answer", body: "", status: http.StatusOK, want: cause.Unknown},
-		{name: "HTTP 404", body: "", status: http.StatusNotFound, want: cause.NotFound},
-		{name: "HTTP 501", body: "", status: http.StatusNotImplemented, want: cause.NotFound},
-		{name: "HTTP 400", body: "", status: http.StatusBadRequest, want: cause.Unknown},
-		{name: "HTTP 407", body: "", status: http.StatusProxyAuthRequired, want: cause.Unknown},
-		{name: "HTTP 408", body: "", status: http.StatusRequestTimeout, want: cause.Unknown},
-		{name: "HTTP 503", body: "", status: http.StatusServiceUnavailable, want: cause.ServerError},
-		{name: "not allowed", body: failedReply(codeNotAuthorized), status: http.StatusOK, want: cause.Forbidden},
-		{name: "signed out", body: failedReply(codeWrongCredentials), status: http.StatusOK, want: cause.SignIn},
-		{name: "missing parameter", body: failedReply(10), status: http.StatusOK, want: cause.Unknown},
-		{name: "older client", body: failedReply(20), status: http.StatusOK, want: cause.Unknown},
-		{name: "older server", body: failedReply(30), status: http.StatusOK, want: cause.Unknown},
-		{name: "trial over", body: failedReply(60), status: http.StatusOK, want: cause.Unknown},
-	}
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+	})
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
-				w.WriteHeader(tt.status)
-
-				_, err := io.WriteString(w, tt.body)
-				assert.NoError(t, err)
-			})
-
-			_, err := newClient(t, server, subsonictest.ServerPassword).ScanStatus(t.Context())
-			assert.Equal(t, tt.want, cause.Of(err), "%+v", err)
-		})
-	}
+	_, err := newClient(t, server, subsonictest.ServerPassword).ScanStatus(t.Context())
+	assert.Equal(t, cause.NotFound, cause.Of(err), "%+v", err)
 }
 
 // TestScanStatusCutShort covers an answer gofi cannot read to its end. A connection that drops halfway and a

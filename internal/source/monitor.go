@@ -273,6 +273,9 @@ func (m *mirrorMonitor) DatedTracks(
 
 // Marker returns what the server says of its library now.
 //
+// An empty marker connects the server, although it may come from a proxy whose server is down. The mirror then
+// lists the albums, which gives the status of the server itself.
+//
 // Parameters:
 //   - ctx: bounds the call.
 //
@@ -280,7 +283,7 @@ func (m *mirrorMonitor) DatedTracks(
 //   - string: the marker.
 //   - error: the server's failure.
 func (m *mirrorMonitor) Marker(ctx context.Context) (string, error) {
-	return follow(ctx, m.monitor, itemStatusOf, m.next.Marker)
+	return follow(ctx, m.monitor, StatusOf, m.next.Marker)
 }
 
 // follow makes a call to a source and keeps the status it gave the source's service.

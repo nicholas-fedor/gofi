@@ -326,7 +326,7 @@ func (c *Connection) Sorting() Sorting {
 }
 
 // itemStatusOf returns the status the outcome of a call for one item gives a source, such as a call for
-// the tracks of an album. What a server says of its library is an item too, since some servers do not tell.
+// the tracks of an album.
 //
 // Parameters:
 //   - err: the call's error, or nil.

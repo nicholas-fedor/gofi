@@ -220,9 +220,6 @@ func itemCalls() map[string]func(ctx context.Context, conn *Connection) error {
 		"a playlist's tracks": failureOf(func(ctx context.Context, conn *Connection) ([]catalog.Track, error) {
 			return conn.Lists.PlaylistTracks(ctx, "pl-1")
 		}),
-		"the library's marker": failureOf(func(ctx context.Context, conn *Connection) (string, error) {
-			return conn.Mirror.Marker(ctx)
-		}),
 	}
 }
 
@@ -262,6 +259,9 @@ func wholeCalls() map[string]func(ctx context.Context, conn *Connection) error {
 		}),
 		"tracks to copy": failureOf(func(ctx context.Context, conn *Connection) (catalog.Page[catalog.DatedTrack], error) {
 			return conn.Mirror.DatedTracks(ctx, catalog.ListQuery{Limit: 10})
+		}),
+		"the library's marker": failureOf(func(ctx context.Context, conn *Connection) (string, error) {
+			return conn.Mirror.Marker(ctx)
 		}),
 	}
 }

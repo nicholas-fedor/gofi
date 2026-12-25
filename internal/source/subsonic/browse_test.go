@@ -639,6 +639,65 @@ func TestServerListingFailures(t *testing.T) {
 	assert.Equal(t, 1, count.calls("/rest/getArtists"))
 }
 
+// TestServerMarkerEmpty covers the answers that give no marker. A refused sign-in and a server that is down are
+// failures.
+func TestServerMarkerEmpty(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the answers to getScanStatus.
+	tests := []struct {
+		// name names the case.
+		name string
+		// body is the answer's body.
+		body string
+		// status is its HTTP status.
+		status int
+		// wantErr reports whether the marker fails.
+		wantErr bool
+	}{
+		{
+			name: "lacks the method", status: http.StatusOK,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":0,"message":"Unknown method"}}}`,
+		},
+		{name: "sends another page", status: http.StatusNotFound, body: "<html></html>"},
+		{
+			name: "tells administrators alone", status: http.StatusOK,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":50,"message":"Not authorized"}}}`,
+		},
+		{
+			name: "counts nothing between scans", status: http.StatusOK,
+			body: `{"subsonic-response":{"status":"ok","scanStatus":{"scanning":false,"count":0}}}`,
+		},
+		{
+			name: "refuses the sign-in", status: http.StatusOK, wantErr: true,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong password"}}}`,
+		},
+		{name: "is down", status: http.StatusBadGateway, body: "down", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			fake := subsonictest.NewServer(t, func(resp http.ResponseWriter, req *http.Request) {
+				assert.Equal(t, "/rest/getScanStatus", req.URL.Path)
+				resp.WriteHeader(tt.status)
+				subsonictest.WriteJSON(resp, tt.body)
+			})
+			acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, ID: 3}
+
+			server, err := newServer(
+				&acct, map[string]secrets.Secret{"apikey": secrets.New(subsonictest.CatalogKey)}, httpx.NewClient(),
+			)
+			require.NoError(t, err)
+
+			marker, err := server.Marker(t.Context())
+			assert.Equal(t, tt.wantErr, err != nil, "%+v", err)
+			assert.Empty(t, marker)
+		})
+	}
+}
+
 // TestServerMarker covers what the server says of its library. It gives when it last scanned and
 // how many songs the scan counted, and says that it is busy while a scan runs.
 func TestServerMarker(t *testing.T) {

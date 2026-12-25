@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -192,27 +193,34 @@ func (s *server) Forget() {
 // Marker returns when the server last scanned its library and how many items the scan counted,
 // through getScanStatus. Navidrome says when, and another server's marker is its count alone.
 //
+// Some servers say nothing of their library. They lack getScanStatus, refuse it to the user, or count nothing
+// between scans.
+//
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //
 // Returns:
-//   - string: the marker.
-//   - error: [source.ErrLibraryBusy] while the server scans, a not-found failure from a server that lacks
-//     getScanStatus, or the call failure.
+//   - string: the marker, or "" from a server that says nothing of its library.
+//   - error: [source.ErrLibraryBusy] while the server scans, or the call failure.
 func (s *server) Marker(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	status, err := s.client.ScanStatus(ctx)
-	if err != nil {
+	kind := cause.Of(err)
+
+	switch {
+	case kind == cause.NotFound, kind == cause.Forbidden:
+		return "", nil
+	case err != nil:
 		return "", err
-	}
-
-	if status.Scanning {
+	case status.Scanning:
 		return "", source.ErrLibraryBusy
+	case status.LastScan == "" && status.Count == 0:
+		return "", nil
+	default:
+		return status.LastScan + "/" + strconv.Itoa(status.Count), nil
 	}
-
-	return status.LastScan + "/" + strconv.Itoa(status.Count), nil
 }
 
 // Search finds the artists, albums, and songs that match a query, through one search3 call that

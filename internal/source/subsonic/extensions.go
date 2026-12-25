@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
@@ -20,7 +21,7 @@ type extensions struct {
 	names []string
 	// mu guards names and known.
 	mu sync.Mutex
-	// known reports whether the server was asked.
+	// known reports whether names is what the server answered.
 	known bool
 }
 
@@ -37,7 +38,7 @@ func newExtensions(client *api.Client) *extensions {
 }
 
 // has reports whether the server supports an OpenSubsonic extension, asking it on first use. A
-// server without the OpenSubsonic extensions supports none.
+// server that lacks the method to list them, or refuses it to the user, supports none.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -45,8 +46,8 @@ func newExtensions(client *api.Client) *extensions {
 //
 // Returns:
 //   - bool: whether it does.
-//   - error: the call failure. A server that has no extensions to list is no failure. A failed call
-//     records nothing, and the next use makes the call again.
+//   - error: the call failure. A server that lacks or refuses the method is no failure. Only
+//     Subsonic's own answer is recorded. After any other, the next use asks again.
 func (e *extensions) has(ctx context.Context, name string) (bool, error) {
 	e.mu.Lock()
 
@@ -56,15 +57,19 @@ func (e *extensions) has(ctx context.Context, name string) (bool, error) {
 	if !known {
 		listed, err := e.client.Extensions(ctx)
 
-		var apiErr *api.APIError
+		_, answered := errors.AsType[*api.APIError](err)
+		kind := cause.Of(err)
 
 		switch {
-		case errors.As(err, &apiErr):
-			// A server that is not OpenSubsonic has no extensions.
-		case err != nil:
-			return false, err
-		default:
+		case err == nil:
 			names = listed
+		case answered && (kind == cause.NotFound || kind == cause.Forbidden):
+			// The server has no extensions this user can use.
+		case kind == cause.NotFound:
+			// A proxy may send this answer while the server is down.
+			return false, nil
+		default:
+			return false, err
 		}
 
 		e.mu.Lock()

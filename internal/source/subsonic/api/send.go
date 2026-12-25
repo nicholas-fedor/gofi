@@ -307,3 +307,28 @@ func statusFailure(resp *http.Response, method string) error {
 
 	return fmt.Errorf("%s: %w: %w", method, errBadResponse, cause.Status(resp.StatusCode))
 }
+
+// markLacked marks the failure of a call as [cause.NotFound] when the server does not have the method. The API
+// has no error code for that. Some servers send HTTP 501. Some send the generic error 0, which can also mean
+// that the method failed. Others send a page that is not Subsonic's.
+//
+// HTTP 404, HTTP 410, and error 70 are a [cause.NotFound] already.
+//
+// Parameters:
+//   - err: the call failure.
+//
+// Returns:
+//   - error: the failure, marked when the server lacks the method.
+func markLacked(err error) error {
+	refusal, refused := errors.AsType[*APIError](err)
+	status, failed := errors.AsType[*cause.StatusError](err)
+
+	switch {
+	case refused && refusal.Code == codeGeneric,
+		failed && status.Code == http.StatusNotImplemented,
+		!failed && errors.Is(err, errBadResponse):
+		return cause.Mark(err, cause.NotFound)
+	default:
+		return err
+	}
+}
