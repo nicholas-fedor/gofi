@@ -59,7 +59,7 @@ require (
 	github.com/huandu/xstrings v1.6.12 // indirect
 	github.com/icza/bitio v1.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/jedib0t/go-pretty/v6 v6.9.6 // indirect
+	github.com/jedib0t/go-pretty/v6 v6.10.0 // indirect
 	github.com/jfreymuth/oggvorbis v1.0.6 // indirect
 	github.com/knadh/koanf/maps v0.1.3 // indirect
 	github.com/knadh/koanf/parsers/yaml v1.1.1 // indirect
