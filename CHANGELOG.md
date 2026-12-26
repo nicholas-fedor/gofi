@@ -43,6 +43,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skip the prose check for changelog pull requests by @nicholas-fedor in [#42](https://github.com/nicholas-fedor/gofi/pull/42)
 - Check the prose on pull requests by @nicholas-fedor in [#38](https://github.com/nicholas-fedor/gofi/pull/38)
 
+### Chores
+
+- Update module github.com/nicholas-fedor/mp3-decoder to v0.3.0 by @renovate[bot] in [#67](https://github.com/nicholas-fedor/gofi/pull/67)
+- Update module github.com/jedib0t/go-pretty/v6 to v6.10.0 by @renovate[bot] in [#66](https://github.com/nicholas-fedor/gofi/pull/66)
+- Update module charm.land/cvt to v1.1.0 by @renovate[bot] in [#65](https://github.com/nicholas-fedor/gofi/pull/65)
+- Update dependency hugo to v0.173.1 by @renovate[bot] in [#64](https://github.com/nicholas-fedor/gofi/pull/64)
+- Update codecov/codecov-action action to v7.2.0 by @renovate[bot] in [#63](https://github.com/nicholas-fedor/gofi/pull/63)
+- Update nicholas-fedor/actionlint-action action to v1.0.20 by @renovate[bot] in [#62](https://github.com/nicholas-fedor/gofi/pull/62)
+- Update module github.com/xo/terminfo to v1.3.2 by @renovate[bot] in [#61](https://github.com/nicholas-fedor/gofi/pull/61)
+- Update module github.com/bits-and-blooms/bitset to v1.30.2 by @renovate[bot] in [#60](https://github.com/nicholas-fedor/gofi/pull/60)
+
 ## [0.1.0] - 2026-12-23
 
 ### Added
