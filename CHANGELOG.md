@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Handle servers that lack a method by @nicholas-fedor in [#58](https://github.com/nicholas-fedor/gofi/pull/58)
 - Take a source's status from its service by @nicholas-fedor in [#56](https://github.com/nicholas-fedor/gofi/pull/56)
 - Say that a playlist or album is not available by @nicholas-fedor in [#52](https://github.com/nicholas-fedor/gofi/pull/52)
 - Show the same yt-dlp state everywhere by @nicholas-fedor in [#50](https://github.com/nicholas-fedor/gofi/pull/50)
