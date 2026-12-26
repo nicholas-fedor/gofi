@@ -30,6 +30,8 @@ type DatedTrack struct {
 	SortTitle string
 	// Track is the listed track.
 	Track Track
+	// Unplayable is whether the source lists the track but cannot play it, such as one without a file.
+	Unplayable bool
 }
 
 // collectMost is the most entries [Collect] reads of one listing, as many as a playlist of gofi's
@@ -111,8 +113,8 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 	return tracks
 }
 
-// PlayableDated converts the tracks the server can play in order, each with when the server added
-// it and the title the server sorts it under, and leaves out the rest.
+// Dated converts every track in order, each with when the server added it and the title the server sorts
+// it under. It marks the ones the server cannot play.
 //
 // Parameters:
 //   - items: the tracks as the server sent them.
@@ -121,37 +123,15 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 //   - sortTitle: returns the title the server sorts one track under, or "" when it gives none.
 //
 // Returns:
-//   - []DatedTrack: the playable tracks, in a new slice.
-func PlayableDated[From any](
+//   - []DatedTrack: the tracks, in a new slice.
+func Dated[From any](
 	items []From, convert func(*From) (Track, bool), added func(*From) time.Time, sortTitle func(*From) string,
 ) []DatedTrack {
-	tracks := make([]DatedTrack, 0, len(items))
+	return Convert(items, func(item *From) DatedTrack {
+		track, ok := convert(item)
 
-	for i := range items {
-		track, ok := convert(&items[i])
-		if ok {
-			tracks = append(tracks, DatedTrack{Added: added(&items[i]), SortTitle: sortTitle(&items[i]), Track: track})
-		}
-	}
-
-	return tracks
-}
-
-// Undated returns the tracks of dated tracks, in order, without their times.
-//
-// Parameters:
-//   - dated: the tracks with when their source added them.
-//
-// Returns:
-//   - []Track: the tracks, in a new slice.
-func Undated(dated []DatedTrack) []Track {
-	tracks := make([]Track, 0, len(dated))
-
-	for i := range dated {
-		tracks = append(tracks, dated[i].Track)
-	}
-
-	return tracks
+		return DatedTrack{Added: added(item), SortTitle: sortTitle(item), Track: track, Unplayable: !ok}
+	})
 }
 
 // PageItems returns the items one page of a whole listing holds, such as a page of the list a

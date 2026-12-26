@@ -85,14 +85,15 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 // added it, and every page walks the libraries afresh.
 //
 // Each library's tracks come by album artist, album, disc, and track, and the libraries come in the
-// server's order. Each track's Ref is its rating key, and tracks without a file are left out.
+// server's order. Each track's Ref is its rating key, and tracks without a file are marked as
+// unplayable.
 //
 // Parameters:
 //   - ctx: bounds each call within its own timeout.
 //   - query: the page.
 //
 // Returns:
-//   - catalog.Page[catalog.DatedTrack]: the playable tracks, and how many the libraries hold
+//   - catalog.Page[catalog.DatedTrack]: the tracks, and how many the libraries hold
 //     together. A track the server sends no time for has the zero time.
 //   - error: [catalog.ErrBadListQuery], or the call failure.
 func (s *server) DatedTracks(
@@ -111,7 +112,7 @@ func (s *server) DatedTracks(
 	}
 
 	return catalog.Page[catalog.DatedTrack]{
-		Items: catalog.PlayableDated(listed.Items, s.track, (*pms.Metadata).Added,
+		Items: catalog.Dated(listed.Items, s.track, (*pms.Metadata).Added,
 			func(track *pms.Metadata) string { return track.TitleSort }), Total: listed.Total,
 	}, nil
 }

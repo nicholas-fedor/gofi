@@ -4,6 +4,7 @@
 package api
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 )
 
 // TestResponseErrors covers the error codes of the server that gofi tells apart and a body that is not
@@ -182,4 +184,69 @@ func TestWrite(t *testing.T) {
 	require.ErrorIs(t, err, errBadResponse)
 
 	<-requests
+}
+
+// TestLackedMethods covers a server without getScanStatus or getOpenSubsonicExtensions. Each way such servers
+// answer either call gives a [cause.NotFound] failure. A server that is down, that refuses the account, or that
+// refuses every call keeps the kind of its own.
+func TestLackedMethods(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the answers.
+	tests := []struct {
+		// name names the case.
+		name string
+		// body is the answer's body.
+		body string
+		// status is its HTTP status.
+		status int
+		// want is the kind of the failure.
+		want cause.Kind
+	}{
+		{name: "a general error", body: failedReply(codeGeneric), status: http.StatusOK, want: cause.NotFound},
+		{
+			name: "a general error with HTTP 404", body: failedReply(codeGeneric), status: http.StatusNotFound,
+			want: cause.NotFound,
+		},
+		{name: "not found", body: failedReply(codeNotFound), status: http.StatusOK, want: cause.NotFound},
+		{name: "a web page", body: "<html></html>", status: http.StatusOK, want: cause.NotFound},
+		{name: "half an answer", body: halfReply, status: http.StatusOK, want: cause.Unknown},
+		{name: "no answer", body: "", status: http.StatusOK, want: cause.Unknown},
+		{name: "HTTP 404", body: "", status: http.StatusNotFound, want: cause.NotFound},
+		{name: "HTTP 410", body: "", status: http.StatusGone, want: cause.NotFound},
+		{name: "HTTP 501", body: "", status: http.StatusNotImplemented, want: cause.NotFound},
+		{name: "HTTP 400", body: "", status: http.StatusBadRequest, want: cause.Unknown},
+		{name: "HTTP 407", body: "", status: http.StatusProxyAuthRequired, want: cause.Unknown},
+		{name: "HTTP 408", body: "", status: http.StatusRequestTimeout, want: cause.Unknown},
+		{name: "HTTP 503", body: "", status: http.StatusServiceUnavailable, want: cause.ServerError},
+		{name: "not allowed", body: failedReply(codeNotAuthorized), status: http.StatusOK, want: cause.Forbidden},
+		{name: "signed out", body: failedReply(codeWrongCredentials), status: http.StatusOK, want: cause.SignIn},
+		{name: "missing parameter", body: failedReply(10), status: http.StatusOK, want: cause.Unknown},
+		{name: "older client", body: failedReply(20), status: http.StatusOK, want: cause.Unknown},
+		{name: "older server", body: failedReply(30), status: http.StatusOK, want: cause.Unknown},
+		{name: "trial over", body: failedReply(60), status: http.StatusOK, want: cause.Unknown},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+
+				_, err := io.WriteString(w, tt.body)
+				assert.NoError(t, err)
+			})
+
+			client := newClient(t, server, subsonictest.ServerPassword)
+
+			_, err := client.ScanStatus(t.Context())
+			require.Error(t, err)
+			assert.Equal(t, tt.want, cause.Of(err), "%+v", err)
+
+			_, err = client.Extensions(t.Context())
+			require.Error(t, err)
+			assert.Equal(t, tt.want, cause.Of(err), "%+v", err)
+		})
+	}
 }

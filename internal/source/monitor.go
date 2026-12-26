@@ -60,7 +60,8 @@ func Answered(ctx context.Context) {
 // status follows each listing, search, and check, and each call that copies the server's listings.
 //
 // A call the service answered connects it. A call that succeeds without an answer comes from what the source
-// keeps, so it leaves the status as it is. A call whose caller gave up on it does too.
+// keeps, so it leaves the status as it is. A call whose caller gave up on it does too, and so does an empty
+// marker of a server's library.
 //
 // Parameters:
 //   - conn: the connection, which stays as it is.
@@ -273,6 +274,8 @@ func (m *mirrorMonitor) DatedTracks(
 
 // Marker returns what the server says of its library now.
 //
+// An empty marker leaves the status as it is, since it may come from a proxy whose server is down.
+//
 // Parameters:
 //   - ctx: bounds the call.
 //
@@ -280,7 +283,23 @@ func (m *mirrorMonitor) DatedTracks(
 //   - string: the marker.
 //   - error: the server's failure.
 func (m *mirrorMonitor) Marker(ctx context.Context) (string, error) {
-	return follow(ctx, m.monitor, itemStatusOf, m.next.Marker)
+	var marker string
+
+	statusOf := func(err error) Status {
+		if err == nil && marker == "" {
+			return StatusUnchecked
+		}
+
+		return StatusOf(err)
+	}
+
+	return follow(ctx, m.monitor, statusOf, func(ctx context.Context) (string, error) {
+		var err error
+
+		marker, err = m.next.Marker(ctx)
+
+		return marker, err //nolint:wrapcheck // The server says what failed.
+	})
 }
 
 // follow makes a call to a source and keeps the status it gave the source's service.
@@ -312,7 +331,7 @@ func follow[T any](
 
 	switch {
 	case status == StatusUnchecked:
-		// The outcome tells of the item alone.
+		// The outcome does not tell of the service.
 	case status == StatusConnected && !answered.Load():
 		// The source had the answer already.
 	case err != nil && ctx.Err() != nil:

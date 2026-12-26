@@ -85,7 +85,7 @@ func (b favoriteTracks) Tracks(ctx context.Context, query catalog.TrackQuery) (c
 	}
 
 	dated := catalog.Convert(favs.Items, func(fav *favorites.Favorite) catalog.DatedTrack {
-		return catalog.DatedTrack{Added: fav.Added, SortTitle: "", Track: fav.AsTrack()}
+		return catalog.DatedTrack{Added: fav.Added, SortTitle: "", Track: fav.AsTrack(), Unplayable: false}
 	})
 
 	return catalog.SortedTracks(dated, query, b.articles()), nil

@@ -19,9 +19,9 @@ import (
 
 // TestExtensionsHas covers the record of a server's extensions.
 //
-// An OpenSubsonic server's list answers each name, and a server that refuses the call supports
-// none. Either answer is kept, so the server is asked once. A failed call is not kept, and the next
-// use makes the call again.
+// An OpenSubsonic server's list answers each name, and a server that says it lacks the call or refuses it to
+// the user supports none. Either answer is kept, so the server is asked once. After a page that is not
+// Subsonic's or a failed call, the next use asks again.
 func TestExtensionsHas(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +42,23 @@ func TestExtensionsHas(t *testing.T) {
 			body: `{"subsonic-response":{"status":"ok","openSubsonicExtensions":[{"name":"songLyrics","versions":[1]}]}}`,
 		},
 		{
-			name: "refused", status: http.StatusOK, wantCalls: 1,
+			name: "none", status: http.StatusOK, wantCalls: 1,
+			body: `{"subsonic-response":{"status":"ok","openSubsonicExtensions":[]}}`,
+		},
+		{
+			name: "lacked", status: http.StatusOK, wantCalls: 1,
 			body: `{"subsonic-response":{"status":"failed","error":{"code":0,"message":"Unknown method"}}}`,
+		},
+		{
+			name: "not allowed", status: http.StatusOK, wantCalls: 1,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":50,"message":"Not authorized"}}}`,
+		},
+		{name: "not allowed by a proxy", status: http.StatusForbidden, body: "<html></html>", wantErr: true, wantCalls: 2},
+		{name: "a page that is not Subsonic's", status: http.StatusNotFound, body: "<html></html>", wantCalls: 2},
+		{name: "not implemented", status: http.StatusNotImplemented, body: "not implemented", wantCalls: 2},
+		{
+			name: "signed out", status: http.StatusOK, wantErr: true, wantCalls: 2,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong password"}}}`,
 		},
 		{name: "failed", status: http.StatusBadGateway, body: "down", wantErr: true, wantCalls: 2},
 	}

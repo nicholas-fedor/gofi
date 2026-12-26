@@ -32,12 +32,11 @@ const coverArtMethod = "getCoverArt"
 //
 // Returns:
 //   - []string: the extensions' names.
-//   - error: an [*APIError] from a server that lacks the OpenSubsonic extensions, or the call
-//     failure.
+//   - error: a [cause.NotFound] failure from a server that lacks the method, or the call failure.
 func (c *Client) Extensions(ctx context.Context) ([]string, error) {
 	resp, err := c.call(ctx, "getOpenSubsonicExtensions", nil)
 	if err != nil {
-		return nil, err
+		return nil, markLacked(err)
 	}
 
 	names := make([]string, 0, len(resp.Extensions))

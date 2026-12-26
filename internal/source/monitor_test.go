@@ -29,6 +29,8 @@ var (
 
 // service is a source whose service answers each call over HTTP. Its calls find nothing.
 type service struct {
+	// marker is what the service says of its library.
+	marker string
 	// fail is returned by every call, or nil.
 	fail error
 	// url is the address of the service.
@@ -85,16 +87,16 @@ func (s *service) DatedTracks(ctx context.Context, _ catalog.ListQuery) (catalog
 	return catalog.Page[catalog.DatedTrack]{}, s.request(ctx)
 }
 
-// Marker says nothing of the library.
+// Marker returns what the service says of its library.
 //
 // Parameters:
 //   - ctx: the context of the call.
 //
 // Returns:
-//   - string: always "".
+//   - string: the marker the test set.
 //   - error: the call's failure.
 func (s *service) Marker(ctx context.Context) (string, error) {
-	return "", s.request(ctx)
+	return s.marker, s.request(ctx)
 }
 
 // PlaylistTracks lists no tracks.
@@ -220,9 +222,6 @@ func itemCalls() map[string]func(ctx context.Context, conn *Connection) error {
 		"a playlist's tracks": failureOf(func(ctx context.Context, conn *Connection) ([]catalog.Track, error) {
 			return conn.Lists.PlaylistTracks(ctx, "pl-1")
 		}),
-		"the library's marker": failureOf(func(ctx context.Context, conn *Connection) (string, error) {
-			return conn.Mirror.Marker(ctx)
-		}),
 	}
 }
 
@@ -263,6 +262,9 @@ func wholeCalls() map[string]func(ctx context.Context, conn *Connection) error {
 		"tracks to copy": failureOf(func(ctx context.Context, conn *Connection) (catalog.Page[catalog.DatedTrack], error) {
 			return conn.Mirror.DatedTracks(ctx, catalog.ListQuery{Limit: 10})
 		}),
+		"the library's marker": failureOf(func(ctx context.Context, conn *Connection) (string, error) {
+			return conn.Mirror.Marker(ctx)
+		}),
 	}
 }
 
@@ -302,7 +304,9 @@ func TestMonitored(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			src := &service{fail: tt.fail, url: httpxtest.NewRecorder(t).URL(), silent: tt.silent}
+			src := &service{
+				marker: "scan-1", fail: tt.fail, url: httpxtest.NewRecorder(t).URL(), silent: tt.silent,
+			}
 
 			for name, call := range wholeCalls() {
 				conn := src.monitored()
@@ -364,6 +368,29 @@ func TestMonitoredKeepsStatus(t *testing.T) {
 	_, err = conn.Genres(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, StatusConnected, conn.ServiceStatus())
+}
+
+// TestMonitoredEmptyMarker covers a server that says nothing of its library, which may be a proxy's answer
+// while the server is down. The answer neither connects the server nor changes the status it had.
+func TestMonitoredEmptyMarker(t *testing.T) {
+	t.Parallel()
+
+	src := &service{url: httpxtest.NewRecorder(t).URL()}
+	conn := src.monitored()
+
+	_, err := conn.Mirror.Marker(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, StatusUnchecked, conn.ServiceStatus())
+
+	src.fail = errDown
+
+	require.ErrorIs(t, conn.Check(t.Context()), errDown)
+
+	src.fail = nil
+
+	_, err = conn.Mirror.Marker(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, StatusOffline, conn.ServiceStatus())
 }
 
 // TestMonitoredLacks covers a connection that only lists albums. The monitored one lacks the same calls.

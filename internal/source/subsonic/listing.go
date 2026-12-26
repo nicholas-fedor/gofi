@@ -28,7 +28,7 @@ import (
 //   - query: the page.
 //
 // Returns:
-//   - catalog.Page[catalog.DatedTrack]: the playable songs as tracks, with [catalog.TotalUnknown]
+//   - catalog.Page[catalog.DatedTrack]: the songs as tracks, with [catalog.TotalUnknown]
 //     because search3 does not count its matches. A song the server sends no date for has the zero
 //     time.
 //   - error: [catalog.ErrBadListQuery], [source.ErrNoTrackListing] for a server without the
@@ -84,7 +84,11 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	return catalog.Page[catalog.Track]{Items: catalog.Undated(dated.Items), Total: dated.Total}, nil
+	return catalog.Page[catalog.Track]{
+		Items: catalog.Playable(dated.Items, func(song *catalog.DatedTrack) (catalog.Track, bool) {
+			return song.Track, !song.Unplayable
+		}), Total: dated.Total,
+	}, nil
 }
 
 // listsTracks reports whether the server returns the whole library for the query that matches
@@ -118,7 +122,7 @@ func (s *server) listsTracks(ctx context.Context) (bool, error) {
 //   - query: the page, already checked.
 //
 // Returns:
-//   - catalog.Page[catalog.DatedTrack]: the playable songs as tracks, each with when the server
+//   - catalog.Page[catalog.DatedTrack]: the songs as tracks, each with when the server
 //     added it, and [catalog.TotalUnknown].
 //   - error: the call failure.
 func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error) {
@@ -132,7 +136,7 @@ func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Pa
 			return catalog.Page[catalog.DatedTrack]{}, err
 		}
 
-		page.Items = append(page.Items, catalog.PlayableDated(songs, s.track, (*api.Song).Added,
+		page.Items = append(page.Items, catalog.Dated(songs, s.track, (*api.Song).Added,
 			func(song *api.Song) string { return song.SortName })...)
 
 		listed += len(songs)

@@ -29,6 +29,6 @@
 - Keep one copy per source. No listing mixes two sources.
 - Search, covers, and playlists stay live. The server also answers any listing its copy cannot, such as the albums of a genre.
 - `mirror.Keeper` updates one server at a time at startup, every 15 minutes, and after a refresh.
-- Copy the albums only when the server's `Marker` changed. Copy the tracks only when the albums changed.
+- Copy the albums only when the server's `Marker` changed or is empty. Copy the tracks only when the albums changed.
 - A source offers its server's own sort orders until its first copy is complete.
 - The keeper then syncs favorites through `favorites.Library.SyncServer`. After the first sync, gofi's list is the correct one. Change a favorite on the server before you write it to the database.
