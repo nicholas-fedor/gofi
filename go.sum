@@ -136,8 +136,8 @@ github.com/muesli/cancelreader v0.2.2 h1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELU
 github.com/muesli/cancelreader v0.2.2/go.mod h1:3XuTXfFS2VjM+HTLZY9Ak0l6eUKfijIfMUZ4EgX0QYo=
 github.com/ncruces/go-strftime v1.2.2 h1:EljmgLkZ6IyiDMzRD5fhgaHsXaZyoa7ZTI06o9RXrLI=
 github.com/ncruces/go-strftime v1.2.2/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
-github.com/nicholas-fedor/mp3-decoder v0.2.0 h1:4vpRWfVsowg9pMtEP9s5IkTj0J7T4lCoMrU7u/NCwAk=
-github.com/nicholas-fedor/mp3-decoder v0.2.0/go.mod h1:FUoiLHs5hbIHFKjJlA4vpkrftA6pQI6IWKdK+V8+94Y=
+github.com/nicholas-fedor/mp3-decoder v0.3.0 h1:7hU0Kyk0a5osUFsfYlZJwSkVVZVFzxgfYG0foX4uK58=
+github.com/nicholas-fedor/mp3-decoder v0.3.0/go.mod h1:HpCvzSnmsQKp/mS6QmI1N5T8l0Ay68oRBFG1sQCs/HE=
 github.com/orcaman/writerseeker v0.0.0-20200621085525-1d3f536ff85e h1:s2RNOM/IGdY0Y6qfTeUKhDawdHDpK9RGBdx80qN4Ttw=
 github.com/orcaman/writerseeker v0.0.0-20200621085525-1d3f536ff85e/go.mod h1:nBdnFKj15wFbf94Rwfq4m30eAcyY9V/IyKAGQFtqkW0=
 github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58 h1:onHthvaw9LFnH4t2DcNVpwGmV9E1BkGknEliJkfwQj0=
