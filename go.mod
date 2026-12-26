@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	charm.land/bubbletea/v2 v2.4.1
-	charm.land/cvt v1.0.1
+	charm.land/cvt v1.1.0
 	filippo.io/age v1.4.0
 	github.com/adrg/xdg v0.5.3
 	github.com/charmbracelet/colorprofile v0.4.3
