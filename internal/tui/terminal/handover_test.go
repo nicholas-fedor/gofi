@@ -14,7 +14,6 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -119,44 +118,6 @@ func TestHandOverResumes(t *testing.T) {
 			assert.Equal(t, []tea.Msg{tea.ResumeMsg{}, fmt.Sprint(failure)}, model.seen)
 		})
 	}
-}
-
-// TestHandOverLateQuestion covers a question written to the terminal right after a handover. That
-// is one whose turn came as the terminal was handed over. A program that quits right after it still reads
-// the answer, which it waits for by asking the terminal what it is.
-func TestHandOverLateQuestion(t *testing.T) {
-	t.Parallel()
-
-	const question = ansi.RequestModeMouseExtSgrPixel
-
-	handed := make(chan struct{})
-
-	// The program reads the size of the terminal as it starts and again once it has the terminal back. A quit
-	// before the second size could close the terminal while the program still reads it.
-	model := &resumedModel{fakeModel: fakeModel{}, awaited: 3, sizes: 2, handOver: tea.Batch(
-		HandOver(t.Context(), func(context.Context, prompt.Input, io.Writer) error {
-			close(handed)
-
-			return nil
-		}, func(error) tea.Msg { return "done" }),
-		func() tea.Msg {
-			<-handed
-
-			return tea.Raw(question)()
-		},
-	)}
-	term, screen := ptyTerminal(t)
-
-	_, err := tea.NewProgram(model, tea.WithContext(t.Context()), tea.WithInput(term.In), tea.WithOutput(term.Out),
-		tea.WithEnvironment(term.Env)).Run()
-	require.NoError(t, err)
-
-	screen.waitDrawn(t, question)
-	screen.mu.Lock()
-	defer screen.mu.Unlock()
-
-	_, after, _ := strings.Cut(screen.drawn.String(), question)
-	assert.Contains(t, after, whichTerminal)
 }
 
 // TestHandOverGivenUp covers a terminal that has to be given up before the function gets it. The

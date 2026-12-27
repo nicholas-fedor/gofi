@@ -182,6 +182,27 @@ func TestPixelReportsResumeLate(t *testing.T) {
 	})
 }
 
+// TestPixelReportsResumeStale covers a switch to pixel reports that waits to be written while the TUI gets its
+// terminal back. The TUI is in cells again by then, so nothing is written.
+func TestPixelReportsResumeStale(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		require.Contains(t, r.Run(r.Screen().Init()), ansi.RequestModeMouseExtSgrPixel, "the TUI asks")
+		r.Send(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
+
+		wait := r.Update(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
+		require.NotNil(t, wait)
+
+		stale := r.Update(wait())
+		require.NotNil(t, stale, "the switch waits to be written")
+
+		r.Send(tea.ResumeMsg{})
+		assert.Empty(t, r.Run(stale))
+	})
+}
+
 // TestCellReports covers a terminal that does not know pixel reports. gofi never turns them on, a
 // click stays in cells, and gofi has nothing to turn off as it leaves. A terminal that keeps them
 // off when gofi turns them on also stays in cells.

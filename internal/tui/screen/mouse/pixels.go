@@ -39,6 +39,12 @@ type pointer struct {
 // pixelsMsg turns pixel reports on once the first frame has set up the terminal's mouse.
 type pixelsMsg struct{}
 
+// pixelsSwitch turns pixel reports on once the program writes it to the terminal.
+type pixelsSwitch struct {
+	// ptr is how the terminal reports the pointer once the switch is written.
+	ptr *pointer
+}
+
 // How far turning pixel reports on has gone.
 const (
 	// pixelsUnasked is a terminal gofi has asked nothing yet.
@@ -214,12 +220,27 @@ func (m *Mouse) pixelMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		m.ptr.step, m.ptr.turned = pixelsTurning, true
 
-		// The terminal replies to the request only after it has turned pixel reports on. A
-		// pointer report that arrives before the reply is still in cells.
-		return query.Terminal(ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel), true
+		return query.Terminal(pixelsSwitch{ptr: &m.ptr}), true
 	default:
 		return nil, false
 	}
+}
+
+// String returns the sequences the program writes to the terminal. They are "" when the TUI got its terminal
+// back after the switch was sent, since Resume has put the terminal in cells and starts over.
+//
+// The program prints the switch between two updates of the TUI, so the step is the current one.
+//
+// Returns:
+//   - string: the switch and the question whether pixel reports are on, or "".
+func (s pixelsSwitch) String() string {
+	if s.ptr.step != pixelsTurning {
+		return ""
+	}
+
+	// The terminal replies to the question only after it has turned pixel reports on. A pointer report
+	// that arrives before the reply is still in cells.
+	return ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel
 }
 
 // cellOf returns the cell of a pointer report and keeps its place. While the terminal reports
