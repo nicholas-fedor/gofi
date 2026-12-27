@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Send a context menu's choice to the panel that opened it by @nicholas-fedor in [#69](https://github.com/nicholas-fedor/gofi/pull/69)
 - Keep the mouse and the shell right after a passphrase prompt by @nicholas-fedor in [#70](https://github.com/nicholas-fedor/gofi/pull/70)
 - Handle servers that lack a method by @nicholas-fedor in [#58](https://github.com/nicholas-fedor/gofi/pull/58)
 - Take a source's status from its service by @nicholas-fedor in [#56](https://github.com/nicholas-fedor/gofi/pull/56)
