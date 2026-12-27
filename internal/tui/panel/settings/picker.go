@@ -69,9 +69,11 @@ func (s *State) clickPicker(zone pane.PickerZone) {
 //   - tea.Cmd: the write of an entry chosen, or nil.
 //   - bool: whether the menu took the key, which it does for every key but those.
 func (s *State) menuKey(key string) (tea.Cmd, bool) {
-	switch key {
-	case keymap.Quit, keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift:
+	if keymap.Quits(key) {
 		return nil, false
+	}
+
+	switch key {
 	case keymap.Esc:
 		s.menu = nil
 

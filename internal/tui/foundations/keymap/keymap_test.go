@@ -19,3 +19,23 @@ func TestEditEntries(t *testing.T) {
 		{Caps: "x", Text: "remove", Keys: []string{"x"}},
 	}, EditEntries())
 }
+
+// TestQuits covers the keys that quit past an open menu. Esc, ctrl+r, and ctrl+s do
+// not quit.
+func TestQuits(t *testing.T) {
+	t.Parallel()
+
+	// tests maps each key to whether it quits.
+	tests := map[string]bool{
+		Close: true, QuitGofi: true, QuitGofiShift: true, Quit: true,
+		Esc: false, Refresh: false, SourceMenu: false,
+	}
+
+	for key, want := range tests {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, Quits(key))
+		})
+	}
+}

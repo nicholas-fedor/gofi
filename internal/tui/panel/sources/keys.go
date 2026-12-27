@@ -145,9 +145,11 @@ func (s *State) closeMenu() {
 func (s *State) menuKey(key string) tea.Cmd {
 	kinds := s.deps.Kinds
 
-	switch key {
-	case keymap.Close, keymap.Quit:
+	if keymap.Quits(key) {
 		return tea.Quit
+	}
+
+	switch key {
 	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		s.adding.cursor = paging.Moved(s.adding.cursor, len(kinds), 0, key)
 	case keymap.Enter:

@@ -186,12 +186,15 @@ func coverLeaves(key string) bool {
 // Returns:
 //   - bool: whether the TUI handles the key.
 func coverPasses(key string) bool {
+	if keymap.Quits(key) {
+		return true
+	}
+
 	switch key {
 	case keymap.Space, keymap.Next, keymap.Prev, keymap.Left, keymap.Right, keymap.JumpBack, keymap.JumpForward,
 		keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown, keymap.Mute, keymap.Shuffle, keymap.Repeat:
 		return true
-	case keymap.Help, keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit, keymap.Refresh,
-		keymap.NextFocus, keymap.PrevFocus:
+	case keymap.Help, keymap.Refresh, keymap.NextFocus, keymap.PrevFocus:
 		return true
 	default:
 		return false

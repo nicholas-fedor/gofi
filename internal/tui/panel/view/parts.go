@@ -48,8 +48,9 @@ type NowPlaying interface {
 
 	// Close hides the view.
 	Close()
-	// Show shows the view.
-	Show()
+	// Show shows the view and returns the command that fetches the lyrics, or nil when there are
+	// none to fetch. The caller returns the command for the TUI to run.
+	Show() tea.Cmd
 	// Showing reports whether the view shows.
 	Showing() bool
 }

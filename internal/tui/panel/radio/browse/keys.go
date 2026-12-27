@@ -108,9 +108,11 @@ func (s *Browser) pick(index int) tea.Cmd {
 func (s *Browser) PickKey(key string) tea.Cmd {
 	kind := s.filters.Menu().Kind
 
-	switch key {
-	case keymap.Close, keymap.Quit:
+	if keymap.Quits(key) {
 		return tea.Quit
+	}
+
+	switch key {
 	case keymap.Left:
 		return s.openMenu(kind.Step(-1))
 	case keymap.Right:

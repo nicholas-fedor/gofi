@@ -137,9 +137,7 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 			return cmd, true
 		}
 
-		m.panel.Cover().ToggleNowPlaying()
-
-		return nil, true
+		return m.panel.Cover().ToggleNowPlaying(), true
 	case player.QueueViewZone:
 		return m.panel.GoTo(view.TabQueue), true
 	case upnext.RowZone:

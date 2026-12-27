@@ -268,3 +268,20 @@ func EditEntries() []Entry {
 		{Caps: Remove, Text: "remove", Keys: []string{Remove}},
 	}
 }
+
+// Quits reports whether a key closes the TUI or quits gofi, which it does while a menu takes every
+// other key.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the key is one of the close and quit keys.
+func Quits(key string) bool {
+	switch key {
+	case Close, QuitGofi, QuitGofiShift, Quit:
+		return true
+	default:
+		return false
+	}
+}

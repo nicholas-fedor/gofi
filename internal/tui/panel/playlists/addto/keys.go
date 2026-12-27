@@ -27,9 +27,11 @@ import (
 // Returns:
 //   - tea.Cmd: the add, the ask, tea.Quit for a quit key, or nil.
 func (m *Menu) Key(key string) tea.Cmd {
-	switch key {
-	case keymap.Close, keymap.Quit:
+	if keymap.Quits(key) {
 		return tea.Quit
+	}
+
+	switch key {
 	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		m.cursor = paging.Moved(m.cursor, len(m.entries), 0, key)
 	case keymap.Enter:

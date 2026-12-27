@@ -31,9 +31,11 @@ func (m *Model) Key(key string) tea.Cmd {
 		return cmd
 	}
 
-	switch key {
-	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
+	if keymap.Quits(key) {
 		return tea.Quit
+	}
+
+	switch key {
 	case keymap.Refresh:
 		return m.panel.RefreshSource()
 	case keymap.ContextMenu, keymap.ContextMenuKey:

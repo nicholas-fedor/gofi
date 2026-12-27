@@ -6,7 +6,10 @@ package search
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -46,16 +49,16 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context selects a track the search found on a right click of it, and gives the entries of its
-// context menu that are the view's own, Play and Add to queue, or none for any other result.
+// Context selects a result on a right click of its row, and gives the entries of its context menu
+// that are the view's own. Those are what enter and a do on the result.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: the track's title and the detail's own entries of its menu.
+//   - view.ContextMenu: the result's name and the view's own entries of its menu.
 //   - tea.Cmd: nil.
-//   - bool: whether the zone is a track's row.
+//   - bool: whether the zone is a result's row.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	zone, ok := tag.(results.RowZone)
 	if !ok {
@@ -66,12 +69,9 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 
 	s.typing = false
 
-	track, ok := s.list.FocusedTrack()
-	if !ok {
-		return view.ContextMenu{}, nil, false
-	}
+	own, ok := s.resultMenu()
 
-	return view.ContextMenu{Title: track.Title, Entries: view.PlayEntries(), Places: nil}, nil, true
+	return own, nil, ok
 }
 
 // CursorZone returns the tag of the row of the result under the cursor, whose menu the menu key
@@ -138,4 +138,37 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - bool: whether the scrollbar is the results'.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	return nil, s.list.ScrollTo(to)
+}
+
+// resultMenu returns the view's own part of the context menu of the result under the cursor. A
+// track, an album, and a playlist take the entries that play and queue it, and an artist takes
+// Open. The entries act on that result wherever the cursor later is.
+//
+// Returns:
+//   - view.ContextMenu: the result's name and the entries.
+//   - bool: whether the cursor is on a result.
+func (s *State) resultMenu() (view.ContextMenu, bool) {
+	if artist, ok := s.list.FocusedArtist(); ok {
+		return view.ContextMenu{Title: artist.Name, Entries: []menu.ContextItem{
+			{Ask: view.OpenArtistMsg{Artist: artist}, Label: caption.OpenLabel, Key: keymap.Enter},
+		}, Places: nil}, true
+	}
+
+	playlist, listed := s.list.FocusedPlaylist()
+	title := playlist.Title
+
+	if !listed {
+		row, ok := s.Focused()
+		if !ok {
+			return view.ContextMenu{}, false
+		}
+
+		title = row.Title()
+	}
+
+	return view.ContextMenu{Title: title, Entries: []menu.ContextItem{
+		{Ask: chosenMsg{run: s.enter()}, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: chosenMsg{run: s.enqueue(view.PlayNext)}, Label: caption.PlayNextLabel, Key: ""},
+		{Ask: chosenMsg{run: s.enqueue(view.AddToQueue)}, Label: caption.AddToQueueLabel, Key: keymap.Add},
+	}, Places: nil}, true
 }

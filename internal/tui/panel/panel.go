@@ -38,7 +38,7 @@ type Toasts interface {
 
 // AddTo is the Add to playlist menu, which hangs under the row under the cursor.
 type AddTo interface {
-	cover.AddTo
+	cover.MenuReporter
 
 	// Click does what a click on a zone of the menu does, and reports whether the zone was one.
 	Click(tag any) (tea.Cmd, bool)
@@ -50,6 +50,8 @@ type AddTo interface {
 	Holds(tag any) bool
 	// Hover puts the menu's cursor on the entry the pointer is over, where a zone is one.
 	Hover(tag any)
+	// Key acts on a key press while the menu is open.
+	Key(key string) tea.Cmd
 	// Land takes in the playlists the menu lists and the outcome of an add, and reports whether the
 	// message was one of them.
 	Land(msg tea.Msg) (tea.Cmd, bool)
@@ -174,6 +176,8 @@ type Panel struct {
 	addTo AddTo
 	// context is the context menu a right click opens.
 	context *menu.Context
+	// contextPress does what a key does in the owner of the context menu.
+	contextPress func(key string) (tea.Cmd, bool)
 	// lists is the Playlists view.
 	lists Lists
 	// queue is the Queue view.
@@ -220,10 +224,10 @@ type Panel struct {
 //   - *Panel: the panel.
 func New(ctx context.Context, deps *Deps) *Panel {
 	built := &Panel{
-		tabs: nil, cover: nil, addTo: deps.AddTo, context: &menu.Context{}, lists: deps.Lists, queue: deps.Queue,
-		sourcesView: deps.SourcesView, lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources,
-		listed: nil, follower: deps.Follower, warm: warm.New(ctx, deps.Follower), log: deps.Log, run: deps.Run,
-		now: deps.Now, control: deps.Control, marks: marks.New(),
+		tabs: nil, cover: nil, addTo: deps.AddTo, context: &menu.Context{}, contextPress: nil, lists: deps.Lists,
+		queue: deps.Queue, sourcesView: deps.SourcesView, lookup: nil, toasts: deps.Toasts, favorites: nil,
+		sources: deps.Sources, listed: nil, follower: deps.Follower, warm: warm.New(ctx, deps.Follower),
+		log: deps.Log, run: deps.Run, now: deps.Now, control: deps.Control, marks: marks.New(),
 	}
 
 	// The list reads the open tab and what it counts as it lists the sources, once the tabs and the

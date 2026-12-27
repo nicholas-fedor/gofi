@@ -5,6 +5,7 @@ package screen_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -93,6 +95,85 @@ func TestUpNextFocus(t *testing.T) {
 		lines, entries := small.Lines(), 19
 		require.Less(t, entries, len(long.Queue))
 		assert.Contains(t, lines[fullTop+entries], "Encore 18", "the panel scrolls to the cursor")
+	})
+}
+
+// TestUpNextContext covers the context menu of an entry of the Up next panel at 200x50. Play plays
+// the entry and Remove removes it, and neither acts on the album or the search the main panel shows.
+func TestUpNextContext(t *testing.T) {
+	t.Parallel()
+
+	// tests maps what the main panel shows to the keys that open it.
+	tests := map[string][]string{"album": nil, "search": {keymap.Search}}
+
+	for name, keys := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				r := focusRig(t, 200, 50)
+				st := designtest.HistoryState()
+				at := st.Index() + 2
+				entry := st.Queue[at]
+				col, row := 200-upNextWidth+1+upNextTitleInset, fullTop+1+at
+
+				r.Press(keys...)
+
+				place := crumb(r.Rig)
+
+				r.Ctrl.EXPECT().Jump(mock.Anything, entry.ID).Return(nil).Once()
+				r.RightClick(col, row)
+				require.Contains(t, r.Frame(), "─ "+entry.Item.Title+" ─")
+				r.Press(keymap.Enter)
+
+				r.Ctrl.EXPECT().Remove(mock.Anything, entry.ID).Return(nil).Once()
+				r.RightClick(col, row)
+				r.clickText(t, "Remove", 0)
+				assert.Equal(t, place, crumb(r.Rig), "the main panel stays")
+			})
+		})
+	}
+}
+
+// TestUpNextContextGone covers Remove in the context menu of an entry of the Up next panel that left
+// the queue while the menu was open. It removes no other entry.
+func TestUpNextContextGone(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := focusRig(t, 200, 50)
+		st := designtest.HistoryState()
+		at := st.Index() + 2
+
+		r.RightClick(200-upNextWidth+1+upNextTitleInset, fullTop+1+at)
+		require.Contains(t, r.Frame(), "─ "+st.Queue[at].Item.Title+" ─")
+
+		st.Queue = slices.Delete(slices.Clone(st.Queue), at, at+1)
+		r.Send(live.StateMsg(st))
+
+		// The controller expects no call, so one that removes another entry fails the test.
+		r.clickText(t, "Remove", 0)
+		assert.NotContains(t, r.Frame(), "Remove", "the choice closes the menu")
+	})
+}
+
+// TestPlayerContextOverSources covers Next in the context menu of what plays, over the Sources view.
+// It plays the next track, and the view's own use of the key opens no add source menu.
+func TestPlayerContextOverSources(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := focusRig(t, 120, 36)
+		r.Press(panelview.TabSources.Key())
+
+		col, row := r.cellOf(t, "Dissolved Girl", 36-nowPlayingRows)
+		r.RightClick(col, row)
+
+		before := strings.Count(r.Frame(), "Add source")
+
+		r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
+		r.clickText(t, "Next ", fullTop)
+		assert.Equal(t, before, strings.Count(r.Frame(), "Add source"), "no menu opens")
 	})
 }
 

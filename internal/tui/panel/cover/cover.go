@@ -29,17 +29,9 @@ type Toasts interface {
 	TakeFailure() string
 }
 
-// AddTo is the Add to playlist menu as the cover uses it, by passing it the Search view's keys.
-type AddTo interface {
-	// Showing reports whether the menu is open.
-	Showing() bool
-	// Key acts on a key press while the menu is open.
-	Key(key string) tea.Cmd
-}
-
-// ContextMenu is the context menu a right click opens, which shows over the view as the Add to
-// playlist menu does.
-type ContextMenu interface {
+// MenuReporter reports whether a menu that can show over any view is open. Those are the Add to
+// playlist menu and the context menu.
+type MenuReporter interface {
 	// Showing reports whether the menu is open.
 	Showing() bool
 }
@@ -68,9 +60,9 @@ type Deps struct {
 	// Toasts is the stack of toasts, which esc dismisses before a view takes it.
 	Toasts Toasts
 	// AddTo is the Add to playlist menu.
-	AddTo AddTo
-	// Context is the context menu.
-	Context ContextMenu
+	AddTo MenuReporter
+	// Context is the context menu a right click opens.
+	Context MenuReporter
 	// Beneath reports whether the first run's dialog shows in the open tab's place.
 	Beneath func() bool
 	// ListedKey returns the key of the source the open view lists, or "" for none.
@@ -98,9 +90,9 @@ type Cover struct {
 	// toasts is the stack of toasts.
 	toasts Toasts
 	// addTo is the Add to playlist menu.
-	addTo AddTo
-	// context is the context menu.
-	context ContextMenu
+	addTo MenuReporter
+	// context is the context menu a right click opens.
+	context MenuReporter
 	// log receives the failures of the rescan.
 	log *zerolog.Logger
 	// run turns work into a command that runs outside the update loop.
@@ -240,6 +232,18 @@ func (c *Cover) NowPlaying() view.NowPlaying { //nolint:ireturn // The cover hol
 	return c.nowPlaying
 }
 
+// OpenNowPlaying opens the Now playing view in place of the open view, the search, or the Settings
+// view.
+//
+// Returns:
+//   - tea.Cmd: the command the view starts, such as the fetch of the lyrics, or nil.
+func (c *Cover) OpenNowPlaying() tea.Cmd {
+	c.LeaveSearch()
+	c.CloseSettings()
+
+	return c.nowPlaying.Show()
+}
+
 // Search returns the Search view.
 //
 // Returns:
@@ -290,19 +294,19 @@ func (c *Cover) TabHidden() bool {
 	return c.search.Showing() || c.nowPlaying.Showing() || c.settings != nil || c.beneath()
 }
 
-// ToggleNowPlaying opens the Now playing view in place of the open view, the search, or the
-// Settings view, or closes it while it shows.
-func (c *Cover) ToggleNowPlaying() {
+// ToggleNowPlaying opens the Now playing view as [Cover.OpenNowPlaying] does, or closes it while it
+// shows.
+//
+// Returns:
+//   - tea.Cmd: the command the view starts as it opens, or nil.
+func (c *Cover) ToggleNowPlaying() tea.Cmd {
 	if c.nowPlaying.Showing() {
 		c.nowPlaying.Close()
 
-		return
+		return nil
 	}
 
-	c.LeaveSearch()
-	c.CloseSettings()
-
-	c.nowPlaying.Show()
+	return c.OpenNowPlaying()
 }
 
 // Views returns the views that show in the open tab's place, which the TUI runs after the tabs'

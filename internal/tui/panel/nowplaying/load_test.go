@@ -102,6 +102,32 @@ func settle(s *State, cmd tea.Cmd) {
 	}
 }
 
+// TestShowFetches covers the view opening on the lyrics page it closed on, after another track became
+// current. It fetches that track's lyrics.
+func TestShowFetches(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.NowPlayingState()
+	asked := 0
+	s := lyricsPart(t, &st, func(context.Context, *catalog.Track) (catalog.Lyrics, error) {
+		return designtest.BoardLyrics(), nil
+	}, &asked)
+
+	cmd, _ := s.Key(keymap.ViewToggle, "")
+	settle(s, cmd)
+	require.Equal(t, 1, asked)
+
+	s.Close()
+	assert.Nil(t, s.Show(), "the lyrics of the current track are there")
+
+	s.Close()
+
+	st.Current = st.UpNext()[0].ID
+
+	settle(s, s.Show())
+	assert.Equal(t, 2, asked)
+}
+
 // TestFetch covers the lyrics' fetch:
 //   - it waits for the lyrics page and does not start on the details page.
 //   - the page fetches once per track, and more snapshots of the same track start no fetch.
