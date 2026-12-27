@@ -20,8 +20,11 @@ const doubleGap = 50 * time.Millisecond
 // Parameters:
 //   - col: the column.
 //   - row: the row.
-func (t *Term) Click(col, row int) {
-	t.sendMouse(
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) Click(col, row int) error {
+	return t.sendMouse(
 		cvt.MouseClick{X: col, Y: row, Button: cvt.MouseLeft, Mod: 0},
 		cvt.MouseRelease{X: col, Y: row, Button: cvt.MouseLeft, Mod: 0},
 	)
@@ -32,10 +35,18 @@ func (t *Term) Click(col, row int) {
 // Parameters:
 //   - col: the column.
 //   - row: the row.
-func (t *Term) DoubleClick(col, row int) {
-	t.Click(col, row)
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) DoubleClick(col, row int) error {
+	err := t.Click(col, row)
+	if err != nil {
+		return err
+	}
+
 	time.Sleep(doubleGap)
-	t.Click(col, row)
+
+	return t.Click(col, row)
 }
 
 // Drag presses the left button at one cell, moves to another with it held, and releases it there.
@@ -45,8 +56,11 @@ func (t *Term) DoubleClick(col, row int) {
 //   - fromRow: the row of the press.
 //   - toCol: the column of the release.
 //   - toRow: the row of the release.
-func (t *Term) Drag(fromCol, fromRow, toCol, toRow int) {
-	t.sendMouse(
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) Drag(fromCol, fromRow, toCol, toRow int) error {
+	return t.sendMouse(
 		cvt.MouseClick{X: fromCol, Y: fromRow, Button: cvt.MouseLeft, Mod: 0},
 		cvt.MouseMotion{X: toCol, Y: toRow, Button: cvt.MouseLeft, Mod: 0},
 		cvt.MouseRelease{X: toCol, Y: toRow, Button: cvt.MouseLeft, Mod: 0},
@@ -58,8 +72,11 @@ func (t *Term) Drag(fromCol, fromRow, toCol, toRow int) {
 // Parameters:
 //   - col: the column.
 //   - row: the row.
-func (t *Term) WheelDown(col, row int) {
-	t.sendMouse(cvt.MouseWheel{X: col, Y: row, Button: cvt.MouseWheelDown, Mod: 0})
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) WheelDown(col, row int) error {
+	return t.sendMouse(cvt.MouseWheel{X: col, Y: row, Button: cvt.MouseWheelDown, Mod: 0})
 }
 
 // WheelUp turns the wheel a step up over a cell.
@@ -67,8 +84,11 @@ func (t *Term) WheelDown(col, row int) {
 // Parameters:
 //   - col: the column.
 //   - row: the row.
-func (t *Term) WheelUp(col, row int) {
-	t.sendMouse(cvt.MouseWheel{X: col, Y: row, Button: cvt.MouseWheelUp, Mod: 0})
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) WheelUp(col, row int) error {
+	return t.sendMouse(cvt.MouseWheel{X: col, Y: row, Button: cvt.MouseWheelUp, Mod: 0})
 }
 
 // sendMouse sends mouse events to gofi as it asked for them, in cells or in pixels, and then waits
@@ -79,7 +99,15 @@ func (t *Term) WheelUp(col, row int) {
 //
 // Parameters:
 //   - events: the events, in order.
-func (t *Term) sendMouse(events ...cvt.Mouse) {
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) sendMouse(events ...cvt.Mouse) error {
+	err := t.takesInput()
+	if err != nil {
+		return err
+	}
+
 	t.mu.Lock()
 
 	for _, event := range events {
@@ -88,4 +116,6 @@ func (t *Term) sendMouse(events ...cvt.Mouse) {
 
 	t.mu.Unlock()
 	time.Sleep(keyGap)
+
+	return nil
 }

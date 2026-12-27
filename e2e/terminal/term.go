@@ -103,7 +103,8 @@ var (
 	errNoQuit = errors.New("gofi did not quit on ctrl+c")
 	// errPanic is returned by [Term.Close] when gofi printed a panic.
 	errPanic = errors.New("gofi panicked")
-	// ErrExited is returned by [Term.Wait] when gofi exits first.
+	// ErrExited is returned by [Term.Wait] when gofi exits first, and for keys and mouse input once gofi has
+	// exited.
 	ErrExited = errors.New("gofi exited")
 )
 

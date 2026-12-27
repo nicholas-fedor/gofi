@@ -101,12 +101,12 @@ func TestGridCoversAfterScroll(t *testing.T) {
 		return settled
 	}, suite.ScreenTimeout, 200*time.Millisecond, "the first screen of cards shows its covers")
 
-	tui.Term().Drag(gridBarCol, gridBarTop, gridBarCol, gridBarEnd)
+	require.NoError(t, tui.Term().Drag(gridBarCol, gridBarTop, gridBarCol, gridBarEnd))
 	require.Eventually(t, func() bool { return coverCells(t, tui, cover) == full }, suite.ScreenTimeout,
 		50*time.Millisecond, "the cards under the dragged scrollbar show their covers")
 
 	for range 12 {
-		tui.Term().WheelDown(gridWheelCol, gridWheelRow)
+		tui.WheelDown(gridWheelCol, gridWheelRow)
 	}
 
 	require.Eventually(t, func() bool { return coverCells(t, tui, cover) == full }, suite.ScreenTimeout,

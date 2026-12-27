@@ -53,18 +53,18 @@ func TestMouse(t *testing.T) {
 	x, y = tui.Locate("Blue Lines")
 	require.NotEqual(t, selected, suite.BackgroundAt(t, tui, x, y), "the cursor starts on the first album")
 
-	tui.Term().Click(x, y)
+	tui.Click(x, y)
 	tui.WaitForFunc(t, "Blue Lines selected", func([]string) bool {
 		return suite.BackgroundAt(t, tui, x, y) == selected
 	}, suite.ScreenTimeout)
 
 	time.Sleep(clickApart)
-	tui.Term().DoubleClick(x, y)
+	tui.DoubleClick(x, y)
 	tui.WaitForFunc(t, "the album detail",
 		suite.ContainsAll("gofi › Albums › Blue Lines", "1  Safe from Harm", "2  Unfinished Sympathy"), suite.ScreenTimeout)
 
 	x, y = tui.Locate("Unfinished Sympathy")
-	tui.Term().DoubleClick(x, y)
+	tui.DoubleClick(x, y)
 	tui.WaitForFunc(t, "Unfinished Sympathy playing", suite.TrackPlaying(2, "Unfinished Sympathy"), suite.ScreenTimeout)
 
 	tui.ClickText("▐ ▌")
@@ -90,7 +90,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	level, err := strconv.Atoi(strings.TrimSuffix(strings.Fields(after)[0], "%"))
 	require.NoError(t, err)
 
-	tui.Term().WheelDown(x, y)
+	tui.WheelDown(x, y)
 	tui.WaitFor(t, "♪ "+strconv.Itoa(level-volumeStep)+"%", suite.ScreenTimeout)
 
 	row := lastRow(t, tui.Term().Screen(), angelLength)
@@ -99,7 +99,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 
 	end, _, _ := designtest.Locate([]string{tui.Term().Screen()[row]}, angelLength)
 
-	tui.Term().Drag(knob, row, (knob+end)/2, row)
+	require.NoError(t, tui.Term().Drag(knob, row, (knob+end)/2, row))
 	tui.WaitForFunc(t, "the seek to the middle of Angel",
 		suite.ElapsedAtLeast(2*time.Minute+50*time.Second, 4*time.Minute), suite.ScreenTimeout)
 }
@@ -118,17 +118,17 @@ func TestMouseModeIcons(t *testing.T) {
 	// The album detail's Shuffle button shows the shuffle glyph too, so the icons are found by the
 	// skip controls beside them.
 	x, y := tui.Locate("⇄   ▏◀")
-	tui.Term().Click(x+1, y)
+	tui.Click(x+1, y)
 	waitStatus(t, tui, "shuffle on")
 
 	time.Sleep(clickApart)
 
 	x, y = tui.Locate("▶▕  ↻")
-	tui.Term().Click(x+repeatFromNext, y)
+	tui.Click(x+repeatFromNext, y)
 	waitStatus(t, tui, "repeat all")
 
 	time.Sleep(clickApart)
-	tui.Term().Click(x+repeatFromNext+1, y)
+	tui.Click(x+repeatFromNext+1, y)
 	tui.WaitFor(t, "▶▕  ↻1", suite.ScreenTimeout)
 	waitStatus(t, tui, "repeat one")
 }

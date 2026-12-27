@@ -301,6 +301,19 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
+// endDrags ends a drag whose release never came. A scrollbar's list still loads where the thumb rests, and
+// the progress bar seeks nowhere.
+//
+// Returns:
+//   - tea.Cmd: the list's loads, or nil.
+func (m *Mouse) endDrags() tea.Cmd {
+	load := m.barLoad()
+
+	m.drag, m.bar = player.SeekDrag{}, scrollbar.Drag{}
+
+	return load
+}
+
 // leftClick handles a press of the left button.
 //
 // An open source, sort, or add source menu takes every click, and a click outside it closes it. The
@@ -361,10 +374,7 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
-	// A drag whose release never came still loads where its thumb rests.
-	load := m.barLoad()
-
-	m.drag, m.bar = player.SeekDrag{}, scrollbar.Drag{}
+	load := m.endDrags()
 
 	switch at.Button {
 	case tea.MouseLeft:

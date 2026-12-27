@@ -107,6 +107,8 @@ func (m *Mouse) UsesCellSize() bool {
 // dragged, or leaves a dragged scrollbar's window as it is. One that moves a dragged scrollbar's
 // window becomes the window.
 //
+// After Resume, every report is dropped until the answer about pixel reports arrives.
+//
 // Parameters:
 //   - msg: the message.
 //
@@ -115,6 +117,12 @@ func (m *Mouse) UsesCellSize() bool {
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (m *Mouse) Filter(msg tea.Msg) tea.Msg {
+	// Once the program has its terminal back, a report can be in cells or in pixels. Those after the
+	// terminal's answer are in cells, since gofi asks right after its switch to cells.
+	if _, ok := msg.(tea.MouseMsg); ok && m.ptr.step == pixelsAsked && m.ptr.turned {
+		return nil
+	}
+
 	switch msg := msg.(type) {
 	case uv.CellSizeEvent:
 		m.ptr.cell = uv.Size(msg)
@@ -146,23 +154,30 @@ func (m *Mouse) Farewell() string {
 	return ansi.ResetModeMouseExtSgrPixel
 }
 
-// Resume starts pixel reports over after the program gets its terminal back.
+// Resume starts pixel reports over after the program gets its terminal back. It ends a drag, whose release
+// can have gone to what had the terminal meanwhile.
 //
 // The program then sets up the terminal's mouse in cells again. A terminal that keeps one encoding
 // forgets the pixel one with that, and another would go on in pixels, so Resume puts both in cells.
 //
 // Returns:
-//   - tea.Cmd: the switch to cells and the questions, or nil for a terminal that reports in cells
-//     only and while ui.mouse is off.
+//   - tea.Cmd: the loads of a dragged scrollbar's list, with the switch to cells and the questions unless
+//     the terminal reports in cells only, or nil while ui.mouse is off.
 func (m *Mouse) Resume() tea.Cmd {
-	if !m.on || m.ptr.step == pixelsNone {
+	if !m.on {
 		return nil
+	}
+
+	load := m.endDrags()
+
+	if m.ptr.step == pixelsNone {
+		return load
 	}
 
 	// The cell size stays, since an answer from before the terminal was handed over can still come.
 	m.ptr.step = pixelsAsked
 
-	return query.Terminal(ansi.ResetModeMouseExtSgrPixel + ansi.SetModeMouseExtSgr + pixelsQuery)
+	return tea.Batch(load, query.Terminal(ansi.ResetModeMouseExtSgrPixel+ansi.SetModeMouseExtSgr+pixelsQuery))
 }
 
 // motion readies a motion report for the TUI.
@@ -277,6 +292,11 @@ func (p *pointer) cellOf(at tea.Mouse) tea.Mouse {
 func (p *pointer) report(value ansi.ModeSetting) tea.Cmd {
 	switch p.step {
 	case pixelsAsked:
+		// This answers a question from before gofi turned pixel reports off.
+		if p.turned && value == ansi.ModeSet {
+			return nil
+		}
+
 		if value.IsNotRecognized() || p.cell.Width <= 0 || p.cell.Height <= 0 {
 			p.step = pixelsNone
 

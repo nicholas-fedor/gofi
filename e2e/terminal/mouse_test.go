@@ -24,27 +24,27 @@ func TestMouse(t *testing.T) {
 
 	// tests maps each case to what gofi asked for, the action, and what gofi gets.
 	tests := map[string]struct {
-		act   func(term *Term)
+		act   func(term *Term) error
 		asked string
 		want  string
 	}{
 		"click in cells": {
-			asked: cells, act: func(term *Term) { term.Click(9, 4) }, want: "\x1b[<0;10;5M\x1b[<0;10;5m",
+			asked: cells, act: func(term *Term) error { return term.Click(9, 4) }, want: "\x1b[<0;10;5M\x1b[<0;10;5m",
 		},
 		"click in pixels": {
-			asked: pixels, act: func(term *Term) { term.Click(9, 4) }, want: "\x1b[<0;91;81M\x1b[<0;91;81m",
+			asked: pixels, act: func(term *Term) error { return term.Click(9, 4) }, want: "\x1b[<0;91;81M\x1b[<0;91;81m",
 		},
 		"double-click": {
-			asked: cells, act: func(term *Term) { term.DoubleClick(0, 0) },
+			asked: cells, act: func(term *Term) error { return term.DoubleClick(0, 0) },
 			want: "\x1b[<0;1;1M\x1b[<0;1;1m\x1b[<0;1;1M\x1b[<0;1;1m",
 		},
 		"drag": {
-			asked: cells, act: func(term *Term) { term.Drag(2, 3, 79, 23) },
+			asked: cells, act: func(term *Term) error { return term.Drag(2, 3, 79, 23) },
 			want: "\x1b[<0;3;4M\x1b[<32;80;24M\x1b[<0;80;24m",
 		},
-		"wheel up":   {asked: cells, act: func(term *Term) { term.WheelUp(2, 3) }, want: "\x1b[<64;3;4M"},
-		"wheel down": {asked: cells, act: func(term *Term) { term.WheelDown(2, 3) }, want: "\x1b[<65;3;4M"},
-		"no mouse":   {asked: "", act: func(term *Term) { term.Click(9, 4) }, want: ""},
+		"wheel up":   {asked: cells, act: func(term *Term) error { return term.WheelUp(2, 3) }, want: "\x1b[<64;3;4M"},
+		"wheel down": {asked: cells, act: func(term *Term) error { return term.WheelDown(2, 3) }, want: "\x1b[<65;3;4M"},
+		"no mouse":   {asked: "", act: func(term *Term) error { return term.Click(9, 4) }, want: ""},
 	}
 
 	for name, tt := range tests {
@@ -54,7 +54,7 @@ func TestMouse(t *testing.T) {
 			got := sentTo(t, func(term *Term) {
 				_, _ = term.emu.WriteString(tt.asked)
 
-				tt.act(term)
+				assert.NoError(t, tt.act(term))
 			})
 			assert.Equal(t, tt.want, got)
 		})

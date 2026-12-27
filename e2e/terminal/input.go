@@ -84,7 +84,7 @@ func (t *Term) AwaitPrompt(ctx context.Context, prompt string) error {
 //   - keys: the key names.
 //
 // Returns:
-//   - error: a failure for a key name it cannot send, before anything is sent, or the write
+//   - error: a failure for a key name it cannot send, before anything is sent, [ErrExited], or the write
 //     failure.
 func (t *Term) Press(keys ...string) error {
 	seqs := make([]string, 0, len(keys))
@@ -141,7 +141,7 @@ func (t *Term) Resize(width, height int) error {
 //   - text: the text.
 //
 // Returns:
-//   - error: the write failure.
+//   - error: [ErrExited], or the write failure.
 func (t *Term) Type(text string) error {
 	for _, char := range text {
 		err := t.write(string(char))
@@ -207,18 +207,36 @@ func (t *Term) reap() {
 	close(t.exited)
 }
 
+// takesInput checks that gofi still runs. A write to the terminal can succeed after gofi has exited.
+//
+// Returns:
+//   - error: [ErrExited].
+func (t *Term) takesInput() error {
+	select {
+	case <-t.exited:
+		return fmt.Errorf("send input: %w", ErrExited)
+	default:
+		return nil
+	}
+}
+
 // write sends bytes to gofi's terminal input.
 //
 // Parameters:
 //   - data: the bytes.
 //
 // Returns:
-//   - error: the write failure.
+//   - error: [ErrExited], or the write failure.
 func (t *Term) write(data string) error {
+	err := t.takesInput()
+	if err != nil {
+		return err
+	}
+
 	t.writeMu.Lock()
 	defer t.writeMu.Unlock()
 
-	_, err := t.pty.WriteString(data)
+	_, err = t.pty.WriteString(data)
 	if err != nil {
 		return fmt.Errorf("write to terminal: %w", err)
 	}

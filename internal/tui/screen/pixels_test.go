@@ -37,17 +37,6 @@ func pixelsOn(t *testing.T, r *mouseRig) {
 	require.Contains(t, r.Run(r.Screen().Init()), ansi.RequestModeMouseExtSgrPixel, "the TUI asks")
 
 	r.Send(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
-	turnOn(t, r)
-}
-
-// turnOn answers that the terminal knows pixel reports, which the TUI then turns on, and that they are
-// on.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-func turnOn(t *testing.T, r *mouseRig) {
-	t.Helper()
 
 	turned := r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
 	require.Contains(t, turned, ansi.SetModeMouseExtSgrPixel, "the TUI turns pixel reports on after its wait")
@@ -129,7 +118,8 @@ func TestPixelReports(t *testing.T) {
 
 // TestPixelReportsResume covers a TUI that gets its terminal back, such as after a passphrase prompt,
 // where the terminal reports the pointer in cells until gofi turns pixel reports on again. A click
-// selects its row both before and after that.
+// selects its row both before and after that. One that arrives before the terminal answers can be in cells
+// or in pixels, and selects nothing. An answer from before that says pixel reports are on changes none of it.
 func TestPixelReportsResume(t *testing.T) {
 	t.Parallel()
 
@@ -144,9 +134,19 @@ func TestPixelReportsResume(t *testing.T) {
 		assert.Contains(t, asked, ansi.RequestModeMouseExtSgrPixel)
 
 		r.Click(r.Cell("Moon Safari"))
+		assert.False(t, selected(t, r.Rig, "Moon Safari"), "a click before the answer")
+
+		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
+		r.Click(r.Cell("Moon Safari"))
+		assert.False(t, selected(t, r.Rig, "Moon Safari"), "a click after an old answer")
+
+		wait := r.Update(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
+
+		r.Click(r.Cell("Moon Safari"))
 		assert.True(t, selected(t, r.Rig, "Moon Safari"), "a click in cells")
 
-		turnOn(t, r)
+		require.Contains(t, r.Run(wait), ansi.SetModeMouseExtSgrPixel, "gofi turns pixel reports on again")
+		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
 
 		col, row := r.Cell("Mezzanine")
 		r.Send(tea.MouseClickMsg(at(col, row, 10)))
@@ -154,7 +154,7 @@ func TestPixelReportsResume(t *testing.T) {
 	})
 }
 
-// TestPixelReportsResumeLate covers an answer from before the terminal was handed over that arrives after
+// TestPixelReportsResumeLate covers a terminal handed over before its first answer, which arrives after
 // the TUI got the terminal back, on a connection so slow that the answer to the new question comes after
 // the TUI's wait. The TUI stays in cells until the terminal says pixel reports are on.
 func TestPixelReportsResumeLate(t *testing.T) {
@@ -164,10 +164,9 @@ func TestPixelReportsResumeLate(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 		require.Contains(t, r.Run(r.Screen().Init()), ansi.RequestModeMouseExtSgrPixel, "the TUI asks")
 		r.Send(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
-		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
 		r.Send(tea.ResumeMsg{})
 
-		late := r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
+		late := r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
 		require.Contains(t, late, ansi.SetModeMouseExtSgrPixel, "the old answer starts the wait")
 		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
 
@@ -200,6 +199,26 @@ func TestPixelReportsResumeStale(t *testing.T) {
 
 		r.Send(tea.ResumeMsg{})
 		assert.Empty(t, r.Run(stale))
+	})
+}
+
+// TestResumeEndsDrag covers a scrollbar held while the TUI hands its terminal over, whose release never
+// comes. The pointer moves no window once the TUI has the terminal back.
+func TestResumeEndsDrag(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
+		r.Send(tea.MouseMotionMsg{X: barCol, Y: barTop + 2, Button: tea.MouseLeft, Mod: 0})
+
+		held := footer(t, r)
+		require.NotEqual(t, "1–25 of 1,046", held, "the drag moves the window")
+
+		r.Send(tea.ResumeMsg{})
+		r.Send(tea.MouseMotionMsg{X: barCol, Y: barTop + 6, Button: tea.MouseNone, Mod: 0})
+		assert.Equal(t, held, footer(t, r))
 	})
 }
 
