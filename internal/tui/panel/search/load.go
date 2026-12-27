@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // tickMsg starts the search of a generation, once typing has paused.
@@ -28,6 +27,13 @@ type answerMsg struct {
 	answer search.Answer
 	// gen is the generation the search belongs to.
 	gen uint64
+}
+
+// chosenMsg is an entry chosen from the context menu of a result. The answers of other sources can
+// move the cursor off that result while the menu is open, so the message has the result's command.
+type chosenMsg struct {
+	// run plays or queues the result, or is nil for a track that does not play in full.
+	run tea.Cmd
 }
 
 // Find starts a find, which is an empty search of one source for one kind of match.
@@ -48,16 +54,15 @@ func (s *State) Find(scope string, kind catalog.Kind) {
 }
 
 // Update handles the messages of the Search view, which are the debounce ticks, the answers, text
-// pasted while its input has the focus, and Play next.
+// pasted while its input has the focus, and an entry chosen from a result's context menu.
 //
-// The first two arrive whether the view shows or not. Play next has the result under the cursor
-// play right after what plays.
+// All but the paste arrive whether the view shows or not.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the requests a tick starts, or nil.
+//   - tea.Cmd: the requests a tick starts, what the chosen entry does, or nil.
 //   - bool: whether the message was the Search view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
@@ -69,8 +74,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case tea.PasteMsg:
 		return s.paste(msg.Content)
-	case view.PlayNextMsg:
-		return s.enqueue(view.PlayNext), true
+	case chosenMsg:
+		return msg.run, true
 	default:
 		return nil, false
 	}

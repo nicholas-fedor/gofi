@@ -151,7 +151,8 @@ func (p *Panel) CursorEntry(st *playback.State) (uint64, bool) {
 	return st.Queue[p.list.Position(st)].ID, true
 }
 
-// FocusKey handles a key press while the Up next panel has focus.
+// FocusKey handles a key press while the Up next panel has focus, and the key of an entry chosen
+// from its context menu.
 //
 // Its keys are the Queue view's, as [table.QueueCursor.Key] lists them, and the panel scrolls to
 // show the cursor.

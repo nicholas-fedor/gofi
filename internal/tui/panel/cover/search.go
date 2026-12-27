@@ -87,16 +87,16 @@ func (c *Cover) SearchMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // searchKey handles a key press while the Search view shows.
 //
-// Ctrl+c quits from either focus, the Add to playlist menu takes every key while it is open, and
-// the view takes the rest.
+// An open menu gets every key from the TUI. Otherwise ctrl+c quits from either focus, and the view
+// takes the rest.
 //
 // Of the keys the view leaves, the favorite key marks or unmarks the artist, album, or track under
 // the cursor. The add to playlist key opens the Add to playlist menu for the album or track under
 // it.
 //
 // The tab keys close the view and open their tab. The keys that open another view close it and are
-// then left to the TUI, which opens that view. The global keys that quit and drive playback keep
-// their meaning.
+// then left to the TUI, which opens that view. The menu key and the global keys that quit and drive
+// playback keep their meaning.
 //
 // Ctrl+r and ctrl+s refresh and pick the source of the Albums tab, so they do nothing here.
 //
@@ -110,8 +110,8 @@ func (c *Cover) searchKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	key := msg.String()
 
 	switch {
-	case c.addTo.Showing():
-		return c.addTo.Key(key), true
+	case c.MenuOpen():
+		return nil, false
 	case key == keymap.Quit:
 		return tea.Quit, true
 	default:
@@ -194,7 +194,8 @@ func leavesSearch(key string) bool {
 
 // passesSearch reports whether a key keeps its global meaning while the search results have focus.
 //
-// The plain arrows scope the search there instead of seeking, so only their shifted forms seek.
+// Those are the menu key and the keys that quit and drive playback. The plain arrows scope the
+// search there instead of seeking, so only their shifted forms seek.
 //
 // Parameters:
 //   - key: the key press.
@@ -202,8 +203,12 @@ func leavesSearch(key string) bool {
 // Returns:
 //   - bool: whether the key passes to the global keys.
 func passesSearch(key string) bool {
+	if keymap.Quits(key) {
+		return true
+	}
+
 	switch key {
-	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift:
+	case keymap.ContextMenu, keymap.ContextMenuKey:
 		return true
 	case keymap.Space, keymap.Next, keymap.Prev, keymap.Shuffle, keymap.Repeat, keymap.VolumeUp, keymap.VolumeUpPlain,
 		keymap.VolumeDown, keymap.Mute, keymap.JumpBack, keymap.JumpForward:

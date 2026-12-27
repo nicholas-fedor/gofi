@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -67,7 +68,7 @@ func (p *Panel) MenuClick(tag any) (tea.Cmd, bool) {
 	}
 
 	if item, chosen := p.context.Click(tag); chosen {
-		return p.choose(&item), true
+		return p.choose(&item, p.contextPress), true
 	}
 
 	if p.outsideMenu(tag) {
@@ -101,8 +102,8 @@ func (p *Panel) MenuHover(tag any) {
 }
 
 // MenuKey hands a key press to the open menu, which takes every key. That is one of the open tab's
-// view, the Add to playlist menu, or the context menu. A view's menu leaves the quit keys to the
-// global keys.
+// view, the Add to playlist menu, or the context menu. A view's menu and the context menu leave the
+// quit keys to the global keys.
 //
 // Parameters:
 //   - key: the key press.
@@ -118,9 +119,9 @@ func (p *Panel) MenuKey(key string) (tea.Cmd, bool) {
 	switch {
 	case p.addTo.Showing():
 		return p.addTo.Key(key), true
-	case p.context.Showing():
+	case p.context.Showing() && !keymap.Quits(key):
 		if item, chosen := p.context.Key(key); chosen {
-			return p.choose(&item), true
+			return p.choose(&item, p.contextPress), true
 		}
 
 		return nil, true

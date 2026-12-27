@@ -62,8 +62,8 @@ func (p *Panel) Navigate(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 	}
 }
 
-// openPlace takes the views' asks to open a place. That is an artist's albums, an album, a tab, a
-// source's card in the Sources view, or a section of the Settings view.
+// openPlace takes the asks to open a place. That is an artist's albums, an album, a tab, the Now
+// playing view, a source's card in the Sources view, or a section of the Settings view.
 //
 // Parameters:
 //   - msg: the message.
@@ -85,6 +85,8 @@ func (p *Panel) openPlace(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 		return cmd, true
 	case view.OpenTabMsg:
 		return p.GoTo(msg.Tab), true
+	case view.OpenNowPlayingMsg:
+		return p.cover.OpenNowPlaying(), true
 	case view.FocusSourceMsg:
 		return tea.Batch(p.GoTo(view.TabSources), p.tabs.Msg(view.TabSources, msg)), true
 	case view.OpenSettingsMsg:

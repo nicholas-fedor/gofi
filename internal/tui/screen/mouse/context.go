@@ -110,8 +110,19 @@ func (m *Mouse) zoneContext(tag any, col, row int) bool {
 		if queued {
 			focused := view.ItemRow(&item)
 			own := view.ContextMenu{Title: focused.Title(), Entries: view.QueueEntries(at, len(st.Queue)), Places: nil}
+			press := func(key string) (tea.Cmd, bool) {
+				// An entry that left the queue while its menu was open takes no key. The cursor would
+				// be on the entry now in its place.
+				if _, _, still := m.upNext.Context(m.state(), zone.ID); !still {
+					return nil, true
+				}
 
-			m.panel.OpenContext(own, []view.Row{focused}, col, row)
+				_, height := m.size()
+
+				return m.upNext.FocusKey(key, height, m.state())
+			}
+
+			m.panel.OpenContext(own, []view.Row{focused}, press, col, row)
 		}
 	case player.NowViewZone, player.ArtistZone, player.AlbumZone:
 		own, focused, playing := view.PlayingMenu(st)
@@ -120,12 +131,16 @@ func (m *Mouse) zoneContext(tag any, col, row int) bool {
 		}
 
 		if !m.panel.Cover().NowPlaying().Showing() {
-			open := menu.ContextItem{Ask: nil, Label: caption.OpenNowPlayingLabel, Key: keymap.NowPlaying}
+			open := menu.ContextItem{
+				Ask: view.OpenNowPlayingMsg{}, Label: caption.OpenNowPlayingLabel, Key: keymap.NowPlaying,
+			}
 
 			own.Places = append([]menu.ContextItem{open}, own.Places...)
 		}
 
-		m.panel.OpenContext(own, []view.Row{focused}, col, row)
+		press := func(key string) (tea.Cmd, bool) { return m.key(key), true }
+
+		m.panel.OpenContext(own, []view.Row{focused}, press, col, row)
 	default:
 		return false
 	}

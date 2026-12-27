@@ -913,9 +913,22 @@ func (_c *MockNowPlaying_Scroll_Call) RunAndReturn(run func(tag any, key string)
 }
 
 // Show provides a mock function for the type MockNowPlaying
-func (_mock *MockNowPlaying) Show() {
-	_mock.Called()
-	return
+func (_mock *MockNowPlaying) Show() tea.Cmd {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Show")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func() tea.Cmd); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
 }
 
 // MockNowPlaying_Show_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Show'
@@ -935,13 +948,13 @@ func (_c *MockNowPlaying_Show_Call) Run(run func()) *MockNowPlaying_Show_Call {
 	return _c
 }
 
-func (_c *MockNowPlaying_Show_Call) Return() *MockNowPlaying_Show_Call {
-	_c.Call.Return()
+func (_c *MockNowPlaying_Show_Call) Return(cmd tea.Cmd) *MockNowPlaying_Show_Call {
+	_c.Call.Return(cmd)
 	return _c
 }
 
-func (_c *MockNowPlaying_Show_Call) RunAndReturn(run func()) *MockNowPlaying_Show_Call {
-	_c.Run(run)
+func (_c *MockNowPlaying_Show_Call) RunAndReturn(run func() tea.Cmd) *MockNowPlaying_Show_Call {
+	_c.Call.Return(run)
 	return _c
 }
 

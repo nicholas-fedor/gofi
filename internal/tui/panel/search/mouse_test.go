@@ -7,12 +7,17 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestClick covers clicks on the view's zones.
@@ -51,31 +56,103 @@ func TestClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestContext covers a right click on a track the search found selecting it and giving the track's
-// title with Play and Add to queue. An album found and a zone that is no row give no menu.
+// TestContext covers a right click on a result selecting it and giving its name with the view's own
+// entries. A track and an album take the entries that play and queue them, and an artist takes Open.
+// A zone that is no row gives no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
-	s := navidromeState(t, nil)
+	found := library.NavidromeSearchResults()
+	plays := []string{caption.PlayLabel, caption.PlayNextLabel, caption.AddToQueueLabel}
+
+	// tests maps the label of each kind of result to the title and the entries of the menu of its
+	// first row.
+	tests := map[string]struct {
+		// title is the menu's title.
+		title string
+		// entries are the labels of its entries.
+		entries []string
+	}{
+		"TRACKS":  {title: found.Tracks[0].Title, entries: plays},
+		"ALBUMS":  {title: found.Albums[0].Title, entries: plays},
+		"ARTISTS": {title: found.Artists[0].Name, entries: []string{caption.OpenLabel}},
+	}
+
+	for label, want := range tests {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+
+			s := navidromeState(t, nil)
+			openAt(s, 30)
+
+			row := rowOf(t, s, library.SearchNavidromeKey, label, 0)
+
+			own, cmd, ok := s.Context(results.RowZone{Row: row})
+			require.True(t, ok)
+			assert.Nil(t, cmd)
+			assert.Equal(t, row, selected(s))
+			assert.False(t, s.Typing(), "the right click moves the focus to the results")
+			assert.Equal(t, want.title, own.Title)
+
+			entries := make([]string, 0, len(own.Entries))
+			for i := range own.Entries {
+				entries = append(entries, own.Entries[i].Label)
+			}
+
+			assert.Equal(t, want.entries, entries)
+		})
+	}
+
+	t.Run("no row", func(t *testing.T) {
+		t.Parallel()
+
+		s := navidromeState(t, nil)
+		openAt(s, 30)
+
+		_, _, ok := s.Context(scopeZone{})
+		assert.False(t, ok)
+	})
+}
+
+// TestContextKeepsResult covers the menu of the last track shown of a search of every source, after
+// the answer of another source left the track no line. Each entry still acts on that track.
+func TestContextKeepsResult(t *testing.T) {
+	t.Parallel()
+
+	ctrl := viewmocks.NewMockPlayer(t)
+	s := newStateWith(t, library.IdleSearchMembers(t), &view.Runtime{Player: ctrl, Call: callNow(t), Load: loadNow(t)})
 	openAt(s, 30)
+	require.NotNil(t, s.setQuery("boards"))
+	require.NotEmpty(t, s.tick(tickMsg{gen: s.gen}))
 
-	track := rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 0)
+	local := answerMsg{key: source.LocalKey, gen: s.gen}
+	local.answer.Results = library.SearchResults()
+	s.answer(&local)
 
-	own, cmd, ok := s.Context(results.RowZone{Row: track})
+	s.list.Move(keymap.End)
+
+	row := selected(s)
+	last, ok := s.list.FocusedTrack()
 	require.True(t, ok)
-	assert.Nil(t, cmd)
-	assert.Equal(t, track, selected(s))
-	assert.False(t, s.Typing(), "the right click moves the focus to the results")
 
-	found, _ := s.list.FocusedTrack()
-	assert.Equal(t, view.ContextMenu{Title: found.Title, Entries: view.PlayEntries()}, own)
+	own, _, ok := s.Context(results.RowZone{Row: row})
+	require.True(t, ok)
 
-	album := rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0)
-	_, _, ok = s.Context(results.RowZone{Row: album})
-	assert.False(t, ok, "an album has no menu yet")
+	late := answerMsg{key: library.SearchNavidromeKey, gen: s.gen}
+	late.answer.Results = library.NavidromeSearchResults()
+	s.answer(&late)
+	require.NotEqual(t, row, selected(s), "the track has no line left")
 
-	_, _, ok = s.Context(scopeZone{})
-	assert.False(t, ok)
+	items := []queue.Item{queue.ItemOf(last)}
+	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
+	ctrl.EXPECT().PlayNext(mock.Anything, items).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
+
+	for i := range own.Entries {
+		cmd, ok := s.Update(own.Entries[i].Ask)
+		require.True(t, ok)
+		assert.Nil(t, run(t, cmd))
+	}
 }
 
 // TestDoubleClickAndScroll covers a double-click on a row, which selects and opens its result, and

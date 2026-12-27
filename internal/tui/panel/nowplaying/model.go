@@ -212,8 +212,13 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 }
 
 // Show shows the view in place of the open tab.
-func (s *State) Show() {
+//
+// Returns:
+//   - tea.Cmd: the fetch of the lyrics while the view shows their page, or nil.
+func (s *State) Show() tea.Cmd {
 	s.shown = true
+
+	return s.fetch()
 }
 
 // Showing reports whether the view shows in place of the open tab, as a nil view never does.

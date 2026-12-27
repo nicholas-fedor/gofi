@@ -28,8 +28,10 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // youtubeKey is the key of the YouTube source of the playlists tests.
@@ -313,6 +315,131 @@ func TestSearchPlaylists(t *testing.T) {
 		assert.Empty(t, r.Toasts(), "the add of the playlist fails nothing")
 		assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.Asked)
 	})
+}
+
+// TestSearchContext covers the ways to choose from the context menu of a track found:
+//   - a click on Play and on Add to queue.
+//   - the arrows and enter, which move the menu's cursor and leave the results' cursor in place.
+//   - the menu key opening the menu on the track under the cursor.
+//   - a middle click, which adds the track with no menu.
+func TestSearchContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r, _ := searchRig(t)
+
+		found := library.NavidromeSearchResults().Tracks[0]
+		track := []queue.Item{queue.ItemOf(found)}
+		_, tracks := cellFrom(t, r, "TRACKS", 0)
+		col, row := cellFrom(t, r, found.Title, tracks)
+
+		r.RightClick(col, row)
+
+		// Play is the entry above Play next.
+		at, next := cellFrom(t, r, "Play next", 0)
+
+		r.Ctrl.EXPECT().Play(mock.Anything, track, 0).Return(nil).Once()
+		r.Click(at, next-1)
+		assert.NotContains(t, r.Frame(), "Play next", "the choice closes the menu")
+
+		r.Ctrl.EXPECT().Add(mock.Anything, track).Return(nil).Times(3)
+		r.RightClick(col, row)
+		r.Click(cellFrom(t, r, "Add to queue", 0))
+
+		r.Press(keymap.ContextMenu)
+		require.Contains(t, r.Frame(), "─ "+found.Title+" ─")
+
+		r.Press(keymap.Down, keymap.Down, keymap.Enter)
+		assert.NotContains(t, r.Frame(), "Play next")
+		assert.Equal(t, found.Title, focused(t, r).title)
+
+		r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseMiddle, Mod: 0})
+		assert.NotContains(t, r.Frame(), "Play next")
+	})
+}
+
+// TestSearchCollectionContext covers the context menus of the results that are no track. Play plays
+// a playlist found with its videos, and Open opens the albums of an artist found.
+func TestSearchCollectionContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lister := newPlaylistLister()
+		found := library.YouTubeSearchResults()
+
+		youtube := emptySearcher()
+		youtube.Reply = library.AnswerWith(0, found, nil)
+
+		r := rig.New(t, &rig.Config{
+			Settings: map[string]string{settings.MouseKey: "true"}, Options: nil,
+			Sources: []source.Connection{youtubeLister(youtube, lister)}, SignIn: &accountstest.Accounts{},
+		})
+		r.Size(120, 36)
+		searched(t, r, "teardrop")
+		r.Press(keymap.Down)
+
+		for focused(t, r).label != "PLAYLISTS" {
+			r.Press(keymap.Down)
+		}
+
+		items := playlistItems(lister.Tracks, catalog.Origin{Source: youtubeKey, Ref: found.Playlists[0].Ref})
+
+		r.Ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
+		r.Press(keymap.ContextMenu)
+		require.Contains(t, r.Frame(), "─ "+found.Playlists[0].Title+" ─")
+		r.Press(keymap.Enter)
+
+		artists, _ := searchRig(t)
+		name := library.NavidromeSearchResults().Artists[0].Name
+		_, label := cellFrom(t, artists, "ARTISTS", 0)
+
+		artists.RightClick(cellFrom(t, artists, name, label))
+		artists.Click(cellFrom(t, artists, "Open ", 0))
+		assert.Contains(t, headerRow(artists), "gofi › Albums › "+name)
+	})
+}
+
+// TestSearchPlayingContext covers the context menu of what plays over a search, whether the input
+// or the results have the focus. Next plays the next track and types nothing. Open Now playing and
+// Open Queue close the search and open their view.
+func TestSearchPlayingContext(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each entry with the place it leaves the breadcrumb at.
+	tests := []struct{ entry, place string }{
+		{"Next ", "gofi › Search"}, {"Open Now playing", "gofi › Now playing"}, {"Open Queue", "gofi › Queue"},
+	}
+
+	// focuses maps the part of the view with the focus to the keys that give it the focus.
+	focuses := map[string][]string{"input": nil, "results": {keymap.Down}}
+
+	for _, tt := range tests {
+		for focus, keys := range focuses {
+			t.Run(strings.TrimSpace(tt.entry)+" from the "+focus, func(t *testing.T) {
+				t.Parallel()
+
+				synctest.Test(t, func(t *testing.T) {
+					r, _ := searchRig(t)
+					r.Size(120, 36)
+					r.Send(live.StateMsg(designtest.State()))
+					r.Press(keys...)
+
+					if tt.entry == "Next " {
+						r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
+					}
+
+					r.RightClick(cellFrom(t, r, "Dissolved Girl", 0))
+					r.Click(cellFrom(t, r, tt.entry, 0))
+					assert.Contains(t, headerRow(r), tt.place)
+
+					if tt.entry == "Next " {
+						assert.Contains(t, headerRow(r), "/ boards")
+						assert.NotContains(t, headerRow(r), "boardsn")
+					}
+				})
+			})
+		}
+	}
 }
 
 // TestSearchSignInStays covers a source whose search tells that the account has to sign in again. A playlist

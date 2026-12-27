@@ -207,9 +207,11 @@ func (b *bar) draw(
 //   - int: the entry chosen, or -1 when the key chose none.
 //   - bool: whether the bar took the key.
 func (b *bar) key(key string, entries int) (int, bool) {
-	switch key {
-	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
+	if keymap.Quits(key) {
 		return -1, false
+	}
+
+	switch key {
 	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		b.cursor = paging.Moved(b.cursor, entries, 0, key)
 	case keymap.Enter:

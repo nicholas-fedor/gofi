@@ -153,11 +153,11 @@ func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 		menu.ContextItem{Ask: nil, Label: caption.PreviousLabel, Key: keymap.Prev},
 	)
 
-	return ContextMenu{
-		Title:   row.Title(),
-		Entries: entries,
-		Places:  []menu.ContextItem{{Ask: nil, Label: caption.OpenQueueLabel, Key: TabQueue.Key()}},
-	}, row, true
+	openQueue := menu.ContextItem{
+		Ask: OpenTabMsg{Tab: TabQueue}, Label: caption.OpenQueueLabel, Key: TabQueue.Key(),
+	}
+
+	return ContextMenu{Title: row.Title(), Entries: entries, Places: []menu.ContextItem{openQueue}}, row, true
 }
 
 // sleepChoices returns the sleep timer's choices. Those are a wait of 15, 30, or 45 minutes, an

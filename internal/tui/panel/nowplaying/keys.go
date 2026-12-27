@@ -25,9 +25,11 @@ import (
 //   - bool: whether the view took the key.
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if !s.shown {
-		s.shown = key == keymap.NowPlaying
+		if key != keymap.NowPlaying {
+			return nil, false
+		}
 
-		return s.fetch(), s.shown
+		return s.Show(), true
 	}
 
 	switch key {

@@ -73,12 +73,12 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 
 	// The view's own menu of the panel's background acts on no row.
 	if _, background := tag.(view.BackgroundZone); background {
-		p.OpenContext(own, nil, col, row)
+		p.OpenContext(own, nil, pressIn(part), col, row)
 
 		return cmd
 	}
 
-	p.OpenContext(own, p.actionRows(), col, row)
+	p.OpenContext(own, p.actionRows(), pressIn(part), col, row)
 
 	return cmd
 }
@@ -93,9 +93,13 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 //   - own: the title and the entries of the menu's owner, such as a view.
 //   - rows: the rows the shared entries act on, which are one row, the rows the user picked, or
 //     none.
+//   - press: does what a key does in the menu's owner, wherever the focus is, and reports whether the
+//     owner took the key.
 //   - col: the pointer's column.
 //   - row: the pointer's row.
-func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int) {
+func (p *Panel) OpenContext(
+	own view.ContextMenu, rows []view.Row, press func(key string) (tea.Cmd, bool), col, row int,
+) {
 	actions, places := own.Entries, own.Places
 
 	switch len(rows) {
@@ -107,6 +111,7 @@ func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int)
 		actions = append(actions, p.pickedEntries(rows)...)
 	}
 
+	p.contextPress = press
 	p.context.Open(own.Title, actions, places, col, row)
 }
 
@@ -120,7 +125,7 @@ func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int)
 //   - tag: the tag of the zone the middle click hit, or nil for no zone.
 //
 // Returns:
-//   - tea.Cmd: what moving the cursor started, with the press of the Add to queue key, or nil.
+//   - tea.Cmd: what moving the cursor started, with the add, or nil.
 func (p *Panel) AddClick(tag any) tea.Cmd {
 	part := p.cover.ShownPart()
 	if _, background := tag.(view.BackgroundZone); part == nil || tag == nil || background {
@@ -134,7 +139,7 @@ func (p *Panel) AddClick(tag any) tea.Cmd {
 
 	for i := range own.Entries {
 		if own.Entries[i].Key == keymap.Add {
-			return tea.Batch(cmd, p.choose(&own.Entries[i]))
+			return tea.Batch(cmd, p.choose(&own.Entries[i], pressIn(part)))
 		}
 	}
 
@@ -144,15 +149,16 @@ func (p *Panel) AddClick(tag any) tea.Cmd {
 // choose acts on an entry of the context menu.
 //
 // The shared entries act on their row. Play next goes to the view the menu is the view's own
-// entries of, and acts on the row under its cursor. Another entry asks for what it names, or for a
-// press of its key, which then acts on the row under the cursor.
+// entries of, and acts on the row under its cursor. Another entry asks for what it names, or presses
+// its key in the menu's owner. A key the owner leaves, such as the refresh key, goes to the TUI.
 //
 // Parameters:
 //   - item: the entry.
+//   - press: does what a key does in the menu's owner.
 //
 // Returns:
 //   - tea.Cmd: the command or the ask.
-func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
+func (p *Panel) choose(item *menu.ContextItem, press func(key string) (tea.Cmd, bool)) tea.Cmd {
 	switch chosen := item.Ask.(type) {
 	case favorAsk:
 		return p.favor(chosen.Rows)
@@ -170,6 +176,10 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 
 		return cmd
 	case nil:
+		if cmd, ok := press(item.Key); ok {
+			return cmd
+		}
+
 		return ask.Ask(ask.PressMsg{Key: item.Key})
 	default:
 		return ask.Ask(chosen)
@@ -320,6 +330,17 @@ func (p *Panel) favored(row *view.Row) (favorite, ok bool) { //nolint:nonamedret
 	default:
 		return false, false
 	}
+}
+
+// pressIn returns the press of a key in a view, for the entries of the context menu the view opens.
+//
+// Parameters:
+//   - part: the view.
+//
+// Returns:
+//   - func(key string) (tea.Cmd, bool): the press, which reports whether the view took the key.
+func pressIn(part view.View) func(key string) (tea.Cmd, bool) {
+	return func(key string) (tea.Cmd, bool) { return part.Key(key, "") }
 }
 
 // trackAlbum returns the ask that opens a track's album with the cursor on the track.

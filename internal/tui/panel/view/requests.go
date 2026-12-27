@@ -30,6 +30,9 @@ type OpenTabMsg struct {
 	Tab TabNumber
 }
 
+// OpenNowPlayingMsg asks the TUI to open the Now playing view.
+type OpenNowPlayingMsg struct{}
+
 // FocusSourceMsg asks the TUI to open the Sources view with a source's card in focus, which the
 // Sources view takes too.
 type FocusSourceMsg struct {

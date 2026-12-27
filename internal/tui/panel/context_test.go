@@ -44,6 +44,7 @@ const (
 //   - its Favorite entry presses the favorite key on the album, after which the entry reads
 //     Unfavorite.
 //   - a right click on the table's head opens the Albums view's own menu, which acts on no album.
+//   - ctrl+c quits past the open menu.
 func TestContextClick(t *testing.T) {
 	t.Parallel()
 
@@ -79,6 +80,10 @@ func TestContextClick(t *testing.T) {
 		require.Contains(t, frame, "─ Albums ─", "the table's head opens the view's own menu")
 		assert.Contains(t, frame, "│ Sort…")
 		assert.NotContains(t, frame, "Add to playlist…")
+
+		quit := r.Update(r.Key(keymap.Quit))
+		require.NotNil(t, quit)
+		assert.IsType(t, tea.QuitMsg{}, quit())
 	})
 }
 
