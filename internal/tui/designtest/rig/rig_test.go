@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -168,6 +169,50 @@ func TestRunWritten(t *testing.T) {
 		assert.Empty(t, r.Run(nil))
 		assert.Empty(t, r.Send(unsettledMsg{}))
 	})
+}
+
+// TestRunSequence covers the order of a sequence's commands. A sequence or a batch inside it is done before
+// its next command. While timers are held, the rest of a sequence does not run after a command that waits,
+// and the other commands of a batch do.
+func TestRunSequence(t *testing.T) {
+	t.Parallel()
+
+	// wait waits on a timer of the bubble it runs in.
+	wait := func() tea.Msg {
+		time.Sleep(time.Second)
+
+		return unsettledMsg{}
+	}
+
+	// tests maps each case to the command, and what it writes with the timers run and held.
+	tests := map[string]struct {
+		cmd       tea.Cmd
+		run, held string
+	}{
+		"sequence inside": {
+			cmd: tea.Sequence(tea.Sequence(tea.Raw("a"), tea.Raw("b")), tea.Raw("c")), run: "abc", held: "abc",
+		},
+		"batch inside": {
+			cmd: tea.Sequence(tea.Batch(tea.Raw("a"), tea.Raw("b")), tea.Raw("c")), run: "abc", held: "abc",
+		},
+		"wait in a sequence": {
+			cmd: tea.Batch(tea.Sequence(tea.Raw("a"), wait, tea.Raw("b")), tea.Raw("c")), run: "abc", held: "ac",
+		},
+		"wait in a batch inside": {
+			cmd: tea.Sequence(tea.Batch(wait, tea.Raw("a")), tea.Raw("b")), run: "ab", held: "a",
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				assert.Equal(t, tt.run, New(t, &Config{}).Run(tt.cmd))
+				assert.Equal(t, tt.held, New(t, &Config{HoldTimers: true}).Run(tt.cmd), "timers held")
+			})
+		})
+	}
 }
 
 // TestRunRawValue covers a raw write of a value that is no text, for which the rig writes what the
@@ -318,7 +363,8 @@ func TestInit(t *testing.T) {
 
 		dark := New(t, &Config{Settings: nil, Options: nil, Sources: none})
 		probe := graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
-		assert.Equal(t, tea.RawMsg{Msg: probe}, dark.Screen().Init()())
+		assert.Equal(t, designtest.RunCmds(query.Terminal(probe)),
+			designtest.RunCmds(dark.Screen().Init()))
 	})
 }
 

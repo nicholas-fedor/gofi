@@ -7,6 +7,8 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -193,7 +195,28 @@ func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
 	return zone.Tag, marked
 }
 
-// RunCmds runs a command and each command of a batch, and returns the messages they deliver.
+// Commands returns the commands of a batch or a sequence, which the program runs itself.
+//
+// Parameters:
+//   - msg: the message a command delivered.
+//
+// Returns:
+//   - []tea.Cmd: the commands, in order.
+//   - bool: whether the message is a batch or a sequence.
+func Commands(msg tea.Msg) ([]tea.Cmd, bool) {
+	// The type of a sequence is unexported, and like a batch it is a slice of commands.
+	cmds, list := reflect.ValueOf(msg), reflect.TypeFor[[]tea.Cmd]()
+	if !cmds.IsValid() || !cmds.CanConvert(list) {
+		return nil, false
+	}
+
+	each, ok := reflect.TypeAssert[[]tea.Cmd](cmds.Convert(list))
+
+	return slices.Clone(each), ok
+}
+
+// RunCmds runs a command and each command of a batch or a sequence, and returns the messages they
+// deliver.
 //
 // It leaves out nil messages, and does not run the commands a message leads to. A test hands each
 // message to the part under test itself.
@@ -202,17 +225,17 @@ func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
 //   - cmd: the command, or nil.
 //
 // Returns:
-//   - []tea.Msg: the messages, in the order of their commands in the batch.
+//   - []tea.Msg: the messages, in the order of their commands.
 func RunCmds(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
 		return nil
 	}
 
 	msg := cmd()
-	if batch, ok := msg.(tea.BatchMsg); ok {
+	if cmds, ok := Commands(msg); ok {
 		var msgs []tea.Msg
 
-		for _, each := range batch {
+		for _, each := range cmds {
 			msgs = append(msgs, RunCmds(each)...)
 		}
 

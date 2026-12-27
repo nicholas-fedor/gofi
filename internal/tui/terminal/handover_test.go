@@ -7,11 +7,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -47,6 +50,113 @@ func TestHandOver(t *testing.T) {
 	handed.SetStderr(nil)
 
 	require.ErrorIs(t, handed.Run(), errGivenUp)
+}
+
+// resumedModel is a model that hands its terminal over as it starts. It quits once it has every message
+// it waits for, such as the outcome and the message that the terminal is back.
+type resumedModel struct {
+	fakeModel
+
+	// handOver is the command that hands the terminal over.
+	handOver tea.Cmd
+	// awaited is how many messages the model waits for.
+	awaited int
+	// sizes is how many window sizes the model still waits for beside them.
+	sizes int
+}
+
+// Init hands the terminal over.
+//
+// Returns:
+//   - tea.Cmd: the command.
+func (r *resumedModel) Init() tea.Cmd {
+	return r.handOver
+}
+
+// Update records the outcome, the message that the terminal is back, and what is written to the
+// terminal as it is. It counts the window sizes.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Model: the model.
+//   - tea.Cmd: a quit once every message came, or nil.
+func (r *resumedModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg.(type) {
+	case tea.ResumeMsg, tea.RawMsg, string:
+		r.seen = append(r.seen, msg)
+	case tea.WindowSizeMsg:
+		r.sizes--
+	default:
+		// The program's other messages do not matter here.
+	}
+
+	if len(r.seen) == r.awaited && r.sizes <= 0 {
+		return r, tea.Quit
+	}
+
+	return r, nil
+}
+
+// TestHandOverResumes covers what a program's model gets after a handover, whether the function fails
+// or not. That is the outcome, and the message that the program has its terminal back.
+func TestHandOverResumes(t *testing.T) {
+	t.Parallel()
+
+	for name, failure := range map[string]error{"done": nil, "failed": errGivenUp} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			model := &resumedModel{fakeModel: fakeModel{}, awaited: 2, sizes: 0, handOver: HandOver(t.Context(),
+				func(context.Context, prompt.Input, io.Writer) error { return failure },
+				func(err error) tea.Msg { return fmt.Sprint(err) },
+			)}
+
+			_, err := tea.NewProgram(model, tea.WithContext(t.Context()), tea.WithInput(nil),
+				tea.WithOutput(io.Discard)).Run()
+			require.NoError(t, err)
+			assert.Equal(t, []tea.Msg{tea.ResumeMsg{}, fmt.Sprint(failure)}, model.seen)
+		})
+	}
+}
+
+// TestHandOverLateQuestion covers a question written to the terminal right after a handover. That
+// is one whose turn came as the terminal was handed over. A program that quits right after it still reads
+// the answer, which it waits for by asking the terminal what it is.
+func TestHandOverLateQuestion(t *testing.T) {
+	t.Parallel()
+
+	const question = ansi.RequestModeMouseExtSgrPixel
+
+	handed := make(chan struct{})
+
+	// The program reads the size of the terminal as it starts and again once it has the terminal back. A quit
+	// before the second size could close the terminal while the program still reads it.
+	model := &resumedModel{fakeModel: fakeModel{}, awaited: 3, sizes: 2, handOver: tea.Batch(
+		HandOver(t.Context(), func(context.Context, prompt.Input, io.Writer) error {
+			close(handed)
+
+			return nil
+		}, func(error) tea.Msg { return "done" }),
+		func() tea.Msg {
+			<-handed
+
+			return tea.Raw(question)()
+		},
+	)}
+	term, screen := ptyTerminal(t)
+
+	_, err := tea.NewProgram(model, tea.WithContext(t.Context()), tea.WithInput(term.In), tea.WithOutput(term.Out),
+		tea.WithEnvironment(term.Env)).Run()
+	require.NoError(t, err)
+
+	screen.waitDrawn(t, question)
+	screen.mu.Lock()
+	defer screen.mu.Unlock()
+
+	_, after, _ := strings.Cut(screen.drawn.String(), question)
+	assert.Contains(t, after, whichTerminal)
 }
 
 // TestHandOverGivenUp covers a terminal that has to be given up before the function gets it. The

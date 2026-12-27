@@ -10,6 +10,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 )
 
 // coverGraphics holds how the terminal draws covers, from the ui.cover_art setting and where gofi
@@ -166,7 +167,7 @@ func (a *Artwork) ask() tea.Cmd {
 		gfx.answers = graphics.NewAnswers(gfx.term.Tmux)
 
 		return tea.Batch(
-			tea.Raw(graphics.Probe(gfx.term)),
+			query.Terminal(graphics.Probe(gfx.term)),
 			tea.Tick(probeWait, func(time.Time) tea.Msg { return probeWaitMsg{} }),
 		)
 	}

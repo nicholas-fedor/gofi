@@ -18,7 +18,7 @@ import (
 
 // TUI is a [terminal.Term] bound to a test, which it fails instead of returning errors.
 //
-// Reads of the screen and the sandbox go through [TUI.Term] because they cannot fail.
+// Reads of the screen, mouse input, and the sandbox go through [TUI.Term] because they cannot fail.
 type TUI struct {
 	// term is the running gofi.
 	term *Process
@@ -52,20 +52,6 @@ func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
 	tb.Logf("answered %q while the terminal took input %s", prompt, mode)
 }
 
-// Click clicks a cell as [terminal.Term.Click] does, failing the test on an error.
-//
-// Parameters:
-//   - col: the column.
-//   - row: the row.
-func (u *TUI) Click(col, row int) {
-	u.tb.Helper()
-
-	err := u.term.Click(col, row)
-	if err != nil {
-		u.tb.Fatalf("click %d,%d: %v", col, row, err)
-	}
-}
-
 // ClickText clicks the first cell of the first place text shows on the screen, once it shows. It
 // fails the test when the text does not show within 10 seconds.
 //
@@ -74,8 +60,7 @@ func (u *TUI) Click(col, row int) {
 func (u *TUI) ClickText(text string) {
 	u.tb.Helper()
 
-	col, row := u.Locate(text)
-	u.Click(col, row)
+	u.term.Click(u.Locate(text))
 }
 
 // Clipboard waits until gofi puts text on the clipboard, failing tb with the screen when it does
@@ -109,21 +94,6 @@ func (u *TUI) Close() {
 	err := u.term.Close()
 	if err != nil {
 		u.tb.Errorf("close gofi: %v", err)
-	}
-}
-
-// DoubleClick double-clicks a cell as [terminal.Term.DoubleClick] does, failing the test on an
-// error.
-//
-// Parameters:
-//   - col: the column.
-//   - row: the row.
-func (u *TUI) DoubleClick(col, row int) {
-	u.tb.Helper()
-
-	err := u.term.DoubleClick(col, row)
-	if err != nil {
-		u.tb.Fatalf("double-click %d,%d: %v", col, row, err)
 	}
 }
 
@@ -203,7 +173,7 @@ func (u *TUI) Snapshot(name string) string {
 	return path
 }
 
-// Term returns the terminal under the test, for calls that return errors.
+// Term returns the terminal under the test, for calls that cannot fail or whose error the test checks.
 //
 // Returns:
 //   - *Process: the terminal.
@@ -274,20 +244,6 @@ func (u *TUI) WaitForFunc(tb testing.TB, what string, cond func(screen []string)
 	err := u.term.Wait(ctx, cond)
 	if err != nil {
 		tb.Fatalf("wait for %s: %v\n%s%s", what, err, u.term.Text(), u.term.Sandbox().LogReport())
-	}
-}
-
-// WheelDown turns the wheel a step down over a cell, failing the test on an error.
-//
-// Parameters:
-//   - col: the column.
-//   - row: the row.
-func (u *TUI) WheelDown(col, row int) {
-	u.tb.Helper()
-
-	err := u.term.WheelDown(col, row)
-	if err != nil {
-		u.tb.Fatalf("wheel down at %d,%d: %v", col, row, err)
 	}
 }
 

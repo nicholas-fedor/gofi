@@ -124,7 +124,7 @@ func New(deps *Deps) *Mouse {
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
 		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, bar: scrollbar.Drag{},
-		ptr:      pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked},
+		ptr:      pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked, turned: false},
 		barMoved: time.Time{}, barWaits: false, cuts: nil, rests: 0, pointed: false, resting: false, on: deps.On,
 	}
 }
@@ -226,7 +226,7 @@ func (m *Mouse) On() bool {
 // as for a TUI that opens on another terminal.
 func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
-	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}
+	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked, turned: false}
 	m.barMoved, m.barWaits, m.pointed, m.resting, m.cuts = time.Time{}, false, false, false, nil
 }
 

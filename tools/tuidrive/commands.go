@@ -117,7 +117,7 @@ func pair(args []string) (first, second int, err error) {
 //   - args: the cell, after the way the wheel turns for wheel.
 //
 // Returns:
-//   - error: [ErrBadArguments], or the write failure.
+//   - error: [ErrBadArguments], or nil.
 func point(term *harness.Process, name string, args []string) error {
 	if name != "wheel" {
 		col, row, err := pair(args)
@@ -126,10 +126,12 @@ func point(term *harness.Process, name string, args []string) error {
 		}
 
 		if name == "dclick" {
-			return commandErr(name, term.DoubleClick(col, row))
+			term.DoubleClick(col, row)
+		} else {
+			term.Click(col, row)
 		}
 
-		return commandErr(name, term.Click(col, row))
+		return nil
 	}
 
 	if len(args) == 0 {
@@ -143,12 +145,14 @@ func point(term *harness.Process, name string, args []string) error {
 
 	switch args[0] {
 	case "up":
-		return commandErr(name, term.WheelUp(col, row))
+		term.WheelUp(col, row)
 	case "down":
-		return commandErr(name, term.WheelDown(col, row))
+		term.WheelDown(col, row)
 	default:
 		return fmt.Errorf("%w: want up or down, got %q", ErrBadArguments, args[0])
 	}
+
+	return nil
 }
 
 // resize resizes the terminal to W H.

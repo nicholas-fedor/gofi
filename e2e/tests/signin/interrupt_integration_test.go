@@ -69,7 +69,7 @@ func askInTUI(t *testing.T, term *terminal.Term) {
 
 	col, row, ok := designtest.Locate(term.Screen(), "+ Plex")
 	require.True(t, ok)
-	require.NoError(t, term.Click(col, row))
+	term.Click(col, row)
 }
 
 // interrupt presses ctrl+c at a prompt. It checks that gofi exits and leaves the terminal to the

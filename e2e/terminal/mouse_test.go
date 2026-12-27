@@ -8,28 +8,55 @@ package terminal
 import (
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 )
 
-// TestMouseSequence covers the SGR bytes sent for each mouse event, whose cells count from 1.
-func TestMouseSequence(t *testing.T) {
+// TestMouse covers the bytes sent for each mouse action, as gofi asked for the mouse. Cells and
+// pixels both count from 1, and a cell is 10 by 20 pixels. A gofi that asked for no mouse gets none.
+func TestMouse(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each event with the bytes an xterm sends for it.
-	tests := []struct {
-		want   string
-		button int
-		x, y   int
-		final  byte
+	const (
+		cells  = ansi.SetModeMouseAnyEvent + ansi.SetModeMouseExtSgr
+		pixels = cells + ansi.SetModeMouseExtSgrPixel
+	)
+
+	// tests maps each case to what gofi asked for, the action, and what gofi gets.
+	tests := map[string]struct {
+		act   func(term *Term)
+		asked string
+		want  string
 	}{
-		{button: sgrLeft, x: 0, y: 0, final: 'M', want: "\x1b[<0;1;1M"},
-		{button: sgrLeft, x: 9, y: 4, final: 'm', want: "\x1b[<0;10;5m"},
-		{button: sgrLeft + sgrMotion, x: 119, y: 35, final: 'M', want: "\x1b[<32;120;36M"},
-		{button: sgrWheelUp, x: 2, y: 3, final: 'M', want: "\x1b[<64;3;4M"},
-		{button: sgrWheelDown, x: 2, y: 3, final: 'M', want: "\x1b[<65;3;4M"},
+		"click in cells": {
+			asked: cells, act: func(term *Term) { term.Click(9, 4) }, want: "\x1b[<0;10;5M\x1b[<0;10;5m",
+		},
+		"click in pixels": {
+			asked: pixels, act: func(term *Term) { term.Click(9, 4) }, want: "\x1b[<0;91;81M\x1b[<0;91;81m",
+		},
+		"double-click": {
+			asked: cells, act: func(term *Term) { term.DoubleClick(0, 0) },
+			want: "\x1b[<0;1;1M\x1b[<0;1;1m\x1b[<0;1;1M\x1b[<0;1;1m",
+		},
+		"drag": {
+			asked: cells, act: func(term *Term) { term.Drag(2, 3, 79, 23) },
+			want: "\x1b[<0;3;4M\x1b[<32;80;24M\x1b[<0;80;24m",
+		},
+		"wheel up":   {asked: cells, act: func(term *Term) { term.WheelUp(2, 3) }, want: "\x1b[<64;3;4M"},
+		"wheel down": {asked: cells, act: func(term *Term) { term.WheelDown(2, 3) }, want: "\x1b[<65;3;4M"},
+		"no mouse":   {asked: "", act: func(term *Term) { term.Click(9, 4) }, want: ""},
 	}
 
-	for _, tt := range tests {
-		assert.Equal(t, tt.want, mouseSequence(tt.button, tt.x, tt.y, tt.final))
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got := sentTo(t, func(term *Term) {
+				_, _ = term.emu.WriteString(tt.asked)
+
+				tt.act(term)
+			})
+			assert.Equal(t, tt.want, got)
+		})
 	}
 }

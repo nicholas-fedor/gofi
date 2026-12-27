@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -38,7 +39,7 @@ var (
 	// errRefused is the error the mock controller returns to test error handling.
 	errRefused = errors.New("refused")
 	// pointerProbe asks the terminal its cell size and whether it reports the pointer in pixels.
-	pointerProbe = graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
+	pointerProbe = query.Terminal(graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel)
 )
 
 // newTestModel builds the TUI over no sources at the 37x12 mini player's size, showing the design
@@ -284,7 +285,8 @@ func TestAppearance(t *testing.T) {
 		assert.NotEqual(t, dark, ground(auto), "a light terminal gets the light variant")
 
 		forced := newTestModel(t, "light")
-		assert.Equal(t, tea.RawMsg{Msg: pointerProbe}, forced.Screen().Init()(), "only the pointer probe")
+		assert.Equal(t, designtest.RunCmds(pointerProbe), designtest.RunCmds(forced.Screen().Init()),
+			"only the pointer probe")
 		forced.Send(tea.BackgroundColorMsg{Color: color.Black})
 		assert.NotEqual(t, dark, ground(forced), "a forced appearance ignores the terminal")
 
@@ -309,7 +311,8 @@ func TestInitCountsOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
 		require.NotNil(t, r.Screen().Init(), "the first start counts the local files")
-		assert.Equal(t, tea.RawMsg{Msg: pointerProbe}, r.Screen().Init()(), "a start after the first counts nothing again")
+		assert.Equal(t, designtest.RunCmds(pointerProbe), designtest.RunCmds(r.Screen().Init()),
+			"a start after the first counts nothing again")
 	})
 }
 

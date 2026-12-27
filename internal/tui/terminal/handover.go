@@ -29,7 +29,8 @@ type handover struct {
 var _ tea.ExecCommand = (*handover)(nil)
 
 // HandOver returns the command that hands the program's terminal to a function, such as a prompt for a
-// passphrase, and takes it back once the function returns.
+// passphrase, and takes it back once the function returns. The model gets a [tea.ResumeMsg] then, as
+// it does after a suspend.
 //
 // The program does nothing else meanwhile, so the function has to return once its context ends. That
 // context also ends once the program has to give the terminal up, such as when the gofi attached to
@@ -38,14 +39,25 @@ var _ tea.ExecCommand = (*handover)(nil)
 // Parameters:
 //   - ctx: the context the function's work derives from.
 //   - run: the function, which gets its context and the terminal's input and output.
-//   - done: returns the message for what the function returned.
+//   - done: returns the message for what the function returned, or is nil for none.
 //
 // Returns:
 //   - tea.Cmd: the command.
 func HandOver(
 	ctx context.Context, run func(ctx context.Context, in prompt.Input, out io.Writer) error, done tea.ExecCallback,
 ) tea.Cmd {
-	return tea.Exec(&handover{ctx: ctx, run: run, in: os.Stdin, out: os.Stdout}, done)
+	return tea.Exec(&handover{ctx: ctx, run: run, in: os.Stdin, out: os.Stdout}, func(err error) tea.Msg {
+		var outcome tea.Cmd
+
+		if done != nil {
+			outcome = func() tea.Msg { return done(err) }
+		}
+
+		// A question whose turn came as the program let go of the terminal is written now, and the
+		// program has stopped waiting for its answer. The cursor's color is one more question, which has
+		// the program wait again before a quit that follows.
+		return tea.Sequence(tea.RequestCursorColor, func() tea.Msg { return tea.ResumeMsg{} }, outcome)()
+	})
 }
 
 // Run runs the function on the terminal.

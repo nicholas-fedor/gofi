@@ -302,7 +302,7 @@ func Spawn(ctx context.Context, spec *Spec) (*Term, error) {
 	}
 
 	term := &Term{
-		waitErr: nil, cmd: cmd, pty: ptmx, emu: cvt.NewEmulator(width, height),
+		waitErr: nil, cmd: cmd, pty: ptmx, emu: newEmulator(width, height),
 		cancel: cancel, changed: make(chan struct{}, 1), exited: make(chan struct{}),
 		pumped: make(chan struct{}), output: nil, pumps: sync.WaitGroup{}, closeOnce: sync.Once{},
 		closeErr: nil, mu: sync.Mutex{}, writeMu: sync.Mutex{},
