@@ -124,7 +124,7 @@ func New(deps *Deps) *Mouse {
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
 		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, bar: scrollbar.Drag{},
-		ptr:      pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked},
+		ptr:      pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked, turned: false},
 		barMoved: time.Time{}, barWaits: false, cuts: nil, rests: 0, pointed: false, resting: false, on: deps.On,
 	}
 }
@@ -226,7 +226,7 @@ func (m *Mouse) On() bool {
 // as for a TUI that opens on another terminal.
 func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
-	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}
+	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked, turned: false}
 	m.barMoved, m.barWaits, m.pointed, m.resting, m.cuts = time.Time{}, false, false, false, nil
 }
 
@@ -301,6 +301,19 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
+// endDrags ends a drag whose release never came. A scrollbar's list still loads where the thumb rests, and
+// the progress bar seeks nowhere.
+//
+// Returns:
+//   - tea.Cmd: the list's loads, or nil.
+func (m *Mouse) endDrags() tea.Cmd {
+	load := m.barLoad()
+
+	m.drag, m.bar = player.SeekDrag{}, scrollbar.Drag{}
+
+	return load
+}
+
 // leftClick handles a press of the left button.
 //
 // An open source, sort, or add source menu takes every click, and a click outside it closes it. The
@@ -361,10 +374,7 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
-	// A drag whose release never came still loads where its thumb rests.
-	load := m.barLoad()
-
-	m.drag, m.bar = player.SeekDrag{}, scrollbar.Drag{}
+	load := m.endDrags()
 
 	switch at.Button {
 	case tea.MouseLeft:

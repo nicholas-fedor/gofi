@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen"
 )
@@ -133,12 +134,12 @@ func (r *Rig) HoldTimers() {
 // Run runs a command and every command the messages it delivers start until no command is left.
 //
 // It hands each message to the TUI and returns what the commands write to the terminal. Each
-// [tea.RawMsg] is written as it prints and then handed to the TUI. It unpacks batches as the
-// program does, and runs their commands in order, one at a time.
+// [tea.RawMsg] is written as it prints and then handed to the TUI. It runs the commands of a batch or
+// a sequence in order, one at a time, before any command that waits.
 //
 // A command that waits on a timer returns once the timer ends on the bubble's clock, at no real
-// time. A rig built with [Config.HoldTimers] leaves such a command waiting instead, and the command
-// returns as the test ends.
+// time. A rig built with [Config.HoldTimers] leaves such a command waiting instead, with the rest of
+// its sequence, and the command returns as the test ends.
 //
 // Commands that never settle fail the test rather than hang it. A run that hands the TUI more than
 // 1,000 messages fails and names the type of the last message. A command that blocks forever
@@ -156,34 +157,27 @@ func (r *Rig) Run(cmd tea.Cmd) string {
 
 	waiting, handled := []tea.Cmd{cmd}, 0
 
+	take := func(msg tea.Msg) {
+		handled++
+
+		if handled > runMessages {
+			require.Failf(r.tb, "the commands do not settle", "%d messages, the last a %T", handled, msg)
+		}
+
+		// The program writes what the message prints as and then hands it to the model.
+		if raw, ok := msg.(tea.RawMsg); ok {
+			_, _ = fmt.Fprint(&written, raw.Msg) // A builder never fails to write.
+		}
+
+		waiting = append(waiting, r.Update(msg))
+	}
+
 	for len(waiting) > 0 {
 		next := waiting[0]
 
 		waiting = waiting[1:]
 
-		if next == nil {
-			continue
-		}
-
-		switch msg := r.deliver(next).(type) {
-		case nil:
-			// The command delivered nothing.
-		case tea.BatchMsg:
-			waiting = append(waiting, msg...)
-		default:
-			handled++
-
-			if handled > runMessages {
-				require.Failf(r.tb, "the commands do not settle", "%d messages, the last a %T", handled, msg)
-			}
-
-			// The program writes what the message prints as and then hands it to the model.
-			if raw, ok := msg.(tea.RawMsg); ok {
-				_, _ = fmt.Fprint(&written, raw.Msg) // A builder never fails to write.
-			}
-
-			waiting = append(waiting, r.Update(msg))
-		}
+		r.unpack(next, take)
 	}
 
 	return written.String()
@@ -264,11 +258,12 @@ func (r *Rig) Update(msg tea.Msg) tea.Cmd {
 //
 // Returns:
 //   - tea.Msg: the message, or nil for none or for a command left waiting.
+//   - bool: whether the command returned.
 //
 //nolint:ireturn // A command delivers any message the TUI takes.
-func (r *Rig) deliver(cmd tea.Cmd) tea.Msg {
+func (r *Rig) deliver(cmd tea.Cmd) (tea.Msg, bool) {
 	if !r.holdTimers {
-		return cmd()
+		return cmd(), true
 	}
 
 	answer := make(chan tea.Msg, 1)
@@ -279,10 +274,48 @@ func (r *Rig) deliver(cmd tea.Cmd) tea.Msg {
 
 	select {
 	case msg := <-answer:
-		return msg
+		return msg, true
 	default:
 		r.tb.Cleanup(func() { <-answer })
 
-		return nil
+		return nil, false
 	}
+}
+
+// unpack runs a command, and the commands of a batch or a sequence it delivers, and hands on each
+// message as it comes. A command left waiting holds back the rest of its sequence, and nothing of its
+// batch.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//   - take: takes each message.
+//
+// Returns:
+//   - bool: whether every command returned.
+func (r *Rig) unpack(cmd tea.Cmd, take func(tea.Msg)) bool {
+	if cmd == nil {
+		return true
+	}
+
+	msg, returned := r.deliver(cmd)
+
+	cmds, several := designtest.Commands(msg)
+	if !several {
+		if msg != nil {
+			take(msg)
+		}
+
+		return returned
+	}
+
+	_, batch := msg.(tea.BatchMsg)
+
+	for _, each := range cmds {
+		returned = r.unpack(each, take) && returned
+		if !returned && !batch {
+			break
+		}
+	}
+
+	return returned
 }

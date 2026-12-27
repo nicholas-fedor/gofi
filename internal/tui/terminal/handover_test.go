@@ -7,11 +7,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -47,6 +49,75 @@ func TestHandOver(t *testing.T) {
 	handed.SetStderr(nil)
 
 	require.ErrorIs(t, handed.Run(), errGivenUp)
+}
+
+// resumedModel is a model that hands its terminal over as it starts. It quits once it has every message
+// it waits for, such as the outcome and the message that the terminal is back.
+type resumedModel struct {
+	fakeModel
+
+	// handOver is the command that hands the terminal over.
+	handOver tea.Cmd
+	// awaited is how many messages the model waits for.
+	awaited int
+	// sizes is how many window sizes the model still waits for beside them.
+	sizes int
+}
+
+// Init hands the terminal over.
+//
+// Returns:
+//   - tea.Cmd: the command.
+func (r *resumedModel) Init() tea.Cmd {
+	return r.handOver
+}
+
+// Update records the outcome, the message that the terminal is back, and what is written to the
+// terminal as it is. It counts the window sizes.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Model: the model.
+//   - tea.Cmd: a quit once every message came, or nil.
+func (r *resumedModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg.(type) {
+	case tea.ResumeMsg, tea.RawMsg, string:
+		r.seen = append(r.seen, msg)
+	case tea.WindowSizeMsg:
+		r.sizes--
+	default:
+		// The program's other messages do not matter here.
+	}
+
+	if len(r.seen) == r.awaited && r.sizes <= 0 {
+		return r, tea.Quit
+	}
+
+	return r, nil
+}
+
+// TestHandOverResumes covers what a program's model gets after a handover, whether the function fails
+// or not. That is the outcome, and the message that the program has its terminal back.
+func TestHandOverResumes(t *testing.T) {
+	t.Parallel()
+
+	for name, failure := range map[string]error{"done": nil, "failed": errGivenUp} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			model := &resumedModel{fakeModel: fakeModel{}, awaited: 2, sizes: 0, handOver: HandOver(t.Context(),
+				func(context.Context, prompt.Input, io.Writer) error { return failure },
+				func(err error) tea.Msg { return fmt.Sprint(err) },
+			)}
+
+			_, err := tea.NewProgram(model, tea.WithContext(t.Context()), tea.WithInput(nil),
+				tea.WithOutput(io.Discard)).Run()
+			require.NoError(t, err)
+			assert.Equal(t, []tea.Msg{tea.ResumeMsg{}, fmt.Sprint(failure)}, model.seen)
+		})
+	}
 }
 
 // TestHandOverGivenUp covers a terminal that has to be given up before the function gets it. The

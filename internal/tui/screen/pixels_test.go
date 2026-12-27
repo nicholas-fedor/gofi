@@ -116,6 +116,112 @@ func TestPixelReports(t *testing.T) {
 	})
 }
 
+// TestPixelReportsResume covers a TUI that gets its terminal back, such as after a passphrase prompt,
+// where the terminal reports the pointer in cells until gofi turns pixel reports on again. A click
+// selects its row both before and after that. One that arrives before the terminal answers can be in cells
+// or in pixels, and selects nothing. An answer from before that says pixel reports are on changes none of it.
+func TestPixelReportsResume(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		pixelsOn(t, r)
+
+		asked := r.Send(tea.ResumeMsg{})
+		assert.Contains(t, asked, ansi.ResetModeMouseExtSgrPixel+ansi.SetModeMouseExtSgr, "gofi starts over in cells")
+		assert.Contains(t, r.Screen().Farewell(), ansi.ResetModeMouseExtSgrPixel,
+			"a quit before the switch to cells is written still turns pixel reports off")
+		assert.Contains(t, asked, ansi.RequestModeMouseExtSgrPixel)
+
+		r.Click(r.Cell("Moon Safari"))
+		assert.False(t, selected(t, r.Rig, "Moon Safari"), "a click before the answer")
+
+		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
+		r.Click(r.Cell("Moon Safari"))
+		assert.False(t, selected(t, r.Rig, "Moon Safari"), "a click after an old answer")
+
+		wait := r.Update(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
+
+		r.Click(r.Cell("Moon Safari"))
+		assert.True(t, selected(t, r.Rig, "Moon Safari"), "a click in cells")
+
+		require.Contains(t, r.Run(wait), ansi.SetModeMouseExtSgrPixel, "gofi turns pixel reports on again")
+		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
+
+		col, row := r.Cell("Mezzanine")
+		r.Send(tea.MouseClickMsg(at(col, row, 10)))
+		assert.True(t, selected(t, r.Rig, "Mezzanine"), "a click in pixels")
+	})
+}
+
+// TestPixelReportsResumeLate covers a terminal handed over before its first answer, which arrives after
+// the TUI got the terminal back, on a connection so slow that the answer to the new question comes after
+// the TUI's wait. The TUI stays in cells until the terminal says pixel reports are on.
+func TestPixelReportsResumeLate(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		require.Contains(t, r.Run(r.Screen().Init()), ansi.RequestModeMouseExtSgrPixel, "the TUI asks")
+		r.Send(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
+		r.Send(tea.ResumeMsg{})
+
+		late := r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
+		require.Contains(t, late, ansi.SetModeMouseExtSgrPixel, "the old answer starts the wait")
+		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
+
+		r.Click(r.Cell("Moon Safari"))
+		assert.True(t, selected(t, r.Rig, "Moon Safari"), "a click in cells")
+
+		r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
+
+		col, row := r.Cell("Mezzanine")
+		r.Send(tea.MouseClickMsg(at(col, row, 10)))
+		assert.True(t, selected(t, r.Rig, "Mezzanine"), "a click in pixels")
+	})
+}
+
+// TestPixelReportsResumeStale covers a switch to pixel reports that waits to be written while the TUI gets its
+// terminal back. The TUI is in cells again by then, so nothing is written.
+func TestPixelReportsResumeStale(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		require.Contains(t, r.Run(r.Screen().Init()), ansi.RequestModeMouseExtSgrPixel, "the TUI asks")
+		r.Send(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
+
+		wait := r.Update(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeReset})
+		require.NotNil(t, wait)
+
+		stale := r.Update(wait())
+		require.NotNil(t, stale, "the switch waits to be written")
+
+		r.Send(tea.ResumeMsg{})
+		assert.Empty(t, r.Run(stale))
+	})
+}
+
+// TestResumeEndsDrag covers a scrollbar held while the TUI hands its terminal over, whose release never
+// comes. The pointer moves no window once the TUI has the terminal back.
+func TestResumeEndsDrag(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
+		r.Send(tea.MouseMotionMsg{X: barCol, Y: barTop + 2, Button: tea.MouseLeft, Mod: 0})
+
+		held := footer(t, r)
+		require.NotEqual(t, "1–25 of 1,046", held, "the drag moves the window")
+
+		r.Send(tea.ResumeMsg{})
+		r.Send(tea.MouseMotionMsg{X: barCol, Y: barTop + 6, Button: tea.MouseNone, Mod: 0})
+		assert.Equal(t, held, footer(t, r))
+	})
+}
+
 // TestCellReports covers a terminal that does not know pixel reports. gofi never turns them on, a
 // click stays in cells, and gofi has nothing to turn off as it leaves. A terminal that keeps them
 // off when gofi turns them on also stays in cells.
@@ -129,6 +235,7 @@ func TestCellReports(t *testing.T) {
 
 		answer := r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeNotRecognized})
 		assert.NotContains(t, answer, ansi.SetModeMouseExtSgrPixel)
+		assert.NotContains(t, r.Send(tea.ResumeMsg{}), ansi.RequestModeMouseExtSgrPixel, "gofi asks no second time")
 
 		r.Click(r.Cell("Moon Safari"))
 		assert.True(t, selected(t, r.Rig, "Moon Safari"))

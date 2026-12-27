@@ -180,6 +180,7 @@ func TestJellyfinAlbums(t *testing.T) {
 	assert.Equal(t, "Massive Attack", albums[0].AlbumArtist)
 	assert.Equal(t, 4*time.Minute+57*time.Second, albums[0].Length())
 
-	_, err = client.AlbumTracks(ctx, "e2e-user", "album-1")
-	require.EqualError(t, err, "album tracks: /Items: not a Jellyfin server response: HTTP 400")
+	tracks, err := client.AlbumTracks(ctx, "e2e-user", "album-1")
+	require.NoError(t, err)
+	assert.Empty(t, tracks)
 }

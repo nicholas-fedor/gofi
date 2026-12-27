@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -61,6 +62,8 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		return m.resize(msg.Width, msg.Height)
+	case tea.ResumeMsg:
+		return m.mouse.Resume()
 	case tea.BackgroundColorMsg:
 		m.themes.Background(&msg)
 	case live.StateMsg:
@@ -304,7 +307,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		return m.panel.Tabs().ResizeParts(area)
 	}
 
-	return tea.Batch(m.panel.Tabs().ResizeParts(area), tea.Raw(graphics.CellQuery))
+	return tea.Batch(m.panel.Tabs().ResizeParts(area), query.Terminal(graphics.CellQuery))
 }
 
 // setState stores a snapshot and keeps the cursor in range.

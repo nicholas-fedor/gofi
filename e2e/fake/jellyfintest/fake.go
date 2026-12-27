@@ -228,7 +228,7 @@ func (f *Fake) issue() map[string]any {
 }
 
 // items answers a page of the user's albums in the server's own order, whatever order the request
-// sets, and no other kind of item.
+// sets. The server has no other kind of item, and answers a request for one with an empty page.
 //
 // Parameters:
 //   - resp: the response.
@@ -240,19 +240,17 @@ func (f *Fake) items(resp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	query := req.URL.Query()
+	query, albums := req.URL.Query(), f.albums
 	if query.Get("IncludeItemTypes") != "MusicAlbum" {
-		http.Error(resp, "only albums are listed", http.StatusBadRequest)
-
-		return
+		albums = nil
 	}
 
-	start := min(max(atoi(query.Get("StartIndex"), 0), 0), len(f.albums))
-	end := min(start+max(atoi(query.Get("Limit"), len(f.albums)), 0), len(f.albums))
+	start := min(max(atoi(query.Get("StartIndex"), 0), 0), len(albums))
+	end := min(start+max(atoi(query.Get("Limit"), len(albums)), 0), len(albums))
 
 	items := make([]map[string]any, 0, end-start)
 
-	for index, album := range f.albums[start:end] {
+	for index, album := range albums[start:end] {
 		var length time.Duration
 
 		for _, track := range album.Tracks {
@@ -265,7 +263,7 @@ func (f *Fake) items(resp http.ResponseWriter, req *http.Request) {
 		})
 	}
 
-	writeJSON(resp, map[string]any{"Items": items, "TotalRecordCount": len(f.albums)})
+	writeJSON(resp, map[string]any{"Items": items, "TotalRecordCount": len(albums)})
 }
 
 // login answers a password sign-in with a new token.

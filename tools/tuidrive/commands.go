@@ -117,7 +117,7 @@ func pair(args []string) (first, second int, err error) {
 //   - args: the cell, after the way the wheel turns for wheel.
 //
 // Returns:
-//   - error: [ErrBadArguments], or the write failure.
+//   - error: [ErrBadArguments], or [terminal.ErrExited].
 func point(term *harness.Process, name string, args []string) error {
 	if name != "wheel" {
 		col, row, err := pair(args)

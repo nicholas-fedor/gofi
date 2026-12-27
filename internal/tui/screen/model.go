@@ -225,7 +225,8 @@ func (m *Model) Farewell() string {
 }
 
 // Filter decides whether gofi serve stops with it and puts the pointer's reports in cells, dropping
-// those that change nothing and passing every other message untouched.
+// those that change nothing. It also drops the terminal's cursor color, which nothing in the TUI uses.
+// Every other message passes untouched.
 //
 // Parameters:
 //   - msg: the message.
@@ -235,6 +236,12 @@ func (m *Model) Farewell() string {
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (m *Model) Filter(msg tea.Msg) tea.Msg {
+	// The cursor's color is the answer to the question query.Terminal adds to each of the TUI's own. It
+	// would draw a frame that shows nothing new.
+	if _, unused := msg.(tea.CursorColorMsg); unused {
+		return nil
+	}
+
 	return m.mouse.Filter(m.quit.Filter(msg))
 }
 

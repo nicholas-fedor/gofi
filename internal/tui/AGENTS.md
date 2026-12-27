@@ -35,6 +35,7 @@ Split a file that would be longer than 400 lines by part, such as `view.go` and 
 - Put copy that several screens share in `components/caption`. Put how a source looks in `components/sourcecard`.
 - The parts around the open view are regions, such as `header`, `sidebar`, `player`, and `upnext`. A region imports only the components and the foundations.
 - `screen/frame` draws the regions. `screen/mouse` maps clicks and the wheel to actions.
+- Ask the terminal a question with `query.Terminal`, never with `tea.Raw`. Its answer can otherwise reach the passphrase prompt or the shell as typed text.
 
 ## Assembly
 

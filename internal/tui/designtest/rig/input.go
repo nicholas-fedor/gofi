@@ -10,6 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // Key prefixes that name a key pressed with a modifier.
@@ -265,14 +267,14 @@ func besideWrites(msg tea.Msg) tea.Msg {
 		return nil
 	}
 
-	batch, several := msg.(tea.BatchMsg)
+	cmds, several := designtest.Commands(msg)
 	if !several {
 		return msg
 	}
 
 	var delivered []tea.Msg
 
-	for _, each := range batch {
+	for _, each := range cmds {
 		if each == nil {
 			continue
 		}

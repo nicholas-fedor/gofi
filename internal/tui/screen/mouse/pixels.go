@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 )
 
 // pixelStep is how far gofi has gone in having the terminal report the pointer in pixels.
@@ -30,10 +31,19 @@ type pointer struct {
 	row int
 	// step is how far turning pixel reports on has gone.
 	step pixelStep
+	// turned reports whether gofi has turned pixel reports on in this terminal, which it undoes as it
+	// leaves.
+	turned bool
 }
 
 // pixelsMsg turns pixel reports on once the first frame has set up the terminal's mouse.
 type pixelsMsg struct{}
+
+// pixelsSwitch turns pixel reports on once the program writes it to the terminal.
+type pixelsSwitch struct {
+	// ptr is how the terminal reports the pointer once the switch is written.
+	ptr *pointer
+}
 
 // How far turning pixel reports on has gone.
 const (
@@ -58,6 +68,10 @@ const (
 // after that frame.
 const pixelsWait = 250 * time.Millisecond
 
+// pixelsQuery asks the terminal for its cell size and then whether it knows SGR-Pixels reports. In
+// that order, the size is known once the mode's report arrives.
+const pixelsQuery = graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
+
 // Probe asks the terminal for its cell size and whether it knows SGR-Pixels reports, while gofi
 // takes the mouse. A terminal that knows them reports the pointer in pixels a moment later. A
 // scrollbar drag then follows the pointer within a cell.
@@ -69,10 +83,9 @@ func (m *Mouse) Probe() tea.Cmd {
 		return nil
 	}
 
-	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsAsked}
+	m.ptr.step = pixelsAsked
 
-	// The cell size is requested first, which makes it known once the mode's report arrives.
-	return tea.Raw(graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel)
+	return query.Terminal(pixelsQuery)
 }
 
 // UsesCellSize reports whether the terminal reports the pointer in pixels, which the cell size
@@ -94,6 +107,8 @@ func (m *Mouse) UsesCellSize() bool {
 // dragged, or leaves a dragged scrollbar's window as it is. One that moves a dragged scrollbar's
 // window becomes the window.
 //
+// After Resume, every report is dropped until the answer about pixel reports arrives.
+//
 // Parameters:
 //   - msg: the message.
 //
@@ -102,6 +117,12 @@ func (m *Mouse) UsesCellSize() bool {
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (m *Mouse) Filter(msg tea.Msg) tea.Msg {
+	// Once the program has its terminal back, a report can be in cells or in pixels. Those after the
+	// terminal's answer are in cells, since gofi asks right after its switch to cells.
+	if _, ok := msg.(tea.MouseMsg); ok && m.ptr.step == pixelsAsked && m.ptr.turned {
+		return nil
+	}
+
 	switch msg := msg.(type) {
 	case uv.CellSizeEvent:
 		m.ptr.cell = uv.Size(msg)
@@ -126,11 +147,37 @@ func (m *Mouse) Filter(msg tea.Msg) tea.Msg {
 // Returns:
 //   - string: the sequence.
 func (m *Mouse) Farewell() string {
-	if m.ptr.step != pixelsTurning && m.ptr.step != pixelsOn {
+	if !m.ptr.turned {
 		return ""
 	}
 
 	return ansi.ResetModeMouseExtSgrPixel
+}
+
+// Resume starts pixel reports over after the program gets its terminal back. It ends a drag, whose release
+// can have gone to what had the terminal meanwhile.
+//
+// The program then sets up the terminal's mouse in cells again. A terminal that keeps one encoding
+// forgets the pixel one with that, and another would go on in pixels, so Resume puts both in cells.
+//
+// Returns:
+//   - tea.Cmd: the loads of a dragged scrollbar's list, with the switch to cells and the questions unless
+//     the terminal reports in cells only, or nil while ui.mouse is off.
+func (m *Mouse) Resume() tea.Cmd {
+	if !m.on {
+		return nil
+	}
+
+	load := m.endDrags()
+
+	if m.ptr.step == pixelsNone {
+		return load
+	}
+
+	// The cell size stays, since an answer from before the terminal was handed over can still come.
+	m.ptr.step = pixelsAsked
+
+	return tea.Batch(load, query.Terminal(ansi.ResetModeMouseExtSgrPixel+ansi.SetModeMouseExtSgr+pixelsQuery))
 }
 
 // motion readies a motion report for the TUI.
@@ -186,14 +233,29 @@ func (m *Mouse) pixelMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		m.ptr.step = pixelsTurning
+		m.ptr.step, m.ptr.turned = pixelsTurning, true
 
-		// The terminal replies to the request only after it has turned pixel reports on. A
-		// pointer report that arrives before the reply is still in cells.
-		return tea.Raw(ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel), true
+		return query.Terminal(pixelsSwitch{ptr: &m.ptr}), true
 	default:
 		return nil, false
 	}
+}
+
+// String returns the sequences the program writes to the terminal. They are "" when the TUI got its terminal
+// back after the switch was sent, since Resume has put the terminal in cells and starts over.
+//
+// The program prints the switch between two updates of the TUI, so the step is the current one.
+//
+// Returns:
+//   - string: the switch and the question whether pixel reports are on, or "".
+func (s pixelsSwitch) String() string {
+	if s.ptr.step != pixelsTurning {
+		return ""
+	}
+
+	// The terminal replies to the question only after it has turned pixel reports on. A pointer report
+	// that arrives before the reply is still in cells.
+	return ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel
 }
 
 // cellOf returns the cell of a pointer report and keeps its place. While the terminal reports
@@ -230,6 +292,11 @@ func (p *pointer) cellOf(at tea.Mouse) tea.Mouse {
 func (p *pointer) report(value ansi.ModeSetting) tea.Cmd {
 	switch p.step {
 	case pixelsAsked:
+		// This answers a question from before gofi turned pixel reports off.
+		if p.turned && value == ansi.ModeSet {
+			return nil
+		}
+
 		if value.IsNotRecognized() || p.cell.Width <= 0 || p.cell.Height <= 0 {
 			p.step = pixelsNone
 
@@ -240,7 +307,8 @@ func (p *pointer) report(value ansi.ModeSetting) tea.Cmd {
 
 		return tea.Tick(pixelsWait, func(time.Time) tea.Msg { return pixelsMsg{} })
 	case pixelsTurning:
-		p.step = pixelsNone
+		// Any other report leaves gofi in cells. It can be the answer to a question from before gofi turned
+		// pixel reports on, with this one still to come.
 		if value.IsSet() {
 			p.step = pixelsOn
 		}

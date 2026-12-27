@@ -4,6 +4,7 @@
 package rig
 
 import (
+	"image/color"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -23,7 +24,8 @@ import (
 
 // TestHostedModel covers the TUI as a program hosts it.
 //
-// Its detach message quits the TUI, and its filter passes what does not quit.
+// Its detach message quits the TUI. Its filter drops the terminal's cursor color and passes what does
+// not quit.
 //
 // It readies for another terminal, which forgets the key pressed before, so a quit after it stops
 // nothing even while ui.q says q quits gofi serve. The mouse forgets the drag of the progress bar
@@ -42,6 +44,7 @@ func TestHostedModel(t *testing.T) {
 
 	assert.Equal(t, tea.Msg(terminal.DetachMsg{}), hosted.Detach())
 	assert.Equal(t, tea.Msg(tea.FocusMsg{}), hosted.Filter(tea.FocusMsg{}))
+	assert.Nil(t, hosted.Filter(tea.CursorColorMsg{Color: color.White}), "the TUI draws no frame for the cursor's color")
 
 	hosted.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	hosted.Update(live.StateMsg(designtest.State()))

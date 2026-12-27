@@ -4,6 +4,7 @@
 package artwork
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // probeArt returns covers that log to a builder, under a ui.cover_art mode.
@@ -52,13 +54,15 @@ func sentProbe(t *testing.T, cmd tea.Cmd) string {
 	require.True(t, ok)
 	require.Len(t, batch, 2, "the probe and its wait")
 
-	raw, ok := batch[0]().(tea.RawMsg)
-	require.True(t, ok)
+	for _, msg := range designtest.RunCmds(batch[0]) {
+		if raw, asked := msg.(tea.RawMsg); asked {
+			return fmt.Sprint(raw.Msg)
+		}
+	}
 
-	text, ok := raw.Msg.(string)
-	require.True(t, ok)
+	require.Fail(t, "the covers send no probe")
 
-	return text
+	return ""
 }
 
 // answer delivers a terminal's replies to the probe to the covers.

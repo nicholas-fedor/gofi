@@ -106,8 +106,39 @@ func TestZoneAt(t *testing.T) {
 	assert.Nil(t, tag)
 }
 
-// TestRunCmds covers RunCmds returning the message of a command, the messages of a nested batch in
-// order without the nil ones, and nothing for a nil command.
+// TestCommands covers the commands of a batch and a sequence, which are a copy, and a message that is
+// neither.
+func TestCommands(t *testing.T) {
+	t.Parallel()
+
+	quit := func() tea.Msg { return tea.QuitMsg{} }
+
+	for name, msg := range map[string]tea.Msg{
+		"batch": tea.Batch(quit, quit)(), "sequence": tea.Sequence(quit, quit)(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cmds, ok := Commands(msg)
+			require.True(t, ok)
+			require.Len(t, cmds, 2)
+
+			cmds[0] = nil
+
+			again, _ := Commands(msg)
+			assert.NotNil(t, again[0], "the message keeps its commands")
+		})
+	}
+
+	for _, msg := range []tea.Msg{nil, "text", tea.QuitMsg{}} {
+		cmds, ok := Commands(msg)
+		assert.False(t, ok)
+		assert.Nil(t, cmds)
+	}
+}
+
+// TestRunCmds covers RunCmds returning the message of a command, the messages of a nested batch or
+// sequence in order without the nil ones, and nothing for a nil command.
 func TestRunCmds(t *testing.T) {
 	t.Parallel()
 
@@ -128,6 +159,11 @@ func TestRunCmds(t *testing.T) {
 		{
 			name: "nested batch",
 			cmd:  tea.Batch(deliver("one"), deliver(nil), tea.Batch(deliver("two"), deliver("three"))),
+			want: []tea.Msg{"one", "two", "three"},
+		},
+		{
+			name: "sequence in a batch",
+			cmd:  tea.Batch(deliver("one"), tea.Sequence(deliver("two"), deliver("three"))),
 			want: []tea.Msg{"one", "two", "three"},
 		},
 	}
