@@ -128,8 +128,8 @@ github.com/ncruces/go-strftime v1.3.0 h1:rE3FcPXcSVCUN+hXlzgzjwNcenf8oNrHoZzuGoh
 github.com/ncruces/go-strftime v1.3.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/nicholas-fedor/flac-decoder v0.2.0 h1:YVpHRg/4mZGXoccdAoxckQCRHW/werr0hshbPx4Y0ZY=
 github.com/nicholas-fedor/flac-decoder v0.2.0/go.mod h1:GYIiIYVv1wwlP48ghv9+4FfgYuFHEagakEhKYMDLp+Y=
-github.com/nicholas-fedor/mp3-decoder v0.3.0 h1:7hU0Kyk0a5osUFsfYlZJwSkVVZVFzxgfYG0foX4uK58=
-github.com/nicholas-fedor/mp3-decoder v0.3.0/go.mod h1:HpCvzSnmsQKp/mS6QmI1N5T8l0Ay68oRBFG1sQCs/HE=
+github.com/nicholas-fedor/mp3-decoder v0.3.1 h1:Eru3d4igkLzP/cDHF4CH/+FPuFIVquWfwTiALZtGN0k=
+github.com/nicholas-fedor/mp3-decoder v0.3.1/go.mod h1:HpCvzSnmsQKp/mS6QmI1N5T8l0Ay68oRBFG1sQCs/HE=
 github.com/orcaman/writerseeker v0.0.0-20200621085525-1d3f536ff85e h1:s2RNOM/IGdY0Y6qfTeUKhDawdHDpK9RGBdx80qN4Ttw=
 github.com/orcaman/writerseeker v0.0.0-20200621085525-1d3f536ff85e/go.mod h1:nBdnFKj15wFbf94Rwfq4m30eAcyY9V/IyKAGQFtqkW0=
 github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58 h1:onHthvaw9LFnH4t2DcNVpwGmV9E1BkGknEliJkfwQj0=
