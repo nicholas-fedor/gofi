@@ -2,7 +2,6 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices", ":semanticCommits", "customManagers:githubActionsVersions"],
   "dependencyDashboardApproval": true,
-  "postUpdateOptions": ["gomodTidy"],
   "customManagers": [
     {
       "customType": "regex",
@@ -15,6 +14,19 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Tidy only the root module after an update. docs/go.mod pins the Hextra theme as a Hugo module, which no Go code imports, so go mod tidy would remove it. Post-update options merge across rules, so tidying is enabled here instead of for every module.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": ["go.mod"],
+      "postUpdateOptions": ["gomodTidy"]
+    },
+    {
+      "description": "Update docs/go.mod on branches of its own. A branch merges the post-update options of every update on it, so sharing a branch with the root module would tidy docs/go.mod too.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": ["docs/go.mod"],
+      "additionalBranchPrefix": "docs-",
+      "commitMessageSuffix": "in the docs site"
+    },
     {
       "matchManagers": ["gomod"],
       "semanticCommitType": "chore"
@@ -40,9 +52,16 @@
       "enabled": false
     },
     {
-      "description": "Automerge non-major updates",
+      "description": "Automerge non-major updates once every status check has passed. Renovate merges them itself, because GitHub's native auto-merge merges a pull request with failing checks when the branch requires none.",
       "matchUpdateTypes": ["minor", "patch", "digest"],
-      "automerge": true
+      "automerge": true,
+      "platformAutomerge": false
+    },
+    {
+      "description": "A Hextra update needs a person to recheck the docs site against the new theme before it merges, because the site wraps some of the theme's templates. Later rules win, so this one follows the automerge rule. Renovate runs go get on the module itself, because the default of ./... matches no packages in docs and would leave the checksum of the theme's contents out of docs/go.sum. The @patch query keeps go get on the minor version Renovate chose, where a bare path would move to the newest release.",
+      "matchPackageNames": ["github.com/imfing/hextra"],
+      "goGetDirs": ["github.com/imfing/hextra@patch"],
+      "automerge": false
     },
     {
       "description": "modernc.org/sqlite supports only the exact modernc.org/libc version its own go.mod names, so libc moves only with sqlite",
