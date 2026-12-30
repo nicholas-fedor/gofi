@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Keep the docs theme pinned by @nicholas-fedor in [#93](https://github.com/nicholas-fedor/gofi/pull/93)
 - Update module github.com/charmbracelet/x/ansi to v0.12.4 by @renovate[bot] in [#81](https://github.com/nicholas-fedor/gofi/pull/81)
 - Update module charm.land/bubbletea/v2 to v2.4.2 by @renovate[bot] in [#79](https://github.com/nicholas-fedor/gofi/pull/79)
 - Update module github.com/xo/terminfo to v1.7.0 by @renovate[bot] in [#89](https://github.com/nicholas-fedor/gofi/pull/89)
