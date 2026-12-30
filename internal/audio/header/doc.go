@@ -10,6 +10,6 @@
 // ffmpeg or call back into playback, so the library scanner can probe every file it indexes.
 //
 // It is also the one place that knows the Ogg layouts the decoders and the seeks read by. Those
-// are an Ogg page ([ParseOggPage]) and the codec its first packet names ([OggCodec]). [Sniff] names the
-// codec of a FLAC or Ogg file from its first bytes.
+// are an Ogg page ([ParseOggPage] and [ReadOggPage]) and the codec its first packet names
+// ([OggCodec]). [Sniff] names the codec of a FLAC or Ogg file from its first bytes.
 package header

@@ -26,8 +26,8 @@ type Decoded struct {
 	// Live carries what a live stream says about itself and has on air, for the player to show, or
 	// nil when it says nothing.
 	Live *audio.LiveFeed
-	// Damaged counts the silent frames played so far in place of damaged ones, or is nil for a decoder
-	// that does not count them.
+	// Damaged counts the silent frames decoded so far in place of damaged ones, or is nil for a decoder
+	// that does not count them. Decoding runs ahead, so some of them may never play.
 	Damaged *atomic.Int64
 	// Format is the stream's native format.
 	Format beep.Format
@@ -50,7 +50,7 @@ var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run 
 // the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
 
-// DamagedTime returns how much silence has played so far in place of damaged audio.
+// DamagedTime returns how much silence has been decoded so far in place of damaged audio.
 //
 // Returns:
 //   - [time.Duration]: the silence, or 0 for a decoder that does not count it.

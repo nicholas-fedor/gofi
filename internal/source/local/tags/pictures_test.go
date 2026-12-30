@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/binary"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,6 +49,45 @@ func pictureBlockOf(kind metadata.PictureType, mediaType string, declared int, d
 	return block.Bytes()
 }
 
+// The layout of an Ogg page, after RFC 3533.
+const (
+	// oggPageHead is the size of a page's header before its segment table.
+	oggPageHead = 27
+	// oggFlagsAt is the offset of the page's flags.
+	oggFlagsAt = 5
+	// oggContinued flags a page that starts with the rest of the packet before it.
+	oggContinued = 0x01
+	// oggSerialAt is the offset of the number of the page's stream.
+	oggSerialAt = 14
+	// oggSegmentsAt is the offset of the page's segment count.
+	oggSegmentsAt = 26
+	// maxLacing is the size of a segment that a packet continues past.
+	maxLacing = 255
+)
+
+// oggIdent is the identification header at the start of the test streams.
+const oggIdent = "\x01vorbis-ident"
+
+// oggPageOf returns an Ogg page without a checksum.
+//
+// Parameters:
+//   - serial: the number of the page's stream, below 256.
+//   - flags: the page's flags.
+//   - table: the lacing values.
+//   - body: the segments.
+//
+// Returns:
+//   - []byte: the page.
+func oggPageOf(serial, flags byte, table, body []byte) []byte {
+	head := make([]byte, oggPageHead, oggPageHead+len(table)+len(body))
+	copy(head, header.OggMagic)
+	head[oggFlagsAt] = flags
+	head[oggSerialAt] = serial
+	head[oggSegmentsAt] = byte(len(table))
+
+	return append(append(head, table...), body...)
+}
+
 // oggOf returns an Ogg stream whose first packet is an identification header and whose second,
 // the comment header, is split across pages of at most perPage segments.
 //
@@ -69,16 +110,8 @@ func oggOf(comments []byte, perPage int) []byte {
 		lacing = append(lacing, maxLacing)
 	}
 
-	page := func(table, body []byte) []byte {
-		head := make([]byte, oggPageHead, oggPageHead+len(table)+len(body))
-		copy(head, header.OggMagic)
-		head[oggSegmentsAt] = byte(len(table))
-
-		return append(append(head, table...), body...)
-	}
-
-	ident := []byte("\x01vorbis-ident")
-	stream := page([]byte{byte(len(ident))}, ident)
+	stream := oggPageOf(0, 0, []byte{byte(len(oggIdent))}, []byte(oggIdent))
+	flags := byte(0)
 
 	for at := 0; len(lacing) > 0; {
 		count := min(perPage, len(lacing))
@@ -88,8 +121,8 @@ func oggOf(comments []byte, perPage int) []byte {
 			size += int(value)
 		}
 
-		stream = append(stream, page(lacing[:count], comments[at:at+size])...)
-		lacing, at = lacing[count:], at+size
+		stream = append(stream, oggPageOf(0, flags, lacing[:count], comments[at:at+size])...)
+		lacing, at, flags = lacing[count:], at+size, oggContinued
 	}
 
 	return stream
@@ -110,16 +143,36 @@ func TestHugePicture(t *testing.T) {
 		return append([]byte("\x03vorbis"), flactest.VorbisComment("TITLE=x", comment(block)).Body...)
 	}
 
+	// firstPage is the size of a stream's first page, which has only its identification header.
+	const firstPage = oggPageHead + 1 + len(oggIdent)
+
+	hugeStream := oggOf(vorbis(huge), maxLacing)
+	junk := bytes.Repeat([]byte("x"), maxLacing)
+	latePacket := slices.Concat(oggPageOf(0, 0, []byte{4}, []byte("junk")), hugeStream)
+	firstPacket := hugeStream[firstPage:]
+	abandoned := slices.Concat(hugeStream[:firstPage], oggPageOf(0, 0, []byte{maxLacing}, junk), firstPacket)
+
+	// Another stream's page sits between the two pages of the comment header.
+	padded := append([]byte("\x03vorbis"),
+		flactest.VorbisComment("TITLE="+strings.Repeat("x", maxLacing), comment(huge)).Body...)
+	split := oggOf(padded, 1)
+	secondPage := firstPage + oggPageHead + 1 + maxLacing
+	interleaved := slices.Concat(split[:secondPage], oggPageOf(1, 0, []byte{4}, []byte("junk")), split[secondPage:])
+
 	for name, tc := range map[string]struct {
 		file []byte
 		bad  bool
 	}{
-		"ogg comment":            {file: oggOf(vorbis(good), 1), bad: false},
-		"ogg huge comment":       {file: oggOf(vorbis(huge), 1), bad: true},
-		"opus huge comment":      {file: oggOf(append([]byte("OpusTags"), flactest.VorbisComment(comment(huge)).Body...), 2), bad: true},
-		"ogg comment not base64": {file: oggOf(append([]byte("\x03vorbis"), flactest.VorbisComment("METADATA_BLOCK_PICTURE=!!").Body...), 1), bad: false},
-		"mp3":                    {file: []byte("ID3\x04\x00\x00\x00\x00\x00\x00"), bad: false},
-		"empty":                  {file: nil, bad: false},
+		"ogg comment":                                 {file: oggOf(vorbis(good), 1), bad: false},
+		"ogg huge comment":                            {file: oggOf(vorbis(huge), 1), bad: true},
+		"ogg huge comment in the first packet":        {file: firstPacket, bad: true},
+		"ogg huge comment in a later packet":          {file: latePacket, bad: true},
+		"ogg huge comment after an unfinished packet": {file: abandoned, bad: true},
+		"ogg huge comment around another stream":      {file: interleaved, bad: true},
+		"opus huge comment":                           {file: oggOf(append([]byte("OpusTags"), flactest.VorbisComment(comment(huge)).Body...), 2), bad: true},
+		"ogg comment not base64":                      {file: oggOf(append([]byte("\x03vorbis"), flactest.VorbisComment("METADATA_BLOCK_PICTURE=!!").Body...), 1), bad: false},
+		"mp3":                                         {file: []byte("ID3\x04\x00\x00\x00\x00\x00\x00"), bad: false},
+		"empty":                                       {file: nil, bad: false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

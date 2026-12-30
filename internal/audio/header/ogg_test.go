@@ -4,8 +4,12 @@
 package header
 
 import (
+	"bytes"
 	"encoding/binary"
+	"io"
+	"slices"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -234,4 +238,58 @@ func TestSniff(t *testing.T) {
 	}
 
 	assert.Equal(t, audio.CodecUnknown, Sniff(nil))
+}
+
+// TestReadOggPage covers reading the pages of a stream one after another. The readers it covers give the
+// bytes whole, one at a time, and with their end.
+func TestReadOggPage(t *testing.T) {
+	t.Parallel()
+
+	first := oggPage(0, vorbisPacket(0, 44_100))
+	second := oggPage(0, make([]byte, 300))
+	second[oggFlagsAt] = oggContinuesPacket
+	stream := slices.Concat(first, second)
+
+	for name, src := range map[string]io.Reader{
+		"whole":     bytes.NewReader(stream),
+		"one byte":  iotest.OneByteReader(bytes.NewReader(stream)),
+		"early end": iotest.DataErrReader(bytes.NewReader(stream)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for at, whole := range [][]byte{first, second} {
+				want, ok := ParseOggPage(whole)
+				require.True(t, ok)
+
+				page, err := ReadOggPage(src)
+				require.NoError(t, err)
+				assert.Equal(t, want, page)
+				assert.True(t, page.Whole())
+				assert.Equal(t, at == 1, page.ContinuesPacket())
+			}
+
+			_, err := ReadOggPage(src)
+			assert.Equal(t, io.EOF, err)
+		})
+	}
+}
+
+// TestReadOggPageFails covers something other than a page, a page cut short in each of its parts, and a read
+// that fails in each.
+func TestReadOggPageFails(t *testing.T) {
+	t.Parallel()
+
+	page := oggPage(0, make([]byte, 300))
+
+	_, err := ReadOggPage(bytes.NewReader(append([]byte("ID3"), page...)))
+	require.ErrorIs(t, err, ErrUnrecognized)
+
+	for _, at := range []int{10, oggPageHeaderSize, oggPageHeaderSize + 1, oggPageHeaderSize + 2, 100} {
+		_, err = ReadOggPage(bytes.NewReader(page[:at]))
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF, "cut at %d", at)
+
+		_, err = ReadOggPage(io.MultiReader(bytes.NewReader(page[:at]), iotest.ErrReader(io.ErrClosedPipe)))
+		require.ErrorIs(t, err, io.ErrClosedPipe, "failed at %d", at)
+	}
 }

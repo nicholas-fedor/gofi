@@ -282,7 +282,8 @@ func libraryTags(src *watchedFile, head []byte) (tag.Metadata, error) {
 	}
 
 	if bytes.HasPrefix(head, []byte(header.OggMagic)) {
-		if hugePicture(src) {
+		// A failed read leaves the picture unchecked.
+		if hugePicture(src) || src.err != nil {
 			return nil, src.failure()
 		}
 

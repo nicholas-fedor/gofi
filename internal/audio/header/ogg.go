@@ -5,7 +5,9 @@ package header
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
+	"io"
 	"iter"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -51,6 +53,8 @@ const (
 	oggMaxSegments = 255
 	// oggLastLacing is the lacing value of a segment that a packet continues past.
 	oggLastLacing = 255
+	// oggContinuesPacket flags a page that starts with the rest of the packet before it.
+	oggContinuesPacket = 0x01
 	// oggBeginsStream flags the first page of a logical stream.
 	oggBeginsStream = 0x02
 	// oggMaxMagic is the longest identification magic a codec's first packet starts with.
@@ -122,6 +126,71 @@ func ParseOggPage(buf []byte) (OggPage, bool) {
 	return page, true
 }
 
+// ReadOggPage reads the next page of an Ogg stream whole.
+//
+// Parameters:
+//   - src: the stream, from the page's start.
+//
+// Returns:
+//   - OggPage: the page.
+//   - error: [io.EOF] at the stream's end, [ErrUnrecognized] for something other than a page, or the read
+//     failure.
+func ReadOggPage(src io.Reader) (OggPage, error) {
+	head := make([]byte, oggPageHeaderSize, oggPageHeaderSize+oggMaxSegments)
+
+	_, err := io.ReadFull(src, head)
+	if errors.Is(err, io.EOF) {
+		return OggPage{}, io.EOF
+	}
+
+	if err != nil {
+		return OggPage{}, fmt.Errorf("read Ogg page: %w", err)
+	}
+
+	if !has(head, 0, OggMagic) {
+		return OggPage{}, fmt.Errorf("%w: not an Ogg page", ErrUnrecognized)
+	}
+
+	head = head[:oggPageHeaderSize+int(head[oggSegmentsAt])]
+
+	err = readRest(src, head[oggPageHeaderSize:])
+	if err != nil {
+		return OggPage{}, err
+	}
+
+	page, _ := ParseOggPage(head)
+
+	page.Body = make([]byte, page.Length-len(head)) //nolint:makezero // Filled by io.ReadFull, not append.
+
+	err = readRest(src, page.Body)
+	if err != nil {
+		return OggPage{}, err
+	}
+
+	return page, nil
+}
+
+// readRest fills buf with more of a page. The stream cannot end there.
+//
+// Parameters:
+//   - src: the stream.
+//   - buf: the buffer to fill.
+//
+// Returns:
+//   - error: [io.ErrUnexpectedEOF] for a page cut short, or the read failure.
+func readRest(src io.Reader, buf []byte) error {
+	_, err := io.ReadFull(src, buf)
+	if errors.Is(err, io.EOF) {
+		err = io.ErrUnexpectedEOF
+	}
+
+	if err != nil {
+		return fmt.Errorf("read Ogg page: %w", err)
+	}
+
+	return nil
+}
+
 // OggCodec names the codec whose identification header starts packet. That is the first packet of
 // an Ogg logical stream.
 //
@@ -171,6 +240,14 @@ func Sniff(head []byte) audio.Codec {
 //   - bool: whether the page begins a logical stream.
 func (p *OggPage) BeginsStream() bool {
 	return p.Flags&oggBeginsStream != 0
+}
+
+// ContinuesPacket reports whether the page starts with the rest of the packet before it.
+//
+// Returns:
+//   - bool: whether the page continues a packet.
+func (p *OggPage) ContinuesPacket() bool {
+	return p.Flags&oggContinuesPacket != 0
 }
 
 // FirstPacket returns the packet in the page's first segments, up to and including the first

@@ -9,10 +9,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
 )
 
 // errShare is the failure of a read on a network share that is away.
@@ -64,6 +67,33 @@ func (f unseekableEnd) Seek(offset int64, whence int) (int64, error) {
 	}
 
 	return f.Reader.Seek(offset, whence)
+}
+
+// recoveringFile is a file whose reads fail once at an offset, as when a share is away for a moment.
+type recoveringFile struct {
+	failingFile
+
+	// failed reports whether a read has failed.
+	failed bool
+}
+
+// Read reads up to the offset, fails there once, and then reads on.
+//
+// Parameters:
+//   - buf: the buffer to fill.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: the failure.
+func (f *recoveringFile) Read(buf []byte) (int, error) {
+	if f.failed {
+		return f.Reader.Read(buf)
+	}
+
+	read, err := f.failingFile.Read(buf)
+	f.failed = err != nil
+
+	return read, err
 }
 
 // readTagged returns a file of the art fixtures' Embedded album, which has tags with a picture.
@@ -143,6 +173,21 @@ func TestReadUnreadable(t *testing.T) {
 			require.NoError(t, err, "%s cut at %d", name, from)
 		}
 	}
+}
+
+// TestReadUncheckedPicture covers an Ogg file whose read fails once while its picture is checked. The tag
+// library allocates what a picture declares, so it reads nothing of a file whose check did not finish.
+func TestReadUncheckedPicture(t *testing.T) {
+	t.Parallel()
+
+	comments := append([]byte("\x03vorbis"), flactest.VorbisComment("TITLE="+strings.Repeat("x", 1000)).Body...)
+	data := oggOf(comments, 1)
+	from := int64(len(data) - 1)
+	file := &recoveringFile{Reader: bytes.NewReader(data), from: from, failed: false}
+
+	_, err := Read(file)
+	require.ErrorIs(t, err, errShare)
+	assert.Equal(t, 1, file.Len(), "the file stays where its read failed")
 }
 
 // TestReadUnseekable covers a file without a tag at its start, whose tag is looked for at its end. A share

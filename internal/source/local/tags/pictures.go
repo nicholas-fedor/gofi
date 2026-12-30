@@ -13,18 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
-// The Ogg and Vorbis comment structures that hold pictures, and limits on what a check reads of them.
+// The Vorbis comment structures that hold pictures, and the limit on what a check reads of a file.
 const (
-	// oggPageHead is the size of an Ogg page's fixed header, before its segment table.
-	oggPageHead = 27
-	// oggSegmentsAt is the offset of an Ogg page's segment count.
-	oggSegmentsAt = 26
-	// maxLacing is the lacing value of a segment that a packet continues past.
-	maxLacing = 255
-	// oggCommentPacket is the place of the comment header among a stream's packets.
-	oggCommentPacket = 1
-	// maxCommentPacket is the most of an Ogg stream's headers a check reads to reach its comments,
-	// far past a comment header with cover art.
+	// maxCommentPacket is the most of an Ogg file a check reads to reach its comments, far past a
+	// comment header with cover art.
 	maxCommentPacket = 32 << 20
 	// pictureKey names the Vorbis comment that holds a picture block, in base64.
 	pictureKey = "metadata_block_picture"
@@ -38,78 +30,73 @@ const (
 // commentMagics start the comment header of each Ogg codec whose comments the tag reader reads.
 var commentMagics = []string{"\x03vorbis", "OpusTags"}
 
-// hugePicture reports whether the comments of an Ogg stream have a picture that declares more bytes than
-// the stream has for it. The tag reader would allocate them all.
+// hugePicture reports whether the comments of an Ogg file have a picture that declares more bytes than
+// the file has for it. The tag reader would allocate them all.
 //
-// It puts the stream's first packets together up to its comment header. A stream cut short before the
-// end of that header has no picture the tag reader reaches.
+// It checks the comment header the tag reader takes, which is the first packet of any stream in the file
+// that starts as one. A file cut short before the end of that header has no picture the tag reader
+// reaches.
 //
 // Parameters:
-//   - src: the stream, from its first page.
+//   - src: the file, from its first page.
 //
 // Returns:
-//   - bool: whether it does, or whether the comment header is too long to tell.
+//   - bool: whether it does, or whether the comment header is too far in to tell.
 func hugePicture(src io.Reader) bool {
-	var (
-		packet []byte
-		done   int
-	)
-
-	head := make([]byte, oggPageHead) //nolint:makezero // Filled by io.ReadFull, not append.
+	// The unfinished packet of each stream, by its number.
+	unfinished := make(map[uint32][]byte)
 
 	for read := 0; read < maxCommentPacket; {
-		_, err := io.ReadFull(src, head)
-		if err != nil || !bytes.HasPrefix(head, []byte(header.OggMagic)) {
-			return false
-		}
-
-		table := make([]byte, head[oggSegmentsAt]) //nolint:makezero // Filled by io.ReadFull, not append.
-
-		_, err = io.ReadFull(src, table)
+		page, err := header.ReadOggPage(src)
 		if err != nil {
 			return false
 		}
 
-		for _, lacing := range table {
-			segment := make([]byte, lacing) //nolint:makezero // Filled by io.ReadFull, not append.
+		read += page.Length
 
-			_, err = io.ReadFull(src, segment)
-			if err != nil {
-				return false
-			}
+		// A page that does not continue a packet drops the unfinished one.
+		var packet []byte
 
-			packet, read = append(packet, segment...), read+int(lacing)
+		if page.ContinuesPacket() {
+			packet = unfinished[page.Serial]
+		}
 
-			if lacing == maxLacing {
+		for segment, ends := range page.Segments() {
+			packet = append(packet, segment...)
+
+			if !ends {
 				continue
 			}
 
-			if done == oggCommentPacket {
-				return hugeInHeader(packet)
+			if list, found := commentList(packet); found {
+				return hugeInComments(list)
 			}
 
-			packet, done = nil, done+1
+			packet = nil
 		}
+
+		unfinished[page.Serial] = packet
 	}
 
 	return true
 }
 
-// hugeInHeader reports whether a comment header has a picture that declares more bytes than it has.
+// commentList returns the comments in a packet.
 //
 // Parameters:
-//   - packet: the comment header, from its codec's magic.
+//   - packet: the packet.
 //
 // Returns:
-//   - bool: whether it does.
-func hugeInHeader(packet []byte) bool {
+//   - []byte: the comments, after the codec's magic.
+//   - bool: whether the packet is a comment header.
+func commentList(packet []byte) ([]byte, bool) {
 	for _, magic := range commentMagics {
 		if list, ok := bytes.CutPrefix(packet, []byte(magic)); ok {
-			return hugeInComments(list)
+			return list, true
 		}
 	}
 
-	return false
+	return nil, false
 }
 
 // hugeInComments reports whether a list of Vorbis comments has a picture that declares more bytes than
