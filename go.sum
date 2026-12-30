@@ -1,7 +1,7 @@
 c2sp.org/CCTV/age v0.0.0-20260829155415-4448f2097b2d h1:Blprhc2SbChNZtWcU+BLTM4YdoqYAS9V7cJgOwJKyAs=
 c2sp.org/CCTV/age v0.0.0-20260829155415-4448f2097b2d/go.mod h1:SrHC2C7r5GkDk8R+NFVzYy/sdj0Ypg9htaPXQq5Cqeo=
-charm.land/bubbletea/v2 v2.4.1 h1:ffowP0sl4LYVQ4iTi3EcIStTwveDREAunEGcKowMpbo=
-charm.land/bubbletea/v2 v2.4.1/go.mod h1:GJzNiZR8969YDfjt6ZXUEgtQqyT1OSzNhazhTvPUPhA=
+charm.land/bubbletea/v2 v2.4.2 h1:8gy/kFCFrVEalaWATT7x8rSxza2wxnc1j7gxiM1i2OM=
+charm.land/bubbletea/v2 v2.4.2/go.mod h1:qVjikwd5HDmxFMgqFuHDjLk9Q9drsqUPYb/JlyCu7R0=
 charm.land/cvt v1.1.0 h1:uRQG3z0WCJ07obT0mrJaxQ6oL0F/Z0nyvlEaU7HdVPg=
 charm.land/cvt v1.1.0/go.mod h1:/fZYFMDxvQy1W80QcNdccJjExqiC3XnvUZLPPnmurZs=
 filippo.io/age v1.4.0 h1:1WiolPTPrUqRHJEnqIBkUs31omwmDJTLFwVln7MHorI=
