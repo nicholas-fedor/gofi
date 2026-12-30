@@ -47,6 +47,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update module github.com/charmbracelet/x/ansi to v0.12.4 by @renovate[bot] in [#81](https://github.com/nicholas-fedor/gofi/pull/81)
+- Update module charm.land/bubbletea/v2 to v2.4.2 by @renovate[bot] in [#79](https://github.com/nicholas-fedor/gofi/pull/79)
+- Update module github.com/xo/terminfo to v1.7.0 by @renovate[bot] in [#89](https://github.com/nicholas-fedor/gofi/pull/89)
+- Update module github.com/vektra/mockery/v3 to v3.10.0 by @renovate[bot] in [#88](https://github.com/nicholas-fedor/gofi/pull/88)
+- Update module github.com/ncruces/go-strftime to v1.3.0 by @renovate[bot] in [#87](https://github.com/nicholas-fedor/gofi/pull/87)
+- Update module github.com/huandu/xstrings to v1.8.1 by @renovate[bot] in [#86](https://github.com/nicholas-fedor/gofi/pull/86)
+- Update peter-evans/create-pull-request action to v8.1.5 by @renovate[bot] in [#85](https://github.com/nicholas-fedor/gofi/pull/85)
+- Update nicholas-fedor/govulncheck-action action to v1.1.4 by @renovate[bot] in [#84](https://github.com/nicholas-fedor/gofi/pull/84)
+- Update nicholas-fedor/actionlint-action action to v1.0.21 by @renovate[bot] in [#83](https://github.com/nicholas-fedor/gofi/pull/83)
+- Update module github.com/imfing/hextra to v0.13.1 by @renovate[bot] in [#82](https://github.com/nicholas-fedor/gofi/pull/82)
+- Update module github.com/bits-and-blooms/bitset to v1.30.3 by @renovate[bot] in [#80](https://github.com/nicholas-fedor/gofi/pull/80)
+- Update dependency vale-cli/vale to v3.33.2 by @renovate[bot] in [#78](https://github.com/nicholas-fedor/gofi/pull/78)
+- Update dependency hugo to v0.173.2 by @renovate[bot] in [#76](https://github.com/nicholas-fedor/gofi/pull/76)
+- Update github.com/charmbracelet/ultraviolet digest to f495e02 by @renovate[bot] in [#75](https://github.com/nicholas-fedor/gofi/pull/75)
 - Update archlinux:latest docker digest to 2ae190a by @renovate[bot] in [#74](https://github.com/nicholas-fedor/gofi/pull/74)
 - Update module github.com/nicholas-fedor/mp3-decoder to v0.3.0 by @renovate[bot] in [#67](https://github.com/nicholas-fedor/gofi/pull/67)
 - Update module github.com/jedib0t/go-pretty/v6 to v6.10.0 by @renovate[bot] in [#66](https://github.com/nicholas-fedor/gofi/pull/66)
