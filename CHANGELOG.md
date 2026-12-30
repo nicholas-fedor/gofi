@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update module github.com/nicholas-fedor/mp3-decoder to v0.3.1 by @renovate[bot] in [#96](https://github.com/nicholas-fedor/gofi/pull/96)
 - Keep the docs theme pinned by @nicholas-fedor in [#93](https://github.com/nicholas-fedor/gofi/pull/93)
 - Update module github.com/charmbracelet/x/ansi to v0.12.4 by @renovate[bot] in [#81](https://github.com/nicholas-fedor/gofi/pull/81)
 - Update module charm.land/bubbletea/v2 to v2.4.2 by @renovate[bot] in [#79](https://github.com/nicholas-fedor/gofi/pull/79)
