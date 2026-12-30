@@ -328,6 +328,31 @@ func TestRescanIsIncremental(t *testing.T) {
 	assert.Equal(t, 3, trackCount(t, db))
 }
 
+// TestRescanReadsTagsAgain covers a scan of unchanged files whose tags the index marks as not read. Each file
+// gets its current tags back and counts as updated. Its length stays as it is, since the file is not read whole.
+func TestRescanReadsTagsAgain(t *testing.T) {
+	t.Parallel()
+
+	db, root := newLibrary(t)
+	scan(t, db, root)
+
+	want := indexedTracks(t, db)
+	for i := range want {
+		want[i].Duration = time.Millisecond
+	}
+
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), `UPDATE tracks SET title = 'x', artist = 'x', album = 'x', album_artist = 'x',
+			genre = 'x', track_no = 99, disc_no = 99, year = 99, duration_ms = 1, tags_read = 0`)
+
+		return err
+	}))
+
+	res := scan(t, db, root)
+	assert.Equal(t, source.ScanResult{Updated: 4, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, want, indexedTracks(t, db))
+}
+
 // TestRescanLargeFolder covers rescans of a folder of more tracks than one read of the index
 // returns, among folders and files whose names start alike.
 //

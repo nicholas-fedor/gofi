@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dhowden/tag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -37,7 +36,7 @@ func readFixtureGain(t *testing.T, name string) audio.Gain {
 
 	t.Cleanup(func() { _ = file.Close() })
 
-	found, err := Read(file)
+	found, err := Read(t.Context(), file)
 	require.NoError(t, err)
 
 	return found.Gain
@@ -78,66 +77,51 @@ func TestReadGainFixtures(t *testing.T) {
 	}
 }
 
-// TestReadGainShapes covers tag shapes beyond the fixtures:
-//   - R128 gains winning over ReplayGain tags.
-//   - ID3v2.2 TXX frames.
-//   - comment frames that are not loudness tags.
-//   - MP4 values with their locale bytes.
+// TestGain covers loudness fields beyond the fixtures:
+//   - R128 gains winning over ReplayGain ones.
 //   - decimal commas.
 //   - values that do not parse or lie out of range.
-func TestReadGainShapes(t *testing.T) {
+func TestGain(t *testing.T) {
 	t.Parallel()
 
-	// tests lists raw tags and the gain data they give.
-	tests := []struct {
-		raw  map[string]any
-		name string
-		want audio.Gain
+	for name, tt := range map[string]struct {
+		found fields
+		want  audio.Gain
 	}{
-		{
-			name: "r128 wins",
-			raw:  map[string]any{"replaygain_track_gain": "-3 dB", "r128_track_gain": "0"},
-			want: audio.Gain{TrackGain: 5, TrackGainKnown: true},
+		"r128 wins": {
+			found: fields{tagTrackGain: "-3 dB", tagR128Track: "0"},
+			want:  audio.Gain{TrackGain: 5, TrackGainKnown: true},
 		},
-		{
-			name: "id3v2.2",
-			raw:  map[string]any{"TXX": &tag.Comm{Description: "REPLAYGAIN_ALBUM_PEAK", Text: "0.5"}},
-			want: audio.Gain{AlbumPeak: 0.5, AlbumPeakKnown: true},
+		"decimal comma": {
+			found: fields{tagTrackGain: "-7,25 dB", tagTrackPeak: "0,75"},
+			want:  audio.Gain{TrackGain: -7.25, TrackPeak: 0.75, TrackGainKnown: true, TrackPeakKnown: true},
 		},
-		{
-			name: "comment frame",
-			raw:  map[string]any{"COMM": &tag.Comm{Description: "replaygain_track_gain", Text: "-1 dB"}},
-		},
-		{
-			name: "mp4 locale",
-			raw:  map[string]any{"REPLAYGAIN_TRACK_GAIN": "\x00\x00\x00\x00+2.5 dB"},
-			want: audio.Gain{TrackGain: 2.5, TrackGainKnown: true},
-		},
-		{
-			name: "decimal comma",
-			raw:  map[string]any{"replaygain_track_gain": "-7,25 dB", "replaygain_track_peak": "0,75"},
-			want: audio.Gain{TrackGain: -7.25, TrackPeak: 0.75, TrackGainKnown: true, TrackPeakKnown: true},
-		},
-		{
-			name: "broken",
-			raw: map[string]any{
-				"replaygain_track_gain": "loud", "replaygain_track_peak": "-1", "replaygain_album_gain": "nan dB",
-				"replaygain_album_peak": "32767", "r128_track_gain": "99999", "title": 3,
+		"broken": {
+			found: fields{
+				tagTrackGain: "loud", tagTrackPeak: "-1", tagAlbumGain: "nan dB", tagAlbumPeak: "32767", tagR128Track: "99999",
 			},
+			want: audio.Gain{},
 		},
-		{
-			name: "out of range",
-			raw:  map[string]any{"replaygain_track_gain": "-80 dB", "r128_album_gain": "x"},
-		},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+		"out of range": {found: fields{tagTrackGain: "-80 dB", tagR128Album: "x"}, want: audio.Gain{}},
+	} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, test.want, gain(test.raw))
+			assert.Equal(t, tt.want, tt.found.gain())
 		})
 	}
+}
+
+// TestAddGain covers named texts, of which only those with the name of a loudness tag in any case count.
+func TestAddGain(t *testing.T) {
+	t.Parallel()
+
+	found := make(fields)
+
+	found.addGain("REPLAYGAIN_ALBUM_PEAK", "0.5")
+	found.addGain("replaygain_album_peak", "0.7")
+	found.addGain("title", "x")
+	assert.Equal(t, fields{tagAlbumPeak: "0.5"}, found)
 }
 
 // TestParseR128 covers converting R128 gains to ReplayGain gains relative to -18 LUFS. An R128
@@ -154,7 +138,7 @@ func TestParseR128(t *testing.T) {
 	}{
 		{text: "0", want: 5, ok: true},
 		{text: "-1280", want: 0, ok: true},
-		{text: " 256 ", want: 6, ok: true},
+		{text: "256", want: 6, ok: true},
 		{text: "-32768", want: -123, ok: true},
 		{text: "32767", want: 32767.0/256 + 5, ok: true},
 		{text: "32768"},
@@ -163,8 +147,11 @@ func TestParseR128(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		got, ok := parseR128(test.text)
-		assert.Equal(t, test.ok, ok, test.text)
-		assert.InDelta(t, test.want, got, 1e-12, test.text)
+		got := parseR128(test.text)
+		require.Equal(t, test.ok, got != nil, test.text)
+
+		if test.ok {
+			assert.InDelta(t, test.want, *got, 1e-12, test.text)
+		}
 	}
 }

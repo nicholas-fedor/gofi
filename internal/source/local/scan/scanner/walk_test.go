@@ -20,7 +20,7 @@ import (
 
 // TestWalkerQueue covers what the walker does with each file:
 //   - a new file and a changed one are read whole.
-//   - an unchanged one that was probed and had its loudness tags read is skipped.
+//   - an unchanged one that was probed and had its tags read is skipped.
 //   - an unchanged one that lacks either has only that read.
 //   - a file that vanished is an error.
 //   - a folder is passed over.

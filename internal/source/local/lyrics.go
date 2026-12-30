@@ -30,7 +30,7 @@ const maxSidecar = 1 << 20
 // order. ID3v2 SYLT frames are not read. A track that cannot be read gets its sidecar's lyrics.
 //
 // Parameters:
-//   - ctx: checked before the files are read.
+//   - ctx: checked before the files are read, and bounds the reads of the tags.
 //   - track: the track, whose Ref is the file's absolute path.
 //
 // Returns:
@@ -57,7 +57,7 @@ func Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error) {
 		return sidecar, nil
 	}
 
-	tagged, err := taggedLyrics(track.Ref)
+	tagged, err := taggedLyrics(ctx, track.Ref)
 	if tagged.Synced || len(sidecar.Lines) == 0 {
 		return tagged, err
 	}
@@ -99,12 +99,13 @@ func sidecarLyrics(path string) (catalog.Lyrics, error) {
 // taggedLyrics reads the lyrics in a track's tags. Missing or malformed tags hold none.
 //
 // Parameters:
+//   - ctx: bounds the reads.
 //   - path: the track's file.
 //
 // Returns:
 //   - catalog.Lyrics: the lyrics, or the zero Lyrics when the tags hold none.
-//   - error: the failure to open or read the track.
-func taggedLyrics(path string) (catalog.Lyrics, error) {
+//   - error: ctx's error, or the failure to open or read the track.
+func taggedLyrics(ctx context.Context, path string) (catalog.Lyrics, error) {
 	file, err := OpenRegular(path)
 	if err != nil {
 		return catalog.Lyrics{}, fmt.Errorf("lyrics: %w", err)
@@ -112,7 +113,7 @@ func taggedLyrics(path string) (catalog.Lyrics, error) {
 
 	defer func() { _ = file.Close() }()
 
-	found, err := tags.Read(file)
+	found, err := tags.Read(ctx, file)
 	if err != nil {
 		return catalog.Lyrics{}, fmt.Errorf("lyrics: %w", err)
 	}

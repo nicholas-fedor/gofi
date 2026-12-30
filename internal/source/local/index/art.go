@@ -64,7 +64,7 @@ func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string,
 			return nil, "", fmt.Errorf("album cover: %w", err)
 		}
 
-		data, mediaType, readErr := embeddedCover(track.Ref)
+		data, mediaType, readErr := embeddedCover(ctx, track.Ref)
 		if len(data) > 0 {
 			return io.NopCloser(bytes.NewReader(data)), mediaType, nil
 		}
@@ -133,13 +133,14 @@ func imageTypes() map[string]string {
 // none.
 //
 // Parameters:
+//   - ctx: bounds the reads.
 //   - path: the track's file.
 //
 // Returns:
 //   - []byte: the picture, or nil for none.
 //   - string: its media type, or "" when the tags name none.
-//   - error: the failure to open or read the file.
-func embeddedCover(path string) ([]byte, string, error) {
+//   - error: ctx's error, or the failure to open or read the file.
+func embeddedCover(ctx context.Context, path string) ([]byte, string, error) {
 	file, err := local.OpenRegular(path)
 	if err != nil {
 		return nil, "", err //nolint:wrapcheck // Art says what it read.
@@ -147,7 +148,7 @@ func embeddedCover(path string) ([]byte, string, error) {
 
 	defer func() { _ = file.Close() }()
 
-	cover, err := tags.Cover(file)
+	cover, err := tags.Cover(ctx, file)
 
 	return cover.Data, cover.MediaType, err //nolint:wrapcheck // Art says what it read.
 }

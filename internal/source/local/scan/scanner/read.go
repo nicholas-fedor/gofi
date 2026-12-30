@@ -53,7 +53,7 @@ func readTrack(
 		return local.Track{}, readError(path, err)
 	}
 
-	found, err := tags.Read(file)
+	found, err := tags.Read(ctx, file)
 	if err != nil {
 		_ = file.Close()
 
@@ -67,29 +67,14 @@ func readTrack(
 		return local.Track{}, readError(path, err)
 	}
 
-	track := local.Track{
-		ModTime:     info.ModTime(),
-		Path:        path,
-		Root:        "",
-		Title:       cmp.Or(found.Title, strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))),
-		Artist:      found.Artist,
-		Album:       found.Album,
-		AlbumArtist: found.AlbumArtist,
-		FiledArtist: "",
-		Genre:       found.Genre,
-		Codec:       indexCodec(codec),
-		StreamCodec: format.Codec,
-		ID:          0,
-		Size:        info.Size(),
-		Duration:    0,
-		TrackNo:     found.Track,
-		DiscNo:      found.Disc,
-		Year:        found.Year,
-		BitDepth:    format.BitDepth,
-		SampleRate:  format.SampleRate,
-		Gain:        found.Gain,
-		SortNames:   found.SortNames,
-	}
+	var track local.Track
+
+	track.Path = path
+	track.ModTime, track.Size = info.ModTime(), info.Size()
+	track.Codec = indexCodec(codec)
+
+	setFormat(&track, format)
+	setTags(&track, &found)
 
 	return readLength(ctx, file, &track, codec, format, ff)
 }
@@ -203,20 +188,19 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 }
 
 // refreshFile reads what the index lacks of one unchanged queued file. It reads the file's
-// stream header when the index has its tags but lacks its format. It reads the file's loudness
-// and sort tags when the index has its other tags but lacks those.
+// stream header when the index lacks its format, and its tags when the index lacks some of them.
 //
 // Parameters:
-//   - ctx: checked before the header is read.
+//   - ctx: bounds the reads.
 //   - dir: the folder being scanned.
 //   - queued: the file, with what to read of it.
 //
 // Returns:
-//   - local.Track: the track's path, and its format or its gain data and sort names as queued asks, with
-//     the other fields unset.
+//   - local.Track: the track's path, and its format or its tags as queued asks, with the other fields
+//     unset.
 //   - error: the open or read failure, or ctx's error. A header the probe does not recognize is not
 //     an error, so the file is recorded as probed with no format. Missing or malformed tags are not
-//     an error either, so the file is recorded with no gain data or sort names.
+//     an error either, so the file is recorded without them.
 func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	file, err := local.OpenRegularIn(dir, queued.rel)
 	if err != nil {
@@ -235,20 +219,41 @@ func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, er
 			return local.Track{}, readError(queued.path, probeErr)
 		}
 
-		track.StreamCodec = format.Codec
-		track.BitDepth = format.BitDepth
-		track.SampleRate = format.SampleRate
+		setFormat(&track, format)
 	}
 
 	if queued.refresh.tags {
-		found, tagErr := tags.Read(file)
+		found, tagErr := tags.Read(ctx, file)
 		if tagErr != nil {
 			return local.Track{}, readError(queued.path, tagErr)
 		}
 
-		track.Gain = found.Gain
-		track.SortNames = found.SortNames
+		setTags(&track, &found)
 	}
 
 	return track, nil
+}
+
+// setFormat records what a file's stream header says in its track.
+//
+// Parameters:
+//   - track: the track.
+//   - format: the format.
+func setFormat(track *local.Track, format header.Info) {
+	track.StreamCodec, track.BitDepth, track.SampleRate = format.Codec, format.BitDepth, format.SampleRate
+}
+
+// setTags records a file's tags in its track. A file without a title has its name for one.
+//
+// Parameters:
+//   - track: the track, with its path.
+//   - found: the tags.
+func setTags(track *local.Track, found *tags.Tags) {
+	name := filepath.Base(track.Path)
+
+	track.Title = cmp.Or(found.Title, strings.TrimSuffix(name, filepath.Ext(name)))
+	track.Artist, track.Album, track.AlbumArtist = found.Artist, found.Album, found.AlbumArtist
+	track.Genre, track.Year = found.Genre, found.Year
+	track.TrackNo, track.DiscNo = found.Track, found.Disc
+	track.Gain, track.SortNames = found.Gain, found.SortNames
 }

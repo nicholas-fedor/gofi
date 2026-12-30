@@ -44,8 +44,7 @@ func TestIndexFailures(t *testing.T) {
 		ModTime: time.Unix(0, 1), BitDepth: 16, SampleRate: 44_100,
 	}
 
-	// header and tagged are an unchanged file whose header, or whose loudness and sort tags, were
-	// read.
+	// header and tagged are an unchanged file whose header, or whose tags, were read.
 	header := outcome{track: track, refresh: refresh{header: true}}
 	tagged := outcome{track: track, refresh: refresh{tags: true}}
 
@@ -87,13 +86,6 @@ func TestIndexFailures(t *testing.T) {
 			broken: `INSERT INTO tracks (root, path, size, mtime, codec, title)
 					VALUES ('/music', CAST('/music/a.flac' AS BLOB), 1, 1, 'flac', 'a');
 				CREATE TRIGGER refuse BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`,
-			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{tagged}) },
-		},
-		{
-			name: "keys row",
-			broken: `INSERT INTO tracks (root, path, size, mtime, codec, title)
-					VALUES ('/music', CAST('/music/a.flac' AS BLOB), 1, 1, 'flac', 'a');
-				CREATE TRIGGER refuse BEFORE UPDATE OF title_key ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`,
 			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{tagged}) },
 		},
 		{

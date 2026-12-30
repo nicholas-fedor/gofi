@@ -5,6 +5,7 @@ package scanner
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -51,7 +52,7 @@ func FuzzReadTags(f *testing.F) {
 			return
 		}
 
-		found, err := readTagsRecovered(data)
+		found, err := readTagsRecovered(t.Context(), data)
 		if err != nil {
 			return
 		}
@@ -145,12 +146,13 @@ func flacWithComments(comments ...string) []byte {
 // becomes the failure it returns.
 //
 // Parameters:
+//   - ctx: bounds the reads.
 //   - data: the file.
 //
 // Returns:
 //   - found: the tags, or the zero Tags on failure.
 //   - err: the read failure, or a failure that says the tag reader panicked.
-func readTagsRecovered(data []byte) (found tags.Tags, err error) {
+func readTagsRecovered(ctx context.Context, data []byte) (found tags.Tags, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {
 			found, err = tags.Tags{}, fmt.Errorf("%w: %v", errTagPanicked, cause)
@@ -159,12 +161,12 @@ func readTagsRecovered(data []byte) (found tags.Tags, err error) {
 
 	file := bytes.NewReader(data)
 
-	_, err = tags.Cover(file)
+	_, err = tags.Cover(ctx, file)
 	if err != nil {
 		return tags.Tags{}, err
 	}
 
-	return tags.Read(file)
+	return tags.Read(ctx, file)
 }
 
 // checkTagged fails the run for tags with untrimmed text.

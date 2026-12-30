@@ -5,11 +5,12 @@ package tags
 
 import (
 	"bytes"
-	"errors"
+	"cmp"
+	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,41 +19,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
 )
 
-// errShare is the failure of a read on a network share that is away.
-var errShare = errors.New("stale file handle")
-
-// failingFile is a file whose reads fail from an offset on.
-type failingFile struct {
+// cancelingFile is a file that cancels its reader's context at a seek.
+type cancelingFile struct {
 	*bytes.Reader
 
-	// from is the first offset that cannot be read.
-	from int64
+	// cancel ends the reader's context.
+	cancel context.CancelFunc
+	// left is how many seeks come before the one that cancels.
+	left int
 }
 
-// Read reads up to the offset, where it fails.
-//
-// Parameters:
-//   - buf: the buffer to fill.
-//
-// Returns:
-//   - int: how many bytes were read.
-//   - error: the failure.
-func (f failingFile) Read(buf []byte) (int, error) {
-	at := f.Size() - int64(f.Len())
-	if at >= f.from {
-		return 0, errShare
-	}
-
-	return f.Reader.Read(buf[:min(int64(len(buf)), f.from-at)])
-}
-
-// unseekableEnd is a file that cannot seek from its end, as when a share is away and the file's size is
-// unknown.
-type unseekableEnd struct {
-	*bytes.Reader
-}
-
-// Seek fails for an offset from the end.
+// Seek moves, and cancels when no seeks are left.
 //
 // Parameters:
 //   - offset: how far to move.
@@ -61,39 +38,14 @@ type unseekableEnd struct {
 // Returns:
 //   - int64: the new offset.
 //   - error: the failure.
-func (f unseekableEnd) Seek(offset int64, whence int) (int64, error) {
-	if whence == io.SeekEnd {
-		return 0, errShare
+func (f *cancelingFile) Seek(offset int64, whence int) (int64, error) {
+	if f.left == 0 {
+		f.cancel()
 	}
+
+	f.left--
 
 	return f.Reader.Seek(offset, whence)
-}
-
-// recoveringFile is a file whose reads fail once at an offset, as when a share is away for a moment.
-type recoveringFile struct {
-	failingFile
-
-	// failed reports whether a read has failed.
-	failed bool
-}
-
-// Read reads up to the offset, fails there once, and then reads on.
-//
-// Parameters:
-//   - buf: the buffer to fill.
-//
-// Returns:
-//   - int: how many bytes were read.
-//   - error: the failure.
-func (f *recoveringFile) Read(buf []byte) (int, error) {
-	if f.failed {
-		return f.Reader.Read(buf)
-	}
-
-	read, err := f.failingFile.Read(buf)
-	f.failed = err != nil
-
-	return read, err
 }
 
 // readTagged returns a file of the art fixtures' Embedded album, which has tags with a picture.
@@ -119,29 +71,37 @@ func TestReadAnyOffset(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{"01 Picture.flac", "02 Picture.mp3"} {
-		file := bytes.NewReader(readTagged(t, name))
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-		_, err := file.Seek(100, io.SeekStart)
-		require.NoError(t, err)
+			file := bytes.NewReader(readTagged(t, name))
 
-		cover, err := Cover(file)
-		require.NoError(t, err)
-		assert.NotEmpty(t, cover.Data, name)
-		assert.Contains(t, cover.MediaType, "image/", name)
+			_, err := file.Seek(100, io.SeekStart)
+			require.NoError(t, err)
+
+			cover, err := Cover(t.Context(), file)
+			require.NoError(t, err)
+			assert.NotEmpty(t, cover.Data)
+			assert.Contains(t, cover.MediaType, "image/")
+		})
 	}
 
 	for _, name := range []string{"track.flac", "track.mp3"} {
-		file, err := os.Open(filepath.Join("..", "scan", "testdata", "gain", name))
-		require.NoError(t, err)
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-		t.Cleanup(func() { _ = file.Close() })
+			file, err := os.Open(filepath.Join("..", "scan", "testdata", "gain", name))
+			require.NoError(t, err)
 
-		_, err = file.Seek(100, io.SeekStart)
-		require.NoError(t, err)
+			defer func() { _ = file.Close() }()
 
-		found, err := Read(file)
-		require.NoError(t, err)
-		assert.Equal(t, gainTagged, found.Gain, name)
+			_, err = file.Seek(100, io.SeekStart)
+			require.NoError(t, err)
+
+			found, err := Read(t.Context(), file)
+			require.NoError(t, err)
+			assert.Equal(t, gainTagged, found.Gain)
+		})
 	}
 }
 
@@ -155,83 +115,74 @@ func TestReadUnreadable(t *testing.T) {
 		data := readTagged(t, name)
 
 		for _, from := range []int64{0, 6, 40, 200} {
-			require.Less(t, from, int64(len(data)))
+			t.Run(fmt.Sprintf("%s at %d", name, from), func(t *testing.T) {
+				t.Parallel()
 
-			_, err := Cover(failingFile{Reader: bytes.NewReader(data), from: from})
-			require.ErrorIs(t, err, errShare, "%s from %d", name, from)
+				require.Less(t, from, int64(len(data)))
 
-			if from < 200 {
-				_, err = Read(failingFile{Reader: bytes.NewReader(data), from: from})
-				require.ErrorIs(t, err, errShare, "%s from %d", name, from)
-			}
+				_, err := Cover(t.Context(), failingFile{Reader: bytes.NewReader(data), from: from})
+				require.ErrorIs(t, err, errShare)
 
-			cover, err := Cover(bytes.NewReader(data[:from]))
-			require.NoError(t, err, "%s cut at %d", name, from)
-			assert.Equal(t, Picture{}, cover, "%s cut at %d", name, from)
+				if from < 200 {
+					_, err = Read(t.Context(), failingFile{Reader: bytes.NewReader(data), from: from})
+					require.ErrorIs(t, err, errShare)
+				}
 
-			_, err = Read(bytes.NewReader(data[:from]))
-			require.NoError(t, err, "%s cut at %d", name, from)
+				cover, err := Cover(t.Context(), bytes.NewReader(data[:from]))
+				require.NoError(t, err)
+				assert.Equal(t, Picture{}, cover)
+
+				_, err = Read(t.Context(), bytes.NewReader(data[:from]))
+				require.NoError(t, err)
+			})
 		}
 	}
 }
 
-// TestReadUncheckedPicture covers an Ogg file whose read fails once while its picture is checked. The tag
-// library allocates what a picture declares, so it reads nothing of a file whose check did not finish.
-func TestReadUncheckedPicture(t *testing.T) {
+// TestReadCanceled covers a context that ends before the first read and one that ends during the reads. The
+// tags and the cover fail with it.
+func TestReadCanceled(t *testing.T) {
 	t.Parallel()
 
-	comments := append([]byte("\x03vorbis"), flactest.VorbisComment("TITLE="+strings.Repeat("x", 1000)).Body...)
-	data := oggOf(comments, 1)
-	from := int64(len(data) - 1)
-	file := &recoveringFile{Reader: bytes.NewReader(data), from: from, failed: false}
+	file := mp4Of(itemOf("\xa9nam", typeUTF8, "x"), itemOf(coverItem, typePNG, "y"))
 
-	_, err := Read(file)
-	require.ErrorIs(t, err, errShare)
-	assert.Equal(t, 1, file.Len(), "the file stays where its read failed")
-}
+	for seeks := range 3 {
+		t.Run(fmt.Sprintf("after %d seeks", seeks), func(t *testing.T) {
+			t.Parallel()
 
-// TestReadUnseekable covers a file without a tag at its start, whose tag is looked for at its end. A share
-// that is away fails the seek there, and the tags and the cover fail with it. A file too short for such a
-// tag fails the seek too, but only has no tags.
-func TestReadUnseekable(t *testing.T) {
-	t.Parallel()
+			ctx, cancel := context.WithCancel(t.Context())
+			_, err := Read(ctx, &cancelingFile{Reader: bytes.NewReader(file), cancel: cancel, left: seeks})
+			require.ErrorIs(t, err, context.Canceled)
 
-	data := []byte("a file with no tag at all")
-	away := unseekableEnd{Reader: bytes.NewReader(data)}
-
-	_, err := Read(away)
-	require.ErrorIs(t, err, errShare)
-
-	_, err = Cover(away)
-	require.ErrorIs(t, err, errShare)
-
-	found, err := Read(bytes.NewReader(data))
-	require.NoError(t, err)
-	assert.Equal(t, Tags{}, found)
-
-	cover, err := Cover(bytes.NewReader(data))
-	require.NoError(t, err)
-	assert.Equal(t, Picture{}, cover)
-}
-
-// TestLeadingNumber covers reading the number before an optional "/total" in track and disc
-// tag values. It covers "n/total" forms, padding, negative numbers, and non-string values.
-func TestLeadingNumber(t *testing.T) {
-	t.Parallel()
-
-	// tests maps each raw tag value to the number read from it.
-	tests := map[any]int{
-		"3":       3,
-		"3/11":    3,
-		" 07 / 9": 7,
-		"/11":     0,
-		"x":       0,
-		"-2":      0,
-		5:         0,
-		nil:       0,
+			ctx, cancel = context.WithCancel(t.Context())
+			_, err = Cover(ctx, &cancelingFile{Reader: bytes.NewReader(file), cancel: cancel, left: seeks})
+			require.ErrorIs(t, err, context.Canceled)
+		})
 	}
+}
 
-	for raw, want := range tests {
-		assert.Equal(t, want, leadingNumber(raw), "%v", raw)
+// TestDetect covers which reader each file goes to, by the tags that each gives. A FLAC file behind an ID3v2 tag
+// has the tags of that tag. A file too short for a tag has none.
+func TestDetect(t *testing.T) {
+	t.Parallel()
+
+	flac := flacOf(flactest.VorbisComment("TITLE=FLAC"))
+
+	for want, file := range map[string][]byte{
+		"FLAC":   flac,
+		"Tone":   oggFLAC(t),
+		"Vorbis": oggOf(append([]byte("\x03vorbis"), flactest.VorbisComment("TITLE=Vorbis").Body...), 1),
+		"ID3":    append(id3Of([2]string{"TIT2", "\x00ID3"}), flac...),
+		"MP4":    mp4Of(itemOf("\xa9nam", typeUTF8, "MP4")),
+		"ID3v1":  append([]byte("audio in some other format"), id3v1Of("ID3v1")...),
+		"":       flac[:3],
+	} {
+		t.Run(cmp.Or(want, "too short"), func(t *testing.T) {
+			t.Parallel()
+
+			found, err := Read(t.Context(), bytes.NewReader(file))
+			require.NoError(t, err)
+			assert.Equal(t, want, found.Title)
+		})
 	}
 }

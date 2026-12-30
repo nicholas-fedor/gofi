@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/flac-decoder/metadata"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4/mp4test"
 )
 
 // seedSize is how much of each audio fixture seeds the corpus, which is the whole header of every
@@ -91,7 +93,7 @@ func FuzzProbe(f *testing.F) {
 	f.Add(wavFile(chunk("LIST", []byte("odd")), chunk(fmtChunk, extensibleBody(formatPCM, 96_000, 32, 24))))
 	f.Add(flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 192_000, 24))
 	f.Add(oggPage(0, opusPacket(1, 44_100)))
-	f.Add(m4a(track(mp4Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))
+	f.Add(m4a(track(mp4test.Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		src := newCounting(data)
@@ -159,9 +161,9 @@ func FuzzOgg(f *testing.F) {
 // ALAC in version 0 and 1 sound descriptions, AAC after a cover art track, and a 64-bit box size.
 func FuzzMP4(f *testing.F) {
 	f.Add(fixture(f, "aac-44k.m4a"))
-	f.Add(m4a(track(mp4Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))
-	f.Add(m4a(track(mp4Box(alacType, sampleEntry(1, 16, 44_100, entryV1Extra), alacConfig(16, 44_100)))))
-	f.Add(m4a(track(mp4Box("jpeg", make([]byte, 40))), track(mp4Box(mp4aType, sampleEntry(0, 16, 44_100, 0)))))
+	f.Add(m4a(track(mp4test.Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))
+	f.Add(m4a(track(mp4test.Box(alacType, sampleEntry(1, 16, 44_100, entryV1Extra), alacConfig(16, 44_100)))))
+	f.Add(m4a(track(mp4test.Box("jpeg", make([]byte, 40))), track(mp4test.Box(mp4aType, sampleEntry(0, 16, 44_100, 0)))))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		fuzzParser(t, data, func(in *source) (Info, error) { return in.mp4(0) })

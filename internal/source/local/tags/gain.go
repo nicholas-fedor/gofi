@@ -4,10 +4,9 @@
 package tags
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
-
-	"github.com/dhowden/tag"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
@@ -39,73 +38,31 @@ const (
 	r128Offset = 5
 )
 
-// gain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over ReplayGain
-// tags, because the Opus format defines only the R128 ones. Tags that do not parse count as
-// missing.
+// addGain sets a loudness field, unless the text is "" or the field is set.
 //
 // Parameters:
-//   - raw: the file's raw tags.
+//   - name: the tag's name, in any case. A name other than a loudness tag's is left out.
+//   - text: the text.
+func (f fields) addGain(name, text string) {
+	name = strings.ToLower(name)
+
+	switch name {
+	case tagTrackGain, tagTrackPeak, tagAlbumGain, tagAlbumPeak, tagR128Track, tagR128Album:
+		f.add(name, text)
+	default:
+	}
+}
+
+// gain returns the ReplayGain data in the fields. An Opus file's R128 gains win over ReplayGain tags,
+// because the Opus format defines only the R128 ones. Tags that do not parse count as missing.
 //
 // Returns:
 //   - audio.Gain: the gain data, with every value missing for a file without loudness tags.
-func gain(raw map[string]any) audio.Gain {
-	fields := gainFields(raw)
-
-	trackGain, albumGain := parseDB(fields[tagTrackGain]), parseDB(fields[tagAlbumGain])
-
-	if r128, ok := parseR128(fields[tagR128Track]); ok {
-		trackGain = &r128
-	}
-
-	if r128, ok := parseR128(fields[tagR128Album]); ok {
-		albumGain = &r128
-	}
-
-	return audio.NewGain(trackGain, parsePeak(fields[tagTrackPeak]), albumGain, parsePeak(fields[tagAlbumPeak]))
-}
-
-// gainFields collects the loudness tags of a file's raw tags, by their lower-case names.
-//
-// Vorbis comments arrive with lower-case names and MP4 freeform atoms with the names they were
-// written with, both as text. ID3v2 TXXX frames arrive under TXXX keys, with the tag's name as
-// their description.
-//
-// Parameters:
-//   - raw: the raw tags.
-//
-// Returns:
-//   - map[string]string: the text of each loudness tag that is set.
-func gainFields(raw map[string]any) map[string]string {
-	fields := make(map[string]string)
-
-	for key, value := range raw {
-		var text string
-
-		name := strings.ToLower(key)
-
-		switch typed := value.(type) {
-		case string:
-			text = typed
-		case *tag.Comm:
-			if !strings.HasPrefix(key, "TXX") {
-				continue
-			}
-
-			name, text = strings.ToLower(typed.Description), typed.Text
-		default:
-			continue
-		}
-
-		switch name {
-		case tagTrackGain, tagTrackPeak, tagAlbumGain, tagAlbumPeak, tagR128Track, tagR128Album:
-			// The tag library leaves an MP4 value's 4-byte locale, which is NUL bytes, in front,
-			// and an ID3v2.4 frame's NUL terminator behind.
-			fields[name] = strings.TrimSpace(strings.Trim(text, "\x00"))
-		default:
-		}
-	}
-
-	return fields
+func (f fields) gain() audio.Gain {
+	return audio.NewGain(
+		cmp.Or(parseR128(f.text(tagR128Track)), parseDB(f.text(tagTrackGain))), parseNumber(f.text(tagTrackPeak)),
+		cmp.Or(parseR128(f.text(tagR128Album)), parseDB(f.text(tagAlbumGain))), parseNumber(f.text(tagAlbumPeak)),
+	)
 }
 
 // parseDB parses a ReplayGain gain, such as "-7.10 dB" or "+3.2", or one with a decimal comma.
@@ -116,27 +73,15 @@ func gainFields(raw map[string]any) map[string]string {
 // Returns:
 //   - *float64: the gain in dB, or nil when text is not one.
 func parseDB(text string) *float64 {
-	text = strings.TrimSpace(text)
-
 	if strings.HasSuffix(strings.ToLower(text), "db") {
-		text = strings.TrimSpace(text[:len(text)-len("db")])
+		text = text[:len(text)-len("db")]
 	}
 
 	return parseNumber(text)
 }
 
-// parsePeak parses a ReplayGain peak, such as "0.988831".
-//
-// Parameters:
-//   - text: the tag's text.
-//
-// Returns:
-//   - *float64: the peak, or nil when text is not a number.
-func parsePeak(text string) *float64 {
-	return parseNumber(strings.TrimSpace(text))
-}
-
-// parseNumber parses a decimal number, with a decimal comma when the number has no point.
+// parseNumber parses a decimal number, such as the peak "0.988831". A number without a point can have a decimal
+// comma.
 //
 // Parameters:
 //   - text: the number.
@@ -148,7 +93,7 @@ func parseNumber(text string) *float64 {
 		text = strings.Replace(text, ",", ".", 1)
 	}
 
-	number, err := strconv.ParseFloat(text, 64)
+	number, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
 	if err != nil {
 		return nil
 	}
@@ -163,13 +108,12 @@ func parseNumber(text string) *float64 {
 //   - text: the tag's text, such as "-1234".
 //
 // Returns:
-//   - float64: the gain in dB at the ReplayGain reference, or 0.
-//   - bool: whether text is an R128 gain.
-func parseR128(text string) (float64, bool) {
-	steps, err := strconv.ParseInt(strings.TrimSpace(text), 10, 16)
+//   - *float64: the gain in dB at the ReplayGain reference, or nil when text is not an R128 gain.
+func parseR128(text string) *float64 {
+	steps, err := strconv.ParseInt(text, 10, 16)
 	if err != nil {
-		return 0, false
+		return nil
 	}
 
-	return float64(steps)/r128Steps + r128Offset, true
+	return new(float64(steps)/r128Steps + r128Offset)
 }

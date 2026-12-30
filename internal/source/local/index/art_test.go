@@ -392,11 +392,11 @@ func TestEmbeddedCover(t *testing.T) {
 		filepath.Join("..", "testdata", "art", "None", "01 Plain.flac"),
 		filepath.Join("..", "scan", "testdata", "music", "Loose", "notes.txt"),
 	} {
-		data, _, err := embeddedCover(path)
+		data, _, err := embeddedCover(t.Context(), path)
 		require.NoError(t, err, path)
 		assert.Empty(t, data, path)
 	}
 
-	_, _, err := embeddedCover(filepath.Join("..", "testdata", "art", "gone.flac"))
+	_, _, err := embeddedCover(t.Context(), filepath.Join("..", "testdata", "art", "gone.flac"))
 	require.ErrorIs(t, err, fs.ErrNotExist)
 }

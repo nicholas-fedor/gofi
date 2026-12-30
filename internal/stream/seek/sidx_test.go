@@ -6,11 +6,14 @@ package seek
 import (
 	"encoding/binary"
 	"math"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4/mp4test"
 )
 
 // TestParseMP4 covers a fragmented MP4 file laid out as YouTube's M4A audio, whose header ends with
@@ -42,47 +45,47 @@ func TestParseMP4(t *testing.T) {
 func TestParseMP4Refuses(t *testing.T) {
 	t.Parallel()
 
-	moov := box("moov", make([]byte, 16))
-	_, ok := parseMP4(append(box("ftyp", []byte("isom")), append(moov, box("mdat", nil)...)...))
+	moov := mp4test.Box("moov", make([]byte, 16))
+	_, ok := parseMP4(append(mp4test.Box("ftyp", []byte("isom")), append(moov, mp4test.Box("mdat", nil)...)...))
 	assert.False(t, ok)
 
 	_, ok = parseMP4(fixture(t, "dash.webm")[:4096])
 	assert.False(t, ok)
 }
 
-// TestBoxSize covers the sizes a box header can give. A size smaller than the header it is written
-// in would slice the box's body backwards, so it reads as unknown.
-func TestBoxSize(t *testing.T) {
+// TestParseMP4Boxes covers a sidx box with each size of header after other boxes, and box sizes that do not
+// fit. The search ends at such a size.
+func TestParseMP4Boxes(t *testing.T) {
 	t.Parallel()
 
-	large := func(size uint64) []byte {
-		out := binary.BigEndian.AppendUint32(nil, 1)
-		out = append(out, "sidx"...)
+	// The box has version 0, reference 1, and 1,000 ticks a second. Its one fragment starts at once.
+	body := []byte("\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x03\xe8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01" +
+		"\x00\x00\x00\x64\x00\x00\x07\xd0\x90\x00\x00\x00")
+	front := slices.Concat(mp4test.Box("ftyp", []byte("isom")), mp4test.Box("moov", make([]byte, 16)))
+	narrow, large := mp4test.Box("sidx", body), mp4test.LargeBox("sidx", body)
 
-		return binary.BigEndian.AppendUint64(out, size)
-	}
-
-	tests := []struct {
-		name string
-		head []byte
-		size int
-		body int
+	for name, tt := range map[string]struct {
+		rest []byte
+		want []cuePoint
+		ok   bool
 	}{
-		{name: "32-bit size", head: box("ftyp", []byte("isom")), size: 12, body: 8},
-		{name: "64-bit size", head: large(40), size: 40, body: 16},
-		{name: "size inside its header", head: []byte("\x00\x00\x00\x04sidx"), size: 0, body: 0},
-		{name: "64-bit size inside its header", head: large(12), size: 0, body: 0},
-		{name: "truncated 64-bit size", head: large(40)[:12], size: 0, body: 0},
-		{name: "64-bit size past an int", head: large(1 << 63), size: 0, body: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+		"32-bit size":            {rest: narrow, want: []cuePoint{{At: 0, Pos: int64(len(front) + len(narrow))}}, ok: true},
+		"64-bit size":            {rest: large, want: []cuePoint{{At: 0, Pos: int64(len(front) + len(large))}}, ok: true},
+		"size inside the header": {rest: append([]byte("\x00\x00\x00\x04free"), narrow...), want: nil, ok: false},
+		"size near the largest": {
+			rest: append([]byte("\x00\x00\x00\x01free\x7f\xff\xff\xff\xff\xff\xff\xff"), narrow...), want: nil, ok: false,
+		},
+		"size above the largest": {
+			rest: append([]byte("\x00\x00\x00\x01free\xff\xff\xff\xff\xff\xff\xff\xff"), narrow...), want: nil, ok: false,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			size, body := boxSize(tt.head, 0)
-			assert.Equal(t, tt.size, size)
-			assert.Equal(t, tt.body, body)
+			index, ok := parseMP4(slices.Concat(front, tt.rest))
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.want, index.frags)
+			assert.Equal(t, len(front), index.header)
 		})
 	}
 }
@@ -145,18 +148,4 @@ func TestReadSidxOverflow(t *testing.T) {
 
 	assert.Equal(t, []cuePoint{{At: time.Duration(last) * time.Second, Pos: 1000}}, readSidx(sidx(last), 1000))
 	assert.Empty(t, readSidx(sidx(1<<62), 1000))
-}
-
-// box builds an MP4 box.
-//
-// Parameters:
-//   - kind: the box type.
-//   - body: its body.
-//
-// Returns:
-//   - []byte: the box.
-func box(kind string, body []byte) []byte {
-	out := binary.BigEndian.AppendUint32(nil, uint32(boxHeader+len(body)))
-
-	return append(append(out, kind...), body...)
 }

@@ -5,13 +5,14 @@ package hls
 
 import (
 	"bytes"
-	"encoding/binary"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/id3/id3test"
 )
 
 // fakeHLS answers HLS requests from memory, without a network, so tests whose playlists change over
@@ -201,26 +202,7 @@ func tsPackets(n int) []byte {
 // Returns:
 //   - []byte: the tag.
 func id3v24(frames ...[]byte) []byte {
-	return id3Tag(4, 0, frames...)
-}
-
-// id3Tag returns an ID3v2 tag of version with flags holding frames.
-//
-// Parameters:
-//   - version: the minor version, such as 4 for ID3v2.4.
-//   - flags: the tag's flags.
-//   - frames: the frames.
-//
-// Returns:
-//   - []byte: the tag.
-func id3Tag(version, flags byte, frames ...[]byte) []byte {
-	body := bytes.Join(frames, nil)
-	size := len(body)
-
-	tag := []byte{'I', 'D', '3', version, 0, flags}
-	tag = append(tag, byte(size>>21&0x7f), byte(size>>14&0x7f), byte(size>>7&0x7f), byte(size&0x7f))
-
-	return append(tag, body...)
+	return id3test.Tag(4, 0, frames...)
 }
 
 // textFrame returns an ID3v2.4 text frame in UTF-8.
@@ -232,32 +214,7 @@ func id3Tag(version, flags byte, frames ...[]byte) []byte {
 // Returns:
 //   - []byte: the frame.
 func textFrame(id, value string) []byte {
-	body := append([]byte{encodingUTF8}, value...)
-	size := len(body)
-
-	frame := []byte(id)
-	frame = append(frame, byte(size>>21&0x7f), byte(size>>14&0x7f), byte(size>>7&0x7f), byte(size&0x7f), 0, 0)
-
-	return append(frame, body...)
-}
-
-// textFrameV23 returns an ID3v2.3 text frame with an encoding byte and raw text bytes.
-//
-// Parameters:
-//   - id: the frame's ID.
-//   - encoding: the encoding byte.
-//   - value: the text in that encoding.
-//
-// Returns:
-//   - []byte: the frame.
-func textFrameV23(id string, encoding byte, value []byte) []byte {
-	body := append([]byte{encoding}, value...)
-
-	frame := []byte(id)
-	frame = binary.BigEndian.AppendUint32(frame, uint32(len(body)))
-	frame = append(frame, 0, 0)
-
-	return append(frame, body...)
+	return id3test.Frame(4, id, 0, "\x03"+value) // 3 marks UTF-8.
 }
 
 // livePlaylist returns a live media playlist of a count of segments named "seg<N>.mp3", numbered

@@ -7,8 +7,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -21,11 +21,8 @@ import (
 type refreshedSaves struct {
 	// formats records a file's format and marks it probed.
 	formats *sql.Stmt
-	// tags records a file's gain data and sort names, marks them read, and returns the file's
-	// names.
+	// tags records a file's tags and marks them read.
 	tags *sql.Stmt
-	// keys records the keys a file's names sort under.
-	keys *sql.Stmt
 	// articles are the articles a name sorts without.
 	articles catalog.Articles
 }
@@ -42,42 +39,24 @@ func (r *refreshedSaves) save(ctx context.Context, file *outcome) error {
 	track := &file.track
 
 	if file.refresh.header {
-		_, err := r.formats.ExecContext(ctx, nullText(track.StreamCodec), nullCount(track.BitDepth),
-			nullCount(track.SampleRate), []byte(track.Path))
+		_, err := r.formats.ExecContext(ctx, append(formatArgs(track), []byte(track.Path))...)
 		if err != nil {
 			return fmt.Errorf("save %s: %w", track.Path, err)
 		}
 	}
 
-	if !file.refresh.tags {
-		return nil
-	}
-
-	sorts := &track.SortNames
-	args := append(gainArgs(&track.Gain), sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist, []byte(track.Path))
-
-	var title, artist, album, albumArtist string
-
-	err := r.tags.QueryRowContext(ctx, args...).Scan(&title, &artist, &album, &albumArtist)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-
-	if err == nil {
-		keys := sortKeys(r.articles, title, artist, album, albumArtist, sorts)
-
-		_, err = r.keys.ExecContext(ctx, keys[0], keys[1], keys[2], keys[3], []byte(track.Path))
-	}
-
-	if err != nil {
-		return fmt.Errorf("save %s: %w", track.Path, err)
+	if file.refresh.tags {
+		_, err := r.tags.ExecContext(ctx, append(tagArgs(track, r.articles), []byte(track.Path))...)
+		if err != nil {
+			return fmt.Errorf("save %s: %w", track.Path, err)
+		}
 	}
 
 	return nil
 }
 
 // upsert inserts or updates tracks in one transaction. Every track was read whole, with the header
-// and the tags included, so each is recorded as probed and with its loudness and sort tags read.
+// and the tags included, so each is recorded as probed and with its tags read.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
@@ -90,13 +69,12 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 		articles := s.articles()
 
 		stmt, err := tx.PrepareContext(ctx, `
-			INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album,
-				album_artist, genre, track_no, disc_no, year, duration_ms, stream_codec,
-				bit_depth, sample_rate, probed, track_gain, track_peak, album_gain, album_peak,
-				title_sort, artist_sort, album_sort, album_artist_sort, title_key, artist_key,
-				album_key, album_artist_key, tags_read)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-				?, ?, 1)
+			INSERT INTO tracks (root, path, size, mtime, codec, duration_ms, stream_codec, bit_depth,
+				sample_rate, title, artist, album, album_artist, genre, track_no, disc_no, year,
+				track_gain, track_peak, album_gain, album_peak, title_sort, artist_sort, album_sort,
+				album_artist_sort, title_key, artist_key, album_key, album_artist_key, probed, tags_read)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+				?, 1, 1)
 			ON CONFLICT (path) DO UPDATE SET
 				root = excluded.root, size = excluded.size, mtime = excluded.mtime,
 				codec = excluded.codec, title = excluded.title, artist = excluded.artist,
@@ -137,8 +115,8 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 // saveRefreshed records what was read of unchanged files, in one transaction.
 //
 // It records the format of each file whose header was read, which marks the file as probed. It
-// records the gain data and sort names of each file whose loudness and sort tags were read and the
-// keys its names sort under, which marks the tags read. The other tags stay as they are.
+// records the tags of each file whose tags were read and the keys its names sort under, which marks
+// the tags read.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
@@ -147,7 +125,7 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 // Returns:
 //   - error: the write failure.
 func (s *Scanner) saveRefreshed(ctx context.Context, files []outcome) error {
-	saves := refreshedSaves{formats: nil, tags: nil, keys: nil, articles: nil}
+	saves := refreshedSaves{formats: nil, tags: nil, articles: nil}
 
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		var err error
@@ -164,24 +142,16 @@ func (s *Scanner) saveRefreshed(ctx context.Context, files []outcome) error {
 		defer saves.formats.Close()
 
 		saves.tags, err = tx.PrepareContext(ctx, `
-			UPDATE tracks SET track_gain = ?, track_peak = ?, album_gain = ?, album_peak = ?,
-				title_sort = ?, artist_sort = ?, album_sort = ?, album_artist_sort = ?, tags_read = 1
-			WHERE path = ?
-			RETURNING title, artist, album, album_artist`)
-		if err != nil {
-			return fmt.Errorf("prepare: %w", err)
-		}
-
-		defer saves.tags.Close()
-
-		saves.keys, err = tx.PrepareContext(ctx, `
-			UPDATE tracks SET title_key = ?, artist_key = ?, album_key = ?, album_artist_key = ?
+			UPDATE tracks SET title = ?, artist = ?, album = ?, album_artist = ?, genre = ?, track_no = ?,
+				disc_no = ?, year = ?, track_gain = ?, track_peak = ?, album_gain = ?, album_peak = ?,
+				title_sort = ?, artist_sort = ?, album_sort = ?, album_artist_sort = ?, title_key = ?,
+				artist_key = ?, album_key = ?, album_artist_key = ?, tags_read = 1
 			WHERE path = ?`)
 		if err != nil {
 			return fmt.Errorf("prepare: %w", err)
 		}
 
-		defer saves.keys.Close()
+		defer saves.tags.Close()
 
 		for i := range files {
 			err = saves.save(ctx, &files[i])
@@ -308,9 +278,43 @@ func gainArgs(gain *audio.Gain) []any {
 	}
 }
 
+// formatArgs returns a track's format as its columns take it, in the order stream codec, bit depth,
+// and sample rate.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - []any: the values, NULL for one the header does not give.
+func formatArgs(track *local.Track) []any {
+	return []any{nullText(track.StreamCodec), nullCount(track.BitDepth), nullCount(track.SampleRate)}
+}
+
+// tagArgs returns a track's tags as their columns take them. The order is the names, the genre, the
+// numbers, the gain data, the sort tags, and then the keys the names sort under.
+//
+// Parameters:
+//   - track: the track.
+//   - articles: the articles names sort without.
+//
+// Returns:
+//   - []any: the values.
+func tagArgs(track *local.Track, articles catalog.Articles) []any {
+	sorts := &track.SortNames
+	keys := sortKeys(articles, track.Title, track.Artist, track.Album, track.AlbumArtist, sorts)
+
+	return slices.Concat(
+		[]any{
+			track.Title, track.Artist, track.Album, track.AlbumArtist, track.Genre,
+			track.TrackNo, track.DiscNo, track.Year,
+		},
+		gainArgs(&track.Gain),
+		[]any{sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist, keys[0], keys[1], keys[2], keys[3]},
+	)
+}
+
 // trackArgs returns the values a track's row takes in the upsert, in its column order. Those are
-// the file and its tags, the format, the gain data, the sort tags, and then the keys its names sort
-// under.
+// the file, the format, and then the tags.
 //
 // Parameters:
 //   - track: the track, read whole.
@@ -319,19 +323,13 @@ func gainArgs(gain *audio.Gain) []any {
 // Returns:
 //   - []any: the values.
 func trackArgs(track *local.Track, articles catalog.Articles) []any {
-	sorts := &track.SortNames
-
-	args := append([]any{
-		track.Root, []byte(track.Path), track.Size,
-		track.ModTime.UnixNano(), track.Codec, track.Title, track.Artist, track.Album,
-		track.AlbumArtist, track.Genre, track.TrackNo, track.DiscNo, track.Year,
-		track.Duration.Milliseconds(), nullText(track.StreamCodec), nullCount(track.BitDepth),
-		nullCount(track.SampleRate),
-	}, gainArgs(&track.Gain)...)
-
-	keys := sortKeys(articles, track.Title, track.Artist, track.Album, track.AlbumArtist, sorts)
-
-	return append(args, sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist, keys[0], keys[1], keys[2], keys[3])
+	return slices.Concat(
+		[]any{
+			track.Root, []byte(track.Path), track.Size, track.ModTime.UnixNano(), track.Codec,
+			track.Duration.Milliseconds(),
+		},
+		formatArgs(track), tagArgs(track, articles),
+	)
 }
 
 // sortKeys returns the keys a track's title, artist, album, and album artist sort under, in the

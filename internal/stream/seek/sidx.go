@@ -5,8 +5,10 @@ package seek
 
 import (
 	"encoding/binary"
+	"math"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4"
 )
 
 // mp4Index is what the start of a fragmented MP4 file says about where to start it partway through.
@@ -34,12 +36,8 @@ type sidxHead struct {
 	refs int
 }
 
-// The MP4 boxes and fields gofi reads.
+// The fields of a sidx box.
 const (
-	// boxHeader is the length of a box's size and type.
-	boxHeader = 8
-	// largeSize is the length of the 64-bit size that follows a box size of 1.
-	largeSize = 8
 	// sidxRef is the length of one sidx reference.
 	sidxRef = 12
 	// sidxFixed is the length of a version 0 sidx before its references. That part has the version
@@ -72,60 +70,29 @@ const (
 func parseMP4(head []byte) (mp4Index, bool) {
 	index := mp4Index{frags: nil, header: -1}
 
-	for at := 0; at+boxHeader <= len(head); {
-		kind := string(head[at+4 : at+boxHeader])
-		size, body := boxSize(head, at)
-
-		if size <= 0 || size > len(head)-at {
+	for at := 0; ; {
+		// A box that runs to the end of the file has no fragments after it, so it ends the search as one
+		// past the head does.
+		box, ok := mp4.ParseBox(head[at:], int64(at), math.MaxInt64)
+		if !ok || box.End > int64(len(head)) {
 			break
 		}
 
-		switch kind {
+		at = int(box.End)
+
+		switch box.Type {
 		case "moov":
-			index.header = at + size
+			index.header = at
 		case "sidx":
-			index.frags = readSidx(head[at+body:at+size], at+size)
+			index.frags = readSidx(head[box.Start:at], at)
 		case "moof", "mdat":
 			return index, index.header > 0 && len(index.frags) > 0
 		default:
 			// Boxes such as ftyp come before the fragments and say nothing of them.
 		}
-
-		at += size
 	}
 
 	return index, index.header > 0 && len(index.frags) > 0
-}
-
-// boxSize reads the size of the box at a position.
-//
-// Parameters:
-//   - head: the bytes.
-//   - at: where the box starts.
-//
-// Returns:
-//   - size: the box's whole size, or 0 when it is unknown, does not fit an int, or is smaller than
-//     the box's own size and type.
-//   - body: where its body starts, counted from at, or 0 with a size of 0.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func boxSize(head []byte, at int) (size, body int) {
-	size, body = int(binary.BigEndian.Uint32(head[at:])), boxHeader
-
-	if size == 1 {
-		if at+boxHeader+largeSize > len(head) {
-			return 0, 0
-		}
-
-		size, body = readUint(head[at+boxHeader:at+boxHeader+largeSize]), boxHeader+largeSize
-	}
-
-	if size < body {
-		// A box holds at least its own size and type, so a smaller size is malformed.
-		return 0, 0
-	}
-
-	return size, body
 }
 
 // readSidx reads the fragments a sidx box lists.

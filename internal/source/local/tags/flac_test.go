@@ -87,7 +87,7 @@ func TestFLACTags(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			found, err := Read(bytes.NewReader(tt.file))
+			found, err := Read(t.Context(), bytes.NewReader(tt.file))
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, found)
 		})
@@ -140,43 +140,9 @@ func TestFLACCover(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			cover, err := Cover(bytes.NewReader(flacOf(tt.blocks...)))
+			cover, err := Cover(t.Context(), bytes.NewReader(flacOf(tt.blocks...)))
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, cover)
 		})
-	}
-}
-
-// TestIsFLAC covers which files the FLAC tags are read from. A FLAC file behind an ID3v2 tag, an Ogg
-// stream of another codec, and a file too short to tell are not among them.
-func TestIsFLAC(t *testing.T) {
-	t.Parallel()
-
-	flac := flacOf()
-
-	for name, tt := range map[string]struct {
-		file []byte
-		want bool
-	}{
-		"FLAC":         {file: flac, want: true},
-		"FLAC in Ogg":  {file: oggFLAC(t), want: true},
-		"behind ID3v2": {file: append([]byte("ID3\x04\x00\x00\x00\x00\x00\x00"), flac...), want: false},
-		"Vorbis":       {file: oggOf(append([]byte("\x03vorbis"), flactest.VorbisComment().Body...), 1), want: false},
-		"short":        {file: flac[:3], want: false},
-		"empty":        {file: nil, want: false},
-	} {
-		assert.Equal(t, tt.want, isFLAC(tt.file), name)
-	}
-}
-
-// TestYear covers the years of dates in the forms that files have.
-func TestYear(t *testing.T) {
-	t.Parallel()
-
-	for date, want := range map[string]int{
-		"1998": 1998, "1998-04-20": 1998, "1998-04-20T00:00:00Z": 1998, "19980420": 1998,
-		"": 0, "98": 0, "20/04/1998": 0, "-199": 0, "none": 0,
-	} {
-		assert.Equal(t, want, year(date), date)
 	}
 }

@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/id3/id3test"
 )
 
 // errBroken is what a broken segment fails with.
@@ -83,7 +85,7 @@ func TestReadID3(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got)
 
-	huge := id3Tag(4, 0, make([]byte, maxID3+1))
+	huge := id3test.Tag(4, 0, make([]byte, maxID3+1))
 	reader = bufio.NewReaderSize(bytes.NewReader(append(huge, audio...)), peekSize)
 
 	got, err = readID3(reader)
@@ -107,7 +109,7 @@ func TestReadID3Fails(t *testing.T) {
 	_, err = readID3(bufio.NewReaderSize(io.MultiReader(bytes.NewReader(tag[:12]), iotest.ErrReader(errBroken)), 16))
 	require.ErrorIs(t, err, errBroken)
 
-	huge := id3Tag(4, 0, make([]byte, maxID3+1))
+	huge := id3test.Tag(4, 0, make([]byte, maxID3+1))
 
 	_, err = readID3(bufio.NewReaderSize(io.MultiReader(bytes.NewReader(huge[:20]), iotest.ErrReader(errBroken)), 16))
 	require.ErrorIs(t, err, errBroken)
