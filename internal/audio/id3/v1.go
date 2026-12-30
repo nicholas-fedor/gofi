@@ -92,8 +92,8 @@ func v1Text(field []byte) string {
 
 	// Only a text that fills its field can be cut. An accented ISO-8859-1 letter at its end looks like a cut
 	// character too, and whole characters before it tell them apart.
-	fits := !ended && len(data)-len(valid) < utf8.UTFMax
-	if fits && bytes.HasPrefix(data, valid) && len(valid) > utf8.RuneCount(valid) {
+	cut := !ended && bytes.HasPrefix(data, valid) && !utf8.FullRune(data[len(valid):])
+	if cut && len(valid) > utf8.RuneCount(valid) {
 		return string(valid)
 	}
 

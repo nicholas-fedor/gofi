@@ -126,6 +126,11 @@ func TestMP4Tags(t *testing.T) {
 		"after an odd cover": {file: mp4Of(itemOf(coverItem, 99, "x"), title), want: titled},
 		"after large audio":  {file: slices.Concat(fileType(), largeAudio, moovOf(title)), want: titled},
 		"QuickTime":          {file: slices.Concat(fileType(), quickTime), want: titled},
+		"items beside user data": {
+			file: slices.Concat(fileType(), mp4test.Box("moov", mp4test.Box("udta", mp4test.Box(metaType, make([]byte, versionSize), mp4test.Box("ilst"))),
+				mp4test.Box(metaType, make([]byte, versionSize), mp4test.Box("ilst", title)))),
+			want: titled,
+		},
 		"second user data": {
 			file: slices.Concat(fileType(), mp4test.Box("moov", mp4test.Box("udta", mp4test.Box("chpl")),
 				mp4test.Box("udta", mp4test.Box(metaType, make([]byte, versionSize), mp4test.Box("ilst", title))))),

@@ -85,6 +85,11 @@ func items(src *watchedFile) iter.Seq[mp4.Box] {
 	movie, _ := reader.find(mp4.Box{Type: "", Start: 0, End: src.size()}, "moov")
 	list, _ := reader.find(movie, itemPath...)
 
+	// Some files have the metadata box in the movie box itself.
+	if list.Size() == 0 {
+		list, _ = reader.find(movie, itemPath[1:]...)
+	}
+
 	return reader.children(list)
 }
 

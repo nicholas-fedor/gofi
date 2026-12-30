@@ -29,6 +29,10 @@ const (
 	languageSize = 3
 	// nul ends a text.
 	nul = "\x00"
+	// markBE is the byte order mark of big-endian UTF-16.
+	markBE = "\xFE\xFF"
+	// markLE is the byte order mark of little-endian UTF-16.
+	markLE = "\xFF\xFE"
 )
 
 // Text returns the first text of a text frame that is not blank.
@@ -52,7 +56,7 @@ func (f Frame) UserText() (name, text string) {
 	encoding, rest := f.encoded()
 	described, texts := cutText(encoding, rest)
 
-	return decodeText(encoding, described), firstText(encoding, texts)
+	return decodeText(encoding, described), firstText(orderOf(encoding, described), texts)
 }
 
 // Lyrics returns the text of a USLT frame, which can have many lines.
@@ -65,9 +69,9 @@ func (f Frame) Lyrics() string {
 		return ""
 	}
 
-	_, lyrics := cutText(encoding, rest[languageSize:])
+	described, lyrics := cutText(encoding, rest[languageSize:])
 
-	return strings.TrimRight(decodeText(encoding, lyrics), nul)
+	return strings.TrimRight(decodeText(orderOf(encoding, described), lyrics), nul)
 }
 
 // encoded splits a frame with text into its encoding and the rest.
@@ -101,6 +105,8 @@ func firstText(encoding byte, texts []byte) string {
 		if text != "" {
 			return text
 		}
+
+		encoding = orderOf(encoding, stored)
 	}
 
 	return ""
@@ -133,29 +139,47 @@ func cutText(encoding byte, data []byte) (before, after []byte) {
 	return data, nil
 }
 
+// orderOf returns the encoding that holds from a text on. A byte order mark sets the byte order of the texts after
+// it too, since some programs mark only the first text of a frame.
+//
+// Parameters:
+//   - encoding: the encoding before the text.
+//   - data: the text.
+//
+// Returns:
+//   - byte: the encoding. Without a byte order mark, it stays the same.
+func orderOf(encoding byte, data []byte) byte {
+	switch {
+	case encoding != encodingUTF16 && encoding != encodingUTF16BE:
+		return encoding
+	case bytes.HasPrefix(data, []byte(markBE)):
+		return encodingUTF16BE
+	case bytes.HasPrefix(data, []byte(markLE)):
+		return encodingUTF16
+	default:
+		return encoding
+	}
+}
+
 // decodeText decodes a text.
 //
 // Parameters:
 //   - encoding: the encoding.
-//   - data: the bytes. Without a byte order mark, UTF-16 counts as little-endian, which the programs that
-//     leave the mark out write.
+//   - data: the bytes. A byte order mark in UTF-16 counts over the encoding's byte order. Without one,
+//     UTF-16 that should have a mark is little-endian, which the programs that leave it out write.
 //
 // Returns:
 //   - string: the text without what is malformed, or "" for an unknown encoding.
 func decodeText(encoding byte, data []byte) string {
-	switch encoding {
+	switch orderOf(encoding, data) {
 	case encodingLatin1:
 		return latin1(data)
 	case encodingUTF8:
 		return strings.ToValidUTF8(string(data), "")
 	case encodingUTF16BE:
-		return utf16Text(data, binary.BigEndian)
+		return utf16Text(bytes.TrimPrefix(data, []byte(markBE)), binary.BigEndian)
 	case encodingUTF16:
-		if rest, ok := bytes.CutPrefix(data, []byte{0xFE, 0xFF}); ok {
-			return utf16Text(rest, binary.BigEndian)
-		}
-
-		return utf16Text(bytes.TrimPrefix(data, []byte{0xFF, 0xFE}), binary.LittleEndian)
+		return utf16Text(bytes.TrimPrefix(data, []byte(markLE)), binary.LittleEndian)
 	default:
 		return ""
 	}

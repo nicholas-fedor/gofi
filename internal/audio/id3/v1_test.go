@@ -88,6 +88,7 @@ func TestV1Text(t *testing.T) {
 		"Caf\xe9":                   "Café",
 		"Bj\xc3\xb6rk \xe2\x82":     "Björk ",
 		"\xc3\x89t\xe9\x00\x00\x00": "Ã\u0089té",
+		"Bj\xc3\xb6rk \xff":         "Bj\u00c3\u00b6rk \u00ff",
 		"\xe9t\xe9 \xc3\xa9":        "été Ã©",
 	} {
 		t.Run(strconv.Quote(field), func(t *testing.T) {

@@ -42,6 +42,8 @@ func TestText(t *testing.T) {
 		"several":                       {body: "\x03One\x00Two", want: "One"},
 		"first is blank":                {body: "\x03 \x00Two", want: "Two"},
 		"several in UTF-16":             {body: "\x01\xff\xfe\x00\x00\xff\xfeH\x00", want: "H"},
+		"order of the first text":       {body: "\x01\xfe\xff\x00\x00\x00H\x00i", want: "Hi"},
+		"order of a later text":         {body: "\x01\xfe\xff\x00\x00\xff\xfeH\x00i\x00", want: "Hi"},
 		"trimmed":                       {body: "\x03 Hi ", want: "Hi"},
 		"blank":                         {body: "\x03 ", want: ""},
 		"encoding alone":                {body: "\x03", want: ""},
@@ -63,6 +65,7 @@ func TestUserText(t *testing.T) {
 	for body, want := range map[string][2]string{
 		"\x00NAME\x00 text ":                     {"NAME", "text"},
 		"\x01\xff\xfeN\x00\x00\x00\xff\xfet\x00": {"N", "t"},
+		"\x01\xfe\xff\x00N\x00\x00\x00t":         {"N", "t"},
 		"\x00NAME":                               {"NAME", ""},
 		"":                                       {"", ""},
 	} {
@@ -83,9 +86,10 @@ func TestLyrics(t *testing.T) {
 		"\x00eng\x00One\nTwo\n":                     "One\nTwo\n",
 		"\x03engabout\x00One\x00":                   "One",
 		"\x01eng\xff\xfe\x00\x00\xff\xfeO\x00n\x00": "On",
-		"\x00eng": "",
-		"\x00en":  "",
-		"":        "",
+		"\x01eng\xfe\xff\x00\x00\x00O\x00n":         "On",
+		"\x00eng":                                   "",
+		"\x00en":                                    "",
+		"":                                          "",
 	} {
 		t.Run(strconv.Quote(body), func(t *testing.T) {
 			t.Parallel()
