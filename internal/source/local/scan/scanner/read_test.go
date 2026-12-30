@@ -11,7 +11,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
-	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -33,28 +34,6 @@ var errShare = errors.New("stale file handle")
 var gainTagged = audio.Gain{
 	TrackGain: -7.10, TrackPeak: 0.988831, AlbumGain: -6.50, AlbumPeak: 0.999969,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
-}
-
-// TestLeadingNumber covers reading the number before an optional "/total" in track and disc
-// tag values. It covers "n/total" forms, padding, negative numbers, and non-string values.
-func TestLeadingNumber(t *testing.T) {
-	t.Parallel()
-
-	// tests maps each raw tag value to the number read from it.
-	tests := map[any]int{
-		"3":       3,
-		"3/11":    3,
-		" 07 / 9": 7,
-		"/11":     0,
-		"x":       0,
-		"-2":      0,
-		5:         0,
-		nil:       0,
-	}
-
-	for raw, want := range tests {
-		assert.Equal(t, want, leadingNumber(raw), "%v", raw)
-	}
 }
 
 // TestProbe covers reading a file's format for the scanner:
@@ -173,7 +152,6 @@ func TestReadTrackUnreadableTags(t *testing.T) {
 	file := &awayFile{Reader: bytes.NewReader(data), closed: false}
 
 	_, err = readTrack(t.Context(), file, path, info, nil)
-	require.ErrorIs(t, err, tags.ErrUnreadable)
 	require.ErrorIs(t, err, errShare)
 	require.ErrorContains(t, err, path)
 	assert.True(t, file.closed)
@@ -199,7 +177,50 @@ func TestRefreshUnreadableTags(t *testing.T) {
 	queued := job{rel: "mem", path: "/proc/self/mem", existed: true, refresh: refresh{header: false, tags: true}}
 
 	_, err = refreshFile(t.Context(), dir, queued)
-	require.ErrorIs(t, err, tags.ErrUnreadable)
+	require.ErrorIs(t, err, syscall.EIO)
+}
+
+// TestScanOggFLAC covers a scan of a FLAC file in Ogg without ffmpeg. The index has its tags, its format,
+// and its length.
+func TestScanOggFLAC(t *testing.T) {
+	t.Parallel()
+
+	db, root := newStore(t), t.TempDir()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "audio", "testdata", "flac-44k.oga"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(root, "Tone.oga"), data, 0o600))
+
+	assert.Equal(t, source.ScanResult{Added: 1}, scan(t, db, root))
+
+	track := byTitle(t, db, "Tone")
+	assert.Equal(t, "gofi", track.Artist)
+	assert.Equal(t, 3, track.TrackNo)
+	assert.Equal(t, "flac", track.Codec, "the decoder is not the one its name suggests")
+	assert.Equal(t, 500*time.Millisecond, track.Duration)
+	assert.Equal(t, formatRow{codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true}, formatRows(t, db)["Tone"])
+}
+
+// TestScanMisnamedOgg covers files of other formats that are named as Ogg. They would play as
+// Vorbis and fail. The scan reports them and indexes none.
+func TestScanMisnamedOgg(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"vbr-art.mp3", "s16-44k.wav"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			db, root := newStore(t), t.TempDir()
+
+			data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "audio", "testdata", name))
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(filepath.Join(root, "Tone.ogg"), data, 0o600))
+
+			res := scan(t, db, root)
+			assert.Zero(t, res.Added)
+			assert.Len(t, res.Errors, 1)
+		})
+	}
 }
 
 // gainLibrary copies the fixture tree to a temporary folder with the ReplayGain-tagged FLAC and the

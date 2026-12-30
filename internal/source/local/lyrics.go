@@ -112,14 +112,10 @@ func taggedLyrics(path string) (catalog.Lyrics, error) {
 
 	defer func() { _ = file.Close() }()
 
-	meta, err := tags.Read(file)
-	if errors.Is(err, tags.ErrUnreadable) {
+	found, err := tags.Read(file)
+	if err != nil {
 		return catalog.Lyrics{}, fmt.Errorf("lyrics: %w", err)
 	}
 
-	if err != nil {
-		return catalog.Lyrics{}, nil
-	}
-
-	return catalog.ParseLyrics(meta.Lyrics()), nil
+	return catalog.ParseLyrics(found.Lyrics), nil
 }

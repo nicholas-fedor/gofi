@@ -9,15 +9,16 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
 // The lyrics in the local fixtures.
@@ -51,8 +52,7 @@ func mp3WithLyrics(t *testing.T, path, text string) {
 	require.NoError(t, os.WriteFile(path, append(file, make([]byte, 64)...), 0o600))
 }
 
-// flacWithLyrics writes a FLAC file whose one metadata block is a Vorbis comment block holding
-// text in a LYRICS comment.
+// flacWithLyrics writes a FLAC file with a LYRICS comment.
 //
 // Parameters:
 //   - t: the test.
@@ -61,16 +61,14 @@ func mp3WithLyrics(t *testing.T, path, text string) {
 func flacWithLyrics(t *testing.T, path, text string) {
 	t.Helper()
 
-	comment := "LYRICS=" + text
-	block := binary.LittleEndian.AppendUint32(nil, uint32(len("gofi")))
-	block = append(block, "gofi"...)
-	block = binary.LittleEndian.AppendUint32(block, 1)
-	block = binary.LittleEndian.AppendUint32(block, uint32(len(comment)))
-	block = append(block, comment...)
+	made := flactest.File{
+		Sample: nil, Metadata: []flactest.Block{flactest.VorbisComment("LYRICS=" + text)},
+		Rate: 44_100, Channels: 1, BlockSize: 4096, Samples: 4096,
+	}
 
-	head := []byte{0x80 | 4, byte(len(block) >> 16), byte(len(block) >> 8), byte(len(block))}
+	file, _ := made.Encode()
 
-	require.NoError(t, os.WriteFile(path, append(append([]byte("fLaC"), head...), block...), 0o600))
+	require.NoError(t, os.WriteFile(path, file, 0o600))
 }
 
 // writeFile writes text to a file in dir and returns the file's path.
@@ -243,7 +241,7 @@ func TestLyricsUnreadableTags(t *testing.T) {
 	track := &catalog.Track{Source: source.LocalKey, Ref: path}
 
 	got, err := Lyrics(t.Context(), track)
-	require.ErrorIs(t, err, tags.ErrUnreadable)
+	require.ErrorIs(t, err, syscall.EIO)
 	assert.Equal(t, catalog.Lyrics{}, got)
 
 	writeFile(t, filepath.Dir(path), "Roads.lrc", plainText)

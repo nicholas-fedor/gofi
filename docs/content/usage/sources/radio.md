@@ -45,7 +45,7 @@ The address must be the stream itself. If you have a link to a `.m3u` or `.pls` 
 
 | Stream                                        | Decoder       |
 |-----------------------------------------------|---------------|
-| MP3, Ogg Vorbis, FLAC, WAV                    | Built in      |
+| MP3, FLAC, Ogg Vorbis, Ogg FLAC, WAV          | Built in      |
 | AAC, MP4, Opus, WebM                          | ffmpeg        |
 | HLS with MP3 segments                         | Built in      |
 | HLS with AAC or MPEG-TS segments              | ffmpeg        |

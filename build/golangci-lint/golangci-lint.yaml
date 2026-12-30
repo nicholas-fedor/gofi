@@ -126,11 +126,14 @@ linters:
           allow:
             - github.com/nicholas-fedor/mp3-decoder/frame$
             - github.com/nicholas-fedor/mp3-decoder/container$
+            - github.com/nicholas-fedor/flac-decoder/metadata$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
-              desc: internal/audio/header reads stream headers through the MPEG audio parsing leaves and never decodes
+              desc: internal/audio/header reads stream headers through the MPEG audio and FLAC parsing leaves and never decodes
             - pkg: github.com/nicholas-fedor/mp3-decoder
-              desc: internal/audio/header reads stream headers through the MPEG audio parsing leaves and never decodes
+              desc: internal/audio/header reads stream headers through the MPEG audio and FLAC parsing leaves and never decodes
+            - pkg: github.com/nicholas-fedor/flac-decoder
+              desc: internal/audio/header reads stream headers through the MPEG audio and FLAC parsing leaves and never decodes
         platform-leaf:
           list-mode: lax
           files:
@@ -173,10 +176,11 @@ linters:
           files:
             - "**/internal/stream/**/*.go"
             - "!$test"
-          # The MPEG audio parsing leaves read frame headers and tags and decode nothing.
+          # The MPEG audio and FLAC parsing leaves read frame headers, tags, and metadata and decode nothing.
           allow:
             - github.com/nicholas-fedor/mp3-decoder/frame$
             - github.com/nicholas-fedor/mp3-decoder/container$
+            - github.com/nicholas-fedor/flac-decoder/metadata$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
               desc: the stream readers sit below playback and the sources and know neither
@@ -185,6 +189,8 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/engine$
               desc: the stream readers hand bytes to a decoder and never decode
             - pkg: github.com/nicholas-fedor/mp3-decoder
+              desc: the stream readers hand bytes to a decoder and never decode
+            - pkg: github.com/nicholas-fedor/flac-decoder
               desc: the stream readers hand bytes to a decoder and never decode
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
               desc: the stream readers hand bytes to a decoder and never decode
@@ -1491,6 +1497,8 @@ linters:
               desc: test support stores the accounts a test starts from, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/audiotest$
               desc: test support fakes the audio sink, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/flactest$
+              desc: test support writes the FLAC files tests read, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/dirs/dirstest$
               desc: test support isolates the directories a test resolves, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/httpx/httpxtest$

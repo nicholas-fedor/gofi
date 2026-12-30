@@ -34,9 +34,9 @@ type OggPage struct {
 const (
 	// OggMagic starts every Ogg page.
 	OggMagic = "OggS"
-	// OggHeadSize is enough of an Ogg stream's start to name its codec. It takes the first page's
-	// header, the longest segment table, and the longest identification magic.
-	OggHeadSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
+	// SniffSize is enough of a file's start for [Sniff]. It takes the first page's header, the longest
+	// segment table, and the longest identification magic.
+	SniffSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
 	// oggPageHeaderSize is the size of a page header before its segment table.
 	oggPageHeaderSize = 27
 	// oggVersionAt is the offset of the stream structure version.
@@ -60,10 +60,12 @@ const (
 	identSize = 30
 )
 
-// Vorbis and Opus identification headers.
+// Identification headers.
 const (
 	// oggFLACMagic starts the first packet of FLAC in Ogg.
 	oggFLACMagic = "\x7fFLAC"
+	// oggFLACMappingSize is the size of what comes in that packet before the start of the FLAC stream.
+	oggFLACMappingSize = 9
 	// vorbisMagic starts a Vorbis identification header, with the packet type and then "vorbis".
 	vorbisMagic = "\x01vorbis"
 	// vorbisSize is how much of the identification header the probe reads.
@@ -142,6 +144,27 @@ func OggCodec(packet []byte) audio.Codec {
 	}
 }
 
+// Sniff names the codec of a FLAC or Ogg file from its start.
+//
+// Parameters:
+//   - head: the first [SniffSize] bytes of the file, or a shorter file whole.
+//
+// Returns:
+//   - audio.Codec: [audio.CodecFLAC], a codec [OggCodec] names, or [audio.CodecUnknown] for any other
+//     file.
+func Sniff(head []byte) audio.Codec {
+	if has(head, 0, flacMagic) {
+		return audio.CodecFLAC
+	}
+
+	page, ok := ParseOggPage(head)
+	if !ok {
+		return audio.CodecUnknown
+	}
+
+	return OggCodec(page.FirstPacket())
+}
+
 // BeginsStream reports whether the page is the first of its logical stream.
 //
 // Returns:
@@ -206,8 +229,9 @@ func (p *OggPage) Whole() bool {
 //   - off: the offset of the first page.
 //
 // Returns:
-//   - Info: the codec and sample rate, and the input rate of Opus.
-//   - error: [ErrUnrecognized] for a codec other than Vorbis or Opus, or the read failure.
+//   - Info: the codec and sample rate, with the input rate of Opus or the bit depth and length of
+//     FLAC.
+//   - error: [ErrUnrecognized] for a codec other than Vorbis, Opus, or FLAC, or the read failure.
 func (s *source) ogg(off int64) (Info, error) {
 	head, err := s.readUpTo(off, oggPageHeaderSize+oggMaxSegments+identSize)
 	if err != nil {
@@ -230,8 +254,10 @@ func (s *source) ogg(off int64) (Info, error) {
 		return vorbisIdent(packet)
 	case audio.CodecOpus:
 		return opusHead(packet)
+	case audio.CodecOggFLAC:
+		return flacInfo(packet[min(len(packet), oggFLACMappingSize):])
 	default:
-		return Info{}, fmt.Errorf("%w: Ogg stream is neither Vorbis nor Opus", ErrUnrecognized)
+		return Info{}, fmt.Errorf("%w: Ogg stream is not Vorbis, Opus, or FLAC", ErrUnrecognized)
 	}
 }
 

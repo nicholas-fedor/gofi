@@ -19,8 +19,8 @@ require (
 	github.com/gofrs/flock v0.13.2
 	github.com/gopxl/beep/v2 v2.1.1
 	github.com/jfreymuth/pulse v0.1.3
-	github.com/mewkiz/flac v1.0.14
 	github.com/mmcdole/gofeed/v2 v2.0.1
+	github.com/nicholas-fedor/flac-decoder v0.2.0
 	github.com/nicholas-fedor/mp3-decoder v0.3.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/rs/zerolog v1.35.1
@@ -57,7 +57,6 @@ require (
 	github.com/google/renameio/v2 v2.0.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/huandu/xstrings v1.8.1 // indirect
-	github.com/icza/bitio v1.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jedib0t/go-pretty/v6 v6.10.0 // indirect
 	github.com/jfreymuth/oggvorbis v1.0.6 // indirect
@@ -72,8 +71,6 @@ require (
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.34 // indirect
-	github.com/mewkiz/pkg v0.0.0-20261125230257-7bcffafe131e // indirect
-	github.com/mewpkg/term v0.0.0-20241026122259-37a80af23985 // indirect
 	github.com/mitchellh/copystructure v1.2.0 // indirect
 	github.com/mitchellh/reflectwalk v1.0.2 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect

@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -130,7 +129,7 @@ func imageTypes() map[string]string {
 	}
 }
 
-// embeddedCover reads the picture in a track's tags. A file whose tags are missing or malformed has
+// embeddedCover reads the cover in a track's tags. A file whose tags are missing or malformed has
 // none.
 //
 // Parameters:
@@ -138,7 +137,7 @@ func imageTypes() map[string]string {
 //
 // Returns:
 //   - []byte: the picture, or nil for none.
-//   - string: its media type, from the tag or its extension, or "" when the tag names neither.
+//   - string: its media type, or "" when the tags name none.
 //   - error: the failure to open or read the file.
 func embeddedCover(path string) ([]byte, string, error) {
 	file, err := local.OpenRegular(path)
@@ -148,26 +147,9 @@ func embeddedCover(path string) ([]byte, string, error) {
 
 	defer func() { _ = file.Close() }()
 
-	meta, err := tags.Read(file)
-	if errors.Is(err, tags.ErrUnreadable) {
-		return nil, "", err //nolint:wrapcheck // Art says what it read.
-	}
+	cover, err := tags.Cover(file)
 
-	if err != nil {
-		return nil, "", nil
-	}
-
-	picture := meta.Picture()
-	if picture == nil || len(picture.Data) == 0 {
-		return nil, "", nil
-	}
-
-	mediaType := picture.MIMEType
-	if mediaType == "" {
-		mediaType = imageTypes()["."+strings.ToLower(picture.Ext)]
-	}
-
-	return picture.Data, mediaType, nil
+	return cover.Data, cover.MediaType, err //nolint:wrapcheck // Art says what it read.
 }
 
 // folderCover finds the cover image in an album's folder. That is a regular file named cover,

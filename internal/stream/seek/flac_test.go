@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mewkiz/flac"
-	"github.com/mewkiz/flac/frame"
-	"github.com/mewkiz/flac/meta"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
+
+	"github.com/nicholas-fedor/flac-decoder/metadata"
 )
 
 // The test FLAC files are stereo 16-bit at 8 kHz, in blocks of 1,024 samples, with a seek point
@@ -41,138 +41,63 @@ type flacOptions struct {
 	id3 bool
 }
 
-// encodeFLAC encodes a file of verbatim frames, one for each block, after any extra metadata
-// blocks. Each frame's left sample is the sample index, and its right is its negative. It returns
-// the file with the offset of each frame from the first.
+// makeFLAC returns a test FLAC file and where its blocks start. Each block's left sample is the sample
+// index, and its right is its negative.
 //
 // Parameters:
-//   - t: the test.
-//   - blocks: how many blocks to encode.
-//   - extra: the metadata blocks to add.
-//
-// Returns:
-//   - []byte: the file.
-//   - []uint64: the offsets in bytes.
-func encodeFLAC(t *testing.T, blocks int, extra []*meta.Block) ([]byte, []uint64) {
-	t.Helper()
-
-	info := &meta.StreamInfo{
-		BlockSizeMin: flacBlock, BlockSizeMax: flacBlock, SampleRate: flacRate, NChannels: 2, BitsPerSample: 16,
-		NSamples: uint64(blocks * flacBlock),
-	}
-
-	var out bytes.Buffer
-
-	enc, err := flac.NewEncoder(&out, info, extra...)
-	require.NoError(t, err)
-
-	enc.EnablePredictionAnalysis(false)
-
-	dataStart := out.Len()
-	offsets := make([]uint64, 0, blocks)
-
-	for block := range blocks {
-		offsets = append(offsets, uint64(out.Len()-dataStart))
-
-		left := make([]int32, flacBlock)
-		right := make([]int32, flacBlock)
-
-		for i := range flacBlock {
-			sample := int32((block*flacBlock + i) % 30000)
-			left[i], right[i] = sample, -sample
-		}
-
-		err = enc.WriteFrame(&frame.Frame{
-			HasFixedBlockSize: true, BlockSize: flacBlock, SampleRate: flacRate, Channels: frame.ChannelsLR,
-			BitsPerSample: 16, Num: uint64(block),
-			Subframes: []*frame.Subframe{
-				{Pred: frame.PredVerbatim, Samples: left, NSamples: flacBlock},
-				{Pred: frame.PredVerbatim, Samples: right, NSamples: flacBlock},
-			},
-		})
-		require.NoError(t, err)
-	}
-
-	require.NoError(t, enc.Close())
-
-	return out.Bytes(), offsets
-}
-
-// makeFLAC returns a test FLAC file and where its frames start.
-//
-// Parameters:
-//   - t: the test.
 //   - opts: what to put in the file.
 //
 // Returns:
 //   - []byte: the file.
-//   - int64: the offset of the first frame in bytes.
-func makeFLAC(t *testing.T, opts flacOptions) ([]byte, int64) {
-	t.Helper()
+//   - []int: the offset of each block in bytes.
+func makeFLAC(opts flacOptions) ([]byte, []int) {
+	made := flactest.File{
+		Sample: func(index, channel int) int16 {
+			sample := int16(index % 30000)
+			if channel == 1 {
+				return -sample
+			}
 
-	extra := func(points []meta.SeekPoint) []*meta.Block {
-		var blocks []*meta.Block
-
-		if opts.padding > 0 {
-			blocks = append(blocks, &meta.Block{
-				Type: meta.TypePadding, Length: int64(opts.padding),
-			})
-		}
-
-		if opts.seekTable {
-			blocks = append(blocks, &meta.Block{
-				Type: meta.TypeSeekTable, Length: int64(len(points) * seekPointSize),
-				Body: &meta.SeekTable{Points: points},
-			})
-		}
-
-		return blocks
+			return sample
+		},
+		Metadata: nil, Rate: flacRate, Channels: 2, BlockSize: flacBlock,
+		Samples: opts.blocks * flacBlock,
 	}
 
-	// A first pass measures the frames, since verbatim frames have the same sizes whatever the
-	// metadata.
-	_, offsets := encodeFLAC(t, opts.blocks, nil)
-
-	points := make([]meta.SeekPoint, 0, opts.blocks/flacPointEvery+2)
-	for block := 0; block < opts.blocks; block += flacPointEvery {
-		points = append(points, meta.SeekPoint{
-			SampleNum: uint64(block * flacBlock), Offset: offsets[block], NSamples: flacBlock,
+	if opts.padding > 0 {
+		made.Metadata = append(made.Metadata, flactest.Block{
+			Type: metadata.TypePadding, Body: make([]byte, opts.padding),
 		})
 	}
 
-	points = append(points, meta.SeekPoint{SampleNum: placeholder, Offset: 0, NSamples: 0})
+	if opts.seekTable {
+		// A first pass measures the blocks, whose sizes do not depend on the metadata.
+		_, starts := made.Encode()
 
-	file, _ := encodeFLAC(t, opts.blocks, extra(points))
-	dataStart := int64(len(file)) - int64(len(mustEncodeFrames(t, opts.blocks)))
+		points := make([]metadata.SeekPoint, 0, opts.blocks/flacPointEvery+2)
+
+		for block := 0; block < opts.blocks; block += flacPointEvery {
+			points = append(points, metadata.SeekPoint{
+				Sample: int64(block * flacBlock), Offset: int64(starts[block] - starts[0]), BlockSize: flacBlock,
+			})
+		}
+
+		points = append(points, metadata.SeekPoint{Sample: -1, Offset: 0, BlockSize: 0})
+		made.Metadata = append(made.Metadata, flactest.SeekTable(points...))
+	}
+
+	file, starts := made.Encode()
 
 	if opts.id3 {
 		tag := append([]byte("ID3\x04\x00\x00\x00\x00\x00\x10"), make([]byte, 16)...)
 		file = append(tag, file...)
-		dataStart += int64(len(tag))
+
+		for block := range starts {
+			starts[block] += len(tag)
+		}
 	}
 
-	return file, dataStart
-}
-
-// mustEncodeFrames returns the frames alone of a test FLAC file with the requested number of
-// blocks.
-//
-// Parameters:
-//   - t: the test.
-//   - blocks: how many blocks to encode.
-//
-// Returns:
-//   - []byte: the frames.
-func mustEncodeFrames(t *testing.T, blocks int) []byte {
-	t.Helper()
-
-	file, offsets := encodeFLAC(t, blocks, nil)
-
-	// The metadata of a file without extra blocks is the signature and STREAMINFO.
-	start := len(flacMagic) + blockHeaderSize + streamInfoSize
-	require.Equal(t, uint64(0), offsets[0])
-
-	return file[start:]
+	return file, starts
 }
 
 // TestFLAC covers splicing a FLAC file at its seek points, whatever metadata lies before the
@@ -207,8 +132,7 @@ func TestFLAC(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			file, dataStart := makeFLAC(t, tt.opts)
-			_, offsets := encodeFLAC(t, tt.opts.blocks, nil)
+			file, starts := makeFLAC(tt.opts)
 			fake := &fakeFile{contentType: "audio/flac", data: file}
 
 			stream, err := Open(t.Context(), fake, tt.offset)
@@ -219,7 +143,7 @@ func TestFLAC(t *testing.T) {
 			assert.Equal(t, time.Duration(tt.opts.blocks*flacBlock)*time.Second/flacRate, stream.Length)
 
 			asked := fake.requests()
-			assert.Equal(t, dataStart+int64(offsets[tt.block]), asked[len(asked)-1])
+			assert.Equal(t, int64(starts[tt.block]), asked[len(asked)-1])
 
 			frames, dec := decodeAll(t, stream, audio.CodecFLAC)
 			require.Len(t, frames, (tt.opts.blocks-tt.block)*flacBlock)
@@ -239,11 +163,10 @@ func TestFLACDamagedHeader(t *testing.T) {
 		target = 20
 	)
 
-	file, dataStart := makeFLAC(t, flacOptions{blocks: blocks, seekTable: true})
-	_, offsets := encodeFLAC(t, blocks, nil)
+	file, starts := makeFLAC(flacOptions{blocks: blocks, seekTable: true})
 
 	// The byte after the sync code says the block size and the sample rate.
-	file[dataStart+int64(offsets[target])+syncSize] ^= 0xff
+	file[starts[target]+syncSize] ^= 0xff
 
 	stream, err := Open(t.Context(), &fakeFile{contentType: "audio/flac", data: file}, 3*time.Second)
 	require.NoError(t, err)
@@ -261,7 +184,7 @@ func TestFLACDamagedHeader(t *testing.T) {
 func TestFLACWithoutSeekTable(t *testing.T) {
 	t.Parallel()
 
-	file, _ := makeFLAC(t, flacOptions{blocks: 8})
+	file, _ := makeFLAC(flacOptions{blocks: 8})
 
 	_, err := Open(t.Context(), &fakeFile{contentType: "audio/flac", data: file}, time.Second)
 	require.ErrorIs(t, err, ErrUnspliceable)
@@ -272,14 +195,14 @@ func TestFLACWithoutSeekTable(t *testing.T) {
 func TestFLACBadSeekPoint(t *testing.T) {
 	t.Parallel()
 
-	file, _ := makeFLAC(t, flacOptions{blocks: 8, seekTable: true})
+	file, _ := makeFLAC(flacOptions{blocks: 8, seekTable: true})
 
-	// The bytes are the sample number of the SEEKTABLE's second entry, whose frame offset follows
-	// it.
+	// The bytes are the sample number of the SEEKTABLE's second entry. The 8 bytes of its frame offset
+	// follow, and the test changes the last one.
 	table := bytes.Index(file, []byte{0, 0, 0, 0, 0, 0, 0x10, 0})
 	require.Positive(t, table)
 
-	file[table+seekOffsetAt+7]++
+	file[table+15]++
 
 	_, err := Open(t.Context(), &fakeFile{contentType: "audio/flac", data: file}, 600*time.Millisecond)
 	require.ErrorIs(t, err, errBadHeader)

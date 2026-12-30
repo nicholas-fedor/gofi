@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/flac-decoder/metadata"
 )
 
 // seedSize is how much of each audio fixture seeds the corpus, which is the whole header of every
@@ -83,10 +85,11 @@ func addFixtures(f *testing.F, skip int, names ...string) {
 // files of the unit tests, and whole fixtures for AAC in MP4, whose movie box ends the file.
 func FuzzProbe(f *testing.F) {
 	addFixtures(f, 0, "s16-44k-stereo.flac", "s24-96k-stereo.flac", "s16-44k.wav", "s24-44k.wav",
-		"f32-44k.wav", "vbr-art.mp3", "cbr-22k-mono.mp3", "vorbis-44k.ogg", "opus-44k.opus", "not-audio.mp3")
+		"f32-44k.wav", "vbr-art.mp3", "cbr-22k-mono.mp3", "vorbis-44k.ogg", "opus-44k.opus", "flac-44k.oga",
+		"not-audio.mp3")
 	f.Add(fixture(f, "aac-44k.m4a"))
 	f.Add(wavFile(chunk("LIST", []byte("odd")), chunk(fmtChunk, extensibleBody(formatPCM, 96_000, 32, 24))))
-	f.Add(flacFile(flacStreamInfo, flacStreamInfoSize, 192_000, 24))
+	f.Add(flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 192_000, 24))
 	f.Add(oggPage(0, opusPacket(1, 44_100)))
 	f.Add(m4a(track(mp4Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))
 
@@ -102,12 +105,11 @@ func FuzzProbe(f *testing.F) {
 	})
 }
 
-// FuzzFLAC checks that the FLAC parser keeps the invariants on any stream after the fLaC
-// signature. The corpus has the STREAMINFO of the FLAC fixtures and a synthetic 24-bit
-// 192 kHz one.
+// FuzzFLAC checks that the FLAC parser keeps the invariants on any stream. The corpus has the start of
+// the FLAC fixtures and a synthetic 24-bit 192 kHz file.
 func FuzzFLAC(f *testing.F) {
-	addFixtures(f, len(flacMagic), "s16-44k-stereo.flac", "s24-96k-stereo.flac", "s16-48k-5ch1.flac")
-	f.Add(flacFile(flacStreamInfo, flacStreamInfoSize, 192_000, 24)[len(flacMagic):])
+	addFixtures(f, 0, "s16-44k-stereo.flac", "s24-96k-stereo.flac", "s16-48k-5ch1.flac")
+	f.Add(flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 192_000, 24))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		fuzzParser(t, data, func(in *source) (Info, error) { return in.flac(0) })

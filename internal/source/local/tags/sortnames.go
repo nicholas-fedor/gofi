@@ -6,8 +6,6 @@ package tags
 import (
 	"strings"
 
-	"github.com/dhowden/tag"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
@@ -24,16 +22,14 @@ var (
 	albumArtistSortTags = []string{"TSO2", "TS2", "albumartistsort"}
 )
 
-// SortNames returns the sort tags of a file, such as ARTISTSORT.
+// sortNames returns the sort tags of a file, such as ARTISTSORT.
 //
 // Parameters:
-//   - meta: the file's tags.
+//   - raw: the file's raw tags.
 //
 // Returns:
 //   - catalog.SortNames: the sort names, each "" when the file has no such tag.
-func SortNames(meta tag.Metadata) catalog.SortNames {
-	raw := meta.Raw()
-
+func sortNames(raw map[string]any) catalog.SortNames {
 	return catalog.SortNames{
 		Title:       sortTag(raw, titleSortTags),
 		Artist:      sortTag(raw, artistSortTags),

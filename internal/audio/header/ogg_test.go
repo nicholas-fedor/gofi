@@ -116,7 +116,8 @@ func TestOgg(t *testing.T) {
 
 // TestOggUnrecognized covers Ogg streams the probe cannot read:
 //   - a page version other than 0.
-//   - a codec other than Vorbis or Opus.
+//   - a codec other than Vorbis, Opus, or FLAC.
+//   - a FLAC mapping header cut short.
 //   - a Vorbis header with a version other than 0 or no sample rate.
 //   - a short Vorbis or Opus header.
 //   - an Opus major version other than 0.
@@ -130,6 +131,7 @@ func TestOggUnrecognized(t *testing.T) {
 	tests := map[string][]byte{
 		"page version":   oggPage(1, vorbisPacket(0, 44_100)),
 		"speex":          oggPage(0, []byte("Speex   1.2\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")),
+		"short flac":     oggPage(0, []byte("\x7fFLAC\x01\x00\x00\x01fLaC\x00\x00\x00\x22")),
 		"vorbis version": oggPage(0, vorbisPacket(1, 44_100)),
 		"vorbis rate":    oggPage(0, vorbisPacket(0, 0)),
 		"short vorbis":   oggPage(0, vorbisPacket(0, 44_100)[:12]),
@@ -215,4 +217,21 @@ func TestOggCodec(t *testing.T) {
 			assert.Equal(t, tt.want, OggCodec(tt.packet))
 		})
 	}
+}
+
+// TestSniff covers naming the codec of a FLAC file, of FLAC, Vorbis, and Opus in Ogg, and of files that
+// are neither.
+func TestSniff(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]audio.Codec{
+		"s16-44k-stereo.flac": audio.CodecFLAC, "flac-44k.oga": audio.CodecOggFLAC,
+		"vorbis-44k.ogg": audio.CodecVorbis, "opus-44k.opus": audio.CodecOpus,
+		"vbr-art.mp3": audio.CodecUnknown, "not-audio.mp3": audio.CodecUnknown,
+	} {
+		data := fixture(t, name)
+		assert.Equal(t, want, Sniff(data[:min(len(data), SniffSize)]), name)
+	}
+
+	assert.Equal(t, audio.CodecUnknown, Sniff(nil))
 }

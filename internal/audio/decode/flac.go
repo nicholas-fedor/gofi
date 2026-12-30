@@ -4,6 +4,7 @@
 package decode
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,77 +12,90 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/flac-decoder"
 )
 
-// flacStream plays a FLAC file or stream.
+// flacStream plays a FLAC file or stream, in its own container or in Ogg, through package flac.
 //
 // Silence takes the place of damaged frames, so the audio after them plays at its own time.
 type flacStream struct {
+	// ctx is the context the stream was opened for, which bounds its seeks. The context lasts as
+	// long as the stream plays.
+	ctx context.Context //nolint:containedctx // beep's Seek takes no context.
 	// closer closes the source.
 	closer io.Closer
-	// frames reads the frames.
-	frames *flacFrames
-	// block is the frame being played, or nil before the first one and after the last.
-	block *flacFrame
+	// dec decodes the source.
+	dec *flac.Decoder
 	// err is the failure that ended the stream, or nil.
 	err error
-	// damaged counts the silent samples played in place of damaged ones.
+	// damaged counts the silent frames given in place of damaged ones.
 	damaged *atomic.Int64
+	// samples is where the decoder puts its interleaved samples.
+	samples []int32
 	// scale turns a sample into a value from -1 to 1.
 	scale float64
-	// position is the next sample to play.
-	position int64
-	// silence is how many silent samples play before block.
-	silence int64
-	// used is how many samples of block have played.
-	used int
-	// ended reports whether the last frame has been read.
-	ended bool
+	// channels is how many samples of each frame the decoder gives.
+	channels int
+	// end is the frame the stream stopped at before its source ended, or -1 while it plays.
+	end int64
+	// changed reports whether the stream stopped because its format changes there.
+	changed bool
 }
 
-// flacGap is the most seconds of silence played for a gap in a stream of unknown length.
-const flacGap = 5
+const (
+	// bitsPerByte is the number of bits in a byte.
+	bitsPerByte = 8
+	// playing is the end of a stream that has not stopped.
+	playing = -1
+)
 
-// errFlacAudio is returned for a FLAC file without an intact frame.
+// errFlacAudio is returned for FLAC audio without a whole frame.
 var errFlacAudio = errors.New("no intact audio")
 
-// decodeFLAC starts decoding a FLAC file or stream. A source that implements [io.Seeker] can seek to
-// any sample.
+// decodeFLAC starts decoding a FLAC file or stream, in its own container or in Ogg.
+//
+// A source that can seek is a file. Its length is known, and it can seek to any sample.
+//
+// Any other source is a stream. It may start partway through a track, such as after a seek or when
+// joining an internet radio station. It then plays from its first frame.
 //
 // Parameters:
+//   - ctx: bounds the search for the first frame, and the stream's seeks for as long as it plays.
 //   - src: the source, which the stream closes.
 //
 // Returns:
 //   - *flacStream: the stream.
 //   - beep.Format: its format.
-//   - error: the failure to read the metadata or to find an intact frame.
-func decodeFLAC(src io.ReadCloser) (*flacStream, beep.Format, error) {
-	frames, err := openFlacFrames(src)
+//   - error: the failure to read the metadata or to find a whole frame.
+func decodeFLAC(ctx context.Context, src io.ReadCloser) (*flacStream, beep.Format, error) {
+	var (
+		dec *flac.Decoder
+		err error
+	)
+
+	if file, seeks := src.(io.ReadSeeker); seeks {
+		dec, err = flac.Open(ctx, file)
+	} else {
+		dec, err = flac.OpenStream(ctx, src)
+	}
+
 	if err != nil {
 		return nil, beep.Format{}, fmt.Errorf("flac: %w", err)
 	}
 
-	depth := frames.info.BitsPerSample
-	stream := &flacStream{
-		closer: src, frames: frames, block: nil, err: nil, damaged: &atomic.Int64{},
-		scale: 1 / float64(uint64(1)<<(depth-1)), position: frames.origin, silence: 0, used: 0, ended: false,
-	}
-
-	stream.load()
-
-	switch {
-	case stream.err != nil:
-		return nil, beep.Format{}, stream.err
-	case stream.block == nil:
+	// A stream whose metadata reads opens without audio too.
+	if dec.Stats().Frames == 0 {
 		return nil, beep.Format{}, fmt.Errorf("flac: %w", errFlacAudio)
-	default:
 	}
 
-	return stream, beep.Format{
-		SampleRate: beep.SampleRate(frames.info.SampleRate), NumChannels: int(frames.info.NChannels),
-		Precision: int(depth / 8), //nolint:mnd // Bits in a byte.
-	}, nil
+	stream := &flacStream{
+		ctx: ctx, closer: src, dec: dec, err: nil, damaged: &atomic.Int64{},
+		samples: nil, scale: 0, channels: 0, end: playing, changed: false,
+	}
+
+	format := stream.adopt()
+
+	return stream, format, nil
 }
 
 // Close closes the source.
@@ -100,170 +114,163 @@ func (s *flacStream) Err() error {
 	return s.err
 }
 
-// Len returns the stream's length in samples.
+// Len returns the stream's length in frames.
 //
 // Returns:
-//   - int: the length, or 0 when the file does not say.
+//   - int: the length, or 0 for a stream that does not say.
 func (s *flacStream) Len() int {
-	return int(s.frames.length())
-}
+	length, known := s.dec.Len()
+	if !known {
+		info, _ := s.dec.StreamInfo()
 
-// Position returns the next sample to play.
-//
-// Returns:
-//   - int: the sample.
-func (s *flacStream) Position() int {
-	return int(s.position)
-}
-
-// Seek moves to a sample.
-//
-// Parameters:
-//   - target: the sample, from 0 up to the length.
-//
-// Returns:
-//   - error: [audio.ErrNotSeekable] for a stream that cannot seek, or the read failure.
-func (s *flacStream) Seek(target int) error {
-	if s.frames.seeker == nil || target < 0 || target > s.Len() {
-		return fmt.Errorf("flac: %w", audio.ErrNotSeekable)
+		length = info.Samples
 	}
 
-	first, err := s.frames.seek(int64(target))
+	return int(length)
+}
+
+// Position returns the next frame to play.
+//
+// Returns:
+//   - int: the frame.
+func (s *flacStream) Position() int {
+	if s.end != playing {
+		return int(s.end)
+	}
+
+	return int(s.dec.Position())
+}
+
+// Seek moves to a frame. A stream that ended or failed plays on from there.
+//
+// Parameters:
+//   - target: the frame, from 0 up to the length.
+//
+// Returns:
+//   - error: the failure for a stream that cannot seek or a frame past either end, or the read
+//     failure.
+func (s *flacStream) Seek(target int) error {
+	err := s.dec.Seek(s.ctx, int64(target))
 	if err != nil {
 		return fmt.Errorf("flac: %w", err)
 	}
 
-	s.block, s.err, s.position, s.silence, s.used, s.ended = nil, nil, first, 0, 0, false
+	s.err, s.end, s.changed = nil, playing, false
 
-	for left := int64(target) - first; left > 0; left = int64(target) - s.position {
-		if s.skip(left) == 0 {
-			break
-		}
-	}
-
-	return s.err
+	return nil
 }
 
-// Stream fills samples with decoded audio.
+// Stream fills samples with decoded frames. It takes the first two channels, or the only one twice.
 //
 // Parameters:
-//   - samples: where the audio goes.
+//   - samples: where the frames go.
 //
 // Returns:
-//   - int: how many samples were filled.
-//   - bool: false at the end of the stream or after a failure, once no sample was filled.
+//   - int: how many frames were filled.
+//   - bool: false at the end of the stream or after a failure, once no frame was filled.
 func (s *flacStream) Stream(samples [][2]float64) (int, bool) {
 	filled := 0
 
-	for filled < len(samples) && s.ready() {
-		rest := samples[filled:]
-
-		if s.silence > 0 {
-			rest = rest[:min(int64(len(rest)), s.silence)]
-			clear(rest)
-			s.damaged.Add(int64(len(rest)))
-		} else {
-			rest = rest[:min(len(rest), int(s.block.BlockSize)-s.used)]
-			s.copyBlock(rest)
+	for filled < len(samples) {
+		read := s.read(len(samples) - filled)
+		if len(read) == 0 {
+			break
 		}
 
-		filled += int(s.skip(int64(len(rest))))
+		for at := 0; at < len(read); at += s.channels {
+			left, right := read[at], read[at+min(1, s.channels-1)]
+
+			samples[filled] = [2]float64{float64(left) * s.scale, float64(right) * s.scale}
+			filled++
+		}
 	}
+
+	s.damaged.Store(s.dec.Stats().Silenced)
 
 	return filled, filled > 0
 }
 
-// copyBlock copies the next samples of the frame being played. It takes the first two channels, or
-// the only one twice.
-//
-// Parameters:
-//   - dst: where the samples go, at most as many as the frame has left.
-func (s *flacStream) copyBlock(dst [][2]float64) {
-	left := s.block.Subframes[0].Samples[s.used:]
-	right := left
-
-	if len(s.block.Subframes) > 1 {
-		right = s.block.Subframes[1].Samples[s.used:]
-	}
-
-	for i := range dst {
-		dst[i] = [2]float64{float64(left[i]) * s.scale, float64(right[i]) * s.scale}
-	}
-}
-
-// load reads the next intact frame and works out the silence before it.
-//
-// The stream ends at the end of the source. That is a failure when the file is cut short, with fewer
-// samples than it says.
-func (s *flacStream) load() {
-	length := s.frames.length()
-
-	next, err := s.frames.next(s.position, true)
-	if err != nil {
-		s.block, s.used, s.ended = nil, 0, true
-		s.silence = max(s.frames.lost-s.position, 0)
-
-		switch {
-		case !errors.Is(err, io.EOF):
-			s.err = fmt.Errorf("flac: %w", err)
-		case length > 0 && s.position+s.silence < length:
-			s.err = fmt.Errorf("flac: %w", io.ErrUnexpectedEOF)
-		default:
-		}
-
-		return
-	}
-
-	s.block, s.used, s.silence = next, 0, 0
-
-	if next.resynced {
-		s.silence = next.first - s.position
-
-		if length == 0 {
-			s.silence = min(s.silence, flacGap*int64(s.frames.info.SampleRate))
-		}
-	}
-}
-
-// ready reads the next frame once everything read has played.
+// adopt prepares for the format of the decoder's next samples.
 //
 // Returns:
-//   - bool: whether there is audio to play.
-func (s *flacStream) ready() bool {
-	for s.silence == 0 && (s.block == nil || s.used >= int(s.block.BlockSize)) {
-		if s.ended {
-			return false
-		}
+//   - beep.Format: the format.
+func (s *flacStream) adopt() beep.Format {
+	info := s.dec.Info()
 
-		s.load()
+	s.samples = make([]int32, 0, chunkFrames*info.Channels)[:chunkFrames*info.Channels]
+	s.scale = 1 / float64(uint64(1)<<(info.BitDepth-1))
+	s.channels = info.Channels
+
+	return beep.Format{
+		SampleRate: beep.SampleRate(info.SampleRate), NumChannels: info.Channels,
+		Precision: info.BitDepth / bitsPerByte,
 	}
-
-	return true
 }
 
-// skip moves past the next samples, up to the end of the silence or of the frame being played.
+// read decodes the next frames.
+//
+// A file ends at its length, even when another stream follows in it. The decoder still reads there,
+// since that shows whether the file was cut short. Any other source plays on.
 //
 // Parameters:
-//   - samples: how many samples to pass at most.
+//   - frames: the most frames to read.
 //
 // Returns:
-//   - int64: how many samples were passed, or 0 at the end of the stream.
-func (s *flacStream) skip(samples int64) int64 {
-	if !s.ready() {
-		return 0
+//   - []int32: the interleaved samples, which the next read overwrites, or none once the stream
+//     ended or failed.
+func (s *flacStream) read(frames int) []int32 {
+	if s.err != nil || s.end != playing {
+		return nil
 	}
 
-	passed := min(samples, s.silence)
+	from := s.dec.Position()
+	length, file := s.dec.Len()
+	left := length - from
 
-	if s.silence > 0 {
-		s.silence -= passed
-	} else {
-		passed = min(samples, int64(s.block.BlockSize)-int64(s.used))
-
-		s.used += int(passed)
+	if file && left > 0 {
+		frames = min(frames, int(left))
 	}
 
-	s.position += passed
+	read, err := s.dec.Read(s.samples[:min(frames*s.channels, len(s.samples))])
 
-	return passed
+	// Another stream follows in the file.
+	if file && left <= 0 && read > 0 {
+		s.end = length
+
+		return nil
+	}
+
+	s.record(err, from+int64(read/s.channels))
+
+	return s.samples[:read]
+}
+
+// record notes why the decoder stopped. Its plain end needs no note, since the decoder stays there.
+//
+// Parameters:
+//   - err: the decoder's error, or nil while it goes on.
+//   - at: the frame it stopped at.
+func (s *flacStream) record(err error, at int64) {
+	switch {
+	case err == nil, errors.Is(err, io.EOF):
+	case errors.Is(err, flac.ErrFormatChanged):
+		s.end, s.changed = at, true
+	default:
+		s.err = fmt.Errorf("flac: %w", err)
+	}
+}
+
+// resume continues a stream that stopped at a change of format.
+//
+// Returns:
+//   - beep.Format: the new format.
+//   - bool: false for a stream that did not stop at one.
+func (s *flacStream) resume() (beep.Format, bool) {
+	if !s.changed {
+		return beep.Format{}, false
+	}
+
+	s.end, s.changed = playing, false
+
+	return s.adopt(), true
 }

@@ -4,22 +4,19 @@
 package scanner
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
-
-	"github.com/dhowden/tag"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
@@ -56,45 +53,71 @@ func readTrack(
 		return local.Track{}, readError(path, err)
 	}
 
-	codec := audio.CodecForName(path)
+	found, err := tags.Read(file)
+	if err != nil {
+		_ = file.Close()
+
+		return local.Track{}, readError(path, err)
+	}
+
+	codec, err := fileCodec(file, path)
+	if err != nil {
+		_ = file.Close()
+
+		return local.Track{}, readError(path, err)
+	}
+
 	track := local.Track{
 		ModTime:     info.ModTime(),
 		Path:        path,
 		Root:        "",
-		Title:       strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
-		Artist:      "",
-		Album:       "",
-		AlbumArtist: "",
+		Title:       cmp.Or(found.Title, strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))),
+		Artist:      found.Artist,
+		Album:       found.Album,
+		AlbumArtist: found.AlbumArtist,
 		FiledArtist: "",
-		Genre:       "",
+		Genre:       found.Genre,
 		Codec:       indexCodec(codec),
 		StreamCodec: format.Codec,
 		ID:          0,
 		Size:        info.Size(),
 		Duration:    0,
-		TrackNo:     0,
-		DiscNo:      0,
-		Year:        0,
+		TrackNo:     found.Track,
+		DiscNo:      found.Disc,
+		Year:        found.Year,
 		BitDepth:    format.BitDepth,
 		SampleRate:  format.SampleRate,
-		Gain:        audio.Gain{},
-		SortNames:   catalog.SortNames{Title: "", Artist: "", Album: "", AlbumArtist: ""},
+		Gain:        found.Gain,
+		SortNames:   found.SortNames,
 	}
 
-	// Missing or malformed tags only lose the tags, since tag parsers reject some valid audio.
-	meta, err := tags.Read(file)
+	return readLength(ctx, file, &track, codec, format, ff)
+}
 
-	switch {
-	case errors.Is(err, tags.ErrUnreadable):
-		_ = file.Close()
-
-		return local.Track{}, readError(path, err)
-	case err == nil:
-		applyTags(&track, meta)
-	default:
+// fileCodec returns the codec that a file plays as. An Ogg name says only that the file is Ogg. The codec
+// then comes from the file's first bytes, as it does in playback.
+//
+// Parameters:
+//   - file: the open file.
+//   - path: the file's path.
+//
+// Returns:
+//   - audio.Codec: the codec, which stays [audio.CodecOgg] when the file's start names none.
+//   - error: the read failure.
+func fileCodec(file io.ReaderAt, path string) (audio.Codec, error) {
+	codec := audio.CodecForName(path)
+	if codec != audio.CodecOgg {
+		return codec, nil
 	}
 
-	return readLength(ctx, file, &track, format, ff)
+	head := make([]byte, 0, header.SniffSize)
+
+	read, err := file.ReadAt(head[:cap(head)], 0)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return audio.CodecUnknown, fmt.Errorf("read codec: %w", err)
+	}
+
+	return cmp.Or(header.Sniff(head[:read]), codec), nil
 }
 
 // probe reads how file is encoded from its stream header, without decoding it. A header the probe
@@ -120,60 +143,6 @@ func probe(ctx context.Context, file io.ReaderAt) (header.Info, error) {
 	}
 }
 
-// applyTags copies the tags that are set, and the gain data the loudness tags give.
-//
-// Parameters:
-//   - track: the track to fill.
-//   - meta: the file's tags.
-func applyTags(track *local.Track, meta tag.Metadata) {
-	if title := strings.TrimSpace(meta.Title()); title != "" {
-		track.Title = title
-	}
-
-	track.Artist = strings.TrimSpace(meta.Artist())
-	track.Album = strings.TrimSpace(meta.Album())
-	track.AlbumArtist = strings.TrimSpace(meta.AlbumArtist())
-	track.Genre = strings.TrimSpace(meta.Genre())
-	track.Year = meta.Year()
-	track.TrackNo, _ = meta.Track()
-	track.DiscNo, _ = meta.Disc()
-	track.Gain = tags.Gain(meta)
-	track.SortNames = tags.SortNames(meta)
-
-	// dhowden/tag parses a number in a Vorbis comment as a plain integer, which turns the common
-	// "1/11" form into 0, so the raw comment is parsed then.
-	if track.TrackNo == 0 {
-		track.TrackNo = leadingNumber(meta.Raw()["tracknumber"])
-	}
-
-	if track.DiscNo == 0 {
-		track.DiscNo = leadingNumber(meta.Raw()["discnumber"])
-	}
-}
-
-// leadingNumber parses the number before an optional "/total", or returns 0.
-//
-// Parameters:
-//   - raw: the raw comment, which counts as 0 unless it is text.
-//
-// Returns:
-//   - int: the number, or 0.
-func leadingNumber(raw any) int {
-	text, ok := raw.(string)
-	if !ok {
-		return 0
-	}
-
-	number, _, _ := strings.Cut(strings.TrimSpace(text), "/")
-
-	n, err := strconv.Atoi(strings.TrimSpace(number))
-	if err != nil || n < 0 {
-		return 0
-	}
-
-	return n
-}
-
 // readError reports a failure to read the file at path.
 //
 // Parameters:
@@ -191,7 +160,7 @@ func readError(path string, err error) error {
 // or that gofi does not know its format.
 //
 // Parameters:
-//   - codec: the codec the file's name gives.
+//   - codec: the file's codec.
 //
 // Returns:
 //   - string: such as "flac" or "vorbis", [local.IndexFFmpeg], or [local.IndexUnknown].
@@ -272,16 +241,13 @@ func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, er
 	}
 
 	if queued.refresh.tags {
-		meta, tagErr := tags.Read(file)
-
-		switch {
-		case errors.Is(tagErr, tags.ErrUnreadable):
+		found, tagErr := tags.Read(file)
+		if tagErr != nil {
 			return local.Track{}, readError(queued.path, tagErr)
-		case tagErr == nil:
-			track.Gain = tags.Gain(meta)
-			track.SortNames = tags.SortNames(meta)
-		default:
 		}
+
+		track.Gain = found.Gain
+		track.SortNames = found.SortNames
 	}
 
 	return track, nil

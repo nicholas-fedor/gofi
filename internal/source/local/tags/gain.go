@@ -39,17 +39,17 @@ const (
 	r128Offset = 5
 )
 
-// Gain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over ReplayGain
+// gain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over ReplayGain
 // tags, because the Opus format defines only the R128 ones. Tags that do not parse count as
 // missing.
 //
 // Parameters:
-//   - meta: the file's tags.
+//   - raw: the file's raw tags.
 //
 // Returns:
 //   - audio.Gain: the gain data, with every value missing for a file without loudness tags.
-func Gain(meta tag.Metadata) audio.Gain {
-	fields := gainFields(meta.Raw())
+func gain(raw map[string]any) audio.Gain {
+	fields := gainFields(raw)
 
 	trackGain, albumGain := parseDB(fields[tagTrackGain]), parseDB(fields[tagAlbumGain])
 

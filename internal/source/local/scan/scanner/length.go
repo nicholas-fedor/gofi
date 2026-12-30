@@ -23,6 +23,7 @@ import (
 //   - ctx: bounds ffmpeg and the decoder.
 //   - file: the open file, closed here.
 //   - track: the track so far, with its tags, which gains its length.
+//   - codec: the file's codec.
 //   - format: the stream header.
 //   - ff: ffmpeg, or nil when it is not used.
 //
@@ -30,9 +31,9 @@ import (
 //   - local.Track: the track with its length.
 //   - error: the read or decode failure.
 func readLength(
-	ctx context.Context, file trackFile, track *local.Track, format header.Info, ff *ffmpeg.Decoder,
+	ctx context.Context, file trackFile, track *local.Track, codec audio.Codec, format header.Info, ff *ffmpeg.Decoder,
 ) (local.Track, error) {
-	codec, path := audio.CodecForName(track.Path), track.Path
+	path := track.Path
 
 	// ffmpeg reports the length from the file's header, so nothing is decoded.
 	if codec != audio.CodecUnknown && !decode.Native(codec) {
@@ -59,7 +60,7 @@ func readLength(
 		return local.Track{}, readError(path, err)
 	}
 
-	// Decode takes ownership of file and closes it on error.
+	// Decode takes over the file and closes it on error.
 	dec, err := decode.Decode(ctx, file, codec)
 	if err != nil {
 		return local.Track{}, readError(path, err)
@@ -78,18 +79,17 @@ func readLength(
 // headerLength returns a track's length from the samples its stream header counts. That header is
 // the STREAMINFO block of a FLAC file, or the Xing, Info, or VBRI header of an MP3 one.
 //
-// The header must be that of the stream the file's name says it holds, the one it would be decoded
-// as.
+// The header must be that of the codec the file would be decoded as.
 //
 // Parameters:
-//   - codec: the codec the file's name gives.
+//   - codec: the file's codec.
 //   - format: the stream header.
 //
 // Returns:
 //   - [time.Duration]: the length.
 //   - bool: whether the header gave one.
 func headerLength(codec audio.Codec, format header.Info) (time.Duration, bool) {
-	counted := codec == audio.CodecMP3 || codec == audio.CodecFLAC
+	counted := codec == audio.CodecMP3 || codec == audio.CodecFLAC || codec == audio.CodecOggFLAC
 	if !counted || !strings.EqualFold(format.Codec, codec.String()) || format.Samples <= 0 || format.SampleRate <= 0 {
 		return 0, false
 	}

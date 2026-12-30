@@ -5,6 +5,7 @@ package decode
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -32,10 +33,10 @@ type peekedBody struct {
 //
 // Returns:
 //   - [io.ReadCloser]: the body, from its start.
-//   - audio.Codec: [audio.CodecVorbis], [audio.CodecOpus], or [audio.CodecOggFLAC].
+//   - audio.Codec: the codec [header.Sniff] names, or [audio.CodecVorbis] when it names none.
 //   - error: the read or seek failure.
 func oggCodec(body io.ReadCloser) (io.ReadCloser, audio.Codec, error) {
-	head := make([]byte, 0, header.OggHeadSize)
+	head := make([]byte, 0, header.SniffSize)
 
 	read, err := io.ReadFull(body, head[:cap(head)])
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
@@ -44,13 +45,7 @@ func oggCodec(body io.ReadCloser) (io.ReadCloser, audio.Codec, error) {
 
 	head = head[:read]
 
-	codec := audio.CodecVorbis
-
-	if page, ok := header.ParseOggPage(head); ok {
-		if named := header.OggCodec(page.FirstPacket()); named != audio.CodecUnknown {
-			codec = named
-		}
-	}
+	codec := cmp.Or(header.Sniff(head), audio.CodecVorbis)
 
 	if seeker, seeks := body.(io.Seeker); seeks {
 		_, err = seeker.Seek(0, io.SeekStart)

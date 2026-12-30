@@ -37,10 +37,10 @@ func readFixtureGain(t *testing.T, name string) audio.Gain {
 
 	t.Cleanup(func() { _ = file.Close() })
 
-	meta, err := tag.ReadFrom(file)
+	found, err := Read(file)
 	require.NoError(t, err)
 
-	return Gain(meta)
+	return found.Gain
 }
 
 // TestReadGainFixtures covers reading the loudness tags of each format from generated files:
@@ -77,20 +77,6 @@ func TestReadGainFixtures(t *testing.T) {
 		})
 	}
 }
-
-// fakeMeta is tag metadata whose raw tags a test sets, for tag shapes no fixture holds.
-type fakeMeta struct {
-	tag.Metadata
-
-	// raw is what Raw returns.
-	raw map[string]any
-}
-
-// Raw returns the raw tags the test set.
-//
-// Returns:
-//   - map[string]any: the tags, by name.
-func (m fakeMeta) Raw() map[string]any { return m.raw }
 
 // TestReadGainShapes covers tag shapes beyond the fixtures:
 //   - R128 gains winning over ReplayGain tags.
@@ -149,7 +135,7 @@ func TestReadGainShapes(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, test.want, Gain(fakeMeta{Metadata: nil, raw: test.raw}))
+			assert.Equal(t, test.want, gain(test.raw))
 		})
 	}
 }

@@ -32,7 +32,7 @@ const (
 var errOpenPanicked = errors.New("the open panicked")
 
 // nativeCodecs are the codecs gofi decodes in the process, without ffmpeg.
-var nativeCodecs = []audio.Codec{audio.CodecMP3, audio.CodecFLAC, audio.CodecOgg, audio.CodecWAV}
+var nativeCodecs = []audio.Codec{audio.CodecMP3, audio.CodecFLAC, audio.CodecOgg, audio.CodecOggFLAC, audio.CodecWAV}
 
 // decodeFixtures are the audio fixtures that seed the decoder corpus, with their codecs.
 var decodeFixtures = map[string]audio.Codec{
@@ -50,6 +50,7 @@ var decodeFixtures = map[string]audio.Codec{
 	"not-audio.mp3":       audio.CodecMP3,
 	"mp2-44k.mp2":         audio.CodecMP2,
 	"vorbis-44k.ogg":      audio.CodecOgg,
+	"flac-44k.oga":        audio.CodecOggFLAC,
 }
 
 // FuzzDecode feeds arbitrary bytes to [Decode] for each codec gofi decodes in the process, as a
@@ -63,7 +64,7 @@ var decodeFixtures = map[string]audio.Codec{
 // length of 0 or more frames. A source that cannot seek never gives a seekable stream. Each read
 // fills between 0 and the frames asked for, and a seekable stream seeks to its middle.
 //
-// The seed corpus has the first 16 KiB of each WAV, FLAC, MP3, and Vorbis fixture under its own
+// The seed corpus has the first 16 KiB of each WAV, FLAC, Ogg FLAC, MP3, and Vorbis fixture under its own
 // codec, as a file and as a stream. It also has half and a tenth of that start of each fixture. The
 // start of each MP3 fixture also goes under the FLAC codec.
 func FuzzDecode(f *testing.F) {
@@ -110,8 +111,7 @@ func FuzzDecode(f *testing.F) {
 }
 
 // codecIndex returns the position of a codec in the list of codecs gofi decodes without ffmpeg,
-// which is the number a fuzz input picks the codec by. The list is MP3, FLAC, Ogg, and WAV, in that
-// order.
+// which is the number a fuzz input picks the codec by.
 //
 // Parameters:
 //   - codec: the codec.

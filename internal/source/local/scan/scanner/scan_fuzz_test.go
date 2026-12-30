@@ -11,14 +11,11 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/dhowden/tag"
-
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
@@ -28,8 +25,6 @@ const (
 	maxTagInput = 1 << 16
 	// tagSeedSize is how much of each tagged fixture seeds the corpus.
 	tagSeedSize = 1 << 14
-	// fallbackTitle is the title a track holds before its tags are applied.
-	fallbackTitle = "file name"
 )
 
 // errTagPanicked is the failure of a tag read that panicked.
@@ -37,11 +32,9 @@ var errTagPanicked = errors.New("the tag reader panicked")
 
 // FuzzReadTags feeds arbitrary bytes to the tag reader as a local file.
 //
-// Then it applies the tags it reads to a track and reads its gain data and cover. The tag read runs
-// under a recover, while a hang or a panic in gofi's handling of the tags fails the run.
+// The reads of the tags and the cover run under a recover, while a hang fails the run.
 //
-// A track keeps a title, which is its file name when the tags give none. Every text field it takes
-// from the tags is trimmed. Gain data passes only values [audio.NewGain] keeps, which are gains
+// Every text field a track takes from the tags is trimmed. Gain data passes only values [audio.NewGain] keeps, which are gains
 // within 50 dB and peaks above 0 and up to 10.
 //
 // The seed corpus contains the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
@@ -58,20 +51,13 @@ func FuzzReadTags(f *testing.F) {
 			return
 		}
 
-		meta, err := readTagsRecovered(data)
+		found, err := readTagsRecovered(data)
 		if err != nil {
 			return
 		}
 
-		var track local.Track
-
-		track.Title = fallbackTitle
-
-		applyTags(&track, meta)
-		checkTagged(t, &track)
-		checkGain(t, tags.Gain(meta))
-
-		_ = meta.Picture()
+		checkTagged(t, &found)
+		checkGain(t, found.Gain)
 	})
 }
 
@@ -110,35 +96,6 @@ func FuzzInPathOrder(f *testing.F) {
 	})
 }
 
-// FuzzLeadingNumber checks that a track or disc number parsed from a raw tag is never negative, and
-// that a number it finds is the one the text gives before any slash.
-//
-// The seed corpus contains plain numbers, the "1/11" form with spaces, negative and huge numbers, a
-// slash alone, and empty text.
-func FuzzLeadingNumber(f *testing.F) {
-	for _, seed := range []string{"7", " 1 / 11", "-3/10", "99999999999999999999", "/", "", "0x1f", "+5"} {
-		f.Add(seed)
-	}
-
-	f.Fuzz(func(t *testing.T, text string) {
-		n := leadingNumber(text)
-		if n < 0 {
-			t.Fatalf("parsed %q as %d", text, n)
-		}
-
-		if n == 0 {
-			return
-		}
-
-		before, _, _ := strings.Cut(strings.TrimSpace(text), "/")
-
-		want, err := strconv.Atoi(strings.TrimSpace(before))
-		if err != nil || want != n {
-			t.Fatalf("parsed %q as %d", text, n)
-		}
-	})
-}
-
 // addTagFixtures adds the first 16 KiB of every audio fixture in the scan package's testdata to
 // the corpus.
 //
@@ -166,7 +123,7 @@ func addTagFixtures(f *testing.F) {
 	}
 }
 
-// flacWithComments returns a FLAC file of a STREAMINFO block and a Vorbis comment block.
+// flacWithComments returns a FLAC file of one second of silence with Vorbis comments.
 //
 // Parameters:
 //   - comments: the comments, each a NAME=value pair.
@@ -174,68 +131,51 @@ func addTagFixtures(f *testing.F) {
 // Returns:
 //   - []byte: the file.
 func flacWithComments(comments ...string) []byte {
-	var body bytes.Buffer
-
-	writeLE32 := func(n int) {
-		body.Write([]byte{byte(n), byte(n >> 8), byte(n >> 16), byte(n >> 24)})
+	made := flactest.File{
+		Sample: nil, Metadata: []flactest.Block{flactest.VorbisComment(comments...)},
+		Rate: 44_100, Channels: 2, BlockSize: 4096, Samples: 44_100,
 	}
 
-	writeLE32(len("gofi"))
-	body.WriteString("gofi")
-	writeLE32(len(comments))
+	file, _ := made.Encode()
 
-	for _, comment := range comments {
-		writeLE32(len(comment))
-		body.WriteString(comment)
-	}
-
-	const (
-		streamInfo     = 0
-		vorbisComment  = 4
-		lastBlock      = 0x80
-		streamInfoSize = 34
-	)
-
-	file := []byte("fLaC")
-	file = append(file, streamInfo, 0, 0, streamInfoSize)
-	file = append(file, make([]byte, streamInfoSize)...)
-	file = append(file, lastBlock|vorbisComment, byte(body.Len()>>16), byte(body.Len()>>8), byte(body.Len()))
-
-	return append(file, body.Bytes()...)
+	return file
 }
 
-// readTagsRecovered reads a file's tags as gofi does, after the picture check. A panic of the tag
-// reader becomes the failure it returns.
+// readTagsRecovered reads a file's tags and then its cover as gofi does. A panic of the tag reader
+// becomes the failure it returns.
 //
 // Parameters:
 //   - data: the file.
 //
 // Returns:
-//   - meta: the tags, or nil on failure.
+//   - found: the tags, or the zero Tags on failure.
 //   - err: the read failure, or a failure that says the tag reader panicked.
-func readTagsRecovered(data []byte) (meta tag.Metadata, err error) {
+func readTagsRecovered(data []byte) (found tags.Tags, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {
-			meta, err = nil, fmt.Errorf("%w: %v", errTagPanicked, cause)
+			found, err = tags.Tags{}, fmt.Errorf("%w: %v", errTagPanicked, cause)
 		}
 	}()
 
-	return tags.Read(bytes.NewReader(data))
+	file := bytes.NewReader(data)
+
+	_, err = tags.Cover(file)
+	if err != nil {
+		return tags.Tags{}, err
+	}
+
+	return tags.Read(file)
 }
 
-// checkTagged fails the run for a track whose tags were applied unsafely.
+// checkTagged fails the run for tags with untrimmed text.
 //
 // Parameters:
 //   - t: the fuzz run.
-//   - track: the track, with its tags applied.
-func checkTagged(t *testing.T, track *local.Track) {
+//   - found: the tags.
+func checkTagged(t *testing.T, found *tags.Tags) {
 	t.Helper()
 
-	if track.Title == "" {
-		t.Fatal("the track lost its title")
-	}
-
-	for _, text := range []string{track.Title, track.Artist, track.Album, track.AlbumArtist, track.Genre} {
+	for _, text := range []string{found.Title, found.Artist, found.Album, found.AlbumArtist, found.Genre} {
 		if strings.TrimSpace(text) != text {
 			t.Fatalf("kept the untrimmed text %q", text)
 		}
