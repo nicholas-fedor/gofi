@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update archlinux:latest docker digest to 2ae190a by @renovate[bot] in [#74](https://github.com/nicholas-fedor/gofi/pull/74)
 - Update module github.com/nicholas-fedor/mp3-decoder to v0.3.0 by @renovate[bot] in [#67](https://github.com/nicholas-fedor/gofi/pull/67)
 - Update module github.com/jedib0t/go-pretty/v6 to v6.10.0 by @renovate[bot] in [#66](https://github.com/nicholas-fedor/gofi/pull/66)
 - Update module charm.land/cvt to v1.1.0 by @renovate[bot] in [#65](https://github.com/nicholas-fedor/gofi/pull/65)
