@@ -81,7 +81,7 @@ func Wrap(text string, width int) []string {
 	var lines []string
 
 	for line := range strings.SplitSeq(ansi.Wrap(text, width, ""), "\n") {
-		// The word wrap leaves a run of hyphens longer than a line whole.
+		// The word wrap counts one cell for a keycap emoji, which takes two.
 		for Width(line) > width {
 			head := firstCells(line, width)
 			if head == "" {
