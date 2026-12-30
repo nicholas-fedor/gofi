@@ -5,79 +5,45 @@ package hls
 
 import (
 	"bytes"
-	"encoding/binary"
-	"strings"
-	"unicode/utf16"
 
-	mpegtags "github.com/nicholas-fedor/mp3-decoder/container"
+	"github.com/nicholas-fedor/gofi/internal/audio/id3"
 )
 
-// The ID3v2 tags at the start of packed audio segments.
+// maxTitleFrame is the largest title or artist frame read.
+const maxTitleFrame = 64 << 10
+
+// The frames of a segment's ID3 tag that give its title.
 const (
-	// frameHeaderSize is the size of a frame header in ID3v2.3 and ID3v2.4.
-	frameHeaderSize = 10
-	// flagExtended marks a tag with an extended header.
-	flagExtended = 0x40
-	// version3 is ID3v2.3, whose sizes are plain integers.
-	version3 = 3
-	// version4 is ID3v2.4, whose sizes are syncsafe.
-	version4 = 4
-	// syncsafeBits is how many bits each byte of a syncsafe integer holds.
-	syncsafeBits = 7
-	// syncsafeMask keeps the bits of one byte of a syncsafe integer.
-	syncsafeMask = 0x7f
 	// titleFrame names the title frame.
 	titleFrame = "TIT2"
 	// artistFrame names the artist frame.
 	artistFrame = "TPE1"
 	// titleSeparator joins an artist and a title.
 	titleSeparator = " - "
-	// intSize is the size of a frame ID and of the sizes in a tag.
-	intSize = 4
-	// unitSize is the size of a UTF-16 code unit and of its byte order mark.
-	unitSize = 2
-	// minText is the size of the shortest text frame with text in it. It has room for the encoding
-	// byte and one byte of text.
-	minText = 2
 )
 
-// Text encodings of ID3v2 text frames.
-const (
-	// encodingLatin1 is ISO-8859-1.
-	encodingLatin1 = iota
-	// encodingUTF16 is UTF-16 with a byte order mark.
-	encodingUTF16
-	// encodingUTF16BE is UTF-16 big-endian without one.
-	encodingUTF16BE
-	// encodingUTF8 is UTF-8.
-	encodingUTF8
-)
-
-// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives. That is "Artist - Title" when it has
-// both, or the title alone.
+// id3Title returns the title an ID3v2 tag gives. That is "Artist - Title" when it has both, or the title
+// alone.
 //
 // Parameters:
 //   - tag: the whole tag, from its header.
 //
 // Returns:
-//   - string: the title, or "" when the tag gives none or is of another version.
+//   - string: the title, or "" when the tag gives none.
 func id3Title(tag []byte) string {
-	if mpegtags.ID3v2Size(tag) == 0 {
-		return ""
+	limits := map[string]int64{titleFrame: maxTitleFrame, artistFrame: maxTitleFrame}
+	limit := func(id string) int64 { return limits[id] }
+	texts := make(map[string]string, len(limits))
+
+	for frame, err := range id3.Frames(bytes.NewReader(tag), limit) {
+		if err != nil {
+			break
+		}
+
+		texts[frame.ID] = frame.Text()
 	}
 
-	version, flags := tag[3], tag[5]
-	if version != version3 && version != version4 {
-		return ""
-	}
-
-	frames := tag[mpegtags.ID3v2HeaderSize:min(len(tag), mpegtags.ID3v2HeaderSize+syncsafe(tag[6:10]))]
-
-	if flags&flagExtended != 0 {
-		frames = skipExtended(frames, version)
-	}
-
-	title, artist := textFrames(frames, version)
+	title, artist := texts[titleFrame], texts[artistFrame]
 
 	switch {
 	case title == "":
@@ -87,160 +53,4 @@ func id3Title(tag []byte) string {
 	default:
 		return artist + titleSeparator + title
 	}
-}
-
-// skipExtended returns the frames after a tag's extended header.
-//
-// Parameters:
-//   - frames: the tag's body, from its extended header.
-//   - version: the tag's major version.
-//
-// Returns:
-//   - []byte: the frames, or none when the extended header does not fit.
-func skipExtended(frames []byte, version byte) []byte {
-	if len(frames) < intSize {
-		return nil
-	}
-
-	// ID3v2.4 counts the extended header's own size in it, and ID3v2.3 leaves it out.
-	size := syncsafe(frames[:intSize])
-	if version == version3 {
-		size = int(binary.BigEndian.Uint32(frames[:intSize])) + intSize
-	}
-
-	if size < 0 || size > len(frames) {
-		return nil
-	}
-
-	return frames[size:]
-}
-
-// textFrames finds the title and artist frames among a tag's frames.
-//
-// Parameters:
-//   - frames: the frames.
-//   - version: the tag's major version.
-//
-// Returns:
-//   - title: the title, or "".
-//   - artist: the artist, or "".
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func textFrames(frames []byte, version byte) (title, artist string) {
-	for len(frames) >= frameHeaderSize && frames[0] != 0 {
-		id := string(frames[:intSize])
-
-		size := syncsafe(frames[4:8])
-		if version == version3 {
-			size = int(binary.BigEndian.Uint32(frames[4:8]))
-		}
-
-		body := frames[frameHeaderSize:]
-		if size < 0 || size > len(body) {
-			break
-		}
-
-		switch id {
-		case titleFrame:
-			title = decodeText(body[:size])
-		case artistFrame:
-			artist = decodeText(body[:size])
-		default:
-		}
-
-		frames = body[size:]
-	}
-
-	return title, artist
-}
-
-// decodeText decodes the first value of a text frame.
-//
-// Parameters:
-//   - body: the frame's body, which is an encoding byte and then the text.
-//
-// Returns:
-//   - string: the text, or "" for an empty frame or an unknown encoding.
-func decodeText(body []byte) string {
-	if len(body) < minText {
-		return ""
-	}
-
-	text := body[1:]
-
-	switch body[0] {
-	case encodingLatin1:
-		value, _, _ := bytes.Cut(text, []byte{0})
-
-		return latin1(value)
-	case encodingUTF8:
-		value, _, _ := bytes.Cut(text, []byte{0})
-
-		return strings.ToValidUTF8(string(value), "")
-	case encodingUTF16:
-		if len(text) >= unitSize && text[0] == 0xff && text[1] == 0xfe {
-			return utf16Text(text[unitSize:], binary.LittleEndian)
-		}
-
-		return utf16Text(bytes.TrimPrefix(text, []byte{0xfe, 0xff}), binary.BigEndian)
-	case encodingUTF16BE:
-		return utf16Text(text, binary.BigEndian)
-	default:
-		return ""
-	}
-}
-
-// latin1 decodes ISO-8859-1 text.
-//
-// Parameters:
-//   - text: the bytes.
-//
-// Returns:
-//   - string: the text.
-func latin1(text []byte) string {
-	runes := make([]rune, 0, len(text))
-	for _, b := range text {
-		runes = append(runes, rune(b))
-	}
-
-	return string(runes)
-}
-
-// utf16Text decodes UTF-16 text up to its first NUL.
-//
-// Parameters:
-//   - text: the bytes, without a byte order mark.
-//   - order: the byte order.
-//
-// Returns:
-//   - string: the text.
-func utf16Text(text []byte, order binary.ByteOrder) string {
-	units := make([]uint16, 0, len(text)/unitSize)
-
-	for ; len(text) >= unitSize; text = text[unitSize:] {
-		unit := order.Uint16(text[:unitSize])
-		if unit == 0 {
-			break
-		}
-
-		units = append(units, unit)
-	}
-
-	return string(utf16.Decode(units))
-}
-
-// syncsafe decodes a 4-byte syncsafe integer, whose bytes hold 7 bits each.
-//
-// Parameters:
-//   - b: the 4 bytes.
-//
-// Returns:
-//   - int: the value.
-func syncsafe(b []byte) int {
-	value := 0
-	for _, part := range b[:intSize] {
-		value = value<<syncsafeBits | int(part&syncsafeMask)
-	}
-
-	return value
 }

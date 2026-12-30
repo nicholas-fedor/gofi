@@ -126,7 +126,7 @@ func (ix *Indexer) rescanned(res *source.ScanResult) {
 }
 
 // changedIndex reports whether a scan added, changed, or removed a track, which the listings show.
-// A file whose header or loudness tags alone were read changes no listing.
+// A file whose header alone was read changes no listing.
 //
 // Parameters:
 //   - res: what the scan found.

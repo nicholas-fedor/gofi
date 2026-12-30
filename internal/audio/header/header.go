@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4"
+
 	"github.com/nicholas-fedor/mp3-decoder/container"
 )
 
@@ -149,7 +151,7 @@ func (s *source) parse(start int64, magic []byte) (Info, error) {
 		return s.wav(start + sniffSize)
 	case has(magic, 0, OggMagic):
 		return s.ogg(start)
-	case has(magic, boxTypeAt, ftypType):
+	case mp4.TypeOf(magic) == mp4.FileType:
 		return s.mp4(start)
 	default:
 		return s.mpeg(start)

@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/audio/id3/id3test"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -149,16 +150,12 @@ func newHLSStation(t *testing.T, station *hlsStation) *httptest.Server {
 // id3Title returns an ID3v2.4 tag that gives a title in UTF-8 in its TIT2 frame.
 //
 // Parameters:
-//   - title: the title, in ASCII and short enough for a one-byte size.
+//   - title: the title.
 //
 // Returns:
 //   - []byte: the tag.
 func id3Title(title string) []byte {
-	body := append([]byte{3}, title...)
-	frame := append([]byte("TIT2"), 0, 0, 0, byte(len(body)), 0, 0)
-	frame = append(frame, body...)
-
-	return append([]byte{'I', 'D', '3', 4, 0, 0, 0, 0, 0, byte(len(frame))}, frame...)
+	return id3test.Tag(4, 0, id3test.Frame(4, "TIT2", 0, "\x03"+title))
 }
 
 // TestOpenHLS covers a station whose address answers with an HLS master playlist.

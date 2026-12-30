@@ -50,16 +50,16 @@ type indexed struct {
 	version stamp
 	// probed reports whether the file's stream header was read, recognized or not.
 	probed bool
-	// tagsRead reports whether the file's loudness and sort tags were read, set or not.
+	// tagsRead reports whether every tag gofi keeps was read, set or not.
 	tagsRead bool
 }
 
-// refresh lists what a scan reads of an unchanged file, whose index entry predates the columns that
-// record it. A refresh with both fields false means the file is read whole.
+// refresh lists what a scan reads of an unchanged file, whose index entry lacks it or predates how gofi
+// reads it. A refresh with both fields false means the file is read whole.
 type refresh struct {
 	// header means the file's stream header is read, for its format.
 	header bool
-	// tags means the file's loudness and sort tags are read, for its gain data and sort names.
+	// tags means the file's tags are read.
 	tags bool
 }
 
@@ -122,8 +122,8 @@ func New(db *store.Store) *Scanner {
 // Scan indexes every folder in roots.
 //
 // Unchanged files are skipped. The scan still reads an unchanged file's stream header once when the
-// index has never recorded its format. It reads the file's loudness tags once when the index has
-// never recorded its gain data.
+// index has never recorded its format. It reads the file's tags once when the index does not have all
+// that gofi reads of them.
 //
 // Tracks whose file is gone from a folder that was fully scanned are removed. Tracks under folders
 // that are not among the roots are removed too.
@@ -177,7 +177,7 @@ func (s *Scanner) UseFFmpeg(ff *ffmpeg.Decoder) {
 }
 
 // collect writes read tracks and refreshed files in batches and counts the outcomes. A file
-// whose header or loudness tags alone were read counts as unchanged.
+// whose header alone was read counts as unchanged. One whose tags were read again counts as updated.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -199,7 +199,11 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *sou
 
 			res.Errors = appendCapped(res.Errors, out.err)
 		case out.refresh != (refresh{}):
-			res.Unchanged++
+			if out.refresh.tags {
+				res.Updated++
+			} else {
+				res.Unchanged++
+			}
 
 			refreshed = append(refreshed, out)
 		case out.existed:
@@ -312,7 +316,7 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *source.ScanRes
 	return s.scanTree(ctx, at, res, found)
 }
 
-// work reads queued files. It reads a file whole, or only the header or the loudness tags an
+// work reads queued files. It reads a file whole, or only the header or the tags an
 // unchanged file needs. A read that stalls goes to stalled, and the worker stops.
 //
 // Parameters:

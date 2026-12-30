@@ -10,37 +10,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4/mp4test"
 )
-
-// mp4Box returns a box of type typ whose body is the parts in order.
-//
-// Parameters:
-//   - typ: the box's type.
-//   - parts: the parts of its body.
-//
-// Returns:
-//   - []byte: the box.
-func mp4Box(typ string, parts ...[]byte) []byte {
-	body := slices.Concat(parts...)
-
-	return append(binary.BigEndian.AppendUint32(nil, uint32(boxHeaderSize+len(body))), append([]byte(typ), body...)...)
-}
-
-// largeBox returns a box of type typ with a 64-bit size.
-//
-// Parameters:
-//   - typ: the box's type.
-//   - body: its body.
-//
-// Returns:
-//   - []byte: the box.
-func largeBox(typ string, body []byte) []byte {
-	head := binary.BigEndian.AppendUint32(nil, sizeLarge)
-	head = append(head, typ...)
-	head = binary.BigEndian.AppendUint64(head, uint64(boxHeaderSize+largeSizeSize+len(body)))
-
-	return append(head, body...)
-}
 
 // sampleEntry returns the fields of an audio sample entry with a sound description version, a
 // sample size, and a 16-bit sample rate, followed by extra fields of a size in bytes.
@@ -78,7 +50,7 @@ func alacConfig(bits byte, rate uint32) []byte {
 	body[alacDepthAt] = bits
 	binary.BigEndian.PutUint32(body[alacRateAt:], rate)
 
-	return mp4Box(alacType, body)
+	return mp4test.Box(alacType, body)
 }
 
 // track returns a track box whose sample description holds entry.
@@ -89,10 +61,10 @@ func alacConfig(bits byte, rate uint32) []byte {
 // Returns:
 //   - []byte: the track box.
 func track(entry []byte) []byte {
-	stsd := mp4Box("stsd", []byte{0, 0, 0, 0, 0, 0, 0, 1}, entry)
+	stsd := mp4test.Box("stsd", []byte{0, 0, 0, 0, 0, 0, 0, 1}, entry)
 
-	return mp4Box("trak", mp4Box("tkhd", make([]byte, 84)),
-		mp4Box("mdia", mp4Box("mdhd", make([]byte, 24)), mp4Box("minf", mp4Box("stbl", stsd))))
+	return mp4test.Box("trak", mp4test.Box("tkhd", make([]byte, 84)),
+		mp4test.Box("mdia", mp4test.Box("mdhd", make([]byte, 24)), mp4test.Box("minf", mp4test.Box("stbl", stsd))))
 }
 
 // m4a returns an MP4 file whose audio data comes before its movie box of tracks.
@@ -103,10 +75,10 @@ func track(entry []byte) []byte {
 // Returns:
 //   - []byte: the file.
 func m4a(tracks ...[]byte) []byte {
-	ftyp := mp4Box("ftyp", []byte("M4A \x00\x00\x02\x00M4A isom"))
-	moov := mp4Box("moov", append([][]byte{mp4Box("mvhd", make([]byte, 100))}, tracks...)...)
+	ftyp := mp4test.Box("ftyp", []byte("M4A \x00\x00\x02\x00M4A isom"))
+	moov := mp4test.Box("moov", append([][]byte{mp4test.Box("mvhd", make([]byte, 100))}, tracks...)...)
 
-	return slices.Concat(ftyp, mp4Box("free"), largeBox("mdat", make([]byte, 6000)), moov)
+	return slices.Concat(ftyp, mp4test.Box("free"), mp4test.LargeBox("mdat", make([]byte, 6000)), moov)
 }
 
 // TestMP4 covers finding the audio track of an MP4 file:
@@ -119,7 +91,7 @@ func TestMP4(t *testing.T) {
 	t.Parallel()
 
 	alac := func(version uint16, extra int, config []byte) []byte {
-		return track(mp4Box(alacType, sampleEntry(version, 24, 48_000, extra), config))
+		return track(mp4test.Box(alacType, sampleEntry(version, 24, 48_000, extra), config))
 	}
 
 	// tests lists each file and the format it declares.
@@ -145,18 +117,18 @@ func TestMP4(t *testing.T) {
 		},
 		{name: "alac version 3", file: m4a(alac(3, 0, alacConfig(16, 44_100))), want: Info{Codec: "ALAC"}},
 		{name: "alac without config", file: m4a(alac(0, 0, nil)), want: Info{Codec: "ALAC"}},
-		{name: "alac short config", file: m4a(alac(0, 0, mp4Box(alacType, make([]byte, 8)))), want: Info{Codec: "ALAC"}},
+		{name: "alac short config", file: m4a(alac(0, 0, mp4test.Box(alacType, make([]byte, 8)))), want: Info{Codec: "ALAC"}},
 		{
-			name: "aac", file: m4a(track(mp4Box(mp4aType, sampleEntry(0, 16, 44_100, 0)))),
+			name: "aac", file: m4a(track(mp4test.Box(mp4aType, sampleEntry(0, 16, 44_100, 0)))),
 			want: Info{Codec: "AAC", SampleRate: 44_100},
 		},
 		{
-			name: "aac version 2", file: m4a(track(mp4Box(mp4aType, sampleEntry(2, 16, 1, entryV2Extra)))),
+			name: "aac version 2", file: m4a(track(mp4test.Box(mp4aType, sampleEntry(2, 16, 1, entryV2Extra)))),
 			want: Info{Codec: "AAC"},
 		},
 		{
 			name: "after cover art",
-			file: m4a(track(mp4Box("jpeg", make([]byte, 40))), alac(0, 0, alacConfig(16, 48_000))),
+			file: m4a(track(mp4test.Box("jpeg", make([]byte, 40))), alac(0, 0, alacConfig(16, 48_000))),
 			want: Info{Codec: "ALAC", BitDepth: 16, SampleRate: 48_000},
 		},
 	}
@@ -185,25 +157,25 @@ func TestMP4(t *testing.T) {
 func TestMP4Unrecognized(t *testing.T) {
 	t.Parallel()
 
-	ftyp := mp4Box("ftyp", []byte("M4A \x00\x00\x02\x00"))
+	ftyp := mp4test.Box("ftyp", []byte("M4A \x00\x00\x02\x00"))
 
 	many := slices.Clone(ftyp)
 	for range maxBoxes {
-		many = append(many, mp4Box("free")...)
+		many = append(many, mp4test.Box("free")...)
 	}
 
 	tiny := slices.Concat(ftyp, []byte{0, 0, 0, 4}, []byte("free"))
-	huge := slices.Concat(ftyp, mp4Box("moov", []byte{0, 0, 1, 0}, []byte("trak")))
-	toEnd := slices.Concat(ftyp, []byte{0, 0, 0, 0}, []byte("moov"), mp4Box("trak")[:6])
-	beyond := slices.Concat(ftyp, binary.BigEndian.AppendUint32(nil, sizeLarge), []byte("mdat"),
+	huge := slices.Concat(ftyp, mp4test.Box("moov", []byte{0, 0, 1, 0}, []byte("trak")))
+	toEnd := slices.Concat(ftyp, []byte{0, 0, 0, 0}, []byte("moov"), mp4test.Box("trak")[:6])
+	beyond := slices.Concat(ftyp, binary.BigEndian.AppendUint32(nil, 1), []byte("mdat"),
 		binary.BigEndian.AppendUint64(nil, 1<<63+5))
-	cutSize := slices.Concat(ftyp, binary.BigEndian.AppendUint32(nil, sizeLarge), []byte("mdat"), []byte{0, 0})
+	cutSize := slices.Concat(ftyp, binary.BigEndian.AppendUint32(nil, 1), []byte("mdat"), []byte{0, 0})
 
 	// tests maps each case to its file.
 	tests := map[string][]byte{
-		"no moov":      slices.Concat(ftyp, mp4Box("mdat", make([]byte, 64))),
-		"no audio":     m4a(track(mp4Box("mp4v", make([]byte, 40)))),
-		"no stsd":      m4a(mp4Box("trak", mp4Box("mdia", mp4Box("minf")))),
+		"no moov":      slices.Concat(ftyp, mp4test.Box("mdat", make([]byte, 64))),
+		"no audio":     m4a(track(mp4test.Box("mp4v", make([]byte, 40)))),
+		"no stsd":      m4a(mp4test.Box("trak", mp4test.Box("mdia", mp4test.Box("minf")))),
 		"tiny box":     tiny,
 		"huge box":     huge,
 		"runs to end":  toEnd,

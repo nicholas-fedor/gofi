@@ -1499,6 +1499,10 @@ linters:
               desc: test support fakes the audio sink, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/flactest$
               desc: test support writes the FLAC files tests read, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/id3/id3test$
+              desc: test support writes the ID3 tags tests read, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/mp4/mp4test$
+              desc: test support writes the MP4 boxes tests read, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/dirs/dirstest$
               desc: test support isolates the directories a test resolves, and production code never imports it
             - pkg: github.com/nicholas-fedor/gofi/internal/httpx/httpxtest$

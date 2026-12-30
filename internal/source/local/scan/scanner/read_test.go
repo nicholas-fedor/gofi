@@ -157,7 +157,7 @@ func TestReadTrackUnreadableTags(t *testing.T) {
 	assert.True(t, file.closed)
 }
 
-// TestRefreshUnreadableTags covers an unchanged file whose loudness and sort tags cannot be read.
+// TestRefreshUnreadableTags covers an unchanged file whose tags cannot be read.
 // The file fails, so the index does not record those tags as read.
 //
 // The file is the process's own memory, a regular file on Linux that opens and has nothing to read
@@ -249,7 +249,7 @@ func gainLibrary(t *testing.T) (*store.Store, string) {
 }
 
 // forgetGain puts the tracks of the index back to how a database indexed before gain data was
-// recorded has them, with no gain data and the loudness tags not read.
+// recorded has them, with no gain data and the tags not read.
 //
 // Parameters:
 //   - t: the test, failed on a write error.
@@ -265,7 +265,7 @@ func forgetGain(t *testing.T, db *store.Store) {
 	}))
 }
 
-// unreadTags returns how many indexed tracks have not had their loudness and sort tags read.
+// unreadTags returns how many indexed tracks have not had their tags read.
 //
 // Parameters:
 //   - t: the test, failed on a query error.
@@ -294,7 +294,7 @@ func TestScanReadsGain(t *testing.T) {
 	assert.Equal(t, 6, res.Added)
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain").Gain)
 	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
-	assert.Zero(t, unreadTags(t, db), "every read file has its loudness tags read")
+	assert.Zero(t, unreadTags(t, db), "every read file has its tags read")
 
 	found, err := index.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
 	require.NoError(t, err)
@@ -304,8 +304,7 @@ func TestScanReadsGain(t *testing.T) {
 
 // TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded.
 //
-// Each unchanged file has only its loudness tags read, once. The file counts as unchanged and its
-// other tags in the index are untouched, even one edited there since. A file that lacks both its
+// Each unchanged file has only its tags read, once, and counts as updated. A file that lacks both its
 // format and its gain data has both read in the same pass.
 func TestRescanBackfillsGain(t *testing.T) {
 	t.Parallel()
@@ -314,26 +313,20 @@ func TestRescanBackfillsGain(t *testing.T) {
 	scan(t, db, root)
 
 	forgetGain(t, db)
-	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(t.Context(), "UPDATE tracks SET title = 'Gain (edited)' WHERE title = 'Gain'")
-
-		return err
-	}))
 
 	res := scan(t, db, root)
-	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
-	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain, "the other tags are not read again")
+	assert.Equal(t, source.ScanResult{Updated: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
+	assert.Equal(t, gainTagged, byTitle(t, db, "Gain").Gain)
 	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
-	assert.Zero(t, unreadTags(t, db), "a file without loudness tags counts as read too")
+	assert.Zero(t, unreadTags(t, db), "a file without tags counts as read too")
 
 	forgetGain(t, db)
 	forget(t, db)
 
 	res = scan(t, db, root)
-	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res)
-	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain)
-	assert.Equal(t, formatRow{codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true},
-		formatRows(t, db)["Gain (edited)"])
+	assert.Equal(t, source.ScanResult{Updated: 6, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, gainTagged, byTitle(t, db, "Gain").Gain)
+	assert.Equal(t, formatRow{codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true}, formatRows(t, db)["Gain"])
 	assert.Zero(t, unreadTags(t, db))
 }
 
@@ -441,7 +434,7 @@ func TestScanRefreshesSortNames(t *testing.T) {
 	}))
 
 	res := scan(t, db, root)
-	assert.Zero(t, res.Added+res.Updated, "the files are unchanged")
+	assert.Zero(t, res.Added+res.Unchanged, "each file has its tags read again")
 	assert.Zero(t, unreadTags(t, db), "every file has its tags read")
 
 	for name, want := range wantSorted() {

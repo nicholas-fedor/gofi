@@ -16,7 +16,7 @@ import (
 )
 
 // walker visits the files of one folder in the order the index lists their paths. It queues the
-// ones that changed, and the unchanged ones whose header or loudness tags were never read.
+// ones that changed, and the unchanged ones whose header or tags are to be read.
 type walker struct {
 	// index is the index's entries for the tracks under the folder, in path order.
 	index *entries
@@ -112,7 +112,7 @@ func (w *walker) descend(ctx context.Context, dir *os.Root, rel string, entry fs
 // queue sends a file the scan reads to the workers to be read whole when it changed since the last
 // scan.
 //
-// It sends an unchanged file whose header or loudness tags were never read, to read only those. A
+// It sends an unchanged file whose header or tags are to be read, to read only those. A
 // file that cannot be found is an error of the walk, which goes on.
 //
 // Parameters:
@@ -143,8 +143,8 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.D
 	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, tags: false}}
 
 	if existed && old.version == (stamp{size: info.Size(), mtime: info.ModTime().UnixNano()}) {
-		// The index has the file's current tags. A scan may not have read its header or its
-		// loudness tags yet.
+		// The file has not changed. A scan may not have read its header yet, or all that gofi reads
+		// of its tags.
 		queued.refresh = refresh{header: !old.probed, tags: !old.tagsRead}
 
 		if queued.refresh == (refresh{}) {

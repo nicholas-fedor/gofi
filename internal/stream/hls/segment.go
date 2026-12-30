@@ -16,6 +16,7 @@ import (
 
 	mpegtags "github.com/nicholas-fedor/mp3-decoder/container"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
@@ -64,8 +65,6 @@ const (
 	mpegMask = 0xe0
 	// layerShift and layerMask take the layer out of an MPEG audio header's second byte.
 	layerShift, layerMask = 1, 0x03
-	// boxType is where an MP4 box's type starts.
-	boxType = 4
 	// frameHead is how many bytes hold the sync word of an audio frame.
 	frameHead = 2
 )
@@ -79,7 +78,7 @@ var (
 )
 
 // mp4Boxes are the box types a fragmented MP4 segment starts with.
-var mp4Boxes = []string{"ftyp", "styp", "moof", "sidx"}
+var mp4Boxes = []string{mp4.FileType, "styp", "moof", "sidx"}
 
 // release closes the segment's body and ends its request.
 func (b *segmentBody) release() {
@@ -294,7 +293,7 @@ func isFrame(head []byte) bool {
 // Returns:
 //   - bool: whether they do.
 func isMP4(head []byte) bool {
-	return len(head) >= sniffSize && slices.Contains(mp4Boxes, string(head[boxType:sniffSize]))
+	return slices.Contains(mp4Boxes, mp4.TypeOf(head))
 }
 
 // extinfTitle reads the title of an EXTINF tag. Some servers write it as attributes, such as

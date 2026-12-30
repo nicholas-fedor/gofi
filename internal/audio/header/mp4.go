@@ -8,36 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"math"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/mp4"
 )
 
-// box is one MP4 box, with its type and where its body lies in the file.
-type box struct {
-	// typ is the four-character box type.
-	typ string
-	// start is the offset of the body, which follows the header.
-	start int64
-	// end is the offset of the first byte after the box.
-	end int64
-}
-
-// MP4 boxes. Each starts with a 32-bit size and a four-character type. A size of 1 means a
-// 64-bit size follows the type, and a size of 0 means the box runs to the end of its parent.
-const (
-	// ftypType is the type of the box an MP4 file starts with.
-	ftypType = "ftyp"
-	// boxTypeAt is the offset of the type in a box header.
-	boxTypeAt = 4
-	// boxHeaderSize is the size of a box header without a 64-bit size.
-	boxHeaderSize = 8
-	// largeSizeSize is the size of the 64-bit size that follows the type when the size is 1.
-	largeSizeSize = 8
-	// sizeLarge is the size field of a box with a 64-bit size.
-	sizeLarge = 1
-	// sizeToEnd is the size field of a box that runs to the end of its parent.
-	sizeToEnd = 0
-	// stsdHeaderSize is the version, flags, and entry count before the first sample entry.
-	stsdHeaderSize = 8
-)
+// stsdHeaderSize is the size of a sample description's version, flags, and entry count, which come before
+// its first sample entry.
+const stsdHeaderSize = 8
 
 // Audio sample entries. Those are the boxes in a sample description that name a track's codec.
 const (
@@ -93,15 +70,15 @@ func (s *source) mp4(off int64) (Info, error) {
 		return Info{}, err
 	}
 
-	for pos := moov.start; pos < moov.end; {
-		trak, err := s.box(pos, moov.end)
+	for pos := moov.Start; pos < moov.End; {
+		trak, err := s.box(pos, moov.End)
 		if err != nil {
 			return Info{}, err
 		}
 
-		pos = trak.end
+		pos = trak.End
 
-		if trak.typ != "trak" {
+		if trak.Type != "trak" {
 			continue
 		}
 
@@ -126,35 +103,35 @@ func (s *source) mp4(off int64) (Info, error) {
 //   - error: [ErrUnrecognized] for a track without an audio sample entry the probe reads, such as a
 //     cover art or chapter track, and for any other header the probe does not recognize, or the
 //     read failure.
-func (s *source) track(trak box) (Info, error) {
+func (s *source) track(trak mp4.Box) (Info, error) {
 	stsd := trak
 
 	for _, typ := range []string{"mdia", "minf", "stbl", "stsd"} {
 		var err error
 
-		stsd, err = s.child(stsd.start, stsd.end, typ)
+		stsd, err = s.child(stsd.Start, stsd.End, typ)
 		if err != nil {
 			return Info{}, err
 		}
 	}
 
-	entry, err := s.box(stsd.start+stsdHeaderSize, stsd.end)
+	entry, err := s.box(stsd.Start+stsdHeaderSize, stsd.End)
 	if err != nil {
 		return Info{}, err
 	}
 
-	if entry.typ != alacType && entry.typ != mp4aType {
+	if entry.Type != alacType && entry.Type != mp4aType {
 		return Info{}, errNotAudio
 	}
 
-	fields, err := s.read(entry.start, entrySize)
+	fields, err := s.read(entry.Start, entrySize)
 	if err != nil {
 		return Info{}, err
 	}
 
 	version := binary.BigEndian.Uint16(fields[entryVersionAt:])
 
-	if entry.typ == mp4aType {
+	if entry.Type == mp4aType {
 		info := Info{Codec: codecAAC, BitDepth: 0, SampleRate: 0, InputRate: 0, Samples: 0}
 		if version < soundV2 {
 			info.SampleRate = int(binary.BigEndian.Uint32(fields[entryRateAt:]) >> fixedPointShift)
@@ -177,10 +154,10 @@ func (s *source) track(trak box) (Info, error) {
 // Returns:
 //   - Info: the codec, with the bit depth and sample rate when the configuration box is there.
 //   - error: the read failure.
-func (s *source) alac(entry box, version uint16) (Info, error) {
+func (s *source) alac(entry mp4.Box, version uint16) (Info, error) {
 	info := Info{Codec: codecALAC, BitDepth: 0, SampleRate: 0, InputRate: 0, Samples: 0}
 
-	children := entry.start + entrySize
+	children := entry.Start + entrySize
 
 	switch version {
 	case soundV0:
@@ -192,19 +169,19 @@ func (s *source) alac(entry box, version uint16) (Info, error) {
 		return info, nil
 	}
 
-	config, err := s.child(children, entry.end, alacType)
+	config, err := s.child(children, entry.End, alacType)
 
 	switch {
 	case errors.Is(err, ErrUnrecognized):
 		return info, nil
 	case err != nil:
 		return Info{}, err
-	case config.end-config.start < alacConfigSize:
+	case config.Size() < alacConfigSize:
 		return info, nil
 	default:
 	}
 
-	body, err := s.read(config.start, alacConfigSize)
+	body, err := s.read(config.Start, alacConfigSize)
 	if err != nil {
 		return Info{}, err
 	}
@@ -223,23 +200,23 @@ func (s *source) alac(entry box, version uint16) (Info, error) {
 //   - typ: the box type to find.
 //
 // Returns:
-//   - box: the box.
+//   - mp4.Box: the box.
 //   - error: [ErrUnrecognized] when there is none, or the read failure.
-func (s *source) child(start, end int64, typ string) (box, error) {
+func (s *source) child(start, end int64, typ string) (mp4.Box, error) {
 	for pos := start; pos < end; {
 		found, err := s.box(pos, end)
 		if err != nil {
-			return box{}, err
+			return mp4.Box{}, err
 		}
 
-		if found.typ == typ {
+		if found.Type == typ {
 			return found, nil
 		}
 
-		pos = found.end
+		pos = found.End
 	}
 
-	return box{}, fmt.Errorf("%w: no %s box", ErrUnrecognized, typ)
+	return mp4.Box{}, fmt.Errorf("%w: no %s box", ErrUnrecognized, typ)
 }
 
 // box reads the header of the box at pos.
@@ -249,39 +226,25 @@ func (s *source) child(start, end int64, typ string) (box, error) {
 //   - end: the offset of the first byte after its parent, which the box must not pass.
 //
 // Returns:
-//   - box: the box.
+//   - mp4.Box: the box.
 //   - error: [ErrUnrecognized] for a box past the probe's budget or too large or small for its
 //     header, or the read failure.
-func (s *source) box(pos, end int64) (box, error) {
+func (s *source) box(pos, end int64) (mp4.Box, error) {
 	if s.boxes == 0 {
-		return box{}, fmt.Errorf("%w: more than %d MP4 boxes", ErrUnrecognized, maxBoxes)
+		return mp4.Box{}, fmt.Errorf("%w: more than %d MP4 boxes", ErrUnrecognized, maxBoxes)
 	}
 
 	s.boxes--
 
-	head, err := s.read(pos, boxHeaderSize)
+	head, err := s.readUpTo(pos, mp4.HeaderSize)
 	if err != nil {
-		return box{}, err
+		return mp4.Box{}, err
 	}
 
-	size, headSize := int64(binary.BigEndian.Uint32(head)), int64(boxHeaderSize)
-
-	switch size {
-	case sizeLarge:
-		large, err := s.read(pos+boxHeaderSize, largeSizeSize)
-		if err != nil {
-			return box{}, err
-		}
-
-		size, headSize = int64(min(binary.BigEndian.Uint64(large), math.MaxInt64)), boxHeaderSize+largeSizeSize
-	case sizeToEnd:
-		size = end - pos
-	default:
+	found, ok := mp4.ParseBox(head, pos, end)
+	if !ok {
+		return mp4.Box{}, fmt.Errorf("%w: malformed MP4 box at %d", ErrUnrecognized, pos)
 	}
 
-	if size < headSize || size > end-pos {
-		return box{}, fmt.Errorf("%w: MP4 box of %d bytes at %d", ErrUnrecognized, size, pos)
-	}
-
-	return box{typ: string(head[boxTypeAt:]), start: pos + headSize, end: pos + size}, nil
+	return found, nil
 }

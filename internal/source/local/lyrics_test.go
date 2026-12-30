@@ -5,7 +5,6 @@ package local
 
 import (
 	"context"
-	"encoding/binary"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -17,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
+	"github.com/nicholas-fedor/gofi/internal/audio/id3/id3test"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -39,17 +39,9 @@ const (
 func mp3WithLyrics(t *testing.T, path, text string) {
 	t.Helper()
 
-	body := append([]byte{0, 'e', 'n', 'g', 0}, text...)
-	frame := append([]byte("USLT"), binary.BigEndian.AppendUint32(nil, uint32(len(body)))...)
-	frame = append(append(frame, 0, 0), body...)
+	tag := id3test.Tag(3, 0, id3test.Frame(3, "USLT", 0, "\x00eng\x00"+text))
 
-	size := len(frame)
-	file := make([]byte, 0, 10+size+64)
-	file = append(file, 'I', 'D', '3', 3, 0, 0, byte(size>>21&0x7f), byte(size>>14&0x7f), byte(size>>7&0x7f),
-		byte(size&0x7f))
-	file = append(file, frame...)
-
-	require.NoError(t, os.WriteFile(path, append(file, make([]byte, 64)...), 0o600))
+	require.NoError(t, os.WriteFile(path, append(tag, make([]byte, 64)...), 0o600))
 }
 
 // flacWithLyrics writes a FLAC file with a LYRICS comment.
