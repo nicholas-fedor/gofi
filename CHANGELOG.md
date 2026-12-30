@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Switch to flac-decoder and play Ogg FLAC natively by @nicholas-fedor in [#73](https://github.com/nicholas-fedor/gofi/pull/73)
 - Play YouTube without yt-dlp by @nicholas-fedor in [#48](https://github.com/nicholas-fedor/gofi/pull/48)
 
 ### Fixed
