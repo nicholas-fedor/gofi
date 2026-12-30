@@ -50,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           # renovate: datasource=github-releases depName=vale-cli/vale
-          VALE_VERSION: v3.33.1
+          VALE_VERSION: v3.33.2
         run: |
           archive="vale_${VALE_VERSION#v}_Linux_64-bit.tar.gz"
           cd "$RUNNER_TEMP"
