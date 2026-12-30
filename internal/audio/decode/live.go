@@ -43,6 +43,8 @@ type Redialer interface {
 // it runs dry, so a connection that delivers in small pieces never plays as fragments broken by
 // silence. Each time the audio starts, it fades in over 10 ms.
 //
+// A connection can change its audio format between songs. The stream plays on at its first rate.
+//
 // When a connection ends, the goroutine redials while the buffer plays out. Then the stream plays
 // silence until the new connection's audio arrives. When the [Redialer] gives up, the stream ends
 // with its error once the buffer has played out.
@@ -58,7 +60,7 @@ type Live struct {
 	cancel context.CancelFunc
 	// finished is closed when the decode goroutine returns.
 	finished chan struct{}
-	// format is the stream's format, to whose rate each new connection is resampled.
+	// format is the stream's format. Audio at another rate is resampled to its rate.
 	format beep.Format
 	// closeOnce makes Close safe to call twice.
 	closeOnce sync.Once
@@ -171,10 +173,13 @@ func (l *Live) run(ctx context.Context, feed Feed) {
 	}()
 
 	scratch := make([][2]float64, 0, chunkFrames)[:chunkFrames]
-	stream := l.streamer(feed.Decoded)
 
 	for {
-		l.decode(ctx, stream, scratch)
+		l.decode(ctx, l.streamer(feed.Decoded), scratch)
+
+		if feed.Decoded.resume() {
+			continue
+		}
 
 		// The connection has ended, so its decoder is closed here, off the audio thread. The reason
 		// is logged here for the same reason.
@@ -200,12 +205,13 @@ func (l *Live) run(ctx context.Context, feed Feed) {
 			return
 		}
 
-		feed, stream = next, l.streamer(next.Decoded)
+		feed = next
+
 		l.draining.Store(false)
 	}
 }
 
-// streamer returns a connection's frames at the stream's rate.
+// streamer returns a connection's next frames at the stream's rate.
 //
 // Parameters:
 //   - dec: the connection's decoder.

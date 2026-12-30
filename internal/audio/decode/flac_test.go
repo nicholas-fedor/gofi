@@ -6,19 +6,22 @@ package decode
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"testing"
 	"testing/iotest"
 	"time"
 
-	"github.com/gopxl/beep/v2"
-	"github.com/mewkiz/flac"
-	"github.com/mewkiz/flac/frame"
-	"github.com/mewkiz/flac/meta"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
+
+	"github.com/nicholas-fedor/flac-decoder"
+	"github.com/nicholas-fedor/flac-decoder/frame"
+	"github.com/nicholas-fedor/flac-decoder/metadata"
 )
 
 // flacBlock is the block size of the FLAC fixtures, whose 22,050 samples take five whole frames and
@@ -28,32 +31,11 @@ const flacBlock = 4096
 // flacLength is how many samples the FLAC fixtures have.
 const flacLength = 22_050
 
+// oddRead is a read size in frames that makes reads end partway through blocks.
+const oddRead = 777
+
 // errFLACSource is the failure of a source in TestFLACReadFailure.
 var errFLACSource = errors.New("connection reset")
-
-// playAll streams to the end and returns the audio.
-//
-// Parameters:
-//   - stream: the stream.
-//
-// Returns:
-//   - [][2]float64: the frames.
-func playAll(stream beep.Streamer) [][2]float64 {
-	var played [][2]float64
-
-	// An odd size, so reads end partway through frames.
-	buf := make([][2]float64, 777)
-
-	for {
-		n, ok := stream.Stream(buf)
-
-		played = append(played, buf[:n]...)
-
-		if !ok {
-			return played
-		}
-	}
-}
 
 // openFLAC decodes a FLAC file held in memory.
 //
@@ -85,20 +67,24 @@ func openFLAC(t *testing.T, data []byte) *Decoded {
 func frameOffsets(t *testing.T, data []byte) []int64 {
 	t.Helper()
 
-	frames, err := openFlacFrames(bytes.NewReader(data))
+	src := bytes.NewReader(data)
+
+	_, err := metadata.Read(src)
 	require.NoError(t, err)
 
-	var offsets []int64
+	start := len(data) - src.Len()
+	offsets := []int64{int64(start)}
 
 	for {
-		next, err := frames.next(0, true)
-		if errors.Is(err, io.EOF) {
+		size, ok := frame.Size(data[start:])
+		if !ok {
+			require.True(t, frame.CheckCRC(data[start:]), "the last frame is whole")
+
 			return append(offsets, int64(len(data)))
 		}
 
-		require.NoError(t, err)
-
-		offsets = append(offsets, next.offset)
+		start += size
+		offsets = append(offsets, int64(start))
 	}
 }
 
@@ -112,7 +98,7 @@ func TestFLACDamage(t *testing.T) {
 	offsets := frameOffsets(t, intact)
 	require.Len(t, offsets, 7, "six frames and the end")
 
-	whole := playAll(openFLAC(t, intact).Stream)
+	whole := drainAll(openFLAC(t, intact).Stream, oddRead)
 	require.Len(t, whole, flacLength)
 
 	// flip damages a byte in the middle of a frame.
@@ -150,6 +136,9 @@ func TestFLACDamage(t *testing.T) {
 		"junk between frames": {damage: func(data []byte) []byte {
 			return append(data[:offsets[3]:offsets[3]], append([]byte("\xff\xf8junk\xff"), data[offsets[3]:]...)...)
 		}, silent: nil},
+		"last frame cut short": {damage: func(data []byte) []byte {
+			return data[:offsets[5]+30]
+		}, silent: []int{5}},
 		"junk at the end": {damage: func(data []byte) []byte {
 			return append(data, "TAG a tag at the end"...)
 		}, silent: nil},
@@ -171,7 +160,7 @@ func TestFLACDamage(t *testing.T) {
 			}
 
 			dec := openFLAC(t, data)
-			assert.Equal(t, want, playAll(dec.Stream))
+			assert.Equal(t, want, drainAll(dec.Stream, oddRead))
 			require.NoError(t, dec.Stream.Err())
 			assert.Equal(t, int64(silent), dec.Damaged.Load())
 			assert.Equal(t, time.Duration(silent)*time.Second/44_100, dec.DamagedTime())
@@ -179,62 +168,54 @@ func TestFLACDamage(t *testing.T) {
 
 			live, err := Decode(t.Context(), streamOnly{Reader: iotest.HalfReader(bytes.NewReader(data))}, audio.CodecFLAC)
 			require.NoError(t, err)
-			assert.Equal(t, want, playAll(live.Stream), "a stream that cannot seek plays the same")
+			assert.Equal(t, want, drainAll(live.Stream, oddRead), "a stream that cannot seek plays the same")
 
 			for _, target := range []int{0, 1, flacBlock, 2*flacBlock - 1, 2*flacBlock + 5, 21_000, flacLength - 1, flacLength} {
 				require.NoError(t, dec.Stream.Seek(target))
 				assert.Equal(t, target, dec.Stream.Position())
-				assert.Equal(t, want[target:], append([][2]float64{}, playAll(dec.Stream)...), "from sample %d", target)
+				assert.Equal(t, want[target:], append([][2]float64{}, drainAll(dec.Stream, oddRead)...), "from sample %d", target)
 			}
 		})
 	}
 }
 
-// longFLAC encodes a FLAC file of whole uncompressed blocks, in which each sample is told apart from
-// its neighbors, and returns it with where each block starts.
+// longFLAC returns a mono FLAC file of whole blocks at 44.1 kHz, in which each sample is told apart
+// from its neighbors, and where each block starts.
 //
 // Parameters:
-//   - t: the test.
-//   - blocks: how many blocks to encode.
+//   - blocks: how many blocks the file has.
+//   - extra: the metadata blocks after STREAMINFO.
 //
 // Returns:
 //   - []byte: the file.
 //   - []int: the offset of each block in bytes.
-func longFLAC(t *testing.T, blocks int) ([]byte, []int) {
-	t.Helper()
-
-	out := &bytes.Buffer{}
-
-	enc, err := flac.NewEncoder(out, &meta.StreamInfo{
-		BlockSizeMin: flacBlock, BlockSizeMax: flacBlock, SampleRate: 44_100, NChannels: 1, BitsPerSample: 16,
-		NSamples: uint64(blocks * flacBlock),
-	})
-	require.NoError(t, err)
-
-	enc.EnablePredictionAnalysis(false)
-
-	starts := make([]int, 0, blocks)
-
-	for block := range blocks {
-		starts = append(starts, out.Len())
-		samples := make([]int32, flacBlock)
-
-		for i := range samples {
-			samples[i] = int32((block*flacBlock+i)%30_000 + 1)
-		}
-
-		require.NoError(t, enc.WriteFrame(&frame.Frame{
-			HasFixedBlockSize: true, BlockSize: flacBlock, SampleRate: 44_100, Channels: frame.ChannelsMono,
-			BitsPerSample: 16, Num: uint64(block),
-			Subframes: []*frame.Subframe{{
-				Pred: frame.PredVerbatim, Samples: samples, NSamples: flacBlock,
-			}},
-		}))
+func longFLAC(blocks int, extra ...flactest.Block) ([]byte, []int) {
+	made := flactest.File{
+		Sample:   func(index, _ int) int16 { return int16(index%30_000 + 1) },
+		Metadata: extra, Rate: 44_100, Channels: 1, BlockSize: flacBlock, Samples: blocks * flacBlock,
 	}
 
-	require.NoError(t, enc.Close())
+	return made.Encode()
+}
 
-	return out.Bytes(), starts
+// spliceFLAC returns a FLAC file as a stream that starts at one of its blocks. In front of it are the
+// file's STREAMINFO block and a seek table of one block.
+//
+// Parameters:
+//   - file: the file, from longFLAC.
+//   - starts: where each block of the file starts.
+//   - named: the block the seek table names.
+//   - block: the block the stream starts at.
+//
+// Returns:
+//   - []byte: the stream.
+func spliceFLAC(file []byte, starts []int, named, block int) []byte {
+	table := flactest.SeekTable(metadata.SeekPoint{
+		Sample: int64(named * flacBlock), Offset: 0, BlockSize: flacBlock,
+	})
+	head, headStarts := longFLAC(len(starts), table)
+
+	return append(head[:headStarts[0]:headStarts[0]], file[starts[block]:]...)
 }
 
 // TestFLACSeekLongFile covers seeks in a file long enough to be searched by halves, with a run of
@@ -244,8 +225,7 @@ func TestFLACSeekLongFile(t *testing.T) {
 
 	const blocks = 100
 
-	data, starts := longFLAC(t, blocks)
-	require.Greater(t, len(data), 8*flacSeekSpan)
+	data, starts := longFLAC(blocks)
 
 	damaged := map[int]bool{0: true}
 	for block := 40; block < 60; block++ {
@@ -280,8 +260,91 @@ func TestFLACSeekLongFile(t *testing.T) {
 	}
 }
 
+// TestFLACLongDamage covers more than five seconds of damaged frames in a row, in a file and in a stream.
+// Silence takes their place, and the audio after them plays at its own time. A seek among them plays the
+// rest of the silence.
+func TestFLACLongDamage(t *testing.T) {
+	t.Parallel()
+
+	const (
+		blocks = 200
+		first  = 40
+		end    = 140
+		target = 50*flacBlock + 7
+	)
+
+	data, starts := longFLAC(blocks)
+	want := drainAll(openFLAC(t, data).Stream, oddRead)
+
+	for block := first; block < end; block++ {
+		data[starts[block]+100] ^= 0xff
+	}
+
+	clear(want[first*flacBlock : end*flacBlock])
+
+	file := openFLAC(t, data)
+
+	stream, err := Decode(t.Context(), streamOnly{Reader: bytes.NewReader(data)}, audio.CodecFLAC)
+	require.NoError(t, err)
+
+	for _, dec := range []*Decoded{file, stream} {
+		assert.Equal(t, want, drainAll(dec.Stream, oddRead))
+		require.NoError(t, dec.Stream.Err())
+		assert.Equal(t, blocks*flacBlock, dec.Stream.Position())
+		assert.Equal(t, int64((end-first)*flacBlock), dec.Damaged.Load())
+	}
+
+	require.NoError(t, file.Stream.Seek(target))
+	assert.Equal(t, target, file.Stream.Position())
+	assert.Equal(t, want[target:], drainAll(file.Stream, oddRead))
+}
+
+// TestFLACFileStart covers files whose first whole frame lies more than five seconds into the track. Silence
+// takes the place of damaged frames before it. A file cut from the middle of a track plays from its first
+// frame, also after a seek to the track's start.
+func TestFLACFileStart(t *testing.T) {
+	t.Parallel()
+
+	const (
+		blocks = 70
+		start  = 60
+	)
+
+	data, starts := longFLAC(blocks)
+	want := drainAll(openFLAC(t, data).Stream, oddRead)
+	cut := append(bytes.Clone(data[:starts[0]]), data[starts[start]:]...)
+
+	for block := range start {
+		data[starts[block]+100] ^= 0xff
+	}
+
+	clear(want[:start*flacBlock])
+
+	for name, tt := range map[string]struct {
+		file   []byte
+		starts int
+	}{
+		"damaged": {file: data, starts: 0},
+		"cut":     {file: cut, starts: start * flacBlock},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			dec := openFLAC(t, tt.file)
+
+			assert.Equal(t, tt.starts, dec.Stream.Position())
+			assert.Equal(t, want[tt.starts:], drainAll(dec.Stream, oddRead))
+
+			require.NoError(t, dec.Stream.Seek(0))
+			assert.Equal(t, tt.starts, dec.Stream.Position())
+			assert.Equal(t, want[tt.starts:], drainAll(dec.Stream, oddRead))
+			require.NoError(t, dec.Stream.Err())
+		})
+	}
+}
+
 // TestFLACTruncated covers a file cut short. It plays what it has and then fails, since the rest of
-// the track is missing.
+// the track is missing. Its length is that of what it has.
 func TestFLACTruncated(t *testing.T) {
 	t.Parallel()
 
@@ -289,57 +352,124 @@ func TestFLACTruncated(t *testing.T) {
 	offsets := frameOffsets(t, intact)
 
 	dec := openFLAC(t, intact[:offsets[2]+30])
+	assert.Equal(t, 3*flacBlock, dec.Frames)
 
-	assert.Len(t, playAll(dec.Stream), 3*flacBlock, "the frame cut short plays as silence")
+	assert.Len(t, drainAll(dec.Stream, oddRead), 3*flacBlock, "the frame cut short plays as silence")
 	require.ErrorIs(t, dec.Stream.Err(), io.ErrUnexpectedEOF)
 
-	require.ErrorIs(t, dec.Stream.Seek(4*flacBlock), io.ErrUnexpectedEOF)
+	require.ErrorIs(t, dec.Stream.Seek(4*flacBlock), flac.ErrOutOfRange)
 	require.NoError(t, dec.Stream.Seek(flacBlock), "the part that is there still seeks")
 	require.NoError(t, dec.Stream.Err())
 }
 
-// TestFLACMiddle covers audio that starts partway through a track, such as a stream after a seek. It
-// plays from its first frame to the track's end, with silence only in place of damaged frames.
+// TestFLACMiddle covers a stream that starts partway through a track, as after a seek. It plays from
+// the block it starts at to the track's end, with silence only in place of damaged frames.
 func TestFLACMiddle(t *testing.T) {
 	t.Parallel()
 
+	const blocks = 70
+
+	intact, starts := longFLAC(blocks)
+	whole := drainAll(openFLAC(t, intact).Stream, oddRead)
+
+	for _, start := range []int{4, 60} {
+		for name, damaged := range map[string][]int{
+			"intact": nil, "first frame damaged": {start}, "later frame damaged": {start + 2},
+		} {
+			t.Run(fmt.Sprintf("block %d, %s", start, name), func(t *testing.T) {
+				t.Parallel()
+
+				data := bytes.Clone(intact)
+				want := append([][2]float64(nil), whole...)
+
+				for _, block := range damaged {
+					data[starts[block]+100] ^= 0xff
+					clear(want[block*flacBlock : (block+1)*flacBlock])
+				}
+
+				src := streamOnly{Reader: bytes.NewReader(spliceFLAC(data, starts, start, start))}
+
+				live, err := Decode(t.Context(), src, audio.CodecFLAC)
+				require.NoError(t, err)
+				assert.Equal(t, start*flacBlock, live.Stream.Position())
+				assert.Equal(t, blocks*flacBlock, live.Frames, "the length is that of the whole track")
+				assert.Equal(t, want[start*flacBlock:], drainAll(live.Stream, oddRead))
+				require.NoError(t, live.Stream.Err())
+				assert.Equal(t, blocks*flacBlock, live.Stream.Position())
+				assert.Equal(t, int64(len(damaged)*flacBlock), live.Damaged.Load())
+			})
+		}
+	}
+}
+
+// TestFLACLostStart covers a stream that lacks the blocks from the one its seek table names to its first
+// whole frame. It plays from that frame, and what is missing gets no silence.
+func TestFLACLostStart(t *testing.T) {
+	t.Parallel()
+
 	const (
-		blocks = 10
-		start  = 4
+		blocks = 70
+		start  = 60
 	)
 
-	intact, starts := longFLAC(t, blocks)
-	whole := playAll(openFLAC(t, intact).Stream)
+	data, starts := longFLAC(blocks)
+	src := streamOnly{Reader: bytes.NewReader(spliceFLAC(data, starts, 1, start))}
 
-	tests := map[string][]int{"intact": nil, "first frame damaged": {start}, "later frame damaged": {start + 2}}
+	dec, err := Decode(t.Context(), src, audio.CodecFLAC)
+	require.NoError(t, err)
+	assert.Equal(t, start*flacBlock, dec.Stream.Position())
+	assert.Len(t, drainAll(dec.Stream, oddRead), (blocks-start)*flacBlock)
+	assert.Zero(t, dec.DamagedTime())
+}
 
-	for name, damaged := range tests {
+// TestFLACJoined covers a FLAC stream with no length joined soon after its start, as from an internet
+// radio station. It plays from its first frame, with no silence before it.
+func TestFLACJoined(t *testing.T) {
+	t.Parallel()
+
+	const (
+		start = 4
+		// samplesAt is where the low 32 bits of the length start in the file. The top 4 are 0 here.
+		samplesAt = 22
+	)
+
+	data, starts := longFLAC(10)
+	want := drainAll(openFLAC(t, data).Stream, oddRead)
+	joined := append(bytes.Clone(data[:starts[0]]), data[starts[start]:]...)
+
+	clear(joined[samplesAt : samplesAt+4])
+
+	dec, err := Decode(t.Context(), streamOnly{Reader: bytes.NewReader(joined)}, audio.CodecFLAC)
+	require.NoError(t, err)
+	assert.Zero(t, dec.Frames)
+	assert.Equal(t, start*flacBlock, dec.Stream.Position())
+	assert.Equal(t, want[start*flacBlock:], drainAll(dec.Stream, oddRead))
+	require.NoError(t, dec.Stream.Err())
+	assert.Zero(t, dec.DamagedTime())
+}
+
+// TestFLACFollowed covers a file in which another stream follows, in the same format or in another one.
+// The file has the length of its first stream and ends there. It still seeks after that.
+func TestFLACFollowed(t *testing.T) {
+	t.Parallel()
+
+	first, _ := longFLAC(3)
+	want := drainAll(openFLAC(t, first).Stream, oddRead)
+
+	for name, second := range map[string][]byte{
+		"same format": first, "another format": fixture(t, "s24-96k-stereo.flac"),
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			data := bytes.Clone(intact)
-			want := append([][2]float64(nil), whole...)
+			dec := openFLAC(t, append(bytes.Clone(first), second...))
+			assert.Equal(t, len(want), dec.Frames)
 
-			for _, block := range damaged {
-				data[starts[block]+100] ^= 0xff
-				clear(want[block*flacBlock : (block+1)*flacBlock])
-			}
-
-			data = append(data[:starts[0]:starts[0]], data[starts[start]:]...)
-
-			live, err := Decode(t.Context(), streamOnly{Reader: bytes.NewReader(data)}, audio.CodecFLAC)
-			require.NoError(t, err)
-			assert.Equal(t, start*flacBlock, live.Stream.Position())
-			assert.Equal(t, want[start*flacBlock:], playAll(live.Stream))
-			require.NoError(t, live.Stream.Err())
-			assert.Equal(t, blocks*flacBlock, live.Stream.Position())
-
-			dec := openFLAC(t, data)
-
-			for _, target := range []int{start * flacBlock, (start+3)*flacBlock + 5} {
+			for _, target := range []int{0, flacBlock, len(want)} {
 				require.NoError(t, dec.Stream.Seek(target))
-				assert.Equal(t, target, dec.Stream.Position())
-				assert.Equal(t, want[target:], playAll(dec.Stream), "from sample %d", target)
+				assert.Equal(t, want[target:], append([][2]float64{}, drainAll(dec.Stream, oddRead)...))
+				assert.Equal(t, len(want), dec.Stream.Position())
+				assert.Empty(t, drainAll(dec.Stream, oddRead), "the end stays the end")
 				require.NoError(t, dec.Stream.Err())
 			}
 		})
@@ -358,10 +488,10 @@ func TestFLACReadFailure(t *testing.T) {
 	dec, err := Decode(t.Context(), streamOnly{Reader: src}, audio.CodecFLAC)
 	require.NoError(t, err)
 
-	assert.Len(t, playAll(dec.Stream), 2*flacBlock)
+	assert.Len(t, drainAll(dec.Stream, oddRead), 2*flacBlock)
 	require.ErrorIs(t, dec.Stream.Err(), errFLACSource)
 	assert.Zero(t, dec.DamagedTime())
-	require.ErrorIs(t, dec.Stream.Seek(1), audio.ErrNotSeekable)
+	require.ErrorIs(t, dec.Stream.Seek(1), flac.ErrNotSeekable)
 }
 
 // TestFLACNoAudio covers a file whose metadata reads but which has no intact frame.
@@ -377,4 +507,59 @@ func TestFLACNoAudio(t *testing.T) {
 	_, err := Decode(t.Context(), src, audio.CodecFLAC)
 	require.Error(t, err)
 	assert.Positive(t, src.closed)
+}
+
+// TestOggFLAC covers a FLAC file in Ogg. It plays the same samples as FLAC in its own container, has a
+// length, and seeks.
+func TestOggFLAC(t *testing.T) {
+	t.Parallel()
+
+	src := &trackingCloser{Reader: bytes.NewReader(fixture(t, "flac-44k.oga")), closed: 0}
+	want := drainAll(openFLAC(t, fixture(t, "s16-44k-stereo.flac")).Stream, oddRead)
+
+	dec, err := Open(t.Context(), Input{Body: src, Path: "", Codec: audio.CodecOgg, Rate: 0}, nil)
+	require.NoError(t, err)
+	assert.True(t, dec.Seekable)
+	assert.Equal(t, flacLength, dec.Frames)
+	assert.Equal(t, want, drainAll(dec.Stream, oddRead))
+
+	const target = 9000
+
+	require.NoError(t, dec.Stream.Seek(target))
+	assert.Equal(t, target, dec.Stream.Position())
+	assert.Equal(t, want[target:], drainAll(dec.Stream, oddRead))
+	require.NoError(t, dec.Stream.Err())
+}
+
+// TestOggFLACJoined covers an Ogg FLAC stream joined partway through a song, as from an internet radio
+// station. It plays from its first whole frame, with no silence before it.
+func TestOggFLACJoined(t *testing.T) {
+	t.Parallel()
+
+	data := fixture(t, "flac-44k.oga")
+	want := drainAll(openFLAC(t, fixture(t, "s16-44k-stereo.flac")).Stream, oddRead)
+
+	var pages []int
+
+	for at := 0; at < len(data); {
+		page, ok := header.ParseOggPage(data[at:])
+		require.True(t, ok)
+
+		pages = append(pages, at)
+		at += page.Length
+	}
+
+	// The first two pages are the metadata, and the stream lacks the one after them.
+	require.Greater(t, len(pages), 3)
+
+	joined := append(bytes.Clone(data[:pages[2]]), data[pages[3]:]...)
+	src := streamOnly{Reader: bytes.NewReader(joined)}
+
+	dec, err := Open(t.Context(), Input{Body: src, Path: "", Codec: audio.CodecOgg, Rate: 0}, nil)
+	require.NoError(t, err)
+
+	start := dec.Stream.Position()
+	assert.Positive(t, start)
+	assert.Equal(t, want[start:], drainAll(dec.Stream, oddRead))
+	assert.Zero(t, dec.DamagedTime())
 }

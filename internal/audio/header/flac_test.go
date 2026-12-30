@@ -9,6 +9,16 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/flac-decoder/metadata"
+)
+
+const (
+	// flacStreamInfoSize is the size of a STREAMINFO body.
+	flacStreamInfoSize = 34
+	// flacPackedAt is the offset in a STREAMINFO body of the sample rate, whose bits come before
+	// those of the channel count and the bit depth.
+	flacPackedAt = 10
 )
 
 // flacFile returns the start of a FLAC stream whose first metadata block has blockType and length,
@@ -22,8 +32,8 @@ import (
 //
 // Returns:
 //   - []byte: the start of the stream.
-func flacFile(blockType byte, length, rate, bits uint32) []byte {
-	out := append([]byte(flacMagic), blockType|0x80)
+func flacFile(blockType metadata.Type, length, rate, bits uint32) []byte {
+	out := append([]byte(flacMagic), byte(blockType)|0x80)
 	out = append(out, byte(length>>16), byte(length>>8), byte(length))
 
 	info := make([]byte, flacStreamInfoSize)
@@ -52,21 +62,21 @@ func TestFLAC(t *testing.T) {
 		want Info
 	}{
 		{
-			name: "CD", file: flacFile(flacStreamInfo, flacStreamInfoSize, 44_100, 16),
+			name: "CD", file: flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 44_100, 16),
 			want: Info{Codec: "FLAC", BitDepth: 16, SampleRate: 44_100},
 		},
 		{
-			name: "hi-res", file: flacFile(flacStreamInfo, flacStreamInfoSize, 192_000, 24),
+			name: "hi-res", file: flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 192_000, 24),
 			want: Info{Codec: "FLAC", BitDepth: 24, SampleRate: 192_000},
 		},
 		{
-			name: "field limits", file: flacFile(flacStreamInfo, flacStreamInfoSize, 1<<20-1, 32),
+			name: "field limits", file: flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 1<<20-1, 32),
 			want: Info{Codec: "FLAC", BitDepth: 32, SampleRate: 1<<20 - 1},
 		},
 		{
 			name: "after ID3v2",
 			file: append([]byte("ID3\x04\x00\x00\x00\x00\x00\x02\x00\x00"),
-				flacFile(flacStreamInfo, flacStreamInfoSize, 48_000, 16)...),
+				flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 48_000, 16)...),
 			want: Info{Codec: "FLAC", BitDepth: 16, SampleRate: 48_000},
 		},
 	}
@@ -90,13 +100,13 @@ func TestFLAC(t *testing.T) {
 func TestFLACUnrecognized(t *testing.T) {
 	t.Parallel()
 
-	whole := flacFile(flacStreamInfo, flacStreamInfoSize, 44_100, 16)
+	whole := flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 44_100, 16)
 
 	// tests maps each case to its file.
 	tests := map[string][]byte{
-		"not STREAMINFO": flacFile(4, flacStreamInfoSize, 44_100, 16),
-		"short block":    flacFile(flacStreamInfo, flacStreamInfoSize-1, 44_100, 16),
-		"no sample rate": flacFile(flacStreamInfo, flacStreamInfoSize, 0, 16),
+		"not STREAMINFO": flacFile(metadata.TypeVorbisComment, flacStreamInfoSize, 44_100, 16),
+		"short block":    flacFile(metadata.TypeStreamInfo, flacStreamInfoSize-1, 44_100, 16),
+		"no sample rate": flacFile(metadata.TypeStreamInfo, flacStreamInfoSize, 0, 16),
 		"cut off":        whole[:len(whole)-1],
 	}
 

@@ -166,7 +166,7 @@ func (c *Controller) collect() {
 
 		if silent := done.Track.Decoded().DamagedTime(); silent > 0 {
 			c.log.Warn().Str("title", entry.Item.Title).Dur("silent", silent).
-				Msg("the track is damaged, so silence played in place of the damaged audio")
+				Msg("the track is damaged, so silence takes the place of the damaged audio")
 		}
 
 		if done.Err != nil {

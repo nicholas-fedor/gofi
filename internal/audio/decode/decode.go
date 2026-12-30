@@ -26,8 +26,8 @@ type Decoded struct {
 	// Live carries what a live stream says about itself and has on air, for the player to show, or
 	// nil when it says nothing.
 	Live *audio.LiveFeed
-	// Damaged counts the silent frames played so far in place of damaged ones, or is nil for a decoder
-	// that does not count them.
+	// Damaged counts the silent frames decoded so far in place of damaged ones, or is nil for a decoder
+	// that does not count them. Decoding runs ahead, so some of them may never play.
 	Damaged *atomic.Int64
 	// Format is the stream's native format.
 	Format beep.Format
@@ -50,7 +50,7 @@ var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run 
 // the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
 
-// DamagedTime returns how much silence has played so far in place of damaged audio.
+// DamagedTime returns how much silence has been decoded so far in place of damaged audio.
 //
 // Returns:
 //   - [time.Duration]: the silence, or 0 for a decoder that does not count it.
@@ -74,14 +74,35 @@ func (d *Decoded) Duration() time.Duration {
 	return length
 }
 
+// resume continues a stream that stopped at a change of format, and sets Format to the new one.
+//
+// Returns:
+//   - bool: whether the stream goes on. It is false at the stream's real end, and for a sample rate
+//     that gofi cannot play.
+func (d *Decoded) resume() bool {
+	lossless, ok := d.Stream.(*flacStream)
+	if !ok {
+		return false
+	}
+
+	format, ok := lossless.resume()
+	if !ok || !check.PlaysRate(int(format.SampleRate)) {
+		return false
+	}
+
+	d.Format = format
+
+	return true
+}
+
 // Decode opens a decoder for encoded audio.
 //
 // Decode takes ownership of the source. Closing the returned stream closes the source, which Decode
 // closes itself on error. Seeking needs the source to implement [io.Seeker].
 //
 // Parameters:
-//   - ctx: checked before any data is read, and bounds an MP3 stream's search for its first frame
-//     and its seeks for as long as it plays.
+//   - ctx: checked before any data is read, and bounds the search of MPEG audio and FLAC for the
+//     first frame and their seeks for as long as they play.
 //   - src: the encoded audio.
 //   - codec: the codec of the audio.
 //
@@ -139,7 +160,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 // decodeWith runs the decoder for codec.
 //
 // Parameters:
-//   - ctx: bounds an MP3 stream's search for its first frame and its seeks.
+//   - ctx: bounds the search of MPEG audio and FLAC for the first frame, and their seeks.
 //   - src: the encoded audio.
 //   - codec: the codec of the audio.
 //
@@ -159,8 +180,8 @@ func decodeWith(ctx context.Context, src io.ReadCloser, codec audio.Codec) (beep
 	switch codec {
 	case audio.CodecMP3, audio.CodecMP2:
 		stream, format, err = decodeMP3(ctx, src)
-	case audio.CodecFLAC:
-		stream, format, err = decodeFLAC(src)
+	case audio.CodecFLAC, audio.CodecOggFLAC:
+		stream, format, err = decodeFLAC(ctx, src)
 	case audio.CodecOgg, audio.CodecVorbis:
 		stream, format, err = vorbis.Decode(src)
 	case audio.CodecWAV:
@@ -206,10 +227,12 @@ func checkHeaders(src io.ReadCloser, codec audio.Codec) (io.ReadCloser, error) {
 //   - codec: the codec.
 //
 // Returns:
-//   - bool: whether the codec is MPEG audio, FLAC, Vorbis in Ogg, or WAV.
+//   - bool: whether the codec is MPEG audio, FLAC in its own container or in Ogg, Vorbis in Ogg, or
+//     WAV.
 func Native(codec audio.Codec) bool {
 	switch codec {
-	case audio.CodecMP3, audio.CodecMP2, audio.CodecFLAC, audio.CodecOgg, audio.CodecVorbis, audio.CodecWAV:
+	case audio.CodecMP3, audio.CodecMP2, audio.CodecFLAC, audio.CodecOggFLAC, audio.CodecOgg, audio.CodecVorbis,
+		audio.CodecWAV:
 		return true
 	default:
 		return false

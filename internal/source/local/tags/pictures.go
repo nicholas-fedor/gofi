@@ -7,41 +7,16 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/binary"
-	"errors"
-	"fmt"
 	"io"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
-// The FLAC and Ogg structures that hold pictures, and limits on what a check reads of them.
+// The Vorbis comment structures that hold pictures, and the limit on what a check reads of a file.
 const (
-	// flacMagic starts a FLAC file.
-	flacMagic = "fLaC"
-	// oggMagic starts an Ogg page.
-	oggMagic = "OggS"
-	// flacBlockHead is the size of a FLAC metadata block's header, which is a flag and type byte
-	// and then a 24-bit length.
-	flacBlockHead = 4
-	// flacLastBlock flags the last metadata block.
-	flacLastBlock = 0x80
-	// flacTypeMask takes the block type out of its first byte.
-	flacTypeMask = 0x7f
-	// flacComments is the type of a Vorbis comment block.
-	flacComments = 4
-	// flacPicture is the type of a picture block.
-	flacPicture = 6
-	// maxBlocks is the most FLAC metadata blocks a check walks.
-	maxBlocks = 1024
-	// oggPageHead is the size of an Ogg page's fixed header, before its segment table.
-	oggPageHead = 27
-	// oggSegmentsAt is the offset of an Ogg page's segment count.
-	oggSegmentsAt = 26
-	// maxLacing is the lacing value of a segment that a packet continues past.
-	maxLacing = 255
-	// oggCommentPacket is the place of the comment header among a stream's packets.
-	oggCommentPacket = 1
-	// maxCommentPacket is the most of an Ogg stream's headers a check reads to reach its comments,
-	// far past a comment header with cover art.
+	// maxCommentPacket is the most of an Ogg file a check reads to reach its comments, far past a
+	// comment header with cover art.
 	maxCommentPacket = 32 << 20
 	// pictureKey names the Vorbis comment that holds a picture block, in base64.
 	pictureKey = "metadata_block_picture"
@@ -52,186 +27,91 @@ const (
 	fieldSize = 4
 )
 
-// errPictureTooLong is the failure of a file whose picture declares more bytes than hold it, which
-// the tag reader would allocate whole.
-var errPictureTooLong = errors.New("a picture declares more bytes than the file holds")
-
 // commentMagics start the comment header of each Ogg codec whose comments the tag reader reads.
 var commentMagics = []string{"\x03vorbis", "OpusTags"}
 
-// checkPictures checks the pictures of a FLAC file or an Ogg stream from its start. Other files
-// pass, since the tag reader reads no more of their pictures than the file contains.
+// hugePicture reports whether the comments of an Ogg file have a picture that declares more bytes than
+// the file has for it. The tag reader would allocate them all.
+//
+// It checks the comment header the tag reader takes, which is the first packet of any stream in the file
+// that starts as one. A file cut short before the end of that header has no picture the tag reader
+// reaches.
 //
 // Parameters:
-//   - src: the file, at its start.
+//   - src: the file, from its first page.
 //
 // Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds or of a read, or
-//     nil.
-func checkPictures(src io.Reader) error {
-	magic := make([]byte, len(flacMagic)) //nolint:makezero // Filled by io.ReadFull, not append.
-
-	_, err := io.ReadFull(src, magic)
-	if err != nil {
-		return pictureErr(err)
-	}
-
-	switch string(magic) {
-	case flacMagic:
-		return checkFLACPictures(src)
-	case oggMagic:
-		return checkOggPictures(io.MultiReader(bytes.NewReader(magic), src))
-	default:
-		return nil
-	}
-}
-
-// checkFLACPictures walks a FLAC file's metadata blocks and checks its picture blocks and the
-// picture its Vorbis comments hold.
-//
-// Parameters:
-//   - src: the file, after its magic.
-//
-// Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds or of a read, or
-//     nil.
-func checkFLACPictures(src io.Reader) error {
-	head := make([]byte, flacBlockHead) //nolint:makezero // Filled by io.ReadFull, not append.
-
-	for range maxBlocks {
-		_, err := io.ReadFull(src, head)
-		if err != nil {
-			return pictureErr(err)
-		}
-
-		length := int(head[1])<<16 | int(head[2])<<8 | int(head[3])
-		typ := head[0] & flacTypeMask
-
-		if typ != flacPicture && typ != flacComments {
-			_, err = io.CopyN(io.Discard, src, int64(length))
-		} else {
-			err = checkFLACBlock(src, typ, length)
-		}
-
-		if err != nil || head[0]&flacLastBlock != 0 {
-			return pictureErr(err)
-		}
-	}
-
-	return nil
-}
-
-// checkFLACBlock checks a picture block or a Vorbis comment block.
-//
-// Parameters:
-//   - src: the file, at the block's body.
-//   - typ: the block's type.
-//   - length: the block's length.
-//
-// Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds, or the read
-//     failure.
-func checkFLACBlock(src io.Reader, typ byte, length int) error {
-	block := make([]byte, length) //nolint:makezero // Filled by io.ReadFull, not append.
-
-	_, err := io.ReadFull(src, block)
-	if err != nil {
-		return fmt.Errorf("read metadata block: %w", err)
-	}
-
-	if typ == flacPicture {
-		return checkPicture(block)
-	}
-
-	return checkComments(block)
-}
-
-// checkOggPictures puts an Ogg stream's first packets together up to its comment header and
-// checks the picture its comments hold.
-//
-// Parameters:
-//   - src: the stream, from its first page.
-//
-// Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds or of a read, or
-//     nil.
-func checkOggPictures(src io.Reader) error {
-	var (
-		packet []byte
-		done   int
-	)
-
-	head := make([]byte, oggPageHead) //nolint:makezero // Filled by io.ReadFull, not append.
+//   - bool: whether it does, or whether the comment header is too far in to tell.
+func hugePicture(src io.Reader) bool {
+	// The unfinished packet of each stream, by its number.
+	unfinished := make(map[uint32][]byte)
 
 	for read := 0; read < maxCommentPacket; {
-		_, err := io.ReadFull(src, head)
-		if err != nil || string(head[:len(oggMagic)]) != oggMagic {
-			return pictureErr(err)
-		}
-
-		table := make([]byte, head[oggSegmentsAt]) //nolint:makezero // Filled by io.ReadFull, not append.
-
-		_, err = io.ReadFull(src, table)
+		page, err := header.ReadOggPage(src)
 		if err != nil {
-			return pictureErr(err)
+			return false
 		}
 
-		for _, lacing := range table {
-			segment := make([]byte, lacing) //nolint:makezero // Filled by io.ReadFull, not append.
+		read += page.Length
 
-			_, err = io.ReadFull(src, segment)
-			if err != nil {
-				return pictureErr(err)
-			}
+		// A page that does not continue a packet drops the unfinished one.
+		var packet []byte
 
-			packet, read = append(packet, segment...), read+int(lacing)
+		if page.ContinuesPacket() {
+			packet = unfinished[page.Serial]
+		}
 
-			if lacing == maxLacing {
+		for segment, ends := range page.Segments() {
+			packet = append(packet, segment...)
+
+			if !ends {
 				continue
 			}
 
-			if done == oggCommentPacket {
-				return checkOggComments(packet)
+			if list, found := commentList(packet); found {
+				return hugeInComments(list)
 			}
 
-			packet, done = nil, done+1
+			packet = nil
 		}
+
+		unfinished[page.Serial] = packet
 	}
 
-	// A comment header past the cap could contain a picture of any declared length.
-	return errPictureTooLong
+	return true
 }
 
-// checkOggComments checks the picture in a comment header, after its codec's magic.
+// commentList returns the comments in a packet.
 //
 // Parameters:
-//   - packet: the comment header.
+//   - packet: the packet.
 //
 // Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
-func checkOggComments(packet []byte) error {
+//   - []byte: the comments, after the codec's magic.
+//   - bool: whether the packet is a comment header.
+func commentList(packet []byte) ([]byte, bool) {
 	for _, magic := range commentMagics {
-		if body, ok := bytes.CutPrefix(packet, []byte(magic)); ok {
-			return checkComments(body)
+		if list, ok := bytes.CutPrefix(packet, []byte(magic)); ok {
+			return list, true
 		}
 	}
 
-	return nil
+	return nil, false
 }
 
-// checkComments checks the picture in a list of Vorbis comments. A list cut short has no picture
-// the tag reader reaches.
+// hugeInComments reports whether a list of Vorbis comments has a picture that declares more bytes than
+// it has. A list cut short has no picture the tag reader reaches past the cut.
 //
 // Parameters:
 //   - list: the comments, which are the vendor, the count, and each comment, all with their
 //     lengths.
 //
 // Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
-func checkComments(list []byte) error {
+//   - bool: whether it does.
+func hugeInComments(list []byte) bool {
 	_, rest, ok := lengthPrefixed(list)
 	if !ok || len(rest) < fieldSize {
-		return nil
+		return false
 	}
 
 	count := binary.LittleEndian.Uint32(rest)
@@ -243,7 +123,7 @@ func checkComments(list []byte) error {
 
 		comment, rest, ok = lengthPrefixed(rest)
 		if !ok {
-			return nil
+			return false
 		}
 
 		key, value, found := strings.Cut(string(comment), "=")
@@ -252,58 +132,51 @@ func checkComments(list []byte) error {
 		}
 
 		block, err := base64.StdEncoding.DecodeString(value)
-		if err == nil {
-			err = checkPicture(block)
-		}
-
-		if err != nil {
-			return pictureErr(err)
+		if err == nil && hugeBlock(block) {
+			return true
 		}
 	}
 
-	return nil
+	return false
 }
 
-// checkPicture checks that a picture block's data length fits in the block. A block cut short
+// hugeBlock reports whether a picture block declares more bytes of data than it has. A block cut short
 // before its data length has no picture the tag reader reaches.
 //
 // Parameters:
 //   - block: the picture block.
 //
 // Returns:
-//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
-func checkPicture(block []byte) error {
+//   - bool: whether it does.
+func hugeBlock(block []byte) bool {
 	// The picture type comes first, and then the media type and the description, each with its
 	// length.
 	if len(block) < fieldSize {
-		return nil
+		return false
 	}
 
 	rest := block[fieldSize:]
 
 	for range 2 {
 		if len(rest) < fieldSize {
-			return nil
+			return false
 		}
 
 		length := binary.BigEndian.Uint32(rest)
 		if int64(length) > int64(len(rest)-fieldSize) {
-			return nil
+			return false
 		}
 
 		rest = rest[fieldSize+int(length):]
 	}
 
 	if len(rest) < (pictureFields+1)*fieldSize {
-		return nil
+		return false
 	}
 
 	declared := binary.BigEndian.Uint32(rest[pictureFields*fieldSize:])
-	if int64(declared) > int64(len(rest)-(pictureFields+1)*fieldSize) {
-		return fmt.Errorf("%w: %d bytes", errPictureTooLong, declared)
-	}
 
-	return nil
+	return int64(declared) > int64(len(rest)-(pictureFields+1)*fieldSize)
 }
 
 // lengthPrefixed takes a Vorbis comment field off the front of data. The field is a little-endian
@@ -331,21 +204,4 @@ func lengthPrefixed(data []byte) (field, rest []byte, ok bool) {
 	end := fieldSize + int(length)
 
 	return data[fieldSize:end], data[end:], true
-}
-
-// pictureErr keeps a picture that is too long and a failed read, and drops any other failure, such
-// as a file cut short. The tag reader fails on those without allocating.
-//
-// Parameters:
-//   - err: the check's failure, or nil.
-//
-// Returns:
-//   - error: err when it wraps [ErrUnreadable] or the failure of a picture that declares more bytes
-//     than the file holds, or nil.
-func pictureErr(err error) error {
-	if errors.Is(err, errPictureTooLong) || errors.Is(err, ErrUnreadable) {
-		return err
-	}
-
-	return nil
 }

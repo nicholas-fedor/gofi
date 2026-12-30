@@ -70,7 +70,7 @@ func own(ctx context.Context, dataDir, logLevel string, run *mode) error {
 
 	recent := logging.NewRecent()
 
-	log, stopLog, err := logging.Start(ctx, sess.Dirs.Log(), logLevel, recent)
+	log, stopLog, err := logging.Start(sess.Dirs.Log(), logLevel, recent)
 	if err != nil {
 		return errors.Join(err, sess.Close())
 	}

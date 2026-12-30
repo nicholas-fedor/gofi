@@ -4,6 +4,7 @@
 package decode
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/flactest"
 )
 
 // errGaveUp is the error fakeRedialer returns once it gives up.
@@ -373,6 +375,74 @@ func TestLiveResamples(t *testing.T) {
 		assert.InDelta(t, 200, size, 8, "the half-rate connection fills twice its frames")
 		require.NoError(t, live.Close())
 	})
+}
+
+// TestLiveNextSong covers a connection that goes on with another song, in the same format or with another
+// sample rate and channel count. The song plays at the stream's rate, and the connection stays until it
+// ends.
+func TestLiveNextSong(t *testing.T) {
+	t.Parallel()
+
+	// song returns a FLAC file of two blocks in which each channel has a level of its own.
+	song := func(rate int, levels ...int16) []byte {
+		made := flactest.File{
+			Sample:   func(_, channel int) int16 { return levels[channel] },
+			Metadata: nil, Rate: rate, Channels: len(levels), BlockSize: flacBlock, Samples: 2 * flacBlock,
+		}
+
+		file, _ := made.Encode()
+
+		return file
+	}
+
+	const half, quarter, eighth = 1 << 14, 1 << 13, 1 << 12
+
+	tests := map[string]struct {
+		next   []byte
+		blocks int
+		want   [2]float64
+	}{
+		"same format":    {next: song(44_100, quarter), blocks: 2, want: [2]float64{0.25, 0.25}},
+		"another format": {next: song(22_050, quarter, eighth), blocks: 4, want: [2]float64{0.25, 0.125}},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				src := streamOnly{Reader: bytes.NewReader(append(song(44_100, half), tt.next...))}
+
+				first, err := Decode(t.Context(), src, audio.CodecFLAC)
+				require.NoError(t, err)
+
+				redialer := newFakeRedialer()
+
+				live, ok := NewLive(t.Context(), Feed{Decoded: first, Stop: nil}, redialer).Stream.(*Live)
+				require.True(t, ok)
+
+				synctest.Wait()
+
+				live.mu.Lock()
+				size := live.size
+				live.mu.Unlock()
+
+				require.InDelta(t, (2+tt.blocks)*flacBlock, size, 8, "both songs play whole")
+				assert.Equal(t, 1, redialer.redials(), "only the end of the connection redials")
+
+				played := make([][2]float64, size)
+				filled, ok := live.Stream(played)
+				require.True(t, ok)
+				require.Equal(t, size, filled)
+
+				// The first song has faded in by the end of its first block.
+				assert.InDeltaSlice(t, []float64{0.5, 0.5}, played[flacBlock][:], 1e-3)
+				assert.InDeltaSlice(t, tt.want[:], played[3*flacBlock][:], 1e-3)
+
+				require.NoError(t, live.Close())
+			})
+		})
+	}
 }
 
 // TestLiveCloseStopsBlockedRead covers closing a stream whose decoder waits on a stalled

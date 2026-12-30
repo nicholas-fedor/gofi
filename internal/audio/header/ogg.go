@@ -5,7 +5,9 @@ package header
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
+	"io"
 	"iter"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -34,9 +36,9 @@ type OggPage struct {
 const (
 	// OggMagic starts every Ogg page.
 	OggMagic = "OggS"
-	// OggHeadSize is enough of an Ogg stream's start to name its codec. It takes the first page's
-	// header, the longest segment table, and the longest identification magic.
-	OggHeadSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
+	// SniffSize is enough of a file's start for [Sniff]. It takes the first page's header, the longest
+	// segment table, and the longest identification magic.
+	SniffSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
 	// oggPageHeaderSize is the size of a page header before its segment table.
 	oggPageHeaderSize = 27
 	// oggVersionAt is the offset of the stream structure version.
@@ -51,6 +53,8 @@ const (
 	oggMaxSegments = 255
 	// oggLastLacing is the lacing value of a segment that a packet continues past.
 	oggLastLacing = 255
+	// oggContinuesPacket flags a page that starts with the rest of the packet before it.
+	oggContinuesPacket = 0x01
 	// oggBeginsStream flags the first page of a logical stream.
 	oggBeginsStream = 0x02
 	// oggMaxMagic is the longest identification magic a codec's first packet starts with.
@@ -60,10 +64,12 @@ const (
 	identSize = 30
 )
 
-// Vorbis and Opus identification headers.
+// Identification headers.
 const (
 	// oggFLACMagic starts the first packet of FLAC in Ogg.
 	oggFLACMagic = "\x7fFLAC"
+	// oggFLACMappingSize is the size of what comes in that packet before the start of the FLAC stream.
+	oggFLACMappingSize = 9
 	// vorbisMagic starts a Vorbis identification header, with the packet type and then "vorbis".
 	vorbisMagic = "\x01vorbis"
 	// vorbisSize is how much of the identification header the probe reads.
@@ -120,6 +126,71 @@ func ParseOggPage(buf []byte) (OggPage, bool) {
 	return page, true
 }
 
+// ReadOggPage reads the next page of an Ogg stream whole.
+//
+// Parameters:
+//   - src: the stream, from the page's start.
+//
+// Returns:
+//   - OggPage: the page.
+//   - error: [io.EOF] at the stream's end, [ErrUnrecognized] for something other than a page, or the read
+//     failure.
+func ReadOggPage(src io.Reader) (OggPage, error) {
+	head := make([]byte, oggPageHeaderSize, oggPageHeaderSize+oggMaxSegments)
+
+	_, err := io.ReadFull(src, head)
+	if errors.Is(err, io.EOF) {
+		return OggPage{}, io.EOF
+	}
+
+	if err != nil {
+		return OggPage{}, fmt.Errorf("read Ogg page: %w", err)
+	}
+
+	if !has(head, 0, OggMagic) {
+		return OggPage{}, fmt.Errorf("%w: not an Ogg page", ErrUnrecognized)
+	}
+
+	head = head[:oggPageHeaderSize+int(head[oggSegmentsAt])]
+
+	err = readRest(src, head[oggPageHeaderSize:])
+	if err != nil {
+		return OggPage{}, err
+	}
+
+	page, _ := ParseOggPage(head)
+
+	page.Body = make([]byte, page.Length-len(head)) //nolint:makezero // Filled by io.ReadFull, not append.
+
+	err = readRest(src, page.Body)
+	if err != nil {
+		return OggPage{}, err
+	}
+
+	return page, nil
+}
+
+// readRest fills buf with more of a page. The stream cannot end there.
+//
+// Parameters:
+//   - src: the stream.
+//   - buf: the buffer to fill.
+//
+// Returns:
+//   - error: [io.ErrUnexpectedEOF] for a page cut short, or the read failure.
+func readRest(src io.Reader, buf []byte) error {
+	_, err := io.ReadFull(src, buf)
+	if errors.Is(err, io.EOF) {
+		err = io.ErrUnexpectedEOF
+	}
+
+	if err != nil {
+		return fmt.Errorf("read Ogg page: %w", err)
+	}
+
+	return nil
+}
+
 // OggCodec names the codec whose identification header starts packet. That is the first packet of
 // an Ogg logical stream.
 //
@@ -142,12 +213,41 @@ func OggCodec(packet []byte) audio.Codec {
 	}
 }
 
+// Sniff names the codec of a FLAC or Ogg file from its start.
+//
+// Parameters:
+//   - head: the first [SniffSize] bytes of the file, or a shorter file whole.
+//
+// Returns:
+//   - audio.Codec: [audio.CodecFLAC], a codec [OggCodec] names, or [audio.CodecUnknown] for any other
+//     file.
+func Sniff(head []byte) audio.Codec {
+	if has(head, 0, flacMagic) {
+		return audio.CodecFLAC
+	}
+
+	page, ok := ParseOggPage(head)
+	if !ok {
+		return audio.CodecUnknown
+	}
+
+	return OggCodec(page.FirstPacket())
+}
+
 // BeginsStream reports whether the page is the first of its logical stream.
 //
 // Returns:
 //   - bool: whether the page begins a logical stream.
 func (p *OggPage) BeginsStream() bool {
 	return p.Flags&oggBeginsStream != 0
+}
+
+// ContinuesPacket reports whether the page starts with the rest of the packet before it.
+//
+// Returns:
+//   - bool: whether the page continues a packet.
+func (p *OggPage) ContinuesPacket() bool {
+	return p.Flags&oggContinuesPacket != 0
 }
 
 // FirstPacket returns the packet in the page's first segments, up to and including the first
@@ -206,8 +306,9 @@ func (p *OggPage) Whole() bool {
 //   - off: the offset of the first page.
 //
 // Returns:
-//   - Info: the codec and sample rate, and the input rate of Opus.
-//   - error: [ErrUnrecognized] for a codec other than Vorbis or Opus, or the read failure.
+//   - Info: the codec and sample rate, with the input rate of Opus or the bit depth and length of
+//     FLAC.
+//   - error: [ErrUnrecognized] for a codec other than Vorbis, Opus, or FLAC, or the read failure.
 func (s *source) ogg(off int64) (Info, error) {
 	head, err := s.readUpTo(off, oggPageHeaderSize+oggMaxSegments+identSize)
 	if err != nil {
@@ -230,8 +331,10 @@ func (s *source) ogg(off int64) (Info, error) {
 		return vorbisIdent(packet)
 	case audio.CodecOpus:
 		return opusHead(packet)
+	case audio.CodecOggFLAC:
+		return flacInfo(packet[min(len(packet), oggFLACMappingSize):])
 	default:
-		return Info{}, fmt.Errorf("%w: Ogg stream is neither Vorbis nor Opus", ErrUnrecognized)
+		return Info{}, fmt.Errorf("%w: Ogg stream is not Vorbis, Opus, or FLAC", ErrUnrecognized)
 	}
 }
 

@@ -55,6 +55,41 @@ func TestScanFFmpegFormats(t *testing.T) {
 	assert.InDelta(t, (500 * time.Millisecond).Seconds(), tracks[0].Duration.Seconds(), 0.1)
 }
 
+// TestScanOggOpus covers an Opus file whose name says only that it is Ogg. It fails without ffmpeg, and
+// is indexed with it.
+func TestScanOggOpus(t *testing.T) {
+	t.Parallel()
+
+	db, music := newStore(t), t.TempDir()
+
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "audio", "testdata", "opus-44k.opus"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(music, "tone.ogg"), raw, 0o600))
+
+	res := scan(t, db, music)
+	assert.Zero(t, res.Added)
+	require.Len(t, res.Errors, 1)
+	require.ErrorIs(t, res.Errors[0], decode.ErrNeedsFFmpeg)
+
+	ff, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate)
+	if err != nil {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	scanner := New(db)
+	scanner.UseFFmpeg(ff)
+
+	res, err = scanner.Scan(t.Context(), []string{music})
+	require.NoError(t, err)
+	assert.Equal(t, 1, res.Added)
+
+	tracks := indexedTracks(t, db)
+	require.Len(t, tracks, 1)
+	assert.Equal(t, "ffmpeg", tracks[0].Codec)
+	assert.Equal(t, "OPUS", tracks[0].StreamCodec)
+	assert.InDelta(t, (500 * time.Millisecond).Seconds(), tracks[0].Duration.Seconds(), 0.1)
+}
+
 // TestFFmpegLengthNeedsFFmpeg covers a file only ffmpeg reads when there is no ffmpeg.
 func TestFFmpegLengthNeedsFFmpeg(t *testing.T) {
 	t.Parallel()

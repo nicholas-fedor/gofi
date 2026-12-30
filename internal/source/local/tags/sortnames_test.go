@@ -63,7 +63,7 @@ func TestSortNames(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, SortNames(fakeMeta{Metadata: nil, raw: tt.raw}))
+			assert.Equal(t, tt.want, sortNames(tt.raw))
 		})
 	}
 }

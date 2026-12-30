@@ -138,7 +138,7 @@ func probeBytes(t *testing.T, data []byte) (Info, error) {
 //   - FLAC at several rates, depths, and channel counts.
 //   - PCM, 24-bit WAVE_FORMAT_EXTENSIBLE, and float WAV.
 //   - MPEG-1 and MPEG-2 MP3 after ID3v2 tags with cover art.
-//   - Vorbis and Opus in Ogg.
+//   - Vorbis, Opus, and FLAC in Ogg.
 //   - AAC in an M4A whose movie box follows its audio.
 //   - 24-bit 96 kHz ALAC.
 //   - a FLAC cut off after its header.
@@ -160,6 +160,7 @@ func TestProbeFixtures(t *testing.T) {
 		"vbr-art.mp3":         {Codec: "MP3", BitDepth: 0, SampleRate: 44_100, Samples: 22_050},
 		"cbr-22k-mono.mp3":    {Codec: "MP3", BitDepth: 0, SampleRate: 22_050, Samples: 11_025},
 		"vorbis-44k.ogg":      {Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
+		"flac-44k.oga":        {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Samples: 22_050},
 		"opus-44k.opus":       {Codec: "OPUS", BitDepth: 0, SampleRate: 48_000, InputRate: 48_000},
 		"aac-44k.m4a":         {Codec: "AAC", BitDepth: 0, SampleRate: 44_100},
 		"alac-s24-96k.m4a":    {Codec: "ALAC", BitDepth: 24, SampleRate: 96_000},

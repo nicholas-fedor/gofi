@@ -4,8 +4,12 @@
 package header
 
 import (
+	"bytes"
 	"encoding/binary"
+	"io"
+	"slices"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -116,7 +120,8 @@ func TestOgg(t *testing.T) {
 
 // TestOggUnrecognized covers Ogg streams the probe cannot read:
 //   - a page version other than 0.
-//   - a codec other than Vorbis or Opus.
+//   - a codec other than Vorbis, Opus, or FLAC.
+//   - a FLAC mapping header cut short.
 //   - a Vorbis header with a version other than 0 or no sample rate.
 //   - a short Vorbis or Opus header.
 //   - an Opus major version other than 0.
@@ -130,6 +135,7 @@ func TestOggUnrecognized(t *testing.T) {
 	tests := map[string][]byte{
 		"page version":   oggPage(1, vorbisPacket(0, 44_100)),
 		"speex":          oggPage(0, []byte("Speex   1.2\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")),
+		"short flac":     oggPage(0, []byte("\x7fFLAC\x01\x00\x00\x01fLaC\x00\x00\x00\x22")),
 		"vorbis version": oggPage(0, vorbisPacket(1, 44_100)),
 		"vorbis rate":    oggPage(0, vorbisPacket(0, 0)),
 		"short vorbis":   oggPage(0, vorbisPacket(0, 44_100)[:12]),
@@ -214,5 +220,76 @@ func TestOggCodec(t *testing.T) {
 
 			assert.Equal(t, tt.want, OggCodec(tt.packet))
 		})
+	}
+}
+
+// TestSniff covers naming the codec of a FLAC file, of FLAC, Vorbis, and Opus in Ogg, and of files that
+// are neither.
+func TestSniff(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]audio.Codec{
+		"s16-44k-stereo.flac": audio.CodecFLAC, "flac-44k.oga": audio.CodecOggFLAC,
+		"vorbis-44k.ogg": audio.CodecVorbis, "opus-44k.opus": audio.CodecOpus,
+		"vbr-art.mp3": audio.CodecUnknown, "not-audio.mp3": audio.CodecUnknown,
+	} {
+		data := fixture(t, name)
+		assert.Equal(t, want, Sniff(data[:min(len(data), SniffSize)]), name)
+	}
+
+	assert.Equal(t, audio.CodecUnknown, Sniff(nil))
+}
+
+// TestReadOggPage covers reading the pages of a stream one after another. The readers it covers give the
+// bytes whole, one at a time, and with their end.
+func TestReadOggPage(t *testing.T) {
+	t.Parallel()
+
+	first := oggPage(0, vorbisPacket(0, 44_100))
+	second := oggPage(0, make([]byte, 300))
+	second[oggFlagsAt] = oggContinuesPacket
+	stream := slices.Concat(first, second)
+
+	for name, src := range map[string]io.Reader{
+		"whole":     bytes.NewReader(stream),
+		"one byte":  iotest.OneByteReader(bytes.NewReader(stream)),
+		"early end": iotest.DataErrReader(bytes.NewReader(stream)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for at, whole := range [][]byte{first, second} {
+				want, ok := ParseOggPage(whole)
+				require.True(t, ok)
+
+				page, err := ReadOggPage(src)
+				require.NoError(t, err)
+				assert.Equal(t, want, page)
+				assert.True(t, page.Whole())
+				assert.Equal(t, at == 1, page.ContinuesPacket())
+			}
+
+			_, err := ReadOggPage(src)
+			assert.Equal(t, io.EOF, err)
+		})
+	}
+}
+
+// TestReadOggPageFails covers something other than a page, a page cut short in each of its parts, and a read
+// that fails in each.
+func TestReadOggPageFails(t *testing.T) {
+	t.Parallel()
+
+	page := oggPage(0, make([]byte, 300))
+
+	_, err := ReadOggPage(bytes.NewReader(append([]byte("ID3"), page...)))
+	require.ErrorIs(t, err, ErrUnrecognized)
+
+	for _, at := range []int{10, oggPageHeaderSize, oggPageHeaderSize + 1, oggPageHeaderSize + 2, 100} {
+		_, err = ReadOggPage(bytes.NewReader(page[:at]))
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF, "cut at %d", at)
+
+		_, err = ReadOggPage(io.MultiReader(bytes.NewReader(page[:at]), iotest.ErrReader(io.ErrClosedPipe)))
+		require.ErrorIs(t, err, io.ErrClosedPipe, "failed at %d", at)
 	}
 }

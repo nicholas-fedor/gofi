@@ -144,7 +144,7 @@ func Probe(ctx context.Context, src io.ReaderAt) (Info, error) {
 func (s *source) parse(start int64, magic []byte) (Info, error) {
 	switch {
 	case has(magic, 0, flacMagic):
-		return s.flac(start + int64(len(flacMagic)))
+		return s.flac(start)
 	case has(magic, 0, riffMagic) && has(magic, riffFormAt, waveMagic):
 		return s.wav(start + sniffSize)
 	case has(magic, 0, OggMagic):

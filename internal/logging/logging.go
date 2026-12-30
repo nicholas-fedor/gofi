@@ -4,7 +4,6 @@
 package logging
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -93,7 +92,6 @@ func rotate(path string) error {
 // the last entries from info up as well, for the TUI to show.
 //
 // Parameters:
-//   - ctx: ends the capture when it is canceled.
 //   - path: the log file, such as [dirs.Dirs.Log] names it.
 //   - level: the lowest level written, such as "info" or "debug".
 //   - recent: keeps the recent entries, or is nil.
@@ -102,13 +100,13 @@ func rotate(path string) error {
 //   - zerolog.Logger: the logger.
 //   - func() error: puts the standard logger back and closes the file.
 //   - error: the failure to open the log.
-func Start(ctx context.Context, path, level string, recent *Recent) (zerolog.Logger, func() error, error) {
+func Start(path, level string, recent *Recent) (zerolog.Logger, func() error, error) {
 	logger, file, err := open(path, level, recent)
 	if err != nil {
 		return zerolog.Nop(), nil, err
 	}
 
-	stopStd := captureStd(ctx, &logger)
+	stopStd := captureStd(&logger)
 
 	stop := func() error {
 		stopStd()

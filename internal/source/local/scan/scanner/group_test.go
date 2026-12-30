@@ -18,7 +18,7 @@ import (
 )
 
 // writeTagged writes a FLAC file with an artist, an album, and an album artist, creating its
-// folder. The file has a header of one second of audio and no frames, which a scan does not read.
+// folder.
 //
 // Parameters:
 //   - t: the test, failed when the file cannot be written.
@@ -37,15 +37,8 @@ func writeTagged(t *testing.T, file, artist, album, albumArtist string) {
 		}
 	}
 
-	data := flacWithComments(comments...)
-	// STREAMINFO follows the 4 bytes of the marker and the 4 of the block's header. It gives blocks
-	// of 4096 samples, frames of unknown size, 44.1 kHz, 2 channels, 16 bits, and 44100 samples.
-	copy(data[8:], []byte{
-		0x10, 0x00, 0x10, 0x00, 0, 0, 0, 0, 0, 0, 0x0A, 0xC4, 0x42, 0xF0, 0x00, 0x00, 0xAC, 0x44,
-	})
-
 	require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o700))
-	require.NoError(t, os.WriteFile(file, data, 0o600))
+	require.NoError(t, os.WriteFile(file, flacWithComments(comments...), 0o600))
 }
 
 // filedUnder returns the artist each indexed track is filed under, by file name.

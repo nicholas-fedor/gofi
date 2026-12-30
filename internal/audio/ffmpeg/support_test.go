@@ -29,8 +29,8 @@ func TestNative(t *testing.T) {
 	}
 
 	assert.True(t, decode.Native(audio.CodecVorbis))
+	assert.True(t, decode.Native(audio.CodecOggFLAC))
 	assert.False(t, decode.Native(audio.CodecOpus))
-	assert.False(t, decode.Native(audio.CodecOggFLAC))
 }
 
 // TestSupportFor covers each label with ffmpeg installed and without it:

@@ -46,7 +46,7 @@ gofi volume -- -5
 
 | Decoder  | Formats                                                   |
 |----------|-----------------------------------------------------------|
-| Built in | MP3, MP2, FLAC, Ogg Vorbis, WAV                           |
+| Built in | MP3, MP2, FLAC, Ogg Vorbis, Ogg FLAC, WAV                 |
 | ffmpeg   | AAC, ALAC, Opus, WebM, WMA, AIFF, Monkey's Audio, WavPack |
 
 YouTube and SoundCloud also need ffmpeg. Restart gofi after you install it.

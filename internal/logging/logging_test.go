@@ -85,7 +85,7 @@ func TestStart(t *testing.T) {
 
 	recent := NewRecent()
 
-	logger, stop, err := Start(t.Context(), path, "info", recent)
+	logger, stop, err := Start(path, "info", recent)
 	require.NoError(t, err)
 
 	logger.Info().Msg("starting")
@@ -108,7 +108,7 @@ func TestStart(t *testing.T) {
 	require.NotEmpty(t, entries, "the recent entries keep what the file gets")
 	assert.Equal(t, "starting", entries[0].Message)
 
-	_, none, err := Start(t.Context(), path, "loud", nil)
+	_, none, err := Start(path, "loud", nil)
 	require.Error(t, err)
 	assert.Nil(t, none)
 }

@@ -9,24 +9,14 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
-	"math"
 	"time"
 
 	"github.com/gopxl/beep/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-)
 
-// seekPoint is a SEEKTABLE entry, with the first sample of a frame and where the frame starts,
-// counted from the first frame.
-type seekPoint struct {
-	// sample is the frame's first sample.
-	sample uint64
-	// offset is the frame's offset from the first frame.
-	offset uint64
-	// samples is how many samples the frame has.
-	samples uint16
-}
+	"github.com/nicholas-fedor/flac-decoder/metadata"
+)
 
 // A FLAC file has the fLaC signature, then metadata blocks of a 4-byte header and a body, then the
 // frames. The first metadata block is STREAMINFO, and the last has the last-block flag.
@@ -41,33 +31,10 @@ const (
 	blockTypeMask = 0x7f
 	// blockLengthMask selects a block header's 24-bit body length.
 	blockLengthMask = 0xffffff
-	// streamInfoType is the block type of STREAMINFO.
-	streamInfoType = 0
-	// seekTableType is the block type of SEEKTABLE.
-	seekTableType = 3
 	// streamInfoSize is the size of a STREAMINFO body.
 	streamInfoSize = 34
-	// blockSizeAt is the offset in STREAMINFO of the largest block size.
-	blockSizeAt = 2
-	// packedAt is the offset in STREAMINFO of the 32 bits that hold the 20-bit sample rate, the
-	// channels, the bit depth, and the top 4 bits of the 36-bit sample count.
-	packedAt = 10
-	// samplesAt is the offset in STREAMINFO of the low 32 bits of the sample count.
-	samplesAt = 14
-	// rateShift moves the sample rate to the bottom of the packed bits.
-	rateShift = 12
-	// samplesHighMask selects the top bits of the sample count from the packed bits.
-	samplesHighMask = 0xf
-	// samplesHighShift moves the top bits of the sample count into place.
-	samplesHighShift = 32
 	// seekPointSize is the size of a SEEKTABLE entry.
 	seekPointSize = 18
-	// seekOffsetAt is the offset in a SEEKTABLE entry of the frame's offset.
-	seekOffsetAt = 8
-	// seekSamplesAt is the offset in a SEEKTABLE entry of the frame's sample count.
-	seekSamplesAt = 16
-	// placeholder is the sample number of a SEEKTABLE entry that points nowhere.
-	placeholder = math.MaxUint64
 	// maxBlocks is the most metadata blocks read before the frames.
 	maxBlocks = 128
 	// syncFirst is the first byte of a frame's sync code.
@@ -96,42 +63,37 @@ const (
 //   - error: [ErrUnspliceable] for a file without a SEEKTABLE, an unreadable header failure for
 //     a header that is truncated or does not parse, or the fetch failure.
 func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*Plan, error) {
-	info, points, dataStart, err := f.flacBlocks(ctx, blocks)
+	block, points, dataStart, err := f.flacBlocks(ctx, blocks)
 	if err != nil {
 		return nil, err
 	}
 
-	packed := binary.BigEndian.Uint32(info[packedAt:])
-	rate := beep.SampleRate(packed >> rateShift)
-	total := uint64(packed&samplesHighMask)<<samplesHighShift | uint64(binary.BigEndian.Uint32(info[samplesAt:]))
+	info, err := metadata.ParseStreamInfo(block)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errBadHeader, err)
+	}
 
+	rate := beep.SampleRate(info.SampleRate)
 	if rate <= 0 {
 		return nil, fmt.Errorf("%w: FLAC sample rate 0", errBadHeader)
 	}
 
-	target := uint64(max(rate.N(offset), 0))
-	if total > 0 {
-		target = min(target, total-1)
+	if len(points) == 0 {
+		return nil, fmt.Errorf("%w: FLAC file has no SEEKTABLE", ErrUnspliceable)
+	}
+
+	target := int64(max(rate.N(offset), 0))
+	if info.Samples > 0 {
+		target = min(target, info.Samples-1)
 	}
 
 	// The first frame starts at sample 0, so it serves when no point lies before the target.
-	point := seekPoint{sample: 0, offset: 0, samples: binary.BigEndian.Uint16(info[blockSizeAt:])}
-	usable := false
+	point := metadata.SeekPoint{Sample: 0, Offset: 0, BlockSize: info.MaxBlockSize}
 
 	for _, entry := range points {
-		if entry.sample == placeholder {
-			continue
-		}
-
-		usable = true
-
-		if entry.sample <= target && entry.sample >= point.sample {
+		if entry.Sample <= target && entry.Sample >= point.Sample {
 			point = entry
 		}
-	}
-
-	if !usable {
-		return nil, fmt.Errorf("%w: FLAC file has no SEEKTABLE", ErrUnspliceable)
 	}
 
 	// The table's one point says where the range starts, which a decoder needs when the header of the
@@ -139,20 +101,17 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 	prefix := make([]byte, 0, len(flacMagic)+blockHeaderSize+streamInfoSize+blockHeaderSize+seekPointSize)
 
 	prefix = append(prefix, flacMagic...)
-	prefix = append(prefix, streamInfoType, 0, 0, streamInfoSize)
-	prefix = append(prefix, info...)
-	prefix = append(prefix, lastBlock|seekTableType, 0, 0, seekPointSize)
-	prefix = binary.BigEndian.AppendUint64(prefix, point.sample)
+	prefix = append(prefix, byte(metadata.TypeStreamInfo), 0, 0, streamInfoSize)
+	prefix = append(prefix, block...)
+	prefix = append(prefix, lastBlock|byte(metadata.TypeSeekTable), 0, 0, seekPointSize)
+	prefix = binary.BigEndian.AppendUint64(prefix, uint64(point.Sample)) //nolint:gosec // A sample is never negative.
 	prefix = binary.BigEndian.AppendUint64(prefix, 0)
-	prefix = binary.BigEndian.AppendUint16(prefix, point.samples)
+	prefix = binary.BigEndian.AppendUint16(prefix, uint16(point.BlockSize)) //nolint:gosec // It comes from 16 bits.
 
-	// Offsets and sample counts of a real file fit, and a bad point fails the sync check.
-	first := dataStart + int64(point.offset) //nolint:gosec // See above.
-	start := rate.D(int(point.sample))       //nolint:gosec // See above.
-	length := rate.D(int(total))             //nolint:gosec // See above.
-
+	// A bad point fails the sync check.
 	return &Plan{
-		align: flacFrame, Codec: audio.CodecFLAC, prefix: prefix, First: first, Last: -1, Start: start, Length: length,
+		align: flacFrame, Codec: audio.CodecFLAC, prefix: prefix, First: dataStart + point.Offset, Last: -1,
+		Start: rate.D(int(point.Sample)), Length: rate.D(int(info.Samples)),
 	}, nil
 }
 
@@ -165,14 +124,14 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 //
 // Returns:
 //   - []byte: the STREAMINFO body.
-//   - []seekPoint: the SEEKTABLE's entries, or nil without one.
+//   - []metadata.SeekPoint: the SEEKTABLE's points, or nil without one.
 //   - int64: the offset of the first frame.
 //   - error: an unreadable header failure for a header that is truncated or does not parse, or the
 //     fetch failure.
-func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, int64, error) {
+func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []metadata.SeekPoint, int64, error) {
 	var (
 		info   []byte
-		points []seekPoint
+		points []metadata.SeekPoint
 	)
 
 	for range maxBlocks {
@@ -184,11 +143,15 @@ func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, 
 		size := int64(binary.BigEndian.Uint32(head) & blockLengthMask)
 		body := off + blockHeaderSize
 
-		switch head[0] & blockTypeMask {
-		case streamInfoType:
+		switch metadata.Type(head[0] & blockTypeMask) {
+		case metadata.TypeStreamInfo:
 			info, err = f.at(ctx, body, streamInfoSize)
-		case seekTableType:
-			points, err = f.seekTable(ctx, body, size)
+		case metadata.TypeSeekTable:
+			var table []byte
+
+			// A table past the most a part of the header may hold fails.
+			table, err = f.at(ctx, body, int(min(size, maxHeader+1)))
+			points = metadata.ParseSeekTable(table)
 		default:
 		}
 
@@ -208,36 +171,6 @@ func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, 
 	}
 
 	return nil, nil, 0, fmt.Errorf("%w: FLAC metadata does not end", errBadHeader)
-}
-
-// seekTable reads a SEEKTABLE body.
-//
-// Parameters:
-//   - ctx: bounds the fetch.
-//   - off: the offset of the body.
-//   - size: the body's length.
-//
-// Returns:
-//   - []seekPoint: the entries.
-//   - error: an unreadable header failure for a header that is truncated or does not parse, or the
-//     fetch failure.
-func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, error) {
-	table, err := f.at(ctx, off, int(min(size, maxHeader+1)))
-	if err != nil {
-		return nil, err
-	}
-
-	points := make([]seekPoint, 0, len(table)/seekPointSize)
-
-	for at := 0; at+seekPointSize <= len(table); at += seekPointSize {
-		points = append(points, seekPoint{
-			sample:  binary.BigEndian.Uint64(table[at:]),
-			offset:  binary.BigEndian.Uint64(table[at+seekOffsetAt:]),
-			samples: binary.BigEndian.Uint16(table[at+seekSamplesAt:]),
-		})
-	}
-
-	return points, nil
 }
 
 // flacFrame checks that a range starts with a frame's sync code.
