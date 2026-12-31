@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Performance
 
+- Skip the album writes when a server's library is unchanged by @nicholas-fedor in [#102](https://github.com/nicholas-fedor/gofi/pull/102)
 - Keep playlists for ten minutes by @nicholas-fedor in [#54](https://github.com/nicholas-fedor/gofi/pull/54)
 
 ### Documentation
