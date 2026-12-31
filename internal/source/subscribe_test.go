@@ -26,7 +26,7 @@ func listedAs(key, name string) Connection {
 
 // TestSubscribe covers following a registry:
 //   - the current listing first.
-//   - the listing after a put, which counts the source's builds.
+//   - the listing after a put, which numbers the source's build.
 //   - the listing after a rename, a change of search, and a removal.
 //   - a rename or search change that changes nothing, which tells nothing.
 //   - a removal of a key the registry does not list, which tells nothing.
@@ -51,10 +51,10 @@ func TestSubscribe(t *testing.T) {
 
 	got := <-listings
 	assert.Equal(t, []string{LocalKey, "subsonic:1"}, keysOf(got.Sources))
-	assert.Equal(t, uint64(1), got.Builds["subsonic:1"])
+	assert.NotZero(t, got.Builds["subsonic:1"])
 
 	reg.Put(&server)
-	assert.Equal(t, uint64(2), (<-listings).Builds["subsonic:1"], "a source built again counts again")
+	assert.Greater(t, (<-listings).Builds["subsonic:1"], got.Builds["subsonic:1"], "a source built again has a new number")
 
 	reg.Rename("subsonic:1", "Attic")
 	assert.Equal(t, "Attic", (<-listings).Sources[1].Name)

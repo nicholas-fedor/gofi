@@ -37,6 +37,7 @@ func TestRelink(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"apikey", "token"}, relinked.Fields)
+	assert.Equal(t, added.Revision+1, relinked.Revision)
 	assert.Equal(t, 3, creds.Writes(), "the add, the new credentials and the unused field write once each")
 
 	found, err := Find(ctx, db, "home")
@@ -45,6 +46,7 @@ func TestRelink(t *testing.T) {
 	assert.Equal(t, "https://music2.example", found.URL)
 	assert.Equal(t, "other", found.User)
 	assert.Equal(t, "u2", found.Extra["userId"])
+	assert.Equal(t, relinked.Revision, found.Revision)
 	assert.Equal(t, []string{"apikey", "token"}, found.Fields)
 
 	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
@@ -53,6 +55,12 @@ func TestRelink(t *testing.T) {
 
 	_, err = creds.Get(ctx, secrets.Item(added.ID, "salt"))
 	require.ErrorIs(t, err, secrets.ErrNotFound, "the field no longer used is deleted")
+
+	again.Revision = 0
+
+	relinked, err = relink(ctx, db, creds, &again, map[string]secrets.Secret{"token": secrets.New("newer")})
+	require.NoError(t, err)
+	assert.Equal(t, found.Revision+1, relinked.Revision, "the revision rises from the stored one, not the given one")
 }
 
 // TestRelinkFails covers an account that has been removed. It also covers an address that holds a

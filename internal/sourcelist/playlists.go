@@ -70,7 +70,7 @@ func ownSource(lists source.PlaylistBrowser, sorts []catalog.PlaylistSort) *sour
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
 		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
-		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Label: "", Host: "",
+		Key: source.PlaylistsKey, Revision: 0, Name: ownName, Kind: source.PlaylistsKey, Label: "", Host: "",
 		Sorts: nil, Reversible: nil, ArtistSorts: nil, TrackSorts: nil, PlaylistSorts: slices.Clone(sorts),
 		Paging: catalog.Paging{Rows: 0, Local: true}, Status: source.StatusConnected, InSearch: false,
 		PlaylistsOnly: true,

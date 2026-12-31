@@ -120,7 +120,8 @@ func TestRegistryListed(t *testing.T) {
 
 // TestRegistryOffer covers the orders a listed source is given while it stays listed:
 //   - its followers hear of them, and it does not count as built again.
-//   - the same orders again, and a key the registry does not list, change nothing.
+//   - the same orders again, a key the registry does not list, and orders worked out for an earlier build of the
+//     source change nothing.
 //   - the registry stores a copy of the orders, which a later change to them leaves alone.
 func TestRegistryOffer(t *testing.T) {
 	t.Parallel()
@@ -141,7 +142,7 @@ func TestRegistryOffer(t *testing.T) {
 			Tracks:     catalog.TrackSorts(),
 		}
 
-		registry.Offer("subsonic:1", &orders)
+		registry.Offer("subsonic:1", registry.Built("subsonic:1"), &orders)
 
 		told := <-listings
 		assert.Equal(t, orders, told.Sources[0].Sorting())
@@ -155,8 +156,9 @@ func TestRegistryOffer(t *testing.T) {
 		assert.Equal(t, catalog.SortAdded, registry.All()[0].Sorts[0], "the registry keeps its own copy")
 
 		orders.Albums[0] = catalog.SortAdded
-		registry.Offer("subsonic:1", &orders)
-		registry.Offer("nowhere", &orders)
+		registry.Offer("subsonic:1", 1, &orders)
+		registry.Offer("nowhere", registry.Built("nowhere"), &orders)
+		registry.Offer("subsonic:1", 0, &Sorting{Albums: nil, Reversible: nil, Artists: nil, Tracks: nil})
 		synctest.Wait()
 
 		select {
@@ -165,6 +167,32 @@ func TestRegistryOffer(t *testing.T) {
 		default:
 		}
 	})
+}
+
+// TestRegistryBuilt covers the number of a source's last put. Each put has a new one, also after the source was
+// removed, and a key that is not listed has none.
+func TestRegistryBuilt(t *testing.T) {
+	t.Parallel()
+
+	registry := NewRegistry()
+	server := listedAs("subsonic:1", "Attic")
+	assert.Zero(t, registry.Built(server.Key))
+
+	registry.Put(&server)
+
+	first := registry.Built(server.Key)
+	assert.NotZero(t, first)
+
+	registry.Put(&server)
+
+	second := registry.Built(server.Key)
+	assert.Greater(t, second, first)
+
+	registry.Remove(server.Key)
+	assert.Zero(t, registry.Built(server.Key))
+
+	registry.Put(&server)
+	assert.Greater(t, registry.Built(server.Key), second)
 }
 
 // TestSortingEqual covers two sets of orders being the same only when every kind names the same

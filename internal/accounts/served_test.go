@@ -60,7 +60,10 @@ func TestServe(t *testing.T) {
 	t.Run("connected", func(t *testing.T) {
 		t.Parallel()
 
-		acct := Account{ID: 3, Name: "subsonic", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
+		acct := Account{
+			ID: 3, Revision: 2, Name: "subsonic", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome",
+			InSearch: true,
+		}
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
 
@@ -78,6 +81,7 @@ func TestServe(t *testing.T) {
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "Subsonic", src.Name)
+		assert.Equal(t, int64(2), src.Revision)
 		assert.Equal(t, "music.home.lan", src.Host)
 		assert.Equal(t, source.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)

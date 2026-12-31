@@ -11,11 +11,11 @@ import (
 
 // Listing is what a registry lists at one moment.
 //
-// It holds the sources, in the order of [Registry.All], and how many times each was put. With those
-// counts a follower tells a source built again, such as after a new sign-in, from one only renamed
+// It holds the sources, in the order of [Registry.All], and the number of each one's last put. With those
+// numbers a follower tells a source built again, such as after a new sign-in, from one only renamed
 // or put in search.
 type Listing struct {
-	// Builds counts the puts of each listed source, by key.
+	// Builds holds the number of each listed source's last put, by key. No two puts have the same number.
 	Builds map[string]uint64
 	// Sources are the listed sources, the local files first, then the others by name.
 	Sources []Connection

@@ -131,7 +131,7 @@ func datedOf(tracks []catalog.Track) []catalog.DatedTrack {
 func copied(t *testing.T, s *Store, source string, albums []catalog.Album, tracks []catalog.Track) {
 	t.Helper()
 
-	fill, err := s.Fill(t.Context(), source, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: source}, Albums)
 	require.NoError(t, err)
 	newestFirst := slices.Clone(albums)
 	slices.Reverse(newestFirst)
@@ -139,7 +139,7 @@ func copied(t *testing.T, s *Store, source string, albums []catalog.Album, track
 	require.NoError(t, fill.Albums(t.Context(), newestFirst))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
-	fill, err = s.Fill(t.Context(), source, Tracks)
+	fill, err = s.Fill(t.Context(), Origin{Key: source}, Tracks)
 	require.NoError(t, err)
 	require.NoError(t, fill.Tracks(t.Context(), datedOf(tracks)))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
@@ -170,9 +170,9 @@ func TestNoCopy(t *testing.T) {
 	t.Parallel()
 
 	s, _ := newStore(t)
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
-	fill, err := s.Fill(t.Context(), server, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(t.Context(), albumsOf(1)))
 
@@ -185,7 +185,7 @@ func TestNoCopy(t *testing.T) {
 	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, ErrNoCopy)
 
-	_, err = s.State(t.Context(), server, Albums)
+	_, err = s.State(t.Context(), Origin{Key: server}, Albums)
 	require.ErrorIs(t, err, ErrNoCopy)
 }
 
@@ -206,9 +206,9 @@ func TestCopyStaysUntilDone(t *testing.T) {
 
 	copied(t, s, server, albumsOf(3), nil)
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
-	fill, err := s.Fill(t.Context(), server, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(t.Context(), albumsOf(1)))
 
@@ -216,7 +216,7 @@ func TestCopyStaysUntilDone(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 12, old.Total, "the listings read the copy before")
 
-	abandoned, err := s.Fill(t.Context(), server, Albums)
+	abandoned, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	assert.Equal(t, 12, rowsIn(t, db, "mirror_albums"), "the unfinished copy's rows are gone")
 
@@ -228,13 +228,13 @@ func TestCopyStaysUntilDone(t *testing.T) {
 	assert.Equal(t, 8, fresh.Total, "the listings read the new copy")
 	assert.Equal(t, 8, rowsIn(t, db, "mirror_albums"), "the copy before is gone")
 
-	state, err := s.State(t.Context(), server, Albums)
+	state, err := s.State(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	assert.Equal(t, State{Synced: now, Marker: "scan 2", Digest: "digest 2"}, state)
 }
 
-// TestSourcesStayApart covers two sources' copies. Neither lists the other's rows, and dropping one
-// leaves the other whole.
+// TestSourcesStayApart covers two sources' copies. Neither lists the other's rows, and deleting those of one
+// leaves the other's whole.
 func TestSourcesStayApart(t *testing.T) {
 	t.Parallel()
 
@@ -243,21 +243,72 @@ func TestSourcesStayApart(t *testing.T) {
 	copied(t, s, server, albums, tracksOf(albums))
 	copied(t, s, "plex:2", albums[:4], tracksOf(albums[:4]))
 
-	other, err := s.Catalog("plex:2").Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 100})
+	other, err := s.Catalog(Origin{Key: "plex:2"}).Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 100})
 	require.NoError(t, err)
 	assert.Equal(t, 12, other.Total)
 	assert.Equal(t, "plex:2", other.Items[0].Source, "a track carries the key of the source it was copied for")
 
-	require.NoError(t, s.Drop(t.Context(), server))
+	require.NoError(t, s.Prune(t.Context(), map[string]int64{"plex:2": 0}))
 
-	_, err = s.Catalog(server).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1})
+	_, err = s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, ErrNoCopy)
 
-	kept, err := s.Catalog("plex:2").Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1})
+	kept, err := s.Catalog(Origin{Key: "plex:2"}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 4, kept.Total)
 	assert.Equal(t, 4, rowsIn(t, db, "mirror_albums"))
 	assert.Equal(t, 12, rowsIn(t, db, "mirror_tracks"))
+
+	require.NoError(t, s.Prune(t.Context(), nil))
+	assert.Zero(t, rowsIn(t, db, "mirror_albums"), "no listed source keeps no copy")
+	assert.Zero(t, rowsIn(t, db, "mirror_tracks"))
+}
+
+// TestRevisions covers a source that was edited to another server. Its listings ignore the copy made before the
+// edit. That copy stays until it is deleted or the new server's copy is whole. An unfinished copy goes with it.
+func TestRevisions(t *testing.T) {
+	t.Parallel()
+
+	s, db := newStore(t)
+	before, after := Origin{Key: server, Revision: 1}, Origin{Key: server, Revision: 2}
+	page := catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName}
+
+	first, err := s.Fill(t.Context(), before, Albums)
+	require.NoError(t, err)
+	require.NoError(t, first.Albums(t.Context(), albumsOf(1)))
+	require.NoError(t, first.Done(t.Context(), "scan 1", "digest 1"))
+
+	for _, from := range []Origin{after, {Key: server, Revision: 0}} {
+		_, err = s.Catalog(from).Albums(t.Context(), page)
+		require.ErrorIs(t, err, ErrNoCopy)
+		_, err = s.State(t.Context(), from, Albums)
+		require.ErrorIs(t, err, ErrNoCopy)
+	}
+
+	second, err := s.Fill(t.Context(), after, Albums)
+	require.NoError(t, err)
+	require.NoError(t, second.Albums(t.Context(), albumsOf(2)))
+	require.NoError(t, second.Done(t.Context(), "scan 1", "digest 2"))
+
+	_, err = s.Catalog(before).Albums(t.Context(), page)
+	require.ErrorIs(t, err, ErrNoCopy, "the source as it was before the edit lists live")
+
+	listed, err := s.Catalog(after).Albums(t.Context(), page)
+	require.NoError(t, err)
+	assert.Equal(t, 8, listed.Total)
+	assert.Equal(t, 8, rowsIn(t, db, "mirror_albums"), "the new copy takes the old one's place")
+
+	left, err := s.Fill(t.Context(), after, Tracks)
+	require.NoError(t, err)
+	require.NoError(t, left.Tracks(t.Context(), datedOf(tracksOf(albumsOf(1)))))
+
+	require.NoError(t, s.Prune(t.Context(), map[string]int64{server: 2}))
+	assert.Equal(t, 8, rowsIn(t, db, "mirror_albums"), "the copy of the listed revision stays")
+	assert.Zero(t, rowsIn(t, db, "mirror_tracks"), "an unfinished copy goes")
+
+	require.NoError(t, s.Prune(t.Context(), map[string]int64{server: 3}))
+	assert.Zero(t, rowsIn(t, db, "mirror_albums"))
+	assert.Zero(t, rowsIn(t, db, "mirror_state"))
 }
 
 // TestClosedStore covers each call reporting the database's failure.
@@ -268,10 +319,10 @@ func TestClosedStore(t *testing.T) {
 	albums := albumsOf(1)
 	copied(t, s, server, albums, tracksOf(albums))
 
-	fill, err := s.Fill(t.Context(), server, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
 	require.NoError(t, db.Close())
 
@@ -283,13 +334,13 @@ func TestClosedStore(t *testing.T) {
 	require.Error(t, err)
 	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1})
 	require.Error(t, err)
-	_, err = s.State(t.Context(), server, Albums)
+	_, err = s.State(t.Context(), Origin{Key: server}, Albums)
 	require.Error(t, err)
-	_, err = s.Fill(t.Context(), server, Tracks)
+	_, err = s.Fill(t.Context(), Origin{Key: server}, Tracks)
 	require.Error(t, err)
 
 	require.Error(t, fill.Albums(t.Context(), albums))
 	require.Error(t, fill.Tracks(t.Context(), datedOf(tracksOf(albums))))
 	require.Error(t, fill.Done(t.Context(), "", ""))
-	require.Error(t, s.Drop(t.Context(), server))
+	require.Error(t, s.Prune(t.Context(), nil))
 }

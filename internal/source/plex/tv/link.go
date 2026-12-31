@@ -164,7 +164,7 @@ func (l *pinLink) reach(
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindPlex, Name: "", URL: address, User: "",
 		Server: accounts.KindPlex, Extra: extra,
-		Fields: nil, ID: 0, InSearch: true,
+		Fields: nil, ID: 0, Revision: 0, InSearch: true,
 	}
 
 	fields := map[string]secrets.Secret{FieldToken: secrets.New(server.AccessToken), FieldAccount: account}

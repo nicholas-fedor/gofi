@@ -28,7 +28,7 @@ func TestTracks(t *testing.T) {
 	tracks := tracksOf(albums)
 	copied(t, s, server, albums, tracks)
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
 	for _, sort := range catalog.TrackSorts() {
 		for _, reversed := range []bool{false, true} {

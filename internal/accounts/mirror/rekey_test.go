@@ -25,12 +25,12 @@ func TestRekey(t *testing.T) {
 		{Source: server, Ref: "al-3", Title: "Blue", Artist: "Joni Mitchell", Tracks: 1},
 	}
 
-	fill, err := s.Fill(t.Context(), server, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(t.Context(), albums))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
-	fill, err = s.Fill(t.Context(), server, Tracks)
+	fill, err = s.Fill(t.Context(), Origin{Key: server}, Tracks)
 	require.NoError(t, err)
 	require.NoError(t, fill.Tracks(t.Context(), []catalog.DatedTrack{
 		{Track: catalog.Track{Source: server, Ref: "t-1", Title: "The Come Together", Artist: "The Beatles"}},
@@ -41,13 +41,13 @@ func TestRekey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 2, changed, "the album filed under The Beatles and the track")
 
-	byArtist, err := s.Catalog(server).Albums(t.Context(), catalog.AlbumQuery{
+	byArtist, err := s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{
 		Offset: 0, Limit: 10, Sort: catalog.SortArtist,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "Abbey Road", byArtist.Items[2].Title, "The Beatles sort under T")
 
-	byName, err := s.Catalog(server).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 10, Sort: catalog.SortName})
+	byName, err := s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 10, Sort: catalog.SortName})
 	require.NoError(t, err)
 	assert.Equal(t, "The Wall", byName.Items[2].Title, "the server's sort title Wall still counts")
 
@@ -58,7 +58,7 @@ func TestRekey(t *testing.T) {
 	other, _ := newStore(t)
 	other.UseArticles(func() catalog.Articles { return nil })
 
-	fill, err = other.Fill(t.Context(), server, Albums)
+	fill, err = other.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(t.Context(), albums))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))

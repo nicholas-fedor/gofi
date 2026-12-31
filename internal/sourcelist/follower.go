@@ -26,7 +26,7 @@ type Follower struct {
 	// counts holds how many albums, artists, tracks, and playlists each source lists, by key and
 	// kind, once a listing of that kind has told.
 	counts map[sourceCount]int
-	// builds counts the registry's puts of each source the follower took a listing of, by key.
+	// builds holds the registry's number of each source's build in the listing the follower took, by key.
 	builds map[string]uint64
 	// checked holds the build of each server handed out to be checked, by key.
 	checked map[string]uint64

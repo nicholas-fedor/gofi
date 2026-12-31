@@ -26,7 +26,7 @@ func TestAlbums(t *testing.T) {
 	albums := albumsOf(3)
 	copied(t, s, server, albums, nil)
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
 	byName, err := c.Albums(t.Context(), catalog.AlbumQuery{Offset: 2, Limit: 3, Sort: catalog.SortName})
 	require.NoError(t, err)
@@ -76,7 +76,7 @@ func TestAlbumsAddedOrder(t *testing.T) {
 
 	s, _ := newStore(t)
 
-	fill, err := s.Fill(t.Context(), server, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(t.Context(), []catalog.Album{
 		{Source: server, Ref: "al-b", Title: "Second Listed", Added: time.Unix(900, 0)},
@@ -87,7 +87,7 @@ func TestAlbumsAddedOrder(t *testing.T) {
 	}))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
 	newest, err := c.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 5, Sort: catalog.SortAdded})
 	require.NoError(t, err)
@@ -112,7 +112,7 @@ func TestArtists(t *testing.T) {
 	albums = append(albums, catalog.Album{Source: server, Ref: "al-loose", Title: "Loose", Artist: "", ArtistRef: ""})
 	copied(t, s, server, albums, nil)
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 
 	artists, err := c.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 2, Sort: catalog.ArtistName})
 	require.NoError(t, err)
@@ -147,12 +147,12 @@ func TestCopyKeys(t *testing.T) {
 		{Source: server, Ref: "al-3", Title: "Blue", Artist: "Joni Mitchell", Tracks: 1},
 	}
 
-	fill, err := s.Fill(t.Context(), server, Albums)
+	fill, err := s.Fill(t.Context(), Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(t.Context(), albums))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
-	fill, err = s.Fill(t.Context(), server, Tracks)
+	fill, err = s.Fill(t.Context(), Origin{Key: server}, Tracks)
 	require.NoError(t, err)
 	require.NoError(t, fill.Tracks(t.Context(), []catalog.DatedTrack{
 		{SortTitle: "Wish You Were Here", Track: catalog.Track{Source: server, Ref: "t-1", Title: "A Wish"}},
@@ -161,7 +161,7 @@ func TestCopyKeys(t *testing.T) {
 	}))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
-	c := s.Catalog(server)
+	c := s.Catalog(Origin{Key: server})
 	albumTitles := func(listed []catalog.Album) []string {
 		titles := make([]string, 0, len(listed))
 		for i := range listed {

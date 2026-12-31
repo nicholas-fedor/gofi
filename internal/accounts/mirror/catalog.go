@@ -36,8 +36,8 @@ type albumListing struct {
 type Catalog struct {
 	// db is the open store.
 	db *store.Store
-	// source is the key of the source.
-	source string
+	// from is the source, with the revision whose copies it lists.
+	from Origin
 	// tracks holds the ids of the tracks of the track listings last asked for.
 	tracks catalog.Kept[trackListing, int64]
 	// albums holds the albums of the album listings last asked for.
@@ -100,7 +100,7 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return pageErr
 	})
 	if err != nil {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("list the albums of %s: %w", c.source, err)
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list the albums of %s: %w", c.from.Key, err)
 	}
 
 	return listed, nil
@@ -139,7 +139,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 			WHERE a.artist_ref != ''
 			GROUP BY a.artist_ref
 			ORDER BY `+store.ArtistOrderBy(&query)+`
-			LIMIT ? OFFSET ?`, c.source, gen, query.Limit, query.Offset)
+			LIMIT ? OFFSET ?`, c.from.Key, gen, query.Limit, query.Offset)
 		if queryErr != nil {
 			return queryErr //nolint:wrapcheck // The wrap below names the listing.
 		}
@@ -147,7 +147,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		defer func() { _ = rows.Close() }()
 
 		for rows.Next() {
-			artist := catalog.Artist{Source: c.source, Ref: "", Name: "", Albums: 0}
+			artist := catalog.Artist{Source: c.from.Key, Ref: "", Name: "", Albums: 0}
 
 			scanErr := rows.Scan(&artist.Ref, &artist.Name, &artist.Albums, &listed.Total)
 			if scanErr != nil {
@@ -164,10 +164,10 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		// A page past the end has no row with the count.
 		return tx.QueryRowContext(ctx, `
 			SELECT COUNT(DISTINCT a.artist_ref) FROM mirror_albums a
-			WHERE a.source = ? AND a.gen = ? AND a.artist_ref != ''`, c.source, gen).Scan(&listed.Total)
+			WHERE a.source = ? AND a.gen = ? AND a.artist_ref != ''`, c.from.Key, gen).Scan(&listed.Total)
 	})
 	if err != nil {
-		return catalog.Page[catalog.Artist]{}, fmt.Errorf("list the artists of %s: %w", c.source, err)
+		return catalog.Page[catalog.Artist]{}, fmt.Errorf("list the artists of %s: %w", c.from.Key, err)
 	}
 
 	return listed, nil
@@ -197,7 +197,7 @@ func (c *Catalog) artistAlbums(
 
 	err = tx.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM mirror_albums a
-		WHERE a.source = ? AND a.gen = ? AND a.artist_ref = ?`, c.source, gen, query.Artist).Scan(&total)
+		WHERE a.source = ? AND a.gen = ? AND a.artist_ref = ?`, c.from.Key, gen, query.Artist).Scan(&total)
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, fmt.Errorf("count albums: %w", err)
 	}
@@ -211,7 +211,7 @@ func (c *Catalog) artistAlbums(
 		SELECT `+albumColumns+` FROM `+listedAlbums+`
 		WHERE a.artist_ref = ?
 		ORDER BY `+order+`
-		LIMIT ? OFFSET ?`, c.source, gen, query.Artist, query.Limit, query.Offset)
+		LIMIT ? OFFSET ?`, c.from.Key, gen, query.Artist, query.Limit, query.Offset)
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The caller names the listing.
 	}
@@ -239,7 +239,7 @@ func (c *Catalog) copied(ctx context.Context) (int64, error) {
 		return genErr
 	})
 	if err != nil {
-		return 0, fmt.Errorf("read the copy of %s: %w", c.source, err)
+		return 0, fmt.Errorf("read the copy of %s: %w", c.from.Key, err)
 	}
 
 	return held, nil
@@ -271,7 +271,7 @@ func (c *Catalog) everyAlbum(
 	return c.albums.Page(held, key, query.Offset, query.Limit, func() ([]catalog.Album, error) {
 		return store.Rows(ctx, tx, c.scanAlbum, `
 			SELECT `+albumColumns+` FROM `+listedAlbums+`
-			ORDER BY `+order, c.source, gen)
+			ORDER BY `+order, c.from.Key, gen)
 	})
 }
 
@@ -288,7 +288,7 @@ func (c *Catalog) everyAlbum(
 func (c *Catalog) gen(ctx context.Context, tx *sql.Tx, kind Kind) (int64, error) {
 	var gen int64
 
-	err := tx.QueryRowContext(ctx, heldGen, c.source, string(kind)).Scan(&gen)
+	err := tx.QueryRowContext(ctx, listedGen, c.from.Key, string(kind), c.from.Revision).Scan(&gen)
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -321,7 +321,7 @@ func (c *Catalog) scanAlbum(rows *sql.Rows) (catalog.Album, error) {
 		return catalog.Album{}, fmt.Errorf("read album: %w", err)
 	}
 
-	album.Source, album.Ref = c.source, string(ref)
+	album.Source, album.Ref = c.from.Key, string(ref)
 	album.Duration, album.Added = time.Duration(durationMS)*time.Millisecond, timeOf(added)
 
 	return album, nil
