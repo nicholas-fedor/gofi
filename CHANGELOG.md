@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Never list an edited source from its old server by @nicholas-fedor in [#100](https://github.com/nicholas-fedor/gofi/pull/100)
 - Stop crafted tags from crashing or stalling a scan by @nicholas-fedor in [#98](https://github.com/nicholas-fedor/gofi/pull/98)
 - Send a context menu's choice to the panel that opened it by @nicholas-fedor in [#69](https://github.com/nicholas-fedor/gofi/pull/69)
 - Keep the mouse and the shell right after a passphrase prompt by @nicholas-fedor in [#70](https://github.com/nicholas-fedor/gofi/pull/70)
