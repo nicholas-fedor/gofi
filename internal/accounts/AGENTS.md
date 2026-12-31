@@ -30,6 +30,7 @@
 - A source lists only from copies made at its account's current `Revision`. Raise the revision with every write that can change which library an account gives.
 - Search, covers, and playlists stay live. The server also answers any listing its copy cannot, such as the albums of a genre.
 - `mirror.Keeper` updates one server at a time at startup, every 15 minutes, and after a refresh.
-- Copy the albums only when the server's `Marker` changed or is empty. Copy the tracks only when the albums changed.
+- Read the albums only when the server's `Marker` changed or is empty, or once a day. Write them only when one of them or their order changed. Copy the tracks only when an album changed.
+- Everything the album copy keeps goes into its digest, including the order of the albums. A change the digest misses is never written.
 - A source offers its server's own sort orders until its first copy is complete.
 - The keeper then syncs favorites through `favorites.Library.SyncServer`. After the first sync, gofi's list is the correct one. Change a favorite on the server before you write it to the database.

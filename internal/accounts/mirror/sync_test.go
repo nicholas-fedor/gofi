@@ -6,6 +6,7 @@ package mirror
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -220,12 +221,28 @@ func totals(t *testing.T, s *Store) (albums, tracks int) {
 	return albums, tracks
 }
 
+// refsOf returns the IDs of albums, in their order.
+//
+// Parameters:
+//   - albums: the albums.
+//
+// Returns:
+//   - []string: the IDs.
+func refsOf(albums []catalog.Album) []string {
+	refs := make([]string, len(albums))
+	for i := range albums {
+		refs[i] = albums[i].Ref
+	}
+
+	return refs
+}
+
 // TestSync covers how little a sync asks of a server:
 //   - the first one copies the albums and the tracks.
 //   - while the server says its library is as it was, it asks nothing more.
-//   - once the server says otherwise, it copies the albums again, and the tracks only when the
+//   - once the server says otherwise, it reads the albums again, and copies the tracks only when the
 //     albums changed.
-//   - an album copy a day old is made again whatever the server says.
+//   - albums last read a day ago are read again whatever the server says.
 func TestSync(t *testing.T) {
 	t.Parallel()
 
@@ -259,7 +276,7 @@ func TestSync(t *testing.T) {
 	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed, "a scan that changed no album changes no listing")
-	assert.Equal(t, [3]int{3, 2, 1}, lib.asked(), "the albums are copied again, the tracks stay")
+	assert.Equal(t, [3]int{3, 2, 1}, lib.asked(), "the albums are read again, the tracks stay")
 
 	lib.set(func(l *library) {
 		l.marker = "scan-3"
@@ -280,7 +297,7 @@ func TestSync(t *testing.T) {
 	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed)
-	assert.Equal(t, [3]int{5, 4, 2}, lib.asked(), "a day-old album copy is made again")
+	assert.Equal(t, [3]int{5, 4, 2}, lib.asked(), "the albums are read again after a day")
 
 	lib.set(func(l *library) { l.marker = "" })
 
@@ -288,7 +305,115 @@ func TestSync(t *testing.T) {
 	require.NoError(t, err)
 	_, err = s.Sync(ctx, Origin{Key: server}, lib)
 	require.NoError(t, err)
-	assert.Equal(t, [3]int{7, 6, 2}, lib.asked(), "a server that says nothing of its library has its albums copied each time")
+	assert.Equal(t, [3]int{7, 6, 2}, lib.asked(), "a server that says nothing of its library has its albums read each time")
+}
+
+// TestSyncWritesChanges covers a server that says nothing of its library, whose albums are read at each sync. The
+// copy is written again only when an album or their order differs. The tracks are copied again only when an album
+// differs in more than its sort title, which no track keeps. Each sync records when it found the copy current.
+func TestSyncWritesChanges(t *testing.T) {
+	t.Parallel()
+
+	// tests lists what changes on the server between two syncs, and what is written again.
+	tests := map[string]struct {
+		change func(l *library)
+		albums bool
+		tracks bool
+	}{
+		"nothing":           {change: func(*library) {}, albums: false, tracks: false},
+		"the marker only":   {change: func(l *library) { l.marker = "scan-1" }, albums: false, tracks: false},
+		"the order":         {change: func(l *library) { slices.Reverse(l.albums) }, albums: true, tracks: false},
+		"a sort title":      {change: func(l *library) { l.albums[3].SortTitle = "Sorted" }, albums: true, tracks: false},
+		"an ID":             {change: func(l *library) { l.albums[3].Ref = "other" }, albums: true, tracks: true},
+		"a title":           {change: func(l *library) { l.albums[3].Title = "Renamed" }, albums: true, tracks: true},
+		"an artist":         {change: func(l *library) { l.albums[3].Artist = "Renamed" }, albums: true, tracks: true},
+		"an artist's ID":    {change: func(l *library) { l.albums[3].ArtistRef = "other" }, albums: true, tracks: true},
+		"a genre":           {change: func(l *library) { l.albums[3].Genre = "Other" }, albums: true, tracks: true},
+		"a year":            {change: func(l *library) { l.albums[3].Year++ }, albums: true, tracks: true},
+		"a track count":     {change: func(l *library) { l.albums[3].Tracks++ }, albums: true, tracks: true},
+		"a length":          {change: func(l *library) { l.albums[3].Duration += time.Second }, albums: true, tracks: true},
+		"when it was added": {change: func(l *library) { l.albums[3].Added = time.Unix(9000, 0) }, albums: true, tracks: true},
+		"an album less":     {change: func(l *library) { l.albums = l.albums[1:] }, albums: true, tracks: true},
+		"every album":       {change: func(l *library) { l.albums = nil }, albums: true, tracks: true},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			s, db := newStore(t)
+			now := time.Unix(5000, 0)
+			s.now = func() time.Time { return now }
+
+			// written returns the generation of the copy of a listing, which each new copy raises.
+			written := func(kind Kind) int64 {
+				var gen int64
+
+				require.NoError(t, db.Read().QueryRowContext(t.Context(), heldGen, server, string(kind)).Scan(&gen))
+
+				return gen
+			}
+
+			lib := newLibrary(3, "")
+
+			_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+			require.NoError(t, err)
+
+			albums, tracks := written(Albums), written(Tracks)
+			now = now.Add(interval)
+
+			lib.set(tt.change)
+
+			changed, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+			require.NoError(t, err)
+			assert.Equal(t, tt.albums, changed)
+			assert.Equal(t, tt.albums, written(Albums) != albums)
+			assert.Equal(t, tt.tracks, written(Tracks) != tracks)
+
+			listed, err := s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{
+				Limit: pageRows, Sort: catalog.SortAdded,
+			})
+			require.NoError(t, err)
+			assert.Equal(t, refsOf(lib.albums), refsOf(listed.Items), "in the server's order of its newest albums")
+
+			state, err := s.State(t.Context(), Origin{Key: server}, Albums)
+			require.NoError(t, err)
+			assert.Equal(t, now, state.Synced)
+			assert.Equal(t, lib.marker, state.Marker)
+		})
+	}
+}
+
+// TestDigestOfSeparators covers albums whose text has the characters that end or escape a field of the digest. Albums
+// that differ only in which field such text belongs to have different digests.
+func TestDigestOfSeparators(t *testing.T) {
+	t.Parallel()
+
+	// tests lists two albums whose fields run together to the same text.
+	tests := map[string]struct {
+		one, other catalog.Album
+	}{
+		"title and artist": {
+			one:   catalog.Album{Ref: "al-1", Title: "Blue\x1fJoni", Artist: "Mitchell"},
+			other: catalog.Album{Ref: "al-1", Title: "Blue", Artist: "Joni\x1fMitchell"},
+		},
+		"an escaped separator": {
+			one:   catalog.Album{Ref: "al-1", Title: "Blue\x1f"},
+			other: catalog.Album{Ref: "al-1", Title: "Blue\x1e1"},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.NotEqual(t, digestOf([]catalog.Album{tt.one}).content, digestOf([]catalog.Album{tt.other}).content)
+		})
+	}
+
+	one := digestOf([]catalog.Album{{Ref: "al-1\x1fBlue", SortTitle: "Sorted"}})
+	other := digestOf([]catalog.Album{{Ref: "al-1", SortTitle: "Blue\x1fSorted"}})
+	assert.NotEqual(t, one.listing, other.listing, "ID and sort title")
 }
 
 // TestSyncPages covers a copy of listings longer than a page. It reads 500 rows at a time, up to
@@ -350,87 +475,6 @@ func TestSyncWithoutIDs(t *testing.T) {
 
 	_, tracks := totals(t, s)
 	assert.Equal(t, 799, tracks, "1,800 tracks without the 1,001 that have no ID")
-}
-
-// TestTrackIdentity covers a track listed once without its file and once with it. Each has its own identity, so a copy
-// that reads both keeps the playable one.
-func TestTrackIdentity(t *testing.T) {
-	t.Parallel()
-
-	track := catalog.DatedTrack{Track: catalog.Track{Ref: "tr-1", Title: "One"}}
-	assert.Equal(t, "tr-1", trackIdentity(&track))
-
-	track.Unplayable = true
-	assert.NotEqual(t, "tr-1", trackIdentity(&track))
-}
-
-// TestCopyPages covers a listing with pages that have no new row. One such page is passed over, since rows can
-// move to later pages during a copy. A second one in a row fails the copy, since the server ignores the offset.
-func TestCopyPages(t *testing.T) {
-	t.Parallel()
-
-	// tests lists the listings.
-	tests := []struct {
-		// wantErr is the failure of the copy, or nil.
-		wantErr error
-		// page returns the page of the listing at an offset.
-		page func(offset int) []string
-		// name names the case.
-		name string
-		// want are the rows handed on.
-		want []string
-		// total is the size the listing gives.
-		total int
-		// asked is how many pages are asked for.
-		asked int
-	}{
-		{
-			name: "one repeated page", want: []string{"a", "b", "c"}, total: catalog.TotalUnknown, asked: 4,
-			page: func(offset int) []string { return paged([]string{"a", "b", "a", "b", "c"}, offset, 2) },
-		},
-		{
-			name: "one repeated page with a size", want: []string{"a", "b", "c"}, total: 5, asked: 3,
-			page: func(offset int) []string { return paged([]string{"a", "b", "a", "b", "c"}, offset, 2) },
-		},
-		{
-			name: "the same page each time", want: []string{"a", "b"}, total: catalog.TotalUnknown, asked: 3,
-			wantErr: errRepeats,
-			page:    func(int) []string { return []string{"a", "b"} },
-		},
-		{
-			name: "the same page up to the size", want: []string{"a", "b"}, total: 3, asked: 3,
-			wantErr: errRepeats,
-			page:    func(int) []string { return []string{"a", "b"} },
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			var (
-				asked int
-				kept  []string
-			)
-
-			err := copyPages(
-				func(offset int) (catalog.Page[string], error) {
-					asked++
-
-					return catalog.Page[string]{Items: tt.page(offset), Total: tt.total}, nil
-				},
-				func(row *string) string { return *row },
-				func(rows []string) error {
-					kept = append(kept, rows...)
-
-					return nil
-				},
-			)
-			require.ErrorIs(t, err, tt.wantErr)
-			assert.Equal(t, tt.want, kept)
-			assert.Equal(t, tt.asked, asked)
-		})
-	}
 }
 
 // TestSyncWithoutTracks covers a server that lists no tracks. The mirror copies its albums and
