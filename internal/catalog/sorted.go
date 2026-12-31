@@ -53,7 +53,7 @@ func AlbumSorts() []AlbumSort {
 // Returns:
 //   - Page[Album]: the empty page, whose total is unknown.
 func AfterSample() Page[Album] {
-	return Page[Album]{Items: []Album{}, Total: TotalUnknown}
+	return Page[Album]{Items: []Album{}, Total: TotalUnknown, Skipped: 0}
 }
 
 // albumCompare returns how an album order compares two albums, for the album orders gofi applies
@@ -271,7 +271,7 @@ func PastSample(query AlbumQuery) bool {
 // Returns:
 //   - Page[Album]: the page.
 func Sample(albums []Album) Page[Album] {
-	return Page[Album]{Items: albums, Total: len(albums)}
+	return Page[Album]{Items: albums, Total: len(albums), Skipped: 0}
 }
 
 // SortPlaylists returns the playlists of a listing a source sends whole, in a query's order, either
@@ -341,7 +341,7 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery, articles Articles) (Page
 	slices.SortFunc(order, compare)
 
 	return Page[Album]{
-		Items: albumsOf(PageItems(order, query.Offset, query.Limit)), Total: len(order),
+		Items: albumsOf(PageItems(order, query.Offset, query.Limit)), Total: len(order), Skipped: 0,
 	}, nil
 }
 

@@ -4,7 +4,6 @@
 package catalog
 
 import (
-	"cmp"
 	"iter"
 	"maps"
 	"math"
@@ -14,36 +13,31 @@ import (
 // Window holds a listing a frontend loads on demand, one page at a time, such as the albums of a
 // source.
 //
+// Its rows follow each other without a gap where a source leaves entries out of a page. Its pages keep
+// the offsets of the source.
+//
 // It is pure data. The caller fetches the pages Missing names and reports each one back through
 // Store or Fail, which drop the arrivals of an older generation. Pages go in flight only through
 // Missing, and Store and Fail drop any other arrival.
 type Window[T any] struct {
-	// pages holds the loaded pages by index. Each page has the rows that start at its index times
+	// err is the last failure to load a page since the last reset, or nil. Missing requests nothing
+	// while it is set.
+	err error
+	// pages holds the loaded pages by index. Each page has the entries that start at its index times
 	// the page size.
 	pages map[int][]T
 	// loading holds the indexes of the pages requested but neither stored nor failed yet.
 	loading map[int]struct{}
-	// err is the last failure to load a page since the last reset, or nil. Missing requests nothing
-	// while it is set.
-	err error
+	// gaps are the pages with entries left out, also once Trim dropped such a page.
+	gaps gaps
 	// size is how many rows a page holds.
 	size int
-	// total is how many rows the listing holds, or [TotalUnknown] until a page reports it or a
-	// short page ends the listing.
+	// total is how many entries the listing holds, with those left out, or [TotalUnknown] until a
+	// page reports it or a short page ends the listing.
 	total int
-	// reached is the end of the furthest page that has loaded since the last reset, which a listing
-	// of unknown length holds at least, also once Trim dropped that page.
+	// reached is the end of the furthest page that has loaded since the last reset, with the entries
+	// left out. A listing of unknown length has no fewer, also once Trim dropped that page.
 	reached int
-}
-
-// Paging is how a source's listings load page by page. Its zero value pages by
-// [DefaultPageSize] rows and loads only the rows around what shows.
-type Paging struct {
-	// Rows is how many rows a page holds, or 0 for [DefaultPageSize].
-	Rows int
-	// Local reports whether the source returns a page from this computer, at once. A frontend then
-	// loads the rows a dragged scrollbar passes as it moves, rather than once its thumb rests.
-	Local bool
 }
 
 // Paging of a window.
@@ -57,14 +51,6 @@ const (
 	// pages of the rows it passes, and each page that arrives makes room for the rows in view.
 	inFlight = 2
 )
-
-// PageRows returns how many rows a page has, which is Rows, or [DefaultPageSize] when Rows is 0.
-//
-// Returns:
-//   - int: the rows.
-func (p Paging) PageRows() int {
-	return cmp.Or(p.Rows, DefaultPageSize)
-}
 
 // NewWindow returns an empty window whose total is unknown.
 //
@@ -80,6 +66,7 @@ func NewWindow[T any](size int) *Window[T] {
 
 	return &Window[T]{
 		pages:   map[int][]T{},
+		gaps:    nil,
 		loading: map[int]struct{}{},
 		err:     nil,
 		size:    size,
@@ -114,15 +101,15 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 	reach := max(visible, 0) + prefetchRows
 	first, last := max(cursor-reach, 0), cursor+reach
 
-	if w.total != TotalUnknown {
-		last = min(last, w.total-1)
+	if length, more := w.Length(); !more {
+		last = min(last, length-1)
 	}
 
 	if first > last {
 		return nil
 	}
 
-	return w.nearest(min(max(cursor, first), last)/w.size, first/w.size, last/w.size)
+	return w.nearest(w.PageOf(min(max(cursor, first), last)), w.PageOf(first), w.PageOf(last))
 }
 
 // nearest marks pages in flight and returns them.
@@ -162,31 +149,41 @@ func (w *Window[T]) nearest(at, low, high int) []int {
 //
 // It keeps a copy of at most size rows of the page.
 //
-// The total becomes the smallest of the totals the pages report and the ends they imply. A page
-// shorter than the page size ends the listing at its last row. Taking the smallest keeps an empty
-// page that arrives first from moving the end past a short page before it. A page that is not in
-// flight, such as one requested before a reset, is ignored.
+// The total becomes the smallest of the totals the pages report and the ends they imply. A page that
+// covers fewer entries than the page size, with those left out, ends the listing at its last row.
+// Taking the smallest keeps an empty page that arrives first from moving the end past a short page
+// before it. A page that is not in flight, such as one requested before a reset, is ignored.
 //
 // Parameters:
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func (w *Window[T]) Store(index int, page Page[T]) {
+//
+// Returns:
+//   - Shift: how the rows after the page moved, for a caller that keeps rows by their index.
+func (w *Window[T]) Store(index int, page Page[T]) Shift {
 	if !w.land(index) {
-		return
+		return Shift{from: 0, by: 0}
 	}
 
 	rows := slices.Clone(page.Items[:min(len(page.Items), w.size)])
 
+	covered := min(page.Covered(), w.size)
+
 	w.pages[index] = rows
-	w.reached = max(w.reached, index*w.size+len(rows))
+
+	end := index*w.size + covered
+
+	w.reached = max(w.reached, end)
 
 	if page.Total >= 0 {
 		w.limit(page.Total)
 	}
 
-	if len(rows) < w.size {
-		w.limit(index*w.size + len(rows))
+	if covered < w.size {
+		w.limit(end)
 	}
+
+	return w.gaps.set(index, covered-len(rows), end)
 }
 
 // Fail records that a page Missing asked for could not be loaded.
@@ -219,7 +216,7 @@ func (w *Window[T]) Find(match func(row *T) bool) (int, bool) {
 
 		for i := range rows {
 			if match(&rows[i]) {
-				return index*w.size + i, true
+				return index*w.size - w.gaps.before(index) + i, true
 			}
 		}
 	}
@@ -253,12 +250,14 @@ func (w *Window[T]) Row(i int) (T, bool) {
 		return zero, false
 	}
 
-	rows, ok := w.pages[i/w.size]
-	if !ok || i%w.size >= len(rows) {
+	page, place := w.gaps.locate(i, w.size)
+
+	rows, ok := w.pages[page]
+	if !ok || place >= len(rows) {
 		return zero, false
 	}
 
-	return rows[i%w.size], true
+	return rows[place], true
 }
 
 // All returns the rows that have loaded, page by page, with the pages in any order.
@@ -277,18 +276,33 @@ func (w *Window[T]) All() iter.Seq[T] {
 	}
 }
 
-// Length returns how many rows the list holds, as far as the window knows.
+// Length returns how many rows the list holds, as far as the window knows. It leaves out the entries
+// that the pages loaded so far leave out.
 //
 // Returns:
 //   - int: the total once it is known, or else the rows up to the end of the furthest page that has
 //     loaded.
 //   - bool: whether more rows may follow, which holds while the total is unknown.
 func (w *Window[T]) Length() (int, bool) {
-	if w.total != TotalUnknown {
-		return w.total, false
+	end, more := w.total, false
+	if end == TotalUnknown {
+		end, more = w.reached, true
 	}
 
-	return w.reached, true
+	return end - w.gaps.within(end, w.size), more
+}
+
+// PageOf returns the page a row is on.
+//
+// Parameters:
+//   - i: the index of the row, at least 0.
+//
+// Returns:
+//   - int: the index of the page.
+func (w *Window[T]) PageOf(i int) int {
+	page, _ := w.gaps.locate(i, w.size)
+
+	return page
 }
 
 // Bound returns how many rows a list of the listing scrolls through.
@@ -317,7 +331,7 @@ func (w *Window[T]) Reset() {
 	clear(w.pages)
 	clear(w.loading)
 
-	w.err = nil
+	w.err, w.gaps = nil, nil
 	w.total, w.reached = TotalUnknown, 0
 }
 

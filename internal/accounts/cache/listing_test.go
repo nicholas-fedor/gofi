@@ -720,7 +720,9 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	page, err := lister.Playlists(t.Context(), first)
 	require.NoError(t, err)
 	assert.Equal(t, fakeTotal, page.Total)
-	assert.Equal(t, []string{"pl-0", "pl-1"}, []string{page.Items[0].Ref, page.Items[1].Ref})
+	require.Len(t, page.Items, 1)
+	assert.Equal(t, "pl-0", page.Items[0].Ref)
+	assert.Equal(t, 1, page.Skipped)
 
 	page.Items[0].Title = "scribbled"
 

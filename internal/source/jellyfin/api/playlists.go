@@ -89,7 +89,7 @@ func (c *Client) AllPlaylists(ctx context.Context, userID string) ([]Item, error
 
 		items, total, pageErr := c.page(ctx, "/Items", query, offset, itemPage)
 
-		return catalog.Page[Item]{Items: items, Total: total}, pageErr
+		return catalog.Page[Item]{Items: items, Total: total, Skipped: 0}, pageErr
 	})
 	if err != nil {
 		return nil, fmt.Errorf("playlists: %w", err)
@@ -144,7 +144,7 @@ func (c *Client) PlaylistEntries(ctx context.Context, userID, playlistID string)
 
 		items, total, pageErr := c.page(ctx, path, query, offset, itemPage)
 
-		return catalog.Page[Item]{Items: items, Total: total}, pageErr
+		return catalog.Page[Item]{Items: items, Total: total, Skipped: 0}, pageErr
 	})
 	if err != nil {
 		return nil, fmt.Errorf("playlist tracks: %w", err)

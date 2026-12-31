@@ -56,7 +56,7 @@ func (s *server) Playlists(
 	}
 
 	return catalog.Page[catalog.Playlist]{
-		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(lists),
+		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(lists), Skipped: 0,
 	}, nil
 }
 

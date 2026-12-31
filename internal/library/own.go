@@ -105,7 +105,7 @@ func (s *ownPlaylists) Playlists(
 		end = min(start+query.Limit, end)
 	}
 
-	return catalog.Page[catalog.Playlist]{Items: all[start:end], Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: all[start:end], Total: len(all), Skipped: 0}, nil
 }
 
 // ParseRef reads the ID in a playlist's ref.

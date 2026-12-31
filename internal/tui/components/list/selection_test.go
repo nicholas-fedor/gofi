@@ -4,6 +4,8 @@
 package list
 
 import (
+	"context"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -104,4 +106,99 @@ func TestRowsMarkPicked(t *testing.T) {
 	}
 
 	assert.Equal(t, []bool{false, true, true, false}, picked, "the row still loading is not marked")
+}
+
+// TestLandKeepsRows covers a page loading with an entry left out before the rows the list shows. The later
+// rows move up by one, and the cursor and the picked rows stay on theirs. The first
+// visible row stays too once the page before it loads.
+func TestLandKeepsRows(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	every := numbers(1000, &asked)
+	l := newList(1000, 10, &asked)
+	l.Reset("a", 1, func(ctx context.Context, offset, limit int) (catalog.Page[int], error) {
+		page, err := every(ctx, offset, limit)
+		page.Items = slices.DeleteFunc(page.Items, func(n int) bool { return n == 340 })
+		page.Skipped = limit - len(page.Items)
+
+		return page, err
+	}, catalog.Paging{Rows: 0, Local: false})
+
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	// The jump leaves the page with the entry left out unloaded.
+	l.ScrollTo(480, 10)
+	l.Point(485)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	l.SelectKey(keymap.Select)
+	assert.Equal(t, []int{485}, l.Picked())
+
+	l.ScrollTo(380, 10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	focused, ok := l.Focused()
+	assert.True(t, ok)
+	assert.Equal(t, 485, focused)
+	assert.Equal(t, 484, l.Cursor())
+	assert.Equal(t, []int{485}, l.Picked())
+	assert.Equal(t, 380, l.Visible(10).Offset, "the window starts on the page that loaded")
+	assert.Equal(t, "999", l.Count())
+
+	l.ScrollTo(400, 10)
+
+	first, ok := l.Row(l.Visible(10).Offset)
+	assert.True(t, ok)
+	l.Land(&PageMsg[int]{Key: "a", Gen: 1, Index: 3, Run: l.Run()}, 1)
+
+	after, ok := l.Row(l.Visible(10).Offset)
+	assert.True(t, ok)
+	assert.Equal(t, first, after)
+}
+
+// TestLandDropsGonePicks covers rows picked while they load, on a page that then has no row for the last of
+// them. That one is dropped, and the first row of the next page is not picked in its place. One case is on
+// the last page of the listing.
+func TestLandDropsGonePicks(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		// name names the case.
+		name string
+		// first and last are the ends of the rows picked, and hidden is the entry left out.
+		first, last, hidden int
+		// want are the rows picked afterwards.
+		want []int
+	}{
+		{name: "before another page", first: 397, last: 399, hidden: 340, want: []int{398, 399}},
+		{name: "last page", first: 947, last: 949, hidden: 940, want: []int{948, 949}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []int
+
+			every := numbers(950, &asked)
+			l := newList(950, 10, &asked)
+			l.Reset("a", 1, func(ctx context.Context, offset, limit int) (catalog.Page[int], error) {
+				page, err := every(ctx, offset, limit)
+				listed := len(page.Items)
+				page.Items = slices.DeleteFunc(page.Items, func(n int) bool { return n == tt.hidden })
+				page.Skipped = listed - len(page.Items)
+
+				return page, err
+			}, catalog.Paging{Rows: 0, Local: false})
+
+			landAll(t, l, 1, l.Load(t.Context(), 1))
+
+			l.Point(tt.first)
+			l.ExtendTo(tt.last)
+			assert.Empty(t, l.Picked(), "the rows are still loading")
+
+			landAll(t, l, 1, l.Load(t.Context(), 1))
+			assert.Equal(t, tt.want, l.Picked())
+			assert.Equal(t, len(tt.want), l.Selection.Len())
+		})
+	}
 }

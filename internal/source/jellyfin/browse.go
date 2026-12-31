@@ -70,7 +70,7 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	return catalog.Page[catalog.Artist]{Items: catalog.Convert(items, s.artist), Total: total}, nil
+	return catalog.Page[catalog.Artist]{Items: catalog.Convert(items, s.artist), Total: total, Skipped: 0}, nil
 }
 
 // Tracks returns one page of the user's tracks in the query's order, either way. By artist they
@@ -97,7 +97,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	return catalog.Page[catalog.Track]{Items: catalog.Playable(items, s.track), Total: total}, nil
+	return catalog.PlayablePage(catalog.Page[api.Item]{Items: items, Total: total, Skipped: 0}, s.track), nil
 }
 
 // DatedTracks returns one page of the user's tracks by album artist, each with when the server
@@ -131,7 +131,7 @@ func (s *server) DatedTracks(
 
 	return catalog.Page[catalog.DatedTrack]{
 		Items: catalog.Dated(items, s.track, (*api.Item).Added,
-			func(item *api.Item) string { return item.SortName }), Total: total,
+			func(item *api.Item) string { return item.SortName }), Total: total, Skipped: 0,
 	}, nil
 }
 
@@ -174,7 +174,7 @@ func (s *server) Playlists(
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	return catalog.Page[catalog.Playlist]{Items: catalog.Convert(items, s.playlist), Total: total}, nil
+	return catalog.Page[catalog.Playlist]{Items: catalog.Convert(items, s.playlist), Total: total, Skipped: 0}, nil
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an album's
@@ -221,7 +221,7 @@ func (s *server) playlistsByCount(
 	}
 
 	return catalog.Page[catalog.Playlist]{
-		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(sorted),
+		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(sorted), Skipped: 0,
 	}, nil
 }
 

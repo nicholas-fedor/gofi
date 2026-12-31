@@ -125,6 +125,9 @@ func TestConverters(t *testing.T) {
 	assert.Equal(t, "1", tracks[0].Ref)
 	assert.Equal(t, "3", tracks[1].Ref)
 	assert.Empty(t, Playable([]int(nil), odd))
+
+	page := PlayablePage(Page[int]{Items: []int{1, 2, 3}, Total: 9}, odd)
+	assert.Equal(t, Page[Track]{Items: tracks, Total: 9, Skipped: 1}, page)
 }
 
 // TestDatedTracks covers the tracks a server lists with when it added each. All keep their order, their
@@ -211,6 +214,21 @@ func TestCollect(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("skipped entries", func(t *testing.T) {
+		t.Parallel()
+
+		var offsets []int
+
+		got, err := Collect(t.Context(), 10, func(_ context.Context, offset int) (Page[int], error) {
+			offsets = append(offsets, offset)
+
+			return gappedPage(offset/10, 10, 25, 25, []int{3, 12, 13}), nil
+		})
+		require.NoError(t, err)
+		assert.Equal(t, []int{0, 10, 20}, offsets, "the offsets count the skipped entries")
+		assert.Len(t, got, 22)
+	})
 
 	t.Run("failed read", func(t *testing.T) {
 		t.Parallel()

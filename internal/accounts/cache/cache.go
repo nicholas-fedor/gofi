@@ -391,5 +391,5 @@ func (a answer) rows() int {
 // Returns:
 //   - catalog.Page[T]: the copy.
 func clonePage[T any](page catalog.Page[T]) catalog.Page[T] {
-	return catalog.Page[T]{Items: slices.Clone(page.Items), Total: page.Total}
+	return catalog.Page[T]{Items: slices.Clone(page.Items), Total: page.Total, Skipped: page.Skipped}
 }

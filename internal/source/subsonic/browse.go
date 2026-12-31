@@ -96,7 +96,7 @@ func (s *server) Orders() source.Orders {
 //   - catalog.Page[catalog.Album]: the albums, with the total the last call reported.
 //   - error: the call failure.
 func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	page := catalog.Page[catalog.Album]{Items: nil, Total: catalog.TotalUnknown}
+	page := catalog.Page[catalog.Album]{Items: nil, Total: catalog.TotalUnknown, Skipped: 0}
 
 	for len(page.Items) < query.Limit {
 		want := min(query.Limit-len(page.Items), subsonicPage)
@@ -245,7 +245,8 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 	sortArtists(artists, &query)
 
 	return catalog.Page[catalog.Artist]{
-		Items: catalog.Convert(catalog.PageItems(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
+		Items: catalog.Convert(catalog.PageItems(artists, query.Offset, query.Limit), s.artist),
+		Total: len(artists), Skipped: 0,
 	}, nil
 }
 

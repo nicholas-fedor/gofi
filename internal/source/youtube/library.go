@@ -57,7 +57,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 	}
 
 	if s.login.Anonymous() {
-		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, nil
+		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0, Skipped: 0}, nil
 	}
 
 	listed, err := s.library.Load(ctx, s.listing)
@@ -73,7 +73,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 	from := min(query.Offset, len(all))
 	to := min(from+query.Limit, len(all))
 
-	return catalog.Page[catalog.Playlist]{Items: slices.Clone(all[from:to]), Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: slices.Clone(all[from:to]), Total: len(all), Skipped: 0}, nil
 }
 
 // PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album, or the watch

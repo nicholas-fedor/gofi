@@ -31,14 +31,7 @@ var errWindowLoad = errors.New("connection refused")
 // Returns:
 //   - Page[int]: the page.
 func sourcePage(index, length, reported int) Page[int] {
-	first := index * DefaultPageSize
-
-	items := make([]int, max(min(DefaultPageSize, length-first), 0))
-	for i := range items {
-		items[i] = first + i
-	}
-
-	return Page[int]{Items: items, Total: reported}
+	return gappedPage(index, DefaultPageSize, length, reported, nil)
 }
 
 // deliver stores a page in a window as a fetch that Missing asked for would.
@@ -47,9 +40,13 @@ func sourcePage(index, length, reported int) Page[int] {
 //   - win: the window.
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func deliver[T any](win *Window[T], index int, page Page[T]) {
+//
+// Returns:
+//   - Shift: how the rows after the page moved.
+func deliver[T any](win *Window[T], index int, page Page[T]) Shift {
 	win.loading[index] = struct{}{}
-	win.Store(index, page)
+
+	return win.Store(index, page)
 }
 
 // loadedWindow returns a window of DefaultPageSize rows per page, with pages of a listing stored in

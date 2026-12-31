@@ -156,7 +156,7 @@ func (l *Lists) Playlists(ctx context.Context, query catalog.PlaylistQuery) (cat
 		end = min(start+query.Limit, end)
 	}
 
-	return catalog.Page[catalog.Playlist]{Items: all[start:end], Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: all[start:end], Total: len(all), Skipped: 0}, nil
 }
 
 // builtIns returns the rows of Favorites and Recently played, for the lists gofi keeps.

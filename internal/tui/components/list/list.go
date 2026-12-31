@@ -212,7 +212,7 @@ func (l *List[T]) Land(msg *PageMsg[T], gen uint64) bool {
 		return true
 	}
 
-	l.Store(msg.Index, msg.Page)
+	l.shift(l.Store(msg.Index, msg.Page))
 	l.keepCursor()
 	l.rejoin()
 
@@ -378,8 +378,7 @@ func (l *List[T]) page(pages catalog.Paging) {
 // Parameters:
 //   - around: the row the list shows, such as the cursor or the window's first row.
 func (l *List[T]) trim(around int) {
-	size := l.Size()
-	reach := max(keptRows/size, 1)
+	reach := max(keptRows/l.Size(), 1)
 
 	if l.Loaded() <= 2*reach+1 {
 		return
@@ -387,10 +386,10 @@ func (l *List[T]) trim(around int) {
 
 	picked := map[int]struct{}{}
 	for _, row := range l.Selection.Keys() {
-		picked[row/size] = struct{}{}
+		picked[l.PageOf(row)] = struct{}{}
 	}
 
-	shown, cursor := around/size, l.pos.Cursor/size
+	shown, cursor := l.PageOf(around), l.PageOf(l.pos.Cursor)
 
 	l.Trim(func(index int) bool {
 		_, held := picked[index]

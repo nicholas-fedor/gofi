@@ -61,7 +61,9 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 			return catalog.Page[catalog.Album]{}, walkErr
 		}
 
-		return catalog.Page[catalog.Album]{Items: catalog.Convert(listed.Items, s.album), Total: listed.Total}, nil
+		return catalog.Page[catalog.Album]{
+			Items: catalog.Convert(listed.Items, s.album), Total: listed.Total, Skipped: 0,
+		}, nil
 	}
 }
 

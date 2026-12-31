@@ -267,7 +267,8 @@ func answerTo(req request) answer {
 	}
 }
 
-// fakePage returns the requested page of a listing of 1,000 entries.
+// fakePage returns the requested page of a listing of 1,000 entries. It leaves the page's last entry out
+// and counts it as skipped, unless the page is empty.
 //
 // Parameters:
 //   - offset: how many entries come before the page.
@@ -277,14 +278,15 @@ func answerTo(req request) answer {
 // Returns:
 //   - catalog.Page[T]: the page.
 func fakePage[T any](offset, limit int, entry func(n int) T) catalog.Page[T] {
-	end := min(offset+limit, fakeTotal)
-	items := make([]T, 0, max(end-offset, 0))
+	covered := max(min(offset+limit, fakeTotal)-offset, 0)
+	skipped := min(covered, 1)
+	items := make([]T, 0, covered)
 
-	for n := offset; n < end; n++ {
-		items = append(items, entry(n))
+	for n := range covered - skipped {
+		items = append(items, entry(offset+n))
 	}
 
-	return catalog.Page[T]{Items: items, Total: fakeTotal}
+	return catalog.Page[T]{Items: items, Total: fakeTotal, Skipped: skipped}
 }
 
 // ask makes the call req stands for on conn.

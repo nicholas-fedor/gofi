@@ -149,7 +149,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	listed := catalog.Page[catalog.Artist]{Items: nil, Total: 0}
+	listed := catalog.Page[catalog.Artist]{Items: nil, Total: 0, Skipped: 0}
 
 	err = c.db.View(ctx, func(tx *sql.Tx) error {
 		gen, genErr := c.gen(ctx, tx, Albums)
@@ -242,7 +242,7 @@ func (c *Catalog) artistAlbums(
 		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The caller names the listing.
 	}
 
-	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: albums, Total: total, Skipped: 0}, nil
 }
 
 // checked returns a version that changes each time the source's albums are copied, or found to be as the copy has

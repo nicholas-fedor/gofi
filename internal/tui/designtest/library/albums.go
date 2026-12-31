@@ -110,16 +110,16 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 
 	switch {
 	case ctx.Err() != nil:
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, fmt.Errorf("list albums: %w", ctx.Err())
 	case b.Err != nil:
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, b.Err
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, b.Err
 	case b.FailFrom > 0 && query.Offset >= b.FailFrom:
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, errPageFailed
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, errPageFailed
 	}
 
 	err := b.wait(ctx, query.Offset)
 	if err != nil {
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, err
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, err
 	}
 
 	listing, total := b.Listing, b.Total
@@ -141,7 +141,7 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 	filler := func(index int) catalog.Album { return fillerAlbum(key, index) }
 	page := padded(listing, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}, total, filler)
 
-	return catalog.Page[catalog.Album]{Items: page, Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: page, Total: total, Skipped: 0}, nil
 }
 
 // From lists the albums of the listing as the favorite albums of a source, in the listing's order,
@@ -168,7 +168,7 @@ func (b *AlbumsBrowser) From(
 		Reversed: false,
 	})
 	if err != nil {
-		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err
+		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0, Skipped: 0}, err
 	}
 
 	favs := make([]favorites.Favorite, 0, len(page.Items))
@@ -180,7 +180,7 @@ func (b *AlbumsBrowser) From(
 		favs = append(favs, fav)
 	}
 
-	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total, Skipped: 0}, nil
 }
 
 // Offsets returns the offsets of the album queries, in order.

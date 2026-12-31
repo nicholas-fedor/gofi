@@ -52,7 +52,7 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	listed := catalog.Page[catalog.Track]{Items: nil, Total: 0}
+	listed := catalog.Page[catalog.Track]{Items: nil, Total: 0, Skipped: 0}
 
 	// The count is read before the rows. Rows read as they are keyed again are then read once more.
 	keyed := c.keyed.Load()

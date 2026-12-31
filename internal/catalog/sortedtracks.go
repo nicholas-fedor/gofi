@@ -48,7 +48,7 @@ func SortedTracks(tracks []DatedTrack, query TrackQuery, articles Articles) Page
 
 	return Page[Track]{
 		Items: Convert(PageItems(order, query.Offset, query.Limit), func(t **DatedTrack) Track { return (*t).Track }),
-		Total: len(order),
+		Total: len(order), Skipped: 0,
 	}
 }
 

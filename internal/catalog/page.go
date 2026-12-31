@@ -10,12 +10,15 @@ import (
 
 // Page is one page of a listing, such as a page of a source's albums.
 type Page[T any] struct {
-	// Items are the page's entries in listing order. A page has fewer than its query asked for
-	// only at the end of the listing.
+	// Items are the page's entries in listing order. Together with the skipped ones, they are fewer
+	// than the query asked for only at the end of the listing.
 	Items []T
 	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does not
-	// say.
+	// say. It counts the skipped entries too.
 	Total int
+	// Skipped is how many of the entries the page covers the source left out of it, such as tracks it
+	// cannot play. The offset of the next page counts them.
+	Skipped int
 }
 
 // DatedTrack is a listed track with what a copy of the source's track listing stores to sort by.
@@ -38,12 +41,21 @@ type DatedTrack struct {
 // own holds.
 const collectMost = 100_000
 
+// Covered returns how many entries of the listing the page covers, with the skipped ones. The next page
+// starts that many further on, and a page that covers fewer than its query asked for ends the listing.
+//
+// Returns:
+//   - int: the entries.
+func (p Page[T]) Covered() int {
+	return len(p.Items) + p.Skipped
+}
+
 // Collect reads a whole listing one page at a time, from its first entry.
 //
-// It stops at a page shorter than size, because that ends the listing, or once it holds the total a
-// page gives. A page whose source does not count the listing, or counts it as 0, ends it only by
-// being short. It reads at most 100,000 entries, which stops a source that keeps sending full
-// pages.
+// It stops at a page that covers fewer entries than size, because that ends the listing, or once it
+// has read the total a page gives. A page whose source does not count the listing, or counts it as
+// 0, ends it only by being short. It reads at most 100,000 entries, which stops a source that keeps
+// sending full pages.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -58,15 +70,17 @@ func Collect[T any](
 ) ([]T, error) {
 	var all []T
 
-	for len(all) < collectMost {
-		page, err := read(ctx, len(all))
+	for offset := 0; offset < collectMost; {
+		page, err := read(ctx, offset)
 		if err != nil {
 			return nil, err
 		}
 
 		all = append(all, page.Items...)
 
-		if len(page.Items) < max(size, 1) || (page.Total > 0 && len(all) >= page.Total) {
+		offset += page.Covered()
+
+		if page.Covered() < max(size, 1) || (page.Total > 0 && offset >= page.Total) {
 			break
 		}
 	}
@@ -111,6 +125,23 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 	}
 
 	return tracks
+}
+
+// PlayablePage converts a page of a server's tracks to the ones the server can play, and counts the
+// rest as skipped.
+//
+// Parameters:
+//   - listed: the page as the server sent it.
+//   - convert: turns one track into a [Track], and reports whether it can be played.
+//
+// Returns:
+//   - Page[Track]: the playable tracks, with the listing's total.
+func PlayablePage[From any](listed Page[From], convert func(*From) (Track, bool)) Page[Track] {
+	tracks := Playable(listed.Items, convert)
+
+	return Page[Track]{
+		Items: tracks, Total: listed.Total, Skipped: listed.Skipped + len(listed.Items) - len(tracks),
+	}
 }
 
 // Dated converts every track in order, each with when the server added it and the title the server sorts

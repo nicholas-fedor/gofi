@@ -260,6 +260,26 @@ func TestServerDatedTracks(t *testing.T) {
 	require.Error(t, err)
 }
 
+// TestServerTracksUnplayable covers an item without an ID, which cannot be played. The listing leaves it
+// out and counts it as skipped, and the total still counts it.
+func TestServerTracksUnplayable(t *testing.T) {
+	t.Parallel()
+
+	fake := jellyfintest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"TotalRecordCount":3,"Items":[
+			{"Id":"t1","Type":"Audio"},{"Id":"","Type":"Audio"},{"Id":"t2","Type":"Audio"}]}`))
+	})
+
+	server := &server{client: sourceOf(t, fake.URL, fake.Client()).client, userID: jellyfintest.CatalogUserID}
+
+	page, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 3, Sort: catalog.TrackArtist})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t1", "t2"}, trackRefs(page.Items))
+	assert.Equal(t, 1, page.Skipped)
+	assert.Equal(t, 3, page.Total)
+}
+
 // connectedPlaylists starts a fake Jellyfin server whose user has two albums and the playlists
 // passed in, and connects to it through a client that counts requests.
 //

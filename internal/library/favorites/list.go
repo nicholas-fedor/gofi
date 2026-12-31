@@ -284,7 +284,7 @@ func (l *Library) page(ctx context.Context, filter string, query catalog.ListQue
 		return catalog.Page[Favorite]{}, err
 	}
 
-	return catalog.Page[Favorite]{Items: found, Total: total}, nil
+	return catalog.Page[Favorite]{Items: found, Total: total, Skipped: 0}, nil
 }
 
 // read returns the favorites a filter selects.

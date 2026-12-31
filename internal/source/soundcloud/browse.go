@@ -113,7 +113,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 	all := slices.Concat(found.pinned, own)
 
 	return catalog.Page[catalog.Playlist]{
-		Items: catalog.PageItems(all, query.Offset, query.Limit), Total: len(all),
+		Items: catalog.PageItems(all, query.Offset, query.Limit), Total: len(all), Skipped: 0,
 	}, nil
 }
 

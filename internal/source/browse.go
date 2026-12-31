@@ -125,8 +125,8 @@ type TrackBrowser interface {
 	//
 	// A server lists them in its own stable order, such as by album artist, which gofi keeps.
 	//
-	// A page shorter than q.Limit ends the listing, and an offset at or past the end returns an
-	// empty page.
+	// A track the source cannot play counts as skipped. A page that covers fewer tracks than q.Limit
+	// ends the listing, and an offset at or past the end returns an empty page.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.

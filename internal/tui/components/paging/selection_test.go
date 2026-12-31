@@ -85,6 +85,32 @@ func TestSelectionKey(t *testing.T) {
 	assert.Zero(t, sel.Len(), "a row that cannot be picked is not")
 }
 
+// TestSelectionMove covers picked rows whose places change. Each stays picked at its new place, and a
+// range then runs from the anchor's. A row without a new place is dropped. An empty selection moves its
+// anchor alone.
+func TestSelectionMove(t *testing.T) {
+	t.Parallel()
+
+	up := func(key int) (int, bool) { return key - 1, key != 7 }
+
+	var sel Selection[int]
+
+	sel.Toggle(4)
+	sel.Toggle(6)
+	sel.Move(up)
+	assert.Equal(t, []int{3, 5}, sel.Keys())
+
+	sel.Range(0, 7, Places)
+	assert.Equal(t, []int{5, 6, 7}, sel.Keys())
+
+	sel.Move(up)
+	assert.Equal(t, []int{4, 5}, sel.Keys())
+
+	sel.Clear()
+	sel.Move(up)
+	assert.Zero(t, sel.Len())
+}
+
 // TestPlaces covers the run of places between two rows either way, with both included.
 func TestPlaces(t *testing.T) {
 	t.Parallel()

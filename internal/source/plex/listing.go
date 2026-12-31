@@ -47,7 +47,9 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	return catalog.Page[catalog.Artist]{Items: catalog.Convert(listed.Items, s.artist), Total: listed.Total}, nil
+	return catalog.Page[catalog.Artist]{
+		Items: catalog.Convert(listed.Items, s.artist), Total: listed.Total, Skipped: 0,
+	}, nil
 }
 
 // Tracks returns one page of the tracks of every music library, and every page walks the libraries
@@ -78,7 +80,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	return catalog.Page[catalog.Track]{Items: catalog.Playable(listed.Items, s.track), Total: listed.Total}, nil
+	return catalog.PlayablePage(listed, s.track), nil
 }
 
 // DatedTracks returns one page of the tracks of every music library, each with when the server
@@ -113,7 +115,7 @@ func (s *server) DatedTracks(
 
 	return catalog.Page[catalog.DatedTrack]{
 		Items: catalog.Dated(listed.Items, s.track, (*pms.Metadata).Added,
-			func(track *pms.Metadata) string { return track.TitleSort }), Total: listed.Total,
+			func(track *pms.Metadata) string { return track.TitleSort }), Total: listed.Total, Skipped: 0,
 	}, nil
 }
 
@@ -165,7 +167,7 @@ func (s *server) sectionPage(
 			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list %s: %w", kind, listErr)
 		}
 
-		return catalog.Page[pms.Metadata]{Items: items, Total: total}, nil
+		return catalog.Page[pms.Metadata]{Items: items, Total: total, Skipped: 0}, nil
 	})
 	if err != nil {
 		return catalog.Page[pms.Metadata]{}, err
@@ -202,7 +204,7 @@ func (s *server) walk(
 		return catalog.Page[pms.Metadata]{}, err
 	}
 
-	page := catalog.Page[pms.Metadata]{Items: nil, Total: 0}
+	page := catalog.Page[pms.Metadata]{Items: nil, Total: 0, Skipped: 0}
 	skip := query.Offset
 
 	for _, section := range sections {

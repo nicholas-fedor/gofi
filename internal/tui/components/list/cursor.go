@@ -6,6 +6,7 @@ package list
 import (
 	"math"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
@@ -121,6 +122,27 @@ func (l *List[T]) scrollRows() int {
 	_, bound := l.reach()
 
 	return bound
+}
+
+// shift keeps the cursor, the window, and the picked rows on their rows after a page moved them. A row
+// picked while it was loading is dropped when the page has no row for it.
+//
+// Parameters:
+//   - moved: how the rows moved.
+func (l *List[T]) shift(moved catalog.Shift) {
+	if moved == (catalog.Shift{}) {
+		return
+	}
+
+	l.pos.Cursor, l.pos.Offset = moved.Row(l.pos.Cursor), moved.Row(l.pos.Offset)
+
+	length, more := l.Length()
+
+	l.Selection.Move(func(row int) (int, bool) {
+		to := moved.Row(row)
+
+		return to, !moved.Gone(row) && (more || to < length)
+	})
 }
 
 // keepCursor keeps the cursor within the rows it can be on, and the window within the rows the list
