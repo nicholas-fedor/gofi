@@ -24,7 +24,7 @@ func TestKeptPage(t *testing.T) {
 	t.Parallel()
 
 	var (
-		kept    Kept[string, int]
+		kept    Kept[int64, string, int]
 		reads   = map[string]int{}
 		version int64
 	)

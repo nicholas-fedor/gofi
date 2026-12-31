@@ -26,7 +26,7 @@ type served struct {
 	articles func() catalog.Articles
 	// narrowed holds the albums of the narrowed listings last asked for in an order the server does
 	// not list in, each sorted here.
-	narrowed catalog.Kept[narrowing, catalog.Album]
+	narrowed catalog.Kept[checkVersion, narrowing, catalog.Album]
 }
 
 // narrowing names a listing of the albums of one artist, one genre, or one decade in one order.
@@ -81,7 +81,7 @@ func (k *Keeper) Serve(conn *source.Connection) source.Connection {
 	listed := &served{
 		copies: k.store.Catalog(Origin{Key: conn.Key, Revision: conn.Revision}),
 		albums: conn.Browser, artists: conn.Artists, tracks: conn.Tracks,
-		narrowed: catalog.Kept[narrowing, catalog.Album]{}, articles: k.store.articles,
+		narrowed: catalog.Kept[checkVersion, narrowing, catalog.Album]{}, articles: k.store.articles,
 	}
 
 	wrapped.Browser = listed
@@ -195,7 +195,7 @@ func (s *served) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 // not list them in.
 //
 // It reads every album of that listing from the server by name, sorts them in the query's order,
-// and keeps them until the server's albums are copied again, so the pages that follow cost no
+// and keeps them until the server's albums are read again, so the pages that follow cost no
 // request.
 //
 // Parameters:
@@ -212,7 +212,7 @@ func (s *served) sorted(ctx context.Context, query *catalog.AlbumQuery) (catalog
 		artist: query.Artist, genre: query.Genre, decade: query.Decade, sort: query.Sort,
 		articles: articles.String(), reversed: query.Reversed,
 	}
-	copied := func() (int64, error) { return s.copies.copied(ctx) }
+	checked := func() (checkVersion, error) { return s.copies.checked(ctx) }
 
 	// Every server lists the albums of an artist, a genre, or a decade by name.
 	byName := func(ctx context.Context, offset int) (catalog.Page[catalog.Album], error) {
@@ -222,7 +222,7 @@ func (s *served) sorted(ctx context.Context, query *catalog.AlbumQuery) (catalog
 		})
 	}
 
-	albums, total, err := s.narrowed.Page(copied, key, query.Offset, query.Limit, func() ([]catalog.Album, error) {
+	albums, total, err := s.narrowed.Page(checked, key, query.Offset, query.Limit, func() ([]catalog.Album, error) {
 		every, err := catalog.Collect(ctx, pageRows, byName)
 		if err != nil {
 			return nil, err

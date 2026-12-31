@@ -14,7 +14,7 @@ import (
 
 // TestRekey covers keying the copies again under other articles. With none, The Beatles sort under
 // T, while a sort title the server sent still counts. A second pass changes nothing, and a copy
-// made under articles set with UseArticles keys its names by them.
+// made under articles set with UseArticles keys its names by them. The listings kept from before are read again.
 func TestRekey(t *testing.T) {
 	t.Parallel()
 
@@ -34,18 +34,33 @@ func TestRekey(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, fill.Tracks(t.Context(), []catalog.DatedTrack{
 		{Track: catalog.Track{Source: server, Ref: "t-1", Title: "The Come Together", Artist: "The Beatles"}},
+		{Track: catalog.Track{Source: server, Ref: "t-2", Title: "Help!", Artist: "The Beatles"}},
 	}))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
+	copies := s.Catalog(Origin{Key: server})
+	albumsByArtist := catalog.AlbumQuery{Offset: 0, Limit: 10, Sort: catalog.SortArtist}
+	tracksByTitle := catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackTitle}
+
+	before, err := copies.Albums(t.Context(), albumsByArtist)
+	require.NoError(t, err)
+	assert.Equal(t, "Abbey Road", before.Items[0].Title, "The Beatles sort under B")
+
+	tracksBefore, err := copies.Tracks(t.Context(), tracksByTitle)
+	require.NoError(t, err)
+	assert.Equal(t, "The Come Together", tracksBefore.Items[0].Title)
+
 	changed, err := s.Rekey(t.Context(), nil)
 	require.NoError(t, err)
-	assert.Equal(t, 2, changed, "the album filed under The Beatles and the track")
+	assert.Equal(t, 3, changed, "the album and the two tracks filed under The Beatles")
 
-	byArtist, err := s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{
-		Offset: 0, Limit: 10, Sort: catalog.SortArtist,
-	})
+	byArtist, err := copies.Albums(t.Context(), albumsByArtist)
 	require.NoError(t, err)
 	assert.Equal(t, "Abbey Road", byArtist.Items[2].Title, "The Beatles sort under T")
+
+	byTitle, err := copies.Tracks(t.Context(), tracksByTitle)
+	require.NoError(t, err)
+	assert.Equal(t, "The Come Together", byTitle.Items[1].Title, "the title sorts under T")
 
 	byName, err := s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 10, Sort: catalog.SortName})
 	require.NoError(t, err)

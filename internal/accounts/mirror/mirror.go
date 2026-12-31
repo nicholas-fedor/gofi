@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -35,15 +36,19 @@ type Store struct {
 	now func() time.Time
 	// articles returns the articles names sort without, read as each write starts.
 	articles func() catalog.Articles
+	// keyed counts how often the names in the copies were keyed again.
+	keyed atomic.Int64
+	// confirmed counts how often a server's albums were found to be as the copy of them has them.
+	confirmed atomic.Int64
 }
 
 // State is what the mirror says of the copy of one listing.
 type State struct {
-	// Synced is when the copy was made.
+	// Synced is when the copy was made, or when an album copy was last found to be as the server has the albums.
 	Synced time.Time
-	// Marker is what the server said of its library when the copy was made.
+	// Marker is what the server said of its library then.
 	Marker string
-	// Digest sums up the albums of the copy, or of the album copy a track copy was made beside.
+	// Digest sums up the albums of an album copy with their order, or the albums a track copy was made beside.
 	Digest string
 }
 
@@ -88,7 +93,9 @@ var ErrNoCopy = errors.New("no copy of the listing")
 // Returns:
 //   - *Store: the store.
 func New(db *store.Store) *Store {
-	return &Store{db: db, now: time.Now, articles: catalog.DefaultArticles}
+	return &Store{
+		db: db, now: time.Now, articles: catalog.DefaultArticles, keyed: atomic.Int64{}, confirmed: atomic.Int64{},
+	}
 }
 
 // Catalog returns the listings of one source.
@@ -100,8 +107,9 @@ func New(db *store.Store) *Store {
 //   - *Catalog: the listings.
 func (s *Store) Catalog(from Origin) *Catalog {
 	return &Catalog{
-		db: s.db, tracks: catalog.Kept[trackListing, int64]{}, albums: catalog.Kept[albumListing, catalog.Album]{},
-		from: from,
+		db: s.db, tracks: catalog.Kept[copyVersion, trackListing, int64]{},
+		albums: catalog.Kept[copyVersion, albumListing, catalog.Album]{},
+		from:   from, keyed: &s.keyed, confirmed: &s.confirmed,
 	}
 }
 

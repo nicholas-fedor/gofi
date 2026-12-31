@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -20,6 +21,23 @@ type albumListing struct {
 	sort catalog.AlbumSort
 	// reversed reports whether the order runs the other way.
 	reversed bool
+}
+
+// copyVersion is the version of the listings read from a copy.
+type copyVersion struct {
+	// gen is the generation of the copy.
+	gen int64
+	// keyed is how often the names in the copies were keyed again.
+	keyed int64
+}
+
+// checkVersion is the version of the listings that are read from the server and kept until its albums are read
+// again.
+type checkVersion struct {
+	// gen is the generation of the album copy.
+	gen int64
+	// confirmed is how often the albums of any server were found to be as its copy has them.
+	confirmed int64
 }
 
 // Catalog lists one source's albums, artists, and tracks from the mirror's copies, a page at a
@@ -38,10 +56,15 @@ type Catalog struct {
 	db *store.Store
 	// from is the source, with the revision whose copies it lists.
 	from Origin
+	// keyed counts how often the names in the copies were keyed again, which changes the order of the kept
+	// listings.
+	keyed *atomic.Int64
+	// confirmed counts how often the albums of any server were found to be as its copy has them.
+	confirmed *atomic.Int64
 	// tracks holds the ids of the tracks of the track listings last asked for.
-	tracks catalog.Kept[trackListing, int64]
+	tracks catalog.Kept[copyVersion, trackListing, int64]
 	// albums holds the albums of the album listings last asked for.
-	albums catalog.Kept[albumListing, catalog.Album]
+	albums catalog.Kept[copyVersion, albumListing, catalog.Album]
 }
 
 const (
@@ -86,11 +109,14 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 
 	var listed catalog.Page[catalog.Album]
 
+	// The count is read before the rows. Rows read as they are keyed again are then read once more.
+	keyed := c.keyed.Load()
+
 	err = c.db.View(ctx, func(tx *sql.Tx) error {
 		var pageErr error
 
 		if query.Artist == "" {
-			listed.Items, listed.Total, pageErr = c.everyAlbum(ctx, tx, &query, order)
+			listed.Items, listed.Total, pageErr = c.everyAlbum(ctx, tx, &query, order, keyed)
 
 			return pageErr
 		}
@@ -219,30 +245,30 @@ func (c *Catalog) artistAlbums(
 	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
-// copied returns the generation of the copy the source's album listings read, which changes with
-// each new copy of the albums.
+// checked returns a version that changes each time the source's albums are copied, or found to be as the copy has
+// them. It also changes when another source's albums are found so.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //
 // Returns:
-//   - int64: the generation.
+//   - checkVersion: the version.
 //   - error: [ErrNoCopy] while the mirror has no whole copy of the albums, or the query failure.
-func (c *Catalog) copied(ctx context.Context) (int64, error) {
-	var held int64
+func (c *Catalog) checked(ctx context.Context) (checkVersion, error) {
+	version := checkVersion{gen: 0, confirmed: c.confirmed.Load()}
 
 	err := c.db.View(ctx, func(tx *sql.Tx) error {
 		var genErr error
 
-		held, genErr = c.gen(ctx, tx, Albums)
+		version.gen, genErr = c.gen(ctx, tx, Albums)
 
 		return genErr
 	})
 	if err != nil {
-		return 0, fmt.Errorf("read the copy of %s: %w", c.from.Key, err)
+		return checkVersion{}, fmt.Errorf("read the copy of %s: %w", c.from.Key, err)
 	}
 
-	return held, nil
+	return version, nil
 }
 
 // everyAlbum returns one page of a listing of every album of the source, from the kept listing.
@@ -252,13 +278,14 @@ func (c *Catalog) copied(ctx context.Context) (int64, error) {
 //   - tx: the read the page belongs to.
 //   - query: the page, of a listing no artist, genre, or decade narrows.
 //   - order: the ORDER BY terms of the listing.
+//   - keyed: how often the names were keyed again before the read began.
 //
 // Returns:
 //   - []catalog.Album: the page's albums.
 //   - int: how many albums the listing holds.
 //   - error: [ErrNoCopy], or the query failure.
 func (c *Catalog) everyAlbum(
-	ctx context.Context, tx *sql.Tx, query *catalog.AlbumQuery, order string,
+	ctx context.Context, tx *sql.Tx, query *catalog.AlbumQuery, order string, keyed int64,
 ) ([]catalog.Album, int, error) {
 	gen, err := c.gen(ctx, tx, Albums)
 	if err != nil {
@@ -266,9 +293,9 @@ func (c *Catalog) everyAlbum(
 	}
 
 	key := albumListing{sort: query.Sort, reversed: query.Reversed}
-	held := func() (int64, error) { return gen, nil }
+	version := func() (copyVersion, error) { return copyVersion{gen: gen, keyed: keyed}, nil }
 
-	return c.albums.Page(held, key, query.Offset, query.Limit, func() ([]catalog.Album, error) {
+	return c.albums.Page(version, key, query.Offset, query.Limit, func() ([]catalog.Album, error) {
 		return store.Rows(ctx, tx, c.scanAlbum, `
 			SELECT `+albumColumns+` FROM `+listedAlbums+`
 			ORDER BY `+order, c.from.Key, gen)

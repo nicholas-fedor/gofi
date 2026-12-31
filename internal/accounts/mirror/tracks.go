@@ -54,6 +54,9 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 
 	listed := catalog.Page[catalog.Track]{Items: nil, Total: 0}
 
+	// The count is read before the rows. Rows read as they are keyed again are then read once more.
+	keyed := c.keyed.Load()
+
 	err = c.db.View(ctx, func(tx *sql.Tx) error {
 		gen, pageErr := c.gen(ctx, tx, Tracks)
 		if pageErr != nil {
@@ -61,9 +64,9 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		}
 
 		key := trackListing{sort: query.Sort, reversed: query.Reversed}
-		held := func() (int64, error) { return gen, nil }
+		version := func() (copyVersion, error) { return copyVersion{gen: gen, keyed: keyed}, nil }
 
-		ids, total, pageErr := c.tracks.Page(held, key, query.Offset, query.Limit, func() ([]int64, error) {
+		ids, total, pageErr := c.tracks.Page(version, key, query.Offset, query.Limit, func() ([]int64, error) {
 			return store.Rows(ctx, tx, func(rows *sql.Rows) (int64, error) {
 				var id int64
 

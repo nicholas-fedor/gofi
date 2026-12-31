@@ -46,6 +46,8 @@ func (s *Store) Rekey(ctx context.Context, articles catalog.Articles) (int, erro
 		return 0, fmt.Errorf("key copied names again: %w", err)
 	}
 
+	s.keyed.Add(1)
+
 	return changed, nil
 }
 

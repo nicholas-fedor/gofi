@@ -37,9 +37,9 @@ type albumListing struct {
 // what a listing shows.
 type listings struct {
 	// tracks holds the ids of the tracks of the track listings last asked for.
-	tracks catalog.Kept[trackListing, int64]
+	tracks catalog.Kept[int64, trackListing, int64]
 	// albums holds the albums of the album listings last asked for.
-	albums catalog.Kept[albumListing, catalog.Album]
+	albums catalog.Kept[int64, albumListing, catalog.Album]
 }
 
 // listingVersion selects the index's listing version, which every change to what a listing shows

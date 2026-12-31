@@ -189,3 +189,53 @@ func TestCopyKeys(t *testing.T) {
 
 	assert.Equal(t, []string{"Blue", "The Come Together", "A Wish"}, titles)
 }
+
+// TestCheckedClockBack covers albums read again when the clock does not move on. A listing kept from before the
+// reading is still read again.
+func TestCheckedClockBack(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		// name names the case.
+		name string
+		// title is the album's title at the second reading. An empty title leaves the album as it was.
+		title string
+		// step is how far the clock moves between the readings.
+		step time.Duration
+	}{
+		{name: "a new copy a second back", title: "Renamed", step: -time.Second},
+		{name: "a new copy in the same second", title: "Renamed", step: 0},
+		{name: "unchanged albums a second back", title: "", step: -time.Second},
+		{name: "unchanged albums in the same second", title: "", step: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s, _ := newStore(t)
+			now := time.Unix(5000, 0)
+			s.now = func() time.Time { return now }
+
+			lib := newLibrary(1, "")
+			copies := s.Catalog(Origin{Key: server})
+
+			_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+			require.NoError(t, err)
+
+			before, err := copies.checked(t.Context())
+			require.NoError(t, err)
+
+			now = now.Add(tt.step)
+
+			if tt.title != "" {
+				lib.set(func(l *library) { l.albums[0].Title = tt.title })
+			}
+
+			_, err = s.Sync(t.Context(), Origin{Key: server}, lib)
+			require.NoError(t, err)
+
+			after, err := copies.checked(t.Context())
+			require.NoError(t, err)
+			assert.NotEqual(t, before, after)
+		})
+	}
+}

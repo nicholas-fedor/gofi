@@ -123,7 +123,7 @@ func (s *shelf) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Pag
 //   - while the mirror has no copy, the listing fails, since no such order is offered yet.
 //   - with a copy, gofi reads the genre's albums from the server and sorts them itself, either way.
 //   - the pages that follow, and the same listing asked again, cost no request.
-//   - a new copy of the albums reads them from the server again.
+//   - a new copy of the albums reads them from the server again, and so does a check that finds the copy current.
 //   - an order the server lists in is still the server's own answer.
 func TestServeSortsNarrowed(t *testing.T) {
 	t.Parallel()
@@ -179,10 +179,21 @@ func TestServeSortsNarrowed(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, before+1, server0.asked, "a new copy of the albums reads the genre from the server again")
 
+	lib.marker = ""
+	s.now = func() time.Time { return time.Now().Add(interval) }
+
+	changed, err := s.Sync(ctx, Origin{Key: server}, lib)
+	require.NoError(t, err)
+	assert.False(t, changed)
+
+	_, err = conn.Browser.Albums(ctx, fewest)
+	require.NoError(t, err)
+	assert.Equal(t, before+2, server0.asked, "the server is asked again though its albums are as they were")
+
 	byName := catalog.AlbumQuery{Genre: "Jazz", Offset: 0, Limit: 4, Sort: catalog.SortName}
 	_, err = conn.Browser.Albums(ctx, byName)
 	require.NoError(t, err)
-	assert.Equal(t, before+2, server0.asked, "the server lists the genre in its own orders itself")
+	assert.Equal(t, before+3, server0.asked, "the server lists the genre in its own orders itself")
 
 	_, err = conn.Browser.Albums(ctx, catalog.AlbumQuery{Offset: 0, Limit: 4, Sort: catalog.AlbumSort(99)})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort, "a value that names no order")
