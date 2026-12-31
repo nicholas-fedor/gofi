@@ -35,6 +35,8 @@ type server struct {
 	app App
 	// art holds the covers, or is nil to show none.
 	art Covers
+	// origins gives the origins the covers are kept by, and is used only with covers.
+	origins Origins
 	// names gives each source its name, or is nil to name none.
 	names Names
 	// latest is the latest snapshot, which every property is read from.
@@ -108,7 +110,7 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 	}
 
 	srv := &server{
-		ctx: ctx, ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art, names: m.names,
+		ctx: ctx, ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art, origins: m.origins, names: m.names,
 		latest: atomic.Pointer[playback.State]{}, anchor: atomic.Pointer[anchor]{}, now: time.Now,
 	}
 	srv.latest.Store(&first)
@@ -210,7 +212,7 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 func (s *server) player(st *playback.State) map[string]dbus.Variant {
 	props := playerProps(st)
 
-	link, ok := artURL(st, s.art)
+	link, ok := artURL(st, s.art, s.origins)
 	if !ok {
 		return props
 	}
@@ -266,18 +268,25 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 // Parameters:
 //   - st: the snapshot.
 //   - covers: holds the covers, or nil.
+//   - origins: gives the origins the covers are kept by, or nil without covers.
 //
 // Returns:
 //   - string: the file URL.
 //   - bool: whether the current entry's cover is kept in a file. It is also false without a current
-//     entry, covers, or a cover, such as for a radio station that has no art.
-func artURL(st *playback.State, covers Covers) (string, bool) {
+//     entry, covers, or a cover, such as for a radio station that has no art, and for an entry of a removed
+//     source.
+func artURL(st *playback.State, covers Covers, origins Origins) (string, bool) {
 	key, ref := st.Cover()
 	if covers == nil || ref == "" {
 		return "", false
 	}
 
-	path, ok := covers.Path(key, ref)
+	from, ok := origins.Origin(key)
+	if !ok {
+		return "", false
+	}
+
+	path, ok := covers.Path(from, ref)
 	if !ok || !filepath.IsAbs(path) {
 		return "", false
 	}

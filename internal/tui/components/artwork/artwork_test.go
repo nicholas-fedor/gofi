@@ -174,7 +174,7 @@ func TestArtworkKey(t *testing.T) {
 
 			if tt.ok {
 				assert.Equal(t, tileKey{
-					source: source.LocalKey, album: tt.album, size: cardSize, profile: render.TrueColor, bg: panelColor,
+					from: source.Origin{Key: source.LocalKey}, album: tt.album, size: cardSize, profile: render.TrueColor, bg: panelColor,
 					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
@@ -240,7 +240,7 @@ func TestArtworkReattach(t *testing.T) {
 	first, gen := a.ctx, a.gen
 	a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0}
 	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
-	a.waits[coverAlbum{source: "local", album: "a"}] = time.Now()
+	a.waits[coverAlbum{from: source.Origin{Key: "local"}, album: "a"}] = time.Now()
 	a.ShowPictures(paintedPictures())
 
 	a.Reattach()

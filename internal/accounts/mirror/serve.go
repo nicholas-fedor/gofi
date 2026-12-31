@@ -79,7 +79,7 @@ func (k *Keeper) Serve(conn *source.Connection) source.Connection {
 
 	wrapped := *conn
 	listed := &served{
-		copies: k.store.Catalog(Origin{Key: conn.Key, Revision: conn.Revision}),
+		copies: k.store.Catalog(conn.Origin()),
 		albums: conn.Browser, artists: conn.Artists, tracks: conn.Tracks,
 		narrowed: catalog.Kept[checkVersion, narrowing, catalog.Album]{}, articles: k.store.articles,
 	}

@@ -64,12 +64,14 @@ const coverRetryWait = 30 * time.Second
 //   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
 //   - wanted: the tiles the frame shows.
 //   - fetcher: returns the covers of a source by its key, or nil for a source the TUI does not list
-//     or one that fetches no covers.
+//     or one that fetches no covers. It also returns the source's origin.
 //
 // Returns:
 //   - tea.Cmd: one command per cover to load, and the deletes of the images the memo dropped, or
 //     nil.
-func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string) source.ArtFetcher) tea.Cmd {
+func (a *Artwork) Fetch(
+	th *theme.Theme, wanted []Want, fetcher func(key string) (source.ArtFetcher, source.Origin),
+) tea.Cmd {
 	if !a.Loads() {
 		return nil
 	}
@@ -85,6 +87,12 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 	shown := make(map[tileKey]struct{}, len(wanted))
 
 	for _, want := range wanted {
+		src, from := fetcher(want.Source)
+
+		// A source the fetcher does not know, such as a removed one, comes at revision 0. A revision only
+		// rises, so the tiles do not go back to the covers of an earlier server.
+		a.revisions[want.Source] = max(a.revisions[want.Source], from.Revision)
+
 		key, ok := a.key(want.Source, want.Album, want.Size, th.Color(want.BG))
 		if !ok {
 			continue
@@ -98,7 +106,7 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 			continue
 		}
 
-		cmd, loading := a.request(key, &want, fetcher)
+		cmd, loading := a.request(key, &want, src)
 		if loading && !want.Ahead {
 			showing++
 		}
@@ -159,12 +167,12 @@ func (a *Artwork) keepLoading(shown map[tileKey]struct{}) {
 // Parameters:
 //   - key: the tile.
 //   - want: the tile as the frame lists it.
-//   - fetcher: returns the covers of a source by its key, or nil.
+//   - src: the covers of the album's source, or nil.
 //
 // Returns:
 //   - tea.Cmd: the load, the message that the source fetches no covers, or nil.
 //   - bool: whether the tile's cover is loading.
-func (a *Artwork) request(key tileKey, want *Want, fetcher func(key string) source.ArtFetcher) (tea.Cmd, bool) {
+func (a *Artwork) request(key tileKey, want *Want, src source.ArtFetcher) (tea.Cmd, bool) {
 	if key.album == "" {
 		return nil, false
 	}
@@ -177,7 +185,6 @@ func (a *Artwork) request(key tileKey, want *Want, fetcher func(key string) sour
 		return nil, false
 	}
 
-	src := fetcher(want.Source)
 	if src == nil {
 		return a.foundArtless(want.Source), false
 	}
@@ -247,7 +254,7 @@ func (a *Artwork) load(key tileKey, src source.ArtFetcher, size image.Point) tea
 // Returns:
 //   - bool: whether the album's tiles wait.
 func (a *Artwork) waiting(key tileKey) bool {
-	album := coverAlbum{source: key.source, album: key.album}
+	album := coverAlbum{from: key.from, album: key.album}
 
 	until, ok := a.waits[album]
 	if !ok {

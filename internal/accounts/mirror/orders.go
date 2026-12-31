@@ -28,7 +28,7 @@ import (
 // Returns:
 //   - source.Sorting: the orders, which share nothing with own.
 //   - error: the query failure.
-func (s *Store) Sorting(ctx context.Context, from Origin, own *source.Sorting) (source.Sorting, error) {
+func (s *Store) Sorting(ctx context.Context, from source.Origin, own *source.Sorting) (source.Sorting, error) {
 	orders := source.Sorting{
 		Albums: slices.Clone(own.Albums), Reversible: slices.Clone(own.Reversible),
 		Artists: slices.Clone(own.Artists), Tracks: slices.Clone(own.Tracks),

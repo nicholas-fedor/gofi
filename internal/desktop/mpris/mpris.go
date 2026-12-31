@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // MediaControls puts gofi in the desktop's media controls through MPRIS.
@@ -21,6 +22,8 @@ type MediaControls struct {
 	ctrl playback.Transport
 	// art holds the covers, or is nil to show none.
 	art Covers
+	// origins gives the origins the covers are kept by, and is used only with covers.
+	origins Origins
 	// names gives each source its name, or is nil to name none.
 	names Names
 	// app raises and quits gofi serve, or is nil for a gofi that runs its own TUI.
@@ -33,11 +36,18 @@ type MediaControls struct {
 type Covers interface {
 	// Path returns the file of an album's cover, once the cover is kept on disk.
 	//
-	// It never fetches anything, so it may be called on every snapshot. It takes the key of the
-	// album's source, such as "local" or "subsonic:3", and the album's ref in that source.
-	Path(source, album string) (string, bool)
+	// It never fetches anything, so it may be called on every snapshot. It takes the
+	// origin of the album's source and the album's ref in that source.
+	Path(from source.Origin, album string) (string, bool)
 	// Stored tells of each cover the cache stores from now on, until ctx ends.
 	Stored(ctx context.Context) <-chan struct{}
+}
+
+// Origins gives the origin a source's covers are kept by.
+type Origins interface {
+	// Origin returns the origin of the source with key, such as subsonic:3, or false for a source gofi does
+	// not have, such as a removed server.
+	Origin(key string) (source.Origin, bool)
 }
 
 // Names gives a source the name gofi shows for it on the desktop.
@@ -63,6 +73,7 @@ var _ followers.Follower = (*MediaControls)(nil)
 //   - session: the session bus connection the integrations share.
 //   - ctrl: the controller to drive.
 //   - art: holds the covers, such as the art cache, or nil to show none.
+//   - origins: gives the origins the covers are kept by, such as the source registry, or nil without covers.
 //   - names: names the sources, or nil to name none.
 //   - app: raises and quits gofi serve, or nil for a gofi that runs its own TUI.
 //   - log: receives the failures that clients are not told of.
@@ -70,9 +81,12 @@ var _ followers.Follower = (*MediaControls)(nil)
 // Returns:
 //   - *MediaControls: the media controls, which [followers.Supervise] runs.
 func New(
-	session *bus.Session, ctrl playback.Transport, art Covers, names Names, app App, log *zerolog.Logger,
+	session *bus.Session, ctrl playback.Transport, art Covers, origins Origins, names Names, app App,
+	log *zerolog.Logger,
 ) *MediaControls {
-	return &MediaControls{session: session, ctrl: ctrl, art: art, names: names, app: app, log: log}
+	return &MediaControls{
+		session: session, ctrl: ctrl, art: art, origins: origins, names: names, app: app, log: log,
+	}
 }
 
 // Name names the media controls in the log.

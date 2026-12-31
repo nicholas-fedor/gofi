@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -52,19 +53,22 @@ const (
 )
 
 // fileName names the cache files of an album's cover for one picture by a hash of the picture's
-// size, the source key, and the album's ref.
+// size, the source's origin, and the album's ref.
 //
 // A file name then contains no ref. The size goes first, so a cover kept for one picture is never
-// taken for the cover of another. The key's length goes next, so no two pairs hash alike.
+// taken for the cover of another. The length of the origin goes next, so no two pairs hash alike.
+//
+// The files of a source edited to another server get other names than the ones from before, because the two
+// servers may give different albums the same ref. Eviction removes the older ones.
 //
 // Parameters:
 //   - size: the picture the cover is kept for, in pixels, or the zero point for the whole cover.
-//   - key: the source's key.
+//   - from: the source's origin.
 //   - album: the album's Ref.
 //
 // Returns:
 //   - string: the name, in hexadecimal, without an extension.
-func fileName(size image.Point, key, album string) string {
+func fileName(size image.Point, from source.Origin, album string) string {
 	// The whole cover is named by its longer side at most. A picture's name is a zero and its two
 	// sides, neither of which is zero.
 	data := binary.AppendUvarint(nil, source.ArtSize)
@@ -75,9 +79,15 @@ func fileName(size image.Point, key, album string) string {
 		data = binary.AppendUvarint(data, uint64(size.Y)) //nolint:gosec // A side is between 1 and 600.
 	}
 
-	data = binary.AppendUvarint(data, uint64(len(key)))
+	// A source at revision 0 goes by its key alone. No key contains a #.
+	origin := from.Key
+	if from.Revision != 0 {
+		origin += "#" + strconv.FormatInt(from.Revision, 10)
+	}
 
-	data = append(data, key...)
+	data = binary.AppendUvarint(data, uint64(len(origin)))
+
+	data = append(data, origin...)
 	data = append(data, album...)
 
 	sum := sha256.Sum256(data)
@@ -92,14 +102,14 @@ func fileName(size image.Point, key, album string) string {
 // Eviction may remove the file after it returns.
 //
 // Parameters:
-//   - key: the source's key, such as "local" or "subsonic:3".
+//   - from: the origin of the album's source.
 //   - album: the album's Ref in its source.
 //
 // Returns:
 //   - string: the path of the cover, a PNG image.
 //   - bool: whether the cache keeps the cover now.
-func (c *Cache) Path(key, album string) (string, bool) {
-	path := filepath.Join(c.dir, fileName(image.Point{}, key, album)+pngExt)
+func (c *Cache) Path(from source.Origin, album string) (string, bool) {
+	path := filepath.Join(c.dir, fileName(image.Point{}, from, album)+pngExt)
 
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {

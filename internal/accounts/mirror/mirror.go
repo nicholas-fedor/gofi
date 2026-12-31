@@ -13,20 +13,12 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Kind names one of a source's listings the mirror copies.
 type Kind string
-
-// Origin names what a copy is made from. A source keeps its key when it is edited to another server or
-// account, and its revision tells the two apart.
-type Origin struct {
-	// Key is the key of the source, such as subsonic:3.
-	Key string
-	// Revision is the source's revision, as [source.Connection] gives it.
-	Revision int64
-}
 
 // Store holds the copies of the music servers' listings.
 type Store struct {
@@ -60,7 +52,7 @@ type Fill struct {
 	// kind is the listing.
 	kind Kind
 	// from is the source the copy is made from.
-	from Origin
+	from source.Origin
 	// gen is the generation the copy is written under.
 	gen int64
 }
@@ -105,7 +97,7 @@ func New(db *store.Store) *Store {
 //
 // Returns:
 //   - *Catalog: the listings.
-func (s *Store) Catalog(from Origin) *Catalog {
+func (s *Store) Catalog(from source.Origin) *Catalog {
 	return &Catalog{
 		db: s.db, tracks: catalog.Kept[copyVersion, trackListing, int64]{},
 		albums: catalog.Kept[copyVersion, albumListing, catalog.Album]{},
@@ -124,7 +116,7 @@ func (s *Store) Catalog(from Origin) *Catalog {
 // Returns:
 //   - *Fill: the copy to write.
 //   - error: the write failure.
-func (s *Store) Fill(ctx context.Context, from Origin, kind Kind) (*Fill, error) {
+func (s *Store) Fill(ctx context.Context, from source.Origin, kind Kind) (*Fill, error) {
 	fill := &Fill{store: s, from: from, kind: kind, gen: s.now().UnixNano()}
 
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
@@ -204,7 +196,7 @@ func (s *Store) Prune(ctx context.Context, keep map[string]int64) error {
 // Returns:
 //   - State: the copy's marker and when it was made.
 //   - error: [ErrNoCopy] while the mirror has no whole copy made at the source's revision, or the query failure.
-func (s *Store) State(ctx context.Context, from Origin, kind Kind) (State, error) {
+func (s *Store) State(ctx context.Context, from source.Origin, kind Kind) (State, error) {
 	var (
 		marker, digest string
 		synced         int64

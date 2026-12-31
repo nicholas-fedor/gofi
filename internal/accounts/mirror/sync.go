@@ -51,7 +51,7 @@ var fieldEscaper = strings.NewReplacer("\x1e", "\x1e0", "\x1f", "\x1e1")
 // Returns:
 //   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure, after
 //     which the listings read the copies before.
-func (s *Store) Resync(ctx context.Context, from Origin, server source.Mirrored) error {
+func (s *Store) Resync(ctx context.Context, from source.Origin, server source.Mirrored) error {
 	marker, err := server.Marker(ctx)
 	if err != nil {
 		return fmt.Errorf("ask %s of its library: %w", from.Key, err)
@@ -92,7 +92,7 @@ func (s *Store) Resync(ctx context.Context, from Origin, server source.Mirrored)
 //   - bool: whether a listing reads other rows than before.
 //   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure, after
 //     which the listings read the copies before.
-func (s *Store) Sync(ctx context.Context, from Origin, server source.Mirrored) (bool, error) {
+func (s *Store) Sync(ctx context.Context, from source.Origin, server source.Mirrored) (bool, error) {
 	marker, err := server.Marker(ctx)
 	if err != nil {
 		return false, fmt.Errorf("ask %s of its library: %w", from.Key, err)
@@ -117,7 +117,7 @@ func (s *Store) Sync(ctx context.Context, from Origin, server source.Mirrored) (
 //
 // Returns:
 //   - error: the write failure.
-func (s *Store) confirm(ctx context.Context, from Origin, marker string) error {
+func (s *Store) confirm(ctx context.Context, from source.Origin, marker string) error {
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx,
 			"UPDATE mirror_state SET marker = ?, synced = ? WHERE source = ? AND kind = ? AND revision = ?",
@@ -150,7 +150,7 @@ func (s *Store) confirm(ctx context.Context, from Origin, marker string) error {
 //     tracks.
 //   - error: the request or write failure.
 func (s *Store) copyTracks(
-	ctx context.Context, from Origin, server source.Mirrored, marker, content string,
+	ctx context.Context, from source.Origin, server source.Mirrored, marker, content string,
 ) (bool, error) {
 	fill, err := s.Fill(ctx, from, Tracks)
 	if err != nil {
@@ -195,7 +195,7 @@ func (s *Store) copyTracks(
 //
 //nolint:nonamedreturns // The content and the flag read apart by name.
 func (s *Store) syncAlbums(
-	ctx context.Context, from Origin, server source.Mirrored, marker string,
+	ctx context.Context, from source.Origin, server source.Mirrored, marker string,
 ) (content string, changed bool, err error) {
 	held, err := s.State(ctx, from, Albums)
 	if err != nil && !errors.Is(err, ErrNoCopy) {
@@ -241,7 +241,7 @@ func (s *Store) syncAlbums(
 //   - bool: whether the listings read a new copy of the tracks.
 //   - error: the request or write failure.
 func (s *Store) syncTracks(
-	ctx context.Context, from Origin, server source.Mirrored, marker, content string,
+	ctx context.Context, from source.Origin, server source.Mirrored, marker, content string,
 ) (bool, error) {
 	held, err := s.State(ctx, from, Tracks)
 
@@ -267,7 +267,7 @@ func (s *Store) syncTracks(
 // Returns:
 //   - error: the write failure.
 func (s *Store) writeAlbums(
-	ctx context.Context, from Origin, albums []catalog.Album, marker string, digest albumDigest,
+	ctx context.Context, from source.Origin, albums []catalog.Album, marker string, digest albumDigest,
 ) error {
 	fill, err := s.Fill(ctx, from, Albums)
 	if err != nil {
@@ -333,7 +333,7 @@ func digestOf(albums []catalog.Album) albumDigest {
 // Returns:
 //   - []catalog.Album: the albums, in the server's order of its newest albums.
 //   - error: the request failure.
-func readAlbums(ctx context.Context, from Origin, server source.Mirrored) ([]catalog.Album, error) {
+func readAlbums(ctx context.Context, from source.Origin, server source.Mirrored) ([]catalog.Album, error) {
 	var albums []catalog.Album
 
 	err := copyPages(

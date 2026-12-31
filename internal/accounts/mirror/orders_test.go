@@ -43,19 +43,19 @@ func TestSorting(t *testing.T) {
 	own := subsonicOwn()
 	ctx := t.Context()
 
-	orders, err := s.Sorting(ctx, Origin{Key: server}, &own)
+	orders, err := s.Sorting(ctx, source.Origin{Key: server}, &own)
 	require.NoError(t, err)
 	assert.Equal(t, own, orders)
 
 	orders.Albums[0] = catalog.SortRandom
 	assert.Equal(t, catalog.SortAdded, own.Albums[0], "the orders share nothing with the server's own")
 
-	fill, err := s.Fill(ctx, Origin{Key: server}, Albums)
+	fill, err := s.Fill(ctx, source.Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(ctx, albumsOf(1)))
 	require.NoError(t, fill.Done(ctx, "scan 1", "digest 1"))
 
-	orders, err = s.Sorting(ctx, Origin{Key: server}, &own)
+	orders, err = s.Sorting(ctx, source.Origin{Key: server}, &own)
 	require.NoError(t, err)
 	assert.Equal(t, source.Sorting{
 		Albums: []catalog.AlbumSort{
@@ -70,12 +70,12 @@ func TestSorting(t *testing.T) {
 		Tracks:  nil,
 	}, orders)
 
-	fill, err = s.Fill(ctx, Origin{Key: server}, Tracks)
+	fill, err = s.Fill(ctx, source.Origin{Key: server}, Tracks)
 	require.NoError(t, err)
 	require.NoError(t, fill.Tracks(ctx, datedOf(tracksOf(albumsOf(1)))))
 	require.NoError(t, fill.Done(ctx, "scan 1", "digest 1"))
 
-	orders, err = s.Sorting(ctx, Origin{Key: server}, &own)
+	orders, err = s.Sorting(ctx, source.Origin{Key: server}, &own)
 	require.NoError(t, err)
 	assert.Equal(t, catalog.TrackSorts(), orders.Tracks)
 
@@ -88,7 +88,7 @@ func TestSorting(t *testing.T) {
 		Tracks:  catalog.TrackSorts(),
 	}
 
-	orders, err = s.Sorting(ctx, Origin{Key: server}, &plex)
+	orders, err = s.Sorting(ctx, source.Origin{Key: server}, &plex)
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.AlbumSort{
 		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
@@ -105,7 +105,7 @@ func TestSortingFailure(t *testing.T) {
 
 	require.NoError(t, db.Close())
 
-	_, err := s.Sorting(t.Context(), Origin{Key: server}, &own)
+	_, err := s.Sorting(t.Context(), source.Origin{Key: server}, &own)
 	require.Error(t, err)
 }
 

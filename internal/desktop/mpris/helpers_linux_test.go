@@ -80,7 +80,7 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 	conn := bustest.Dial(t, address)
 
 	go func() {
-		f.result = New(nil, f.ctrl, nil, nil, f.app, nopLog()).serve(ctx, conn, f.states)
+		f.result = New(nil, f.ctrl, nil, nil, nil, f.app, nopLog()).serve(ctx, conn, f.states)
 		close(f.done)
 	}()
 

@@ -34,38 +34,38 @@ func TestLoadSized(t *testing.T) {
 	cache, dir := newTestCache(t, Options{})
 	src := &fakeFetcher{covers: map[string][]byte{"al-1": encodePNG(t, 1000, 800)}}
 	kept := func(picture image.Point) bool {
-		return exists(filepath.Join(dir, fileName(picture, testKey, "al-1")+pngExt))
+		return exists(filepath.Join(dir, fileName(picture, testOrigin(), "al-1")+pngExt))
 	}
 
-	img, err := cache.Load(t.Context(), src, testKey, "al-1", image.Pt(160, 152))
+	img, err := cache.Load(t.Context(), src, testOrigin(), "al-1", image.Pt(160, 152))
 	require.NoError(t, err)
 	assert.Equal(t, image.Pt(160, 152), size(img))
 	assert.True(t, kept(image.Pt(160, 152)))
 	assert.False(t, kept(image.Pt(152, 160)), "a picture of another shape has a cover of its own")
 	assert.False(t, kept(image.Point{}), "the whole cover is not kept for a small picture")
 
-	_, shown := cache.Path(testKey, "al-1")
+	_, shown := cache.Path(testOrigin(), "al-1")
 	assert.False(t, shown, "the media controls show the whole cover alone")
 
-	img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-1", image.Pt(160, 152))
+	img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-1", image.Pt(160, 152))
 	require.NoError(t, err, "the second load answers from the disk")
 	assert.Equal(t, image.Pt(160, 152), size(img))
 
-	img, err = cache.Load(t.Context(), src, testKey, "al-1", image.Point{})
+	img, err = cache.Load(t.Context(), src, testOrigin(), "al-1", image.Point{})
 	require.NoError(t, err)
 	assert.Equal(t, image.Pt(600, 480), size(img))
 	assert.Equal(t, int32(2), src.calls.Load(), "the whole cover is fetched from the source")
 
-	path, shown := cache.Path(testKey, "al-1")
+	path, shown := cache.Path(testOrigin(), "al-1")
 	assert.True(t, shown)
-	assert.Equal(t, filepath.Join(dir, fileName(image.Point{}, testKey, "al-1")+pngExt), path)
+	assert.Equal(t, filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-1")+pngExt), path)
 
-	img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-1", image.Pt(80, 80))
+	img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-1", image.Pt(80, 80))
 	require.NoError(t, err, "a smaller cover is made from the whole one")
 	assert.Equal(t, image.Pt(80, 80), size(img))
 	assert.True(t, kept(image.Pt(80, 80)))
 
-	img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-1", image.Pt(4000, 4000))
+	img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-1", image.Pt(4000, 4000))
 	require.NoError(t, err, "a picture larger than the whole cover is drawn from it")
 	assert.Equal(t, image.Pt(600, 480), size(img))
 }
@@ -82,35 +82,35 @@ func TestPicture(t *testing.T) {
 	src := &fakeFetcher{covers: map[string][]byte{"al-1": encodePNG(t, 1000, 800)}}
 	picture := image.Pt(160, 152)
 
-	file, err := cache.Picture(t.Context(), src, testKey, "al-1", picture)
+	file, err := cache.Picture(t.Context(), src, testOrigin(), "al-1", picture)
 	require.NoError(t, err)
 
-	onDisk, err := os.ReadFile(filepath.Join(dir, fileName(picture, testKey, "al-1")+pngExt))
+	onDisk, err := os.ReadFile(filepath.Join(dir, fileName(picture, testOrigin(), "al-1")+pngExt))
 	require.NoError(t, err)
 	assert.Equal(t, onDisk, file, "the file returned is the file kept")
 
 	decoded, err := png.Decode(bytes.NewReader(file))
 	require.NoError(t, err)
 
-	loaded, err := cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-1", picture)
+	loaded, err := cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-1", picture)
 	require.NoError(t, err)
 	assert.Equal(t, size(loaded), size(decoded))
 
-	again, err := cache.Picture(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-1", picture)
+	again, err := cache.Picture(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-1", picture)
 	require.NoError(t, err, "the second call answers from the disk")
 	assert.Equal(t, file, again)
 	assert.Equal(t, int32(1), src.calls.Load())
 
-	_, err = cache.Picture(t.Context(), src, testKey, "al-2", picture)
+	_, err = cache.Picture(t.Context(), src, testOrigin(), "al-2", picture)
 	require.ErrorIs(t, err, source.ErrNoArt)
 
-	_, err = cache.Picture(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-2", picture)
+	_, err = cache.Picture(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-2", picture)
 	require.ErrorIs(t, err, source.ErrNoArt, "an album without a cover is remembered")
 
 	ended, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = cache.Picture(ended, &fakeFetcher{gate: make(chan struct{})}, testKey, "al-3", picture)
+	_, err = cache.Picture(ended, &fakeFetcher{gate: make(chan struct{})}, testOrigin(), "al-3", picture)
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -123,18 +123,18 @@ func TestLoadSizedNoArt(t *testing.T) {
 	cache, _ := newTestCache(t, Options{})
 	src := &fakeFetcher{covers: map[string][]byte{}}
 
-	_, err := cache.Load(t.Context(), src, testKey, "al-1", image.Pt(160, 160))
+	_, err := cache.Load(t.Context(), src, testOrigin(), "al-1", image.Pt(160, 160))
 	require.ErrorIs(t, err, source.ErrNoArt)
 
-	_, err = cache.Load(t.Context(), src, testKey, "al-1", image.Pt(160, 160))
+	_, err = cache.Load(t.Context(), src, testOrigin(), "al-1", image.Pt(160, 160))
 	require.ErrorIs(t, err, source.ErrNoArt)
 	assert.Equal(t, int32(1), src.calls.Load(), "the album is remembered as having no cover at that size")
 
-	_, err = cache.Load(t.Context(), src, testKey, "al-1", image.Point{})
+	_, err = cache.Load(t.Context(), src, testOrigin(), "al-1", image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt)
 	assert.Equal(t, int32(2), src.calls.Load())
 
-	_, err = cache.Load(t.Context(), src, testKey, "al-1", image.Pt(80, 80))
+	_, err = cache.Load(t.Context(), src, testOrigin(), "al-1", image.Pt(80, 80))
 	require.ErrorIs(t, err, source.ErrNoArt)
 	assert.Equal(t, int32(2), src.calls.Load(), "the whole cover's answer serves another size")
 }
@@ -159,7 +159,7 @@ func TestLoadFetchesFewAtOnce(t *testing.T) {
 
 	for i := range albums {
 		loads.Go(func() {
-			_, err := cache.Load(t.Context(), src, testKey, fmt.Sprintf("al-%d", i), image.Point{})
+			_, err := cache.Load(t.Context(), src, testOrigin(), fmt.Sprintf("al-%d", i), image.Point{})
 			failures <- err
 		})
 	}

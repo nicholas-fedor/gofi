@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/paint"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
@@ -47,23 +48,23 @@ type TileSize struct {
 // tileKey identifies one cover tile by its album and source, its size, the panel's color behind
 // it, and the color depth and protocol it is drawn in.
 type tileKey struct {
-	// source is the key of the album's source, such as "local" or "subsonic:3".
-	source string
 	// album is the album's Ref in its source, or "" for the note.
 	album string
+	// from is the origin of the album's source, or the zero origin for the note.
+	from source.Origin
 	// size is the tile's size.
 	size TileSize
+	// cell is the size of a cell in pixels for a tile drawn as a picture, which sets how many
+	// pixels the picture has, or the zero size for cells.
+	cell graphics.Size
 	// profile is the color depth the tile is drawn in.
 	profile render.Profile
+	// protocol is how the terminal draws the tile.
+	protocol graphics.Protocol
 	// bg is the color of the panel behind the tile, which transparent pixels show.
 	bg color.RGBA
 	// ink is the color of the note, or the zero color for a cover.
 	ink color.RGBA
-	// protocol is how the terminal draws the tile.
-	protocol graphics.Protocol
-	// cell is the size of a cell in pixels for a tile drawn as a picture, which sets how many
-	// pixels the picture has, or the zero size for cells.
-	cell graphics.Size
 }
 
 // tileMemo keeps the cover tiles drawn most recently, up to a bound. It drops the one used least

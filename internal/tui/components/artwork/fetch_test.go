@@ -109,14 +109,26 @@ func playerWant(album string) []Want {
 //   - src: the local files' covers.
 //
 // Returns:
-//   - func(string) source.ArtFetcher: the fetcher.
-func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
-	return func(key string) source.ArtFetcher {
+//   - func(string) (source.ArtFetcher, source.Origin): the fetcher.
+func localFetcher(src source.ArtFetcher) func(string) (source.ArtFetcher, source.Origin) {
+	return localFetcherAt(src, 0)
+}
+
+// localFetcherAt returns a fetcher that knows the covers of the local files alone, at a revision.
+//
+// Parameters:
+//   - src: the local files' covers.
+//   - revision: the revision.
+//
+// Returns:
+//   - func(string) (source.ArtFetcher, source.Origin): the fetcher.
+func localFetcherAt(src source.ArtFetcher, revision int64) func(string) (source.ArtFetcher, source.Origin) {
+	return func(key string) (source.ArtFetcher, source.Origin) {
 		if key == source.LocalKey {
-			return src
+			return src, source.Origin{Key: key, Revision: revision}
 		}
 
-		return nil
+		return nil, source.Origin{Key: key}
 	}
 }
 
@@ -403,6 +415,48 @@ func TestFetch(t *testing.T) {
 	assert.Len(t, covers.Loads, 2, "a source without covers loads none")
 
 	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+}
+
+// TestFetchEditedSource covers a source edited to another server while its covers show. A cover drawn, one
+// missing, and one that failed are all loaded again, at the new revision, and none of them shows meanwhile. The source
+// removed afterwards keeps showing the new server's cover.
+func TestFetchEditedSource(t *testing.T) {
+	t.Parallel()
+
+	covers := coverstest.Known()
+	a := truecolorArt(t, covers)
+	th := gofiTheme(t)
+	src := sourcemocks.NewMockArtFetcher(t)
+	const failed = "failed"
+
+	wanted := slices.Concat(playerWant(coverstest.CoverRef), playerWant(coverstest.BareRef))
+
+	collect(t, a, a.Fetch(th, wanted, localFetcherAt(src, 0)))
+
+	covers.Err = errOffline
+	collect(t, a, a.Fetch(th, playerWant(failed), localFetcherAt(src, 0)))
+
+	covers.Err = nil
+	wanted = append(wanted, playerWant(failed)...)
+	assert.Nil(t, a.Fetch(th, wanted, localFetcherAt(src, 0)), "every outcome is known")
+
+	covers.Loads = nil
+	cmd := a.Fetch(th, wanted, localFetcherAt(src, 1))
+
+	for _, want := range wanted {
+		assert.Equal(t, marked(markLoading), a.Cover(want.Source, want.Album, want.Size, th.Color(want.BG)), want.Album)
+	}
+
+	collect(t, a, cmd)
+	assert.ElementsMatch(t,
+		[]string{"local/" + coverstest.CoverRef, "local/" + coverstest.BareRef, "local/" + failed}, covers.Loads)
+	assert.Equal(t, source.Origin{Key: source.LocalKey, Revision: 1}, covers.Origins[len(covers.Origins)-1])
+
+	first := &wanted[0]
+	drawn := a.Cover(first.Source, first.Album, first.Size, th.Color(first.BG))
+
+	a.Fetch(th, wanted, func(key string) (source.ArtFetcher, source.Origin) { return nil, source.Origin{Key: key} })
+	assert.Same(t, drawn, a.Cover(first.Source, first.Album, first.Size, th.Color(first.BG)))
 }
 
 // TestFetchCancelsLeftTiles covers a tile that leaves the frame while its cover loads, such as

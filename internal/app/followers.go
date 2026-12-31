@@ -111,7 +111,7 @@ func followDesktop(
 	}
 
 	for _, each := range []followers.Follower{
-		mpris.New(shared, ctrl, art, names, app, log),
+		mpris.New(shared, ctrl, art, names.Registry, names, app, log),
 		notify.New(shared, run.notices.Send, sess.Settings, log),
 	} {
 		sharing.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, each, log) })

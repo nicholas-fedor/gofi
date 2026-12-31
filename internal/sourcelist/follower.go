@@ -74,8 +74,8 @@ func (f *Follower) All() []source.Connection {
 	return slices.Clone(f.list)
 }
 
-// ArtFetcher returns what fetches the covers of the source with a key. For a source the lists leave
-// out, that is the fetcher [Follower.KeepArt] keeps.
+// ArtFetcher returns what fetches the covers of the source with a key, and the origin those covers are kept
+// by. For a source the lists leave out, that is the fetcher [Follower.KeepArt] keeps.
 //
 // Parameters:
 //   - key: the source's key.
@@ -83,15 +83,16 @@ func (f *Follower) All() []source.Connection {
 // Returns:
 //   - source.ArtFetcher: the fetcher, or nil for a source the follower does not know or one that
 //     fetches no covers.
+//   - source.Origin: the origin, at revision 0 for a source the lists leave out.
 //
 //nolint:ireturn // The connection holds its fetcher as the interface.
-func (f *Follower) ArtFetcher(key string) source.ArtFetcher {
+func (f *Follower) ArtFetcher(key string) (source.ArtFetcher, source.Origin) {
 	src, ok := f.ByKey(key)
 	if !ok {
-		return f.art[key]
+		return f.art[key], source.Origin{Key: key, Revision: 0}
 	}
 
-	return src.Art
+	return src.Art, src.Origin()
 }
 
 // Availability reports how much of a track its source lets gofi play. A track the source found

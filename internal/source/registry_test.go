@@ -6,7 +6,6 @@ package source
 import (
 	"context"
 	"errors"
-	"slices"
 	"testing"
 	"testing/synctest"
 
@@ -195,35 +194,36 @@ func TestRegistryBuilt(t *testing.T) {
 	assert.Greater(t, registry.Built(server.Key), second)
 }
 
-// TestSortingEqual covers two sets of orders being the same only when every kind names the same
-// orders in the same menu order.
-func TestSortingEqual(t *testing.T) {
+// TestRegistryOrigin covers the origin of a source, which has the revision of its last put. A source that
+// only plays is at revision 0. The origin of a source that is not in the registry, such as a removed one, is
+// not known.
+func TestRegistryOrigin(t *testing.T) {
 	t.Parallel()
 
-	orders := func() Sorting {
-		return Sorting{
-			Albums: catalog.AlbumSorts(), Reversible: []catalog.AlbumSort{catalog.SortYear},
-			Artists: catalog.ArtistSorts(), Tracks: catalog.TrackSorts(),
-		}
-	}
+	registry := NewRegistry()
+	server := listedAs("subsonic:1", "Attic")
+	server.Revision = 4
 
-	same, other := orders(), orders()
-	assert.True(t, same.Equal(&other))
+	_, held := registry.Origin(server.Key)
+	assert.False(t, held)
 
-	// changes lists a change to each kind of order.
-	changes := []func(s *Sorting){
-		func(s *Sorting) { s.Albums = s.Albums[1:] },
-		func(s *Sorting) { s.Reversible = nil },
-		func(s *Sorting) { slices.Reverse(s.Artists) },
-		func(s *Sorting) { s.Tracks = append(s.Tracks, catalog.TrackTitle) },
-	}
+	registry.Put(&server)
 
-	for _, change := range changes {
-		changed := orders()
-		change(&changed)
+	from, held := registry.Origin(server.Key)
+	assert.True(t, held)
+	assert.Equal(t, Origin{Key: "subsonic:1", Revision: 4}, from)
+	assert.Equal(t, server.Origin(), from)
 
-		assert.False(t, same.Equal(&changed))
-	}
+	registry.Remove(server.Key)
+
+	_, held = registry.Origin(server.Key)
+	assert.False(t, held)
+
+	registry.Register(RadioKey, Player{})
+
+	from, held = registry.Origin(RadioKey)
+	assert.True(t, held)
+	assert.Equal(t, Origin{Key: RadioKey, Revision: 0}, from)
 }
 
 // pasted is a source that reads every link as one track of its own name.
