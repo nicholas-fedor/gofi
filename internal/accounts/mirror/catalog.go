@@ -36,8 +36,8 @@ type copyVersion struct {
 type checkVersion struct {
 	// gen is the generation of the album copy.
 	gen int64
-	// synced is when the albums were last read, in Unix seconds.
-	synced int64
+	// confirmed is how often the albums of any server were found to be as its copy has them.
+	confirmed int64
 }
 
 // Catalog lists one source's albums, artists, and tracks from the mirror's copies, a page at a
@@ -59,6 +59,8 @@ type Catalog struct {
 	// keyed counts how often the names in the copies were keyed again, which changes the order of the kept
 	// listings.
 	keyed *atomic.Int64
+	// confirmed counts how often the albums of any server were found to be as its copy has them.
+	confirmed *atomic.Int64
 	// tracks holds the ids of the tracks of the track listings last asked for.
 	tracks catalog.Kept[copyVersion, trackListing, int64]
 	// albums holds the albums of the album listings last asked for.
@@ -244,7 +246,7 @@ func (c *Catalog) artistAlbums(
 }
 
 // checked returns a version that changes each time the source's albums are copied, or found to be as the copy has
-// them.
+// them. It also changes when another source's albums are found so.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -253,20 +255,20 @@ func (c *Catalog) artistAlbums(
 //   - checkVersion: the version.
 //   - error: [ErrNoCopy] while the mirror has no whole copy of the albums, or the query failure.
 func (c *Catalog) checked(ctx context.Context) (checkVersion, error) {
-	var version checkVersion
+	version := checkVersion{gen: 0, confirmed: c.confirmed.Load()}
 
-	err := c.db.Read().QueryRowContext(ctx, `
-		SELECT gen, synced FROM mirror_state WHERE source = ? AND kind = ? AND revision = ?`,
-		c.from.Key, string(Albums), c.from.Revision).Scan(&version.gen, &version.synced)
+	err := c.db.View(ctx, func(tx *sql.Tx) error {
+		var genErr error
 
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return checkVersion{}, ErrNoCopy
-	case err != nil:
+		version.gen, genErr = c.gen(ctx, tx, Albums)
+
+		return genErr
+	})
+	if err != nil {
 		return checkVersion{}, fmt.Errorf("read the copy of %s: %w", c.from.Key, err)
-	default:
-		return version, nil
 	}
+
+	return version, nil
 }
 
 // everyAlbum returns one page of a listing of every album of the source, from the kept listing.

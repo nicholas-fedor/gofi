@@ -38,6 +38,8 @@ type Store struct {
 	articles func() catalog.Articles
 	// keyed counts how often the names in the copies were keyed again.
 	keyed atomic.Int64
+	// confirmed counts how often a server's albums were found to be as the copy of them has them.
+	confirmed atomic.Int64
 }
 
 // State is what the mirror says of the copy of one listing.
@@ -91,7 +93,9 @@ var ErrNoCopy = errors.New("no copy of the listing")
 // Returns:
 //   - *Store: the store.
 func New(db *store.Store) *Store {
-	return &Store{db: db, now: time.Now, articles: catalog.DefaultArticles, keyed: atomic.Int64{}}
+	return &Store{
+		db: db, now: time.Now, articles: catalog.DefaultArticles, keyed: atomic.Int64{}, confirmed: atomic.Int64{},
+	}
 }
 
 // Catalog returns the listings of one source.
@@ -105,7 +109,7 @@ func (s *Store) Catalog(from Origin) *Catalog {
 	return &Catalog{
 		db: s.db, tracks: catalog.Kept[copyVersion, trackListing, int64]{},
 		albums: catalog.Kept[copyVersion, albumListing, catalog.Album]{},
-		from:   from, keyed: &s.keyed,
+		from:   from, keyed: &s.keyed, confirmed: &s.confirmed,
 	}
 }
 

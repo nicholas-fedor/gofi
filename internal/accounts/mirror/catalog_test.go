@@ -190,32 +190,52 @@ func TestCopyKeys(t *testing.T) {
 	assert.Equal(t, []string{"Blue", "The Come Together", "A Wish"}, titles)
 }
 
-// TestCheckedClockBack covers a new copy written after the clock moved back a second. Its generation rises by one
-// and the time of its check falls by one, and a listing kept from before the copy is still read again.
+// TestCheckedClockBack covers albums read again when the clock does not move on. A listing kept from before the
+// reading is still read again.
 func TestCheckedClockBack(t *testing.T) {
 	t.Parallel()
 
-	s, _ := newStore(t)
-	now := time.Unix(5000, 0)
-	s.now = func() time.Time { return now }
+	for _, tt := range []struct {
+		// name names the case.
+		name string
+		// title is the album's title at the second reading. An empty title leaves the album as it was.
+		title string
+		// step is how far the clock moves between the readings.
+		step time.Duration
+	}{
+		{name: "a new copy a second back", title: "Renamed", step: -time.Second},
+		{name: "a new copy in the same second", title: "Renamed", step: 0},
+		{name: "unchanged albums a second back", title: "", step: -time.Second},
+		{name: "unchanged albums in the same second", title: "", step: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	lib := newLibrary(1, "")
-	copies := s.Catalog(Origin{Key: server})
+			s, _ := newStore(t)
+			now := time.Unix(5000, 0)
+			s.now = func() time.Time { return now }
 
-	_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
-	require.NoError(t, err)
+			lib := newLibrary(1, "")
+			copies := s.Catalog(Origin{Key: server})
 
-	before, err := copies.checked(t.Context())
-	require.NoError(t, err)
+			_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+			require.NoError(t, err)
 
-	now = now.Add(-time.Second)
+			before, err := copies.checked(t.Context())
+			require.NoError(t, err)
 
-	lib.set(func(l *library) { l.albums[0].Title = "Renamed" })
+			now = now.Add(tt.step)
 
-	_, err = s.Sync(t.Context(), Origin{Key: server}, lib)
-	require.NoError(t, err)
+			if tt.title != "" {
+				lib.set(func(l *library) { l.albums[0].Title = tt.title })
+			}
 
-	after, err := copies.checked(t.Context())
-	require.NoError(t, err)
-	assert.NotEqual(t, before, after)
+			_, err = s.Sync(t.Context(), Origin{Key: server}, lib)
+			require.NoError(t, err)
+
+			after, err := copies.checked(t.Context())
+			require.NoError(t, err)
+			assert.NotEqual(t, before, after)
+		})
+	}
 }

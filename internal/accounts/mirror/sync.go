@@ -129,6 +129,8 @@ func (s *Store) confirm(ctx context.Context, from Origin, marker string) error {
 		return fmt.Errorf("confirm the copy of %s's albums: %w", from.Key, err)
 	}
 
+	s.confirmed.Add(1)
+
 	return nil
 }
 
