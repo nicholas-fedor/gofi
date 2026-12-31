@@ -189,3 +189,33 @@ func TestCopyKeys(t *testing.T) {
 
 	assert.Equal(t, []string{"Blue", "The Come Together", "A Wish"}, titles)
 }
+
+// TestCheckedClockBack covers a new copy written after the clock moved back a second. Its generation rises by one
+// and the time of its check falls by one, and a listing kept from before the copy is still read again.
+func TestCheckedClockBack(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newStore(t)
+	now := time.Unix(5000, 0)
+	s.now = func() time.Time { return now }
+
+	lib := newLibrary(1, "")
+	copies := s.Catalog(Origin{Key: server})
+
+	_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+	require.NoError(t, err)
+
+	before, err := copies.checked(t.Context())
+	require.NoError(t, err)
+
+	now = now.Add(-time.Second)
+
+	lib.set(func(l *library) { l.albums[0].Title = "Renamed" })
+
+	_, err = s.Sync(t.Context(), Origin{Key: server}, lib)
+	require.NoError(t, err)
+
+	after, err := copies.checked(t.Context())
+	require.NoError(t, err)
+	assert.NotEqual(t, before, after)
+}

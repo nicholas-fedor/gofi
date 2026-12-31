@@ -64,7 +64,7 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		}
 
 		key := trackListing{sort: query.Sort, reversed: query.Reversed}
-		version := func() (int64, error) { return gen + keyed, nil }
+		version := func() (copyVersion, error) { return copyVersion{gen: gen, keyed: keyed}, nil }
 
 		ids, total, pageErr := c.tracks.Page(version, key, query.Offset, query.Limit, func() ([]int64, error) {
 			return store.Rows(ctx, tx, func(rows *sql.Rows) (int64, error) {

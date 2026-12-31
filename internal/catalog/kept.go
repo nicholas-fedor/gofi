@@ -19,15 +19,15 @@ type keptRows[Listing comparable, Row any] struct {
 // Kept keeps the rows of the listings a backend was last asked for, each in its order, so a page of
 // a listing costs the same at any depth and in any order.
 //
-// It reads a listing again once the version of what the listings are read from has changed, and
-// keeps nothing as its zero value.
+// It reads a listing again once the version of what the listings are read from differs, and keeps
+// nothing as its zero value.
 //
 // It is safe for concurrent use.
-type Kept[Listing comparable, Row any] struct {
+type Kept[Version, Listing comparable, Row any] struct {
 	// held holds the listings last asked for, the latest first.
 	held []keptRows[Listing, Row]
 	// version is the version the held listings were read at.
-	version int64
+	version Version
 	// mu guards the fields above.
 	mu sync.Mutex
 }
@@ -44,7 +44,7 @@ const keptListings = 2
 //
 // Parameters:
 //   - version: reads the version of what the listings are read from, such as a counter every change
-//     to them raises.
+//     to them raises. No two states of it share a version.
 //   - key: names the listing.
 //   - offset: how many rows come before the page.
 //   - limit: the most rows the page has.
@@ -54,8 +54,8 @@ const keptListings = 2
 //   - []Row: the page's rows, or none for a page past the end.
 //   - int: how many rows the listing holds.
 //   - error: the failure of version or read.
-func (k *Kept[Listing, Row]) Page(
-	version func() (int64, error), key Listing, offset, limit int, read func() ([]Row, error),
+func (k *Kept[Version, Listing, Row]) Page(
+	version func() (Version, error), key Listing, offset, limit int, read func() ([]Row, error),
 ) ([]Row, int, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -89,7 +89,7 @@ func (k *Kept[Listing, Row]) Page(
 // Returns:
 //   - []Row: the listing's rows.
 //   - error: read's failure.
-func (k *Kept[Listing, Row]) rows(key Listing, read func() ([]Row, error)) ([]Row, error) {
+func (k *Kept[Version, Listing, Row]) rows(key Listing, read func() ([]Row, error)) ([]Row, error) {
 	at := slices.IndexFunc(k.held, func(each keptRows[Listing, Row]) bool { return each.key == key })
 	if at < 0 {
 		rows, err := read()

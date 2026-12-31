@@ -103,8 +103,9 @@ func New(db *store.Store) *Store {
 //   - *Catalog: the listings.
 func (s *Store) Catalog(from Origin) *Catalog {
 	return &Catalog{
-		db: s.db, tracks: catalog.Kept[trackListing, int64]{}, albums: catalog.Kept[albumListing, catalog.Album]{},
-		from: from, keyed: &s.keyed,
+		db: s.db, tracks: catalog.Kept[copyVersion, trackListing, int64]{},
+		albums: catalog.Kept[copyVersion, albumListing, catalog.Album]{},
+		from:   from, keyed: &s.keyed,
 	}
 }
 
