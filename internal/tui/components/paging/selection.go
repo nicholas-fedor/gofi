@@ -130,23 +130,28 @@ func (s *Selection[K]) Range(from, to K, run func(from, to K) []K) {
 // Move gives each picked row and the anchor a new key, such as when the places of a list's rows change.
 //
 // Parameters:
-//   - to: returns the new key of a row, or false to drop the row from the picked ones. The anchor takes
-//     its new key either way.
+//   - to: returns the new key of a row, or false to drop the row from the picked ones. When it drops the
+//     anchor, the picked row next to it becomes the anchor.
 func (s *Selection[K]) Move(to func(key K) (K, bool)) {
-	s.anchor, _ = to(s.anchor)
-
-	if len(s.picked) == 0 {
-		return
-	}
-
+	anchor, found := to(s.anchor)
 	moved := make(map[K]struct{}, len(s.picked))
-	for key := range s.picked {
-		if at, stays := to(key); stays {
-			moved[at] = struct{}{}
+
+	for _, key := range s.Keys() {
+		at, stays := to(key)
+		if !stays {
+			continue
+		}
+
+		moved[at] = struct{}{}
+
+		// A range lies on one side of its anchor. The keys come in order, so this ends on the last row
+		// before the anchor, or on the first one after it.
+		if !found {
+			anchor, found = at, key > s.anchor
 		}
 	}
 
-	s.picked = moved
+	s.anchor, s.picked = anchor, moved
 }
 
 // Toggle picks a row, or drops it while it is picked, and makes it the anchor.

@@ -183,7 +183,7 @@ func (w *Window[T]) Store(index int, page Page[T]) Shift {
 		w.limit(end)
 	}
 
-	return w.gaps.set(index, covered-len(rows), end)
+	return w.gaps.set(index, covered-len(rows), covered, w.size)
 }
 
 // Fail records that a page Missing asked for could not be loaded.

@@ -4,6 +4,7 @@
 package paging
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -109,6 +110,47 @@ func TestSelectionMove(t *testing.T) {
 	sel.Clear()
 	sel.Move(up)
 	assert.Zero(t, sel.Len())
+}
+
+// TestSelectionMoveAnchor covers a range whose anchor has no new place. The range then runs from the picked
+// row that was next to the anchor, on whichever side the range was. With no picked row left, the next range
+// starts where it is told to.
+func TestSelectionMoveAnchor(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		// name names the case.
+		name string
+		// end is where the range from row 9 ends, and gone are the rows without a new place.
+		end  int
+		gone []int
+		// to is where the next range ends, and want are the rows it picks.
+		to   int
+		want []int
+	}{
+		{name: "range above the anchor", end: 7, gone: []int{9}, to: 6, want: []int{6, 7, 8}},
+		{name: "two rows gone", end: 6, gone: []int{8, 9}, to: 5, want: []int{5, 6, 7}},
+		{name: "range below the anchor", end: 11, gone: []int{9}, to: 11, want: []int{9, 10, 11}},
+		{name: "no row left", end: 9, gone: []int{9}, to: 4, want: []int{3, 4}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var sel Selection[int]
+
+			sel.Range(9, tt.end, Places)
+			sel.Move(func(key int) (int, bool) {
+				if key > 9 {
+					return key - len(tt.gone), true
+				}
+
+				return key, !slices.Contains(tt.gone, key)
+			})
+
+			sel.Range(3, tt.to, Places)
+			assert.Equal(t, tt.want, sel.Keys())
+		})
+	}
 }
 
 // TestPlaces covers the run of places between two rows either way, with both included.

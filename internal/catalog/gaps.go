@@ -104,11 +104,12 @@ func (g *gaps) locate(row, size int) (page, place int) {
 // Parameters:
 //   - page: the index of the page.
 //   - rows: how many entries it left out.
-//   - end: how many entries of the listing come before the end of the page.
+//   - covered: how many entries of the listing the page covers, with those it left out.
+//   - size: how many entries a full page covers.
 //
 // Returns:
 //   - Shift: how the rows after the page move.
-func (g *gaps) set(page, rows, end int) Shift {
+func (g *gaps) set(page, rows, covered, size int) Shift {
 	held := 0
 
 	at, found := slices.BinarySearchFunc(*g, page, func(held gap, page int) int { return cmp.Compare(held.page, page) })
@@ -120,7 +121,13 @@ func (g *gaps) set(page, rows, end int) Shift {
 		return Shift{from: 0, by: 0}
 	}
 
-	shift := Shift{from: end - g.before(page) - held, by: held - rows}
+	// The rows shown so far come from the earlier load, which covered a full page. The new load can cover
+	// fewer entries when the library shrank.
+	if held > 0 {
+		covered = size
+	}
+
+	shift := Shift{from: page*size - g.before(page) + covered - held, by: held - rows}
 
 	if found {
 		(*g)[at].rows = rows

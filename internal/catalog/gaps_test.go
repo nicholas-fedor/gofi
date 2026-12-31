@@ -248,6 +248,23 @@ func TestShiftGone(t *testing.T) {
 	}
 }
 
+// TestShiftShortReload covers a page with entries left out that loads again as the listing's last page, with
+// fewer entries. The rows of the page before it and the entries still on the page do not move.
+func TestShiftShortReload(t *testing.T) {
+	t.Parallel()
+
+	win := NewWindow[int](10)
+	deliver(win, 0, gappedPage(0, 10, 30, TotalUnknown, nil))
+	deliver(win, 1, gappedPage(1, 10, 30, TotalUnknown, []int{15, 16, 17, 18, 19}))
+
+	shift := deliver(win, 1, gappedPage(1, 10, 13, TotalUnknown, nil))
+
+	for row := range 13 {
+		assert.Equal(t, row, shift.Row(row))
+		assert.False(t, shift.Gone(row), "row %d", row)
+	}
+}
+
 // TestWindowGapsShrunk covers a listing that turns out to end on a page that left out more entries than
 // the listing still has there. The rows of the page before it all count. The length is 0 when that page has none either.
 func TestWindowGapsShrunk(t *testing.T) {
