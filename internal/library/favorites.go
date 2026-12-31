@@ -122,7 +122,7 @@ func (b FavoriteAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 
 	lookups.Wait()
 
-	return catalog.Page[catalog.Album]{Items: rows, Total: page.Total}, nil
+	return catalog.Page[catalog.Album]{Items: rows, Total: page.Total, Skipped: 0}, nil
 }
 
 // tally gives an album the count and the length of its tracks. It keeps the longer of its own

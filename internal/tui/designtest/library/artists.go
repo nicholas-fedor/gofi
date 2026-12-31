@@ -98,18 +98,18 @@ func (b *ArtistsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (
 	b.AlbumQueries = append(b.AlbumQueries, query)
 
 	if ctx.Err() != nil {
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, fmt.Errorf("list albums: %w", ctx.Err())
 	}
 
 	if b.Err != nil {
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, b.Err
+		return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, b.Err
 	}
 
 	listing := b.AlbumLists[query.Artist]
 	first := min(query.Offset, len(listing))
 	last := min(first+query.Limit, len(listing))
 
-	return catalog.Page[catalog.Album]{Items: listing[first:last], Total: len(listing)}, nil
+	return catalog.Page[catalog.Album]{Items: listing[first:last], Total: len(listing), Skipped: 0}, nil
 }
 
 // Artists records the query and returns its page of the artists, with Total as its total.

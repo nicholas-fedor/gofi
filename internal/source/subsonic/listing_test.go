@@ -129,7 +129,7 @@ func TestServerDatedTracks(t *testing.T) {
 }
 
 // TestServerDatedTracksUnplayable covers a song without an ID, which cannot be played. The dated listing marks
-// it in its place, and the listing of playable tracks leaves it out.
+// it in its place, and the listing of playable tracks leaves it out and counts it as skipped.
 func TestServerDatedTracksUnplayable(t *testing.T) {
 	t.Parallel()
 
@@ -152,6 +152,7 @@ func TestServerDatedTracksUnplayable(t *testing.T) {
 	tracks, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackArtist})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"s1", "s2"}, trackRefs(tracks.Items))
+	assert.Equal(t, 1, tracks.Skipped)
 }
 
 // TestServerTracksSplitsLargePages covers a page larger than one search3 call returns asking for

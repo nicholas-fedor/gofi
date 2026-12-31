@@ -67,7 +67,7 @@ func (l *Library) Entries(ctx context.Context, id int64, query catalog.ListQuery
 		entries[i].Item.From = from
 	}
 
-	return catalog.Page[Entry]{Items: entries, Total: playlist.Count}, nil
+	return catalog.Page[Entry]{Items: entries, Total: playlist.Count, Skipped: 0}, nil
 }
 
 // Origin names one of gofi's own playlists as the list its items are queued from, by the gofi

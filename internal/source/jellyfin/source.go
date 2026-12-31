@@ -180,7 +180,7 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 		return catalog.Sample(catalog.Convert(items, s.album)), nil
 	}
 
-	return catalog.Page[catalog.Album]{Items: catalog.Convert(items, s.album), Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: catalog.Convert(items, s.album), Total: total, Skipped: 0}, nil
 }
 
 // Describe checks the server and the token.

@@ -58,7 +58,9 @@ func (s *server) Playlists(
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	return catalog.Page[catalog.Playlist]{Items: catalog.Convert(listed.Items, s.playlist), Total: listed.Total}, nil
+	return catalog.Page[catalog.Playlist]{
+		Items: catalog.Convert(listed.Items, s.playlist), Total: listed.Total, Skipped: 0,
+	}, nil
 }
 
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its length
@@ -173,7 +175,7 @@ func (s *server) playlistEntries(
 			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
 		}
 
-		return catalog.Page[pms.Metadata]{Items: items, Total: total}, nil
+		return catalog.Page[pms.Metadata]{Items: items, Total: total, Skipped: 0}, nil
 	})
 	if err != nil {
 		return catalog.Page[pms.Metadata]{}, err
@@ -208,7 +210,7 @@ func (s *server) playlistPage(
 			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
 		}
 
-		return catalog.Page[pms.Metadata]{Items: items, Total: total}, nil
+		return catalog.Page[pms.Metadata]{Items: items, Total: total, Skipped: 0}, nil
 	})
 	if err != nil {
 		return catalog.Page[pms.Metadata]{}, err
@@ -243,7 +245,7 @@ func (s *server) playlistsByCount(
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	s.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: all, Total: len(all)}, 0)
+	s.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: all, Total: len(all), Skipped: 0}, 0)
 
 	dated := catalog.Convert(all, func(list *pms.Metadata) catalog.DatedPlaylist {
 		return catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: s.playlist(list)}
@@ -255,7 +257,7 @@ func (s *server) playlistsByCount(
 	}
 
 	return catalog.Page[catalog.Playlist]{
-		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(sorted),
+		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(sorted), Skipped: 0,
 	}, nil
 }
 

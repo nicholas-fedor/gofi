@@ -69,7 +69,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		}
 	}
 
-	return catalog.Page[catalog.Artist]{Items: artists, Total: total}, nil
+	return catalog.Page[catalog.Artist]{Items: artists, Total: total, Skipped: 0}, nil
 }
 
 // Tracks returns one page of the local tracks, by their own artist, album, disc, track number, and
@@ -114,7 +114,7 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		return catalog.Page[catalog.Track]{}, fmt.Errorf("list tracks: %w", err)
 	}
 
-	return catalog.Page[catalog.Track]{Items: c.sourceTracks(tracks), Total: total}, nil
+	return catalog.Page[catalog.Track]{Items: c.sourceTracks(tracks), Total: total, Skipped: 0}, nil
 }
 
 // collectArtists reads every artist row and closes the result set. Each row is an artist's name and

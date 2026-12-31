@@ -48,7 +48,7 @@ func (l *Log) List(ctx context.Context, query catalog.ListQuery) (catalog.Page[P
 		return catalog.Page[Play]{}, fmt.Errorf("list plays: %w", err)
 	}
 
-	return catalog.Page[Play]{Items: plays, Total: total}, nil
+	return catalog.Page[Play]{Items: plays, Total: total, Skipped: 0}, nil
 }
 
 // Length returns how long the plays' entries are together. A play of a station adds nothing because

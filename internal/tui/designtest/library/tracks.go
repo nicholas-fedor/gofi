@@ -80,7 +80,7 @@ func (b *TracksBrowser) From(
 		Offset: query.Offset, Limit: limit, Sort: catalog.TrackArtist, Reversed: false,
 	})
 	if err != nil {
-		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err
+		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0, Skipped: 0}, err
 	}
 
 	favs := make([]favorites.Favorite, 0, len(page.Items))
@@ -95,7 +95,7 @@ func (b *TracksBrowser) From(
 		})
 	}
 
-	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total, Skipped: 0}, nil
 }
 
 // Offsets returns the offsets of the track queries, in order.
@@ -155,14 +155,14 @@ func pageOf[T any](
 	what string,
 ) (catalog.Page[T], error) {
 	if ctx.Err() != nil {
-		return catalog.Page[T]{Items: nil, Total: 0}, fmt.Errorf("%s: %w", what, ctx.Err())
+		return catalog.Page[T]{Items: nil, Total: 0, Skipped: 0}, fmt.Errorf("%s: %w", what, ctx.Err())
 	}
 
 	if err != nil {
-		return catalog.Page[T]{Items: nil, Total: 0}, err
+		return catalog.Page[T]{Items: nil, Total: 0, Skipped: 0}, err
 	}
 
-	return catalog.Page[T]{Items: padded(items, query, total, filler), Total: total}, nil
+	return catalog.Page[T]{Items: padded(items, query, total, filler), Total: total, Skipped: 0}, nil
 }
 
 // padded returns the rows of a page of a listing, with filler rows past the listing up to a total

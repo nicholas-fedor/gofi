@@ -4,6 +4,9 @@
 package plex
 
 import (
+	"bytes"
+	"io"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -16,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -280,6 +284,42 @@ func TestServerDatedTracks(t *testing.T) {
 
 	_, err = server.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorContains(t, err, "list tracks")
+}
+
+// TestServerTracksUnplayable covers a track without a file in each of two libraries. The listing leaves
+// them out and counts them as skipped, and the total still counts them.
+func TestServerTracksUnplayable(t *testing.T) {
+	t.Parallel()
+
+	server, count, _ := countedServer(t, [2]int{2, 1})
+	next := count.next
+	// The first track of each listing comes back without its file.
+	count.next = httpxtest.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
+		resp, err := next.RoundTrip(req)
+		if err != nil {
+			return nil, err
+		}
+
+		sent := resp.Body
+
+		defer func() { _ = sent.Close() }()
+
+		body, err := io.ReadAll(sent)
+		if err != nil {
+			return nil, err
+		}
+
+		body = bytes.Replace(body, []byte(`"Media":`), []byte(`"Gone":`), 1)
+		resp.Body, resp.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
+
+		return resp, nil
+	})
+
+	page, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackArtist})
+	require.NoError(t, err)
+	assert.Len(t, page.Items, 4)
+	assert.Equal(t, 2, page.Skipped)
+	assert.Equal(t, 6, page.Total)
 }
 
 // TestServerListingFailures covers a library that cannot be listed failing the whole page, with an

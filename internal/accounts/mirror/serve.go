@@ -242,7 +242,7 @@ func (s *served) sorted(ctx context.Context, query *catalog.AlbumQuery) (catalog
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: albums, Total: total, Skipped: 0}, nil
 }
 
 // unanswered reports whether a copy's failure leaves the listing for the server to answer.

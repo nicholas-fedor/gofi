@@ -122,7 +122,7 @@ func (l *PlaylistLister) Playlists(
 
 	err := l.failure(ctx)
 	if err != nil {
-		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, err
+		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0, Skipped: 0}, err
 	}
 
 	first := min(query.Offset, len(l.Listing))
@@ -132,7 +132,9 @@ func (l *PlaylistLister) Playlists(
 		last = min(first+query.Limit, last)
 	}
 
-	return catalog.Page[catalog.Playlist]{Items: slices.Clone(l.Listing[first:last]), Total: len(l.Listing)}, nil
+	return catalog.Page[catalog.Playlist]{
+		Items: slices.Clone(l.Listing[first:last]), Total: len(l.Listing), Skipped: 0,
+	}, nil
 }
 
 // Recent returns the plays.
@@ -226,10 +228,10 @@ func (l *PlaylistLibrary) Entries(
 ) (catalog.Page[playlists.Entry], error) {
 	rows, err := l.rows(id)
 	if err != nil {
-		return catalog.Page[playlists.Entry]{Items: nil, Total: 0}, err
+		return catalog.Page[playlists.Entry]{Items: nil, Total: 0, Skipped: 0}, err
 	}
 
-	return catalog.Page[playlists.Entry]{Items: rows, Total: len(rows)}, nil
+	return catalog.Page[playlists.Entry]{Items: rows, Total: len(rows), Skipped: 0}, nil
 }
 
 // Items returns the items of the entries of a playlist that can still play.

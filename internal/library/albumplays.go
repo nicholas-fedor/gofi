@@ -115,11 +115,11 @@ func (p *PlayedAlbums) every(ctx context.Context, query catalog.AlbumQuery) ([]c
 		}
 
 		all = append(all, got.Items...)
-		if len(got.Items) < page.Limit {
+		if got.Covered() < page.Limit {
 			return all, nil
 		}
 
-		page.Offset += len(got.Items)
+		page.Offset += got.Covered()
 
 		switch {
 		case got.Total == catalog.TotalUnknown:

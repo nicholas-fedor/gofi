@@ -84,11 +84,9 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	return catalog.Page[catalog.Track]{
-		Items: catalog.Playable(dated.Items, func(song *catalog.DatedTrack) (catalog.Track, bool) {
-			return song.Track, !song.Unplayable
-		}), Total: dated.Total,
-	}, nil
+	return catalog.PlayablePage(dated, func(song *catalog.DatedTrack) (catalog.Track, bool) {
+		return song.Track, !song.Unplayable
+	}), nil
 }
 
 // listsTracks reports whether the server returns the whole library for the query that matches
@@ -126,7 +124,7 @@ func (s *server) listsTracks(ctx context.Context) (bool, error) {
 //     added it, and [catalog.TotalUnknown].
 //   - error: the call failure.
 func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error) {
-	page := catalog.Page[catalog.DatedTrack]{Items: nil, Total: catalog.TotalUnknown}
+	page := catalog.Page[catalog.DatedTrack]{Items: nil, Total: catalog.TotalUnknown, Skipped: 0}
 
 	for listed := 0; listed < query.Limit; {
 		want := min(query.Limit-listed, subsonicPage)

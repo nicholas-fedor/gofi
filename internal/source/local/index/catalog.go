@@ -339,7 +339,7 @@ func (c *Catalog) narrowedAlbums(
 		}
 	}
 
-	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
+	return catalog.Page[catalog.Album]{Items: albums, Total: total, Skipped: 0}, nil
 }
 
 // sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its ref

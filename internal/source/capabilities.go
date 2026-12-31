@@ -217,7 +217,7 @@ func NoAlbums(query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
-	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, nil
 }
 
 // UnknownTrack marks a play report, a play count, or a lyrics fetch that a server refused because

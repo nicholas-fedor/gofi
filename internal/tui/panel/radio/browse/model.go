@@ -282,6 +282,6 @@ func stationPager(dir Directory, name string, asked filters.Filters) list.Pager[
 			return catalog.Page[directory.Station]{}, fmt.Errorf("search stations: %w", err)
 		}
 
-		return catalog.Page[directory.Station]{Items: found, Total: catalog.TotalUnknown}, nil
+		return catalog.Page[directory.Station]{Items: found, Total: catalog.TotalUnknown, Skipped: 0}, nil
 	}
 }

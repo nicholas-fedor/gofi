@@ -51,7 +51,7 @@ func (c *Client) Favorites(ctx context.Context, userID string) (Favorites, error
 
 		items, total, pageErr := c.page(ctx, "/Items", query, offset, itemPage)
 
-		return catalog.Page[Item]{Items: items, Total: total}, pageErr
+		return catalog.Page[Item]{Items: items, Total: total, Skipped: 0}, pageErr
 	})
 	if err != nil {
 		return Favorites{}, fmt.Errorf("favorites: %w", err)

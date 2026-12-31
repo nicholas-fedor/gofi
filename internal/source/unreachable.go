@@ -41,7 +41,7 @@ func (u Unreachable) AlbumTracks(context.Context, string) ([]catalog.Track, erro
 //   - catalog.Page[catalog.Album]: an empty page.
 //   - error: the reason.
 func (u Unreachable) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, u.Err
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0, Skipped: 0}, u.Err
 }
 
 // Artists fails with the reason the server could not be connected.
@@ -50,7 +50,7 @@ func (u Unreachable) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[c
 //   - catalog.Page[catalog.Artist]: an empty page.
 //   - error: the reason.
 func (u Unreachable) Artists(context.Context, catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
-	return catalog.Page[catalog.Artist]{Items: nil, Total: 0}, u.Err
+	return catalog.Page[catalog.Artist]{Items: nil, Total: 0, Skipped: 0}, u.Err
 }
 
 // PlaylistTracks fails with the reason the server could not be connected.
@@ -68,7 +68,7 @@ func (u Unreachable) PlaylistTracks(context.Context, string) ([]catalog.Track, e
 //   - catalog.Page[catalog.Playlist]: an empty page.
 //   - error: the reason.
 func (u Unreachable) Playlists(context.Context, catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
-	return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, u.Err
+	return catalog.Page[catalog.Playlist]{Items: nil, Total: 0, Skipped: 0}, u.Err
 }
 
 // Search fails with the reason the server could not be connected.
@@ -86,5 +86,5 @@ func (u Unreachable) Search(context.Context, string, catalog.Kind, int) (catalog
 //   - catalog.Page[catalog.Track]: an empty page.
 //   - error: the reason.
 func (u Unreachable) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
-	return catalog.Page[catalog.Track]{Items: nil, Total: 0}, u.Err
+	return catalog.Page[catalog.Track]{Items: nil, Total: 0, Skipped: 0}, u.Err
 }
