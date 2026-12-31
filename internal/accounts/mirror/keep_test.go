@@ -89,6 +89,21 @@ func running(t *testing.T, registry *source.Registry) (*Keeper, *Store, *told) {
 	log := zerolog.Nop()
 	keeper, heard := NewKeeper(s, &log), &told{keys: nil, mu: sync.Mutex{}}
 
+	run(t, keeper, registry, heard)
+
+	return keeper, s, heard
+}
+
+// run runs a keeper until the test ends.
+//
+// Parameters:
+//   - t: the test, whose end stops the keeper.
+//   - keeper: the keeper.
+//   - registry: lists the sources.
+//   - heard: records the sources the keeper says changed.
+func run(t *testing.T, keeper *Keeper, registry *source.Registry, heard *told) {
+	t.Helper()
+
 	ctx, stop := context.WithCancel(t.Context())
 
 	var wg sync.WaitGroup
@@ -98,8 +113,6 @@ func running(t *testing.T, registry *source.Registry) (*Keeper, *Store, *told) {
 		stop()
 		wg.Wait()
 	})
-
-	return keeper, s, heard
 }
 
 // TestKeeperRun covers what brings a server's copies up to date while gofi runs:
@@ -151,7 +164,7 @@ func TestKeeperRun(t *testing.T) {
 		assert.Equal(t, []string{second}, heard.take())
 		assert.Equal(t, [3]int{4, 2, 2}, other.asked(), "a source asked for is copied again, once")
 
-		_, err := s.State(t.Context(), server, Albums)
+		_, err := s.State(t.Context(), Origin{Key: server}, Albums)
 		require.NoError(t, err)
 	})
 }
@@ -206,7 +219,7 @@ func TestKeeperBusyAndFailing(t *testing.T) {
 // TestKeeperDeletes covers the copies the keeper deletes:
 //   - those of the sources gofi does not list as it starts.
 //   - those of a source that is removed.
-//   - those of a source that is built again after an edit, which are then made anew.
+//   - those of a source that is edited to another server, which are then made anew.
 //
 // The copies of a listed source whose server could not be built stay.
 func TestKeeperDeletes(t *testing.T) {
@@ -227,37 +240,32 @@ func TestKeeperDeletes(t *testing.T) {
 			copied(t, s, key, albumsOf(1), nil)
 		}
 
-		ctx, stop := context.WithCancel(t.Context())
-
-		var wg sync.WaitGroup
-
-		wg.Go(func() { keeper.Run(ctx, registry, heard.changed) })
-
-		defer wg.Wait()
-		defer stop()
+		run(t, keeper, registry, heard)
 
 		synctest.Wait()
 
-		_, err := s.State(t.Context(), "plex:9", Albums)
+		_, err := s.State(t.Context(), Origin{Key: "plex:9"}, Albums)
 		require.ErrorIs(t, err, ErrNoCopy, "the copies of a source gofi does not list are deleted")
 
-		_, err = s.State(t.Context(), second, Albums)
+		_, err = s.State(t.Context(), Origin{Key: second}, Albums)
 		require.NoError(t, err, "the copies of a listed source without a server stay")
 
-		before, err := s.State(t.Context(), server, Albums)
+		before, err := s.State(t.Context(), Origin{Key: server}, Albums)
 		require.NoError(t, err)
 
 		moved := newLibrary(2, "elsewhere-1")
+		edited := connOf(server, moved)
+		edited.Revision = 1
 
-		registry.Put(connOf(server, moved))
+		registry.Put(edited)
 		synctest.Wait()
 
-		after, err := s.State(t.Context(), server, Albums)
+		after, err := s.State(t.Context(), Origin{Key: server, Revision: 1}, Albums)
 		require.NoError(t, err)
 		assert.NotEqual(t, before.Marker, after.Marker)
 		assert.Equal(t, [3]int{1, 1, 1}, moved.asked(), "an edited source is copied from the server it names now")
 
-		page, err := s.Catalog(server).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName})
+		page, err := s.Catalog(Origin{Key: server, Revision: 1}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName})
 		require.NoError(t, err)
 		assert.Equal(t, 8, page.Total)
 
@@ -265,10 +273,203 @@ func TestKeeperDeletes(t *testing.T) {
 		registry.Remove(second)
 		synctest.Wait()
 
-		for _, key := range []string{server, second} {
-			_, err = s.State(t.Context(), key, Albums)
+		for _, from := range []Origin{{Key: server, Revision: 1}, {Key: second}} {
+			_, err = s.State(t.Context(), from, Albums)
 			require.ErrorIs(t, err, ErrNoCopy, "the copies of a removed source are deleted")
 		}
+	})
+}
+
+// gated is a library whose album pages wait for the test.
+type gated struct {
+	*library
+
+	// open releases one page for each value it gets.
+	open chan struct{}
+}
+
+// Albums returns a page of the albums once the test releases it.
+//
+// Parameters:
+//   - ctx: ends the wait.
+//   - query: the page.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the page.
+//   - error: ctx's end, or the library's failure.
+func (g *gated) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	select {
+	case <-g.open:
+		return g.library.Albums(ctx, query)
+	case <-ctx.Done():
+		return catalog.Page[catalog.Album]{}, ctx.Err()
+	}
+}
+
+// TestKeeperEditDuringCopy covers a source edited to another server while the keeper copies one. The new server
+// cannot be copied yet. Whether the copy under way is of another source or of the edited one as it was:
+//   - the edited source lists from its new server at once, and still does once the copy is whole.
+//   - it offers its new server's own orders.
+//   - the favorites of the server it named before are not synced.
+func TestKeeperEditDuringCopy(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{"another source": "jellyfin:0", "the edited source": server}
+
+	for name, busy := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				registry := source.NewRegistry()
+				s, _ := newStore(t)
+				log := zerolog.Nop()
+				keeper, synced := NewKeeper(s, &log), &syncs{keys: nil, mu: sync.Mutex{}, fail: false}
+				keeper.UseFavorites(synced)
+
+				if busy != server {
+					copied(t, s, server, albumsOf(1), nil)
+				}
+
+				before := connOf(server, newLibrary(1, "scan-1"))
+				before.Stars = sourcemocks.NewMockStarrer(t)
+				registry.Put(before)
+
+				copying := connOf(busy, nil)
+				held := &gated{library: newLibrary(1, "scan-1"), open: make(chan struct{})}
+				copying.Mirror, copying.Stars = held, before.Stars
+				registry.Put(copying)
+
+				run(t, keeper, registry, &told{keys: nil, mu: sync.Mutex{}})
+
+				synctest.Wait()
+
+				down := newLibrary(1, "elsewhere-1")
+				down.markerErr = errDown
+
+				edited := keeper.Serve(&source.Connection{
+					Key: server, Revision: 1, Browser: &live{asked: 0}, Mirror: down, Sorts: catalog.AlbumSorts(),
+				})
+				registry.Put(&edited)
+
+				listsLive := func() {
+					page, err := edited.Browser.Albums(t.Context(), catalog.AlbumQuery{Limit: 1, Sort: catalog.SortName})
+					require.NoError(t, err)
+					assert.Equal(t, liveTitle, page.Items[0].Title)
+				}
+
+				listsLive()
+
+				held.open <- struct{}{}
+
+				synctest.Wait()
+				listsLive()
+				assert.Equal(t, catalog.AlbumSorts(), sortingOf(t, registry, server).Albums)
+				assert.NotContains(t, synced.take(), server)
+			})
+		})
+	}
+}
+
+// TestKeeperRemovalDuringCopy covers a source removed while the keeper copies its server. The favorites of that
+// server are not synced, and the copy is deleted. That is also so when a source with the same key is listed before
+// the copy ends, and that source offers its own server's orders.
+func TestKeeperRemovalDuringCopy(t *testing.T) {
+	t.Parallel()
+
+	for name, again := range map[string]bool{"removed": false, "listed again": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				registry := source.NewRegistry()
+				s, db := newStore(t)
+				log := zerolog.Nop()
+				keeper, synced := NewKeeper(s, &log), &syncs{keys: nil, mu: sync.Mutex{}, fail: false}
+				keeper.UseFavorites(synced)
+
+				held := &gated{library: newLibrary(1, "scan-1"), open: make(chan struct{})}
+				copying := connOf(server, nil)
+				copying.Mirror, copying.Stars = held, sourcemocks.NewMockStarrer(t)
+				registry.Put(copying)
+
+				run(t, keeper, registry, &told{keys: nil, mu: sync.Mutex{}})
+				synctest.Wait()
+
+				registry.Remove(server)
+
+				down := newLibrary(1, "elsewhere-1")
+				down.markerErr = errDown
+
+				if again {
+					listed := connOf(server, down)
+					listed.Revision, listed.Sorts = 1, catalog.AlbumSorts()
+					registry.Put(listed)
+				}
+
+				held.open <- struct{}{}
+
+				synctest.Wait()
+				assert.Empty(t, synced.take())
+				assert.Zero(t, rowsIn(t, db, "mirror_albums"))
+
+				if again {
+					assert.Equal(t, [3]int{1, 0, 0}, down.asked(), "the source listed again is asked for its library")
+					assert.Equal(t, catalog.AlbumSorts(), sortingOf(t, registry, server).Albums)
+				}
+			})
+		})
+	}
+}
+
+// TestKeeperStartsAfterEdit covers a gofi that stopped right after a source was edited to another server. The
+// next one deletes the copy made before the edit and lists the source from its server.
+func TestKeeperStartsAfterEdit(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		registry := source.NewRegistry()
+		down := newLibrary(1, "elsewhere-1")
+		down.markerErr = errDown
+
+		edited := connOf(server, down)
+		edited.Revision = 1
+		registry.Put(edited)
+
+		s, db := newStore(t)
+		log := zerolog.Nop()
+		keeper := NewKeeper(s, &log)
+		copied(t, s, server, albumsOf(1), nil)
+
+		run(t, keeper, registry, &told{keys: nil, mu: sync.Mutex{}})
+
+		synctest.Wait()
+		assert.Zero(t, rowsIn(t, db, "mirror_albums"))
+	})
+}
+
+// TestKeeperKeepsAfterRename covers a source built again at the same revision, as an edit of its name alone
+// does. Its copy stays, and its server is asked whether its library changed.
+func TestKeeperKeepsAfterRename(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		registry := source.NewRegistry()
+		lib := newLibrary(1, "scan-1")
+		registry.Put(connOf(server, lib))
+
+		_, s, heard := running(t, registry)
+
+		synctest.Wait()
+		assert.Equal(t, []string{server}, heard.take())
+
+		registry.Put(connOf(server, lib))
+		synctest.Wait()
+		assert.Empty(t, heard.take())
+		assert.Equal(t, [3]int{2, 1, 1}, lib.asked(), "the library is not copied again")
+
+		_, err := s.State(t.Context(), Origin{Key: server}, Albums)
+		require.NoError(t, err)
 	})
 }
 
@@ -337,11 +538,7 @@ func TestKeeperFavorites(t *testing.T) {
 		keeper, synced := NewKeeper(s, &log), &syncs{keys: nil, mu: sync.Mutex{}, fail: true}
 		keeper.UseFavorites(synced)
 
-		ctx, stop := context.WithCancel(t.Context())
-
-		var wg sync.WaitGroup
-
-		wg.Go(func() { keeper.Run(ctx, registry, func(string) {}) })
+		run(t, keeper, registry, &told{keys: nil, mu: sync.Mutex{}})
 
 		synctest.Wait()
 		assert.Equal(t, []string{server}, synced.take(), "only the server that keeps favorites")
@@ -349,8 +546,5 @@ func TestKeeperFavorites(t *testing.T) {
 		time.Sleep(interval)
 		synctest.Wait()
 		assert.Equal(t, []string{server}, synced.take(), "a failed sync is tried again at the next check")
-
-		stop()
-		wg.Wait()
 	})
 }

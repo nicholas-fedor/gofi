@@ -27,6 +27,7 @@
 `accounts/mirror` copies each server's album and track listings into the database.
 
 - Keep one copy per source. No listing mixes two sources.
+- A source lists only from copies made at its account's current `Revision`. Raise the revision with every write that can change which library an account gives.
 - Search, covers, and playlists stay live. The server also answers any listing its copy cannot, such as the albums of a genre.
 - `mirror.Keeper` updates one server at a time at startup, every 15 minutes, and after a refresh.
 - Copy the albums only when the server's `Marker` changed or is empty. Copy the tracks only when the albums changed.

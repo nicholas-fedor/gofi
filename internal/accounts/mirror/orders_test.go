@@ -43,19 +43,19 @@ func TestSorting(t *testing.T) {
 	own := subsonicOwn()
 	ctx := t.Context()
 
-	orders, err := s.Sorting(ctx, server, &own)
+	orders, err := s.Sorting(ctx, Origin{Key: server}, &own)
 	require.NoError(t, err)
 	assert.Equal(t, own, orders)
 
 	orders.Albums[0] = catalog.SortRandom
 	assert.Equal(t, catalog.SortAdded, own.Albums[0], "the orders share nothing with the server's own")
 
-	fill, err := s.Fill(ctx, server, Albums)
+	fill, err := s.Fill(ctx, Origin{Key: server}, Albums)
 	require.NoError(t, err)
 	require.NoError(t, fill.Albums(ctx, albumsOf(1)))
 	require.NoError(t, fill.Done(ctx, "scan 1", "digest 1"))
 
-	orders, err = s.Sorting(ctx, server, &own)
+	orders, err = s.Sorting(ctx, Origin{Key: server}, &own)
 	require.NoError(t, err)
 	assert.Equal(t, source.Sorting{
 		Albums: []catalog.AlbumSort{
@@ -70,12 +70,12 @@ func TestSorting(t *testing.T) {
 		Tracks:  nil,
 	}, orders)
 
-	fill, err = s.Fill(ctx, server, Tracks)
+	fill, err = s.Fill(ctx, Origin{Key: server}, Tracks)
 	require.NoError(t, err)
 	require.NoError(t, fill.Tracks(ctx, datedOf(tracksOf(albumsOf(1)))))
 	require.NoError(t, fill.Done(ctx, "scan 1", "digest 1"))
 
-	orders, err = s.Sorting(ctx, server, &own)
+	orders, err = s.Sorting(ctx, Origin{Key: server}, &own)
 	require.NoError(t, err)
 	assert.Equal(t, catalog.TrackSorts(), orders.Tracks)
 
@@ -88,7 +88,7 @@ func TestSorting(t *testing.T) {
 		Tracks:  catalog.TrackSorts(),
 	}
 
-	orders, err = s.Sorting(ctx, server, &plex)
+	orders, err = s.Sorting(ctx, Origin{Key: server}, &plex)
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.AlbumSort{
 		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
@@ -105,7 +105,7 @@ func TestSortingFailure(t *testing.T) {
 
 	require.NoError(t, db.Close())
 
-	_, err := s.Sorting(t.Context(), server, &own)
+	_, err := s.Sorting(t.Context(), Origin{Key: server}, &own)
 	require.Error(t, err)
 }
 
@@ -123,7 +123,7 @@ func TestWithCopied(t *testing.T) {
 // TestKeeperOffers covers the orders the keeper tells the registry a server's source lists in:
 //   - the server's own while the mirror has no copy.
 //   - every order a copy lists in once the first copy is whole.
-//   - the server's own again for a source built anew, whose copies are deleted.
+//   - the server's own again for a source edited to another server, whose copies are deleted.
 func TestKeeperOffers(t *testing.T) {
 	t.Parallel()
 
@@ -158,6 +158,8 @@ func TestKeeperOffers(t *testing.T) {
 		// Edited, the source may point at another server. Its copies go, and its own orders are
 		// back.
 		lib.set(func(l *library) { l.markerErr = errDown })
+
+		conn.Revision = 1
 		registry.Put(conn)
 		synctest.Wait()
 		assert.Equal(t, own, sortingOf(t, registry, server))

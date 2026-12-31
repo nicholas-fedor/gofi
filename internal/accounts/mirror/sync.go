@@ -40,24 +40,24 @@ var errRepeats = errors.New("the server lists the same rows again and again")
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - server: the server.
 //
 // Returns:
 //   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure, after
 //     which the listings read the copies before.
-func (s *Store) Resync(ctx context.Context, key string, server source.Mirrored) error {
+func (s *Store) Resync(ctx context.Context, from Origin, server source.Mirrored) error {
 	marker, err := server.Marker(ctx)
 	if err != nil {
-		return fmt.Errorf("ask %s of its library: %w", key, err)
+		return fmt.Errorf("ask %s of its library: %w", from.Key, err)
 	}
 
-	digest, err := s.copyAlbums(ctx, key, server, marker)
+	digest, err := s.copyAlbums(ctx, from, server, marker)
 	if err != nil {
 		return err
 	}
 
-	_, err = s.copyTracks(ctx, key, server, marker, digest)
+	_, err = s.copyTracks(ctx, from, server, marker, digest)
 
 	return err
 }
@@ -73,25 +73,25 @@ func (s *Store) Resync(ctx context.Context, key string, server source.Mirrored) 
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - server: the server.
 //
 // Returns:
 //   - bool: whether a listing reads other rows than before.
 //   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure, after
 //     which the listings read the copies before.
-func (s *Store) Sync(ctx context.Context, key string, server source.Mirrored) (bool, error) {
+func (s *Store) Sync(ctx context.Context, from Origin, server source.Mirrored) (bool, error) {
 	marker, err := server.Marker(ctx)
 	if err != nil {
-		return false, fmt.Errorf("ask %s of its library: %w", key, err)
+		return false, fmt.Errorf("ask %s of its library: %w", from.Key, err)
 	}
 
-	digest, changed, err := s.syncAlbums(ctx, key, server, marker)
+	digest, changed, err := s.syncAlbums(ctx, from, server, marker)
 	if err != nil {
 		return false, err
 	}
 
-	copied, err := s.syncTracks(ctx, key, server, marker, digest)
+	copied, err := s.syncTracks(ctx, from, server, marker, digest)
 
 	return changed || copied, err
 }
@@ -101,15 +101,15 @@ func (s *Store) Sync(ctx context.Context, key string, server source.Mirrored) (b
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - server: the server.
 //   - marker: what the server said of its library before the copy.
 //
 // Returns:
 //   - string: the digest of the albums copied.
 //   - error: the request or write failure.
-func (s *Store) copyAlbums(ctx context.Context, key string, server source.Mirrored, marker string) (string, error) {
-	fill, err := s.Fill(ctx, key, Albums)
+func (s *Store) copyAlbums(ctx context.Context, from Origin, server source.Mirrored, marker string) (string, error) {
+	fill, err := s.Fill(ctx, from, Albums)
 	if err != nil {
 		return "", err
 	}
@@ -133,7 +133,7 @@ func (s *Store) copyAlbums(ctx context.Context, key string, server source.Mirror
 		},
 	)
 	if err != nil {
-		return "", fmt.Errorf("copy the albums of %s: %w", key, err)
+		return "", fmt.Errorf("copy the albums of %s: %w", from.Key, err)
 	}
 
 	digest := sum.String()
@@ -147,7 +147,7 @@ func (s *Store) copyAlbums(ctx context.Context, key string, server source.Mirror
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - server: the server.
 //   - marker: what the server said of its library before the copy.
 //   - digest: the digest of the album copy the tracks are copied beside.
@@ -157,9 +157,9 @@ func (s *Store) copyAlbums(ctx context.Context, key string, server source.Mirror
 //     tracks.
 //   - error: the request or write failure.
 func (s *Store) copyTracks(
-	ctx context.Context, key string, server source.Mirrored, marker, digest string,
+	ctx context.Context, from Origin, server source.Mirrored, marker, digest string,
 ) (bool, error) {
-	fill, err := s.Fill(ctx, key, Tracks)
+	fill, err := s.Fill(ctx, from, Tracks)
 	if err != nil {
 		return false, err
 	}
@@ -180,7 +180,7 @@ func (s *Store) copyTracks(
 	case errors.Is(err, errors.ErrUnsupported):
 		return false, nil
 	case err != nil:
-		return false, fmt.Errorf("copy the tracks of %s: %w", key, err)
+		return false, fmt.Errorf("copy the tracks of %s: %w", from.Key, err)
 	default:
 		return true, fill.Done(ctx, marker, digest)
 	}
@@ -191,7 +191,7 @@ func (s *Store) copyTracks(
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - server: the server.
 //   - marker: what the server says of its library, or "" when it says nothing.
 //
@@ -202,9 +202,9 @@ func (s *Store) copyTracks(
 //
 //nolint:nonamedreturns // The digest and the flag read apart by name.
 func (s *Store) syncAlbums(
-	ctx context.Context, key string, server source.Mirrored, marker string,
+	ctx context.Context, from Origin, server source.Mirrored, marker string,
 ) (digest string, changed bool, err error) {
-	held, err := s.State(ctx, key, Albums)
+	held, err := s.State(ctx, from, Albums)
 	if err != nil && !errors.Is(err, ErrNoCopy) {
 		return "", false, err
 	}
@@ -214,7 +214,7 @@ func (s *Store) syncAlbums(
 		return held.Digest, false, nil
 	}
 
-	digest, err = s.copyAlbums(ctx, key, server, marker)
+	digest, err = s.copyAlbums(ctx, from, server, marker)
 	if err != nil {
 		return "", false, err
 	}
@@ -227,7 +227,7 @@ func (s *Store) syncAlbums(
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - server: the server.
 //   - marker: what the server says of its library, or "" when it says nothing.
 //   - digest: the digest of the albums the listings read.
@@ -236,9 +236,9 @@ func (s *Store) syncAlbums(
 //   - bool: whether the listings read a new copy of the tracks.
 //   - error: the request or write failure.
 func (s *Store) syncTracks(
-	ctx context.Context, key string, server source.Mirrored, marker, digest string,
+	ctx context.Context, from Origin, server source.Mirrored, marker, digest string,
 ) (bool, error) {
-	held, err := s.State(ctx, key, Tracks)
+	held, err := s.State(ctx, from, Tracks)
 
 	switch {
 	case err == nil && held.Digest == digest:
@@ -246,7 +246,7 @@ func (s *Store) syncTracks(
 	case err != nil && !errors.Is(err, ErrNoCopy):
 		return false, err
 	default:
-		return s.copyTracks(ctx, key, server, marker, digest)
+		return s.copyTracks(ctx, from, server, marker, digest)
 	}
 }
 

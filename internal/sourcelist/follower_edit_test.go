@@ -180,10 +180,10 @@ func TestLineupReportService(t *testing.T) {
 	}
 }
 
-// listingOf returns a registry listing of sources, each as often as builds says.
+// listingOf returns a registry listing of sources with the numbers of their builds.
 //
 // Parameters:
-//   - builds: how many times each was put.
+//   - builds: the number of each source's build, by key.
 //   - sources: the sources, in display order.
 //
 // Returns:

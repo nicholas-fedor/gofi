@@ -42,6 +42,9 @@ type Account struct {
 	// ID identifies the source in gofi and names its secret items. An ID is never given to another
 	// source, even after the source is removed.
 	ID int64
+	// Revision counts how often the source was edited to another address, user, or detail, or signed in to
+	// again. The source may give another library after each.
+	Revision int64
 	// InSearch reports whether a search of every source includes this one, which [SetInSearch]
 	// changes. A search scoped to the source includes it either way.
 	InSearch bool
@@ -67,7 +70,7 @@ const (
 
 // columns lists the account columns the account queries select, in the order one account row is
 // read.
-const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
+const columns = `id, kind, name, url, username, fields, added, server, extra, in_search, revision`
 
 var (
 	// ErrExists is returned by [Record] for a name already in use, in any case.
@@ -116,7 +119,7 @@ func Record(
 	added := Account{
 		Added: time.Now().Truncate(time.Second), Kind: kind, Name: name, URL: found.URL, User: found.User,
 		Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)), ID: 0,
-		InSearch: true,
+		Revision: 0, InSearch: true,
 	}
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
@@ -327,7 +330,7 @@ func scanAccount(rows *sql.Rows) (Account, error) {
 	)
 
 	err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-		&extra, &acct.InSearch)
+		&extra, &acct.InSearch, &acct.Revision)
 	if err != nil {
 		return Account{}, fmt.Errorf("read source: %w", err)
 	}

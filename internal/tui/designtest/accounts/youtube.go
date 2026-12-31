@@ -227,7 +227,7 @@ func (f *YouTube) edit(_ context.Context, key, name, _ string, in *signin.Inputs
 	kept := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindYouTube, Name: "", URL: "", User: "", Server: "", Extra: nil,
 		Fields: []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken},
-		ID:     0, InSearch: true,
+		ID:     0, Revision: 0, InSearch: true,
 	}
 
 	edited, err := f.kind().Revise(&kept, in)

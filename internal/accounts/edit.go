@@ -149,8 +149,8 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 	updated.URL = checked
 
 	err = db.Write(ctx, func(tx *sql.Tx) error {
-		return updateRow(ctx, tx, `UPDATE sources SET url = ?, username = ?, extra = ? WHERE id = ?`, checked,
-			updated.User, extraJSON(updated.Extra), updated.ID)
+		return updated.revise(ctx, tx, "url = ?, username = ?, extra = ?", checked, updated.User,
+			extraJSON(updated.Extra))
 	})
 	if err != nil {
 		return Account{}, fmt.Errorf("update source: %w", err)
@@ -300,6 +300,32 @@ func checkTaken(ctx context.Context, db rowQuerier, id int64, name string) error
 	}
 
 	return nil
+}
+
+// revise changes columns of the account's row, raises the row's revision, and takes the new revision in. Every
+// write that may change which library the account gives goes through it.
+//
+// Parameters:
+//   - ctx: bounds the statement.
+//   - tx: the write transaction.
+//   - set: the assignments of the columns to change, such as url = ?.
+//   - args: the values the assignments take.
+//
+// Returns:
+//   - error: [ErrNoAccount] when no source has the account's ID, or the database failure.
+func (a *Account) revise(ctx context.Context, tx *sql.Tx, set string, args ...any) error {
+	err := tx.QueryRowContext(ctx,
+		"UPDATE sources SET "+set+", revision = revision + 1 WHERE id = ? RETURNING revision",
+		append(args, a.ID)...).Scan(&a.Revision)
+
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return fmt.Errorf("%w: ID %d", ErrNoAccount, a.ID)
+	case err != nil:
+		return fmt.Errorf("update source: %w", err)
+	default:
+		return nil
+	}
 }
 
 // updateRow runs an update of one source's row.

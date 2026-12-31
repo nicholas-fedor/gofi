@@ -69,6 +69,7 @@ func TestRename(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "music", renamed.Name)
 	assert.Equal(t, added.ID, renamed.ID)
+	assert.Equal(t, added.Revision, renamed.Revision, "a new name leaves the library as it was")
 
 	found, err := Find(ctx, db, "music")
 	require.NoError(t, err)
@@ -132,6 +133,7 @@ func TestUpdate(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://music2.example", updated.URL)
 	assert.Equal(t, "other", updated.User)
+	assert.Equal(t, added.Revision+1, updated.Revision)
 
 	found, err := Find(ctx, db, "home")
 	require.NoError(t, err)
@@ -139,6 +141,7 @@ func TestUpdate(t *testing.T) {
 	assert.Equal(t, "https://music2.example", found.URL)
 	assert.Equal(t, "other", found.User)
 	assert.Equal(t, "u2", found.Extra["userId"], "the details are recorded")
+	assert.Equal(t, updated.Revision, found.Revision)
 	assert.Equal(t, "navidrome", found.Server)
 	assert.Equal(t, []string{"token"}, found.Fields)
 

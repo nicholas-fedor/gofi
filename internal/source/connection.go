@@ -142,6 +142,10 @@ type Connection struct {
 	// page and whether the source returns a page from this computer. [Connection.PlaylistPaging] is
 	// how its playlists load.
 	Paging catalog.Paging
+	// Revision counts how often the source's account was edited to another address, user, or detail, or
+	// signed in to again. It is 0 for a source without an account. The source may give another library after
+	// each, while its Key stays.
+	Revision int64
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source includes this one.

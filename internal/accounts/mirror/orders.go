@@ -22,19 +22,19 @@ import (
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - key: the key of the server's source.
+//   - from: the server's source.
 //   - own: the orders the server itself lists in.
 //
 // Returns:
 //   - source.Sorting: the orders, which share nothing with own.
 //   - error: the query failure.
-func (s *Store) Sorting(ctx context.Context, key string, own *source.Sorting) (source.Sorting, error) {
+func (s *Store) Sorting(ctx context.Context, from Origin, own *source.Sorting) (source.Sorting, error) {
 	orders := source.Sorting{
 		Albums: slices.Clone(own.Albums), Reversible: slices.Clone(own.Reversible),
 		Artists: slices.Clone(own.Artists), Tracks: slices.Clone(own.Tracks),
 	}
 
-	_, err := s.State(ctx, key, Albums)
+	_, err := s.State(ctx, from, Albums)
 
 	switch {
 	case err == nil:
@@ -47,7 +47,7 @@ func (s *Store) Sorting(ctx context.Context, key string, own *source.Sorting) (s
 		// The server lists its albums and its artists until the first copy is whole.
 	}
 
-	_, err = s.State(ctx, key, Tracks)
+	_, err = s.State(ctx, from, Tracks)
 
 	switch {
 	case err == nil:

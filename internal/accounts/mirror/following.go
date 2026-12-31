@@ -5,6 +5,7 @@ package mirror
 
 import (
 	"iter"
+	"maps"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -18,9 +19,11 @@ type following struct {
 	servers map[string]source.Mirrored
 	// stars are the listed servers that keep favorites, by source key.
 	stars map[string]source.Starrer
-	// builds counts the times each listed source was built, by source key, or nil until the first
+	// builds holds the registry's number of each listed source's build, by source key, or nil until the first
 	// listing.
 	builds map[string]uint64
+	// revisions are the revisions of the listed sources, by source key.
+	revisions map[string]int64
 	// own holds the orders each listed server itself lists in by source key.
 	own map[string]source.Sorting
 	// due holds how to bring each server that waits for it up to date, by source key.
@@ -42,15 +45,14 @@ const (
 //   - listing: the listed sources.
 //
 // Returns:
-//   - []string: the keys of the sources whose copies are out of date. A source built again may name
-//     another server now, and one no longer listed needs no copy.
-func (f *following) take(listing *source.Listing) []string {
+//   - bool: whether the mirror may have copies no listed source reads. That is so at the first listing, and
+//     when the listed sources or their revisions differ from the ones before.
+func (f *following) take(listing *source.Listing) bool {
 	servers := make(map[string]source.Mirrored, len(f.servers))
 	stars := make(map[string]source.Starrer, len(f.stars))
 	builds := make(map[string]uint64, len(listing.Sources))
+	revisions := make(map[string]int64, len(listing.Sources))
 	own := make(map[string]source.Sorting, len(f.servers))
-
-	var stale []string
 
 	for i := range listing.Sources {
 		conn := &listing.Sources[i]
@@ -58,11 +60,7 @@ func (f *following) take(listing *source.Listing) []string {
 		before, followed := f.builds[conn.Key]
 		rebuilt := followed && before != built
 
-		builds[conn.Key] = built
-
-		if rebuilt {
-			stale = append(stale, conn.Key)
-		}
+		builds[conn.Key], revisions[conn.Key] = built, conn.Revision
 
 		if conn.Mirror == nil {
 			continue
@@ -83,13 +81,9 @@ func (f *following) take(listing *source.Listing) []string {
 		}
 	}
 
-	for key := range f.builds {
-		if _, listed := builds[key]; !listed {
-			stale = append(stale, key)
-		}
-	}
+	stale := f.builds == nil || !maps.Equal(f.revisions, revisions)
 
-	f.servers, f.stars, f.builds, f.own = servers, stars, builds, own
+	f.servers, f.stars, f.builds, f.revisions, f.own = servers, stars, builds, revisions, own
 
 	return stale
 }

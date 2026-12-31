@@ -70,7 +70,7 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 				scanErr := rows.Scan(&id)
 
 				return id, scanErr //nolint:wrapcheck // The wrap below names the listing.
-			}, "SELECT t.id FROM "+listedTracks+" ORDER BY "+store.TrackOrderBy(&query), c.source, gen)
+			}, "SELECT t.id FROM "+listedTracks+" ORDER BY "+store.TrackOrderBy(&query), c.from.Key, gen)
 		})
 		if pageErr != nil {
 			return pageErr
@@ -82,7 +82,7 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		return pageErr
 	})
 	if err != nil {
-		return catalog.Page[catalog.Track]{}, fmt.Errorf("list the tracks of %s: %w", c.source, err)
+		return catalog.Page[catalog.Track]{}, fmt.Errorf("list the tracks of %s: %w", c.from.Key, err)
 	}
 
 	return listed, nil

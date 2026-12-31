@@ -22,7 +22,8 @@ import (
 //   - every server's every 15 minutes, which costs one request while the server says its library is
 //     as it was.
 //   - a refreshed source's. It copies them again whatever the server says.
-//   - an edited source's. It deletes them first since the source may name another server now.
+//   - an edited source's. It deletes the copies made before an edit that changed more than the name, since the
+//     source may name another server now.
 //
 // A server that scans its library is asked again a minute later. The keeper deletes the copies of a
 // source that is no longer listed. After each server's copies, it brings the favorites of the
@@ -117,7 +118,7 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 	retry.Stop()
 
 	known := following{
-		servers: map[string]source.Mirrored{}, stars: map[string]source.Starrer{}, builds: nil,
+		servers: map[string]source.Mirrored{}, stars: map[string]source.Starrer{}, builds: nil, revisions: nil,
 		own: map[string]source.Sorting{}, due: map[string]plan{},
 	}
 
@@ -148,7 +149,7 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 			known.wait(maps.Keys(k.takeAsked()), again)
 		}
 
-		if k.copyDue(ctx, &known, copied) {
+		if k.copyDue(ctx, registry, &known, copied) {
 			retry.Reset(busyRetry)
 		}
 	}
@@ -167,14 +168,20 @@ func (k *Keeper) UseFavorites(favorites Favorites) {
 // source key. A server that scans its library keeps waiting. A server whose copy fails waits for
 // the next check of every server.
 //
+// A server whose source was edited or removed since the keeper took in what gofi lists is passed over, even
+// when that happens during its copy. The listing that tells of the change is taken in next.
+//
 // Parameters:
 //   - ctx: bounds every request and write.
+//   - registry: lists the sources as they are now.
 //   - known: the listed servers and the ones that wait.
 //   - changed: is told the key of each source whose listings read other rows than before.
 //
 // Returns:
 //   - bool: whether a server still waits because it scans its library.
-func (k *Keeper) copyDue(ctx context.Context, known *following, changed func(key string)) bool {
+func (k *Keeper) copyDue(
+	ctx context.Context, registry *source.Registry, known *following, changed func(key string),
+) bool {
 	busy := false
 
 	for _, key := range slices.Sorted(maps.Keys(known.due)) {
@@ -185,23 +192,18 @@ func (k *Keeper) copyDue(ctx context.Context, known *following, changed func(key
 			continue
 		}
 
-		var (
-			moved bool
-			err   error
-		)
-
-		if known.due[key] == again {
-			err = k.store.Resync(ctx, key, server)
-			moved = err == nil
-		} else {
-			moved, err = k.store.Sync(ctx, key, server)
+		if registry.Built(key) != known.builds[key] {
+			continue
 		}
 
+		moved, err := k.update(ctx, Origin{Key: key, Revision: known.revisions[key]}, server, known.due[key])
 		if moved {
 			changed(key)
 		}
 
 		switch {
+		case registry.Built(key) != known.builds[key]:
+			continue
 		case ctx.Err() != nil:
 			return false
 		case errors.Is(err, source.ErrLibraryBusy):
@@ -222,28 +224,19 @@ func (k *Keeper) copyDue(ctx context.Context, known *following, changed func(key
 
 // follow takes in what gofi lists now.
 //
-// It deletes the copies of each source that was built again or is no longer listed, and at the
-// first listing those of every source gofi does not list. A failed delete is logged, and the next
-// check copies over what it left.
+// It deletes the copies that were made for a source gofi has stopped listing, or before an edit that may have
+// named another server. A failed delete is logged, and the sources ignore the copies it left.
 //
 // Parameters:
 //   - ctx: bounds the deletes.
 //   - known: the listed sources as the run knew them.
 //   - listing: the listed sources.
 func (k *Keeper) follow(ctx context.Context, known *following, listing *source.Listing) {
-	first := known.builds == nil
-	stale := known.take(listing)
-
-	var err error
-
-	if first {
-		err = k.store.Prune(ctx, slices.Collect(maps.Keys(known.builds)))
+	if !known.take(listing) {
+		return
 	}
 
-	for _, key := range stale {
-		err = errors.Join(err, k.store.Drop(ctx, key))
-	}
-
+	err := k.store.Prune(ctx, known.revisions)
 	if err != nil && ctx.Err() == nil {
 		k.log.Warn().Err(err).Msg("could not delete the copies of sources that changed")
 	}
@@ -264,7 +257,7 @@ func (k *Keeper) offer(ctx context.Context, registry *source.Registry, known *fo
 		return
 	}
 
-	orders, err := k.store.Sorting(ctx, key, &own)
+	orders, err := k.store.Sorting(ctx, Origin{Key: key, Revision: known.revisions[key]}, &own)
 	if err != nil {
 		if ctx.Err() == nil {
 			k.log.Warn().Err(err).Str("source", key).Msg("could not read the orders of a server's copies")
@@ -273,7 +266,7 @@ func (k *Keeper) offer(ctx context.Context, registry *source.Registry, known *fo
 		return
 	}
 
-	registry.Offer(key, &orders)
+	registry.Offer(key, known.builds[key], &orders)
 }
 
 // syncFavorites brings the favorites of a server's items in line with the server's own, for a
@@ -307,4 +300,25 @@ func (k *Keeper) takeAsked() map[string]struct{} {
 	k.asked = map[string]struct{}{}
 
 	return asked
+}
+
+// update brings the copies of one server up to date.
+//
+// Parameters:
+//   - ctx: bounds every request and write.
+//   - from: the server's source.
+//   - server: the server.
+//   - how: how to bring them up to date.
+//
+// Returns:
+//   - bool: whether the listings read other rows than before.
+//   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure.
+func (k *Keeper) update(ctx context.Context, from Origin, server source.Mirrored, how plan) (bool, error) {
+	if how != again {
+		return k.store.Sync(ctx, from, server)
+	}
+
+	err := k.store.Resync(ctx, from, server)
+
+	return err == nil, err
 }

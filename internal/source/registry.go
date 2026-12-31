@@ -26,10 +26,12 @@ type Registry struct {
 	players map[string]Player
 	// listed holds the listed sources by key.
 	listed map[string]Connection
-	// builds counts the puts of each listed source, by key.
+	// builds holds the number of each listed source's last put, by key.
 	builds map[string]uint64
 	// followers receive the listing after each change, one slot each.
 	followers []chan Listing
+	// puts counts the puts of every source, which numbers each put.
+	puts uint64
 	// mu guards every other field.
 	mu sync.RWMutex
 }
@@ -53,7 +55,7 @@ type Sorting struct {
 func NewRegistry() *Registry {
 	return &Registry{
 		players: make(map[string]Player), listed: make(map[string]Connection), builds: make(map[string]uint64),
-		followers: nil, mu: sync.RWMutex{},
+		followers: nil, puts: 0, mu: sync.RWMutex{},
 	}
 }
 
@@ -66,6 +68,21 @@ func (r *Registry) All() []Connection {
 	defer r.mu.RUnlock()
 
 	return slices.SortedFunc(maps.Values(r.listed), Compare)
+}
+
+// Built returns the number of the last put of the listed source with key. No two puts have the same number, even
+// when a source is removed and its key is listed again.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - uint64: the number [Listing.Builds] gives, or 0 for a key the registry does not list.
+func (r *Registry) Built(key string) uint64 {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	return r.builds[key]
 }
 
 // Links reads what links name through the first listed source that reads links and could be built,
@@ -148,18 +165,19 @@ func (r *Registry) Named(key string) (string, bool) {
 // Offer gives the listed source with key the orders it lists in, and leaves the rest of it as it
 // is.
 //
-// The source does not count as built again. A key the registry does not list changes nothing, and
-// neither do the orders the source lists in already.
+// The source does not count as built again. Offer ignores a key the registry does not list, orders worked out
+// for an earlier build of the source, and the orders the source lists in already.
 //
 // Parameters:
 //   - key: the source's key.
+//   - build: the source's number in [Listing.Builds] that the orders were worked out for.
 //   - orders: the orders, which Offer copies.
-func (r *Registry) Offer(key string, orders *Sorting) {
+func (r *Registry) Offer(key string, build uint64, orders *Sorting) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	conn, ok := r.listed[key]
-	if !ok {
+	if !ok || r.builds[key] != build {
 		return
 	}
 
@@ -184,7 +202,9 @@ func (r *Registry) Put(conn *Connection) {
 	defer r.mu.Unlock()
 
 	r.listed[conn.Key] = *conn
-	r.builds[conn.Key]++
+	r.puts++
+
+	r.builds[conn.Key] = r.puts
 
 	defer r.publish()
 

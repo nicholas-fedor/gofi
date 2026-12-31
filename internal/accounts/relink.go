@@ -91,18 +91,8 @@ func relink(
 
 	err := secrets.Replace(ctx, creds, credentialItems(relinked.ID, fields), func(ctx context.Context) error {
 		return db.Write(ctx, func(tx *sql.Tx) error {
-			changed, execErr := store.Affected(ctx, tx, `UPDATE sources SET url = ?, username = ?, fields = ?,
-				extra = ? WHERE id = ?`, relinked.URL, relinked.User, strings.Join(relinked.Fields, ","),
-				extraJSON(relinked.Extra), relinked.ID)
-			if execErr != nil {
-				return fmt.Errorf("update source: %w", execErr)
-			}
-
-			if changed == 0 {
-				return fmt.Errorf("%w: ID %d", ErrNoAccount, relinked.ID)
-			}
-
-			return nil
+			return relinked.revise(ctx, tx, "url = ?, username = ?, fields = ?, extra = ?", relinked.URL,
+				relinked.User, strings.Join(relinked.Fields, ","), extraJSON(relinked.Extra))
 		})
 	})
 	if err != nil {
