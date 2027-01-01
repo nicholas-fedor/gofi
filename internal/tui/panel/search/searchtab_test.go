@@ -400,7 +400,7 @@ func TestSearchCollectionContext(t *testing.T) {
 }
 
 // TestSearchMenuKey covers the menu key on a search result while gofi leaves the mouse to the terminal. It opens the
-// menu of the result under the cursor.
+// menu of the result under the cursor and leaves the cursor there.
 func TestSearchMenuKey(t *testing.T) {
 	t.Parallel()
 
@@ -410,8 +410,13 @@ func TestSearchMenuKey(t *testing.T) {
 
 		searched(t, r, "boards")
 		r.Press(keymap.Down)
+
+		title := focused(t, r).title
+		require.NotEmpty(t, title)
+
 		r.Press(keymap.ContextMenu)
-		assert.Contains(t, r.Frame(), "─ "+focused(t, r).title+" ─")
+		assert.Contains(t, r.Frame(), "─ "+title+" ─")
+		assert.Equal(t, title, focused(t, r).title, "the cursor stays on the result")
 	})
 }
 
