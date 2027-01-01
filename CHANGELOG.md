@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- Reword the comment that fails the prose check by @nicholas-fedor in [#133](https://github.com/nicholas-fedor/gofi/pull/133)
 - Add the GitHub social preview image by @nicholas-fedor in [#32](https://github.com/nicholas-fedor/gofi/pull/32)
 
 ### Tests
