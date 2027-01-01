@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep an edited source's plays from its new server by @nicholas-fedor in [#108](https://github.com/nicholas-fedor/gofi/pull/108)
 - Never show an edited source's covers from its old server by @nicholas-fedor in [#106](https://github.com/nicholas-fedor/gofi/pull/106)
 - List every track past the ones a server cannot play by @nicholas-fedor in [#104](https://github.com/nicholas-fedor/gofi/pull/104)
 - Never list an edited source from its old server by @nicholas-fedor in [#100](https://github.com/nicholas-fedor/gofi/pull/100)
