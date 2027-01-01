@@ -11,7 +11,7 @@ require (
 	github.com/charmbracelet/ultraviolet v0.0.0-20261229074204-f495e02b24d4
 	github.com/charmbracelet/x/ansi v0.12.4
 	github.com/charmbracelet/x/windows v0.2.2
-	github.com/creack/pty v1.1.24
+	github.com/creack/pty v1.1.25
 	github.com/ebitengine/oto/v3 v3.5.1
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/godbus/dbus/v5 v5.2.4
