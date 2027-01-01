@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
@@ -24,7 +25,7 @@ import (
 //   - tileKey: the key.
 func memoKey(n int) tileKey {
 	return tileKey{
-		source: "local", album: "album " + strconv.Itoa(n), size: playerSize, profile: render.TrueColor,
+		from: source.Origin{Key: source.LocalKey}, album: "album " + strconv.Itoa(n), size: playerSize, profile: render.TrueColor,
 		bg: color.RGBA{R: 0x1A, G: 0x1B, B: 0x26, A: 0xFF}, protocol: graphics.Blocks,
 		cell: graphics.Size{Width: 0, Height: 0},
 	}

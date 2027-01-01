@@ -86,13 +86,13 @@ func (a *Artwork) land(msg *coverMsg) bool {
 		return true
 	}
 
-	album := coverAlbum{source: msg.key.source, album: msg.key.album}
+	album := coverAlbum{from: msg.key.from, album: msg.key.album}
 	if msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
 		a.images.free(msg.image)
 
 		a.waits[album] = a.now().Add(coverRetryWait)
 
-		a.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
+		a.log.Debug().Err(msg.err).Str("source", msg.key.from.Key).Msg("could not load a cover")
 
 		return true
 	}
@@ -146,7 +146,7 @@ func (a *Artwork) show(sent *upload) {
 
 	a.landed(sent.key, sent.serial)
 
-	delete(a.waits, coverAlbum{source: sent.key.source, album: sent.key.album})
+	delete(a.waits, coverAlbum{from: sent.key.from, album: sent.key.album})
 
 	a.memo.put(sent.key, sent.tile)
 }

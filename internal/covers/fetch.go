@@ -52,20 +52,20 @@ type flight struct {
 // newWanted names the cover a caller asks for.
 //
 // Parameters:
-//   - key: the source's key.
+//   - from: the origin of the album's source.
 //   - album: the album's Ref.
 //   - size: the size in pixels the caller draws the cover at. The zero point is the whole cover,
 //     and so is a picture with a side over [source.ArtSize].
 //
 // Returns:
 //   - wanted: the cover.
-func newWanted(key, album string, size image.Point) wanted {
+func newWanted(from source.Origin, album string, size image.Point) wanted {
 	if size.X <= 0 || size.Y <= 0 || size.X > source.ArtSize || size.Y > source.ArtSize {
 		size = image.Point{}
 	}
 
 	return wanted{
-		album: album, name: fileName(size, key, album), whole: fileName(image.Point{}, key, album), size: size,
+		album: album, name: fileName(size, from, album), whole: fileName(image.Point{}, from, album), size: size,
 	}
 }
 

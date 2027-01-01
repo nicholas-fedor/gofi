@@ -201,7 +201,7 @@ func newLibrary(artists int, marker string) *library {
 func totals(t *testing.T, s *Store) (albums, tracks int) {
 	t.Helper()
 
-	c := s.Catalog(Origin{Key: server})
+	c := s.Catalog(source.Origin{Key: server})
 	albums, tracks = -1, -1
 
 	albumPage, err := c.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName})
@@ -253,7 +253,7 @@ func TestSync(t *testing.T) {
 	lib := newLibrary(3, "scan-1")
 	ctx := t.Context()
 
-	changed, err := s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err := s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.True(t, changed)
 	assert.Equal(t, [3]int{1, 1, 1}, lib.asked())
@@ -262,18 +262,18 @@ func TestSync(t *testing.T) {
 	assert.Equal(t, 12, albums)
 	assert.Equal(t, 36, tracks)
 
-	state, err := s.State(ctx, Origin{Key: server}, Tracks)
+	state, err := s.State(ctx, source.Origin{Key: server}, Tracks)
 	require.NoError(t, err)
 	assert.Equal(t, "scan-1", state.Marker)
 
-	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed)
 	assert.Equal(t, [3]int{2, 1, 1}, lib.asked(), "an unchanged library costs one request")
 
 	lib.set(func(l *library) { l.marker = "scan-2" })
 
-	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed, "a scan that changed no album changes no listing")
 	assert.Equal(t, [3]int{3, 2, 1}, lib.asked(), "the albums are read again, the tracks stay")
@@ -284,7 +284,7 @@ func TestSync(t *testing.T) {
 		l.tracks = l.tracks[1:]
 	})
 
-	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.True(t, changed)
 	assert.Equal(t, [3]int{4, 3, 2}, lib.asked(), "a changed album copies the tracks again")
@@ -294,16 +294,16 @@ func TestSync(t *testing.T) {
 
 	now = now.Add(25 * time.Hour)
 
-	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed)
 	assert.Equal(t, [3]int{5, 4, 2}, lib.asked(), "the albums are read again after a day")
 
 	lib.set(func(l *library) { l.marker = "" })
 
-	_, err = s.Sync(ctx, Origin{Key: server}, lib)
+	_, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
-	_, err = s.Sync(ctx, Origin{Key: server}, lib)
+	_, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.Equal(t, [3]int{7, 6, 2}, lib.asked(), "a server that says nothing of its library has its albums read each time")
 }
@@ -356,7 +356,7 @@ func TestSyncWritesChanges(t *testing.T) {
 
 			lib := newLibrary(3, "")
 
-			_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+			_, err := s.Sync(t.Context(), source.Origin{Key: server}, lib)
 			require.NoError(t, err)
 
 			albums, tracks := written(Albums), written(Tracks)
@@ -364,19 +364,19 @@ func TestSyncWritesChanges(t *testing.T) {
 
 			lib.set(tt.change)
 
-			changed, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+			changed, err := s.Sync(t.Context(), source.Origin{Key: server}, lib)
 			require.NoError(t, err)
 			assert.Equal(t, tt.albums, changed)
 			assert.Equal(t, tt.albums, written(Albums) != albums)
 			assert.Equal(t, tt.tracks, written(Tracks) != tracks)
 
-			listed, err := s.Catalog(Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{
+			listed, err := s.Catalog(source.Origin{Key: server}).Albums(t.Context(), catalog.AlbumQuery{
 				Limit: pageRows, Sort: catalog.SortAdded,
 			})
 			require.NoError(t, err)
 			assert.Equal(t, refsOf(lib.albums), refsOf(listed.Items), "in the server's order of its newest albums")
 
-			state, err := s.State(t.Context(), Origin{Key: server}, Albums)
+			state, err := s.State(t.Context(), source.Origin{Key: server}, Albums)
 			require.NoError(t, err)
 			assert.Equal(t, now, state.Synced)
 			assert.Equal(t, lib.marker, state.Marker)
@@ -427,7 +427,7 @@ func TestSyncPages(t *testing.T) {
 	lib := newLibrary(300, "scan-1")
 	lib.uncounted, lib.grows = true, true
 
-	changed, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+	changed, err := s.Sync(t.Context(), source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.True(t, changed)
 	assert.Equal(t, [3]int{1, 3, 9}, lib.asked(), "1,200 albums in 3 pages, 3,600 tracks in 8 and an empty one")
@@ -450,7 +450,7 @@ func TestSyncUnplayable(t *testing.T) {
 		lib.unplayable[track.Ref] = true
 	}
 
-	_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+	_, err := s.Sync(t.Context(), source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 
 	_, tracks := totals(t, s)
@@ -470,7 +470,7 @@ func TestSyncWithoutIDs(t *testing.T) {
 		lib.tracks[i].Ref = ""
 	}
 
-	_, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+	_, err := s.Sync(t.Context(), source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 
 	_, tracks := totals(t, s)
@@ -486,7 +486,7 @@ func TestSyncWithoutTracks(t *testing.T) {
 	lib := newLibrary(2, "scan-1")
 	lib.tracksErr = source.ErrNoTrackListing
 
-	changed, err := s.Sync(t.Context(), Origin{Key: server}, lib)
+	changed, err := s.Sync(t.Context(), source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.True(t, changed)
 
@@ -494,11 +494,11 @@ func TestSyncWithoutTracks(t *testing.T) {
 	assert.Equal(t, 8, albums)
 	assert.Equal(t, -1, tracks)
 
-	changed, err = s.Sync(t.Context(), Origin{Key: server}, lib)
+	changed, err = s.Sync(t.Context(), source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed)
 
-	require.NoError(t, s.Resync(t.Context(), Origin{Key: server}, lib))
+	require.NoError(t, s.Resync(t.Context(), source.Origin{Key: server}, lib))
 
 	_, tracks = totals(t, s)
 	assert.Equal(t, -1, tracks)
@@ -517,14 +517,14 @@ func TestSyncFailures(t *testing.T) {
 
 	lib.markerErr = source.ErrLibraryBusy
 
-	_, err := s.Sync(ctx, Origin{Key: server}, lib)
+	_, err := s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.ErrorIs(t, err, source.ErrLibraryBusy)
-	require.ErrorIs(t, s.Resync(ctx, Origin{Key: server}, lib), source.ErrLibraryBusy)
+	require.ErrorIs(t, s.Resync(ctx, source.Origin{Key: server}, lib), source.ErrLibraryBusy)
 	assert.Equal(t, [3]int{2, 0, 0}, lib.asked())
 
 	lib.set(func(l *library) { l.markerErr = nil })
 
-	_, err = s.Sync(ctx, Origin{Key: server}, lib)
+	_, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 
 	lib.set(func(l *library) {
@@ -532,10 +532,10 @@ func TestSyncFailures(t *testing.T) {
 		l.albums = l.albums[:900]
 	})
 
-	changed, err := s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err := s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.ErrorIs(t, err, errDown)
 	assert.False(t, changed)
-	require.ErrorIs(t, s.Resync(ctx, Origin{Key: server}, lib), errDown)
+	require.ErrorIs(t, s.Resync(ctx, source.Origin{Key: server}, lib), errDown)
 
 	albums, tracks := totals(t, s)
 	assert.Equal(t, 1200, albums, "the albums stay as the last whole copy had them")
@@ -543,7 +543,7 @@ func TestSyncFailures(t *testing.T) {
 
 	lib.set(func(l *library) { l.albumsErr, l.tracksErr = nil, errDown })
 
-	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.ErrorIs(t, err, errDown)
 	assert.True(t, changed, "the albums changed before the tracks failed")
 
@@ -553,7 +553,7 @@ func TestSyncFailures(t *testing.T) {
 
 	lib.set(func(l *library) { l.tracksErr = nil })
 
-	changed, err = s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.True(t, changed, "the tracks are copied once the server answers, beside the albums already copied")
 }
@@ -567,15 +567,15 @@ func TestResync(t *testing.T) {
 	lib := newLibrary(3, "scan-1")
 	ctx := t.Context()
 
-	_, err := s.Sync(ctx, Origin{Key: server}, lib)
+	_, err := s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 
 	lib.set(func(l *library) { l.tracks[0].Title = "Retagged" })
 
-	require.NoError(t, s.Resync(ctx, Origin{Key: server}, lib))
+	require.NoError(t, s.Resync(ctx, source.Origin{Key: server}, lib))
 	assert.Equal(t, [3]int{2, 2, 2}, lib.asked())
 
-	page, err := s.Catalog(Origin{Key: server}).Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackTitle})
+	page, err := s.Catalog(source.Origin{Key: server}).Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackTitle})
 	require.NoError(t, err)
 	assert.Equal(t, "Retagged", page.Items[0].Title)
 }

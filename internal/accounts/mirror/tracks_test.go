@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestTracks covers the track listing of a copy:
@@ -28,7 +29,7 @@ func TestTracks(t *testing.T) {
 	tracks := tracksOf(albums)
 	copied(t, s, server, albums, tracks)
 
-	c := s.Catalog(Origin{Key: server})
+	c := s.Catalog(source.Origin{Key: server})
 
 	for _, sort := range catalog.TrackSorts() {
 		for _, reversed := range []bool{false, true} {

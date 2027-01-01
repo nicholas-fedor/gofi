@@ -196,7 +196,7 @@ func (k *Keeper) copyDue(
 			continue
 		}
 
-		moved, err := k.update(ctx, Origin{Key: key, Revision: known.revisions[key]}, server, known.due[key])
+		moved, err := k.update(ctx, known.origin(key), server, known.due[key])
 		if moved {
 			changed(key)
 		}
@@ -257,7 +257,7 @@ func (k *Keeper) offer(ctx context.Context, registry *source.Registry, known *fo
 		return
 	}
 
-	orders, err := k.store.Sorting(ctx, Origin{Key: key, Revision: known.revisions[key]}, &own)
+	orders, err := k.store.Sorting(ctx, known.origin(key), &own)
 	if err != nil {
 		if ctx.Err() == nil {
 			k.log.Warn().Err(err).Str("source", key).Msg("could not read the orders of a server's copies")
@@ -313,7 +313,7 @@ func (k *Keeper) takeAsked() map[string]struct{} {
 // Returns:
 //   - bool: whether the listings read other rows than before.
 //   - error: [source.ErrLibraryBusy] while the server scans its library, or the failure.
-func (k *Keeper) update(ctx context.Context, from Origin, server source.Mirrored, how plan) (bool, error) {
+func (k *Keeper) update(ctx context.Context, from source.Origin, server source.Mirrored, how plan) (bool, error) {
 	if how != again {
 		return k.store.Sync(ctx, from, server)
 	}

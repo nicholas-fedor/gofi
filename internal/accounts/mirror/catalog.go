@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -55,7 +56,7 @@ type Catalog struct {
 	// db is the open store.
 	db *store.Store
 	// from is the source, with the revision whose copies it lists.
-	from Origin
+	from source.Origin
 	// keyed counts how often the names in the copies were keyed again, which changes the order of the kept
 	// listings.
 	keyed *atomic.Int64

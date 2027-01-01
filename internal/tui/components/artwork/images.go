@@ -248,7 +248,7 @@ func loadCover(
 	}
 
 	if key.protocol == graphics.Kitty && size != (image.Point{}) {
-		file, err := loader.Picture(ctx, src, key.source, key.album, size)
+		file, err := loader.Picture(ctx, src, key.from, key.album, size)
 		if err != nil {
 			return nil, "", err //nolint:wrapcheck // The loader's failure says what it is.
 		}
@@ -261,7 +261,7 @@ func loadCover(
 		}
 	}
 
-	img, err := loader.Load(ctx, src, key.source, key.album, size)
+	img, err := loader.Load(ctx, src, key.from, key.album, size)
 	if err != nil {
 		return nil, "", err //nolint:wrapcheck // The loader's failure says what it is.
 	}

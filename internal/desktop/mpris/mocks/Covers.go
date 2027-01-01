@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,8 +51,8 @@ func (_m *MockCovers) EXPECT() *MockCovers_Expecter {
 }
 
 // Path provides a mock function for the type MockCovers
-func (_mock *MockCovers) Path(source string, album string) (string, bool) {
-	ret := _mock.Called(source, album)
+func (_mock *MockCovers) Path(from source.Origin, album string) (string, bool) {
+	ret := _mock.Called(from, album)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Path")
@@ -59,16 +60,16 @@ func (_mock *MockCovers) Path(source string, album string) (string, bool) {
 
 	var r0 string
 	var r1 bool
-	if returnFunc, ok := ret.Get(0).(func(string, string) (string, bool)); ok {
-		return returnFunc(source, album)
+	if returnFunc, ok := ret.Get(0).(func(source.Origin, string) (string, bool)); ok {
+		return returnFunc(from, album)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string, string) string); ok {
-		r0 = returnFunc(source, album)
+	if returnFunc, ok := ret.Get(0).(func(source.Origin, string) string); ok {
+		r0 = returnFunc(from, album)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
-	if returnFunc, ok := ret.Get(1).(func(string, string) bool); ok {
-		r1 = returnFunc(source, album)
+	if returnFunc, ok := ret.Get(1).(func(source.Origin, string) bool); ok {
+		r1 = returnFunc(from, album)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
@@ -81,17 +82,17 @@ type MockCovers_Path_Call struct {
 }
 
 // Path is a helper method to define mock.On call
-//   - source string
+//   - from source.Origin
 //   - album string
-func (_e *MockCovers_Expecter) Path(source any, album any) *MockCovers_Path_Call {
-	return &MockCovers_Path_Call{Call: _e.mock.On("Path", source, album)}
+func (_e *MockCovers_Expecter) Path(from any, album any) *MockCovers_Path_Call {
+	return &MockCovers_Path_Call{Call: _e.mock.On("Path", from, album)}
 }
 
-func (_c *MockCovers_Path_Call) Run(run func(source string, album string)) *MockCovers_Path_Call {
+func (_c *MockCovers_Path_Call) Run(run func(from source.Origin, album string)) *MockCovers_Path_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 source.Origin
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(source.Origin)
 		}
 		var arg1 string
 		if args[1] != nil {
@@ -110,7 +111,7 @@ func (_c *MockCovers_Path_Call) Return(s string, b bool) *MockCovers_Path_Call {
 	return _c
 }
 
-func (_c *MockCovers_Path_Call) RunAndReturn(run func(source string, album string) (string, bool)) *MockCovers_Path_Call {
+func (_c *MockCovers_Path_Call) RunAndReturn(run func(from source.Origin, album string) (string, bool)) *MockCovers_Path_Call {
 	_c.Call.Return(run)
 	return _c
 }

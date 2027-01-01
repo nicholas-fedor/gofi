@@ -38,6 +38,8 @@ type Loader struct {
 	Loads []string
 	// Srcs records the fetcher each load was given, in order.
 	Srcs []source.ArtFetcher
+	// Origins records the origin each load was given, in order.
+	Origins []source.Origin
 	// CtxErrs records the error of each load's context when it ran, in order.
 	CtxErrs []error
 	// Sizes records the picture in pixels each load asked for, or the zero point for the whole
@@ -61,7 +63,7 @@ const (
 // Parameters:
 //   - ctx: the context, whose error is recorded and returned.
 //   - src: the album's source.
-//   - key: the source's key.
+//   - from: the origin of the album's source.
 //   - album: the album's ref.
 //   - size: the side in pixels the cover is asked for.
 //
@@ -69,9 +71,10 @@ const (
 //   - [image.Image]: the cover.
 //   - error: the context's error, Err, or [source.ErrNoArt] for an album without a cover.
 func (f *Loader) Load(
-	ctx context.Context, src source.ArtFetcher, key, album string, size image.Point,
+	ctx context.Context, src source.ArtFetcher, from source.Origin, album string, size image.Point,
 ) (image.Image, error) {
-	f.Loads = append(f.Loads, key+"/"+album)
+	f.Loads = append(f.Loads, from.Key+"/"+album)
+	f.Origins = append(f.Origins, from)
 	f.Sizes = append(f.Sizes, size)
 	f.Srcs = append(f.Srcs, src)
 	f.CtxErrs = append(f.CtxErrs, ctx.Err())
@@ -98,14 +101,16 @@ func (f *Loader) Load(
 //
 // Parameters:
 //   - ctx: ends the call.
-//   - key: the source's key.
+//   - from: the origin of the album's source.
 //   - album: the album's ref.
 //
 // Returns:
 //   - []byte: the cover as a PNG file.
 //   - error: the loader's failure, ctx's end, or [source.ErrNoArt] for an album without a cover.
-func (f *Loader) Picture(ctx context.Context, _ source.ArtFetcher, key, album string, _ image.Point) ([]byte, error) {
-	f.Pictures = append(f.Pictures, key+"/"+album)
+func (f *Loader) Picture(
+	ctx context.Context, _ source.ArtFetcher, from source.Origin, album string, _ image.Point,
+) ([]byte, error) {
+	f.Pictures = append(f.Pictures, from.Key+"/"+album)
 
 	err := ctx.Err()
 	if err != nil {
@@ -139,8 +144,8 @@ func (f *Loader) Picture(ctx context.Context, _ source.ArtFetcher, key, album st
 //   - *Loader: the loader.
 func Known() *Loader {
 	return &Loader{
-		Err: nil, Covers: map[string]image.Image{CoverRef: Quadrants()}, Loads: nil, Srcs: nil, CtxErrs: nil,
-		Sizes: nil, Pictures: nil,
+		Err: nil, Covers: map[string]image.Image{CoverRef: Quadrants()}, Loads: nil, Srcs: nil, Origins: nil,
+		CtxErrs: nil, Sizes: nil, Pictures: nil,
 	}
 }
 

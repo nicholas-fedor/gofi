@@ -25,13 +25,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fakeCovers is the art cache in the tests. Its find function returns the files of the covers it
 // keeps, and its stored channel receives once it stores a cover.
 type fakeCovers struct {
 	// find returns the file of an album's cover.
-	find func(source, album string) (string, bool)
+	find func(from source.Origin, album string) (string, bool)
 	// stored receives once a cover is stored.
 	stored chan struct{}
 }
@@ -111,13 +112,15 @@ func TestFollowStoredCover(t *testing.T) {
 	var kept atomic.Bool
 
 	covers := fakeCovers{
-		find:   func(_, album string) (string, bool) { return coverPath, kept.Load() && album == coverAlbum },
+		find: func(_ source.Origin, album string) (string, bool) {
+			return coverPath, kept.Load() && album == coverAlbum
+		},
 		stored: make(chan struct{}, 1),
 	}
 	conn := bustest.Dial(t, address)
 
 	go func() {
-		f.result = New(nil, f.ctrl, covers, nil, nil, nopLog()).serve(ctx, conn, f.states)
+		f.result = New(nil, f.ctrl, covers, localOrigins(), nil, nil, nopLog()).serve(ctx, conn, f.states)
 		close(f.done)
 	}()
 
@@ -145,6 +148,51 @@ func TestFollowStoredCover(t *testing.T) {
 	meta, ok := changed[propMetadata].Value().(map[string]dbus.Variant)
 	require.True(t, ok, "the metadata changed")
 	assert.Equal(t, "file:///cache/gofi/art/cover%20one.png", meta[propArtURL].Value())
+}
+
+// TestFollowEditedSource covers a source edited to another server while its entry is paused, so no snapshot
+// comes. Clients hear at once that the entry has no cover, since the one shown is from the server before.
+func TestFollowEditedSource(t *testing.T) {
+	t.Parallel()
+
+	address := bustest.Start(t)
+	paused := withAlbum(coverAlbum)
+	paused.Status = playback.StatusPaused
+
+	f, ctx := newFixture(t, address, paused)
+	registry := localOrigins()
+	covers := finder(new([]string), 0)
+	conn := bustest.Dial(t, address)
+
+	go func() {
+		f.result = New(nil, f.ctrl, covers, registry, nil, nil, nopLog()).serve(ctx, conn, f.states)
+		close(f.done)
+	}()
+
+	t.Cleanup(func() { _ = f.stop(t) })
+
+	f.waitOwner(t, busName)
+
+	// A change the player signals shows it follows the snapshots, so it already told the metadata with the
+	// cover.
+	louder := *paused
+	louder.Volume = 0.9
+	f.push(&louder)
+	f.signal(t)
+
+	registry.Put(&source.Connection{Key: source.LocalKey, Revision: 1})
+
+	sig := f.signal(t)
+	require.Equal(t, ifaceProps+".PropertiesChanged", sig.Name)
+	require.Len(t, sig.Body, 3)
+
+	changed, ok := sig.Body[1].(map[string]dbus.Variant)
+	require.True(t, ok)
+
+	meta, ok := changed[propMetadata].Value().(map[string]dbus.Variant)
+	require.True(t, ok, "the metadata changed")
+	assert.NotContains(t, meta, propArtURL)
+	assert.Contains(t, meta, "xesam:title", "the rest of the metadata stays")
 }
 
 // TestServeReleasesName covers the end of a player. Once its context ends, serve returns and
@@ -177,7 +225,7 @@ func TestServeInstanceName(t *testing.T) {
 	done := make(chan error, 1)
 
 	go func() {
-		done <- New(nil, f.ctrl, nil, nil, nil, nopLog()).serve(ctx, bustest.Dial(t, address), f.states)
+		done <- New(nil, f.ctrl, nil, nil, nil, nil, nopLog()).serve(ctx, bustest.Dial(t, address), f.states)
 	}()
 
 	instance := busName + ".instance" + strconv.Itoa(os.Getpid())
@@ -203,7 +251,7 @@ func TestServeLostBus(t *testing.T) {
 	address := bustest.Start(t)
 	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
 	conn := bustest.Dial(t, address)
-	controls := New(nil, f.ctrl, nil, nil, nil, nopLog())
+	controls := New(nil, f.ctrl, nil, nil, nil, nil, nopLog())
 	done := make(chan error, 1)
 
 	go func() { done <- controls.serve(ctx, conn, f.states) }()
@@ -234,7 +282,7 @@ func TestServeFailures(t *testing.T) {
 		states := make(chan playback.State)
 		close(states)
 
-		controls := New(nil, playbackmocks.NewMockTransport(t), nil, nil, nil, nopLog())
+		controls := New(nil, playbackmocks.NewMockTransport(t), nil, nil, nil, nil, nopLog())
 		require.NoError(t, controls.serve(t.Context(), bustest.Dial(t, address), states))
 	})
 
@@ -246,7 +294,7 @@ func TestServeFailures(t *testing.T) {
 		conn := bustest.Dial(t, address)
 		require.NoError(t, conn.Close())
 
-		require.Error(t, New(nil, f.ctrl, nil, nil, nil, nopLog()).serve(ctx, conn, f.states))
+		require.Error(t, New(nil, f.ctrl, nil, nil, nil, nil, nopLog()).serve(ctx, conn, f.states))
 	})
 }
 
@@ -262,7 +310,7 @@ func TestRun(t *testing.T) {
 
 	for run := range 2 {
 		f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
-		controls := New(session, f.ctrl, nil, nil, nil, nopLog())
+		controls := New(session, f.ctrl, nil, nil, nil, nil, nopLog())
 
 		done := make(chan error, 1)
 
@@ -303,21 +351,21 @@ func TestRunNoBus(t *testing.T) {
 	session := bus.NewSession(bus.Connect)
 	t.Cleanup(func() { _ = session.Close() })
 
-	err := New(session, playbackmocks.NewMockTransport(t), nil, nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
+	err := New(session, playbackmocks.NewMockTransport(t), nil, nil, nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 
 // Path returns the file of an album's cover.
 //
 // Parameters:
-//   - source: the key of the album's source.
+//   - from: the origin of the album's source.
 //   - album: the album's ref.
 //
 // Returns:
 //   - string: the cover's path.
 //   - bool: whether the cover is in a file.
-func (c fakeCovers) Path(source, album string) (string, bool) {
-	return c.find(source, album)
+func (c fakeCovers) Path(from source.Origin, album string) (string, bool) {
+	return c.find(from, album)
 }
 
 // Stored returns the channel a test tells of a stored cover on.
@@ -328,19 +376,31 @@ func (c fakeCovers) Stored(context.Context) <-chan struct{} {
 	return c.stored
 }
 
+// localOrigins returns the origins of the local files alone, at revision 0.
+//
+// Returns:
+//   - *source.Registry: the origins.
+func localOrigins() *source.Registry {
+	registry := source.NewRegistry()
+	registry.Put(&source.Connection{Key: source.LocalKey})
+
+	return registry
+}
+
 // finder returns covers that know the file of one local album's cover, and record the albums they
 // are asked about.
 //
 // Parameters:
 //   - asked: receives each source and album asked about.
+//   - revision: the revision of the local files the cover was kept at.
 //
 // Returns:
 //   - fakeCovers: the covers, which never tell of a stored cover.
-func finder(asked *[]string) fakeCovers {
-	return fakeCovers{find: func(source, album string) (string, bool) {
-		*asked = append(*asked, source+"/"+album)
+func finder(asked *[]string, revision int64) fakeCovers {
+	return fakeCovers{find: func(from source.Origin, album string) (string, bool) {
+		*asked = append(*asked, from.Key+"/"+album)
 
-		return coverPath, source == "local" && album == coverAlbum
+		return coverPath, from == (source.Origin{Key: source.LocalKey, Revision: revision}) && album == coverAlbum
 	}, stored: nil}
 }
 
@@ -368,7 +428,7 @@ func TestArtURL(t *testing.T) {
 	nothing := song(playback.StatusStopped, 0)
 	nothing.Current = 0
 
-	relative := fakeCovers{find: func(string, string) (string, bool) { return "cover.png", true }, stored: nil}
+	relative := fakeCovers{find: func(source.Origin, string) (string, bool) { return "cover.png", true }, stored: nil}
 
 	// tests lists each snapshot and finder, and the URL they give.
 	tests := []struct {
@@ -384,13 +444,13 @@ func TestArtURL(t *testing.T) {
 		ok bool
 	}{
 		{
-			name: "kept cover", st: withAlbum(coverAlbum), find: finder(new([]string)),
+			name: "kept cover", st: withAlbum(coverAlbum), find: finder(new([]string), 0),
 			want: "file:///cache/gofi/art/cover%20one.png", ok: true,
 		},
 		{name: "no finder", st: withAlbum(coverAlbum), find: nil, want: "", ok: false},
-		{name: "nothing current", st: nothing, find: finder(new([]string)), want: "", ok: false},
-		{name: "no album ref", st: withAlbum(""), find: finder(new([]string)), want: "", ok: false},
-		{name: "cover not kept", st: withAlbum("Miles Davis\x1fBitches Brew"), find: finder(new([]string))},
+		{name: "nothing current", st: nothing, find: finder(new([]string), 0), want: "", ok: false},
+		{name: "no album ref", st: withAlbum(""), find: finder(new([]string), 0), want: "", ok: false},
+		{name: "cover not kept", st: withAlbum("Miles Davis\x1fBitches Brew"), find: finder(new([]string), 0)},
 		{name: "relative path", st: withAlbum(coverAlbum), find: relative, want: "", ok: false},
 	}
 
@@ -398,11 +458,33 @@ func TestArtURL(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			link, ok := artURL(tt.st, tt.find)
+			link, ok := artURL(tt.st, tt.find, localOrigins())
 			assert.Equal(t, tt.ok, ok)
 			assert.Equal(t, tt.want, link)
 		})
 	}
+}
+
+// TestArtURLEdited covers a source edited to another server. The cover kept from the server before has no
+// URL, and the one kept at the source's own revision has. A source removed afterwards shows neither.
+func TestArtURLEdited(t *testing.T) {
+	t.Parallel()
+
+	registry := source.NewRegistry()
+	registry.Put(&source.Connection{Key: source.LocalKey, Revision: 1})
+
+	before, current := finder(new([]string), 0), finder(new([]string), 1)
+
+	_, ok := artURL(withAlbum(coverAlbum), before, registry)
+	assert.False(t, ok, "the cover is from the server before")
+
+	_, ok = artURL(withAlbum(coverAlbum), current, registry)
+	assert.True(t, ok)
+
+	registry.Remove(source.LocalKey)
+
+	_, ok = artURL(withAlbum(coverAlbum), before, registry)
+	assert.False(t, ok, "the server before does not come back")
 }
 
 // TestPlayerArt covers the properties clients read of the player:
@@ -414,7 +496,7 @@ func TestPlayerArt(t *testing.T) {
 
 	var asked []string
 
-	srv := &server{art: finder(&asked), latest: atomic.Pointer[playback.State]{}}
+	srv := &server{art: finder(&asked, 0), origins: localOrigins(), latest: atomic.Pointer[playback.State]{}}
 	st := withAlbum(coverAlbum)
 	srv.latest.Store(st)
 

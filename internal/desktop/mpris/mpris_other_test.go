@@ -22,5 +22,5 @@ func TestRunOther(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	require.NoError(t, New(nil, playbackmocks.NewMockTransport(t), nil, nil, nil, &log).Run(t.Context(), make(chan playback.State)))
+	require.NoError(t, New(nil, playbackmocks.NewMockTransport(t), nil, nil, nil, nil, &log).Run(t.Context(), make(chan playback.State)))
 }

@@ -164,7 +164,7 @@ func TestKeeperRun(t *testing.T) {
 		assert.Equal(t, []string{second}, heard.take())
 		assert.Equal(t, [3]int{4, 2, 2}, other.asked(), "a source asked for is copied again, once")
 
-		_, err := s.State(t.Context(), Origin{Key: server}, Albums)
+		_, err := s.State(t.Context(), source.Origin{Key: server}, Albums)
 		require.NoError(t, err)
 	})
 }
@@ -244,13 +244,13 @@ func TestKeeperDeletes(t *testing.T) {
 
 		synctest.Wait()
 
-		_, err := s.State(t.Context(), Origin{Key: "plex:9"}, Albums)
+		_, err := s.State(t.Context(), source.Origin{Key: "plex:9"}, Albums)
 		require.ErrorIs(t, err, ErrNoCopy, "the copies of a source gofi does not list are deleted")
 
-		_, err = s.State(t.Context(), Origin{Key: second}, Albums)
+		_, err = s.State(t.Context(), source.Origin{Key: second}, Albums)
 		require.NoError(t, err, "the copies of a listed source without a server stay")
 
-		before, err := s.State(t.Context(), Origin{Key: server}, Albums)
+		before, err := s.State(t.Context(), source.Origin{Key: server}, Albums)
 		require.NoError(t, err)
 
 		moved := newLibrary(2, "elsewhere-1")
@@ -260,12 +260,12 @@ func TestKeeperDeletes(t *testing.T) {
 		registry.Put(edited)
 		synctest.Wait()
 
-		after, err := s.State(t.Context(), Origin{Key: server, Revision: 1}, Albums)
+		after, err := s.State(t.Context(), source.Origin{Key: server, Revision: 1}, Albums)
 		require.NoError(t, err)
 		assert.NotEqual(t, before.Marker, after.Marker)
 		assert.Equal(t, [3]int{1, 1, 1}, moved.asked(), "an edited source is copied from the server it names now")
 
-		page, err := s.Catalog(Origin{Key: server, Revision: 1}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName})
+		page, err := s.Catalog(source.Origin{Key: server, Revision: 1}).Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName})
 		require.NoError(t, err)
 		assert.Equal(t, 8, page.Total)
 
@@ -273,7 +273,7 @@ func TestKeeperDeletes(t *testing.T) {
 		registry.Remove(second)
 		synctest.Wait()
 
-		for _, from := range []Origin{{Key: server, Revision: 1}, {Key: second}} {
+		for _, from := range []source.Origin{{Key: server, Revision: 1}, {Key: second}} {
 			_, err = s.State(t.Context(), from, Albums)
 			require.ErrorIs(t, err, ErrNoCopy, "the copies of a removed source are deleted")
 		}
@@ -468,7 +468,7 @@ func TestKeeperKeepsAfterRename(t *testing.T) {
 		assert.Empty(t, heard.take())
 		assert.Equal(t, [3]int{2, 1, 1}, lib.asked(), "the library is not copied again")
 
-		_, err := s.State(t.Context(), Origin{Key: server}, Albums)
+		_, err := s.State(t.Context(), source.Origin{Key: server}, Albums)
 		require.NoError(t, err)
 	})
 }

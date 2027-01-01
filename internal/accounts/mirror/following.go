@@ -38,6 +38,17 @@ const (
 	again
 )
 
+// origin returns the origin of a listed source.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Origin: the origin, with the revision of the listing the keeper follows.
+func (f *following) origin(key string) source.Origin {
+	return source.Origin{Key: key, Revision: f.revisions[key]}
+}
+
 // take takes in what gofi lists now. Each listed server waits for a check when it is listed for the
 // first time or was built again.
 //

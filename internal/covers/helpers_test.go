@@ -36,9 +36,6 @@ type fakeFetcher struct {
 	panics bool
 }
 
-// The source key the tests give the albums.
-const testKey = "subsonic:3"
-
 var _ source.ArtFetcher = (*fakeFetcher)(nil)
 
 // Art counts the fetch, waits for the gate, and returns the album's cover.
@@ -78,6 +75,14 @@ func (f *fakeFetcher) Art(ctx context.Context, album string) (io.ReadCloser, str
 	}
 
 	return io.NopCloser(bytes.NewReader(cover)), "image/png", nil
+}
+
+// testOrigin returns the origin the tests give the albums.
+//
+// Returns:
+//   - source.Origin: the origin, at revision 0.
+func testOrigin() source.Origin {
+	return source.Origin{Key: "subsonic:3", Revision: 0}
 }
 
 // fixture reads an image fixture from testdata.

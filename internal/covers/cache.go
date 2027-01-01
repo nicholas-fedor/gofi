@@ -153,7 +153,7 @@ func New(opts Options) (*Cache, error) {
 // Parameters:
 //   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
 //   - src: the album's source.
-//   - key: the source's key, such as "local" or "subsonic:3".
+//   - from: the origin of the album's source.
 //   - album: the album's Ref in its source.
 //   - size: the picture the caller draws the cover in, in pixels, or the zero point for the whole
 //     cover. A picture with a side over [source.ArtSize] is the whole cover too.
@@ -167,9 +167,9 @@ func New(opts Options) (*Cache, error) {
 //     decode, it also says the image does not decode. Otherwise the context's end or the source's
 //     failure.
 func (c *Cache) Load(
-	ctx context.Context, src source.ArtFetcher, key, album string, size image.Point,
+	ctx context.Context, src source.ArtFetcher, from source.Origin, album string, size image.Point,
 ) (image.Image, error) {
-	want := newWanted(key, album, size)
+	want := newWanted(from, album, size)
 
 	img, err := c.lookup(want.name)
 
@@ -196,7 +196,7 @@ func (c *Cache) Load(
 // Parameters:
 //   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
 //   - src: the album's source.
-//   - key: the source's key, such as "local" or "subsonic:3".
+//   - from: the origin of the album's source.
 //   - album: the album's Ref in its source.
 //   - size: the picture the caller draws the cover in, in pixels, or the zero point for the whole
 //     cover. A picture with a side over [source.ArtSize] is the whole cover too.
@@ -207,9 +207,9 @@ func (c *Cache) Load(
 //   - error: [source.ErrNoArt] for an album without a cover, or else the context's end or the
 //     source's failure.
 func (c *Cache) Picture(
-	ctx context.Context, src source.ArtFetcher, key, album string, size image.Point,
+	ctx context.Context, src source.ArtFetcher, from source.Origin, album string, size image.Point,
 ) ([]byte, error) {
-	want := newWanted(key, album, size)
+	want := newWanted(from, album, size)
 
 	file, err := c.read(want.name)
 

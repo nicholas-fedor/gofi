@@ -7,6 +7,7 @@ import (
 	"image/color"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 )
 
@@ -84,7 +85,8 @@ func (a *Artwork) key(sourceKey, album string, size TileSize, bg color.Color) (t
 	}
 
 	key := tileKey{
-		source: sourceKey, album: album, size: size, profile: a.profile, bg: back, ink: color.RGBA{},
+		from: source.Origin{Key: sourceKey, Revision: a.revisions[sourceKey]}, album: album, size: size,
+		profile: a.profile, bg: back, ink: color.RGBA{},
 		protocol: a.gfx.protocol, cell: graphics.Size{Width: 0, Height: 0},
 	}
 
@@ -110,7 +112,7 @@ func (a *Artwork) key(sourceKey, album string, size TileSize, bg color.Color) (t
 // Returns:
 //   - bool: whether it has none.
 func (a *Artwork) bare(key *tileKey) bool {
-	if key.album == "" || a.artless[key.source] {
+	if key.album == "" || a.artless[key.from.Key] {
 		return true
 	}
 
@@ -118,7 +120,7 @@ func (a *Artwork) bare(key *tileKey) bool {
 		return tile == nil
 	}
 
-	_, failed := a.waits[coverAlbum{source: key.source, album: key.album}]
+	_, failed := a.waits[coverAlbum{from: key.from, album: key.album}]
 
 	return failed
 }

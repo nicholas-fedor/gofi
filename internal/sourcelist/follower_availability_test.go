@@ -84,8 +84,36 @@ func TestAvailability(t *testing.T) {
 	_, ok = listed.Warmer(source.LocalKey)
 	assert.False(t, ok)
 
-	assert.Nil(t, listed.ArtFetcher("nowhere:1"), "a source the follower does not hold fetches no covers")
-	assert.Nil(t, listed.ArtFetcher(source.LocalKey), "a source with no fetcher fetches none")
+	assert.Nil(t, artOf(listed, "nowhere:1"), "a source the follower does not hold fetches no covers")
+	assert.Nil(t, artOf(listed, source.LocalKey), "a source with no fetcher fetches none")
+}
+
+// artOf returns what fetches the covers of a source.
+//
+// Parameters:
+//   - f: the follower.
+//   - key: the source's key.
+//
+// Returns:
+//   - source.ArtFetcher: the fetcher, or nil.
+func artOf(f *Follower, key string) source.ArtFetcher {
+	fetcher, _ := f.ArtFetcher(key)
+
+	return fetcher
+}
+
+// TestArtOrigin covers the origin a source's covers are kept by. It has the source's revision, and a source
+// the lists leave out is at revision 0.
+func TestArtOrigin(t *testing.T) {
+	t.Parallel()
+
+	listed := NewFollower([]source.Connection{{Key: "subsonic:3", Revision: 2}})
+
+	_, from := listed.ArtFetcher("subsonic:3")
+	assert.Equal(t, source.Origin{Key: "subsonic:3", Revision: 2}, from)
+
+	_, from = listed.ArtFetcher(source.RadioKey)
+	assert.Equal(t, source.Origin{Key: source.RadioKey, Revision: 0}, from)
 }
 
 // TestKeepArt covers the art of a source the lists leave out, such as internet radio's, which is
@@ -96,11 +124,11 @@ func TestKeepArt(t *testing.T) {
 	listed := NewFollower(nil)
 	art := mocks.NewMockArtFetcher(t)
 
-	assert.Nil(t, listed.ArtFetcher(source.RadioKey), "no art until it is kept")
+	assert.Nil(t, artOf(listed, source.RadioKey), "no art until it is kept")
 
 	listed.KeepArt(source.RadioKey, art)
-	assert.Same(t, art, listed.ArtFetcher(source.RadioKey))
+	assert.Same(t, art, artOf(listed, source.RadioKey))
 
 	listed.KeepArt(source.RadioKey, nil)
-	assert.Nil(t, listed.ArtFetcher(source.RadioKey))
+	assert.Nil(t, artOf(listed, source.RadioKey))
 }

@@ -36,18 +36,6 @@ type Registry struct {
 	mu sync.RWMutex
 }
 
-// Sorting is the orders a listed source lists in.
-type Sorting struct {
-	// Albums are the album orders, in the sort menu's order.
-	Albums []catalog.AlbumSort
-	// Reversible are the album orders the source also lists the other way.
-	Reversible []catalog.AlbumSort
-	// Artists are the artist orders, each either way, in menu order.
-	Artists []catalog.ArtistSort
-	// Tracks are the track orders, each either way, in menu order.
-	Tracks []catalog.TrackSort
-}
-
 // NewRegistry returns an empty registry.
 //
 // Returns:
@@ -190,6 +178,25 @@ func (r *Registry) Offer(key string, build uint64, orders *Sorting) {
 	r.listed[key] = conn
 
 	r.publish()
+}
+
+// Origin returns the origin of the source with key, for what gofi keeps from the source.
+//
+// Parameters:
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - Origin: the origin, at revision 0 for a source that is not listed but has a player, such as the stations.
+//   - bool: whether the source is in the registry. The revision of one that is not, such as a removed
+//     server, is not known.
+func (r *Registry) Origin(key string) (Origin, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	conn, listed := r.listed[key]
+	_, plays := r.players[key]
+
+	return Origin{Key: key, Revision: conn.Revision}, listed || plays
 }
 
 // Put lists a source in place of any with its key, and its player plays the source's items. A
@@ -381,16 +388,4 @@ func boolOrder(a, b bool) int {
 	default:
 		return -1
 	}
-}
-
-// Equal reports whether two sets of orders list the same orders in the same menu order.
-//
-// Parameters:
-//   - other: the other orders.
-//
-// Returns:
-//   - bool: whether they do.
-func (s *Sorting) Equal(other *Sorting) bool {
-	return slices.Equal(s.Albums, other.Albums) && slices.Equal(s.Reversible, other.Reversible) &&
-		slices.Equal(s.Artists, other.Artists) && slices.Equal(s.Tracks, other.Tracks)
 }

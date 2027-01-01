@@ -303,6 +303,14 @@ func MarkSignIn(err, signedOut error) error {
 	return err
 }
 
+// Origin returns the origin of what the source gives.
+//
+// Returns:
+//   - Origin: the origin.
+func (c *Connection) Origin() Origin {
+	return Origin{Key: c.Key, Revision: c.Revision}
+}
+
 // PlaylistPaging returns how the source's listing of playlists loads. A server whose album and
 // track listings gofi copies still lists its playlists itself, so they do not answer from this
 // computer.

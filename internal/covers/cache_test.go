@@ -127,12 +127,12 @@ func TestLoadKeepsCover(t *testing.T) {
 			cache, dir := newTestCache(t, Options{})
 			src := &fakeFetcher{covers: map[string][]byte{"al-1": fixture(t, tt.file)}}
 
-			img, err := cache.Load(t.Context(), src, testKey, "al-1", image.Point{})
+			img, err := cache.Load(t.Context(), src, testOrigin(), "al-1", image.Point{})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, size(img))
-			assert.True(t, exists(filepath.Join(dir, fileName(image.Point{}, testKey, "al-1")+pngExt)))
+			assert.True(t, exists(filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-1")+pngExt)))
 
-			img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testKey, "al-1", image.Point{})
+			img, err = cache.Load(t.Context(), &fakeFetcher{err: errOffline}, testOrigin(), "al-1", image.Point{})
 			require.NoError(t, err, "the second load answers from the disk")
 			assert.Equal(t, tt.want, size(img))
 			assert.Equal(t, int32(1), src.calls.Load())
@@ -149,19 +149,19 @@ func TestLoadRemembersNoArt(t *testing.T) {
 		cache, dir := newTestCache(t, Options{MissTTL: time.Hour})
 		src := &fakeFetcher{}
 
-		_, err := cache.Load(t.Context(), src, testKey, "al-2", image.Point{})
+		_, err := cache.Load(t.Context(), src, testOrigin(), "al-2", image.Point{})
 		require.ErrorIs(t, err, source.ErrNoArt)
-		assert.True(t, exists(filepath.Join(dir, fileName(image.Point{}, testKey, "al-2")+missExt)))
+		assert.True(t, exists(filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-2")+missExt)))
 
 		time.Sleep(59 * time.Minute)
 
-		_, err = cache.Load(t.Context(), src, testKey, "al-2", image.Point{})
+		_, err = cache.Load(t.Context(), src, testOrigin(), "al-2", image.Point{})
 		require.ErrorIs(t, err, source.ErrNoArt)
 		assert.Equal(t, int32(1), src.calls.Load(), "a fresh miss answers without asking")
 
 		time.Sleep(2 * time.Minute)
 
-		_, err = cache.Load(t.Context(), src, testKey, "al-2", image.Point{})
+		_, err = cache.Load(t.Context(), src, testOrigin(), "al-2", image.Point{})
 		require.ErrorIs(t, err, source.ErrNoArt)
 		assert.Equal(t, int32(2), src.calls.Load(), "a stale miss asks again")
 	})
@@ -175,11 +175,11 @@ func TestLoadBadImage(t *testing.T) {
 	cache, _ := newTestCache(t, Options{})
 	src := &fakeFetcher{covers: map[string][]byte{"al-3": []byte("<html>not an image</html>")}}
 
-	_, err := cache.Load(t.Context(), src, testKey, "al-3", image.Point{})
+	_, err := cache.Load(t.Context(), src, testOrigin(), "al-3", image.Point{})
 	require.ErrorIs(t, err, errBadImage)
 	require.ErrorIs(t, err, source.ErrNoArt)
 
-	_, err = cache.Load(t.Context(), src, testKey, "al-3", image.Point{})
+	_, err = cache.Load(t.Context(), src, testOrigin(), "al-3", image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt)
 	assert.Equal(t, int32(1), src.calls.Load())
 }
@@ -193,13 +193,13 @@ func TestLoadFailureNotRemembered(t *testing.T) {
 	src := &fakeFetcher{err: errOffline}
 
 	for range 2 {
-		_, err := cache.Load(t.Context(), src, testKey, "al-4", image.Point{})
+		_, err := cache.Load(t.Context(), src, testOrigin(), "al-4", image.Point{})
 		require.ErrorIs(t, err, errOffline)
 		require.NotErrorIs(t, err, source.ErrNoArt)
 	}
 
 	assert.Equal(t, int32(2), src.calls.Load())
-	assert.False(t, exists(filepath.Join(dir, fileName(image.Point{}, testKey, "al-4")+missExt)))
+	assert.False(t, exists(filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-4")+missExt)))
 }
 
 // TestLoadShared covers callers asking for the same cover at once. One fetch serves them all,
@@ -220,7 +220,7 @@ func TestLoadShared(t *testing.T) {
 		)
 
 		for i := range callers {
-			wg.Go(func() { imgs[i], errs[i] = cache.Load(t.Context(), src, testKey, "al-5", image.Point{}) })
+			wg.Go(func() { imgs[i], errs[i] = cache.Load(t.Context(), src, testOrigin(), "al-5", image.Point{}) })
 		}
 
 		synctest.Wait()
@@ -252,8 +252,8 @@ func TestLoadCallerLeaves(t *testing.T) {
 			leftErr, waitedErr error
 		)
 
-		wg.Go(func() { _, leftErr = cache.Load(leaving, src, testKey, "al-6", image.Point{}) })
-		wg.Go(func() { kept, waitedErr = cache.Load(t.Context(), src, testKey, "al-6", image.Point{}) })
+		wg.Go(func() { _, leftErr = cache.Load(leaving, src, testOrigin(), "al-6", image.Point{}) })
+		wg.Go(func() { kept, waitedErr = cache.Load(t.Context(), src, testOrigin(), "al-6", image.Point{}) })
 
 		synctest.Wait()
 		leave()
@@ -284,16 +284,16 @@ func TestLoadLastCallerLeaves(t *testing.T) {
 			cancel()
 		}()
 
-		_, err := cache.Load(ctx, src, testKey, "al-7", image.Point{})
+		_, err := cache.Load(ctx, src, testOrigin(), "al-7", image.Point{})
 		require.ErrorIs(t, err, context.Canceled)
 
 		cache.Wait()
 		assert.Equal(t, int32(1), src.ended.Load(), "the fetch ends with its last caller")
-		assert.False(t, exists(filepath.Join(dir, fileName(image.Point{}, testKey, "al-7")+missExt)))
+		assert.False(t, exists(filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-7")+missExt)))
 
 		close(src.gate)
 
-		img, err := cache.Load(t.Context(), src, testKey, "al-7", image.Point{})
+		img, err := cache.Load(t.Context(), src, testOrigin(), "al-7", image.Point{})
 		require.NoError(t, err)
 		assert.Equal(t, image.Pt(64, 48), size(img))
 		assert.Equal(t, int32(2), src.calls.Load())
@@ -310,10 +310,10 @@ func TestLoadTimeout(t *testing.T) {
 		src := &fakeFetcher{gate: make(chan struct{})}
 		start := time.Now()
 
-		_, err := cache.Load(t.Context(), src, testKey, "al-8", image.Point{})
+		_, err := cache.Load(t.Context(), src, testOrigin(), "al-8", image.Point{})
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		assert.Equal(t, 5*time.Second, time.Since(start))
-		assert.False(t, exists(filepath.Join(dir, fileName(image.Point{}, testKey, "al-8")+missExt)))
+		assert.False(t, exists(filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-8")+missExt)))
 	})
 }
 
@@ -323,7 +323,7 @@ func TestLoadPanic(t *testing.T) {
 
 	cache, _ := newTestCache(t, Options{})
 
-	_, err := cache.Load(t.Context(), &fakeFetcher{panics: true}, testKey, "al-9", image.Point{})
+	_, err := cache.Load(t.Context(), &fakeFetcher{panics: true}, testOrigin(), "al-9", image.Point{})
 	require.ErrorIs(t, err, errPanic)
 	assert.Contains(t, err.Error(), "the source broke")
 }
@@ -334,14 +334,14 @@ func TestLoadCorruptCachedFile(t *testing.T) {
 	t.Parallel()
 
 	cache, dir := newTestCache(t, Options{})
-	path := filepath.Join(dir, fileName(image.Point{}, testKey, "al-10")+pngExt)
+	path := filepath.Join(dir, fileName(image.Point{}, testOrigin(), "al-10")+pngExt)
 
 	require.NoError(t, os.MkdirAll(dir, 0o700))
 	require.NoError(t, os.WriteFile(path, []byte(pngMagic+"truncated"), 0o600))
 
 	src := &fakeFetcher{covers: map[string][]byte{"al-10": fixture(t, "cover.jpg")}}
 
-	img, err := cache.Load(t.Context(), src, testKey, "al-10", image.Point{})
+	img, err := cache.Load(t.Context(), src, testOrigin(), "al-10", image.Point{})
 	require.NoError(t, err)
 	assert.Equal(t, image.Pt(64, 48), size(img))
 	assert.Equal(t, int32(1), src.calls.Load())
@@ -367,7 +367,7 @@ func TestLoadStoreFailure(t *testing.T) {
 	src := &fakeFetcher{covers: map[string][]byte{"al-11": fixture(t, "cover.jpg")}}
 
 	for range 2 {
-		img, loadErr := cache.Load(t.Context(), src, testKey, "al-11", image.Point{})
+		img, loadErr := cache.Load(t.Context(), src, testOrigin(), "al-11", image.Point{})
 		require.NoError(t, loadErr)
 		assert.Equal(t, image.Pt(64, 48), size(img))
 	}

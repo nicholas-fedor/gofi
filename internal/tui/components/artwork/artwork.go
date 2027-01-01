@@ -27,7 +27,7 @@ type CoverLoader interface {
 	// Parameters:
 	//   - ctx: bounds the wait.
 	//   - src: the album's source.
-	//   - key: the source's key, such as "local" or "subsonic:3".
+	//   - from: the origin of the album's source.
 	//   - album: the album's Ref in its source.
 	//   - size: the picture the cover is drawn in, in pixels, or the zero point for the whole
 	//     cover.
@@ -35,13 +35,15 @@ type CoverLoader interface {
 	// Returns:
 	//   - [image.Image]: the cover. The caller must not change it.
 	//   - error: [source.ErrNoArt] for an album with no cover, or the failure to load it.
-	Load(ctx context.Context, src source.ArtFetcher, key, album string, size image.Point) (image.Image, error)
+	Load(
+		ctx context.Context, src source.ArtFetcher, from source.Origin, album string, size image.Point,
+	) (image.Image, error)
 	// Picture returns the cover Load returns.
 	//
 	// Parameters:
 	//   - ctx: bounds the wait.
 	//   - src: the album's source.
-	//   - key: the source's key, such as "local" or "subsonic:3".
+	//   - from: the origin of the album's source.
 	//   - album: the album's Ref in its source.
 	//   - size: the picture the cover is drawn in, in pixels, or the zero point for the whole
 	//     cover.
@@ -49,7 +51,9 @@ type CoverLoader interface {
 	// Returns:
 	//   - []byte: the PNG file, which the caller must not change.
 	//   - error: [source.ErrNoArt] for an album with no cover, or the failure to load it.
-	Picture(ctx context.Context, src source.ArtFetcher, key, album string, size image.Point) ([]byte, error)
+	Picture(
+		ctx context.Context, src source.ArtFetcher, from source.Origin, album string, size image.Point,
+	) ([]byte, error)
 }
 
 // Artwork holds the covers the TUI draws in its art tiles, with:
@@ -89,6 +93,9 @@ type Artwork struct {
 	waits map[coverAlbum]time.Time
 	// artless holds the keys of the sources asked for a cover that fetch none.
 	artless map[string]bool
+	// revisions holds the revision of each source the last frames showed covers of, by key. A source
+	// edited to another server has a new one, which loads its tiles again.
+	revisions map[string]int64
 	// now reads the clock the waits count from.
 	now func() time.Time
 	// painter draws the sixel and iTerm2 images the frame places once it is on the screen.
@@ -118,10 +125,10 @@ type ModeMsg struct {
 
 // coverAlbum names an album of a source, whose cover the tiles of every size show.
 type coverAlbum struct {
-	// source is the key of the album's source.
-	source string
 	// album is the album's Ref in its source.
 	album string
+	// from is the origin of the album's source.
+	from source.Origin
 }
 
 // New returns the covers of a TUI that knows no color depth yet, so it draws none until the
@@ -145,7 +152,8 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]loading{}, loads: 0, waits: map[coverAlbum]time.Time{},
-		artless: map[string]bool{}, now: time.Now, gen: 1, profile: 0, gfx: gfx, painter: paint.New(),
+		artless: map[string]bool{}, revisions: map[string]int64{}, now: time.Now, gen: 1,
+		profile: 0, gfx: gfx, painter: paint.New(),
 		icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, uploading: controlIconsFor{},
 	}
 }

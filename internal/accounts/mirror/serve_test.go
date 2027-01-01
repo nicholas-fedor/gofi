@@ -147,7 +147,7 @@ func TestServeSortsNarrowed(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoCopy)
 	assert.Zero(t, server0.asked)
 
-	_, err = s.Sync(ctx, Origin{Key: server}, lib)
+	_, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 
 	page, err := conn.Browser.Albums(ctx, longest)
@@ -172,7 +172,7 @@ func TestServeSortsNarrowed(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Blue Train"}, titles(page.Items), "ties fall to the title")
 
-	require.NoError(t, s.Resync(ctx, Origin{Key: server}, lib))
+	require.NoError(t, s.Resync(ctx, source.Origin{Key: server}, lib))
 
 	before := server0.asked
 	_, err = conn.Browser.Albums(ctx, fewest)
@@ -182,7 +182,7 @@ func TestServeSortsNarrowed(t *testing.T) {
 	lib.marker = ""
 	s.now = func() time.Time { return time.Now().Add(interval) }
 
-	changed, err := s.Sync(ctx, Origin{Key: server}, lib)
+	changed, err := s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 	assert.False(t, changed)
 
@@ -253,7 +253,7 @@ func TestServe(t *testing.T) {
 	assert.Equal(t, liveTitle, tracks.Items[0].Title)
 	assert.Equal(t, 3, server0.asked)
 
-	_, err = s.Sync(ctx, Origin{Key: server}, lib)
+	_, err = s.Sync(ctx, source.Origin{Key: server}, lib)
 	require.NoError(t, err)
 
 	albums, err = conn.Browser.Albums(ctx, catalog.AlbumQuery{Offset: 0, Limit: 5, Sort: catalog.SortName})
@@ -312,13 +312,13 @@ func TestServeStatus(t *testing.T) {
 	monitored := source.Monitored(&source.Connection{Key: server, Browser: server0, Mirror: lib})
 	conn := NewKeeper(s, &log).Serve(&monitored)
 
-	_, err := s.Sync(t.Context(), Origin{Key: server}, conn.Mirror)
+	_, err := s.Sync(t.Context(), source.Origin{Key: server}, conn.Mirror)
 	require.NoError(t, err)
 	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
 
 	lib.set(func(l *library) { l.markerErr = errDown })
 
-	_, err = s.Sync(t.Context(), Origin{Key: server}, conn.Mirror)
+	_, err = s.Sync(t.Context(), source.Origin{Key: server}, conn.Mirror)
 	require.ErrorIs(t, err, errDown)
 
 	_, err = conn.Browser.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 5, Sort: catalog.SortName})
@@ -328,7 +328,7 @@ func TestServeStatus(t *testing.T) {
 
 	lib.set(func(l *library) { l.markerErr = nil })
 
-	_, err = s.Sync(t.Context(), Origin{Key: server}, conn.Mirror)
+	_, err = s.Sync(t.Context(), source.Origin{Key: server}, conn.Mirror)
 	require.NoError(t, err)
 	assert.Equal(t, source.StatusConnected, conn.ServiceStatus())
 }

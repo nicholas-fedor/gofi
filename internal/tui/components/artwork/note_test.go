@@ -160,7 +160,7 @@ func TestNotePictureFailed(t *testing.T) {
 	th := gofiTheme(t)
 
 	a.follow(th)
-	a.waits[coverAlbum{source: "", album: ""}] = time.Now()
+	a.waits[coverAlbum{}] = time.Now()
 
 	assert.Equal(t, marked(markNote), surfaceTile(t, a, "", th))
 }

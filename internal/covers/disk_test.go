@@ -27,15 +27,22 @@ import (
 var errFill = errors.New("disk full")
 
 // TestFileName covers naming cache files with a stable hexadecimal SHA-256. The name differs by
-// key and by album. No shift of bytes between the key and the album makes two names alike.
+// key, by revision, and by album. No shift of bytes between the key and the album makes two names alike.
+//
+// The name of a source at revision 0 is fixed. A change of it would leave every kept cover unused.
 func TestFileName(t *testing.T) {
 	t.Parallel()
 
-	name := fileName(image.Point{}, "local", "Massive Attack\x1fMezzanine")
+	name := fileName(image.Point{}, source.Origin{Key: "local"}, "Massive Attack\x1fMezzanine")
 	assert.Len(t, name, 64)
-	assert.Equal(t, name, fileName(image.Point{}, "local", "Massive Attack\x1fMezzanine"))
-	assert.NotEqual(t, name, fileName(image.Point{}, "subsonic:3", "Massive Attack\x1fMezzanine"))
-	assert.NotEqual(t, fileName(image.Point{}, "a", "bc"), fileName(image.Point{}, "ab", "c"))
+	assert.Equal(t, name, fileName(image.Point{}, source.Origin{Key: "local"}, "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, name, fileName(image.Point{}, source.Origin{Key: "subsonic:3"}, "Massive Attack\x1fMezzanine"))
+	assert.Equal(t, "63497ac5f4d30ec21d220626ad0b2f998b40ddc7c980669931b5237c1e97b2ba", name)
+
+	edited := fileName(image.Point{}, source.Origin{Key: "local", Revision: 1}, "Massive Attack\x1fMezzanine")
+	assert.NotEqual(t, name, edited)
+	assert.NotEqual(t, edited, fileName(image.Point{}, source.Origin{Key: "local", Revision: 2}, "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, fileName(image.Point{}, source.Origin{Key: "a"}, "bc"), fileName(image.Point{}, source.Origin{Key: "ab"}, "c"))
 	assert.NotContains(t, name, "Mezzanine")
 }
 
@@ -49,16 +56,16 @@ func TestCachePath(t *testing.T) {
 	cache, dir := newTestCache(t, Options{})
 	src := &fakeFetcher{covers: map[string][]byte{"a": fixture(t, "cover.png")}}
 
-	_, ok := cache.Path(testKey, "a")
+	_, ok := cache.Path(testOrigin(), "a")
 	assert.False(t, ok, "a cover not loaded yet has no file")
 	assert.Zero(t, src.calls.Load(), "finding the file fetches nothing")
 
-	img, err := cache.Load(t.Context(), src, testKey, "a", image.Point{})
+	img, err := cache.Load(t.Context(), src, testOrigin(), "a", image.Point{})
 	require.NoError(t, err)
 
-	path, ok := cache.Path(testKey, "a")
+	path, ok := cache.Path(testOrigin(), "a")
 	require.True(t, ok)
-	assert.Equal(t, filepath.Join(dir, fileName(image.Point{}, testKey, "a")+pngExt), path)
+	assert.Equal(t, filepath.Join(dir, fileName(image.Point{}, testOrigin(), "a")+pngExt), path)
 
 	file, err := os.Open(path)
 	require.NoError(t, err)
@@ -69,14 +76,42 @@ func TestCachePath(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, img.Bounds(), kept.Bounds())
 
-	_, err = cache.Load(t.Context(), src, testKey, "b", image.Point{})
+	_, err = cache.Load(t.Context(), src, testOrigin(), "b", image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt)
 
-	_, ok = cache.Path(testKey, "b")
+	_, ok = cache.Path(testOrigin(), "b")
 	assert.False(t, ok, "an album without a cover has no file")
 
-	_, ok = cache.Path("local", "a")
+	_, ok = cache.Path(source.Origin{Key: "local"}, "a")
 	assert.False(t, ok, "another source's album is another cover")
+}
+
+// TestCacheEditedSource covers a source edited to another server that gives other albums the same refs. A
+// cover and a missing cover of the server before say nothing of the new one, which is asked for both.
+func TestCacheEditedSource(t *testing.T) {
+	t.Parallel()
+
+	cache, _ := newTestCache(t, Options{})
+	before := &fakeFetcher{covers: map[string][]byte{"a": fixture(t, "cover.png")}}
+	after := &fakeFetcher{covers: map[string][]byte{"b": fixture(t, "cover.png")}}
+	edited := testOrigin()
+	edited.Revision++
+
+	_, err := cache.Load(t.Context(), before, testOrigin(), "a", image.Point{})
+	require.NoError(t, err)
+
+	_, err = cache.Load(t.Context(), before, testOrigin(), "b", image.Point{})
+	require.ErrorIs(t, err, source.ErrNoArt)
+
+	_, ok := cache.Path(edited, "a")
+	assert.False(t, ok)
+
+	_, err = cache.Load(t.Context(), after, edited, "a", image.Point{})
+	require.ErrorIs(t, err, source.ErrNoArt, "the new server's album has no cover")
+
+	_, err = cache.Load(t.Context(), after, edited, "b", image.Point{})
+	require.NoError(t, err)
+	assert.Equal(t, int32(2), after.calls.Load())
 }
 
 // TestTrimEvictsLeastRecentlyUsed covers the size budget. Once a third cover does not fit, the
@@ -97,10 +132,12 @@ func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
 		kept := int64(encoded.Len())
 		cache, dir := newTestCache(t, Options{Budget: 2*kept + kept/2})
 		src := &fakeFetcher{covers: map[string][]byte{"a": cover, "b": cover, "c": cover}}
-		path := func(album string) string { return filepath.Join(dir, fileName(image.Point{}, testKey, album)+pngExt) }
+		path := func(album string) string {
+			return filepath.Join(dir, fileName(image.Point{}, testOrigin(), album)+pngExt)
+		}
 
 		for _, album := range []string{"a", "b", "a", "c"} {
-			_, err = cache.Load(t.Context(), src, testKey, album, image.Point{})
+			_, err = cache.Load(t.Context(), src, testOrigin(), album, image.Point{})
 			require.NoError(t, err)
 
 			time.Sleep(time.Second)

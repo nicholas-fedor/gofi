@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
@@ -105,7 +106,7 @@ func (a *Artwork) note(key *tileKey) *Tile {
 		return tile
 	}
 
-	if _, failed := a.waits[coverAlbum{source: note.source, album: note.album}]; failed {
+	if _, failed := a.waits[coverAlbum{from: note.from, album: note.album}]; failed {
 		return marked(markNote)
 	}
 
@@ -136,7 +137,7 @@ func (a *Artwork) noteKey(key *tileKey) (tileKey, bool) {
 
 	note := *key
 
-	note.source, note.album, note.ink, note.bg = "", "", ink, bg
+	note.from, note.album, note.ink, note.bg = source.Origin{}, "", ink, bg
 
 	return note, fixedInk && fixedBg
 }
