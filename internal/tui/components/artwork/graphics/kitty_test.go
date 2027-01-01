@@ -63,8 +63,9 @@ func parseCommand(t *testing.T, cmd string) chunk {
 	t.Helper()
 
 	require.True(t, strings.HasPrefix(cmd, "\x1b_G"), "%q", cmd)
+	require.True(t, strings.HasSuffix(cmd, stringEnd), "%q", cmd)
 
-	body := strings.TrimSuffix(strings.TrimPrefix(cmd, "\x1b_G"), "\x1b\\")
+	body := strings.TrimSuffix(strings.TrimPrefix(cmd, "\x1b_G"), stringEnd)
 	opts, payload, _ := strings.Cut(body, ";")
 
 	return chunk{opts: opts, payload: payload}
