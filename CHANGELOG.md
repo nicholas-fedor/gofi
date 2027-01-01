@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 
+- Start timers as soon as a test gets them by @nicholas-fedor in [#125](https://github.com/nicholas-fedor/gofi/pull/125)
 - Expect the hyphen wrapping of ansi v0.12.4 by @nicholas-fedor in [#91](https://github.com/nicholas-fedor/gofi/pull/91)
 - Wait for the screen a test acts on by @nicholas-fedor in [#46](https://github.com/nicholas-fedor/gofi/pull/46)
 - Share the seeded start and check every test for leaks by @nicholas-fedor in [#44](https://github.com/nicholas-fedor/gofi/pull/44)
