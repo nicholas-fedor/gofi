@@ -22,7 +22,7 @@ require (
 	github.com/nicholas-fedor/flac-decoder v0.2.0
 	github.com/nicholas-fedor/mp3-decoder v0.3.1
 	github.com/pelletier/go-toml/v2 v2.4.3
-	github.com/rs/zerolog v1.35.1
+	github.com/rs/zerolog v1.36.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
