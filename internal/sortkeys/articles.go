@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"sync/atomic"
+	"time"
 
 	"github.com/rs/zerolog"
 
@@ -31,6 +32,16 @@ type Articles struct {
 	// stores keep keys under the articles in force.
 	stores []Store
 }
+
+// The waits before a store that failed is keyed again.
+const (
+	// firstRetry is the wait after the first failure.
+	firstRetry = 5 * time.Second
+	// retryLimit is the longest wait.
+	retryLimit = 5 * time.Minute
+	// retryFactor is how much longer each wait is than the one before.
+	retryFactor = 2
+)
 
 // New returns the articles in force, which are the default list until [Articles.Load] or
 // [Articles.Run] reads the setting.
@@ -82,24 +93,70 @@ func (a *Articles) Load(ctx context.Context) error {
 // reads. A store keyed under the same articles before changes nothing. The start then costs one
 // read of each store.
 //
+// A store that fails is keyed again after 5 seconds. The wait doubles with each further failure, up
+// to 5 minutes, and a change of the setting starts over.
+//
 // Parameters:
 //   - ctx: ends the run.
 func (a *Articles) Run(ctx context.Context) {
-	for reading := range settings.Watch(ctx, a.cfg, settings.LibraryArticles) {
-		if reading.Err != nil {
-			a.log.Warn().Err(reading.Err).Msg("could not read the sort articles")
+	var (
+		behind []Store
+		wait   time.Duration
+		retry  <-chan time.Time
+	)
 
+	readings := settings.Watch(ctx, a.cfg, settings.LibraryArticles)
+
+	for {
+		select {
+		case reading, ok := <-readings:
+			if !ok {
+				return
+			}
+
+			if reading.Err != nil {
+				a.log.Warn().Err(reading.Err).Msg("could not read the sort articles")
+
+				continue
+			}
+
+			a.current.Store(new(catalog.ParseArticles(reading.Value)))
+
+			behind, wait = a.stores, firstRetry
+		case <-retry:
+			wait = min(wait*retryFactor, retryLimit)
+		}
+
+		behind, retry = a.rekey(ctx, behind), nil
+		if len(behind) > 0 {
+			retry = time.After(wait)
+		}
+	}
+}
+
+// rekey keys stores again under the articles in force, and logs each failure.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - stores: the stores to key.
+//
+// Returns:
+//   - []Store: the stores that failed, which keep the keys they had.
+func (a *Articles) rekey(ctx context.Context, stores []Store) []Store {
+	var failed []Store
+
+	for _, store := range stores {
+		_, err := store.Rekey(ctx, a.Current())
+		if err == nil {
 			continue
 		}
 
-		articles := catalog.ParseArticles(reading.Value)
-		a.current.Store(&articles)
+		failed = append(failed, store)
 
-		for _, store := range a.stores {
-			_, err := store.Rekey(ctx, articles)
-			if err != nil && ctx.Err() == nil {
-				a.log.Warn().Err(err).Msg("could not sort names under the new articles")
-			}
+		if ctx.Err() == nil {
+			a.log.Warn().Err(err).Msg("could not sort names under the new articles")
 		}
 	}
+
+	return failed
 }
