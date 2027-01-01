@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // SoundCloud starts real sign-ins against a fake SoundCloud.
@@ -244,13 +245,11 @@ func approveInBrowser(t *testing.T, fake *soundcloudtest.Fake, page string) {
 func ApprovedWait(t *testing.T, fake *soundcloudtest.Fake, page string, wait tea.Cmd) tea.Msg {
 	t.Helper()
 
-	waited := make(chan tea.Msg, 1)
-
-	go func() { waited <- wait() }()
+	waited := designtest.Started(wait)
 
 	approveInBrowser(t, fake, page)
 
-	return <-waited
+	return waited()
 }
 
 // Listening reports whether something accepts connections on a redirect address's port.

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -64,9 +65,7 @@ func TestPasteWins(t *testing.T) {
 
 	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status)
 
-	waited := make(chan any, 1)
-
-	go func() { waited <- wait() }()
+	waited := designtest.Started(wait)
 
 	d.Paste(adder.Fake.Approve(t, d.paste.Prompt().URL))
 
@@ -80,7 +79,7 @@ func TestPasteWins(t *testing.T) {
 	assert.Nil(t, follow, "the running wait adds the source")
 	assert.Equal(t, form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}, d.status)
 
-	_, closed, ok = d.Land(<-waited)
+	_, closed, ok = d.Land(waited())
 	require.True(t, ok)
 	assert.True(t, closed, "the add closes the dialog")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.Called(), "the source is added once")
@@ -141,16 +140,14 @@ func TestNoListener(t *testing.T) {
 		Text: "Cannot listen on " + adder.Listen + " · paste the address", Tone: form.ToneWarn,
 	}, d.status)
 
-	waited := make(chan any, 1)
-
-	go func() { waited <- wait() }()
+	waited := designtest.Started(wait)
 
 	d.Paste(adder.Fake.Approve(t, d.paste.Prompt().URL))
 
 	paste, _ := d.Key(keymap.Enter, "")
 	d.Land(paste())
 
-	_, closed, _ := d.Land(<-waited)
+	_, closed, _ := d.Land(waited())
 	assert.True(t, closed, "the paste signs in without the listener")
 }
 
