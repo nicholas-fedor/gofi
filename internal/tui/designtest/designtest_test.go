@@ -183,18 +183,26 @@ func TestRunCmds(t *testing.T) {
 func TestStarted(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, Started(nil))
+	t.Run("nil command", func(t *testing.T) {
+		t.Parallel()
 
-	synctest.Test(t, func(t *testing.T) {
-		start := time.Now()
-		cmd := Started(func() tea.Msg {
-			time.Sleep(2 * time.Second)
+		assert.Nil(t, Started(nil))
+	})
 
-			return time.Since(start)
+	t.Run("runs before its message is read", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			start := time.Now()
+			cmd := Started(func() tea.Msg {
+				time.Sleep(2 * time.Second)
+
+				return time.Since(start)
+			})
+
+			time.Sleep(time.Second)
+			assert.Equal(t, 2*time.Second, cmd(), "the second before the read counts")
 		})
-
-		time.Sleep(time.Second)
-		assert.Equal(t, 2*time.Second, cmd(), "the second before the read counts")
 	})
 }
 
