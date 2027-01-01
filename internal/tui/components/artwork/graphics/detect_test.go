@@ -123,7 +123,8 @@ func TestChooseForced(t *testing.T) {
 	assert.Equal(t, Blocks, Choose(Mode(0), plain, &nothing), "the zero mode is auto")
 }
 
-// TestGraphics covers only an OK answer counting as kitty graphics, whatever error comes after it.
+// TestGraphics covers only an OK answer counting as kitty graphics, whatever error comes after it, such as
+// one meant for another program.
 func TestGraphics(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +137,7 @@ func TestGraphics(t *testing.T) {
 	assert.True(t, a.Kitty)
 
 	a.Graphics("ENODATA:no data")
-	assert.True(t, a.Kitty, "a refused image")
+	assert.True(t, a.Kitty, "an error after it")
 }
 
 // TestAnswersAfterLast covers a name and a kitty graphics answer that come after the last answer to the

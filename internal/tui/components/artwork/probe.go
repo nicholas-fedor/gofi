@@ -109,8 +109,7 @@ func (a *Artwork) useMode(mode string) tea.Cmd {
 	return a.ask()
 }
 
-// answer takes in one of the terminal's answers to the probe. An answer about an image gofi uploaded is
-// the terminal refusing it, which is logged.
+// answer takes in one of the terminal's answers to the probe.
 //
 // An answer that comes once the probe has settled, such as over a slow connection, picks the protocol
 // again. Bubble Tea sends its message again only when its own pick changes. Outside tmux, the attributes
@@ -127,12 +126,6 @@ func (a *Artwork) answer(msg tea.Msg) bool {
 	switch msg := msg.(type) {
 	case uv.KittyGraphicsEvent:
 		answers.Graphics(string(msg.Payload))
-
-		//nolint:gosec // An ID past 32 bits is not gofi's, and wrapping it only affects a debug log.
-		if a.images.live[graphics.ID(msg.Options.ID)] {
-			a.log.Debug().Int("image", msg.Options.ID).Bytes("answer", msg.Payload).
-				Msg("kitty graphics refused an image")
-		}
 	case tea.TerminalVersionMsg:
 		answers.Version(msg.Name)
 	case uv.CellSizeEvent:

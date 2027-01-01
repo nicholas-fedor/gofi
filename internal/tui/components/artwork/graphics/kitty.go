@@ -36,6 +36,16 @@ const (
 	opaque = 0xFFFF
 )
 
+// The quiet mode of every image command, in which the terminal answers neither a success nor a failure.
+//
+// An answer that arrives as gofi quits or asks for a passphrase would be read as typed text.
+const (
+	// quiet is the mode as an option of [kitty.Options].
+	quiet = 2
+	// quietKey is the mode as a command's key.
+	quietKey = "q=2"
+)
+
 // RGBA returns the ID's color, which is opaque, with its three low bytes as the red, green, and
 // blue channels.
 //
@@ -58,7 +68,7 @@ func (id ID) RGBA() (r, g, b, a uint32) {
 // The image gets a virtual placement over cols by rows cells, which the ID's placeholders show. The
 // terminal scales the picture to the cells, so a picture already their size in pixels shows at the
 // terminal's own resolution. Inside tmux each chunk passes through to the terminal tmux runs in.
-// The terminal answers only an upload that fails.
+// The terminal does not answer, even when it refuses the image.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -122,9 +132,8 @@ func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Te
 	for start := 0; start < len(payload); start += kitty.MaxChunkSize {
 		end := min(start+kitty.MaxChunkSize, len(payload))
 
-		// The first chunk has the image's options. Each later one repeats only the option that
-		// limits the terminal's answers to failures.
-		keys := []string{"q=1"}
+		// The first chunk has the image's options. Each later one repeats only the quiet mode.
+		keys := []string{quietKey}
 		if start == 0 {
 			keys = opts.Options()
 		}
@@ -159,7 +168,7 @@ func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Te
 // Returns:
 //   - string: the sequence.
 func Delete(id ID, term Terminal) string {
-	seq := ansi.KittyGraphics(nil, "a=d", "d=I", "i="+strconv.FormatUint(uint64(id), 10), "q=2")
+	seq := ansi.KittyGraphics(nil, "a=d", "d=I", "i="+strconv.FormatUint(uint64(id), 10), quietKey)
 	if term.Tmux {
 		return ansi.TmuxPassthrough(seq)
 	}
@@ -182,8 +191,7 @@ func Placeholder(row, col int) string {
 }
 
 // placed returns the options of an image the terminal stores under an ID as a PNG image sent in the
-// sequence itself, with a virtual placement over cols by rows cells, to which the terminal answers
-// only a failure.
+// sequence itself, with a virtual placement over cols by rows cells.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -197,7 +205,7 @@ func placed(id ID, cols, rows int) kitty.Options {
 	// deprecated field a literal would have to name.
 	var opts kitty.Options
 
-	opts.Action, opts.Quiet, opts.ID = kitty.TransmitAndPut, 1, int(id)
+	opts.Action, opts.Quiet, opts.ID = kitty.TransmitAndPut, quiet, int(id)
 	opts.Format, opts.Transmission = kitty.PNG, kitty.Direct
 	opts.Columns, opts.Rows, opts.VirtualPlacement = cols, rows, true
 
