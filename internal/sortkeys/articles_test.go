@@ -31,13 +31,13 @@ type keying struct {
 	at time.Duration
 }
 
-// fakeStore records each new keying.
+// fakeStore records each call to key the names again.
 type fakeStore struct {
 	// start is when the test began.
 	start time.Time
-	// keyed are the new keyings, in order.
+	// keyed are the calls, in order.
 	keyed []keying
-	// failures is how many of the first new keyings fail.
+	// failures is how many of the first calls fail.
 	failures int
 	// mu guards keyed.
 	mu sync.Mutex
@@ -63,10 +63,10 @@ func (f *fakeStore) Rekey(_ context.Context, articles catalog.Articles) (int, er
 	return 0, nil
 }
 
-// calls returns the new keyings so far.
+// calls returns the calls so far.
 //
 // Returns:
-//   - []keying: the keyings, in order.
+//   - []keying: the calls, in order.
 func (f *fakeStore) calls() []keying {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -167,9 +167,9 @@ func TestRunRetries(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// wantFailing and wantKept are the keyings of each store.
+		// wantFailing and wantKept are the calls each store gets.
 		wantFailing, wantKept []keying
-		// failures is how many of the first keyings fail.
+		// failures is how many of the first calls fail.
 		failures int
 		// change is when the setting changes, or 0 for never.
 		change time.Duration
