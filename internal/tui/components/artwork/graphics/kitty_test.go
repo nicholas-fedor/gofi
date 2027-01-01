@@ -95,6 +95,7 @@ func picture(width, height int) *image.RGBA {
 // assertUpload checks an upload's commands:
 //   - the first gives the image's ID, its placement over cols by rows cells, and the PNG format.
 //   - every command but the last says more follow.
+//   - every command turns off the terminal's answers, failures included.
 //   - the payloads join into the picture.
 //
 // Parameters:
@@ -116,13 +117,13 @@ func assertUpload(t *testing.T, cmds []chunk, id ID, want *image.RGBA) {
 	assert.True(t, opts.VirtualPlacement)
 	assert.Equal(t, 16, opts.Columns)
 	assert.Equal(t, 8, opts.Rows)
-	assert.Equal(t, byte(1), opts.Quiet, "only failures are answered")
 
 	var data strings.Builder
 
 	for i, cmd := range cmds {
 		last := i == len(cmds)-1
 		assert.Equal(t, !last, strings.Contains(cmd.opts, "m=1"), "chunk %d", i)
+		assert.Contains(t, strings.Split(cmd.opts, ","), "q=2", "chunk %d", i)
 		data.WriteString(cmd.payload)
 	}
 

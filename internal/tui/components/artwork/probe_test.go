@@ -4,7 +4,6 @@
 package artwork
 
 import (
-	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -12,13 +11,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/ansi/kitty"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
 // probeArt returns covers that log to a builder, under a ui.cover_art mode.
@@ -273,27 +270,6 @@ func TestProbeOtherMessages(t *testing.T) {
 	assert.False(t, ok)
 	assert.Zero(t, none.Protocol())
 	assert.False(t, none.Probed())
-}
-
-// TestRefusedImage covers the terminal refusing an upload, whose answer is logged for the image. A late
-// error for the probe's own query is not logged.
-func TestRefusedImage(t *testing.T) {
-	t.Parallel()
-
-	var logged strings.Builder
-
-	logger := zerolog.New(&logged).Level(zerolog.DebugLevel)
-	a := New(t.Context(), nil, "kitty", &logger)
-
-	id := int(a.images.take(render.TrueColor))
-
-	answer(t, a, tea.ImageSupportMsg{},
-		uv.KittyGraphicsEvent{Options: kitty.Options{ID: 7577}, Payload: []byte("EINVAL:bad")})
-	assert.NotContains(t, logged.String(), "refused", "a late answer to the probe")
-
-	answer(t, a, uv.KittyGraphicsEvent{Options: kitty.Options{ID: id}, Payload: []byte("ENODATA:no data")})
-	assert.Contains(t, logged.String(), "kitty graphics refused an image")
-	assert.Contains(t, logged.String(), fmt.Sprintf(`"image":%d`, id))
 }
 
 // probedModel is a program's model that hands every message to the covers and quits once the probe

@@ -107,8 +107,8 @@ func (a *Answers) Complete() {
 	a.complete = true
 }
 
-// Graphics takes an answer to a kitty graphics command. An OK can only come from the probe's query,
-// since gofi's uploads and deletes ask the terminal to leave it out.
+// Graphics takes the answer to the probe's kitty graphics query. gofi's uploads and deletes ask the
+// terminal not to answer.
 //
 // Parameters:
 //   - payload: the answer, such as OK or an error.
