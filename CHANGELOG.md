@@ -59,6 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update module github.com/rs/zerolog to v1.36.0 by @renovate[bot] in [#127](https://github.com/nicholas-fedor/gofi/pull/127)
+- Update module charm.land/bubbletea/v2 to v2.5.0 by @renovate[bot] in [#123](https://github.com/nicholas-fedor/gofi/pull/123)
 - Update peter-evans/create-pull-request action to v8.1.6 by @renovate[bot] in [#120](https://github.com/nicholas-fedor/gofi/pull/120)
 - Update dependency vale-cli/google to v0.9.0 by @renovate[bot] in [#118](https://github.com/nicholas-fedor/gofi/pull/118)
 - Update dependency hugo to v0.174.0 by @renovate[bot] in [#115](https://github.com/nicholas-fedor/gofi/pull/115)
