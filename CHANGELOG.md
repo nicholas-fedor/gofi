@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update peter-evans/create-pull-request action to v8.1.6 by @renovate[bot] in [#120](https://github.com/nicholas-fedor/gofi/pull/120)
+- Update dependency vale-cli/google to v0.9.0 by @renovate[bot] in [#118](https://github.com/nicholas-fedor/gofi/pull/118)
 - Update dependency hugo to v0.174.0 by @renovate[bot] in [#115](https://github.com/nicholas-fedor/gofi/pull/115)
 - Update module github.com/creack/pty to v1.1.25 by @renovate[bot] in [#114](https://github.com/nicholas-fedor/gofi/pull/114)
 - Open update pull requests without approval by @nicholas-fedor in [#112](https://github.com/nicholas-fedor/gofi/pull/112)
