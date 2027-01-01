@@ -3,7 +3,7 @@ module github.com/nicholas-fedor/gofi
 go 1.27.5
 
 require (
-	charm.land/bubbletea/v2 v2.4.2
+	charm.land/bubbletea/v2 v2.5.0
 	charm.land/cvt v1.1.0
 	filippo.io/age v1.4.0
 	github.com/adrg/xdg v0.5.3
