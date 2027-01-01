@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Quit without a pause in tmux when passthrough is off by @nicholas-fedor in [#117](https://github.com/nicholas-fedor/gofi/pull/117)
 - Open the row's menu from the keyboard with the mouse off by @nicholas-fedor in [#110](https://github.com/nicholas-fedor/gofi/pull/110)
 - Keep an edited source's plays from its new server by @nicholas-fedor in [#108](https://github.com/nicholas-fedor/gofi/pull/108)
 - Never show an edited source's covers from its old server by @nicholas-fedor in [#106](https://github.com/nicholas-fedor/gofi/pull/106)
