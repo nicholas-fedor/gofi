@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Open update pull requests without approval by @nicholas-fedor in [#112](https://github.com/nicholas-fedor/gofi/pull/112)
 - Update module github.com/nicholas-fedor/mp3-decoder to v0.3.1 by @renovate[bot] in [#96](https://github.com/nicholas-fedor/gofi/pull/96)
 - Keep the docs theme pinned by @nicholas-fedor in [#93](https://github.com/nicholas-fedor/gofi/pull/93)
 - Update module github.com/charmbracelet/x/ansi to v0.12.4 by @renovate[bot] in [#81](https://github.com/nicholas-fedor/gofi/pull/81)
