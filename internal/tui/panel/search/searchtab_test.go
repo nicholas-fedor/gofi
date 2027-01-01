@@ -118,11 +118,11 @@ func TestModelSearchDebounce(t *testing.T) {
 
 		r.Press("/")
 
-		replaced := r.Type("bo")
+		replaced := designtest.Started(r.Type("bo"))
 
 		time.Sleep(100 * time.Millisecond)
 
-		last := r.Type("ards")
+		last := designtest.Started(r.Type("ards"))
 
 		r.Run(replaced)
 

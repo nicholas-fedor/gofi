@@ -249,6 +249,28 @@ func RunCmds(cmd tea.Cmd) []tea.Msg {
 	return []tea.Msg{msg}
 }
 
+// Started runs a command at once on its own goroutine, as the program does, and returns a command that
+// waits for its message.
+//
+// Timers started this way run side by side.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - tea.Cmd: the command that returns the message once, or nil for no command.
+func Started(cmd tea.Cmd) tea.Cmd {
+	if cmd == nil {
+		return nil
+	}
+
+	delivered := make(chan tea.Msg, 1)
+
+	go func() { delivered <- cmd() }()
+
+	return func() tea.Msg { return <-delivered }
+}
+
 // VolumeNear matches a volume argument of a mock call within 1e-9 of want.
 //
 // The TUI adds and subtracts volume steps, so a volume it sets can miss the exact value by a

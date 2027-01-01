@@ -6,6 +6,7 @@ package designtest
 import (
 	"os"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -175,6 +176,26 @@ func TestRunCmds(t *testing.T) {
 			assert.Equal(t, tt.want, RunCmds(tt.cmd))
 		})
 	}
+}
+
+// TestStarted covers a command that runs from the moment it is started, whenever its message is read, and
+// nothing for a nil command.
+func TestStarted(t *testing.T) {
+	t.Parallel()
+
+	assert.Nil(t, Started(nil))
+
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		cmd := Started(func() tea.Msg {
+			time.Sleep(2 * time.Second)
+
+			return time.Since(start)
+		})
+
+		time.Sleep(time.Second)
+		assert.Equal(t, 2*time.Second, cmd(), "the second before the read counts")
+	})
 }
 
 // TestVolumeNear covers the volume matcher.

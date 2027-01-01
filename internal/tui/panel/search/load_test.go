@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
@@ -162,11 +163,11 @@ func TestSearchDebounce(t *testing.T) {
 		})
 		start := time.Now()
 
-		first := s.setQuery("bo")
+		first := designtest.Started(s.setQuery("bo"))
 
 		time.Sleep(150 * time.Millisecond)
 
-		second := s.setQuery("boa")
+		second := designtest.Started(s.setQuery("boa"))
 		assert.Nil(t, s.setQuery("boa"), "an unchanged query starts nothing")
 
 		stale := tickOf(t, first)

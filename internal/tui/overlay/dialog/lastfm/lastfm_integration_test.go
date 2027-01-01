@@ -376,13 +376,11 @@ func TestStopsTheWait(t *testing.T) {
 
 	d, wait := waiting(t, held)
 
-	done := make(chan tea.Msg, 1)
-
-	go func() { done <- wait() }()
+	waited := designtest.Started(wait)
 
 	d.Release()
 
-	ended, ok := (<-done).(account.Ended)
+	ended, ok := waited().(account.Ended)
 	require.True(t, ok)
 
 	_, err := ended.End()

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 )
@@ -127,8 +128,8 @@ func TestToastTimers(t *testing.T) {
 		var state Stack
 
 		start := time.Now()
-		info := state.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
-		warning := state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
+		info := designtest.Started(state.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable"))
+		warning := designtest.Started(state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in"))
 
 		assert.Nil(t, state.Push(ask.Error, "Audio device unavailable", "ALSA: device busy"))
 
@@ -159,11 +160,11 @@ func TestToastRepushRestartsTimer(t *testing.T) {
 		var state Stack
 
 		start := time.Now()
-		first := state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
+		first := designtest.Started(state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in"))
 
 		time.Sleep(5 * time.Second)
 
-		second := state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
+		second := designtest.Started(state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in"))
 
 		tick := runTick(t, first)
 		assert.Equal(t, warningTimeout, tick.At.Sub(start))

@@ -9,12 +9,12 @@ import (
 	"testing/synctest"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -207,14 +207,12 @@ func TestSearchStop(t *testing.T) {
 		cmds := s.tick(tickOf(t, s.setQuery("boards")))
 		require.Len(t, cmds, 1)
 
-		done := make(chan tea.Msg, 1)
-
-		go func() { done <- cmds[0]() }()
+		answered := designtest.Started(cmds[0])
 
 		synctest.Wait()
 		s.stop(s.list.Scope())
 
-		msg, ok := (<-done).(answerMsg)
+		msg, ok := answered().(answerMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, msg.answer.Err, context.Canceled)
 		assert.Equal(t, debounce, time.Since(start), "the request ended without waiting for its timeout")
