@@ -74,6 +74,8 @@ type Library struct {
 	changed func()
 	// saved reads the queue whose current item a target names.
 	saved func(ctx context.Context) (queue.Saved, error)
+	// since tells when a source began to give the library it gives now, by the source's key.
+	since func(key string) time.Time
 	// servers finds the servers that keep the favorites of their items, or is nil without the
 	// running gofi.
 	servers Servers
@@ -124,7 +126,10 @@ var (
 // Returns:
 //   - *Library: the favorites.
 func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error), checker Checker) *Library {
-	return &Library{db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved, servers: nil}
+	return &Library{
+		db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved,
+		since: func(string) time.Time { return time.Time{} }, servers: nil,
+	}
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI, which lists the

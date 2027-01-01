@@ -12,36 +12,47 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Forget records an edit that leaves a sign-in, and deletes the credential fields the sign-in kept
-// from the secrets store and the record. The account keeps the rest of its credentials. An edit
-// that has no fields to delete records the account alone.
+// Forget records an edit that leaves a sign-in as the kind's Revise says, and deletes the credential fields
+// the sign-in kept from the secrets store and the record. The account keeps the rest of its credentials. An
+// edit that has no fields to delete records the account alone.
 //
 // Parameters:
 //   - ctx: bounds the reads and the writes.
 //   - db: the database.
 //   - creds: the secrets store, or nil for an account that keeps no credentials.
-//   - acct: the account after the edit.
+//   - kind: the account's kind.
+//   - acct: the account.
+//   - in: what the edit gives.
 //   - fields: the fields to delete.
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [secrets.ErrUnavailable] for credentials to delete with no store, or the secrets or
-//     database failure.
+//   - error: the kind's refusal, [secrets.ErrUnavailable] for credentials to delete with no store, or the
+//     secrets or database failure.
 func Forget(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields []string,
+	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, in *signin.Inputs,
+	fields []string,
 ) (Account, error) {
+	edited, err := kind.Revise(acct, in)
+	if err != nil {
+		return Account{}, err //nolint:wrapcheck // The kind's refusal says what failed.
+	}
+
+	edited.Since = librarySince(kind, acct, &edited)
+
 	if len(fields) == 0 {
-		return update(ctx, db, acct)
+		return update(ctx, db, &edited)
 	}
 
 	if creds == nil {
 		return Account{}, fmt.Errorf("delete the credentials of %s: %w", acct.Name, secrets.ErrUnavailable)
 	}
 
-	kept := *acct
+	kept := edited
 
 	kept.Fields = slices.DeleteFunc(slices.Clone(acct.Fields), func(field string) bool {
 		return slices.Contains(fields, field)
@@ -52,7 +63,7 @@ func Forget(
 		return Account{}, err
 	}
 
-	return relink(ctx, db, creds, acct, stored)
+	return relink(ctx, db, creds, &edited, stored)
 }
 
 // relink stores new credentials for an account the user signed in to again and keeps its ID, so the

@@ -323,3 +323,21 @@ func TestAccountSummary(t *testing.T) {
 	assert.Equal(t, "nick at https://music.example", withUser.Summary())
 	assert.Equal(t, "https://music.example", alone.Summary())
 }
+
+// TestByKey covers finding a source by its key. A key that no source has is an [ErrNoAccount].
+func TestByKey(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := openStore(t)
+
+	added, err := keepAccount(ctx, db, secretstest.NewMemory(), navidrome(), nil)
+	require.NoError(t, err)
+
+	found, err := ByKey(ctx, db, added.Key())
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID)
+
+	_, err = ByKey(ctx, db, "plex:9")
+	require.ErrorIs(t, err, ErrNoAccount)
+}

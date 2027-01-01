@@ -180,25 +180,6 @@ func (r *Registry) Offer(key string, build uint64, orders *Sorting) {
 	r.publish()
 }
 
-// Origin returns the origin of the source with key, for what gofi keeps from the source.
-//
-// Parameters:
-//   - key: the source's key, such as subsonic:3.
-//
-// Returns:
-//   - Origin: the origin, at revision 0 for a source that is not listed but has a player, such as the stations.
-//   - bool: whether the source is in the registry. The revision of one that is not, such as a removed
-//     server, is not known.
-func (r *Registry) Origin(key string) (Origin, bool) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	conn, listed := r.listed[key]
-	_, plays := r.players[key]
-
-	return Origin{Key: key, Revision: conn.Revision}, listed || plays
-}
-
 // Put lists a source in place of any with its key, and its player plays the source's items. A
 // source that could not be built has its Err set and plays nothing.
 //

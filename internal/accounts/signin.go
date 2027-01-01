@@ -60,6 +60,10 @@ type Kind interface {
 	// PlanEdit plans an edit of a source. The plan has the sign-in it takes again, the method it
 	// revises the source with, and the credentials it forgets.
 	PlanEdit(acct *Account, in *signin.Inputs) (EditPlan, error)
+	// SameLibrary reports whether an account still gives the same library to the same user after an
+	// edit or a new sign-in. What gofi kept from the source before, such as a play that waits for the
+	// server, then still belongs to it. When the account does not say, it reports true.
+	SameLibrary(before, after *Account) bool
 }
 
 // Timing of the sign-ins.
@@ -82,6 +86,7 @@ const (
 //   - ctx: bounds the writes.
 //   - db: the store.
 //   - creds: the secrets store.
+//   - kind: the account's kind.
 //   - acct: the account.
 //   - found: what the sign-in found.
 //
@@ -90,11 +95,12 @@ const (
 //   - error: [ErrBadURL], [ErrNoAccount], or the secrets or database failure. An address that
 //     holds credentials or a query fails with an error of its own.
 func RecordAgain(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, found *signin.Result,
+	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, found *signin.Result,
 ) (Account, error) {
 	again := *acct
 
 	again.URL, again.User, again.Extra = found.URL, found.User, found.Extra
+	again.Since = librarySince(kind, acct, &again)
 
 	return relink(ctx, db, creds, &again, found.Secrets)
 }
@@ -111,6 +117,22 @@ func RecordAgain(
 //   - [context.CancelFunc]: releases it.
 func Finishing(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+}
+
+// SameDetail reports whether a detail of an account that identifies its user or its server is the same after an
+// edit or a new sign-in, for [Kind.SameLibrary].
+//
+// Parameters:
+//   - before: the account before.
+//   - after: the account after.
+//   - name: the detail's name in the account's Extra.
+//
+// Returns:
+//   - bool: whether the detail is the same, or is not known for one of the two.
+func SameDetail(before, after *Account, name string) bool {
+	was, is := before.Extra[name], after.Extra[name]
+
+	return was == "" || is == "" || was == is
 }
 
 // SignIn signs in to a source of kind with method, taking the sign-in's only step.

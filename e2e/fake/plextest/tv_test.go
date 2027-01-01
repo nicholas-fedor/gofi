@@ -39,9 +39,15 @@ func TestFakeSignIn(t *testing.T) {
 	assert.Contains(t, body, fake.ServerToken())
 	assert.Contains(t, body, fake.URL())
 
+	_, body = send(t, fake, http.MethodGet, "/api/v2/user", "account-token-1")
+	assert.Contains(t, body, UserID)
+
 	fake.Revoke()
 
 	status, _ = send(t, fake, http.MethodGet, "/api/v2/resources", "account-token-1")
+	assert.Equal(t, http.StatusUnauthorized, status)
+
+	status, _ = send(t, fake, http.MethodGet, "/api/v2/user", "account-token-1")
 	assert.Equal(t, http.StatusUnauthorized, status)
 	assert.Equal(t, 2, fake.Lookups())
 

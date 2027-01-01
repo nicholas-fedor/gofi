@@ -67,6 +67,78 @@ func TestServerReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), api.ErrNotFound)
 }
 
+// TestReportPlayedEdited covers a play report to the server of a source that was edited. The play counts for a
+// song with its title or its length. The play of another song, or of one the server does not have, is unknown,
+// and the server's play counts stay as they were. A play since gofi connected to the server, and one of a
+// source never edited, goes with no question.
+func TestReportPlayedEdited(t *testing.T) {
+	t.Parallel()
+
+	later := reportedAt.Add(time.Hour)
+
+	// Song 1-2 lasts a minute on the fake server.
+	tests := []struct {
+		// wantErr is the error the report returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// ref is the play's song ID.
+		ref string
+		// title is the title of the song that played.
+		title string
+		// length is the length of the song that played.
+		length time.Duration
+		// joined is when gofi connected to the edited source's server, or the zero time for one never edited.
+		joined time.Time
+		// lookups is how many times the server is asked for the song.
+		lookups int
+		// scrobbles is how many plays the server is told of.
+		scrobbles int
+	}{
+		{
+			name: "the same song", joined: later, ref: "s1-2", title: "Song 1-2", length: time.Minute,
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "another length", joined: later, ref: "s1-2", title: "Song 1-2", length: 3 * time.Minute,
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "another title", joined: later, ref: "s1-2", title: "Song", length: time.Minute + time.Second,
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "another song", joined: later, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
+			wantErr: source.ErrUnknownTrack, lookups: 1,
+		},
+		{
+			name: "no such song", joined: later, ref: "s9-1", title: "Angel", length: time.Minute,
+			wantErr: source.ErrUnknownTrack, lookups: 1,
+		},
+		{
+			name: "after the edit", joined: reportedAt, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
+			scrobbles: 1,
+		},
+		{name: "never edited", ref: "s1-2", title: "Angel", length: 3 * time.Minute, scrobbles: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := connected(t, subsonictest.Catalog{Albums: 2})
+			server.joined = tt.joined
+
+			err := server.ReportPlayed(t.Context(), &source.Play{
+				At: reportedAt, Ref: tt.ref, Title: tt.title, Position: 0, Length: tt.length,
+			})
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.scrobbles, count.calls("/rest/scrobble"))
+			assert.Equal(t, tt.lookups, count.calls("/rest/getSong"))
+		})
+	}
+}
+
 // TestReportsSignIn covers a server's play reports failing. A refused credential matches
 // [source.ErrSignIn], and an unknown track does not. A report that works returns nil.
 func TestReportsSignIn(t *testing.T) {

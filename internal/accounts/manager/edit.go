@@ -69,12 +69,7 @@ func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin
 			return accounts.Revise(ctx, m.db, creds, kind, acct, method, in, m.http)
 		}
 
-		edited, reviseErr := kind.Revise(acct, in)
-		if reviseErr != nil {
-			return accounts.Account{}, reviseErr //nolint:wrapcheck // The kind's refusal says what failed.
-		}
-
-		return accounts.Forget(ctx, m.db, creds, &edited, plan.Forget)
+		return accounts.Forget(ctx, m.db, creds, kind, acct, in, plan.Forget)
 	}
 
 	edited, err := m.apply(ctx, key, name, creds, revise)
@@ -208,7 +203,7 @@ func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.
 	defer cancel()
 
 	return m.rebuild(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return accounts.RecordAgain(ctx, m.db, creds, acct, &found)
+		return m.recordAgain(ctx, creds, acct, &found)
 	})
 }
 

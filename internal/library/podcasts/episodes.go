@@ -283,7 +283,7 @@ func scanEpisode(rows *sql.Rows) (Episode, error) {
 		return Episode{}, fmt.Errorf("read episode: %w", err)
 	}
 
-	episode.Published = unixTime(published)
+	episode.Published = store.TimeOf(published)
 	episode.Duration = time.Duration(duration) * time.Millisecond
 	episode.Position = time.Duration(position) * time.Millisecond
 

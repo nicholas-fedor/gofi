@@ -106,3 +106,25 @@ func TestSyncServerRefusal(t *testing.T) {
 	require.ErrorIs(t, other.SyncServer(t.Context(), starServer, down), errStarsDown)
 	assert.True(t, isFavorite(t, other, KindTrack, "s1"), "a server that stops answering changes nothing")
 }
+
+// TestSyncServerSince covers the first sync of a source that was edited to another library. The server is
+// sent only the favorite added since the edit, and the one from before it goes.
+func TestSyncServerSince(t *testing.T) {
+	t.Parallel()
+
+	lib := testLibrary(t, nil)
+	added(t, lib, serverSong("s1", "Teardrop"), KindTrack)
+	added(t, lib, serverSong("s2", "Angel"), KindTrack)
+
+	server := newFakeStars(source.Starred{})
+
+	// The library's clock gives the second favorite this time.
+	edited := testNow.Add(2 * time.Second)
+
+	lib.UseSince(func(string) time.Time { return edited })
+	require.NoError(t, lib.SyncServer(t.Context(), starServer, server))
+
+	assert.Equal(t, []string{"star tracks s2"}, server.sent())
+	assert.False(t, isFavorite(t, lib, KindTrack, "s1"), "a favorite of the library before the edit goes")
+	assert.True(t, isFavorite(t, lib, KindTrack, "s2"))
+}

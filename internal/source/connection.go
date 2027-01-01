@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/cause"
 
@@ -27,6 +28,9 @@ type Connection struct {
 	// they come from.
 	Player
 
+	// Since is when the source's account began to give another library or to sign in as another user, or the
+	// zero time when it never did. What gofi kept from the source before then belongs to the library before.
+	Since time.Time
 	// Browser lists the source's albums, for a server through a cache that a refresh of the source
 	// empties. A server that could not be connected gets a browser whose every call fails with Err.
 	// gofi's own playlists have none.

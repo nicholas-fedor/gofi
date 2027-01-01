@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -167,7 +168,7 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 //
 // Any other edit changes the account as the kind's Revise says, such as its address, and one that
 // changes nothing sends nothing. A new address or user is signed in at with the stored credentials
-// before it is recorded.
+// before it is recorded, with the details that sign-in found.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -195,7 +196,7 @@ func Revise(
 			return Account{}, err
 		}
 
-		return RecordAgain(ctx, db, creds, acct, &found)
+		return RecordAgain(ctx, db, creds, kind, acct, &found)
 	}
 
 	edited, err := kind.Revise(acct, in)
@@ -209,11 +210,16 @@ func Revise(
 	}
 
 	if moved {
-		_, err = Check(ctx, creds, kind, &edited, client)
-		if err != nil {
-			return Account{}, err
+		found, checkErr := Check(ctx, creds, kind, &edited, client)
+		if checkErr != nil {
+			return Account{}, checkErr
 		}
+
+		edited.Extra = found.Extra
 	}
+
+	// The new library begins here because the source plays the library before until the check passes.
+	edited.Since = librarySince(kind, acct, &edited)
 
 	return update(ctx, db, &edited)
 }
@@ -276,6 +282,24 @@ func Readdress(acct *Account, in *signin.Inputs) (Account, error) {
 	return edited, nil
 }
 
+// librarySince returns when an edited account began to give its library to its user.
+//
+// Parameters:
+//   - kind: the account's kind, which tells one library from another.
+//   - before: the account before the edit.
+//   - after: the account after it.
+//
+// Returns:
+//   - [time.Time]: now for an edit to another library or user, and the time of the account before for any
+//     other edit.
+func librarySince(kind Kind, before, after *Account) time.Time {
+	if kind.SameLibrary(before, after) {
+		return before.Since
+	}
+
+	return time.Now().Truncate(time.Second)
+}
+
 // checkTaken refuses a name another source has, in any case.
 //
 // Parameters:
@@ -302,8 +326,8 @@ func checkTaken(ctx context.Context, db rowQuerier, id int64, name string) error
 	return nil
 }
 
-// revise changes columns of the account's row, raises the row's revision, and takes the new revision in. Every
-// write that may change which library the account gives goes through it.
+// revise changes columns of the account's row with its Since, raises the row's revision, and takes the new
+// revision in. Every write that may change which library the account gives goes through it.
 //
 // Parameters:
 //   - ctx: bounds the statement.
@@ -315,8 +339,8 @@ func checkTaken(ctx context.Context, db rowQuerier, id int64, name string) error
 //   - error: [ErrNoAccount] when no source has the account's ID, or the database failure.
 func (a *Account) revise(ctx context.Context, tx *sql.Tx, set string, args ...any) error {
 	err := tx.QueryRowContext(ctx,
-		"UPDATE sources SET "+set+", revision = revision + 1 WHERE id = ? RETURNING revision",
-		append(args, a.ID)...).Scan(&a.Revision)
+		"UPDATE sources SET "+set+", library_since = ?, revision = revision + 1 WHERE id = ? RETURNING revision",
+		append(args, store.SecondsOf(a.Since), a.ID)...).Scan(&a.Revision)
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):

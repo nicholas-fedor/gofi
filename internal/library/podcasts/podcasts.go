@@ -258,39 +258,9 @@ func scanPodcast(rows *sql.Rows) (Podcast, error) {
 		return Podcast{}, fmt.Errorf("read podcast: %w", err)
 	}
 
-	podcast.Added, podcast.Refreshed = time.Unix(added, 0), unixTime(refreshed)
+	podcast.Added, podcast.Refreshed = time.Unix(added, 0), store.TimeOf(refreshed)
 
 	return podcast, nil
-}
-
-// unixTime turns Unix seconds into a time, with 0 for the zero time.
-//
-// Parameters:
-//   - seconds: the Unix seconds, or 0 when unknown.
-//
-// Returns:
-//   - [time.Time]: the time, or the zero time.
-func unixTime(seconds int64) time.Time {
-	if seconds == 0 {
-		return time.Time{}
-	}
-
-	return time.Unix(seconds, 0)
-}
-
-// unixSeconds turns a time into Unix seconds, with 0 for the zero time.
-//
-// Parameters:
-//   - at: the time.
-//
-// Returns:
-//   - int64: the Unix seconds, or 0.
-func unixSeconds(at time.Time) int64 {
-	if at.IsZero() {
-		return 0
-	}
-
-	return at.Unix()
 }
 
 // Shareable returns the feeds a subscription list has by default, which are the public ones. A

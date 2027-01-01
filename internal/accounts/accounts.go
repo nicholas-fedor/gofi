@@ -24,6 +24,9 @@ import (
 type Account struct {
 	// Added is when the source was added.
 	Added time.Time
+	// Since is when an edit or a new sign-in gave the source another library or another user, or the zero
+	// time when none did. What gofi kept from the source before then belongs to the library before.
+	Since time.Time
 	// Kind names the source type, such as subsonic.
 	Kind string
 	// Name is what the user calls the source.
@@ -70,7 +73,8 @@ const (
 
 // columns lists the account columns the account queries select, in the order one account row is
 // read.
-const columns = `id, kind, name, url, username, fields, added, server, extra, in_search, revision`
+const columns = `id, kind, name, url, username, fields, added, server, extra, in_search, revision,
+	library_since`
 
 var (
 	// ErrExists is returned by [Record] for a name already in use, in any case.
@@ -117,9 +121,9 @@ func Record(
 	}
 
 	added := Account{
-		Added: time.Now().Truncate(time.Second), Kind: kind, Name: name, URL: found.URL, User: found.User,
-		Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)), ID: 0,
-		Revision: 0, InSearch: true,
+		Added: time.Now().Truncate(time.Second), Since: time.Time{}, Kind: kind, Name: name, URL: found.URL,
+		User: found.User, Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)),
+		ID: 0, Revision: 0, InSearch: true,
 	}
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
@@ -151,6 +155,31 @@ func Record(
 	}
 
 	return added, nil
+}
+
+// ByKey returns the source with key.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - Account: the source.
+//   - error: [ErrNoAccount], or the query failure.
+func ByKey(ctx context.Context, db *store.Store, key string) (Account, error) {
+	all, err := List(ctx, db)
+	if err != nil {
+		return Account{}, err
+	}
+
+	for i := range all {
+		if all[i].Key() == key {
+			return all[i], nil
+		}
+	}
+
+	return Account{}, fmt.Errorf("%w: %s", ErrNoAccount, key)
 }
 
 // Find returns the source with name, ignoring case. [Record] refuses two names that differ only in
@@ -327,15 +356,16 @@ func scanAccount(rows *sql.Rows) (Account, error) {
 		fields string
 		extra  string
 		added  int64
+		since  int64
 	)
 
 	err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-		&extra, &acct.InSearch, &acct.Revision)
+		&extra, &acct.InSearch, &acct.Revision, &since)
 	if err != nil {
 		return Account{}, fmt.Errorf("read source: %w", err)
 	}
 
-	acct.Added = time.Unix(added, 0)
+	acct.Added, acct.Since = time.Unix(added, 0), store.TimeOf(since)
 	acct.Extra = map[string]string{}
 
 	err = json.Unmarshal([]byte(extra), &acct.Extra)

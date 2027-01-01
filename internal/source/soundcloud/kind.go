@@ -168,7 +168,7 @@ func (k Kind) Connect(
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
 		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
-		PlaylistSorts: playlistSorts(), Key: acct.Key(), Revision: acct.Revision,
+		PlaylistSorts: playlistSorts(), Key: acct.Key(), Revision: acct.Revision, Since: acct.Since,
 		Name: acct.DisplayName(label), Kind: acct.Kind,
 		Paging: catalog.Paging{Rows: 0, Local: false},
 		Label:  label, Host: host,
@@ -289,6 +289,15 @@ func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan,
 //   - error: nil.
 func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
 	return *acct, nil
+}
+
+// SameLibrary reports that every SoundCloud account gives the same library, since a track has the same ID for each
+// user and gofi sends no plays or favorites to the service.
+//
+// Returns:
+//   - bool: true.
+func (Kind) SameLibrary(_, _ *accounts.Account) bool {
+	return true
 }
 
 // Summary describes a SoundCloud source by its user.

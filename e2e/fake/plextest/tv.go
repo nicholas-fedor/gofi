@@ -59,6 +59,25 @@ func (f *Fake) Revoke() {
 	f.accountToken += "-revoked"
 }
 
+// accepts reports whether a request has the current account token, and refuses one that has another. The caller
+// holds mu.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+//
+// Returns:
+//   - bool: whether the request may go on.
+func (f *Fake) accepts(resp http.ResponseWriter, req *http.Request) bool {
+	if req.Header.Get("X-Plex-Token") != f.accountToken {
+		resp.WriteHeader(http.StatusUnauthorized)
+
+		return false
+	}
+
+	return true
+}
+
 // claim answers a PIN poll, and stays pending until the set number of polls has passed. The caller
 // holds mu.
 //
@@ -85,9 +104,7 @@ func (f *Fake) claim(resp http.ResponseWriter) {
 func (f *Fake) resources(resp http.ResponseWriter, req *http.Request) {
 	f.lookups++
 
-	if req.Header.Get("X-Plex-Token") != f.accountToken {
-		resp.WriteHeader(http.StatusUnauthorized)
-
+	if !f.accepts(resp, req) {
 		return
 	}
 
@@ -122,7 +139,22 @@ func (f *Fake) serveTV(resp http.ResponseWriter, req *http.Request) {
 		f.claim(resp)
 	case "/api/v2/resources":
 		f.resources(resp, req)
+	case "/api/v2/user":
+		f.user(resp, req)
 	default:
 		http.NotFound(resp, req)
 	}
+}
+
+// user answers who the account's user is, for the current account token only. The caller holds mu.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+func (f *Fake) user(resp http.ResponseWriter, req *http.Request) {
+	if !f.accepts(resp, req) {
+		return
+	}
+
+	reply(resp, fmt.Sprintf(`{"id":7,"uuid":%q,"username":"nick"}`, UserID))
 }

@@ -136,6 +136,49 @@ func TestPlayCount(t *testing.T) {
 	}
 }
 
+// TestPlayCountSince covers the count of an item whose source was edited to another library. The plays from
+// before the edit count for no item, and the first play after it counts as one. Another source's count
+// stays.
+func TestPlayCountSince(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	plays := NewLog(newStore(t))
+
+	edited := testStart.Add(10 * time.Minute)
+	plays.UseSince(func(key string) time.Time {
+		if key == "subsonic:3" {
+			return edited
+		}
+
+		return time.Time{}
+	})
+
+	song := queue.Item{Source: "subsonic:3", Ref: "s1", Title: "Angel"}
+	local := entry(1, "Teardrop", 0).Item
+
+	record(t, plays, song, 0)
+	record(t, plays, song, 1)
+	record(t, plays, local, 0)
+
+	got, err := plays.PlayCount(ctx, Key{Source: song.Source, Ref: song.Ref})
+	require.NoError(t, err)
+	assert.Equal(t, catalog.PlayCount{}, got, "the plays are of the library before")
+
+	record(t, plays, song, 11)
+	record(t, plays, song, 12)
+	record(t, plays, song, 2)
+	record(t, plays, local, 11)
+
+	got, err = plays.PlayCount(ctx, Key{Source: song.Source, Ref: song.Ref})
+	require.NoError(t, err)
+	assert.Equal(t, 2, got.Count, "a late play of the library before does not count")
+
+	got, err = plays.PlayCount(ctx, Key{Source: local.Source, Ref: local.Ref})
+	require.NoError(t, err)
+	assert.Equal(t, 2, got.Count)
+}
+
 // TestPlayCountOutlivesPlays covers a play count past the plays the history keeps, which counts
 // every play since the history was last cleared though the oldest plays go, and which a clear
 // empties.

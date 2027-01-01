@@ -15,13 +15,15 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TestServerLink covers a sign-in with the short code:
 //   - The code and how long it is valid.
 //   - No server before approval.
 //   - A wait that checks until the user approves it.
-//   - The account's server reached with both tokens and the address of the fake plex.tv.
+//   - The account's server reached with both tokens, the user's ID, and the address of the fake plex.tv.
+//   - No account once plex.tv refuses to say who the user is.
 //   - The account token dropped once forgotten.
 func TestServerLink(t *testing.T) {
 	t.Parallel()
@@ -48,7 +50,13 @@ func TestServerLink(t *testing.T) {
 	assert.Equal(t, fake.URL(), acct.URL)
 	assert.Equal(t, fake.URL(), acct.Extra[ExtraTV], "a plex.tv other than the real one is kept")
 	assert.Equal(t, plextest.Machine, acct.Extra[ExtraMachine])
+	assert.Equal(t, plextest.UserID, acct.Extra[ExtraUser])
 	assert.Equal(t, fake.ServerToken(), fields[FieldToken].Reveal())
+
+	fake.Revoke()
+
+	_, _, err = link.reach(ctx, &servers[0])
+	require.ErrorIs(t, err, pms.ErrExpired, "plex.tv does not say who the user is")
 
 	link.forget()
 

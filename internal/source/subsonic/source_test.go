@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -271,4 +272,24 @@ func TestSourceOpen(t *testing.T) {
 
 	_, err = source.Open(t.Context(), "missing")
 	require.ErrorIs(t, err, api.ErrNotFound)
+}
+
+// TestServerJoined covers the time of a connection to an edited source's server. A source that was never edited
+// has none.
+func TestServerJoined(t *testing.T) {
+	t.Parallel()
+
+	before := time.Now()
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: "http://attic.example", ID: 3}
+	key := map[string]secrets.Secret{"apikey": secrets.New("key")}
+
+	kept, err := newServer(&acct, key, httpx.NewClient())
+	require.NoError(t, err)
+	assert.True(t, kept.joined.IsZero())
+
+	acct.Revision = 1
+
+	edited, err := newServer(&acct, key, httpx.NewClient())
+	require.NoError(t, err)
+	assert.False(t, edited.joined.Before(before))
 }

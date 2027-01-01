@@ -72,8 +72,8 @@ func (l *Log) Length(ctx context.Context) (time.Duration, error) {
 }
 
 // PlayCount returns how many of an item's plays counted and when the last of them started. The
-// count covers each play since the history was last cleared, including the plays past the newest
-// 10000 the history keeps.
+// count covers each play since the history was last cleared, or since the source changed its library. It
+// includes the plays past the newest 10000 the history keeps.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -85,8 +85,9 @@ func (l *Log) Length(ctx context.Context) (time.Duration, error) {
 func (l *Log) PlayCount(ctx context.Context, key Key) (catalog.PlayCount, error) {
 	var plays, last int64
 
-	err := l.db.Read().QueryRowContext(ctx, `SELECT plays, last FROM play_counts WHERE source = ? AND ref = ?`,
-		key.Source, []byte(key.Ref)).Scan(&plays, &last)
+	err := l.db.Read().QueryRowContext(ctx, `SELECT plays, last FROM play_counts
+		WHERE source = ? AND ref = ? AND last >= ?`,
+		key.Source, []byte(key.Ref), store.SecondsOf(l.since(key.Source))).Scan(&plays, &last)
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):

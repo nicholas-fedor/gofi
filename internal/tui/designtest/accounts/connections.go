@@ -5,6 +5,7 @@ package accounts
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -40,7 +41,8 @@ func ServerConn(key, name, kind string) source.Connection {
 		Editor: nil, Genres: nil, Decades: nil,
 		Refresh: nil, Mirror: nil, Stars: nil, Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil,
-		TrackSorts: nil, PlayCount: nil, Lyrics: nil, PlaylistSorts: nil, Key: key, Revision: 0, Name: name,
+		TrackSorts: nil, PlayCount: nil, Lyrics: nil, PlaylistSorts: nil, Key: key, Revision: 0, Since: time.Time{},
+		Name:   name,
 		Paging: catalog.Paging{Rows: 0, Local: false},
 		Kind:   kind, Label: label, Host: "", Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
 	}

@@ -59,6 +59,8 @@ type Fake struct {
 const (
 	// Machine is the server's machine identifier.
 	Machine = "machine-1"
+	// UserID is the ID of the account's user.
+	UserID = "user-1"
 	// ServerName is the server's name.
 	ServerName = "Den"
 	// LinkCode is the short code of a sign-in the user approves at plex.tv/link.

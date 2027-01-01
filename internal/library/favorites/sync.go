@@ -18,7 +18,8 @@ import (
 // the server keeps, and from then on a change to them goes to the server first.
 //
 // The first sync of a source marks on the server every favorite gofi kept of its items before. A
-// favorite the server cannot mark, such as an artist gofi kept by its name, goes.
+// favorite the server cannot mark, such as an artist gofi kept by its name, goes. One from before the source
+// gave this server's library goes too, since it is of another server or another user's.
 //
 // Parameters:
 //   - ctx: bounds the requests and the write.
@@ -39,7 +40,7 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 		return err
 	}
 
-	kept, err := l.keptOf(ctx, key)
+	kept, recent, err := l.keptOf(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -47,7 +48,7 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 	want := favoritesOf(&starred)
 
 	if !owners[key] {
-		want, err = adopt(ctx, stars, kept, want)
+		want, err = adopt(ctx, stars, recent, want)
 		if err != nil {
 			return fmt.Errorf("mark %s favorites: %w", key, err)
 		}
@@ -72,42 +73,54 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 //   - key: the source's key.
 //
 // Returns:
-//   - []Key: the keys.
-//   - error: the query failure.
-func (l *Library) keptOf(ctx context.Context, key string) ([]Key, error) {
-	rows, err := l.db.Read().QueryContext(ctx, `SELECT kind, ref FROM favorites
+//   - kept: every key.
+//   - recent: the keys of those added since the source began to give its library.
+//   - err: the query failure.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (l *Library) keptOf(ctx context.Context, key string) (kept, recent []Key, err error) {
+	since := l.since(key)
+
+	rows, err := l.db.Read().QueryContext(ctx, `SELECT kind, ref, added FROM favorites
 		WHERE source = ? AND kind IN ('track', 'album', 'artist')`, key)
 	if err != nil {
-		return nil, fmt.Errorf("read favorites of %s: %w", key, err)
+		return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
 	}
 
 	defer func() { _ = rows.Close() }()
 
-	var keys []Key
-
 	for rows.Next() {
 		var (
-			kind string
-			ref  []byte
+			kind  string
+			ref   []byte
+			added int64
 		)
 
-		err = rows.Scan(&kind, &ref)
+		err = rows.Scan(&kind, &ref, &added)
 		if err != nil {
-			return nil, fmt.Errorf("read favorites of %s: %w", key, err)
+			return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
 		}
 
 		parsed, kindErr := ParseKind(kind)
-		if kindErr == nil {
-			keys = append(keys, Key{Source: key, Ref: string(ref), Kind: parsed})
+		if kindErr != nil {
+			continue
+		}
+
+		item := Key{Source: key, Ref: string(ref), Kind: parsed}
+
+		kept = append(kept, item)
+
+		if !time.Unix(added, 0).Before(since) {
+			recent = append(recent, item)
 		}
 	}
 
 	err = rows.Err()
 	if err != nil {
-		return nil, fmt.Errorf("read favorites of %s: %w", key, err)
+		return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
 	}
 
-	return keys, nil
+	return kept, recent, nil
 }
 
 // replace makes a source's favorite tracks, albums, and artists the ones a server keeps, and records that

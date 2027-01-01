@@ -52,6 +52,8 @@ const (
 	ExtraClient = "clientId"
 	// ExtraMachine is the extra detail holding the server's machine identifier.
 	ExtraMachine = "machineId"
+	// ExtraUser is the extra detail holding the ID of the plex.tv user who linked the server.
+	ExtraUser = "userId"
 	// ExtraTV overrides the plex.tv address, for tests.
 	ExtraTV = "plexTv"
 )
@@ -132,8 +134,8 @@ func (l *pinLink) forget() {
 	l.account = secrets.Secret{}
 }
 
-// reach finds the best address of a server of the approved account. It returns the account to keep
-// for the server, without its name, and the account's credential fields.
+// reach finds the best address of a server of the approved account, and asks plex.tv who the user is. It
+// returns the account to keep for the server, without its name, and the account's credential fields.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -142,7 +144,7 @@ func (l *pinLink) forget() {
 // Returns:
 //   - accounts.Account: the account, with the server's address and details.
 //   - map[string]secrets.Secret: the server's token and the account token.
-//   - error: an error when the sign-in was not approved, or [ErrUnreachable].
+//   - error: an error when the sign-in was not approved, [ErrUnreachable], or the failure to ask plex.tv.
 func (l *pinLink) reach(
 	ctx context.Context, server *Resource,
 ) (accounts.Account, map[string]secrets.Secret, error) {
@@ -156,7 +158,14 @@ func (l *pinLink) reach(
 		return accounts.Account{}, nil, fmt.Errorf("reach %s: %w", server.Name, err)
 	}
 
-	extra := map[string]string{ExtraClient: l.clientID, ExtraMachine: server.ClientIdentifier}
+	userID, err := l.tv.userID(ctx, account)
+	if err != nil {
+		return accounts.Account{}, nil, fmt.Errorf("read the Plex user: %w", err)
+	}
+
+	extra := map[string]string{
+		ExtraClient: l.clientID, ExtraMachine: server.ClientIdentifier, ExtraUser: userID,
+	}
 	if l.base != DefaultTV {
 		extra[ExtraTV] = l.base
 	}
@@ -164,7 +173,7 @@ func (l *pinLink) reach(
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindPlex, Name: "", URL: address, User: "",
 		Server: accounts.KindPlex, Extra: extra,
-		Fields: nil, ID: 0, Revision: 0, InSearch: true,
+		Fields: nil, ID: 0, Revision: 0, Since: time.Time{}, InSearch: true,
 	}
 
 	fields := map[string]secrets.Secret{FieldToken: secrets.New(server.AccessToken), FieldAccount: account}

@@ -28,12 +28,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// navidrome is a fake Subsonic server that records each scrobble call and has one song.
+// navidrome is a fake Subsonic server that records each scrobble call and has one song, Angel.
 type navidrome struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -69,6 +70,8 @@ func newNavidrome(t *testing.T) *navidrome {
 		switch {
 		case query.Get("apiKey") != navidromeKey:
 			_, _ = io.WriteString(w, `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong"}}}`)
+		case r.URL.Path == "/rest/getSong" && query.Get("id") == navidromeSong:
+			_, _ = io.WriteString(w, `{"subsonic-response":{"status":"ok","song":{"id":"song-1","title":"Angel"}}}`)
 		case r.URL.Path != "/rest/scrobble":
 			http.NotFound(w, r)
 		case query.Get("id") != navidromeSong:
@@ -123,19 +126,30 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 	auth := api.APIKeyAuth(secrets.New(navidromeKey))
 
 	acct := accountstest.Add(t, r.deps.Store, r.creds, &accounts.Account{
-		Kind: "subsonic", Name: "den", URL: fake.server.URL, Server: "navidrome", InSearch: true,
+		Kind: "subsonic", Name: "den", URL: fake.server.URL, User: "nick", Server: "navidrome", InSearch: true,
 	}, auth.Fields())
 
-	// The server connects without a request.
-	open := func(context.Context) (secrets.Store, error) { return r.creds, nil }
-	log := zerolog.Nop()
-	connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
-	connector.Start(t.Context(), r.deps.Store, open, r.players, r.deps.HTTP, &log)
+	connect(t, r)
 
 	_, err := r.players.Lookup(acct.Key())
 	require.NoError(t, err, "the server plays")
 
 	return acct, acct.Key()
+}
+
+// connect connects the sources as gofi does at startup, which replaces the players of an edited source. It
+// sends the servers no request.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+func connect(t *testing.T, r *rig) {
+	t.Helper()
+
+	open := func(context.Context) (secrets.Store, error) { return r.creds, nil }
+	log := zerolog.Nop()
+	connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
+	connector.Start(t.Context(), r.deps.Store, open, r.players, r.deps.HTTP, &log)
 }
 
 // TestServerReports covers a music server's own tracks.
@@ -302,7 +316,7 @@ func TestServerSender(t *testing.T) {
 	t.Parallel()
 
 	server := &reporter{errs: []error{nil, fmt.Errorf("%w: gone", source.ErrUnknownTrack), errDown}, refs: nil}
-	send := serverSender{server: server}
+	send := serverSender{since: time.Time{}, server: server}
 	plays := make([]scrobble.Play, 4)
 
 	for i := range plays {
@@ -319,4 +333,81 @@ func TestServerSender(t *testing.T) {
 
 	require.NoError(t, send.Playing(t.Context(), &plays[0]))
 	require.NoError(t, send.stopped(t.Context(), &plays[0], time.Minute))
+}
+
+// TestServerSenderSince covers the plays of a source that was edited to another library. A play from before
+// the edit is dropped, and the server hears of neither its start nor its stop. A later play is sent.
+func TestServerSenderSince(t *testing.T) {
+	t.Parallel()
+
+	edited := time.Date(2026, time.December, 30, 12, 0, 0, 0, time.UTC)
+	server := &reporter{errs: nil, refs: nil}
+	send := serverSender{since: edited, server: server}
+
+	track := scrobble.Track{
+		Source: "subsonic:3", Ref: "before", Artist: "", Title: "T", Album: "", Length: 0, Radio: false,
+	}
+	before := scrobble.Play{At: edited.Add(-time.Second), Track: track}
+
+	track.Ref = "after"
+	after := scrobble.Play{At: edited, Track: track}
+
+	outcomes, err := send.Submit(t.Context(), []scrobble.Play{before, after})
+	require.NoError(t, err)
+	assert.Equal(t, []scrobble.Outcome{scrobble.OutcomeDropped, scrobble.OutcomeSent}, outcomes)
+
+	for _, play := range []scrobble.Play{before, after} {
+		require.NoError(t, send.Playing(t.Context(), &play))
+		require.NoError(t, send.stopped(t.Context(), &play, time.Minute))
+	}
+
+	assert.Equal(t, []string{"after", "after", "after"}, server.refs)
+}
+
+// TestServerEdited covers a source that is signed in to on another server as another user while a play waits.
+//
+// Until gofi connects to the new server, a play goes to the server it played from, which is the one before.
+// Once it is connected, a play that waits from before the sign-in is dropped, since it is the first user's. A
+// play after the sign-in goes to the new server.
+func TestServerEdited(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.deps.HTTP = httpx.NewClient()
+	r.set(t, settings.ListenBrainzKey, "false")
+	r.set(t, settings.LastfmKey, "false")
+
+	first, second := newNavidrome(t), newNavidrome(t)
+	acct, key := addNavidrome(t, r, first)
+	song := scrobble.Track{Source: key, Ref: navidromeSong, Artist: "", Title: "Angel", Album: "", Length: 0, Radio: false}
+
+	d := newDispatcher(r.deps)
+	waiting := counted(song, time.Now().Add(-time.Hour))
+	mustAdd(t, d.queue, key, &waiting, time.Now())
+
+	auth := api.APIKeyAuth(secrets.New(navidromeKey))
+
+	edited, err := accounts.RecordAgain(t.Context(), r.deps.Store, r.creds, subsonic.Kind{}, &acct, &signin.Result{
+		Secrets: auth.Fields(), Extra: nil, Name: "", URL: second.server.URL,
+		User: "ann", Software: "", Summary: "", Albums: 0,
+	})
+	require.NoError(t, err)
+
+	sender, err := d.resolve.server(t.Context(), key)
+	require.NoError(t, err)
+	assert.True(t, sender.since.IsZero(), "the first server never goes with the new library's time")
+
+	d.playing(t.Context(), &event{at: waiting.at, track: song, position: 0, kind: eventStarted})
+	assert.Len(t, first.scrobbles(), 1)
+
+	connect(t, r)
+	d.flush(t.Context())
+	assert.Zero(t, r.queued(t, key))
+	assert.Empty(t, second.scrobbles(), "the first user's play")
+
+	d.handle(t.Context(), []event{counted(song, edited.Since)})
+	assert.Zero(t, r.queued(t, key))
+	assert.Len(t, second.scrobbles(), 1)
+	assert.Len(t, first.scrobbles(), 1)
 }

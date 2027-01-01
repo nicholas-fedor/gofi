@@ -416,6 +416,18 @@ func (k *fakeKind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.Ed
 	return plan, nil
 }
 
+// SameLibrary reports whether the account's user is the same.
+//
+// Parameters:
+//   - before: the account before.
+//   - after: the account after.
+//
+// Returns:
+//   - bool: whether the users are equal.
+func (*fakeKind) SameLibrary(before, after *accounts.Account) bool {
+	return before.User == after.User
+}
+
 // TestApproved covers the step after a sign-in's approval. Its result comes with a context that a
 // cancel of the step's context leaves running, and a refused sign-in comes with neither.
 func TestApproved(t *testing.T) {

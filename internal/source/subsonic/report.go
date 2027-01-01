@@ -5,13 +5,19 @@ package subsonic
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
+
+// lengthSlack is how far a play's length may be from its song's, since a server gives whole seconds and a
+// decoder the exact length.
+const lengthSlack = 2 * time.Second
 
 // Art returns an album's or a playlist's cover image through getCoverArt, scaled to
 // [source.ArtSize] pixels a side.
@@ -77,6 +83,10 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 
 // ReportPlayed adds one to the song's play count, at the time the play started.
 //
+// A play from before gofi connected to an edited source's server may be of a song on the server before, which
+// can have the ID of another song here. Such a play counts only for a song with the play's title or length,
+// which the server is asked for first.
+//
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - play: the play, whose Ref is the song ID.
@@ -86,6 +96,17 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
+
+	if play.At.Before(s.joined) {
+		song, err := s.client.Song(ctx, play.Ref)
+		if err != nil {
+			return source.UnknownTrack(err, api.ErrNotFound)
+		}
+
+		if song.Title != play.Title && (song.Length()-play.Length).Abs() > lengthSlack {
+			return fmt.Errorf("%w: the ID is another song's", source.ErrUnknownTrack)
+		}
+	}
 
 	return source.UnknownTrack(s.client.Scrobble(ctx, play.Ref, play.At), api.ErrNotFound)
 }

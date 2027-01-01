@@ -363,7 +363,7 @@ func upsertEpisode(ctx context.Context, tx *sql.Tx, podcastID int64, episode *fe
 			duration_ms = excluded.duration_ms, enclosure_url = excluded.enclosure_url,
 			enclosure_type = excluded.enclosure_type, size = excluded.size, description = excluded.description,
 			image_url = excluded.image_url`,
-		podcastID, episode.GUID, episode.Title, unixSeconds(episode.Published), episode.Duration.Milliseconds(),
+		podcastID, episode.GUID, episode.Title, store.SecondsOf(episode.Published), episode.Duration.Milliseconds(),
 		episode.EnclosureURL, episode.EnclosureType, episode.Size, episode.Description, episode.Image)
 	if err != nil {
 		return fmt.Errorf("save episode: %w", err)

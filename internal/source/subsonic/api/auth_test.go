@@ -4,6 +4,7 @@
 package api
 
 import (
+	"net/http"
 	"net/url"
 	"testing"
 
@@ -118,4 +119,35 @@ func TestLogIn(t *testing.T) {
 
 	_, err = LogIn(ctx, "music.example", passwordAuth(t, subsonictest.ServerPassword), httpx.NewClient())
 	require.ErrorIs(t, err, errBadURL)
+}
+
+// TestLogInAPIKey covers a login with an API key, which reads the user the key belongs to. The login works on
+// a server that lacks the method, and the user is then not known. It fails when the server does not answer.
+func TestLogInAPIKey(t *testing.T) {
+	t.Parallel()
+
+	for name, catalog := range map[string]subsonictest.Catalog{
+		subsonictest.ServerUser: {Albums: 2, OpenSubsonic: true},
+		"":                      {Albums: 2},
+	} {
+		server := subsonictest.NewServer(t, catalog.Serve)
+
+		login, err := LogIn(t.Context(), server.URL, APIKeyAuth(secrets.New(subsonictest.CatalogKey)), httpx.NewClient())
+		require.NoError(t, err)
+		assert.Equal(t, name, login.KeyUser)
+	}
+
+	full := subsonictest.Catalog{Albums: 2, OpenSubsonic: true}
+	down := subsonictest.NewServer(t, func(resp http.ResponseWriter, req *http.Request) {
+		if req.URL.Path == "/rest/tokenInfo" {
+			http.Error(resp, "down", http.StatusServiceUnavailable)
+
+			return
+		}
+
+		full.Serve(resp, req)
+	})
+
+	_, err := LogIn(t.Context(), down.URL, APIKeyAuth(secrets.New(subsonictest.CatalogKey)), httpx.NewClient())
+	require.ErrorContains(t, err, "read the user of the API key")
 }

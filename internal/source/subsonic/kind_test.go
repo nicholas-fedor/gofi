@@ -278,6 +278,26 @@ func TestKindCheck(t *testing.T) {
 	require.ErrorContains(t, err, "no credentials")
 }
 
+// TestKindCheckAPIKey covers checking an API key, which finds the user the key belongs to. The account keeps the
+// user it has when the server does not say.
+func TestKindCheckAPIKey(t *testing.T) {
+	t.Parallel()
+
+	auth := api.APIKeyAuth(secrets.New(subsonictest.CatalogKey))
+
+	for want, served := range map[string]subsonictest.Catalog{
+		subsonictest.ServerUser: {Albums: 1, OpenSubsonic: true},
+		"ann":                   {Albums: 1},
+	} {
+		server := subsonictest.NewServer(t, served.Serve)
+		acct := accounts.Account{URL: server.URL, Extra: map[string]string{extraKeyUser: "ann"}}
+
+		found, err := Kind{}.Check(t.Context(), &acct, auth.Fields(), nil, httpx.NewClient())
+		require.NoError(t, err)
+		assert.Equal(t, want, found.Extra[extraKeyUser])
+	}
+}
+
 // TestKindRecord covers storing what a sign-in found, which keeps the software and the salted
 // token. A reserved name and a name already taken keep nothing.
 func TestKindRecord(t *testing.T) {
@@ -625,37 +645,6 @@ func TestMethodOf(t *testing.T) {
 	}
 }
 
-// TestResult covers the result of a login with an API key, whose credentials are the key alone. A
-// server that reports no software is summed up by its API version and gets the fallback name.
-func TestResult(t *testing.T) {
-	t.Parallel()
-
-	auth := api.APIKeyAuth(secrets.New("key-1"))
-	found := result("https://music.example", &auth, &api.Login{Software: api.Software{Type: "", API: "1.16.1"}, Albums: 3})
-	assert.Equal(t, []string{"apikey"}, keysOf(found.Secrets))
-	assert.Equal(t, "Subsonic API 1.16.1", found.Summary, "a server that names no software names its API")
-	assert.Equal(t, fallbackName, found.Name)
-	assert.Equal(t, 3, found.Albums)
-}
-
-// TestServerName covers naming a server after its software, kept to what a source name allows. It
-// also covers the fallback for software that leaves nothing or names the local files.
-func TestServerName(t *testing.T) {
-	t.Parallel()
-
-	for software, want := range map[string]string{
-		"navidrome":         "Navidrome",
-		"Airsonic Advanced": "Airsonic-Advanced",
-		"gonic/0.16":        "Gonic0.16",
-		"":                  fallbackName,
-		"Ñandú":             "And",
-		"_.":                fallbackName,
-		"local":             fallbackName,
-	} {
-		assert.Equal(t, want, serverName(software, fallbackName), software)
-	}
-}
-
 // keysOf returns the field names of credentials.
 //
 // Parameters:
@@ -670,4 +659,38 @@ func keysOf(fields map[string]secrets.Secret) []string {
 	}
 
 	return keys
+}
+
+// TestKindSameLibrary covers which edits give a Subsonic source another library. Another user does, and
+// another address does not. A user that is not known counts as the same.
+func TestKindSameLibrary(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// before is the account before the edit.
+		before accounts.Account
+		// after is the account after it.
+		after accounts.Account
+		// want is whether the library is the same.
+		want bool
+	}{
+		{name: "another address", before: accounts.Account{URL: "https://music.example", User: "nick"}, after: accounts.Account{URL: "https://moved.example", User: "nick"}, want: true},
+		{name: "another case", before: accounts.Account{User: "nick"}, after: accounts.Account{User: "Nick"}, want: true},
+		{name: "another user", before: accounts.Account{User: "nick"}, after: accounts.Account{User: "ann"}, want: false},
+		{name: "to an API key", before: accounts.Account{User: "nick"}, after: accounts.Account{}, want: true},
+		{name: "to another user's API key", before: accounts.Account{User: "nick"}, after: accounts.Account{Extra: map[string]string{extraKeyUser: "ann"}}, want: false},
+		{name: "to the user's API key", before: accounts.Account{User: "nick"}, after: accounts.Account{Extra: map[string]string{extraKeyUser: "nick"}}, want: true},
+		{name: "from another user's API key", before: accounts.Account{Extra: map[string]string{extraKeyUser: "ann"}}, after: accounts.Account{User: "nick"}, want: false},
+		{name: "from an API key", before: accounts.Account{}, after: accounts.Account{User: "nick"}, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, Kind{}.SameLibrary(&tt.before, &tt.after))
+		})
+	}
 }

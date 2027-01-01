@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
@@ -36,6 +37,9 @@ type player struct {
 
 // server is a Subsonic-compatible server, such as Navidrome.
 type server struct {
+	// joined is when gofi connected to the server of a source that was edited, or the zero time for a source that
+	// never was. A play from before then may be of a song on another server.
+	joined time.Time
 	// client calls the server.
 	client *api.Client
 	// extensions records the OpenSubsonic extensions the server supports, which its player shares.
@@ -48,13 +52,13 @@ type server struct {
 	covers map[string]string
 	// articles returns the articles names sort without where gofi sorts an artist's albums.
 	articles func() catalog.Articles
+	// artists keeps the server's artist index between pages, since getArtists answers with the
+	// whole index at once.
+	artists cache.Kept[[]api.Artist]
 	// key is the source key the server's artists, albums, playlists, and tracks carry.
 	key string
 	// user is the user name the source signs in with, or "" for one that signs in with an API key.
 	user string
-	// artists keeps the server's artist index between pages, since getArtists answers with the
-	// whole index at once.
-	artists cache.Kept[[]api.Artist]
 	// mu guards covers.
 	mu sync.Mutex
 }
@@ -144,10 +148,16 @@ func newServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
+	var joined time.Time
+
+	if acct.Revision > 0 {
+		joined = time.Now()
+	}
+
 	return &server{
 		client: sub, extensions: newExtensions(sub), openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{},
-		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, articles: catalog.DefaultArticles,
-		mu: sync.Mutex{},
+		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, joined: joined,
+		articles: catalog.DefaultArticles, mu: sync.Mutex{},
 	}, nil
 }
 

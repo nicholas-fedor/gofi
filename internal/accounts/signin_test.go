@@ -170,6 +170,18 @@ func (*fakeKind) PlanEdit(*Account, *signin.Inputs) (EditPlan, error) {
 	return EditPlan{}, nil
 }
 
+// SameLibrary reports whether the account's user is the same.
+//
+// Parameters:
+//   - before: the account before.
+//   - after: the account after.
+//
+// Returns:
+//   - bool: whether the users are equal.
+func (*fakeKind) SameLibrary(before, after *Account) bool {
+	return before.User == after.User
+}
+
 // TestFinishing covers the work after an approval, which goes on after the wait is canceled,
 // bounded by its own deadline, and ends once released.
 func TestFinishing(t *testing.T) {
@@ -188,4 +200,37 @@ func TestFinishing(t *testing.T) {
 
 	cancel()
 	assert.ErrorIs(t, ctx.Err(), context.Canceled)
+}
+
+// TestSameDetail covers comparing a detail of an account before and after an edit. One that is not known on
+// either side counts as the same.
+func TestSameDetail(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// before is the detail before the edit.
+		before string
+		// after is the detail after it.
+		after string
+		// want is whether the detail is the same.
+		want bool
+	}{
+		{name: "the same", before: "u1", after: "u1", want: true},
+		{name: "another", before: "u1", after: "u2", want: false},
+		{name: "not known before", before: "", after: "u2", want: true},
+		{name: "not known after", before: "u1", after: "", want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			before := Account{Extra: map[string]string{"userId": tt.before}}
+			after := Account{Extra: map[string]string{"userId": tt.after}}
+
+			assert.Equal(t, tt.want, SameDetail(&before, &after, "userId"))
+		})
+	}
 }

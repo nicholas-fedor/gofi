@@ -698,3 +698,10 @@ func assertLogin(t *testing.T, acct *accounts.Account, summary string) {
 	require.NoError(t, err)
 	assert.Equal(t, summary, login.Summary())
 }
+
+// TestKindSameLibrary covers a YouTube source signed in to as another user, which gives the same library.
+func TestKindSameLibrary(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, Kind{}.SameLibrary(&accounts.Account{User: "nick"}, &accounts.Account{User: "ann"}))
+}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestRelink covers signing in to an account again.
@@ -126,7 +127,7 @@ func TestRelinkRowFails(t *testing.T) {
 //
 // The fields it names leave the secrets store and the record, and the account keeps the rest of its
 // credentials. An edit with no fields to delete records the account alone, and one with fields but
-// no store is refused.
+// no store is refused. An edit to another user records when it gave the account that user's library.
 func TestForget(t *testing.T) {
 	t.Parallel()
 
@@ -138,18 +139,19 @@ func TestForget(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = Forget(ctx, db, nil, &added, []string{"token"})
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
+	other := passwordIn("other")
+
+	_, err = Forget(ctx, db, nil, kind, &added, other, []string{"token"})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
-	moved := added
-	moved.User = "other"
-
-	stored, err := Forget(ctx, db, nil, &moved, nil)
+	stored, err := Forget(ctx, db, nil, kind, &added, other, nil)
 	require.NoError(t, err)
+	assert.False(t, stored.Since.IsZero(), "another user's library")
 	assert.Equal(t, "other", stored.User)
 	assert.Equal(t, []string{"salt", "token"}, stored.Fields)
 
-	stored, err = Forget(ctx, db, creds, &moved, []string{"token"})
+	stored, err = Forget(ctx, db, creds, kind, &stored, other, []string{"token"})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"salt"}, stored.Fields)
 
@@ -157,5 +159,6 @@ func TestForget(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "other", found.User)
 	assert.Equal(t, []string{"salt"}, found.Fields)
+	assert.Equal(t, stored.Since, found.Since)
 	assert.Equal(t, map[string]secrets.Secret{secrets.Item(added.ID, "salt"): secrets.New("s")}, creds.Items())
 }

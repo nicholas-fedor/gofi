@@ -680,6 +680,63 @@ func (_c *MockKind_Revise_Call) RunAndReturn(run func(acct *accounts.Account, in
 	return _c
 }
 
+// SameLibrary provides a mock function for the type MockKind
+func (_mock *MockKind) SameLibrary(before *accounts.Account, after *accounts.Account) bool {
+	ret := _mock.Called(before, after)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SameLibrary")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *accounts.Account) bool); ok {
+		r0 = returnFunc(before, after)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockKind_SameLibrary_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SameLibrary'
+type MockKind_SameLibrary_Call struct {
+	*mock.Call
+}
+
+// SameLibrary is a helper method to define mock.On call
+//   - before *accounts.Account
+//   - after *accounts.Account
+func (_e *MockKind_Expecter) SameLibrary(before any, after any) *MockKind_SameLibrary_Call {
+	return &MockKind_SameLibrary_Call{Call: _e.mock.On("SameLibrary", before, after)}
+}
+
+func (_c *MockKind_SameLibrary_Call) Run(run func(before *accounts.Account, after *accounts.Account)) *MockKind_SameLibrary_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		var arg1 *accounts.Account
+		if args[1] != nil {
+			arg1 = args[1].(*accounts.Account)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_SameLibrary_Call) Return(b bool) *MockKind_SameLibrary_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockKind_SameLibrary_Call) RunAndReturn(run func(before *accounts.Account, after *accounts.Account) bool) *MockKind_SameLibrary_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Summary provides a mock function for the type MockKind
 func (_mock *MockKind) Summary(acct *accounts.Account) (string, error) {
 	ret := _mock.Called(acct)

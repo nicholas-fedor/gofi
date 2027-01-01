@@ -476,3 +476,31 @@ func TestKindEdits(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, plan.SignIn)
 }
+
+// TestKindSameLibrary covers which sign-ins give a Jellyfin source another library. Jellyfin gives each
+// user of each server an ID of its own, so only another ID does.
+func TestKindSameLibrary(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// before is the account before the edit.
+		before accounts.Account
+		// after is the account after it.
+		after accounts.Account
+		// want is whether the library is the same.
+		want bool
+	}{
+		{name: "the same ID", before: accounts.Account{User: "nick", Extra: map[string]string{extraUser: "u1"}}, after: accounts.Account{User: "renamed", Extra: map[string]string{extraUser: "u1"}}, want: true},
+		{name: "another ID", before: accounts.Account{User: "nick", Extra: map[string]string{extraUser: "u1"}}, after: accounts.Account{User: "nick", Extra: map[string]string{extraUser: "u2"}}, want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, Kind{}.SameLibrary(&tt.before, &tt.after))
+		})
+	}
+}

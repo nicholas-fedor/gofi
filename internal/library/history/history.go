@@ -76,6 +76,8 @@ type Log struct {
 	db *store.Store
 	// changed hears of each change the log makes.
 	changed func()
+	// since tells when a source began to give the library it gives now, by the source's key.
+	since func(key string) time.Time
 	// keep is the most plays kept.
 	keep int
 }
@@ -94,7 +96,7 @@ const addressMark = "://"
 // Returns:
 //   - *Log: the plays.
 func NewLog(db *store.Store) *Log {
-	return &Log{db: db, changed: func() {}, keep: keepPlays}
+	return &Log{db: db, changed: func() {}, since: func(string) time.Time { return time.Time{} }, keep: keepPlays}
 }
 
 // Clear deletes every play and every item's play count, in one transaction.
@@ -148,7 +150,8 @@ func (l *Log) OnChange(changed func()) {
 //
 // A station's play keeps the ID and name of the station the user added with its stream's address,
 // or no ref for a station the user did not add, and never the address. Any other ref that is an
-// address is kept as "". A play that keeps no ref adds to no play count.
+// address is kept as "". A play that keeps no ref adds to no play count, and neither does one from before the
+// source changed its library.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.
@@ -183,17 +186,9 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 			return fmt.Errorf("insert play: %w", execErr)
 		}
 
-		if ref != "" {
-			// A play with an album ref files the count under that album. A play without one leaves
-			// the count under the album it has.
-			_, execErr = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last, album_ref)
-				VALUES (?, ?, 1, ?, ?)
-				ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last),
-					album_ref = CASE WHEN excluded.album_ref = '' THEN album_ref ELSE excluded.album_ref END`,
-				item.Source, []byte(ref), heard.Started.Unix(), safeRef(item.AlbumRef))
-			if execErr != nil {
-				return fmt.Errorf("count play: %w", execErr)
-			}
+		execErr = l.count(ctx, tx, heard, ref)
+		if execErr != nil {
+			return execErr
 		}
 
 		// Only the newest plays remain. The statement deletes the first play past the most kept and
@@ -211,6 +206,50 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 	}
 
 	l.changed()
+
+	return nil
+}
+
+// UseSince names what tells when a source began to give the library it gives now, and is called before the log
+// is used. The counts from before then are of another library's items. A log without it takes every source to
+// give one library.
+//
+// Parameters:
+//   - since: returns the time by the source's key, or the zero time for a source that never changed.
+func (l *Log) UseSince(since func(key string) time.Time) {
+	l.since = since
+}
+
+// count adds a play to its item's play count. A play that keeps no ref, and one from before the source changed
+// its library, adds to none.
+//
+// A play with an album ref files the count under that album. A play without one leaves the count under the album
+// it has. A count from before the source changed its library starts over.
+//
+// Parameters:
+//   - ctx: bounds the statement.
+//   - tx: the write transaction.
+//   - heard: the play.
+//   - ref: the ref the play keeps, or "".
+//
+// Returns:
+//   - error: the write failure.
+func (l *Log) count(ctx context.Context, tx *sql.Tx, heard *Heard, ref string) error {
+	since := l.since(heard.Item.Source)
+	if ref == "" || heard.Started.Before(since) {
+		return nil
+	}
+
+	_, err := tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last, album_ref)
+		VALUES (?, ?, 1, ?, ?)
+		ON CONFLICT (source, ref) DO UPDATE SET
+			plays = CASE WHEN last < ? THEN 1 ELSE plays + 1 END, last = max(last, excluded.last),
+			album_ref = CASE WHEN excluded.album_ref = '' THEN album_ref ELSE excluded.album_ref END`,
+		heard.Item.Source, []byte(ref), heard.Started.Unix(), safeRef(heard.Item.AlbumRef),
+		store.SecondsOf(since))
+	if err != nil {
+		return fmt.Errorf("count play: %w", err)
+	}
 
 	return nil
 }

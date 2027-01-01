@@ -95,15 +95,6 @@ func TestListAndGet(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPodcast)
 }
 
-// TestUnixTime covers the zero time standing for an unknown time in the database.
-func TestUnixTime(t *testing.T) {
-	t.Parallel()
-
-	assert.True(t, unixTime(0).IsZero())
-	assert.Zero(t, unixSeconds(time.Time{}))
-	assert.Equal(t, int64(1000), unixSeconds(unixTime(1000)))
-}
-
 // TestShareable covers the feeds a list has by default, which are the public podcasts'. A private
 // podcast and a row that still has an address with credentials in it are left out and counted.
 func TestShareable(t *testing.T) {

@@ -59,6 +59,8 @@ type response struct {
 	ScanStatus *ScanStatus `json:"scanStatus"`
 	// Starred2 holds the getStarred2 list.
 	Starred2 *Starred `json:"starred2"`
+	// TokenInfo holds a tokenInfo result.
+	TokenInfo *tokenInfo `json:"tokenInfo"`
 	// header holds the HTTP response headers, such as a list's total from Navidrome, which the
 	// client adds to the decoded answer because they are not part of the JSON body.
 	header http.Header
