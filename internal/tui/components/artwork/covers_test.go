@@ -32,6 +32,7 @@ import (
 	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -697,6 +698,22 @@ func TestArtTiles256(t *testing.T) {
 	})
 }
 
+// startCovers starts a TUI of 120 by 36 cells in truecolor, for a terminal that answered the probe with
+// a 10 by 20 pixel cell.
+//
+// It is called inside a synctest bubble.
+//
+// Parameters:
+//   - r: the rig.
+//   - env: the program's environment.
+func startCovers(r *rig.Rig, env tea.EnvMsg) {
+	r.Update(env)
+	r.Update(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
+	r.Update(tea.ImageSupportMsg{})
+	r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	r.Size(120, 36)
+}
+
 // kittyModel returns the TUI drawing covers with kitty graphics in truecolor, for a terminal that
 // answered the probe with a 10 by 20 pixel cell.
 //
@@ -712,12 +729,7 @@ func kittyModel(t *testing.T, themeName string) *rig.Rig {
 	t.Helper()
 
 	r := coverRig(t, coverstest.Known(), "kitty", themeName, false, coverstest.Source(t, coverstest.Albums(0)))
-
-	r.Update(tea.EnvMsg{})
-	r.Update(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
-	r.Update(uv.PrimaryDeviceAttributesEvent{62})
-	r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
-	r.Size(120, 36)
+	startCovers(r, tea.EnvMsg{})
 
 	return r
 }
@@ -749,9 +761,6 @@ func TestKittyCovers(t *testing.T) {
 
 		assert.Empty(t, r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))),
 			"an uploaded cover is not sent again")
-
-		again := r.Send(tea.WindowSizeMsg{Width: 121, Height: 36})
-		assert.Equal(t, graphics.CellQuery, again, "a resize asks the cell size again")
 
 		assert.Contains(t, r.Send(uv.CellSizeEvent{Width: 12, Height: 24}), "a=T", "the new size is drawn")
 
@@ -842,7 +851,7 @@ func TestCoverArtSetting(t *testing.T) {
 			render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.TrueColor, surface))
 
 		r.Update(artwork.ModeMsg{Mode: "sixel"})
-		r.Send(uv.PrimaryDeviceAttributesEvent{62})
+		r.Send(tea.ImageSupportMsg{})
 		assert.Equal(t, "⠀", designtest.CellText(t, r.Rows()[playerArtRow], playerArtCol), "the blank a sixel image is drawn over")
 	})
 }
@@ -872,20 +881,24 @@ func TestCoverArtOption(t *testing.T) {
 
 // TestAskCellSize covers asking the cell size again.
 //
-// It is asked only after a resize, and not while covers draw in half blocks.
+// It is asked only after a resize, and not while covers draw in half blocks. Bubble Tea asks by itself
+// once the cover probe ended, which zellij never gets.
 func TestAskCellSize(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		resize := tea.WindowSizeMsg{Width: 120, Height: 36}
-		r := kittyModel(t, "gofi")
+		assert.NotContains(t, kittyModel(t, "gofi").Send(resize), query.CellSize, "the cover probe ended")
 
-		assert.NotContains(t, r.Send(tea.KeyPressMsg{}), graphics.CellQuery)
-		assert.Equal(t, graphics.CellQuery, r.Send(resize))
+		r := coverRig(t, coverstest.Known(), "kitty", "gofi", false, coverstest.Source(t, coverstest.Albums(0)))
+		startCovers(r, tea.EnvMsg{"ZELLIJ=0"})
+
+		assert.NotContains(t, r.Send(tea.KeyPressMsg{}), query.CellSize)
+		assert.Equal(t, query.CellSize, r.Send(resize))
 
 		blocks := artModel(t, 120, 36, coverstest.Known(), "gofi", coverstest.Source(t, coverstest.Albums(0)))
 		truecolor(t, blocks)
-		assert.NotContains(t, blocks.Send(resize), graphics.CellQuery, "no kitty graphics")
+		assert.NotContains(t, blocks.Send(resize), query.CellSize, "no kitty graphics")
 	})
 }
 
@@ -904,12 +917,7 @@ func sixelModel(t *testing.T, mouse bool) *rig.Rig {
 	t.Helper()
 
 	r := coverRig(t, coverstest.Known(), "sixel", "gofi", mouse, coverstest.Source(t, coverstest.Albums(0)))
-
-	r.Update(tea.EnvMsg{})
-	r.Update(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
-	r.Update(uv.PrimaryDeviceAttributesEvent{62, 4})
-	r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
-	r.Size(120, 36)
+	startCovers(r, tea.EnvMsg{})
 
 	return r
 }
@@ -998,7 +1006,7 @@ func TestITerm2Cover(t *testing.T) {
 
 		r.Update(tea.EnvMsg{})
 		r.Update(tea.TerminalVersionMsg{Name: "iTerm2 3.7.10"})
-		r.Update(uv.PrimaryDeviceAttributesEvent{62, 4})
+		r.Update(tea.ImageSupportMsg{})
 		r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 		r.Size(120, 36)
 

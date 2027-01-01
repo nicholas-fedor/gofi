@@ -225,8 +225,7 @@ func (a *Artwork) ShowPictures(pictures []canvas.Picture) {
 }
 
 // Update handles the messages of the covers:
-//   - the probe that finds how the terminal draws covers, with the terminal's answers and the end
-//     of the wait for them.
+//   - the probe that finds how the terminal draws covers, with the terminal's answers and its end.
 //   - the ui.cover_art setting after a change.
 //   - the paint of the frame's sixel and iTerm2 images.
 //   - the terminal's color depth and the tiles loads drew. A load that failed for another reason
@@ -237,8 +236,7 @@ func (a *Artwork) ShowPictures(pictures []canvas.Picture) {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the probe and its wait, the paint, the upload of a kitty graphics image a load
-//     drew, or nil.
+//   - tea.Cmd: the probe, the paint, the upload of a kitty graphics image a load drew, or nil.
 //   - bool: whether the message was one of them, as none is for a nil Artwork.
 func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 	if a == nil {

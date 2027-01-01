@@ -10,7 +10,8 @@ import (
 
 // Terminal is what the environment tells of where gofi runs.
 type Terminal struct {
-	// Tmux reports gofi running inside tmux, which the probe asks through.
+	// Tmux reports gofi running inside tmux, which passes the probe on when its allow-passthrough
+	// option is on.
 	Tmux bool
 	// Hidden reports gofi running inside a multiplexer the probe cannot see through, such as GNU
 	// screen or zellij, where auto draws blocks.
@@ -25,8 +26,8 @@ type Size struct {
 	Height int
 }
 
-// Answers holds what the terminal answered the probe. Inside tmux the name, the kitty graphics
-// answer, and the attributes are those of the terminal tmux runs in.
+// Answers holds what the terminal answered the probe. Inside tmux the name and the kitty graphics
+// answer are those of the terminal tmux runs in.
 type Answers struct {
 	// Name is the terminal's name and version, such as kitty(0.49.2), or "" when it gave none.
 	Name string
@@ -34,15 +35,15 @@ type Answers struct {
 	Cell Size
 	// Kitty reports the terminal took the kitty graphics query.
 	Kitty bool
-	// Sixel reports the terminal lists sixel among its attributes.
+	// Sixel reports the last attributes answer lists sixel. Inside tmux, that answer can be from tmux
+	// or from the terminal it runs in.
 	Sixel bool
-	// muxSixel reports that tmux lists sixel among its own attributes, as it must to pass a sixel
-	// on.
-	muxSixel bool
-	// muxed reports that the probe went through tmux, which answers the first attributes itself.
-	muxed bool
-	// seen counts the attributes answers taken.
-	seen int
+	// PickedSixel reports that Bubble Tea's own pick is sixel. Inside tmux, it picks sixel only when
+	// tmux and the terminal it runs in both list it.
+	PickedSixel bool
+	// complete reports that the last answer to the probe arrived. The name and the kitty graphics answer
+	// do not change after it.
+	complete bool
 }
 
 // Parts of the answers.
@@ -75,20 +76,6 @@ func TerminalOf(getenv func(string) string) Terminal {
 	}
 }
 
-// NewAnswers returns the answers to a probe before any arrive.
-//
-// Parameters:
-//   - muxed: whether the probe went through tmux.
-//
-// Returns:
-//   - Answers: no answers yet.
-func NewAnswers(muxed bool) Answers {
-	return Answers{
-		Name: "", Cell: Size{Width: 0, Height: 0}, Kitty: false, Sixel: false, muxSixel: false, muxed: muxed,
-		seen: 0,
-	}
-}
-
 // Known reports whether the size has both sides.
 //
 // Returns:
@@ -97,28 +84,12 @@ func (s Size) Known() bool {
 	return s.Width > 0 && s.Height > 0
 }
 
-// Attributes takes the primary device attributes, which outside tmux are the last answer. Inside
-// tmux the first are tmux's own, and the second the terminal's, which are the last.
+// Attributes takes the primary device attributes.
 //
 // Parameters:
 //   - attrs: the attributes.
-//
-// Returns:
-//   - bool: whether the probe has every answer it will get.
-func (a *Answers) Attributes(attrs []int) bool {
-	a.seen++
-
-	sixel := slices.Contains(attrs, sixelAttribute)
-
-	if a.muxed && a.seen == 1 {
-		a.muxSixel = sixel
-
-		return false
-	}
-
-	a.Sixel = sixel
-
-	return true
+func (a *Answers) Attributes(attrs []int) {
+	a.Sixel = slices.Contains(attrs, sixelAttribute)
 }
 
 // CellSize takes the cell size in pixels.
@@ -130,24 +101,29 @@ func (a *Answers) CellSize(width, height int) {
 	a.Cell = Size{Width: width, Height: height}
 }
 
-// Graphics takes an answer to a kitty graphics command. Only the answer to the probe's query
-// counts, and only when the terminal took it.
-//
-// Parameters:
-//   - id: the image ID the answer names.
-//   - payload: the answer, such as OK or an error.
-func (a *Answers) Graphics(id int, payload string) {
-	if id == ProbeID && payload == graphicsOK {
-		a.Kitty = true
-	}
+// Complete marks the probe's last answer as taken. Windows can answer the attributes itself and pass on
+// the name and the kitty graphics answer of a terminal behind it later, which then do not count.
+func (a *Answers) Complete() {
+	a.complete = true
 }
 
-// Version takes the terminal's name and version.
+// Graphics takes an answer to a kitty graphics command. An OK can only come from the probe's query,
+// since gofi's uploads and deletes ask the terminal to leave it out.
+//
+// Parameters:
+//   - payload: the answer, such as OK or an error.
+func (a *Answers) Graphics(payload string) {
+	a.Kitty = a.Kitty || payload == graphicsOK && !a.complete
+}
+
+// Version takes the terminal's name and version, unless the probe has its last answer.
 //
 // Parameters:
 //   - name: the name and version.
 func (a *Answers) Version(name string) {
-	a.Name = name
+	if !a.complete {
+		a.Name = name
+	}
 }
 
 // Choose picks the protocol covers draw with. A forced mode is taken as it is, and auto takes the
@@ -216,7 +192,11 @@ func chooseAuto(term Terminal, answers *Answers) Protocol {
 // Returns:
 //   - bool: whether it draws them.
 func drawsSixel(term Terminal, answers *Answers) bool {
-	return answers.Sixel && answers.Cell.Known() && (!term.Tmux || answers.muxSixel)
+	if term.Tmux {
+		return answers.PickedSixel && answers.Cell.Known()
+	}
+
+	return answers.Sixel && answers.Cell.Known()
 }
 
 // named reports whether a terminal is one of those with a name.

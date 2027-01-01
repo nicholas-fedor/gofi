@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
@@ -278,7 +277,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 // and full layouts draw.
 //
 // A change of font size makes a resize, so it asks the terminal its cell size again while the
-// covers or the pointer's pixel reports use it.
+// covers or the pointer's pixel reports use it. Bubble Tea asks by itself once the cover probe ended.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -303,11 +302,11 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		area = layout.MainPanel(width, height)
 	}
 
-	if !m.art.UsesCellSize() && !m.mouse.UsesCellSize() {
+	if m.art.Probed() || !m.art.UsesCellSize() && !m.mouse.UsesCellSize() {
 		return m.panel.Tabs().ResizeParts(area)
 	}
 
-	return tea.Batch(m.panel.Tabs().ResizeParts(area), query.Terminal(graphics.CellQuery))
+	return tea.Batch(m.panel.Tabs().ResizeParts(area), query.Terminal(query.CellSize))
 }
 
 // setState stores a snapshot and keeps the cursor in range.

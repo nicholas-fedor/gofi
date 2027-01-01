@@ -4,13 +4,10 @@
 package artwork
 
 import (
-	"time"
-
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 )
 
 // coverGraphics holds how the terminal draws covers, from the ui.cover_art setting and where gofi
@@ -28,16 +25,9 @@ type coverGraphics struct {
 	env bool
 	// asked reports the probe went to the terminal.
 	asked bool
-	// settled reports the probe has every answer it will get, or needs none.
+	// settled reports the probe ended or was not needed. An answer that comes after a timeout still counts.
 	settled bool
 }
-
-// probeWaitMsg ends a probe the terminal has not finished answering.
-type probeWaitMsg struct{}
-
-// probeWait is how long the probe waits for the terminal's last answer. A terminal answers in a few
-// milliseconds, inside tmux too.
-const probeWait = time.Second
 
 // newCoverGraphics returns the cover graphics of a TUI before anything of its terminal is known,
 // under the auto mode.
@@ -46,19 +36,26 @@ const probeWait = time.Second
 //   - coverGraphics: the cover graphics.
 func newCoverGraphics() coverGraphics {
 	return coverGraphics{
-		answers: graphics.NewAnswers(false), term: graphics.Terminal{Tmux: false, Hidden: false},
+		answers: graphics.Answers{
+			Name: "", Cell: graphics.Size{Width: 0, Height: 0}, Kitty: false, Sixel: false, PickedSixel: false,
+		},
+		term: graphics.Terminal{Tmux: false, Hidden: false},
 		mode: graphics.Auto, protocol: 0, env: false, asked: false, settled: false,
 	}
 }
 
 // probe handles the messages that find how the terminal draws covers. Those are the program's
-// environment, which starts the probe, the terminal's answers, and the end of the wait for them.
+// environment, which starts the probe, the terminal's answers, and the end of the probe.
+//
+// Bubble Tea sends the probe and ends it once every answer is in, or after about a second. gofi
+// draws the covers itself and picks their protocol from the same answers. It takes only whether sixel
+// works inside tmux from Bubble Tea's pick.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the probe and its wait, or nil.
+//   - tea.Cmd: the probe, or nil.
 //   - bool: whether the message was one of them.
 func (a *Artwork) probe(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
@@ -66,10 +63,9 @@ func (a *Artwork) probe(msg tea.Msg) (tea.Cmd, bool) {
 		a.gfx.term, a.gfx.env = graphics.TerminalOf(msg.Getenv), true
 
 		return a.ask(), true
-	case probeWaitMsg:
-		if !a.gfx.settled {
-			a.settle()
-		}
+	case tea.ImageSupportMsg:
+		a.gfx.answers.PickedSixel = msg.Protocol == tea.ImageProtocolSixel
+		a.settle()
 
 		return nil, true
 	default:
@@ -89,6 +85,15 @@ func (a *Artwork) Protocol() graphics.Protocol {
 	return a.gfx.protocol
 }
 
+// Probed reports whether the probe was sent and has ended. From then on Bubble Tea asks the terminal
+// its cell size again on every resize.
+//
+// Returns:
+//   - bool: whether it has, false for a nil Artwork.
+func (a *Artwork) Probed() bool {
+	return a != nil && a.gfx.asked && a.gfx.settled
+}
+
 // useMode takes the ui.cover_art setting after a change of the settings, such as through the
 // Settings view or gofi config set. It picks the protocol again, and probes the terminal first when
 // the setting calls for it.
@@ -97,15 +102,19 @@ func (a *Artwork) Protocol() graphics.Protocol {
 //   - mode: the ui.cover_art value.
 //
 // Returns:
-//   - tea.Cmd: the probe and its wait, or nil.
+//   - tea.Cmd: the probe, or nil.
 func (a *Artwork) useMode(mode string) tea.Cmd {
 	a.gfx.mode = graphics.ParseMode(mode)
 
 	return a.ask()
 }
 
-// answer takes in one of the terminal's answers to the probe. The primary device attributes
-// that end the probe settle it.
+// answer takes in one of the terminal's answers to the probe. An answer about an image gofi uploaded is
+// the terminal refusing it, which is logged.
+//
+// An answer that comes once the probe has settled, such as over a slow connection, picks the protocol
+// again. Bubble Tea sends its message again only when its own pick changes. Outside tmux, the attributes
+// are the last answer.
 //
 // Parameters:
 //   - msg: the message.
@@ -117,9 +126,10 @@ func (a *Artwork) answer(msg tea.Msg) bool {
 
 	switch msg := msg.(type) {
 	case uv.KittyGraphicsEvent:
-		answers.Graphics(msg.Options.ID, string(msg.Payload))
+		answers.Graphics(string(msg.Payload))
 
-		if msg.Options.ID != graphics.ProbeID {
+		//nolint:gosec // An ID past 32 bits is not gofi's, and wrapping it only affects a debug log.
+		if a.images.live[graphics.ID(msg.Options.ID)] {
 			a.log.Debug().Int("image", msg.Options.ID).Bytes("answer", msg.Payload).
 				Msg("kitty graphics refused an image")
 		}
@@ -128,12 +138,17 @@ func (a *Artwork) answer(msg tea.Msg) bool {
 	case uv.CellSizeEvent:
 		answers.CellSize(msg.Width, msg.Height)
 	case uv.PrimaryDeviceAttributesEvent:
-		if answers.Attributes(msg) {
-			a.settle()
+		answers.Attributes(msg)
+
+		// Inside tmux, the terminal it runs in can still answer after tmux has.
+		if a.gfx.asked && !a.gfx.term.Tmux {
+			answers.Complete()
 		}
 	default:
 		return false
 	}
+
+	a.pick()
 
 	return true
 }
@@ -145,7 +160,7 @@ func (a *Artwork) answer(msg tea.Msg) bool {
 // is not asked either.
 //
 // Returns:
-//   - tea.Cmd: the probe and its wait, or nil.
+//   - tea.Cmd: the probe, or nil.
 func (a *Artwork) ask() tea.Cmd {
 	gfx := &a.gfx
 
@@ -153,9 +168,7 @@ func (a *Artwork) ask() tea.Cmd {
 	case !gfx.env:
 		return nil
 	case gfx.asked:
-		if gfx.settled {
-			a.pick()
-		}
+		a.pick()
 
 		return nil
 	case gfx.mode == graphics.ForceBlocks, gfx.term.Hidden:
@@ -164,25 +177,25 @@ func (a *Artwork) ask() tea.Cmd {
 		return nil
 	default:
 		gfx.asked, gfx.settled = true, false
-		gfx.answers = graphics.NewAnswers(gfx.term.Tmux)
 
-		return tea.Batch(
-			query.Terminal(graphics.Probe(gfx.term)),
-			tea.Tick(probeWait, func(time.Time) tea.Msg { return probeWaitMsg{} }),
-		)
+		return tea.RequestImageSupport
 	}
 }
 
-// settle ends the probe and picks the protocol from what the terminal answered.
+// settle ends the probe and picks the protocol from what the terminal answered so far.
 func (a *Artwork) settle() {
 	a.gfx.settled = true
 	a.pick()
 }
 
 // pick picks the protocol covers draw with from the setting and what the terminal answered, and
-// logs a protocol that changes.
+// logs a protocol that changes. It picks nothing while the probe runs.
 func (a *Artwork) pick() {
 	gfx := &a.gfx
+
+	if !gfx.settled {
+		return
+	}
 
 	next := graphics.Choose(gfx.mode, gfx.term, &gfx.answers)
 	if next == gfx.protocol {

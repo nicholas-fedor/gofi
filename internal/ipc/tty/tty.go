@@ -52,10 +52,11 @@ const LeaveTime = 2 * time.Second
 var ErrReplaced = errors.New("gofi opened in another terminal")
 
 // envNames are the only environment variables that cross the socket when a gofi attaches, which
-// tell what the terminal can draw.
+// tell what the terminal can draw. A tmux pane has its own allow-passthrough option, so its ID is one
+// of them.
 var envNames = []string{
-	"TERM", "COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TMUX", "STY", "ZELLIJ", "NO_COLOR",
-	"CLICOLOR", "CLICOLOR_FORCE", "LANG", "LC_ALL", "LC_CTYPE", "WT_SESSION",
+	"TERM", "COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TMUX", "TMUX_PANE", "STY", "ZELLIJ",
+	"NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "LANG", "LC_ALL", "LC_CTYPE", "WT_SESSION",
 }
 
 // envPrefixes start the names of the variables terminals set to name themselves, which cross the
