@@ -174,6 +174,24 @@ func newMouseRig(t *testing.T, width, height int) *mouseRig {
 	return rigOver(t, width, height, files, files, nil)
 }
 
+// mouseOffRig builds the TUI with the mouse off over the design albums and a server. It is called
+// inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - *mouseRig: the rig.
+func mouseOffRig(t *testing.T, width, height int) *mouseRig {
+	t.Helper()
+
+	return rigOver(t, width, height, designAlbums(), nil, &rig.Config{
+		Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
+	})
+}
+
 // designAlbums returns a browser of the local files that lists the design albums and holds the
 // album detail's tracks.
 //

@@ -143,12 +143,12 @@ func (m *Mouse) Dragged() (time.Duration, bool) {
 	return m.drag.Pos(), true
 }
 
-// Keep keeps the zones and the cut texts of the frame on screen, which the next mouse message is
-// looked up in.
+// Keep keeps the zones and the cut texts of the frame on screen. The next mouse message is looked up
+// in both, and [Mouse.OpenMenu] finds its row in the zones.
 //
 // Parameters:
-//   - zones: the zones, or nil while no frame keeps any.
-//   - cuts: the cut texts, or nil while no frame keeps any.
+//   - zones: the zones.
+//   - cuts: the cut texts.
 func (m *Mouse) Keep(zones canvas.Zones, cuts canvas.Cuts) {
 	m.zones, m.cuts = zones, cuts
 }
@@ -213,8 +213,8 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// On reports whether gofi takes the mouse. Off, the terminal keeps the mouse for its own selection,
-// no zone is kept, and every mouse message is dropped.
+// On reports whether gofi takes the mouse. Off, the terminal keeps the mouse for its own selection
+// and every mouse message is dropped.
 //
 // Returns:
 //   - bool: whether gofi takes the mouse.

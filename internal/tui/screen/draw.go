@@ -86,25 +86,19 @@ func (m *Model) View() tea.View {
 
 // keepFrame draws the frame the model now shows and keeps what the next messages need of it.
 //
-// It keeps the frame for View to render, with its zones, where the next mouse message is looked up,
-// and the images it places. While ui.mouse is off, the terminal sends no mouse message and the
-// model keeps no zones.
+// View renders the kept frame, and the mouse keeps its zones and cut texts.
 //
 // Returns:
 //   - tea.Cmd: the frame the next move of a scrolling title needs, or nil.
 func (m *Model) keepFrame() tea.Cmd {
 	painted := m.art.Protocol().Painted()
-	mouseOn := m.mouse.On()
 
 	m.art.ShowPictures(nil)
 
 	cv := m.Frame()
 
 	m.drawn = cv
-
-	if mouseOn {
-		m.mouse.Keep(cv.Zones(), cv.Cuts())
-	}
+	m.mouse.Keep(cv.Zones(), cv.Cuts())
 
 	if painted {
 		m.art.ShowPictures(cv.Pictures())
