@@ -78,7 +78,7 @@ func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, erro
 	opts.Chunk = true
 
 	if term.Tmux {
-		opts.ChunkFormatter = passthrough
+		opts.ChunkFormatter = ansi.TmuxPassthrough
 	}
 
 	err := kitty.EncodeGraphics(&out, img, &opts)
@@ -140,7 +140,7 @@ func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Te
 
 		seq := ansi.KittyGraphics([]byte(payload[start:end]), keys...)
 		if term.Tmux {
-			seq = passthrough(seq)
+			seq = ansi.TmuxPassthrough(seq)
 		}
 
 		out.WriteString(seq)
@@ -161,7 +161,7 @@ func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Te
 func Delete(id ID, term Terminal) string {
 	seq := ansi.KittyGraphics(nil, "a=d", "d=I", "i="+strconv.FormatUint(uint64(id), 10), "q=2")
 	if term.Tmux {
-		return passthrough(seq)
+		return ansi.TmuxPassthrough(seq)
 	}
 
 	return seq

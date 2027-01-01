@@ -43,10 +43,7 @@ func kittyArt(t *testing.T, covers CoverLoader) *Artwork {
 	nop := zerolog.Nop()
 	a := New(t.Context(), covers, "kitty", &nop)
 
-	for _, msg := range []tea.Msg{tea.EnvMsg{}, uv.CellSizeEvent{Width: 10, Height: 20}, uv.PrimaryDeviceAttributesEvent{62}} {
-		_, ok := a.probe(msg)
-		require.True(t, ok)
-	}
+	answer(t, a, tea.EnvMsg{}, uv.CellSizeEvent{Width: 10, Height: 20}, tea.ImageSupportMsg{})
 
 	_, ok := a.Update(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 	require.True(t, ok)
@@ -219,8 +216,6 @@ func TestKittyCovers(t *testing.T) {
 	assert.Equal(t, th.Color(theme.ArtPlaceholder), cv.StyleAt(0, 0).BG)
 
 	assert.Empty(t, collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)), "an uploaded cover is not sent again")
-
-	assert.True(t, a.UsesCellSize(), "a resize asks the cell size again")
 
 	_, ok = a.probe(uv.CellSizeEvent{Width: 12, Height: 24})
 	require.True(t, ok)

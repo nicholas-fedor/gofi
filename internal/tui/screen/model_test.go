@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -39,7 +38,7 @@ var (
 	// errRefused is the error the mock controller returns to test error handling.
 	errRefused = errors.New("refused")
 	// pointerProbe asks the terminal its cell size and whether it reports the pointer in pixels.
-	pointerProbe = query.Terminal(graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel)
+	pointerProbe = query.Terminal(query.CellSize + ansi.RequestModeMouseExtSgrPixel)
 )
 
 // newTestModel builds the TUI over no sources at the 37x12 mini player's size, showing the design

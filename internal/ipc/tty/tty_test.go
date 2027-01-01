@@ -16,11 +16,11 @@ func TestTerminalEnv(t *testing.T) {
 
 	got := TerminalEnv([]string{
 		"TERM=xterm-kitty", "HOME=/home/user", "KITTY_WINDOW_ID=3", "GITHUB_TOKEN=secret", "COLORTERM=truecolor",
-		"TMUX=/tmp/tmux", "LANG=C.UTF-8", "PATH=/usr/bin", "KONSOLE_VERSION=240802",
+		"TMUX=/tmp/tmux", "TMUX_PANE=%1", "LANG=C.UTF-8", "PATH=/usr/bin", "KONSOLE_VERSION=240802",
 	})
 
 	assert.Equal(t, []string{
-		"TERM=xterm-kitty", "KITTY_WINDOW_ID=3", "COLORTERM=truecolor", "TMUX=/tmp/tmux", "LANG=C.UTF-8",
-		"KONSOLE_VERSION=240802",
+		"TERM=xterm-kitty", "KITTY_WINDOW_ID=3", "COLORTERM=truecolor", "TMUX=/tmp/tmux", "TMUX_PANE=%1",
+		"LANG=C.UTF-8", "KONSOLE_VERSION=240802",
 	}, got)
 }

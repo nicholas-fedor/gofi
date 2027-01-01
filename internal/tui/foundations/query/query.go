@@ -5,6 +5,9 @@ package query
 
 import tea "charm.land/bubbletea/v2"
 
+// CellSize asks for the cell size in pixels, with CSI 16 t.
+const CellSize = "\x1b[16t"
+
 // Terminal asks the terminal a question whose answer the model gets as a message.
 //
 // The program reads an outstanding answer before it gives the terminal up, to a passphrase prompt or

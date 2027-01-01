@@ -13,7 +13,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
-	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -23,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -362,7 +360,7 @@ func TestInit(t *testing.T) {
 		assert.NotNil(t, auto.Screen().Init())
 
 		dark := New(t, &Config{Settings: nil, Options: nil, Sources: none})
-		probe := graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
+		probe := query.CellSize + ansi.RequestModeMouseExtSgrPixel
 		assert.Equal(t, designtest.RunCmds(query.Terminal(probe)),
 			designtest.RunCmds(dark.Screen().Init()))
 	})
@@ -438,7 +436,7 @@ func TestFarewell(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		kitty := New(t, &Config{Settings: map[string]string{settings.CoverArtKey: "kitty"}})
 		kitty.Update(tea.EnvMsg{})
-		kitty.Update(uv.PrimaryDeviceAttributesEvent{62})
+		kitty.Update(tea.ImageSupportMsg{})
 		kitty.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 		kitty.Size(120, 36)
 

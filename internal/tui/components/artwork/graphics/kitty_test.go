@@ -18,6 +18,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// stringEnd ends a kitty graphics command.
+const stringEnd = "\x1b\\"
+
 // chunk is one kitty graphics command of an upload, with its options and its base64 payload.
 type chunk struct {
 	// opts are the command's options.
@@ -26,40 +29,23 @@ type chunk struct {
 	payload string
 }
 
-// chunks splits an upload into its kitty graphics commands, unwrapping each from tmux's passthrough
-// first when muxed.
+// chunks splits an upload into its kitty graphics commands.
 //
 // Parameters:
 //   - t: the test.
-//   - upload: the upload.
-//   - muxed: whether each command is wrapped for tmux.
+//   - upload: the upload, outside tmux.
 //
 // Returns:
 //   - []chunk: the commands, in order.
-func chunks(t *testing.T, upload string, muxed bool) []chunk {
+func chunks(t *testing.T, upload string) []chunk {
 	t.Helper()
 
 	var out []chunk
 
-	for rest := upload; rest != ""; {
-		if muxed {
-			require.True(t, strings.HasPrefix(rest, tmuxOpen), "%q", rest)
-
-			end := strings.Index(rest, "\x1b\x1b\\"+tmuxClose)
-			require.GreaterOrEqual(t, end, 0)
-
-			inner := strings.ReplaceAll(rest[len(tmuxOpen):end+len("\x1b\x1b\\")], escape+escape, escape)
-			rest = rest[end+len("\x1b\x1b\\")+len(tmuxClose):]
-			out = append(out, parseCommand(t, inner))
-
-			continue
+	for cmd := range strings.SplitAfterSeq(upload, stringEnd) {
+		if cmd != "" {
+			out = append(out, parseCommand(t, cmd))
 		}
-
-		end := strings.Index(rest, "\x1b\\")
-		require.GreaterOrEqual(t, end, 0)
-
-		out = append(out, parseCommand(t, rest[:end+2]))
-		rest = rest[end+2:]
 	}
 
 	return out
@@ -148,6 +134,27 @@ func assertUpload(t *testing.T, cmds []chunk, id ID, want *image.RGBA) {
 	assert.Equal(t, want.At(7, 9), got.At(7, 9))
 }
 
+// assertWrapped checks that an upload inside tmux is the one outside it, with each command in a
+// passthrough of its own.
+//
+// Parameters:
+//   - t: the test.
+//   - plain: the upload outside tmux.
+//   - muxed: the upload inside tmux.
+func assertWrapped(t *testing.T, plain, muxed string) {
+	t.Helper()
+
+	var want strings.Builder
+
+	for cmd := range strings.SplitAfterSeq(plain, stringEnd) {
+		if cmd != "" {
+			want.WriteString(ansi.TmuxPassthrough(cmd))
+		}
+	}
+
+	assert.Equal(t, want.String(), muxed)
+}
+
 // TestUpload covers an upload outside tmux. The picture goes as PNG in chunks, placed virtually
 // over the tile's cells under the image's ID.
 func TestUpload(t *testing.T) {
@@ -158,7 +165,7 @@ func TestUpload(t *testing.T) {
 	upload, err := Upload(0x123456, img, 16, 8, Terminal{Tmux: false, Hidden: false})
 	require.NoError(t, err)
 
-	assertUpload(t, chunks(t, upload, false), 0x123456, img)
+	assertUpload(t, chunks(t, upload), 0x123456, img)
 }
 
 // TestUploadInTmux covers an upload inside tmux, where each chunk passes through on its own.
@@ -167,10 +174,13 @@ func TestUploadInTmux(t *testing.T) {
 
 	img := picture(160, 160)
 
-	upload, err := Upload(42, img, 16, 8, Terminal{Tmux: true, Hidden: false})
+	plain, err := Upload(42, img, 16, 8, Terminal{Tmux: false, Hidden: false})
 	require.NoError(t, err)
 
-	assertUpload(t, chunks(t, upload, true), 42, img)
+	muxed, err := Upload(42, img, 16, 8, Terminal{Tmux: true, Hidden: false})
+	require.NoError(t, err)
+
+	assertWrapped(t, plain, muxed)
 }
 
 // TestUploadPicture covers a PNG file sent as it is:
@@ -207,25 +217,27 @@ func TestUploadPicture(t *testing.T) {
 	file := encode(img)
 	size := image.Pt(160, 160)
 
-	for _, muxed := range []bool{false, true} {
-		upload, ok := UploadPicture(0x123456, file, size, 16, 8, Terminal{Tmux: muxed, Hidden: false})
-		require.True(t, ok)
+	upload, ok := UploadPicture(0x123456, file, size, 16, 8, Terminal{Tmux: false, Hidden: false})
+	require.True(t, ok)
 
-		cmds := chunks(t, upload, muxed)
-		assertUpload(t, cmds, 0x123456, img)
-		assert.Equal(t, file, joined(cmds), "the file's own bytes are sent")
-		assert.Contains(t, cmds[len(cmds)-1].opts, "m=0", "the last chunk says none follow")
-	}
+	cmds := chunks(t, upload)
+	assertUpload(t, cmds, 0x123456, img)
+	assert.Equal(t, file, joined(cmds), "the file's own bytes are sent")
+	assert.Contains(t, cmds[len(cmds)-1].opts, "m=0", "the last chunk says none follow")
+
+	muxed, ok := UploadPicture(0x123456, file, size, 16, 8, Terminal{Tmux: true, Hidden: false})
+	require.True(t, ok)
+	assertWrapped(t, upload, muxed)
 
 	plain := image.NewRGBA(image.Rect(0, 0, 160, 160))
 	for i := 3; i < len(plain.Pix); i += 4 {
 		plain.Pix[i] = 0xFF
 	}
 
-	upload, ok := UploadPicture(7, encode(plain), size, 16, 8, Terminal{Tmux: false, Hidden: false})
+	upload, ok = UploadPicture(7, encode(plain), size, 16, 8, Terminal{Tmux: false, Hidden: false})
 	require.True(t, ok)
 
-	one := chunks(t, upload, false)
+	one := chunks(t, upload)
 	require.Len(t, one, 1, "a plain picture fits one chunk")
 	assert.NotContains(t, one[0].opts, "m=")
 
@@ -249,7 +261,7 @@ func TestDelete(t *testing.T) {
 
 	plain := Delete(0x123456, Terminal{Tmux: false, Hidden: false})
 	assert.Equal(t, "\x1b_Ga=d,d=I,i=1193046,q=2\x1b\\", plain)
-	assert.Equal(t, passthrough(plain), Delete(0x123456, Terminal{Tmux: true, Hidden: false}))
+	assert.Equal(t, ansi.TmuxPassthrough(plain), Delete(0x123456, Terminal{Tmux: true, Hidden: false}))
 }
 
 // TestPlaceholder covers a placeholder cell. It is one cell wide as both the canvas and the

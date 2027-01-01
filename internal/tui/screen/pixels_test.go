@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 )
 
 // Cell size of the pixel tests' terminal.
@@ -75,7 +75,7 @@ func TestPixelReports(t *testing.T) {
 		pixelsOn(t, r)
 
 		resized := r.Send(tea.WindowSizeMsg{Width: 120, Height: 36})
-		assert.Contains(t, resized, graphics.CellQuery, "a resize asks the cell size again")
+		assert.Contains(t, resized, query.CellSize, "a resize asks the cell size again")
 
 		col, row := r.Cell("Moon Safari")
 		r.Send(tea.MouseClickMsg(at(col, row, 10)))

@@ -20,12 +20,13 @@ import (
 // Returns:
 //   - *Answers: the answers.
 func answered(name string, kitty bool, cell Size, attrs ...int) *Answers {
-	a := NewAnswers(false)
+	var a Answers
+
 	a.Version(name)
 	a.CellSize(cell.Width, cell.Height)
 
 	if kitty {
-		a.Graphics(ProbeID, graphicsOK)
+		a.Graphics(graphicsOK)
 	}
 
 	a.Attributes(attrs)
@@ -36,8 +37,9 @@ func answered(name string, kitty bool, cell Size, attrs ...int) *Answers {
 // TestChooseAuto covers auto against the terminals the spike checked, from what each answered.
 //
 // kitty and Ghostty draw kitty graphics. Konsole, WezTerm, and VS Code take the kitty query but
-// draw sixel. iTerm2 draws its own inline images, with a cell size or without. A terminal that answered nothing draws blocks, and so does one that listed sixel
-// without a cell size and any terminal inside GNU screen or zellij.
+// draw sixel. iTerm2 draws its own inline images, with a cell size or without. A terminal that answered
+// nothing draws blocks, and so does one that listed sixel without a cell size and any terminal inside
+// GNU screen or zellij.
 func TestChooseAuto(t *testing.T) {
 	t.Parallel()
 
@@ -81,55 +83,38 @@ func TestChooseAuto(t *testing.T) {
 	}
 }
 
-// TestChooseInTmux covers auto inside tmux, from the order tmux gives the answers in. Its own
-// attributes come first and then those of the terminal it runs in.
-//
-// Kitty graphics pass through to Ghostty, and sixel needs tmux and Konsole both to list it. The
-// probe ends only on the second attributes.
+// TestChooseInTmux covers auto inside tmux. Kitty graphics pass through to Ghostty. Sixel follows Bubble
+// Tea's pick and not the attributes, which tmux and the terminal it runs in both give.
 func TestChooseInTmux(t *testing.T) {
 	t.Parallel()
 
-	muxed := Terminal{Tmux: true, Hidden: false}
+	cell := Size{Width: 9, Height: 19}
 
-	ghostty := NewAnswers(true)
-	ghostty.CellSize(10, 20)
-	assert.False(t, ghostty.Attributes([]int{1, 2, 4}), "tmux's own attributes")
-	ghostty.Version("ghostty 1.3.1-arch2.1")
-	ghostty.Graphics(ProbeID, graphicsOK)
-	assert.True(t, ghostty.Attributes([]int{62, 22, 52}), "Ghostty's attributes")
-	assert.Equal(t, Kitty, Choose(Auto, muxed, &ghostty))
+	for _, tt := range []struct {
+		name    string
+		answers Answers
+		want    Protocol
+	}{
+		{name: "ghostty", answers: Answers{Name: "ghostty 1.3.1-arch2.1", Cell: cell, Kitty: true}, want: Kitty},
+		{name: "konsole", answers: Answers{Name: "Konsole 26.08.1", Cell: cell, PickedSixel: true}, want: Sixel},
+		{name: "iterm2, whose own images tmux drops", answers: Answers{Name: "iTerm2 3.7.10", Cell: cell, PickedSixel: true}, want: Sixel},
+		{name: "sixel without a cell size", answers: Answers{Name: "foot(1.20)", PickedSixel: true}, want: Blocks},
+		{name: "sixel only from one of the two", answers: Answers{Name: "Konsole 26.08.1", Cell: cell, Sixel: true}, want: Blocks},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	konsole := NewAnswers(true)
-	konsole.CellSize(9, 19)
-	konsole.Attributes([]int{1, 2, 4})
-	konsole.Version("Konsole 26.08.1")
-	konsole.Attributes([]int{62, 1, 4})
-	assert.Equal(t, Sixel, Choose(Auto, muxed, &konsole))
-
-	plainTmux := NewAnswers(true)
-	plainTmux.CellSize(9, 19)
-	plainTmux.Attributes([]int{1, 2})
-	plainTmux.Attributes([]int{62, 1, 4})
-	assert.Equal(t, Blocks, Choose(Auto, muxed, &plainTmux), "tmux without sixel")
-
-	iterm := NewAnswers(true)
-	iterm.CellSize(10, 20)
-	iterm.Attributes([]int{1, 2, 4})
-	iterm.Version("iTerm2 3.7.10")
-	iterm.Attributes([]int{62, 4})
-	assert.Equal(t, Sixel, Choose(Auto, muxed, &iterm), "tmux passes no inline image on")
-
-	closed := NewAnswers(true)
-	closed.CellSize(10, 20)
-	closed.Attributes([]int{1, 2, 4})
-	assert.Equal(t, Blocks, Choose(Auto, muxed, &closed), "passthrough off")
+			assert.Equal(t, tt.want, Choose(Auto, Terminal{Tmux: true, Hidden: false}, &tt.answers))
+		})
+	}
 }
 
 // TestChooseForced covers a forced mode taken whatever the terminal answered.
 func TestChooseForced(t *testing.T) {
 	t.Parallel()
 
-	nothing := NewAnswers(false)
+	var nothing Answers
+
 	plain := Terminal{Tmux: false, Hidden: false}
 
 	assert.Equal(t, Kitty, Choose(forceKitty, plain, &nothing))
@@ -138,20 +123,38 @@ func TestChooseForced(t *testing.T) {
 	assert.Equal(t, Blocks, Choose(Mode(0), plain, &nothing), "the zero mode is auto")
 }
 
-// TestGraphics covers only an OK answer to the probe's own query counting as kitty graphics.
+// TestGraphics covers only an OK answer counting as kitty graphics, whatever error comes after it.
 func TestGraphics(t *testing.T) {
 	t.Parallel()
 
-	a := NewAnswers(false)
+	var a Answers
 
-	a.Graphics(ProbeID, "EINVAL:bad")
+	a.Graphics("EINVAL:bad")
 	assert.False(t, a.Kitty, "an error")
 
-	a.Graphics(7, graphicsOK)
-	assert.False(t, a.Kitty, "another image")
-
-	a.Graphics(ProbeID, graphicsOK)
+	a.Graphics(graphicsOK)
 	assert.True(t, a.Kitty)
+
+	a.Graphics("ENODATA:no data")
+	assert.True(t, a.Kitty, "a refused image")
+}
+
+// TestAnswersAfterLast covers a name and a kitty graphics answer that come after the last answer to the
+// probe, which do not count.
+func TestAnswersAfterLast(t *testing.T) {
+	t.Parallel()
+
+	var a Answers
+
+	a.Attributes([]int{62})
+	a.Version("ghostty 1.3.1")
+	assert.Equal(t, "ghostty 1.3.1", a.Name, "more answers to come")
+
+	a.Complete()
+	a.Version("kitty(0.49.2)")
+	a.Graphics(graphicsOK)
+	assert.Equal(t, "ghostty 1.3.1", a.Name)
+	assert.False(t, a.Kitty)
 }
 
 // TestTerminalOf covers reading tmux, GNU screen, and zellij from the environment.

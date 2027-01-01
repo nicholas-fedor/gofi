@@ -10,7 +10,6 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/query"
 )
@@ -70,7 +69,7 @@ const pixelsWait = 250 * time.Millisecond
 
 // pixelsQuery asks the terminal for its cell size and then whether it knows SGR-Pixels reports. In
 // that order, the size is known once the mode's report arrives.
-const pixelsQuery = graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
+const pixelsQuery = query.CellSize + ansi.RequestModeMouseExtSgrPixel
 
 // Probe asks the terminal for its cell size and whether it knows SGR-Pixels reports, while gofi
 // takes the mouse. A terminal that knows them reports the pointer in pixels a moment later. A
