@@ -211,3 +211,27 @@ func TestCountReconnecting(t *testing.T) {
 		assert.Equal(t, []string{"Live"}, p.plays())
 	})
 }
+
+// TestCountRevision covers the revision a play keeps, which is that of the stream heard first. A seek that opens
+// the stream again after an edit of the source leaves the play as it was, and the next play has the new revision.
+func TestCountRevision(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		p := newPlayer(t, entry(1, "Angel", time.Minute), entry(2, "Teardrop", time.Minute))
+
+		p.st.Revision = 1
+		p.open(1, time.Second, 0)
+		p.play(10 * time.Second)
+
+		p.st.Revision = 2
+		p.play(40 * time.Second)
+		p.open(2, time.Second, 0)
+		p.play(40 * time.Second)
+
+		heard := p.heard()
+		require.Len(t, heard, 2)
+		assert.Equal(t, int64(1), heard[0].Revision)
+		assert.Equal(t, int64(2), heard[1].Revision)
+	})
+}

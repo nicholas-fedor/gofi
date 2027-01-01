@@ -349,7 +349,7 @@ func (k *SecretsKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
 func boardAccount(id int64, kind, name, rawURL, server string) accounts.Account {
 	return accounts.Account{
 		Added: time.Time{}, Kind: kind, Name: name, URL: rawURL, User: settings.BoardUser, Server: server, Extra: nil,
-		Fields: nil, ID: id, Revision: 0, Since: time.Time{}, InSearch: true,
+		Fields: nil, ID: id, Revision: 0, LibraryRevision: 0, InSearch: true,
 	}
 }
 

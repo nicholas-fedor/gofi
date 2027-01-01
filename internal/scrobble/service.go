@@ -65,6 +65,8 @@ type Play struct {
 	At time.Time
 	// Track is the play's track.
 	Track Track
+	// Revision is the revision of the track's source when it streamed the play.
+	Revision int64
 }
 
 // Outcome is what became of one play a sender submitted.

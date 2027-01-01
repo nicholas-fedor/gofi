@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // songs returns a song's item for each title, in order.
@@ -196,7 +197,7 @@ func TestChangesAreTransactions(t *testing.T) {
 	lib := withPlaylist(t, "A", "B")
 	lib.now = func() time.Time { return testNow.Add(time.Hour) }
 
-	exec(t, lib.db, `CREATE TRIGGER refuse BEFORE INSERT ON playlist_entries WHEN new.title = 'Boom'
+	storetest.Exec(t, lib.db, `CREATE TRIGGER refuse BEFORE INSERT ON playlist_entries WHEN new.title = 'Boom'
 		BEGIN SELECT RAISE(ABORT, 'refused'); END`)
 
 	_, err := lib.Add(ctx, "Mix", songs("X", "Boom"))

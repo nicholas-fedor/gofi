@@ -32,6 +32,8 @@ type Snapshot struct {
 	Item queue.Item
 	// Entry is the current entry's ID, or 0.
 	Entry uint64
+	// Revision is the revision of the source that gave the stream being heard.
+	Revision int64
 	// Position is the position in the current entry.
 	Position time.Duration
 	// Length is the current entry's length by the decoder, or by the item while the decoder does
@@ -105,8 +107,8 @@ func (s *Snapshot) Audible() bool {
 //   - Snapshot: the snapshot.
 func snapshotOf(st *playback.State) Snapshot {
 	snap := Snapshot{
-		Item: queue.Item{}, StreamTitle: st.StreamTitle, Entry: st.Current, Position: st.Position, Length: 0,
-		Index: st.Index(), Heard: st.Heard(), Reconnecting: st.Reconnecting,
+		Item: queue.Item{}, StreamTitle: st.StreamTitle, Entry: st.Current, Revision: st.Revision,
+		Position: st.Position, Length: 0, Index: st.Index(), Heard: st.Heard(), Reconnecting: st.Reconnecting,
 		Stopped: st.Status == playback.StatusStopped,
 	}
 

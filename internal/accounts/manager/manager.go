@@ -108,7 +108,7 @@ func (m *Manager) Accounts(ctx context.Context) ([]accounts.Account, error) {
 //   - accounts.Account: the account.
 //   - error: [accounts.ErrNoAccount], or the query failure.
 func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, error) {
-	return accounts.ByKey(ctx, m.db, key) //nolint:wrapcheck // accounts errors already say what failed.
+	return accounts.ByKey(ctx, m.db.Read(), key) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
 // CheckNew refuses what cannot be added before anything is asked, and returns the name a new source

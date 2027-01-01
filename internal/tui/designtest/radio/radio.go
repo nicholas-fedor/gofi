@@ -179,6 +179,7 @@ func Playback() playback.State {
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 		}, ID: radioEntry}},
 		Stream: audio.Live{}, Gain: replaygain.Applied{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: radioEntry,
+		Revision: 0,
 		Position: 0, Duration: 0, Volume: designtest.BoardVolume, Status: playback.StatusPlaying,
 		Repeat: queue.RepeatOff, Shuffle: false, Muted: false, Loading: false, Reconnecting: false,
 		Sleep:  sleep.Timer{At: time.Time{}, TrackEnd: false},

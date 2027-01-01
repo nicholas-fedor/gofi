@@ -83,9 +83,9 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 
 // ReportPlayed adds one to the song's play count, at the time the play started.
 //
-// A play from before gofi connected to an edited source's server may be of a song on the server before, which
-// can have the ID of another song here. Such a play counts only for a song with the play's title or length,
-// which the server is asked for first.
+// A play streamed before an edit of the source may be of a song on the server before, which can have the ID of
+// another song here. Such a play counts only for a song with the play's title or length, which the server is asked
+// for first.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -97,13 +97,13 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	if play.At.Before(s.joined) {
+	if play.Revision < s.revision {
 		song, err := s.client.Song(ctx, play.Ref)
 		if err != nil {
 			return source.UnknownTrack(err, api.ErrNotFound)
 		}
 
-		if song.Title != play.Title && (song.Length()-play.Length).Abs() > lengthSlack {
+		if song.Title != play.Title && !sameLength(song.Length(), play.Length) {
 			return fmt.Errorf("%w: the ID is another song's", source.ErrUnknownTrack)
 		}
 	}
@@ -118,4 +118,17 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 //   - error: always nil.
 func (s *server) ReportStopped(context.Context, *source.Play) error {
 	return nil
+}
+
+// sameLength reports whether a song and a play have one length, within 2 seconds. An unknown length tells nothing,
+// so it is the same as no other.
+//
+// Parameters:
+//   - song: the song's length on the server, or 0 when unknown.
+//   - play: the play's length, or 0 when unknown.
+//
+// Returns:
+//   - bool: whether both are known and the same.
+func sameLength(song, play time.Duration) bool {
+	return song > 0 && play > 0 && (song-play).Abs() <= lengthSlack
 }

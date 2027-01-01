@@ -28,7 +28,7 @@
 
 - Keep one copy per source. No listing mixes two sources.
 - A source lists only from copies made at its account's current `Revision`. Raise the revision with every write that can change which library an account gives.
-- `Kind.SameLibrary` decides whether an edit or a new sign-in gives the same library to the same user. If not, the account's `Since` is set. Never send to a server, or show for it, a play or a favorite from before `Since`.
+- `Kind.SameLibrary` decides whether an edit or a new sign-in gives the same library to the same user. If not, the write sets the account's `LibraryRevision` to the new revision. Never send a server a play or a favorite of a lower revision, and never show an item the play count of one.
 - Search, covers, and playlists stay live. The server also answers any listing its copy cannot, such as the albums of a genre.
 - `mirror.Keeper` updates one server at a time at startup, every 15 minutes, and after a refresh.
 - Read the albums only when the server's `Marker` changed or is empty, or once a day. Write them only when one of them or their order changed. Copy the tracks only when an album changed.

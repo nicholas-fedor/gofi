@@ -24,6 +24,7 @@ func TestRelink(t *testing.T) {
 
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 
 	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{
 		"token": secrets.New("old-token"), "salt": secrets.New("old-salt"),
@@ -33,7 +34,7 @@ func TestRelink(t *testing.T) {
 	again := added
 	again.URL, again.User, again.Extra = "https://music2.example", "other", map[string]string{"userId": "u2"}
 
-	relinked, err := relink(ctx, db, creds, &again, map[string]secrets.Secret{
+	relinked, err := relink(ctx, db, creds, kind, &added, &again, map[string]secrets.Secret{
 		"token": secrets.New("new-token"), "apikey": secrets.New("new-key"),
 	})
 	require.NoError(t, err)
@@ -59,7 +60,7 @@ func TestRelink(t *testing.T) {
 
 	again.Revision = 0
 
-	relinked, err = relink(ctx, db, creds, &again, map[string]secrets.Secret{"token": secrets.New("newer")})
+	relinked, err = relink(ctx, db, creds, kind, &added, &again, map[string]secrets.Secret{"token": secrets.New("newer")})
 	require.NoError(t, err)
 	assert.Equal(t, found.Revision+1, relinked.Revision, "the revision rises from the stored one, not the given one")
 }
@@ -71,11 +72,12 @@ func TestRelinkFails(t *testing.T) {
 
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 
 	gone := navidrome()
 	gone.ID = 99
 
-	_, err := relink(ctx, db, creds, gone, map[string]secrets.Secret{"token": secrets.New("t")})
+	_, err := relink(ctx, db, creds, kind, gone, gone, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
@@ -84,7 +86,7 @@ func TestRelinkFails(t *testing.T) {
 	leaky := added
 	leaky.URL = "https://nick:hunter2@music.example"
 
-	_, err = relink(ctx, db, creds, &leaky, map[string]secrets.Secret{"token": secrets.New("new")})
+	_, err = relink(ctx, db, creds, kind, &added, &leaky, map[string]secrets.Secret{"token": secrets.New("new")})
 	require.ErrorIs(t, err, errURLSecrets)
 
 	found, err := Find(ctx, db, added.Name)
@@ -93,7 +95,7 @@ func TestRelinkFails(t *testing.T) {
 
 	creds.SetDown(true)
 
-	_, err = relink(ctx, db, creds, &added, map[string]secrets.Secret{"token": secrets.New("new")})
+	_, err = relink(ctx, db, creds, kind, &added, &added, map[string]secrets.Secret{"token": secrets.New("new")})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
 	creds.SetDown(false)
@@ -111,12 +113,13 @@ func TestRelinkRowFails(t *testing.T) {
 
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 
 	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = relink(ctx, db, creds, &added, map[string]secrets.Secret{
+	_, err = relink(ctx, db, creds, kind, &added, &added, map[string]secrets.Secret{
 		"token": secrets.New("new"), "apikey": secrets.New("key"),
 	})
 	require.Error(t, err)
@@ -127,7 +130,7 @@ func TestRelinkRowFails(t *testing.T) {
 //
 // The fields it names leave the secrets store and the record, and the account keeps the rest of its
 // credentials. An edit with no fields to delete records the account alone, and one with fields but
-// no store is refused. An edit to another user records when it gave the account that user's library.
+// no store is refused. An edit to another user begins another library.
 func TestForget(t *testing.T) {
 	t.Parallel()
 
@@ -147,7 +150,7 @@ func TestForget(t *testing.T) {
 
 	stored, err := Forget(ctx, db, nil, kind, &added, other, nil)
 	require.NoError(t, err)
-	assert.False(t, stored.Since.IsZero(), "another user's library")
+	assert.Equal(t, stored.Revision, stored.LibraryRevision, "another user's library")
 	assert.Equal(t, "other", stored.User)
 	assert.Equal(t, []string{"salt", "token"}, stored.Fields)
 
@@ -159,6 +162,6 @@ func TestForget(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "other", found.User)
 	assert.Equal(t, []string{"salt"}, found.Fields)
-	assert.Equal(t, stored.Since, found.Since)
+	assert.Equal(t, stored.LibraryRevision, found.LibraryRevision)
 	assert.Equal(t, map[string]secrets.Secret{secrets.Item(added.ID, "salt"): secrets.New("s")}, creds.Items())
 }

@@ -42,10 +42,8 @@ func Forget(
 		return Account{}, err //nolint:wrapcheck // The kind's refusal says what failed.
 	}
 
-	edited.Since = librarySince(kind, acct, &edited)
-
 	if len(fields) == 0 {
-		return update(ctx, db, &edited)
+		return update(ctx, db, kind, acct, &edited)
 	}
 
 	if creds == nil {
@@ -63,7 +61,7 @@ func Forget(
 		return Account{}, err
 	}
 
-	return relink(ctx, db, creds, &edited, stored)
+	return relink(ctx, db, creds, kind, acct, &edited, stored)
 }
 
 // relink stores new credentials for an account the user signed in to again and keeps its ID, so the
@@ -81,6 +79,8 @@ func Forget(
 //   - ctx: bounds the writes.
 //   - db: the database.
 //   - creds: the secrets store.
+//   - kind: the account's kind.
+//   - before: the account before the sign-in.
 //   - acct: the account with its ID, and the address, user, and details to keep.
 //   - fields: the new credentials, by field name.
 //
@@ -89,7 +89,8 @@ func Forget(
 //   - error: [ErrBadURL], [ErrNoAccount], or the secrets or database failure. An address that
 //     holds credentials or a query fails with an error of its own.
 func relink(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
+	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, before, acct *Account,
+	fields map[string]secrets.Secret,
 ) (Account, error) {
 	_, urlErr := checkURL(acct.URL)
 	if urlErr != nil {
@@ -102,7 +103,7 @@ func relink(
 
 	err := secrets.Replace(ctx, creds, credentialItems(relinked.ID, fields), func(ctx context.Context) error {
 		return db.Write(ctx, func(tx *sql.Tx) error {
-			return relinked.revise(ctx, tx, "url = ?, username = ?, fields = ?, extra = ?", relinked.URL,
+			return relinked.revise(ctx, tx, kind, before, "url = ?, username = ?, fields = ?, extra = ?", relinked.URL,
 				relinked.User, strings.Join(relinked.Fields, ","), extraJSON(relinked.Extra))
 		})
 	})

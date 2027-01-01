@@ -105,6 +105,8 @@ type Play struct {
 	Position time.Duration
 	// Length is the track's length, or 0 when unknown.
 	Length time.Duration
+	// Revision is the source's revision when its server streamed the play, as [Player] gives it.
+	Revision int64
 }
 
 // Seeker is a source whose items open partway through, such as a media server's songs. Those stream

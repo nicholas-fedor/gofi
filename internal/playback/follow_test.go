@@ -60,6 +60,30 @@ func TestSeeksCount(t *testing.T) {
 	assert.Equal(t, uint64(2), st.Seeks)
 }
 
+// TestRevision covers the revision of the source that gave the stream being heard. It shows once the stream opens,
+// and the revision of a stream opened ahead shows only once that stream is heard.
+func TestRevision(t *testing.T) {
+	t.Parallel()
+
+	opener := &fakeOpener{frames: map[string]int{"a": 100, "b": 1000}, revisions: map[string]int64{"a": 1, "b": 2}}
+	h := newHarnessFor(t, opener, opener)
+	require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
+
+	st := h.settle(t)
+	assert.True(t, st.Heard())
+	assert.Equal(t, int64(1), st.Revision)
+
+	// The engine has decoded past the end of a, which is still being heard.
+	st = h.play(t, 80)
+	require.Equal(t, "a", current(&st))
+	assert.Equal(t, 2, opener.opened)
+	assert.Equal(t, int64(1), st.Revision)
+
+	st = h.play(t, 60)
+	require.Equal(t, "b", current(&st))
+	assert.Equal(t, int64(2), st.Revision)
+}
+
 // TestSeekAfterEngineMovedOn covers seeking in the heard track after the engine has already
 // started decoding the next one. Seek reopens the heard track, and the next track still follows.
 func TestSeekAfterEngineMovedOn(t *testing.T) {

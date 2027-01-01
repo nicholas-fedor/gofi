@@ -5,6 +5,7 @@ package storetest
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"io/fs"
 	"os"
@@ -43,6 +44,22 @@ func Backups(t *testing.T, path string, version int) []string {
 	require.NoError(t, err)
 
 	return backups
+}
+
+// Exec runs statements on a database, such as for the rows a test starts from.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - query: the statements.
+func Exec(t *testing.T, db *store.Store, query string) {
+	t.Helper()
+
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), query)
+
+		return err //nolint:wrapcheck // The test fails with the database's own error.
+	}))
 }
 
 // File returns the file a database is in for a test that reads the file itself.

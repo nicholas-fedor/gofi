@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -42,15 +41,6 @@ var (
 //   - servers: finds a source's server.
 func (l *Library) UseServers(servers Servers) {
 	l.servers = servers
-}
-
-// UseSince names what tells when a source began to give the library it gives now, and is called before the
-// library is used. A library without it takes every source to have given one library.
-//
-// Parameters:
-//   - since: returns the time by the source's key, or the zero time for a source that never changed.
-func (l *Library) UseSince(since func(key string) time.Time) {
-	l.since = since
 }
 
 // onServers sends a change of favorites to the servers that keep them, which are the sources gofi

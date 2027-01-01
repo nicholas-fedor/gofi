@@ -101,7 +101,7 @@ func DetailPlayback(key string) playback.State {
 
 	return playback.State{
 		Err: nil, StreamTitle: "", StreamArt: "", Queue: []queue.Entry{{ID: 1, Item: item}}, Stream: audio.Live{},
-		Gain: replaygain.Applied{}, Version: 0, QueueVersion: 0, Seeks: 0, Current: 1,
+		Gain: replaygain.Applied{}, Version: 0, QueueVersion: 0, Seeks: 0, Current: 1, Revision: 0,
 		Position: designtest.MinSec(2, 7), Duration: designtest.MinSec(6, 5), Volume: 0.72,
 		Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle: false, Muted: false, Reconnecting: false, Loading: false,

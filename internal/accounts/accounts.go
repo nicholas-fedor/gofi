@@ -24,9 +24,6 @@ import (
 type Account struct {
 	// Added is when the source was added.
 	Added time.Time
-	// Since is when an edit or a new sign-in gave the source another library or another user, or the zero
-	// time when none did. What gofi kept from the source before then belongs to the library before.
-	Since time.Time
 	// Kind names the source type, such as subsonic.
 	Kind string
 	// Name is what the user calls the source.
@@ -48,6 +45,9 @@ type Account struct {
 	// Revision counts how often the source was edited to another address, user, or detail, or signed in to
 	// again. The source may give another library after each.
 	Revision int64
+	// LibraryRevision is the Revision at which the source began to give another library or to sign in as another
+	// user, or 0 when it never did. What gofi kept from a lower revision belongs to the library before.
+	LibraryRevision int64
 	// InSearch reports whether a search of every source includes this one, which [SetInSearch]
 	// changes. A search scoped to the source includes it either way.
 	InSearch bool
@@ -74,7 +74,7 @@ const (
 // columns lists the account columns the account queries select, in the order one account row is
 // read.
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search, revision,
-	library_since`
+	library_revision`
 
 var (
 	// ErrExists is returned by [Record] for a name already in use, in any case.
@@ -121,9 +121,9 @@ func Record(
 	}
 
 	added := Account{
-		Added: time.Now().Truncate(time.Second), Since: time.Time{}, Kind: kind, Name: name, URL: found.URL,
+		Added: time.Now().Truncate(time.Second), Kind: kind, Name: name, URL: found.URL,
 		User: found.User, Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)),
-		ID: 0, Revision: 0, InSearch: true,
+		ID: 0, Revision: 0, LibraryRevision: 0, InSearch: true,
 	}
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
@@ -161,25 +161,23 @@ func Record(
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - db: the database.
+//   - db: the read pool or a write transaction.
 //   - key: the source's key, such as subsonic:3.
 //
 // Returns:
 //   - Account: the source.
 //   - error: [ErrNoAccount], or the query failure.
-func ByKey(ctx context.Context, db *store.Store, key string) (Account, error) {
-	all, err := List(ctx, db)
+func ByKey(ctx context.Context, db store.Querier, key string) (Account, error) {
+	found, err := store.Rows(ctx, db, scanAccount, `SELECT `+columns+` FROM sources WHERE kind || ':' || id = ?`, key)
 	if err != nil {
-		return Account{}, err
+		return Account{}, fmt.Errorf("find source: %w", err)
 	}
 
-	for i := range all {
-		if all[i].Key() == key {
-			return all[i], nil
-		}
+	if len(found) == 0 {
+		return Account{}, fmt.Errorf("%w: %s", ErrNoAccount, key)
 	}
 
-	return Account{}, fmt.Errorf("%w: %s", ErrNoAccount, key)
+	return found[0], nil
 }
 
 // Find returns the source with name, ignoring case. [Record] refuses two names that differ only in
@@ -356,16 +354,15 @@ func scanAccount(rows *sql.Rows) (Account, error) {
 		fields string
 		extra  string
 		added  int64
-		since  int64
 	)
 
 	err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-		&extra, &acct.InSearch, &acct.Revision, &since)
+		&extra, &acct.InSearch, &acct.Revision, &acct.LibraryRevision)
 	if err != nil {
 		return Account{}, fmt.Errorf("read source: %w", err)
 	}
 
-	acct.Added, acct.Since = time.Unix(added, 0), store.TimeOf(since)
+	acct.Added = time.Unix(added, 0)
 	acct.Extra = map[string]string{}
 
 	err = json.Unmarshal([]byte(extra), &acct.Extra)

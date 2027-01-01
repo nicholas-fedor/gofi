@@ -298,7 +298,7 @@ func mustAdd(t *testing.T, q *queue.Queue, service string, ev *event, now time.T
 
 	_, err := q.Add(t.Context(), &queue.Entry{
 		At: ev.at, Service: service, Artist: ev.track.Artist, Title: ev.track.Title, Album: ev.track.Album,
-		Ref: ev.track.Ref, Length: ev.track.Length, ID: 0, Attempts: 0,
+		Ref: ev.track.Ref, Length: ev.track.Length, ID: 0, Revision: ev.revision, Attempts: 0,
 	}, now)
 	require.NoError(t, err)
 }
@@ -320,7 +320,7 @@ func queueEntry(service string, at time.Time, id int64, attempts int) queue.Entr
 	}
 }
 
-// counted returns a count event of track that started at.
+// counted returns a count event of track that started at, streamed at revision 0 of its source.
 //
 // Parameters:
 //   - track: the track.

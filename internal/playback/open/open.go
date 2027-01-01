@@ -106,7 +106,7 @@ func (o *Opener) Live(item *queue.Item) bool {
 //
 // A live stream, such as an internet radio station's, also redials when its connection ends. What a
 // live stream says about itself is recorded before the decoder is returned, so the snapshot that
-// shows it comes after the record. The decoder has the stream's feed.
+// shows it comes after the record. The decoder has the stream's feed, and the revision of the source it came from.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.
@@ -142,7 +142,7 @@ func (o *Opener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, e
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	decoded.Live = stream.Live
+	decoded.Live, decoded.Revision = stream.Live, player.Revision
 
 	return decoded, nil
 }

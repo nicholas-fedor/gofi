@@ -168,7 +168,7 @@ func (k Kind) Connect(
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
 		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
-		PlaylistSorts: playlistSorts(), Key: acct.Key(), Revision: acct.Revision, Since: acct.Since,
+		PlaylistSorts: playlistSorts(), Key: acct.Key(), Revision: acct.Revision, LibraryRevision: acct.LibraryRevision,
 		Name: acct.DisplayName(label), Kind: acct.Kind,
 		Paging: catalog.Paging{Rows: 0, Local: false},
 		Label:  label, Host: host,
@@ -200,7 +200,7 @@ func (k Kind) Connect(
 
 		return source.Tested{Limits: nil, User: summary.User, Playlists: summary.Playlists, Counted: true}, nil
 	}
-	conn.Player = source.Player{Open: src, Seek: src, Warm: nil, Report: nil, Live: false}
+	conn.Open, conn.Seek = src, src
 
 	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }

@@ -4,7 +4,6 @@
 package favorites
 
 import (
-	"cmp"
 	"context"
 	"database/sql"
 	"fmt"
@@ -74,8 +73,6 @@ type Library struct {
 	changed func()
 	// saved reads the queue whose current item a target names.
 	saved func(ctx context.Context) (queue.Saved, error)
-	// since tells when a source began to give the library it gives now, by the source's key.
-	since func(key string) time.Time
 	// servers finds the servers that keep the favorites of their items, or is nil without the
 	// running gofi.
 	servers Servers
@@ -127,8 +124,7 @@ var (
 //   - *Library: the favorites.
 func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error), checker Checker) *Library {
 	return &Library{
-		db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved,
-		since: func(string) time.Time { return time.Time{} }, servers: nil,
+		db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved, servers: nil,
 	}
 }
 
@@ -162,7 +158,7 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
-		removed, execErr = deleteRow(ctx, tx, key)
+		removed, execErr = deleteRows(ctx, tx, []Key{key})
 
 		return execErr
 	})
@@ -179,14 +175,14 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 
 // add marks a favorite and stores its snapshot, on the server first where a server keeps it.
 //
-// Marking a favorite again leaves the one kept as it was.
+// Marking a favorite again leaves the one kept as it was, unless that one is of a library the source gave before.
 //
 // Parameters:
 //   - ctx: bounds the requests and the write.
 //   - fav: the favorite from [Resolve], [FromAlbum], or [FromStation].
 //
 // Returns:
-//   - bool: whether it was not a favorite before.
+//   - bool: whether it was not a favorite of the source's library before.
 //   - error: a refusal of the kind, a refusal of what cannot be a favorite, a refusal of an
 //     address, the failures of a server's favorite [Library.Toggle] returns, or the write failure.
 func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
@@ -205,7 +201,7 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
-		added, execErr = l.insertRow(ctx, tx, fav)
+		added, execErr = l.insertRows(ctx, tx, []*Favorite{fav})
 
 		return execErr
 	})
@@ -218,30 +214,6 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	}
 
 	return added > 0, nil
-}
-
-// insertRow writes a favorite in a transaction unless it is one already, marked when the favorite
-// says, or now.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - tx: the transaction.
-//   - fav: the favorite, checked.
-//
-// Returns:
-//   - int64: 1 for a favorite written, or 0 for one that was a favorite before.
-//   - error: the write failure.
-func (l *Library) insertRow(ctx context.Context, tx *sql.Tx, fav *Favorite) (int64, error) {
-	added, err := store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, artist_ref,
-		album, album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (kind, source, ref) DO NOTHING`,
-		fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, cleanRef(fav.ArtistRef), fav.Album,
-		cleanRef(fav.AlbumRef), fav.Year, fav.Duration.Milliseconds(), cmp.Or(fav.Added, l.now()).Unix())
-	if err != nil {
-		return 0, fmt.Errorf("insert favorite: %w", err)
-	}
-
-	return added, nil
 }
 
 // Key returns the favorite's kind, source, and ref.
@@ -297,26 +269,6 @@ func (k Kind) String() string {
 	default:
 		return "unknown"
 	}
-}
-
-// deleteRow deletes the favorite with a key in a transaction.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - tx: the transaction.
-//   - key: the favorite's kind, source, and ref.
-//
-// Returns:
-//   - int64: 1 for a favorite deleted, or 0 for none.
-//   - error: the write failure.
-func deleteRow(ctx context.Context, tx *sql.Tx, key Key) (int64, error) {
-	removed, err := store.Affected(ctx, tx, `DELETE FROM favorites WHERE kind = ? AND source = ? AND ref = ?`,
-		key.Kind.String(), key.Source, []byte(key.Ref))
-	if err != nil {
-		return 0, fmt.Errorf("delete favorite: %w", err)
-	}
-
-	return removed, nil
 }
 
 // TrackKey returns the key of a track.

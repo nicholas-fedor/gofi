@@ -100,9 +100,8 @@ func RecordAgain(
 	again := *acct
 
 	again.URL, again.User, again.Extra = found.URL, found.User, found.Extra
-	again.Since = librarySince(kind, acct, &again)
 
-	return relink(ctx, db, creds, &again, found.Secrets)
+	return relink(ctx, db, creds, kind, acct, &again, found.Secrets)
 }
 
 // Finishing returns the context of the work that follows a sign-in's approval, such as adding the

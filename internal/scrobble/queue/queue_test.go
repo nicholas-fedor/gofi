@@ -56,7 +56,7 @@ func openStore(t *testing.T) *store.Store {
 func angel(service string, at time.Time) *Entry {
 	return &Entry{
 		At: at, Service: service, Artist: "Massive Attack", Title: "Angel", Album: "Mezzanine",
-		Ref: "/music/angel.flac", Length: 6*time.Minute + 19*time.Second, ID: 0, Attempts: 0,
+		Ref: "/music/angel.flac", Length: 6*time.Minute + 19*time.Second, ID: 0, Revision: 2, Attempts: 0,
 	}
 }
 

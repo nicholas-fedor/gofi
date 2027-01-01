@@ -316,7 +316,7 @@ func TestServerSender(t *testing.T) {
 	t.Parallel()
 
 	server := &reporter{errs: []error{nil, fmt.Errorf("%w: gone", source.ErrUnknownTrack), errDown}, refs: nil}
-	send := serverSender{since: time.Time{}, server: server}
+	send := serverSender{server: server, library: 0}
 	plays := make([]scrobble.Play, 4)
 
 	for i := range plays {
@@ -335,22 +335,23 @@ func TestServerSender(t *testing.T) {
 	require.NoError(t, send.stopped(t.Context(), &plays[0], time.Minute))
 }
 
-// TestServerSenderSince covers the plays of a source that was edited to another library. A play from before
-// the edit is dropped, and the server hears of neither its start nor its stop. A later play is sent.
-func TestServerSenderSince(t *testing.T) {
+// TestServerSenderLibrary covers the plays of a source that was edited to another library. A play streamed before
+// the edit is dropped, and the server hears of neither its start nor its stop, even when it started later. A play
+// streamed since is sent.
+func TestServerSenderLibrary(t *testing.T) {
 	t.Parallel()
 
-	edited := time.Date(2026, time.December, 30, 12, 0, 0, 0, time.UTC)
+	at := time.Date(2026, time.December, 30, 12, 0, 0, 0, time.UTC)
 	server := &reporter{errs: nil, refs: nil}
-	send := serverSender{since: edited, server: server}
+	send := serverSender{server: server, library: 2}
 
 	track := scrobble.Track{
 		Source: "subsonic:3", Ref: "before", Artist: "", Title: "T", Album: "", Length: 0, Radio: false,
 	}
-	before := scrobble.Play{At: edited.Add(-time.Second), Track: track}
+	before := scrobble.Play{At: at.Add(time.Minute), Track: track, Revision: 1}
 
 	track.Ref = "after"
-	after := scrobble.Play{At: edited, Track: track}
+	after := scrobble.Play{At: at, Track: track, Revision: 2}
 
 	outcomes, err := send.Submit(t.Context(), []scrobble.Play{before, after})
 	require.NoError(t, err)
@@ -367,8 +368,8 @@ func TestServerSenderSince(t *testing.T) {
 // TestServerEdited covers a source that is signed in to on another server as another user while a play waits.
 //
 // Until gofi connects to the new server, a play goes to the server it played from, which is the one before.
-// Once it is connected, a play that waits from before the sign-in is dropped, since it is the first user's. A
-// play after the sign-in goes to the new server.
+// Once it is connected, a play that waits from before the sign-in is dropped, since it is the first user's. A play
+// that starts later from a stream of the first server is dropped too. A play from the new server goes to it.
 func TestServerEdited(t *testing.T) {
 	t.Parallel()
 
@@ -396,7 +397,7 @@ func TestServerEdited(t *testing.T) {
 
 	sender, err := d.resolve.server(t.Context(), key)
 	require.NoError(t, err)
-	assert.True(t, sender.since.IsZero(), "the first server never goes with the new library's time")
+	assert.Zero(t, sender.library, "the first server never goes with the new library's revision")
 
 	d.playing(t.Context(), &event{at: waiting.at, track: song, position: 0, kind: eventStarted})
 	assert.Len(t, first.scrobbles(), 1)
@@ -406,7 +407,14 @@ func TestServerEdited(t *testing.T) {
 	assert.Zero(t, r.queued(t, key))
 	assert.Empty(t, second.scrobbles(), "the first user's play")
 
-	d.handle(t.Context(), []event{counted(song, edited.Since)})
+	d.handle(t.Context(), []event{counted(song, time.Now())})
+	assert.Zero(t, r.queued(t, key))
+	assert.Empty(t, second.scrobbles(), "a stream of the first server")
+
+	played := counted(song, time.Now())
+	played.revision = edited.Revision
+
+	d.handle(t.Context(), []event{played})
 	assert.Zero(t, r.queued(t, key))
 	assert.Len(t, second.scrobbles(), 1)
 	assert.Len(t, first.scrobbles(), 1)

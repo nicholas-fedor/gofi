@@ -274,22 +274,13 @@ func TestSourceOpen(t *testing.T) {
 	require.ErrorIs(t, err, api.ErrNotFound)
 }
 
-// TestServerJoined covers the time of a connection to an edited source's server. A source that was never edited
-// has none.
-func TestServerJoined(t *testing.T) {
+// TestServerRevision covers the revision of a connection to a source's server, which is its account's.
+func TestServerRevision(t *testing.T) {
 	t.Parallel()
 
-	before := time.Now()
-	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: "http://attic.example", ID: 3}
-	key := map[string]secrets.Secret{"apikey": secrets.New("key")}
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: "http://attic.example", ID: 3, Revision: 4}
 
-	kept, err := newServer(&acct, key, httpx.NewClient())
+	edited, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New("key")}, httpx.NewClient())
 	require.NoError(t, err)
-	assert.True(t, kept.joined.IsZero())
-
-	acct.Revision = 1
-
-	edited, err := newServer(&acct, key, httpx.NewClient())
-	require.NoError(t, err)
-	assert.False(t, edited.joined.Before(before))
+	assert.Equal(t, int64(4), edited.revision)
 }

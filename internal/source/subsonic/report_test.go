@@ -69,12 +69,10 @@ func TestServerReports(t *testing.T) {
 
 // TestReportPlayedEdited covers a play report to the server of a source that was edited. The play counts for a
 // song with its title or its length. The play of another song, or of one the server does not have, is unknown,
-// and the server's play counts stay as they were. A play since gofi connected to the server, and one of a
-// source never edited, goes with no question.
+// and the server's play counts stay as they were. An unknown length matches no other. A play streamed since the
+// edit goes with no question.
 func TestReportPlayedEdited(t *testing.T) {
 	t.Parallel()
-
-	later := reportedAt.Add(time.Hour)
 
 	// Song 1-2 lasts a minute on the fake server.
 	tests := []struct {
@@ -88,38 +86,45 @@ func TestReportPlayedEdited(t *testing.T) {
 		title string
 		// length is the length of the song that played.
 		length time.Duration
-		// joined is when gofi connected to the edited source's server, or the zero time for one never edited.
-		joined time.Time
+		// revision is the source's revision when it streamed the play. The server is that of revision 2.
+		revision int64
 		// lookups is how many times the server is asked for the song.
 		lookups int
 		// scrobbles is how many plays the server is told of.
 		scrobbles int
 	}{
 		{
-			name: "the same song", joined: later, ref: "s1-2", title: "Song 1-2", length: time.Minute,
+			name: "the same song", revision: 1, ref: "s1-2", title: "Song 1-2", length: time.Minute,
 			lookups: 1, scrobbles: 1,
 		},
 		{
-			name: "another length", joined: later, ref: "s1-2", title: "Song 1-2", length: 3 * time.Minute,
+			name: "another length", revision: 1, ref: "s1-2", title: "Song 1-2", length: 3 * time.Minute,
 			lookups: 1, scrobbles: 1,
 		},
 		{
-			name: "another title", joined: later, ref: "s1-2", title: "Song", length: time.Minute + time.Second,
+			name: "another title", revision: 1, ref: "s1-2", title: "Song", length: time.Minute + time.Second,
 			lookups: 1, scrobbles: 1,
 		},
 		{
-			name: "another song", joined: later, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
+			name: "another song", revision: 1, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
 			wantErr: source.ErrUnknownTrack, lookups: 1,
 		},
 		{
-			name: "no such song", joined: later, ref: "s9-1", title: "Angel", length: time.Minute,
+			name: "no such song", revision: 1, ref: "s9-1", title: "Angel", length: time.Minute,
 			wantErr: source.ErrUnknownTrack, lookups: 1,
 		},
 		{
-			name: "after the edit", joined: reportedAt, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
+			name: "another song of unknown length", revision: 1, ref: "s1-2", title: "Angel",
+			wantErr: source.ErrUnknownTrack, lookups: 1,
+		},
+		{
+			name: "the same song of unknown length", revision: 1, ref: "s1-2", title: "Song 1-2",
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "after the edit", revision: 2, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
 			scrobbles: 1,
 		},
-		{name: "never edited", ref: "s1-2", title: "Angel", length: 3 * time.Minute, scrobbles: 1},
 	}
 
 	for _, tt := range tests {
@@ -127,10 +132,10 @@ func TestReportPlayedEdited(t *testing.T) {
 			t.Parallel()
 
 			server, count := connected(t, subsonictest.Catalog{Albums: 2})
-			server.joined = tt.joined
+			server.revision = 2
 
 			err := server.ReportPlayed(t.Context(), &source.Play{
-				At: reportedAt, Ref: tt.ref, Title: tt.title, Position: 0, Length: tt.length,
+				At: reportedAt, Ref: tt.ref, Title: tt.title, Position: 0, Length: tt.length, Revision: tt.revision,
 			})
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.scrobbles, count.calls("/rest/scrobble"))
@@ -235,4 +240,16 @@ func idsOf(t *testing.T, sent []string) []string {
 	}
 
 	return ids
+}
+
+// TestSameLength covers the lengths of a song and a play. They are the same within 2 seconds, and an unknown one is
+// the same as no other.
+func TestSameLength(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, sameLength(time.Minute, time.Minute+lengthSlack))
+	assert.False(t, sameLength(time.Minute, time.Minute+lengthSlack+time.Millisecond))
+	assert.False(t, sameLength(0, time.Second))
+	assert.False(t, sameLength(time.Second, 0))
+	assert.False(t, sameLength(0, 0))
 }

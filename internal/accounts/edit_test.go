@@ -4,11 +4,7 @@
 package accounts
 
 import (
-	"context"
-	"net/http"
 	"testing"
-	"testing/synctest"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -126,6 +122,7 @@ func TestUpdate(t *testing.T) {
 
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 
 	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
@@ -133,7 +130,7 @@ func TestUpdate(t *testing.T) {
 	moved := added
 	moved.URL, moved.User, moved.Extra = " https://music2.example ", "other", map[string]string{"userId": "u2"}
 
-	updated, err := update(ctx, db, &moved)
+	updated, err := update(ctx, db, kind, &added, &moved)
 	require.NoError(t, err)
 	assert.Equal(t, "https://music2.example", updated.URL)
 	assert.Equal(t, "other", updated.User)
@@ -152,13 +149,13 @@ func TestUpdate(t *testing.T) {
 	bad := found
 	bad.URL = "music.example"
 
-	_, err = update(ctx, db, &bad)
+	_, err = update(ctx, db, kind, &found, &bad)
 	require.ErrorIs(t, err, ErrBadURL)
 
 	gone := found
 	gone.ID = found.ID + 100
 
-	_, err = update(ctx, db, &gone)
+	_, err = update(ctx, db, kind, &found, &gone)
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	found, err = Find(ctx, db, "home")
@@ -277,100 +274,4 @@ func TestReviseDetails(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, revised.Extra, found.Extra)
 	assert.Equal(t, added.URL, found.URL)
-}
-
-// slowKind is a kind whose server takes 5 seconds to check an account.
-type slowKind struct {
-	*fakeKind
-}
-
-// Check waits 5 seconds and finds what the fake kind finds.
-//
-// Parameters:
-//   - ctx: bounds the check.
-//   - acct: the account.
-//   - stored: its credentials.
-//   - creds: the secrets store.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - signin.Result: what the fake kind finds.
-//   - error: its error.
-func (k slowKind) Check(
-	ctx context.Context, acct *Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-) (signin.Result, error) {
-	time.Sleep(5 * time.Second)
-
-	return k.fakeKind.Check(ctx, acct, stored, creds, client)
-}
-
-// TestLibrarySinceAfterCheck covers an edit to another user of a server that takes 5 seconds to answer. The
-// other user's library begins at the answer because the source plays the first user's until then.
-func TestLibrarySinceAfterCheck(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		ctx := t.Context()
-		db, creds := openStore(t), secretstest.NewMemory()
-		kind := slowKind{fakeKind: &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}}
-
-		acct, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
-		require.NoError(t, err)
-
-		answered := time.Now().Add(5 * time.Second)
-
-		edited, err := Revise(ctx, db, creds, kind, &acct, signin.FieldPassword, passwordIn("other"), nil)
-		require.NoError(t, err)
-		assert.Equal(t, answered.Unix(), edited.Since.Unix())
-	})
-}
-
-// TestLibrarySince covers when an account's library is taken to begin.
-//
-// An edit to another address and a new sign-in as the same user leave the time as it was. An edit or a new
-// sign-in as another user sets it, and the account keeps it after an edit that changes neither.
-func TestLibrarySince(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	db, creds := openStore(t), secretstest.NewMemory()
-	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
-
-	acct, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
-	require.NoError(t, err)
-
-	// readdress edits the account to an address.
-	readdress := func(rawURL string) {
-		in := &signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
-
-		acct, err = Revise(ctx, db, creds, kind, &acct, signin.FieldPassword, in, nil)
-		require.NoError(t, err)
-	}
-
-	// signInAs signs in to the account again as a user.
-	signInAs := func(user string) {
-		acct, err = RecordAgain(ctx, db, creds, kind, &acct, &signin.Result{
-			Secrets: map[string]secrets.Secret{"token": secrets.New("n3w")}, Extra: nil, Name: "", URL: acct.URL,
-			User: user, Software: "", Summary: "", Albums: 0,
-		})
-		require.NoError(t, err)
-	}
-
-	readdress("https://moved.example")
-	signInAs(acct.User)
-	assert.True(t, acct.Since.IsZero(), "the same user's library")
-
-	began := time.Now().Truncate(time.Second)
-
-	signInAs("other")
-	assert.False(t, acct.Since.Before(began), "another user's library begins at the sign-in")
-
-	since := acct.Since
-
-	readdress("https://moved-again.example")
-	assert.Equal(t, since, acct.Since)
-
-	found, err := Find(ctx, db, acct.Name)
-	require.NoError(t, err)
-	assert.Equal(t, since, found.Since)
 }

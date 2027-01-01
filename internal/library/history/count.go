@@ -22,6 +22,8 @@ type play struct {
 	item queue.Item
 	// entry is the queue entry's ID.
 	entry uint64
+	// revision is the source's revision when it gave the stream that was heard first.
+	revision int64
 	// position is the position at the last snapshot.
 	position time.Duration
 	// length is the entry's length, or 0 when unknown.
@@ -91,7 +93,7 @@ func (c *counter) follow(step *plays.Step) {
 	snap := &step.Now
 
 	c.cur = &play{
-		started: time.Time{}, stream: snap.StreamTitle, item: snap.Item, entry: snap.Entry,
+		started: time.Time{}, stream: snap.StreamTitle, item: snap.Item, entry: snap.Entry, revision: 0,
 		position: snap.Position, length: 0, heard: 0, hearing: false, counted: false,
 	}
 }
@@ -151,7 +153,9 @@ func (p *play) count() (Heard, bool) {
 
 	p.counted = true
 
-	return Heard{Started: p.started, StreamTitle: p.stream, Item: p.item, Heard: p.heard}, true
+	return Heard{
+		Started: p.started, StreamTitle: p.stream, Item: p.item, Revision: p.revision, Heard: p.heard,
+	}, true
 }
 
 // leave ends the play. When the entry was heard at the last snapshot, the time since that snapshot
@@ -207,7 +211,7 @@ func (p *play) update(snap *plays.Snapshot, now time.Time) (Heard, bool) {
 	p.hearing = snap.Audible()
 
 	if p.hearing && p.started.IsZero() {
-		p.started = now
+		p.started, p.revision = now, snap.Revision
 	}
 
 	return p.count()

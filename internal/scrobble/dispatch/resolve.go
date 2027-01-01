@@ -24,14 +24,14 @@ type resolver struct {
 
 // serverSender reports to the music server the plays of its own tracks.
 type serverSender struct {
-	// since is when the source began to give the server's library to its user, or the zero time when it always
-	// did. A play from before then is of another server or another user's, and never goes.
-	since time.Time
 	// server takes the plays of its own tracks.
 	server source.Reporter
+	// library is the revision at which the source began to give the server's library to its user. A play of a
+	// lower revision is of another server or another user's, and never goes.
+	library int64
 }
 
-var _ scrobble.Sender = serverSender{since: time.Time{}, server: nil}
+var _ scrobble.Sender = serverSender{server: nil, library: 0}
 
 var (
 	// errNotLinked is matched for a service that is not linked or whose credentials are missing,
@@ -148,10 +148,10 @@ func (r *resolver) sender(ctx context.Context, name string) (scrobble.Sender, er
 //   - error: a refusal for a removed source, whose plays can never go, a failure that keeps the
 //     plays waiting for a source gofi has not connected, or the read failure.
 func (r *resolver) server(ctx context.Context, key string) (serverSender, error) {
-	// The server and when its library began come from one read, because an edit must never pair one server
-	// with the time of another.
-	reporter, since := r.deps.Players.Reporter(key)
-	_, err := accounts.ByKey(ctx, r.deps.Store, key)
+	// The server and the revision its library began at come from one read, because an edit must never pair one
+	// server with the revision of another.
+	reporter, library := r.deps.Players.Reporter(key)
+	_, err := accounts.ByKey(ctx, r.deps.Store.Read(), key)
 
 	switch {
 	case errors.Is(err, accounts.ErrNoAccount):
@@ -161,12 +161,12 @@ func (r *resolver) server(ctx context.Context, key string) (serverSender, error)
 	case reporter == nil:
 		return serverSender{}, fmt.Errorf("%w: %s", errNotConnected, key)
 	default:
-		return serverSender{since: since, server: reporter}, nil
+		return serverSender{server: reporter, library: library}, nil
 	}
 }
 
-// Playing shows the play as playing now on the server. A play that started before the source's library
-// changed shows nowhere.
+// Playing shows the play as playing now on the server. A play streamed before the source's library changed
+// shows nowhere.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -179,9 +179,7 @@ func (s serverSender) Playing(ctx context.Context, play *scrobble.Play) error {
 		return nil
 	}
 
-	err := s.server.ReportPlaying(ctx, &source.Play{
-		At: play.At, Ref: play.Track.Ref, Title: play.Track.Title, Position: 0, Length: play.Track.Length,
-	})
+	err := s.server.ReportPlaying(ctx, reported(play, 0))
 	if err != nil {
 		return fmt.Errorf("now playing: %w", err)
 	}
@@ -190,7 +188,7 @@ func (s serverSender) Playing(ctx context.Context, play *scrobble.Play) error {
 }
 
 // Submit adds each play to the server's play counts, one call each. It drops a track the server does
-// not have, and a play that started before the source's library changed.
+// not have, and a play streamed before the source's library changed.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -209,10 +207,7 @@ func (s serverSender) Submit(ctx context.Context, plays []scrobble.Play) ([]scro
 			continue
 		}
 
-		err := s.server.ReportPlayed(ctx, &source.Play{
-			At: plays[i].At, Ref: plays[i].Track.Ref, Title: plays[i].Track.Title, Position: 0,
-			Length: plays[i].Track.Length,
-		})
+		err := s.server.ReportPlayed(ctx, reported(&plays[i], 0))
 
 		switch {
 		case errors.Is(err, source.ErrUnknownTrack):
@@ -227,7 +222,7 @@ func (s serverSender) Submit(ctx context.Context, plays []scrobble.Play) ([]scro
 	return outcomes, nil
 }
 
-// outdated reports whether a play started before the source's library changed, so its track is of another
+// outdated reports whether a play was streamed before the source's library changed, so its track is of another
 // server or another user.
 //
 // Parameters:
@@ -236,11 +231,11 @@ func (s serverSender) Submit(ctx context.Context, plays []scrobble.Play) ([]scro
 // Returns:
 //   - bool: whether the server must not hear of the play.
 func (s serverSender) outdated(play *scrobble.Play) bool {
-	return play.At.Before(s.since)
+	return play.Revision < s.library
 }
 
 // stopped clears the play from playing now on the server. Only a music server hears of a stop, and not of
-// a play that started before the source's library changed.
+// a play streamed before the source's library changed.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -254,12 +249,25 @@ func (s serverSender) stopped(ctx context.Context, play *scrobble.Play, position
 		return nil
 	}
 
-	err := s.server.ReportStopped(ctx, &source.Play{
-		At: play.At, Ref: play.Track.Ref, Title: play.Track.Title, Position: position, Length: play.Track.Length,
-	})
+	err := s.server.ReportStopped(ctx, reported(play, position))
 	if err != nil {
 		return fmt.Errorf("stopped: %w", err)
 	}
 
 	return nil
+}
+
+// reported returns a play as a server hears of it.
+//
+// Parameters:
+//   - play: the play.
+//   - position: how far the track played, or 0 for a report that does not say.
+//
+// Returns:
+//   - *source.Play: the play to report.
+func reported(play *scrobble.Play, position time.Duration) *source.Play {
+	return &source.Play{
+		At: play.At, Ref: play.Track.Ref, Title: play.Track.Title, Position: position, Length: play.Track.Length,
+		Revision: play.Revision,
+	}
 }

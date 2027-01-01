@@ -99,7 +99,9 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 	local := new(index.NewConnection(sess.Store))
 	library.CountPlays(local, history.NewLog(sess.Store), articles.Current)
 	registry.Put(local)
-	registry.Register(source.RadioKey, source.Player{Open: radioSource, Seek: nil, Warm: nil, Report: nil, Live: true})
+	registry.Register(source.RadioKey, source.Player{
+		Open: radioSource, Seek: nil, Warm: nil, Report: nil, Live: true, Revision: 0,
+	})
 
 	path := sess.Dirs.SecretsFile()
 	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
@@ -120,7 +122,7 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 
 	episodes := podcast.NewSource(sess.Store, client, pods)
 	registry.Register(source.PodcastKey, source.Player{
-		Open: episodes, Seek: episodes, Warm: nil, Report: nil, Live: false,
+		Open: episodes, Seek: episodes, Warm: nil, Report: nil, Live: false, Revision: 0,
 	})
 
 	return &playerSources{
