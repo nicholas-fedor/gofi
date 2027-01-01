@@ -328,3 +328,29 @@ func TestCountReconnecting(t *testing.T) {
 			p.events(), "30 s heard around a redial count")
 	})
 }
+
+// TestCountRevision covers the revision the events of a play have, which is that of the stream the play started
+// with. A seek that opens the stream again after an edit of the source leaves it as it was.
+func TestCountRevision(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		p := newPlayer(t, entry(1, "Angel", time.Minute))
+
+		p.st.Loading = true
+		p.start(1, playback.StatusPlaying)
+
+		p.st.Loading, p.st.Revision = false, 1
+		p.show()
+
+		p.st.Revision = 2
+		p.play(40*second, second)
+
+		taken, _ := p.box.take()
+		require.Len(t, taken, 2)
+
+		for _, ev := range taken {
+			assert.Equal(t, int64(1), ev.revision)
+		}
+	})
+}

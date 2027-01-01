@@ -4,7 +4,6 @@
 package storetest
 
 import (
-	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -24,11 +23,7 @@ func TestOpen(t *testing.T) {
 
 	first, second := Open(t), Open(t)
 
-	require.NoError(t, first.Write(t.Context(), func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(t.Context(), `INSERT INTO settings (key, value, updated_at) VALUES ('ui.theme', 'nord', 0)`)
-
-		return err
-	}))
+	Exec(t, first, `INSERT INTO settings (key, value, updated_at) VALUES ('ui.theme', 'nord', 0)`)
 
 	for db, want := range map[*store.Store]int{first: 1, second: 0} {
 		var rows int

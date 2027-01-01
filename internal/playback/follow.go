@@ -209,6 +209,7 @@ func (c *Controller) follow(pos engine.Position) {
 		c.state.Position = pos.Elapsed
 		c.state.Duration = c.length(c.state.Current, pos.Track)
 		c.state.Gain = c.gains.Of(pos.Track)
+		c.state.Revision = pos.Track.Decoded().Revision
 
 		if r := c.jobs.Reopening(); r != nil {
 			c.state.Position = r.Target

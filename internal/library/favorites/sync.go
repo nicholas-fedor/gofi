@@ -7,9 +7,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -18,7 +20,8 @@ import (
 // the server keeps, and from then on a change to them goes to the server first.
 //
 // The first sync of a source marks on the server every favorite gofi kept of its items before. A
-// favorite the server cannot mark, such as an artist gofi kept by its name, goes.
+// favorite the server cannot mark, such as an artist gofi kept by its name, goes. One of a library the
+// source gave before goes too, since it is of another server or another user's.
 //
 // Parameters:
 //   - ctx: bounds the requests and the write.
@@ -39,7 +42,7 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 		return err
 	}
 
-	kept, err := l.keptOf(ctx, key)
+	kept, current, err := l.keptOf(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -47,7 +50,7 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 	want := favoritesOf(&starred)
 
 	if !owners[key] {
-		want, err = adopt(ctx, stars, kept, want)
+		want, err = adopt(ctx, stars, current, want)
 		if err != nil {
 			return fmt.Errorf("mark %s favorites: %w", key, err)
 		}
@@ -72,55 +75,70 @@ func (l *Library) SyncServer(ctx context.Context, key string, stars source.Starr
 //   - key: the source's key.
 //
 // Returns:
-//   - []Key: the keys.
-//   - error: the query failure.
-func (l *Library) keptOf(ctx context.Context, key string) ([]Key, error) {
-	rows, err := l.db.Read().QueryContext(ctx, `SELECT kind, ref FROM favorites
+//   - kept: every key.
+//   - current: the keys of those marked in the library the source gives now.
+//   - err: the query failure.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (l *Library) keptOf(ctx context.Context, key string) (kept, current []Key, err error) {
+	library, err := accounts.LibraryRevisionOf(ctx, l.db.Read(), key)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
+	}
+
+	rows, err := l.db.Read().QueryContext(ctx, `SELECT kind, ref, library_revision FROM favorites
 		WHERE source = ? AND kind IN ('track', 'album', 'artist')`, key)
 	if err != nil {
-		return nil, fmt.Errorf("read favorites of %s: %w", key, err)
+		return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
 	}
 
 	defer func() { _ = rows.Close() }()
 
-	var keys []Key
-
 	for rows.Next() {
 		var (
-			kind string
-			ref  []byte
+			kind     string
+			ref      []byte
+			revision int64
 		)
 
-		err = rows.Scan(&kind, &ref)
+		err = rows.Scan(&kind, &ref, &revision)
 		if err != nil {
-			return nil, fmt.Errorf("read favorites of %s: %w", key, err)
+			return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
 		}
 
 		parsed, kindErr := ParseKind(kind)
-		if kindErr == nil {
-			keys = append(keys, Key{Source: key, Ref: string(ref), Kind: parsed})
+		if kindErr != nil {
+			continue
+		}
+
+		item := Key{Source: key, Ref: string(ref), Kind: parsed}
+
+		kept = append(kept, item)
+
+		if revision == library {
+			current = append(current, item)
 		}
 	}
 
 	err = rows.Err()
 	if err != nil {
-		return nil, fmt.Errorf("read favorites of %s: %w", key, err)
+		return nil, nil, fmt.Errorf("read favorites of %s: %w", key, err)
 	}
 
-	return keys, nil
+	return kept, current, nil
 }
 
 // replace makes a source's favorite tracks, albums, and artists the ones a server keeps, and records that
 // the server keeps them from then on.
 //
 // It deletes the ones kept that the server does not keep and adds the server's that gofi does not keep. A
-// favorite both keep stays as gofi kept it.
+// favorite both keep stays as gofi kept it, unless it is of a library the source gave before.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - key: the source's key.
 //   - kept: the favorites gofi kept of the source's items.
-//   - want: the favorites to keep, each with its snapshot. One gofi keeps already stays as it is.
+//   - want: the favorites to keep, each with its snapshot. One gofi keeps of this library already stays as it is.
 //
 // Returns:
 //   - bool: whether a favorite changed.
@@ -128,33 +146,25 @@ func (l *Library) keptOf(ctx context.Context, key string) ([]Key, error) {
 func (l *Library) replace(ctx context.Context, key string, kept []Key, want map[Key]*Favorite) (bool, error) {
 	var changed int64
 
+	gone := slices.DeleteFunc(slices.Clone(kept), func(k Key) bool { return want[k] != nil })
+
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx, `INSERT INTO favorite_owners (source) VALUES (?) ON CONFLICT DO NOTHING`, key)
 		if execErr != nil {
 			return fmt.Errorf("record favorite owner: %w", execErr)
 		}
 
-		for _, k := range kept {
-			if _, stays := want[k]; stays {
-				continue
-			}
-
-			removed, deleteErr := deleteRow(ctx, tx, k)
-			if deleteErr != nil {
-				return deleteErr
-			}
-
-			changed += removed
+		removed, execErr := deleteRows(ctx, tx, gone)
+		if execErr != nil {
+			return execErr
 		}
 
-		for _, fav := range want {
-			added, insertErr := l.insertRow(ctx, tx, fav)
-			if insertErr != nil {
-				return insertErr
-			}
-
-			changed += added
+		added, execErr := l.insertRows(ctx, tx, slices.Collect(maps.Values(want)))
+		if execErr != nil {
+			return execErr
 		}
+
+		changed = removed + added
 
 		return nil
 	})

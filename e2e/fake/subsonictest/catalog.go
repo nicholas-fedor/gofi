@@ -88,6 +88,7 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 		"/rest/getCoverArt":   c.coverArt,
 		"/rest/search3":       c.search,
 		"/rest/scrobble":      c.scrobble,
+		"/rest/tokenInfo":     c.tokenInfo,
 
 		"/rest/getOpenSubsonicExtensions": c.extensions,
 		"/rest/getLyricsBySongId":         c.lyricsByID,
@@ -343,6 +344,21 @@ func (c Catalog) search(resp http.ResponseWriter, query url.Values) {
 	}
 
 	WriteReply(resp, "searchResult3", c.matches(strings.ToLower(query.Get("query")), counts))
+}
+
+// tokenInfo answers tokenInfo with [ServerUser], the user the API key belongs to. A plain Subsonic server does
+// not have the method.
+//
+// Parameters:
+//   - resp: the response.
+func (c Catalog) tokenInfo(resp http.ResponseWriter, _ url.Values) {
+	if !c.OpenSubsonic {
+		catalogError(resp, codeGeneric, "Unknown method")
+
+		return
+	}
+
+	WriteReply(resp, "tokenInfo", map[string]any{"username": ServerUser})
 }
 
 // WriteReply writes a Subsonic response with one result, or with the error when the result's name

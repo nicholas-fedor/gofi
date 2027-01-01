@@ -274,9 +274,9 @@ func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow)
 		return source.Connection{}, err
 	}
 
-	relinked, err := accounts.RecordAgain(ctx, m.db, creds, &acct, &found)
+	relinked, err := m.recordAgain(ctx, creds, &acct, &found)
 	if err != nil {
-		return source.Connection{}, err //nolint:wrapcheck // accounts errors already say what failed.
+		return source.Connection{}, err
 	}
 
 	return m.enlist(ctx, creds, &relinked), nil
@@ -328,4 +328,27 @@ func approved(ctx context.Context, flow signin.Flow) (signin.Result, context.Con
 	finishing, cancel := accounts.Finishing(ctx)
 
 	return found, finishing, cancel, nil
+}
+
+// recordAgain stores what a sign-in to an account again found.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - creds: the secrets store.
+//   - acct: the account.
+//   - found: what the sign-in found.
+//
+// Returns:
+//   - accounts.Account: the account as stored.
+//   - error: [ErrUnknownKind], or the failure of [accounts.RecordAgain].
+func (m *Manager) recordAgain(
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, found *signin.Result,
+) (accounts.Account, error) {
+	kind, err := m.connector.accountKind(acct.Kind)
+	if err != nil {
+		return accounts.Account{}, err
+	}
+
+	//nolint:wrapcheck // accounts errors already say what failed.
+	return accounts.RecordAgain(ctx, m.db, creds, kind, acct, found)
 }

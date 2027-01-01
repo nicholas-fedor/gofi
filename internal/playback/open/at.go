@@ -54,7 +54,7 @@ var _ decode.Redialer = (*redialer)(nil)
 //
 // The stream may start before offset. The decoder still starts at offset exactly, because the
 // frames between are decoded and dropped here, off the audio thread. Its read-ahead is filled and
-// its first frames are decoded before it is returned.
+// its first frames are decoded before it is returned. It has the revision of the source it came from.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.
@@ -110,6 +110,8 @@ func (o *Opener) OpenAt(
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}
+
+	dec.Revision = player.Revision
 
 	return dec, start, nil
 }

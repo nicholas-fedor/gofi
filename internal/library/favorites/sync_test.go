@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestSyncServer covers syncing the favorites of a server's items:
@@ -105,4 +106,42 @@ func TestSyncServerRefusal(t *testing.T) {
 
 	require.ErrorIs(t, other.SyncServer(t.Context(), starServer, down), errStarsDown)
 	assert.True(t, isFavorite(t, other, KindTrack, "s1"), "a server that stops answering changes nothing")
+}
+
+// TestSyncServerLibrary covers the first sync of a source that was edited to another library. The server is sent
+// only the favorites marked since the edit, whose snapshots take the place of the ones from before it. A favorite
+// from before the edit goes.
+func TestSyncServerLibrary(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t, nil)
+
+	storetest.Exec(t, lib.db, `INSERT INTO sources (id, kind, name, url, added) VALUES (3, 'subsonic', 'attic', 'http://attic.example', 5)`)
+	added(t, lib, serverSong("s1", "Teardrop"), KindTrack)
+	added(t, lib, serverSong("s2", "Angel"), KindTrack)
+
+	storetest.Exec(t, lib.db, `UPDATE sources SET revision = 1, library_revision = 1 WHERE id = 3`)
+
+	// The ID is another song's on the new server.
+	marked := added(t, lib, serverSong("s2", "Inertia Creeps"), KindTrack)
+
+	page, err := lib.List(ctx, KindTrack, catalog.ListQuery{Offset: 0, Limit: 0})
+	require.NoError(t, err)
+	require.Len(t, page.Items, 2)
+	assert.Equal(t, "Inertia Creeps", page.Items[0].Title)
+	assert.Equal(t, testNow.Add(3*time.Second).Unix(), page.Items[0].Added.Unix())
+
+	marked.Title = "Inertia Creeps (Live)"
+
+	fresh, err := lib.add(ctx, &marked)
+	require.NoError(t, err)
+	assert.False(t, fresh, "a second mark in one library changes nothing")
+
+	server := newFakeStars(source.Starred{})
+	require.NoError(t, lib.SyncServer(ctx, starServer, server))
+
+	assert.Equal(t, []string{"star tracks s2"}, server.sent())
+	assert.False(t, isFavorite(t, lib, KindTrack, "s1"), "a favorite of the library before the edit goes")
+	assert.True(t, isFavorite(t, lib, KindTrack, "s2"))
 }

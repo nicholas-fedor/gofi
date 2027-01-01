@@ -202,7 +202,7 @@ func TestKindThroughManager(t *testing.T) {
 		Extra:   map[string]string{tv.ExtraMachine: "elsewhere", tv.ExtraClient: "c"},
 		Name:    "", URL: stored.URL, User: stored.User, Software: "", Summary: "", Albums: 0,
 	}
-	_, err = accounts.RecordAgain(ctx, db, creds, &stored, &moved)
+	_, err = accounts.RecordAgain(ctx, db, creds, Kind{}, &stored, &moved)
 	require.NoError(t, err)
 
 	flow, err = accts.BeginAgain(ctx, added.Key, signin.MethodCode, noInputs())
@@ -402,4 +402,51 @@ func TestKindEdits(t *testing.T) {
 	plan, err = kind.PlanEdit(&acct, &signin.Inputs{Text: nil, Secrets: nil, SignInAgain: true})
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodCode, plan.SignIn)
+}
+
+// TestKindSameLibrary covers which links give a Plex source another library, which is one to another
+// server.
+func TestKindSameLibrary(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// before holds the account's details before the edit.
+		before map[string]string
+		// after holds them after it.
+		after map[string]string
+		// want is whether the library is the same.
+		want bool
+	}{
+		{
+			name: "the same user", want: true,
+			before: map[string]string{tv.ExtraMachine: "m1", tv.ExtraUser: "u1"},
+			after:  map[string]string{tv.ExtraMachine: "m1", tv.ExtraUser: "u1"},
+		},
+		{
+			name: "another user", want: false,
+			before: map[string]string{tv.ExtraMachine: "m1", tv.ExtraUser: "u1"},
+			after:  map[string]string{tv.ExtraMachine: "m1", tv.ExtraUser: "u2"},
+		},
+		{
+			name: "a user not known before", want: true,
+			before: map[string]string{tv.ExtraMachine: "m1"},
+			after:  map[string]string{tv.ExtraMachine: "m1", tv.ExtraUser: "u2"},
+		},
+		{
+			name: "another server", want: false,
+			before: map[string]string{tv.ExtraMachine: "m1", tv.ExtraUser: "u1"},
+			after:  map[string]string{tv.ExtraMachine: "m2", tv.ExtraUser: "u1"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			before, after := accounts.Account{Extra: tt.before}, accounts.Account{Extra: tt.after}
+			assert.Equal(t, tt.want, Kind{}.SameLibrary(&before, &after))
+		})
+	}
 }

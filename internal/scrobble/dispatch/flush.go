@@ -173,7 +173,7 @@ func split(plays []queue.Entry, outcomes []scrobble.Outcome, err error) (done, d
 func asPlays(entries []queue.Entry) []scrobble.Play {
 	plays := make([]scrobble.Play, 0, len(entries))
 	for i := range entries {
-		plays = append(plays, scrobble.Play{At: entries[i].At, Track: scrobble.Track{
+		plays = append(plays, scrobble.Play{At: entries[i].At, Revision: entries[i].Revision, Track: scrobble.Track{
 			Source: "", Ref: entries[i].Ref, Artist: entries[i].Artist, Title: entries[i].Title,
 			Album: entries[i].Album, Length: entries[i].Length, Radio: false,
 		}})

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -57,6 +58,8 @@ type Heard struct {
 	StreamTitle string
 	// Item is the queue entry's item, which for a station is its stream address.
 	Item queue.Item
+	// Revision is the source's revision when it gave the stream that was heard first.
+	Revision int64
 	// Heard is how long the entry had been heard when the play counted.
 	Heard time.Duration
 }
@@ -148,7 +151,8 @@ func (l *Log) OnChange(changed func()) {
 //
 // A station's play keeps the ID and name of the station the user added with its stream's address,
 // or no ref for a station the user did not add, and never the address. Any other ref that is an
-// address is kept as "". A play that keeps no ref adds to no play count.
+// address is kept as "". A play that keeps no ref adds to no play count, and neither does one streamed before
+// the source changed its library.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.
@@ -183,17 +187,9 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 			return fmt.Errorf("insert play: %w", execErr)
 		}
 
-		if ref != "" {
-			// A play with an album ref files the count under that album. A play without one leaves
-			// the count under the album it has.
-			_, execErr = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last, album_ref)
-				VALUES (?, ?, 1, ?, ?)
-				ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last),
-					album_ref = CASE WHEN excluded.album_ref = '' THEN album_ref ELSE excluded.album_ref END`,
-				item.Source, []byte(ref), heard.Started.Unix(), safeRef(item.AlbumRef))
-			if execErr != nil {
-				return fmt.Errorf("count play: %w", execErr)
-			}
+		execErr = count(ctx, tx, heard, ref)
+		if execErr != nil {
+			return execErr
 		}
 
 		// Only the newest plays remain. The statement deletes the first play past the most kept and
@@ -211,6 +207,52 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 	}
 
 	l.changed()
+
+	return nil
+}
+
+// count adds a play to its item's play count. A play that keeps no ref, and one streamed before the source changed
+// its library, adds to none.
+//
+// A play with an album ref files the count under that album. A play without one leaves the count under the album
+// it has. The count of an item of an earlier library starts over.
+//
+// Parameters:
+//   - ctx: bounds the statement.
+//   - tx: the write transaction.
+//   - heard: the play.
+//   - ref: the ref the play keeps, or "".
+//
+// Returns:
+//   - error: the write failure.
+func count(ctx context.Context, tx *sql.Tx, heard *Heard, ref string) error {
+	if ref == "" {
+		return nil
+	}
+
+	library, err := accounts.LibraryRevisionOf(ctx, tx, heard.Item.Source)
+	if err != nil {
+		return fmt.Errorf("count play: %w", err)
+	}
+
+	if heard.Revision < library {
+		return nil
+	}
+
+	_, err = tx.ExecContext(ctx, `DELETE FROM play_counts WHERE source = ? AND ref = ? AND library_revision < ?`,
+		heard.Item.Source, []byte(ref), library)
+	if err != nil {
+		return fmt.Errorf("drop the count of an earlier library: %w", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last, album_ref, library_revision)
+		VALUES (?, ?, 1, ?, ?, ?)
+		ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last),
+			album_ref = CASE WHEN excluded.album_ref = '' THEN album_ref ELSE excluded.album_ref END`,
+		heard.Item.Source, []byte(ref), heard.Started.Unix(), safeRef(heard.Item.AlbumRef), library)
+	if err != nil {
+		return fmt.Errorf("count play: %w", err)
+	}
 
 	return nil
 }

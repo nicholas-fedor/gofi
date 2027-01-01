@@ -5,7 +5,6 @@ package playlists
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 	"time"
 
@@ -140,20 +139,4 @@ func titles(t *testing.T, lib *Library, name string) []string {
 	require.NoError(t, rows.Err())
 
 	return found
-}
-
-// exec runs statements on a database for a test's setup.
-//
-// Parameters:
-//   - t: the test.
-//   - db: the database.
-//   - query: the statements.
-func exec(t *testing.T, db *store.Store, query string) {
-	t.Helper()
-
-	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(t.Context(), query)
-
-		return err
-	}))
 }

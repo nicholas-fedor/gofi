@@ -28,6 +28,8 @@ type event struct {
 	position time.Duration
 	// entry is the queue entry's ID.
 	entry uint64
+	// revision is the source's revision when it gave the stream the play started with.
+	revision int64
 	// kind is what happened.
 	kind eventKind
 }
@@ -43,6 +45,8 @@ type play struct {
 	track scrobble.Track
 	// entry is the queue entry's ID.
 	entry uint64
+	// revision is the source's revision when it gave the stream the play started with.
+	revision int64
 	// played is how long the play has played.
 	played time.Duration
 	// position is the position at the last snapshot.
@@ -164,7 +168,7 @@ func newPlay(snap *plays.Snapshot) *play {
 	}
 
 	return &play{
-		started: time.Time{}, track: track, stream: snap.StreamTitle, entry: snap.Entry, played: 0,
+		started: time.Time{}, track: track, stream: snap.StreamTitle, entry: snap.Entry, revision: 0, played: 0,
 		position: snap.Position, heard: snap.Audible(), begun: false, counted: false,
 	}
 }
@@ -178,7 +182,8 @@ func newPlay(snap *plays.Snapshot) *play {
 //   - event: the event.
 func (p *play) event(kind eventKind) event {
 	return event{
-		at: p.started, stream: p.stream, track: p.track, position: p.position, entry: p.entry, kind: kind,
+		at: p.started, stream: p.stream, track: p.track, position: p.position, entry: p.entry,
+		revision: p.revision, kind: kind,
 	}
 }
 
@@ -281,7 +286,7 @@ func (p *play) update(snap *plays.Snapshot, now time.Time) []event {
 		p.begun = true
 
 		if p.started.IsZero() {
-			p.started = now
+			p.started, p.revision = now, snap.Revision
 		}
 
 		events = append(events, p.event(eventStarted))

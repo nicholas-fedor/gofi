@@ -132,7 +132,7 @@ func TestKindSignInAgain(t *testing.T) {
 	prompt, again := approved(t, fake, flow)
 	assert.Equal(t, added.Extra[extraRedirect], prompt.Redirect)
 
-	relinked, err := accounts.RecordAgain(ctx, db, creds, &added, &again)
+	relinked, err := accounts.RecordAgain(ctx, db, creds, testKind, &added, &again)
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, relinked.ID)
 	assert.Equal(t, fake.Refresh(), storedRefreshOf(t, creds, &relinked))
@@ -398,4 +398,11 @@ func TestKindEdits(t *testing.T) {
 	plan, err = testKind.PlanEdit(&acct, &signin.Inputs{Text: nil, Secrets: nil, SignInAgain: true})
 	require.NoError(t, err)
 	assert.Equal(t, signin.MethodApp, plan.SignIn)
+}
+
+// TestKindSameLibrary covers a SoundCloud source signed in to as another user, which gives the same library.
+func TestKindSameLibrary(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, testKind.SameLibrary(&accounts.Account{User: "nick"}, &accounts.Account{User: "ann"}))
 }

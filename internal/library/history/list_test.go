@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestRecordList covers keeping plays and listing them newest first, a page at a time:
@@ -134,6 +135,68 @@ func TestPlayCount(t *testing.T) {
 			assert.True(t, tt.want.Last.Equal(got.Last), "last played %v, want %v", got.Last, tt.want.Last)
 		})
 	}
+}
+
+// TestPlayCountLibrary covers the count of an item whose source is edited to another library.
+//
+// The plays from before the edit count for no item of the new library, and the first play streamed after it counts
+// as one, even when it starts in the second of the last one. A play streamed before the edit counts for none, even
+// when it starts later. Another source's count stays.
+func TestPlayCountLibrary(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	plays := NewLog(db)
+
+	song := queue.Item{Source: "subsonic:3", Ref: "s1", Title: "Angel", AlbumRef: "a1"}
+	local := entry(1, "Teardrop", 0).Item
+
+	// heard keeps a play of song that started at a time, from a stream opened at a revision.
+	heard := func(started time.Time, revision int64) {
+		require.NoError(t, plays.Record(ctx, &Heard{
+			Started: started, StreamTitle: "", Item: song, Revision: revision, Heard: 30 * time.Second,
+		}))
+	}
+
+	// count returns the play count of an item.
+	count := func(item *queue.Item) catalog.PlayCount {
+		got, err := plays.PlayCount(ctx, Key{Source: item.Source, Ref: item.Ref})
+		require.NoError(t, err)
+
+		return got
+	}
+
+	storetest.Exec(t, db, `INSERT INTO sources (id, kind, name, url, added) VALUES (3, 'subsonic', 'attic', 'http://attic.example', 5)`)
+	record(t, plays, song, 0)
+	record(t, plays, song, 1)
+	record(t, plays, local, 0)
+	assert.Equal(t, 2, count(&song).Count)
+
+	storetest.Exec(t, db, `UPDATE sources SET revision = 2, library_revision = 2 WHERE id = 3`)
+	assert.Equal(t, catalog.PlayCount{}, count(&song), "the plays are of the library before")
+
+	heard(testStart.Add(time.Hour), 1)
+	assert.Equal(t, catalog.PlayCount{}, count(&song), "the stream is of the library before")
+
+	song.AlbumRef = ""
+
+	// The play starts in the second of the last play of the library before.
+	heard(testStart.Add(time.Minute), 2)
+
+	got := count(&song)
+	assert.Equal(t, 1, got.Count)
+	assert.True(t, got.Last.Equal(testStart.Add(time.Minute)))
+
+	albums, err := plays.AlbumPlays(ctx, song.Source)
+	require.NoError(t, err)
+	assert.Empty(t, albums, "the album is of the library before")
+
+	heard(testStart.Add(2*time.Minute), 3)
+	assert.Equal(t, 2, count(&song).Count)
+
+	record(t, plays, local, 11)
+	assert.Equal(t, 2, count(&local).Count)
 }
 
 // TestPlayCountOutlivesPlays covers a play count past the plays the history keeps, which counts

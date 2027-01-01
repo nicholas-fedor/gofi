@@ -4,13 +4,12 @@
 package subsonic
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -27,13 +26,8 @@ type Kind struct {
 	Articles func() catalog.Articles
 }
 
-// The names of a Subsonic server that does not report its software.
-const (
-	// fallbackName is the source name of a Subsonic server that does not report its software.
-	fallbackName = "Subsonic"
-	// apiCopy is the label of a server that does not report its software, before its API version.
-	apiCopy = "Subsonic API "
-)
+// extraKeyUser is the extra detail holding the user the account's API key belongs to.
+const extraKeyUser = "keyUser"
 
 var (
 	// errNoUser is returned for a Subsonic password with no user name, and matches
@@ -110,7 +104,7 @@ func (Kind) Begin(
 //   - client: sends the login.
 //
 // Returns:
-//   - signin.Result: what the login found.
+//   - signin.Result: what the login found, with the account's details when it found none.
 //   - error: an error for an account with no credentials, a refusal for an API key with a
 //     user, or a [api.LogIn] failure such as a refusal matching [signin.ErrRefused].
 func (Kind) Check(
@@ -131,7 +125,12 @@ func (Kind) Check(
 		return signin.Result{}, err
 	}
 
-	return result(acct.URL, &auth, &login), nil
+	found := result(acct.URL, &auth, &login)
+	if found.Extra == nil {
+		found.Extra = acct.Extra
+	}
+
+	return found, nil
 }
 
 // CheckEdit takes every edit of a Subsonic server, whose address and user are signed in at with the
@@ -275,6 +274,24 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
+// SameLibrary reports whether an account still signs in as the same user, in any case.
+//
+// A Subsonic server has no ID of its own, so an edit to another address counts as the same server at a new
+// address. The server's play reports check the songs of plays from before the edit for that reason. An edit
+// from or to an API key whose user the server did not say counts as the same user.
+//
+// Parameters:
+//   - before: the account before an edit or a new sign-in.
+//   - after: the account after it.
+//
+// Returns:
+//   - bool: whether the user is the same, or is not known.
+func (Kind) SameLibrary(before, after *accounts.Account) bool {
+	was, is := userOf(before), userOf(after)
+
+	return was == "" || is == "" || strings.EqualFold(was, is)
+}
+
 // Summary describes a Subsonic server by its user and address.
 //
 // Parameters:
@@ -287,73 +304,13 @@ func (Kind) Summary(acct *accounts.Account) (string, error) {
 	return acct.Summary(), nil
 }
 
-// result returns what a login found, to store and to show. It has the account's credential fields,
-// never the password they came from. It gives the account the name of the server's software and
-// adds a summary, such as Navidrome 0.58.
+// userOf returns the user an account signs in as, by its password or its API key.
 //
 // Parameters:
-//   - rawURL: the server's address.
-//   - auth: the credentials that logged in.
-//   - login: what the server reported.
+//   - acct: the account.
 //
 // Returns:
-//   - signin.Result: the result.
-func result(rawURL string, auth *api.Auth, login *api.Login) signin.Result {
-	return signin.Result{
-		Secrets: auth.Fields(), Extra: nil, Name: serverName(login.Software.Type, fallbackName), URL: rawURL,
-		User: auth.User, Software: login.Software.Type, Summary: softwareLabel(&login.Software), Albums: login.Albums,
-	}
-}
-
-// softwareLabel names a server's software and version, such as Navidrome 0.58.
-//
-// Parameters:
-//   - software: what the server reported.
-//
-// Returns:
-//   - string: the label, or Subsonic API and its version when the server does not report its
-//     software.
-func softwareLabel(software *api.Software) string {
-	if software.Type == "" {
-		return apiCopy + software.API
-	}
-
-	first, size := utf8.DecodeRuneInString(software.Type)
-	label := string(unicode.ToUpper(first)) + software.Type[size:]
-
-	return strings.TrimSpace(label + " " + software.Version)
-}
-
-// serverName returns the source name for a server that reports its software.
-//
-// It is the software's name with its first letter in capitals, such as Navidrome. It keeps only the
-// letters, the digits, and the dot, dash, and underscore characters a source name allows. When
-// nothing of the name is left, it returns the fallback name.
-//
-// Parameters:
-//   - software: the software the server reports, such as "navidrome", or "".
-//   - fallback: the name when the software gives none, such as Subsonic.
-//
-// Returns:
-//   - string: the name, which [accounts.CheckName] accepts.
-func serverName(software, fallback string) string {
-	kept := strings.Map(func(char rune) rune {
-		switch {
-		case char < unicode.MaxASCII && (unicode.IsLetter(char) || unicode.IsDigit(char)):
-			return char
-		case char == '.', char == '-', char == '_':
-			return char
-		case unicode.IsSpace(char):
-			return '-'
-		default:
-			return -1
-		}
-	}, strings.TrimSpace(software))
-
-	kept = strings.TrimLeft(kept, ".-_")
-	if kept == "" || accounts.CheckName(kept) != nil {
-		return fallback
-	}
-
-	return strings.ToUpper(kept[:1]) + kept[1:]
+//   - string: the user, or "" for an API key whose user the server did not say.
+func userOf(acct *accounts.Account) string {
+	return cmp.Or(acct.User, acct.Extra[extraKeyUser])
 }

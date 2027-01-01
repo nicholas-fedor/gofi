@@ -67,6 +67,83 @@ func TestServerReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), api.ErrNotFound)
 }
 
+// TestReportPlayedEdited covers a play report to the server of a source that was edited. The play counts for a
+// song with its title or its length. The play of another song, or of one the server does not have, is unknown,
+// and the server's play counts stay as they were. An unknown length matches no other. A play streamed since the
+// edit goes with no question.
+func TestReportPlayedEdited(t *testing.T) {
+	t.Parallel()
+
+	// Song 1-2 lasts a minute on the fake server.
+	tests := []struct {
+		// wantErr is the error the report returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// ref is the play's song ID.
+		ref string
+		// title is the title of the song that played.
+		title string
+		// length is the length of the song that played.
+		length time.Duration
+		// revision is the source's revision when it streamed the play. The server is that of revision 2.
+		revision int64
+		// lookups is how many times the server is asked for the song.
+		lookups int
+		// scrobbles is how many plays the server is told of.
+		scrobbles int
+	}{
+		{
+			name: "the same song", revision: 1, ref: "s1-2", title: "Song 1-2", length: time.Minute,
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "another length", revision: 1, ref: "s1-2", title: "Song 1-2", length: 3 * time.Minute,
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "another title", revision: 1, ref: "s1-2", title: "Song", length: time.Minute + time.Second,
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "another song", revision: 1, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
+			wantErr: source.ErrUnknownTrack, lookups: 1,
+		},
+		{
+			name: "no such song", revision: 1, ref: "s9-1", title: "Angel", length: time.Minute,
+			wantErr: source.ErrUnknownTrack, lookups: 1,
+		},
+		{
+			name: "another song of unknown length", revision: 1, ref: "s1-2", title: "Angel",
+			wantErr: source.ErrUnknownTrack, lookups: 1,
+		},
+		{
+			name: "the same song of unknown length", revision: 1, ref: "s1-2", title: "Song 1-2",
+			lookups: 1, scrobbles: 1,
+		},
+		{
+			name: "after the edit", revision: 2, ref: "s1-2", title: "Angel", length: 3 * time.Minute,
+			scrobbles: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := connected(t, subsonictest.Catalog{Albums: 2})
+			server.revision = 2
+
+			err := server.ReportPlayed(t.Context(), &source.Play{
+				At: reportedAt, Ref: tt.ref, Title: tt.title, Position: 0, Length: tt.length, Revision: tt.revision,
+			})
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.scrobbles, count.calls("/rest/scrobble"))
+			assert.Equal(t, tt.lookups, count.calls("/rest/getSong"))
+		})
+	}
+}
+
 // TestReportsSignIn covers a server's play reports failing. A refused credential matches
 // [source.ErrSignIn], and an unknown track does not. A report that works returns nil.
 func TestReportsSignIn(t *testing.T) {
@@ -163,4 +240,16 @@ func idsOf(t *testing.T, sent []string) []string {
 	}
 
 	return ids
+}
+
+// TestSameLength covers the lengths of a song and a play. They are the same within 2 seconds, and an unknown one is
+// the same as no other.
+func TestSameLength(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, sameLength(time.Minute, time.Minute+lengthSlack))
+	assert.False(t, sameLength(time.Minute, time.Minute+lengthSlack+time.Millisecond))
+	assert.False(t, sameLength(0, time.Second))
+	assert.False(t, sameLength(time.Second, 0))
+	assert.False(t, sameLength(0, 0))
 }

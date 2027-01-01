@@ -346,3 +346,15 @@ func (connectKind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 func (connectKind) PlanEdit(*accounts.Account, *signin.Inputs) (accounts.EditPlan, error) {
 	return accounts.EditPlan{}, nil
 }
+
+// SameLibrary reports whether the account's user is the same.
+//
+// Parameters:
+//   - before: the account before.
+//   - after: the account after.
+//
+// Returns:
+//   - bool: whether the users are equal.
+func (connectKind) SameLibrary(before, after *accounts.Account) bool {
+	return before.User == after.User
+}

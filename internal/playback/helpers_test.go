@@ -51,6 +51,8 @@ type fakeOpener struct {
 	// late counts the held opens whose context had ended by the time they were let go.
 	late int
 	mu   sync.Mutex
+	// revisions holds the revision of the source each ref's stream comes from, by ref.
+	revisions map[string]int64
 }
 
 // seqStream yields frames whose left channel is the frame index.
@@ -223,6 +225,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decode
 		Seekable: length > 0 && !f.remote[item.Ref],
 		Live:     f.feeds[item.Ref],
 		Damaged:  f.damaged[item.Ref],
+		Revision: f.revisions[item.Ref],
 	}, nil
 }
 

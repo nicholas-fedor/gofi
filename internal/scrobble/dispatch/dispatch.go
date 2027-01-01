@@ -91,7 +91,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 
 		id, err := d.queue.Add(ctx, &queue.Entry{
 			At: ev.at, Service: service, Artist: ev.track.Artist, Title: ev.track.Title, Album: ev.track.Album,
-			Ref: ev.track.Ref, Length: ev.track.Length, ID: 0, Attempts: 0,
+			Ref: ev.track.Ref, Length: ev.track.Length, ID: 0, Revision: ev.revision, Attempts: 0,
 		}, now)
 		if err != nil {
 			d.deps.Log.Warn().Err(err).Str(logService, service).Msg("could not queue a scrobble")
@@ -186,7 +186,7 @@ func (d *dispatcher) handle(ctx context.Context, events []event) {
 //   - ctx: bounds the calls.
 //   - ev: the play's start.
 func (d *dispatcher) playing(ctx context.Context, ev *event) {
-	play := scrobble.Play{At: ev.at, Track: ev.track}
+	play := scrobble.Play{At: ev.at, Track: ev.track, Revision: ev.revision}
 
 	for _, service := range d.deps.targets(&ev.track) {
 		if !d.enabled(ctx, service) {
@@ -291,7 +291,7 @@ func (d *dispatcher) stopped(ctx context.Context, ev *event) {
 		return
 	}
 
-	err = send.stopped(ctx, &scrobble.Play{At: ev.at, Track: ev.track}, ev.position)
+	err = send.stopped(ctx, &scrobble.Play{At: ev.at, Track: ev.track, Revision: ev.revision}, ev.position)
 	if err != nil {
 		d.deps.Log.Debug().Err(err).Str(logService, key).Msg("could not report what plays now")
 	}

@@ -5,13 +5,19 @@ package subsonic
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
+
+// lengthSlack is how far a play's length may be from its song's, since a server gives whole seconds and a
+// decoder the exact length.
+const lengthSlack = 2 * time.Second
 
 // Art returns an album's or a playlist's cover image through getCoverArt, scaled to
 // [source.ArtSize] pixels a side.
@@ -77,6 +83,10 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 
 // ReportPlayed adds one to the song's play count, at the time the play started.
 //
+// A play streamed before an edit of the source may be of a song on the server before, which can have the ID of
+// another song here. Such a play counts only for a song with the play's title or length, which the server is asked
+// for first.
+//
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - play: the play, whose Ref is the song ID.
@@ -86,6 +96,17 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
+
+	if play.Revision < s.revision {
+		song, err := s.client.Song(ctx, play.Ref)
+		if err != nil {
+			return source.UnknownTrack(err, api.ErrNotFound)
+		}
+
+		if song.Title != play.Title && !sameLength(song.Length(), play.Length) {
+			return fmt.Errorf("%w: the ID is another song's", source.ErrUnknownTrack)
+		}
+	}
 
 	return source.UnknownTrack(s.client.Scrobble(ctx, play.Ref, play.At), api.ErrNotFound)
 }
@@ -97,4 +118,17 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 //   - error: always nil.
 func (s *server) ReportStopped(context.Context, *source.Play) error {
 	return nil
+}
+
+// sameLength reports whether a song and a play have one length, within 2 seconds. An unknown length tells nothing,
+// so it is the same as no other.
+//
+// Parameters:
+//   - song: the song's length on the server, or 0 when unknown.
+//   - play: the play's length, or 0 when unknown.
+//
+// Returns:
+//   - bool: whether both are known and the same.
+func sameLength(song, play time.Duration) bool {
+	return song > 0 && play > 0 && (song-play).Abs() <= lengthSlack
 }

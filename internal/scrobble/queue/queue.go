@@ -31,6 +31,8 @@ type Entry struct {
 	Length time.Duration
 	// ID identifies the play's row.
 	ID int64
+	// Revision is the revision of the track's source when it streamed the play.
+	Revision int64
 	// Attempts counts the failed submissions.
 	Attempts int
 }
@@ -86,10 +88,10 @@ func (q *Queue) Add(ctx context.Context, play *Entry, now time.Time) (int64, err
 
 	err := q.db.Write(ctx, func(tx *sql.Tx) error {
 		inserted := tx.QueryRowContext(ctx, `
-			INSERT INTO scrobble_queue (service, played_at, artist, title, album, length, ref, next_try)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+			INSERT INTO scrobble_queue (service, played_at, artist, title, album, length, ref, revision, next_try)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 			play.Service, play.At.Unix(), play.Artist, play.Title, play.Album, play.Length.Milliseconds(),
-			play.Ref, now.Unix())
+			play.Ref, play.Revision, now.Unix())
 
 		return inserted.Scan(&id)
 	})
@@ -117,11 +119,12 @@ func (q *Queue) Due(ctx context.Context, service string, now time.Time, limit in
 			at, length int64
 			play       = Entry{
 				At: time.Time{}, Service: service, Artist: "", Title: "", Album: "", Ref: "", Length: 0, ID: 0,
-				Attempts: 0,
+				Revision: 0, Attempts: 0,
 			}
 		)
 
-		err := rows.Scan(&play.ID, &at, &play.Artist, &play.Title, &play.Album, &length, &play.Ref, &play.Attempts)
+		err := rows.Scan(&play.ID, &at, &play.Artist, &play.Title, &play.Album, &length, &play.Ref, &play.Revision,
+			&play.Attempts)
 		if err != nil {
 			return Entry{}, fmt.Errorf("read queued play: %w", err)
 		}
@@ -132,7 +135,7 @@ func (q *Queue) Due(ctx context.Context, service string, now time.Time, limit in
 	}
 
 	plays, err := store.Rows(ctx, q.db.Read(), scan, `
-		SELECT id, played_at, artist, title, album, length, ref, attempts FROM scrobble_queue
+		SELECT id, played_at, artist, title, album, length, ref, revision, attempts FROM scrobble_queue
 		WHERE service = ? AND next_try <= ? ORDER BY played_at, id LIMIT ?`, service, now.Unix(), limit)
 	if err != nil {
 		return nil, fmt.Errorf("read scrobble queue: %w", err)

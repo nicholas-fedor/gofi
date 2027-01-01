@@ -217,6 +217,19 @@ func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, 
 	return *acct, nil
 }
 
+// SameLibrary reports whether an account still plays from the same server as the same plex.tv user, by the
+// IDs of both. An account linked before gofi kept the user's ID counts as the same user.
+//
+// Parameters:
+//   - before: the account before an edit or a new sign-in.
+//   - after: the account after it.
+//
+// Returns:
+//   - bool: whether each ID is the same, or is not known.
+func (Kind) SameLibrary(before, after *accounts.Account) bool {
+	return accounts.SameDetail(before, after, tv.ExtraMachine) && accounts.SameDetail(before, after, tv.ExtraUser)
+}
+
 // Summary describes a Plex server by its user and its address.
 //
 // Parameters:

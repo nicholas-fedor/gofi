@@ -122,6 +122,7 @@ func TestUpdate(t *testing.T) {
 
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 
 	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
@@ -129,7 +130,7 @@ func TestUpdate(t *testing.T) {
 	moved := added
 	moved.URL, moved.User, moved.Extra = " https://music2.example ", "other", map[string]string{"userId": "u2"}
 
-	updated, err := update(ctx, db, &moved)
+	updated, err := update(ctx, db, kind, &added, &moved)
 	require.NoError(t, err)
 	assert.Equal(t, "https://music2.example", updated.URL)
 	assert.Equal(t, "other", updated.User)
@@ -148,13 +149,13 @@ func TestUpdate(t *testing.T) {
 	bad := found
 	bad.URL = "music.example"
 
-	_, err = update(ctx, db, &bad)
+	_, err = update(ctx, db, kind, &found, &bad)
 	require.ErrorIs(t, err, ErrBadURL)
 
 	gone := found
 	gone.ID = found.ID + 100
 
-	_, err = update(ctx, db, &gone)
+	_, err = update(ctx, db, kind, &found, &gone)
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	found, err = Find(ctx, db, "home")
@@ -164,7 +165,8 @@ func TestUpdate(t *testing.T) {
 
 // TestRevise covers recording an edit through a kind:
 //   - an edit that changes nothing.
-//   - a new address that keeps the user and the credentials once the kind accepts them.
+//   - a new address that keeps the user and the credentials once the kind accepts them, with the details the
+//     check found.
 //   - a refused check and an address that holds credentials, which change nothing.
 //   - a new password, which signs in again and stores what the sign-in found.
 func TestRevise(t *testing.T) {
@@ -184,12 +186,14 @@ func TestRevise(t *testing.T) {
 	assert.Equal(t, added, unchanged)
 	assert.Empty(t, kind.checked, "an edit that changes nothing sends nothing")
 
+	kind.found.Extra = map[string]string{"userId": "u2"}
 	moved := &signin.Inputs{Text: map[string]string{signin.FieldURL: " https://moved.example "}, Secrets: nil}
 
 	revised, err := Revise(ctx, db, creds, kind, &added, signin.FieldPassword, moved, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "https://moved.example", revised.URL)
 	assert.Equal(t, "nick", revised.User)
+	assert.Equal(t, "u2", revised.Extra["userId"])
 	require.Len(t, kind.checked, 1)
 	assert.Equal(t, "https://moved.example", kind.checked[0].URL, "the kind checks the new address")
 

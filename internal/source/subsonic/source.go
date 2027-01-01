@@ -48,13 +48,16 @@ type server struct {
 	covers map[string]string
 	// articles returns the articles names sort without where gofi sorts an artist's albums.
 	articles func() catalog.Articles
+	// artists keeps the server's artist index between pages, since getArtists answers with the
+	// whole index at once.
+	artists cache.Kept[[]api.Artist]
 	// key is the source key the server's artists, albums, playlists, and tracks carry.
 	key string
 	// user is the user name the source signs in with, or "" for one that signs in with an API key.
 	user string
-	// artists keeps the server's artist index between pages, since getArtists answers with the
-	// whole index at once.
-	artists cache.Kept[[]api.Artist]
+	// revision is the source's revision gofi connected to the server at. A play of a lower one may be of a song on
+	// another server.
+	revision int64
 	// mu guards covers.
 	mu sync.Mutex
 }
@@ -146,8 +149,8 @@ func newServer(
 
 	return &server{
 		client: sub, extensions: newExtensions(sub), openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{},
-		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, articles: catalog.DefaultArticles,
-		mu: sync.Mutex{},
+		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, revision: acct.Revision,
+		articles: catalog.DefaultArticles, mu: sync.Mutex{},
 	}, nil
 }
 

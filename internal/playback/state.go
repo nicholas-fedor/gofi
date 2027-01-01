@@ -59,6 +59,9 @@ type State struct {
 	// Current is the ID of the entry being heard, or the entry opening while Loading is true, or 0
 	// when none.
 	Current uint64
+	// Revision is the revision of the source that gave the stream being heard. An edit of the source changes it only
+	// for the streams that open afterwards.
+	Revision int64
 	// Position is the elapsed time of the current entry.
 	//
 	// While the entry opens, it is where the entry was asked to start, or 0 while the entry is to
@@ -334,6 +337,7 @@ func startState() State {
 		QueueVersion: 0,
 		Seeks:        0,
 		Current:      0,
+		Revision:     0,
 		Position:     0,
 		Duration:     0,
 		Volume:       1,

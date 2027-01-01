@@ -277,6 +277,19 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
+// SameLibrary reports whether an account still signs in as the same user of the same server, by the user ID.
+// A Jellyfin server gives each of its users a random ID, so no two servers share one.
+//
+// Parameters:
+//   - before: the account before an edit or a new sign-in.
+//   - after: the account after it.
+//
+// Returns:
+//   - bool: whether the user ID is the same, or is not known.
+func (Kind) SameLibrary(before, after *accounts.Account) bool {
+	return accounts.SameDetail(before, after, extraUser)
+}
+
 // Summary describes a Jellyfin server by its user and address.
 //
 // Parameters:

@@ -210,13 +210,13 @@ func (e *eventSource) again(context.Context) (*audio.Stream, error) {
 
 // TestOpenerOpenAt covers opening partway through. A stream that starts before the offset is
 // decoded up to it, so it starts at the offset exactly, and its length is the track's. An offset of
-// zero opens the track from its start.
+// zero opens the track from its start. Each decoder has the revision of its source.
 func TestOpenerOpenAt(t *testing.T) {
 	t.Parallel()
 
 	reg := source.NewRegistry()
 	server := &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second}
-	reg.Register("server", source.Player{Open: server, Seek: server})
+	reg.Register("server", source.Player{Open: server, Seek: server, Revision: 2})
 
 	item := &queue.Item{Source: "server", Ref: "song"}
 	require.True(t, New(reg, nil, nil).CanOpenAt(item))
@@ -228,6 +228,7 @@ func TestOpenerOpenAt(t *testing.T) {
 
 	assert.Equal(t, 1500*time.Millisecond, start)
 	assert.Equal(t, 3000, dec.Frames, "the length is the track's")
+	assert.Equal(t, int64(2), dec.Revision)
 
 	out := make([][2]float64, 1)
 	n, ok := dec.Stream.Stream(out)
@@ -242,6 +243,7 @@ func TestOpenerOpenAt(t *testing.T) {
 
 	assert.Zero(t, start)
 	assert.Equal(t, 3000, whole.Frames)
+	assert.Equal(t, int64(2), whole.Revision)
 }
 
 // TestOpenerOpenAtBetweenFrames covers an offset between two frames, at which the stream starts

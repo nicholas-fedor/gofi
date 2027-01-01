@@ -29,6 +29,9 @@ type Decoded struct {
 	// Damaged counts the silent frames decoded so far in place of damaged ones, or is nil for a decoder
 	// that does not count them. Decoding runs ahead, so some of them may never play.
 	Damaged *atomic.Int64
+	// Revision is the revision of the source that gave the stream, which the opener sets, so a play is told from one
+	// of a source edited meanwhile.
+	Revision int64
 	// Format is the stream's native format.
 	Format beep.Format
 	// Frames is the stream length in frames at Format.SampleRate, or 0 when unknown.
@@ -143,7 +146,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 		Stream:   stream,
 		Format:   format,
 		Frames:   max(stream.Len(), 0),
-		Seekable: false, Live: nil, Damaged: nil,
+		Seekable: false, Live: nil, Damaged: nil, Revision: 0,
 	}
 
 	if lossless, ok := stream.(*flacStream); ok {

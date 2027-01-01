@@ -8,11 +8,13 @@ import (
 	"crypto/md5" //nolint:gosec // The Subsonic token is md5(password + salt) by specification.
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/cause"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -33,10 +35,19 @@ type Auth struct {
 
 // Login is what a Subsonic server that accepted a login reports.
 type Login struct {
+	// KeyUser is the user the API key that logged in belongs to. It is "" when the server does not say, and
+	// for a login with a password.
+	KeyUser string
 	// Software is what the server says about itself.
 	Software Software
 	// Albums is how many albums the server holds, or [catalog.TotalUnknown] when it does not say.
 	Albums int
+}
+
+// tokenInfo is what a server says of an API key.
+type tokenInfo struct {
+	// Username is the user the key belongs to.
+	Username string `json:"username"`
 }
 
 // Credential field names in the secrets store.
@@ -151,8 +162,38 @@ func (a *Auth) apply(query url.Values) error {
 	return nil
 }
 
-// LogIn logs in to a Subsonic server and reads what it says about itself and how many albums it
-// holds. It stores nothing, so the add flows can test a login before adding the server.
+// keyUser returns the user the client's API key belongs to, through the tokenInfo method of the OpenSubsonic
+// apiKeyAuthentication extension.
+//
+// Parameters:
+//   - ctx: bounds the call within the API timeout.
+//
+// Returns:
+//   - string: the user, or "" when the server lacks the method, refuses it, or does not say.
+//   - error: the failure of a call the server did not answer, such as a timeout.
+func (c *Client) keyUser(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	resp, err := c.call(ctx, "tokenInfo", nil)
+	if err != nil {
+		_, answered := errors.AsType[*APIError](err)
+		if answered || cause.Of(markLacked(err)) == cause.NotFound {
+			return "", nil
+		}
+
+		return "", err
+	}
+
+	if resp.TokenInfo == nil {
+		return "", nil
+	}
+
+	return resp.TokenInfo.Username, nil
+}
+
+// LogIn logs in to a Subsonic server and reads what it says about itself, how many albums it holds, and the
+// user of an API key. It stores nothing, so the add flows can test a login before adding the server.
 //
 // Parameters:
 //   - ctx: bounds each call within the API timeout.
@@ -189,5 +230,15 @@ func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (
 		total = catalog.TotalUnknown
 	}
 
-	return Login{Software: about, Albums: total}, nil
+	login := Login{KeyUser: "", Software: about, Albums: total}
+	if auth.APIKey.Empty() {
+		return login, nil
+	}
+
+	login.KeyUser, err = server.keyUser(ctx)
+	if err != nil {
+		return Login{}, fmt.Errorf("read the user of the API key: %w", err)
+	}
+
+	return login, nil
 }

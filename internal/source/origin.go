@@ -12,3 +12,40 @@ type Origin struct {
 	// Revision is the source's revision, as [Connection] gives it.
 	Revision int64
 }
+
+// Origin returns the origin of the source with key, for what gofi keeps from the source.
+//
+// Parameters:
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - Origin: the origin, at revision 0 for a source that is not listed but has a player, such as the stations.
+//   - bool: whether the source is in the registry. The revision of one that is not, such as a removed
+//     server, is not known.
+func (r *Registry) Origin(key string) (Origin, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	conn, listed := r.listed[key]
+	_, plays := r.players[key]
+
+	return Origin{Key: key, Revision: conn.Revision}, listed || plays
+}
+
+// Reporter returns what tells the server of the listed source with key of its plays, with the revision at which the
+// source began to give that server's library.
+//
+// Parameters:
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - Reporter: the reporter, or nil for a source that is not connected, is not listed, or takes no reports.
+//   - int64: the source's LibraryRevision. A play of a lower revision is not the server's.
+func (r *Registry) Reporter(key string) (Reporter, int64) { //nolint:ireturn // A source holds it as an interface.
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	conn := r.listed[key]
+
+	return conn.Report, conn.LibraryRevision
+}

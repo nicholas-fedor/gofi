@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -271,4 +272,15 @@ func TestSourceOpen(t *testing.T) {
 
 	_, err = source.Open(t.Context(), "missing")
 	require.ErrorIs(t, err, api.ErrNotFound)
+}
+
+// TestServerRevision covers the revision of a connection to a source's server, which is its account's.
+func TestServerRevision(t *testing.T) {
+	t.Parallel()
+
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: "http://attic.example", ID: 3, Revision: 4}
+
+	edited, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New("key")}, httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, int64(4), edited.revision)
 }

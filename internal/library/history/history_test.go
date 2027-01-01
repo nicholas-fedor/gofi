@@ -20,7 +20,7 @@ import (
 var testStart = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 
 // record keeps a play of an item that started some minutes after 09:00 UTC on October 13, 2026. The
-// tests' first play starts then, and it fails the test on error.
+// tests' first play starts then. It was streamed at revision 0 of its source. record fails the test on error.
 //
 // Parameters:
 //   - t: the test.

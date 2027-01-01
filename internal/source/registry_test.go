@@ -194,38 +194,6 @@ func TestRegistryBuilt(t *testing.T) {
 	assert.Greater(t, registry.Built(server.Key), second)
 }
 
-// TestRegistryOrigin covers the origin of a source, which has the revision of its last put. A source that
-// only plays is at revision 0. The origin of a source that is not in the registry, such as a removed one, is
-// not known.
-func TestRegistryOrigin(t *testing.T) {
-	t.Parallel()
-
-	registry := NewRegistry()
-	server := listedAs("subsonic:1", "Attic")
-	server.Revision = 4
-
-	_, held := registry.Origin(server.Key)
-	assert.False(t, held)
-
-	registry.Put(&server)
-
-	from, held := registry.Origin(server.Key)
-	assert.True(t, held)
-	assert.Equal(t, Origin{Key: "subsonic:1", Revision: 4}, from)
-	assert.Equal(t, server.Origin(), from)
-
-	registry.Remove(server.Key)
-
-	_, held = registry.Origin(server.Key)
-	assert.False(t, held)
-
-	registry.Register(RadioKey, Player{})
-
-	from, held = registry.Origin(RadioKey)
-	assert.True(t, held)
-	assert.Equal(t, Origin{Key: RadioKey, Revision: 0}, from)
-}
-
 // pasted is a source that reads every link as one track of its own name.
 type pasted struct {
 	// name names the source in the tracks it reads.

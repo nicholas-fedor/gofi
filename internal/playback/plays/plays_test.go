@@ -44,7 +44,11 @@ func TestObserve(t *testing.T) {
 
 	start := time.Unix(1000, 0)
 
-	first := obs.Observe(new(stateAt(1, 0)), start)
+	opening := stateAt(1, 0)
+	opening.Revision = 3
+
+	first := obs.Observe(&opening, start)
+	assert.Equal(t, int64(3), first.Now.Revision)
 	assert.Zero(t, first.Moved)
 	assert.Zero(t, first.Since)
 	assert.Equal(t, uint64(1), first.Now.Entry)

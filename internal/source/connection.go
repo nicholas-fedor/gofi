@@ -22,9 +22,8 @@ import (
 // Each capability field is nil when the source lacks the capability. A consumer checks the field
 // and never asserts the source's type.
 type Connection struct {
-	// Player plays the source's items. It is the zero Player for a source that could not be built.
-	// It is also the zero Player for gofi's own playlists, whose entries play through the sources
-	// they come from.
+	// Player plays the source's items. It has no Open for a source that could not be built, and none for gofi's own
+	// playlists, whose entries play through the sources they come from.
 	Player
 
 	// Browser lists the source's albums, for a server through a cache that a refresh of the source
@@ -142,10 +141,9 @@ type Connection struct {
 	// page and whether the source returns a page from this computer. [Connection.PlaylistPaging] is
 	// how its playlists load.
 	Paging catalog.Paging
-	// Revision counts how often the source's account was edited to another address, user, or detail, or
-	// signed in to again. It is 0 for a source without an account. The source may give another library after
-	// each, while its Key stays.
-	Revision int64
+	// LibraryRevision is the Revision at which the source's account began to give another library or to sign in as
+	// another user, or 0 when it never did. What gofi kept from a lower revision belongs to the library before.
+	LibraryRevision int64
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source includes this one.
@@ -188,6 +186,10 @@ type Player struct {
 	// such a stream connected only while it is about to be heard, since what it holds goes stale
 	// while nobody listens.
 	Live bool
+	// Revision counts how often the source's account was edited to another address, user, or detail, or
+	// signed in to again. It is 0 for a source without an account. The source may give another library after
+	// each, while its key stays.
+	Revision int64
 }
 
 // Source opens items by reference.

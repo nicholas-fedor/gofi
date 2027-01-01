@@ -41,7 +41,7 @@ const serverPageRows = 500
 //   - build: builds the server from the stored credential fields, without contacting it.
 //
 // Returns:
-//   - source.Connection: the source with the server's player, or with the zero Player and an Err
+//   - source.Connection: the source with the server's player, or with no player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
 func Serve(
 	ctx context.Context, acct *Account, label string, lists []catalog.PlaylistSort, creds secrets.Store,
@@ -69,7 +69,7 @@ func Serve(
 //   - err: why the server could not be built, or nil.
 //
 // Returns:
-//   - source.Connection: the source with the server's player, or with the zero Player and an Err
+//   - source.Connection: the source with the server's player, or with no player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
 func Served(
 	acct *Account, label string, lists []catalog.PlaylistSort, server source.Server, err error,
@@ -80,7 +80,8 @@ func Served(
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
 		Check: nil, Test: nil, ServiceStatus: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
-		PlaylistSorts: slices.Clone(lists), Key: acct.Key(), Revision: acct.Revision,
+		PlaylistSorts: slices.Clone(lists), Key: acct.Key(),
+		Revision: acct.Revision, LibraryRevision: acct.LibraryRevision,
 		Paging: catalog.Paging{Rows: serverPageRows, Local: false},
 		Name:   acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch,
@@ -123,7 +124,7 @@ func Served(
 
 	player := server.Source()
 
-	conn.Player = source.Player{Open: player, Seek: player, Warm: nil, Report: server, Live: false}
+	conn.Open, conn.Seek, conn.Report = player, player, server
 
 	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }

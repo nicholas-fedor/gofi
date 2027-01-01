@@ -45,6 +45,9 @@ type Account struct {
 	// Revision counts how often the source was edited to another address, user, or detail, or signed in to
 	// again. The source may give another library after each.
 	Revision int64
+	// LibraryRevision is the Revision at which the source began to give another library or to sign in as another
+	// user, or 0 when it never did. What gofi kept from a lower revision belongs to the library before.
+	LibraryRevision int64
 	// InSearch reports whether a search of every source includes this one, which [SetInSearch]
 	// changes. A search scoped to the source includes it either way.
 	InSearch bool
@@ -70,7 +73,8 @@ const (
 
 // columns lists the account columns the account queries select, in the order one account row is
 // read.
-const columns = `id, kind, name, url, username, fields, added, server, extra, in_search, revision`
+const columns = `id, kind, name, url, username, fields, added, server, extra, in_search, revision,
+	library_revision`
 
 var (
 	// ErrExists is returned by [Record] for a name already in use, in any case.
@@ -117,9 +121,9 @@ func Record(
 	}
 
 	added := Account{
-		Added: time.Now().Truncate(time.Second), Kind: kind, Name: name, URL: found.URL, User: found.User,
-		Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)), ID: 0,
-		Revision: 0, InSearch: true,
+		Added: time.Now().Truncate(time.Second), Kind: kind, Name: name, URL: found.URL,
+		User: found.User, Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)),
+		ID: 0, Revision: 0, LibraryRevision: 0, InSearch: true,
 	}
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
@@ -151,6 +155,29 @@ func Record(
 	}
 
 	return added, nil
+}
+
+// ByKey returns the source with key.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the read pool or a write transaction.
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - Account: the source.
+//   - error: [ErrNoAccount], or the query failure.
+func ByKey(ctx context.Context, db store.Querier, key string) (Account, error) {
+	found, err := store.Rows(ctx, db, scanAccount, `SELECT `+columns+` FROM sources WHERE kind || ':' || id = ?`, key)
+	if err != nil {
+		return Account{}, fmt.Errorf("find source: %w", err)
+	}
+
+	if len(found) == 0 {
+		return Account{}, fmt.Errorf("%w: %s", ErrNoAccount, key)
+	}
+
+	return found[0], nil
 }
 
 // Find returns the source with name, ignoring case. [Record] refuses two names that differ only in
@@ -330,7 +357,7 @@ func scanAccount(rows *sql.Rows) (Account, error) {
 	)
 
 	err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-		&extra, &acct.InSearch, &acct.Revision)
+		&extra, &acct.InSearch, &acct.Revision, &acct.LibraryRevision)
 	if err != nil {
 		return Account{}, fmt.Errorf("read source: %w", err)
 	}

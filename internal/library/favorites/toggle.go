@@ -40,7 +40,7 @@ func (l *Library) Toggle(ctx context.Context, favs []Favorite) (bool, error) {
 
 	mark := slices.ContainsFunc(keys, func(key Key) bool { return !found[key] })
 
-	write := func(tx *sql.Tx, i int) (int64, error) { return deleteRow(ctx, tx, keys[i]) }
+	write := func(tx *sql.Tx) (int64, error) { return deleteRows(ctx, tx, keys) }
 	tell := source.Starrer.Unstar
 
 	if mark {
@@ -49,7 +49,12 @@ func (l *Library) Toggle(ctx context.Context, favs []Favorite) (bool, error) {
 			return false, err
 		}
 
-		write = func(tx *sql.Tx, i int) (int64, error) { return l.insertRow(ctx, tx, &favs[i]) }
+		marks := make([]*Favorite, 0, len(favs))
+		for i := range favs {
+			marks = append(marks, &favs[i])
+		}
+
+		write = func(tx *sql.Tx) (int64, error) { return l.insertRows(ctx, tx, marks) }
 		tell = source.Starrer.Star
 	}
 
@@ -61,16 +66,11 @@ func (l *Library) Toggle(ctx context.Context, favs []Favorite) (bool, error) {
 	var changed int64
 
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
-		for i := range favs {
-			written, execErr := write(tx, i)
-			if execErr != nil {
-				return execErr
-			}
+		var execErr error
 
-			changed += written
-		}
+		changed, execErr = write(tx)
 
-		return nil
+		return execErr
 	})
 	if err != nil {
 		return false, fmt.Errorf("toggle favorites: %w", err)

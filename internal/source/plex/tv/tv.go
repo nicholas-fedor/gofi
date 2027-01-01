@@ -87,6 +87,12 @@ type pinResult struct {
 	AuthToken *string `json:"authToken"`
 }
 
+// user is the plex.tv user a token belongs to.
+type user struct {
+	// UUID identifies the user.
+	UUID string `json:"uuid"`
+}
+
 // The kinds of code a sign-in asks plex.tv for.
 const (
 	// shortCode is the four-character code the user enters at [LinkPage].
@@ -244,6 +250,26 @@ func (t *TV) createPIN(ctx context.Context, kind codeKind) (pinCode, error) {
 	}
 
 	return pin, nil
+}
+
+// userID returns the ID of the plex.tv user a token belongs to, which no two users share.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - token: the account token.
+//
+// Returns:
+//   - string: the ID, or "" when plex.tv does not say.
+//   - error: [pms.ErrExpired] when the account token was revoked, or the call failure.
+func (t *TV) userID(ctx context.Context, token secrets.Secret) (string, error) {
+	var found user
+
+	err := pms.GetJSON(ctx, t.http, t.id, http.MethodGet, t.base.JoinPath("api", "v2", "user"), token, &found)
+	if err != nil {
+		return "", err
+	}
+
+	return found.UUID, nil
 }
 
 // UnmarshalJSON accepts true, false, 1, 0, "1", and "0".
