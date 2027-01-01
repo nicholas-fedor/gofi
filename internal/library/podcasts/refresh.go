@@ -55,7 +55,7 @@ type feedSource struct {
 
 // Refreshing feeds.
 const (
-	// defaultRefreshHours is the interval when the setting does not read.
+	// defaultRefreshHours is the interval until the setting is read.
 	defaultRefreshHours = 6
 	// fetchLimit is how many feeds are fetched at once.
 	fetchLimit = 4
@@ -119,7 +119,7 @@ func (l *Library) Import(ctx context.Context, feeds []feed.Outline) (Tally, erro
 //   - log: receives what each round refreshed and the failures.
 func RunRefresher(ctx context.Context, lib *Library, cfg settings.Watcher, log *zerolog.Logger) {
 	readings := settings.Watch(ctx, cfg, settings.PodcastRefresh)
-	loop := refresher{lib: lib, tried: map[int64]time.Time{}}
+	loop, interval := refresher{lib: lib, tried: map[int64]time.Time{}}, defaultRefreshHours*time.Hour
 
 	reading, ok := <-readings
 	if !ok {
@@ -127,7 +127,7 @@ func RunRefresher(ctx context.Context, lib *Library, cfg settings.Watcher, log *
 	}
 
 	for {
-		interval := refreshInterval(ctx, reading, log)
+		interval = refreshInterval(ctx, reading, interval, log)
 
 		wait, err := loop.untilDue(ctx, interval)
 		if err != nil && ctx.Err() == nil {
@@ -359,27 +359,28 @@ func (r *refresher) untilDue(ctx context.Context, interval time.Duration) (time.
 	return wait, nil
 }
 
-// refreshInterval returns the time between refreshes of a podcast that a reading of the setting
-// gives. When the setting did not read or is under 1 hour, it returns the default of 6 hours.
+// refreshInterval returns the interval a reading gives, or the one in force when it failed or is under 1 hour.
 //
 // Parameters:
 //   - ctx: tells whether the refresher is ending, when a failed read is not logged.
 //   - reading: the reading of podcasts.refresh_hours.
+//   - kept: the interval in force.
 //   - log: receives a failed read.
 //
 // Returns:
 //   - [time.Duration]: the interval.
-func refreshInterval(ctx context.Context, reading settings.Reading[int], log *zerolog.Logger) time.Duration {
-	hours := reading.Value
-	if reading.Err != nil || hours < 1 {
-		if ctx.Err() == nil {
-			log.Warn().Err(reading.Err).Msg("could not read podcasts.refresh_hours, so the default applies")
-		}
-
-		hours = defaultRefreshHours
+func refreshInterval(
+	ctx context.Context, reading settings.Reading[int], kept time.Duration, log *zerolog.Logger,
+) time.Duration {
+	if reading.Err == nil && reading.Value >= 1 {
+		return time.Duration(reading.Value) * time.Hour
 	}
 
-	return time.Duration(hours) * time.Hour
+	if ctx.Err() == nil {
+		log.Warn().Err(reading.Err).Dur("interval", kept).Msg("could not read podcasts.refresh_hours")
+	}
+
+	return kept
 }
 
 // outlineName names a feed of a subscription list in a failure by its title or else its redacted

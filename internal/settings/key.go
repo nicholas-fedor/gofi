@@ -37,7 +37,8 @@ type Reader interface {
 type Watcher interface {
 	Reader
 	// Changes returns a channel that receives a value after any of keys changes, or after any
-	// setting changes when there are no keys, until it is closed as ctx ends.
+	// setting changes when there are no keys, until it is closed as ctx ends. It also receives a
+	// value a while after a read of one of them failed.
 	Changes(ctx context.Context, keys ...string) <-chan struct{}
 }
 
@@ -169,6 +170,9 @@ func Put[T any](ctx context.Context, cfg Setter, key Key[T], value T) error {
 // Watch follows a typed setting. The channel receives the setting's current value first and then
 // its value after each change to it, or only the latest for a reader that is slower than the
 // changes, and is closed once ctx ends.
+//
+// A failed read is delivered as a reading too. When the database could not be read, the setting is
+// read again after a wait.
 //
 // Parameters:
 //   - ctx: the lifetime of the channel.

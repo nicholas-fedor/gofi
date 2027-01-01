@@ -50,6 +50,8 @@ type supervisor struct {
 	log *zerolog.Logger
 	// ran reports whether the follower ran before.
 	ran bool
+	// wasOpen is the gate's last answer, or true before the first.
+	wasOpen bool
 }
 
 // The pauses between the runs of a follower that fails.
@@ -80,7 +82,7 @@ var AlwaysOn Gate = alwaysOn{}
 // Supervise logs it at Info and returns, since gofi runs on without it.
 //
 // When the gate closes, the run ends, and the next opening starts one at once. A gate that cannot
-// be read counts as open.
+// be read stays as it was last read, and counts as open before that.
 //
 // Parameters:
 //   - ctx: cancellation for every run.
@@ -89,7 +91,7 @@ var AlwaysOn Gate = alwaysOn{}
 //   - follower: the follower.
 //   - log: receives the failures.
 func Supervise(ctx context.Context, sub playback.Subscriber, gate Gate, follower Follower, log *zerolog.Logger) {
-	s := &supervisor{sub: sub, gate: gate, follower: follower, log: log, ran: false}
+	s := &supervisor{sub: sub, gate: gate, follower: follower, log: log, ran: false, wasOpen: true}
 	changes := gate.Changes(ctx)
 
 	for s.waitOpen(ctx, changes) {
@@ -116,7 +118,8 @@ func (alwaysOn) Enabled(context.Context) (bool, error) {
 	return true, nil
 }
 
-// open reads the gate, which counts as open when it cannot be read.
+// open reads the gate. One that cannot be read stays as it was last read, and counts as open before
+// that.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -128,8 +131,10 @@ func (s *supervisor) open(ctx context.Context) bool {
 	if err != nil {
 		s.log.Warn().Err(err).Str(integrationKey, s.follower.Name()).Msg("could not read whether the integration runs")
 
-		return true
+		return s.wasOpen
 	}
+
+	s.wasOpen = on
 
 	return on
 }

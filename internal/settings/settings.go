@@ -34,7 +34,9 @@ type Settings struct {
 	now      func() time.Time
 	// watchers receive a value after each change.
 	watchers []*watcher
-	// mu guards watchers.
+	// again paces the reads that follow a failed one.
+	again reread
+	// mu guards watchers and again.
 	mu sync.Mutex
 }
 
@@ -96,7 +98,10 @@ var (
 // Returns:
 //   - *Settings: the settings.
 func New(st *store.Store, registry *Registry) *Settings {
-	return &Settings{store: st, registry: registry, now: time.Now, watchers: nil, mu: sync.Mutex{}}
+	return &Settings{
+		store: st, registry: registry, now: time.Now, watchers: nil,
+		again: reread{signaled: time.Time{}, keys: nil, wait: firstReread}, mu: sync.Mutex{},
+	}
 }
 
 // DefaultValues returns every built-in setting at its default, which the Settings view shows until
@@ -173,6 +178,8 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	case errors.Is(err, sql.ErrNoRows):
 		return Value{Text: def.Default, Def: def, Default: true}, nil
 	case err != nil:
+		s.unread(ctx, key)
+
 		return Value{}, fmt.Errorf("read setting %s: %w", key, err)
 	default:
 		return Value{Text: text, Def: def, Default: false}, nil
@@ -189,12 +196,20 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 //   - []Value: the values, with the default for each setting that has none stored.
 //   - error: the read failure.
 func (s *Settings) List(ctx context.Context) ([]Value, error) {
+	defs := s.registry.Defs()
+
 	stored, err := s.stored(ctx)
 	if err != nil {
+		keys := make([]string, 0, len(defs))
+		for i := range defs {
+			keys = append(keys, defs[i].Key)
+		}
+
+		s.unread(ctx, keys...)
+
 		return nil, err
 	}
 
-	defs := s.registry.Defs()
 	values := make([]Value, 0, len(defs))
 
 	for _, def := range defs {

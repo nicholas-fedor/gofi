@@ -229,19 +229,19 @@ func TestRunRefresher(t *testing.T) {
 	})
 }
 
-// TestRefreshInterval covers a refresh interval that does not read, or is under an hour, which
-// falls back to the default.
+// TestRefreshInterval covers a refresh interval that does not read, or is under an hour, which keeps
+// the interval in force.
 func TestRefreshInterval(t *testing.T) {
 	t.Parallel()
 
 	log := zerolog.Nop()
 
-	assert.Equal(t, defaultRefreshHours*time.Hour, refreshInterval(t.Context(),
-		settings.Reading[int]{Err: errNoSetting, Value: 0, Default: false}, &log))
-	assert.Equal(t, defaultRefreshHours*time.Hour, refreshInterval(t.Context(),
-		settings.Reading[int]{Err: nil, Value: 0, Default: false}, &log))
+	assert.Equal(t, 24*time.Hour, refreshInterval(t.Context(),
+		settings.Reading[int]{Err: errNoSetting, Value: 0, Default: false}, 24*time.Hour, &log))
+	assert.Equal(t, 24*time.Hour, refreshInterval(t.Context(),
+		settings.Reading[int]{Err: nil, Value: 0, Default: false}, 24*time.Hour, &log))
 	assert.Equal(t, 3*time.Hour, refreshInterval(t.Context(),
-		settings.Reading[int]{Err: nil, Value: 3, Default: false}, &log))
+		settings.Reading[int]{Err: nil, Value: 3, Default: false}, 24*time.Hour, &log))
 }
 
 // setRefreshed sets when every podcast was last refreshed.

@@ -287,7 +287,8 @@ func TestSuperviseStops(t *testing.T) {
 // TestSuperviseGate covers a follower behind a gate.
 //
 // The follower does not run while the gate is closed. A run starts at once each time the gate opens
-// and ends as it closes, with nothing logged. A gate that cannot be read counts as open.
+// and ends as it closes, with nothing logged. A gate that cannot be read stays as it was last read,
+// and counts as open before that.
 func TestSuperviseGate(t *testing.T) {
 	t.Parallel()
 
@@ -343,6 +344,28 @@ func TestSuperviseGate(t *testing.T) {
 
 			assert.Len(t, f.began, 1, "a gate that cannot be read counts as open")
 			assert.Contains(t, buf.String(), "could not read whether the integration runs")
+		})
+	})
+
+	t.Run("unreadable once closed", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			log := zerolog.Nop()
+			g := &gate{err: nil, changes: make(chan struct{}), on: atomic.Bool{}}
+			f := &follower{script: []step{{err: nil, lasts: time.Hour}}, began: nil, firsts: nil}
+
+			go Supervise(t.Context(), &subscriber{err: nil, ctxs: nil}, g, f, &log)
+
+			synctest.Wait()
+
+			g.err = errors.New("database is locked")
+			g.set(false)
+			assert.Empty(t, f.began, "the gate stays closed")
+
+			g.err = nil
+			g.set(true)
+			assert.Len(t, f.began, 1)
 		})
 	})
 }
