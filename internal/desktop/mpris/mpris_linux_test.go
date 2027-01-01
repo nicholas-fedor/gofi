@@ -150,6 +150,51 @@ func TestFollowStoredCover(t *testing.T) {
 	assert.Equal(t, "file:///cache/gofi/art/cover%20one.png", meta[propArtURL].Value())
 }
 
+// TestFollowEditedSource covers a source edited to another server while its entry is paused, so no snapshot
+// comes. Clients hear at once that the entry has no cover, since the one shown is from the server before.
+func TestFollowEditedSource(t *testing.T) {
+	t.Parallel()
+
+	address := bustest.Start(t)
+	paused := withAlbum(coverAlbum)
+	paused.Status = playback.StatusPaused
+
+	f, ctx := newFixture(t, address, paused)
+	registry := localOrigins()
+	covers := finder(new([]string), 0)
+	conn := bustest.Dial(t, address)
+
+	go func() {
+		f.result = New(nil, f.ctrl, covers, registry, nil, nil, nopLog()).serve(ctx, conn, f.states)
+		close(f.done)
+	}()
+
+	t.Cleanup(func() { _ = f.stop(t) })
+
+	f.waitOwner(t, busName)
+
+	// A change the player signals shows it follows the snapshots, so it already told the metadata with the
+	// cover.
+	louder := *paused
+	louder.Volume = 0.9
+	f.push(&louder)
+	f.signal(t)
+
+	registry.Put(&source.Connection{Key: source.LocalKey, Revision: 1})
+
+	sig := f.signal(t)
+	require.Equal(t, ifaceProps+".PropertiesChanged", sig.Name)
+	require.Len(t, sig.Body, 3)
+
+	changed, ok := sig.Body[1].(map[string]dbus.Variant)
+	require.True(t, ok)
+
+	meta, ok := changed[propMetadata].Value().(map[string]dbus.Variant)
+	require.True(t, ok, "the metadata changed")
+	assert.NotContains(t, meta, propArtURL)
+	assert.Contains(t, meta, "xesam:title", "the rest of the metadata stays")
+}
+
 // TestServeReleasesName covers the end of a player. Once its context ends, serve returns and
 // the bus name is free again.
 func TestServeReleasesName(t *testing.T) {

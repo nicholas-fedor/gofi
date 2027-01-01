@@ -22,7 +22,7 @@ type MediaControls struct {
 	ctrl playback.Transport
 	// art holds the covers, or is nil to show none.
 	art Covers
-	// origins gives the origins the covers are kept by, and is used only with covers.
+	// origins gives the origins the covers are kept by, and may be nil without covers.
 	origins Origins
 	// names gives each source its name, or is nil to name none.
 	names Names
@@ -43,11 +43,13 @@ type Covers interface {
 	Stored(ctx context.Context) <-chan struct{}
 }
 
-// Origins gives the origin a source's covers are kept by.
+// Origins gives the origin a source's covers are kept by, and tells when the sources change.
 type Origins interface {
 	// Origin returns the origin of the source with key, such as subsonic:3, or false for a source gofi does
 	// not have, such as a removed server.
 	Origin(key string) (source.Origin, bool)
+	// Subscribe returns a channel that receives the sources now and after each change, until ctx ends.
+	Subscribe(ctx context.Context) <-chan source.Listing
 }
 
 // Names gives a source the name gofi shows for it on the desktop.

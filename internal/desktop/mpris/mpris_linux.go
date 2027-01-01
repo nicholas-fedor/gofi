@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // server exports one player on a bus connection.
@@ -35,7 +36,7 @@ type server struct {
 	app App
 	// art holds the covers, or is nil to show none.
 	art Covers
-	// origins gives the origins the covers are kept by, and is used only with covers.
+	// origins gives the origins the covers are kept by, and may be nil without covers.
 	origins Origins
 	// names gives each source its name, or is nil to name none.
 	names Names
@@ -152,7 +153,7 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 //
 // It sends PropertiesChanged for the properties that changed and Seeked when the position moved
 // other than by playing. A cover the art cache stores after the entry started shows as soon as the
-// cache stores it, even while nothing plays.
+// cache stores it, even while nothing plays. A source that was edited, renamed, or removed shows at once too.
 //
 // Parameters:
 //   - states: the subscription.
@@ -164,11 +165,7 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 	before, props := first, s.told(first)
 	lost := s.conn.Context().Done()
 
-	var stored <-chan struct{}
-
-	if s.art != nil {
-		stored = s.art.Stored(s.ctx)
-	}
+	stored, listed := s.watched()
 
 	for {
 		select {
@@ -177,6 +174,14 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 		case _, open := <-stored:
 			if !open {
 				stored = nil
+
+				continue
+			}
+
+			props = s.tell(props, s.latest.Load())
+		case _, open := <-listed:
+			if !open {
+				listed = nil
 
 				continue
 			}
@@ -259,6 +264,28 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 		ifacePlayer:   s.player(st),
 		extensionName: extension(st, s.anchor.Load(), s.names),
 	}
+}
+
+// watched subscribes to what changes the properties between snapshots.
+//
+// Returns:
+//   - <-chan struct{}: receives once the art cache stores a cover, or nil without covers.
+//   - <-chan source.Listing: receives the sources after each change, or nil without origins.
+func (s *server) watched() (<-chan struct{}, <-chan source.Listing) {
+	var (
+		stored <-chan struct{}
+		listed <-chan source.Listing
+	)
+
+	if s.art != nil {
+		stored = s.art.Stored(s.ctx)
+	}
+
+	if s.origins != nil {
+		listed = s.origins.Subscribe(s.ctx)
+	}
+
+	return stored, listed
 }
 
 // artURL returns the file URL of the current entry's cover, from the file the art cache keeps it
