@@ -399,6 +399,22 @@ func TestSearchCollectionContext(t *testing.T) {
 	})
 }
 
+// TestSearchMenuKey covers the menu key on a search result while gofi leaves the mouse to the terminal. It opens the
+// menu of the result under the cursor.
+func TestSearchMenuKey(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r, fakes := searchModel(t)
+		fakes.searchers[navidromeKey].Reply = library.AnswerWith(0, library.NavidromeSearchResults(), nil)
+
+		searched(t, r, "boards")
+		r.Press(keymap.Down)
+		r.Press(keymap.ContextMenu)
+		assert.Contains(t, r.Frame(), "─ "+focused(t, r).title+" ─")
+	})
+}
+
 // TestSearchPlayingContext covers the context menu of what plays over a search, whether the input
 // or the results have the focus. Next plays the next track and types nothing. Open Now playing and
 // Open Queue close the search and open their view.

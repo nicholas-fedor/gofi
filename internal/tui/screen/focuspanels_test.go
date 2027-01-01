@@ -135,6 +135,21 @@ func TestUpNextContext(t *testing.T) {
 	}
 }
 
+// TestUpNextMenuKey covers the menu key in the Up next panel at 200x50 while gofi leaves the mouse to the terminal. It
+// opens the menu of the entry under the panel's cursor.
+func TestUpNextMenuKey(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := mouseOffRig(t, 200, 50)
+		st := designtest.HistoryState()
+		r.Send(live.StateMsg(st))
+
+		r.Press("tab", keymap.Down, keymap.ContextMenu)
+		assert.Contains(t, r.Frame(), "─ "+st.Queue[st.Index()+1].Item.Title+" ─")
+	})
+}
+
 // TestUpNextContextGone covers Remove in the context menu of an entry of the Up next panel that left
 // the queue while the menu was open. It removes no other entry.
 func TestUpNextContextGone(t *testing.T) {

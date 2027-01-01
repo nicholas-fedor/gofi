@@ -56,9 +56,7 @@ func TestMouseSetting(t *testing.T) {
 		on := newMouseRig(t, 120, 36)
 		assert.Equal(t, tea.MouseModeAllMotion, on.Screen().View().MouseMode)
 
-		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
-			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
-		})
+		off := mouseOffRig(t, 120, 36)
 		assert.Equal(t, tea.MouseModeNone, off.Screen().View().MouseMode)
 
 		col, row := on.cellOf(t, "Dummy", 0)
@@ -79,9 +77,7 @@ func TestMouseOffKeepsMenus(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
-			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
-		})
+		off := mouseOffRig(t, 120, 36)
 
 		off.Press(keymap.SourceMenu)
 		require.True(t, menuShows(off.Rig))
@@ -391,36 +387,43 @@ func TestPickClicks(t *testing.T) {
 	})
 }
 
-// TestMenuKey covers the menu key opening the context menu of the row under the cursor at the row:
+// TestMenuKey covers the menu key opening the context menu of the row under the cursor at the row, whether gofi
+// takes the mouse or not:
 //   - shift+f10 opens the menu of the track under the Tracks view's cursor.
 //   - the Menu key does the same.
 //   - in the mini layout the key opens nothing.
 func TestMenuKey(t *testing.T) {
 	t.Parallel()
 
-	synctest.Test(t, func(t *testing.T) {
-		tracks := rigOver(t, 120, 36, &library.TracksBrowser{
-			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
-			Queries: nil, Total: library.TracksTotal,
-		}, nil, nil)
+	for _, mouse := range []string{"true", "false"} {
+		t.Run(settings.MouseKey+"="+mouse, func(t *testing.T) {
+			t.Parallel()
 
-		tracks.clickText(t, "♪ Tracks", 0)
-		_, row := tracks.cellOf(t, "Glory Box", 0)
-		tracks.clickText(t, "Glory Box", 0)
+			synctest.Test(t, func(t *testing.T) {
+				tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+					Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+					Queries: nil, Total: library.TracksTotal,
+				}, nil, &rig.Config{Settings: map[string]string{settings.MouseKey: mouse}, Options: nil, Sources: nil})
 
-		for _, key := range []string{keymap.ContextMenu, keymap.ContextMenuKey} {
-			tracks.Press(key)
-			require.Contains(t, tracks.Lines()[row+1], "─ Glory Box ─", "%s opens the menu below the row", key)
+				tracks.Press(panelview.TabTracks.Key(), keymap.Down)
+				require.True(t, selected(t, tracks.Rig, "Glory Box"))
+				_, row := tracks.cellOf(t, "Glory Box", 0)
 
-			tracks.Press("esc")
-			assert.NotContains(t, tracks.Lines()[row+1], "─ Glory Box ─")
-		}
+				for _, key := range []string{keymap.ContextMenu, keymap.ContextMenuKey} {
+					tracks.Press(key)
+					require.Contains(t, tracks.Lines()[row+1], "─ Glory Box ─", "%s opens the menu below the row", key)
 
-		tracks.Size(37, 12)
-		before := tracks.Lines()
-		tracks.Press(keymap.ContextMenu)
-		assert.Equal(t, before, tracks.Lines(), "no menu in the mini layout")
-	})
+					tracks.Press("esc")
+					assert.NotContains(t, tracks.Lines()[row+1], "─ Glory Box ─")
+				}
+
+				tracks.Size(37, 12)
+				before := tracks.Lines()
+				tracks.Press(keymap.ContextMenu)
+				assert.Equal(t, before, tracks.Lines(), "no menu in the mini layout")
+			})
+		})
+	}
 }
 
 // TestDetailContextMenu covers a right click on a track of the album detail opening its context
@@ -555,9 +558,7 @@ func TestViewKeepsFrame(t *testing.T) {
 		assert.False(t, screen.KeptFrame(on.Screen()), "a model that opens again draws anew")
 		assert.Equal(t, on.Screen().Frame().Render(), on.Screen().View().Content, "a model that opens again draws anew")
 
-		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
-			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
-		})
+		off := mouseOffRig(t, 120, 36)
 
 		off.Size(120, 36)
 		assert.True(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update keeps its frame")
