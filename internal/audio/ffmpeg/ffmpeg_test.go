@@ -478,7 +478,8 @@ func TestFFmpegCodecs(t *testing.T) {
 // TestDemuxers covers the demuxers of the codecs gofi may hand ffmpeg.
 //
 // Each codec with a label must have one that reads it, so a new codec without one fails here rather
-// than in playback. It also covers the whitelist, which lists each demuxer once, in order.
+// than in playback. It also covers the list of demuxers ffmpeg may use, which has those of every codec
+// once each, in order.
 func TestDemuxers(t *testing.T) {
 	t.Parallel()
 
