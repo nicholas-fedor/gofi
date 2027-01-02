@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Read settings again after a failed read by @nicholas-fedor in [#135](https://github.com/nicholas-fedor/gofi/pull/135)
 - Retry sorting names under changed articles by @nicholas-fedor in [#129](https://github.com/nicholas-fedor/gofi/pull/129)
 - Keep a refused cover's error out of the shell by @nicholas-fedor in [#121](https://github.com/nicholas-fedor/gofi/pull/121)
 - Quit without a pause in tmux when passthrough is off by @nicholas-fedor in [#117](https://github.com/nicholas-fedor/gofi/pull/117)
