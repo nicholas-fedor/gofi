@@ -94,6 +94,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 //   - the favorites and the plays after a command or a play changed them.
 //   - the scans and the watch of the music folders.
 //   - a source a gofi source command put in search or took out, which the Sources view shows.
+//   - the listings of a source that changed, which are listed again while the source is active.
 //   - the registry's listing of the sources, after which each server whose status no call has told
 //     yet is checked.
 //
@@ -130,7 +131,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
 
 		return m.panel.Tabs().Msg(panelview.TabSources, found), true
-	case live.MirroredMsg:
+	case live.ListingsMsg:
 		return m.panel.RelistChanged(msg.Key), true
 	case themes.ReadMsg:
 		m.themes.LandThemes(&msg)

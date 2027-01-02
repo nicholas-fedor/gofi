@@ -6,6 +6,7 @@ package sortkeys
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -69,7 +70,8 @@ func (a *Articles) Current() catalog.Articles {
 	return *a.current.Load()
 }
 
-// Load reads the setting once, for a command that runs without the player.
+// Load reads the setting once. The player calls it before it lists anything, ahead of [Articles.Run],
+// and a command that runs without the player calls it alone.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -98,7 +100,9 @@ func (a *Articles) Load(ctx context.Context) error {
 //
 // Parameters:
 //   - ctx: ends the run.
-func (a *Articles) Run(ctx context.Context) {
+//   - changed: called after the stores are keyed, when the articles differ from before or a store
+//     has new keys. A listing read before the call can have the old order.
+func (a *Articles) Run(ctx context.Context, changed func()) {
 	var (
 		behind []Store
 		wait   time.Duration
@@ -108,6 +112,8 @@ func (a *Articles) Run(ctx context.Context) {
 	readings := settings.Watch(ctx, a.cfg, settings.LibraryArticles)
 
 	for {
+		var differ, keyed bool
+
 		select {
 		case reading, ok := <-readings:
 			if !ok {
@@ -120,14 +126,23 @@ func (a *Articles) Run(ctx context.Context) {
 				continue
 			}
 
-			a.current.Store(new(catalog.ParseArticles(reading.Value)))
+			articles := catalog.ParseArticles(reading.Value)
+
+			differ = !slices.Equal(articles, a.Current())
+
+			a.current.Store(&articles)
 
 			behind, wait = a.stores, firstRetry
 		case <-retry:
 			wait = min(wait*retryFactor, retryLimit)
 		}
 
-		behind, retry = a.rekey(ctx, behind), nil
+		behind, keyed = a.rekey(ctx, behind)
+		if differ || keyed {
+			changed()
+		}
+
+		retry = nil
 		if len(behind) > 0 {
 			retry = time.After(wait)
 		}
@@ -142,12 +157,18 @@ func (a *Articles) Run(ctx context.Context) {
 //
 // Returns:
 //   - []Store: the stores that failed, which keep the keys they had.
-func (a *Articles) rekey(ctx context.Context, stores []Store) []Store {
-	var failed []Store
+//   - bool: whether any of the others has new keys.
+func (a *Articles) rekey(ctx context.Context, stores []Store) ([]Store, bool) {
+	var (
+		failed []Store
+		keyed  bool
+	)
 
 	for _, store := range stores {
-		_, err := store.Rekey(ctx, a.Current())
+		rows, err := store.Rekey(ctx, a.Current())
 		if err == nil {
+			keyed = keyed || rows > 0
+
 			continue
 		}
 
@@ -158,5 +179,5 @@ func (a *Articles) rekey(ctx context.Context, stores []Store) []Store {
 		}
 	}
 
-	return failed
+	return failed, keyed
 }

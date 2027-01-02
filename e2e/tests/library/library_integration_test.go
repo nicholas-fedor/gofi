@@ -58,6 +58,22 @@ func TestLibraryWatch(t *testing.T) {
 		suite.ScreenTimeout)
 }
 
+// TestLibraryArticles covers a change of the articles names sort without while gofi lists the
+// artists. The open list takes the new order with no key pressed.
+func TestLibraryArticles(t *testing.T) {
+	t.Parallel()
+
+	tui := suite.StartFull(t, "", nil)
+
+	tui.Press(terminal.ViewArtists)
+	tui.WaitForFunc(t, "Massive Attack under M", suite.InOrder("││ Björk", "││ Massive Attack"), suite.ScreenTimeout)
+
+	_, err := tui.Term().Sandbox().Run(t.Context(), "", "config", "set", "library.articles", "Massive")
+	require.NoError(t, err)
+
+	tui.WaitForFunc(t, "Massive Attack under A", suite.InOrder("││ Massive Attack", "││ Björk"), suite.ScreenTimeout)
+}
+
 // TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index has
 // its tracks. The albums stay, and the Local card says the folder is missing and its tracks are
 // kept.

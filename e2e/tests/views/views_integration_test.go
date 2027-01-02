@@ -197,7 +197,7 @@ func TestArtistsView(t *testing.T) {
 	tui.Press("down")
 	tui.WaitForFunc(t, "Massive Attack's albums by year", func(screen []string) bool {
 		return suite.ContainsAll("gofi › Artists › Massive Attack", "Safe from Harm", "Unfinished Sympathy")(screen) &&
-			inOrder("Blue Lines", "Mezzanine")(screen)
+			suite.InOrder("Blue Lines", "Mezzanine")(screen)
 	}, suite.ScreenTimeout)
 
 	tui.Press("right", "right", "enter")
@@ -334,7 +334,7 @@ func TestWideAlbumColumns(t *testing.T) {
 
 	tui := suite.StartLibrary(t, 200, 50)
 	tui.WaitForFunc(t, "the genre and added columns", func(screen []string) bool {
-		row := rowOf(screen, "Mezzanine")
+		row := suite.RowOf(screen, "Mezzanine")
 
 		return suite.ContainsAll("Genre", "Year", "Trk", "Length", "Added")(screen) && row >= 0 &&
 			strings.Contains(screen[row], " ago │")

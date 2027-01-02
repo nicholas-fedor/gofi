@@ -87,6 +87,8 @@ const (
 	KindScrobble
 	// KindMirrored is gofi's copy of a music server's listings holding other rows than before.
 	KindMirrored
+	// KindArticles is the names sorting without other articles than before.
+	KindArticles
 )
 
 // NewBus returns a bus with no subscription.
@@ -95,6 +97,11 @@ const (
 //   - *Bus: the bus.
 func NewBus() *Bus {
 	return &Bus{subs: map[*subscription]struct{}{}, held: nil, mu: sync.Mutex{}}
+}
+
+// ArticlesChanged tells that names sort without other articles than before.
+func (b *Bus) ArticlesChanged() {
+	b.publish(change(KindArticles))
 }
 
 // FavoritesChanged tells that a command changed the favorites.

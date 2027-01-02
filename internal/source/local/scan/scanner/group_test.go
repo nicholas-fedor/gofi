@@ -225,3 +225,24 @@ func TestRekeyGroups(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "The Orb", key())
 }
+
+// TestRekeyCountsGroups covers the count of a re-key under which only the artist of a compilation
+// sorts elsewhere, since no name of its tracks starts with the article.
+func TestRekeyCountsGroups(t *testing.T) {
+	t.Parallel()
+
+	db, root := newStore(t), t.TempDir()
+	writeTagged(t, filepath.Join(root, "Hits", "1.flac"), "Kinks", "Hits", "")
+	writeTagged(t, filepath.Join(root, "Hits", "2.flac"), "Searchers", "Hits", "")
+	scan(t, db, root)
+
+	articles := append(catalog.DefaultArticles(), "Various")
+
+	changed, err := New(db).Rekey(t.Context(), articles)
+	require.NoError(t, err)
+	assert.Equal(t, 2, changed)
+
+	again, err := New(db).Rekey(t.Context(), articles)
+	require.NoError(t, err)
+	assert.Zero(t, again)
+}

@@ -22,7 +22,7 @@ import (
 //   - articles: the articles names sort without.
 //
 // Returns:
-//   - int: how many tracks have new keys for their own names.
+//   - int: how many tracks have new keys for their own names, plus how many are filed under a new key.
 //   - error: the read or write failure.
 func (s *Scanner) Rekey(ctx context.Context, articles catalog.Articles) (int, error) {
 	changed := 0
@@ -56,9 +56,14 @@ func (s *Scanner) Rekey(ctx context.Context, articles catalog.Articles) (int, er
 			}
 		}
 
-		changed = len(rekeyed)
+		filed, err := regroupTracks(ctx, tx, "", articles)
+		if err != nil {
+			return err
+		}
 
-		return regroupTracks(ctx, tx, "", articles)
+		changed = len(rekeyed) + filed
+
+		return nil
 	})
 	if err != nil {
 		return 0, fmt.Errorf("key names again: %w", err)

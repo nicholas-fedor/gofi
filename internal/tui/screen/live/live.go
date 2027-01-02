@@ -72,10 +72,10 @@ type SearchMsg struct {
 	On bool
 }
 
-// MirroredMsg reports that gofi made a new copy of a music server's listings, which hold other rows
-// than before.
-type MirroredMsg struct {
-	// Key is the server's source.
+// ListingsMsg reports that a source's listings changed behind the TUI. Either gofi made a new copy of
+// a music server's listings, or names sort without other articles than before.
+type ListingsMsg struct {
+	// Key is the source, or "" for every source.
 	Key string
 }
 
@@ -229,8 +229,8 @@ func messageOf(change *changes.Change) tea.Msg {
 		return ask.WatchMsg{Status: change.Watch}
 	case changes.KindScrobble:
 		return ScrobbleMsg(change.Scrobble)
-	case changes.KindMirrored:
-		return MirroredMsg{Key: change.Key}
+	case changes.KindMirrored, changes.KindArticles:
+		return ListingsMsg{Key: change.Key}
 	default:
 		return nil
 	}

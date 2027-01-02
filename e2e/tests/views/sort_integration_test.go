@@ -8,7 +8,6 @@ package views_test
 import (
 	"context"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -45,43 +44,6 @@ const (
 	sortLength = "│ Length         │"
 )
 
-// rowOf returns the first screen row that holds text.
-//
-// Parameters:
-//   - screen: the rows.
-//   - text: the text to find.
-//
-// Returns:
-//   - int: the row, or -1 when no row holds text.
-func rowOf(screen []string, text string) int {
-	return slices.IndexFunc(screen, func(row string) bool { return strings.Contains(row, text) })
-}
-
-// inOrder returns a screen condition that holds once every text shows, each on a row below the one
-// before it. The albums of a listing show this way in its order.
-//
-// Parameters:
-//   - texts: the texts, from the top.
-//
-// Returns:
-//   - func([]string) bool: the condition.
-func inOrder(texts ...string) func(screen []string) bool {
-	return func(screen []string) bool {
-		above := -1
-
-		for _, text := range texts {
-			row := rowOf(screen, text)
-			if row <= above {
-				return false
-			}
-
-			above = row
-		}
-
-		return true
-	}
-}
-
 // TestLocalSortMenu covers the sort menu over the local files:
 //   - ctrl+o lists the seven orders the index supports, and Most played by the plays gofi counts.
 //   - esc closes it.
@@ -90,11 +52,11 @@ func TestLocalSortMenu(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	tui.WaitForFunc(t, "the newest album first", inOrder("Mezzanine", "Blue Lines", "Homogenic"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the newest album first", suite.InOrder("Mezzanine", "Blue Lines", "Homogenic"), suite.ScreenTimeout)
 
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the local orders", func(screen []string) bool {
-		return inOrder(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortGenre, sortTracks, sortLength)(screen) &&
+		return suite.InOrder(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortGenre, sortTracks, sortLength)(screen) &&
 			!terminal.Contains(screen, "Random")
 	}, suite.ScreenTimeout)
 
@@ -108,7 +70,7 @@ func TestLocalSortMenu(t *testing.T) {
 	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "the albums by name", func(screen []string) bool {
 		return terminal.Contains(screen, "sort Name ▾") && !terminal.Contains(screen, sortName) &&
-			inOrder("Blue Lines", "Homogenic", "Mezzanine")(screen)
+			suite.InOrder("Blue Lines", "Homogenic", "Mezzanine")(screen)
 	}, suite.ScreenTimeout)
 }
 
@@ -133,7 +95,7 @@ func TestServerSortMenu(t *testing.T) {
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's newest album first", func(screen []string) bool {
-		return terminal.Contains(screen, "source Navidrome ▾") && inOrder("Heligoland", "Geogaddi")(screen)
+		return terminal.Contains(screen, "source Navidrome ▾") && suite.InOrder("Heligoland", "Geogaddi")(screen)
 	}, suite.ScreenTimeout)
 
 	// A copy starts by asking the server of its library and then lists its albums.
@@ -153,7 +115,7 @@ func TestServerSortMenu(t *testing.T) {
 	tui.Press("j", "j", "j", "enter")
 	tui.WaitForFunc(t, "the albums by year", func(screen []string) bool {
 		return terminal.Contains(screen, "sort Year ▾") && !terminal.Contains(screen, sortYear) &&
-			inOrder("Geogaddi", "Heligoland")(screen)
+			suite.InOrder("Geogaddi", "Heligoland")(screen)
 	}, suite.ScreenTimeout)
 
 	assert.NotContains(t, server.Calls(), "getAlbumList2 byYear", "the copy lists the albums by year")
