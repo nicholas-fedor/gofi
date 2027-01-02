@@ -100,7 +100,7 @@ go test -tags e2e ./e2e/tests/views
 Every Go file starts with the license header.
 
 ```go
-// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2027 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 ```
 

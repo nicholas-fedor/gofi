@@ -1,4 +1,4 @@
-// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2027 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package dirstest runs a package's tests away from the real home directory. A package whose tests

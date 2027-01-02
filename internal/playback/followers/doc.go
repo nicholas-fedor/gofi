@@ -1,4 +1,4 @@
-// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2027 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package followers runs what follows playback, such as the desktop integrations. [Supervise]
