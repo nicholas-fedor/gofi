@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sort an artist's albums again when the articles change by @nicholas-fedor in [#142](https://github.com/nicholas-fedor/gofi/pull/142)
 - Use kitty graphics in any terminal with placeholders by @nicholas-fedor in [#139](https://github.com/nicholas-fedor/gofi/pull/139)
 - Read settings again after a failed read by @nicholas-fedor in [#135](https://github.com/nicholas-fedor/gofi/pull/135)
 - Retry sorting names under changed articles by @nicholas-fedor in [#129](https://github.com/nicholas-fedor/gofi/pull/129)
@@ -63,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update github.com/charmbracelet/ultraviolet digest to c6c7003 by @renovate[bot] in [#141](https://github.com/nicholas-fedor/gofi/pull/141)
 - Bump copyright year to 2027 by @nicholas-fedor in [#137](https://github.com/nicholas-fedor/gofi/pull/137)
 - Update dependency vale-cli/vale to v3.34.0 by @renovate[bot] in [#131](https://github.com/nicholas-fedor/gofi/pull/131)
 - Update module github.com/rs/zerolog to v1.36.0 by @renovate[bot] in [#127](https://github.com/nicholas-fedor/gofi/pull/127)
