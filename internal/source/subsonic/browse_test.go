@@ -320,6 +320,43 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 	})
 }
 
+// TestServerArtistAlbumsArticles covers an artist's kept albums by name, which are sorted again once the
+// articles change and are otherwise read from the server once.
+func TestServerArtistAlbumsArticles(t *testing.T) {
+	t.Parallel()
+
+	// Blue Lines sorts as Lines once Blue is an article.
+	served := subsonictest.Catalog{List: subsonictest.CatalogDiscography(), Albums: 0, Total: true}
+	fake := httptest.NewServer(http.HandlerFunc(served.Serve))
+	t.Cleanup(fake.Close)
+
+	client, count := countingClient()
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+	fields := map[string]secrets.Secret{"apikey": secrets.New(subsonictest.CatalogKey)}
+
+	var articles atomic.Pointer[catalog.Articles]
+
+	articles.Store(new(catalog.DefaultArticles()))
+
+	conn := Kind{Articles: func() catalog.Articles { return *articles.Load() }}.
+		Connect(t.Context(), &acct, storedFor(t, &acct, fields), client)
+	require.NoError(t, conn.Err)
+
+	list := func() []string {
+		page, err := conn.Browser.Albums(t.Context(), catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: catalog.SortName})
+		require.NoError(t, err)
+
+		return refs(page.Items)
+	}
+
+	assert.Equal(t, []string{"al2", "al3", "al1"}, list())
+	assert.Equal(t, []string{"al2", "al3", "al1"}, list())
+	assert.Equal(t, 1, count.calls("/rest/getArtist"), "the page is kept")
+
+	articles.Store(new(catalog.ParseArticles("Blue")))
+	assert.Equal(t, []string{"al3", "al2", "al1"}, list(), "other articles")
+}
+
 // TestServerAlbumsRandom covers a random listing.
 //
 // It makes one getAlbumList2 call from the top for the sample, which has at most 500 albums for a

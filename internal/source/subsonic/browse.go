@@ -10,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -164,7 +165,12 @@ func (s *server) artistAlbums(
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return catalog.SortedPage(catalog.Convert(albums, s.played), query, s.articles())
+	articles := s.articles()
+
+	// The cache drops the page once the articles it was sorted with change.
+	cache.While(ctx, func() bool { return slices.Equal(s.articles(), articles) })
+
+	return catalog.SortedPage(catalog.Convert(albums, s.played), query, articles)
 }
 
 // played turns an album into a listed album with its play count, for the orders gofi applies
