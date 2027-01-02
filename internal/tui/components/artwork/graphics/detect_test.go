@@ -6,6 +6,7 @@ package graphics
 import (
 	"testing"
 
+	"github.com/charmbracelet/x/ansi/kitty"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -13,20 +14,20 @@ import (
 //
 // Parameters:
 //   - name: the terminal's XTVERSION.
-//   - kitty: whether it took the kitty graphics query.
+//   - took: whether it took the kitty graphics query.
 //   - cell: its cell size.
 //   - attrs: its primary device attributes.
 //
 // Returns:
 //   - *Answers: the answers.
-func answered(name string, kitty bool, cell Size, attrs ...int) *Answers {
+func answered(name string, took bool, cell Size, attrs ...int) *Answers {
 	var a Answers
 
 	a.Version(name)
 	a.CellSize(cell.Width, cell.Height)
 
-	if kitty {
-		a.Graphics(graphicsOK)
+	if took {
+		a.Graphics(&kitty.Options{}, graphicsOK)
 	}
 
 	a.Attributes(attrs)
@@ -83,8 +84,9 @@ func TestChooseAuto(t *testing.T) {
 	}
 }
 
-// TestChooseInTmux covers auto inside tmux. Kitty graphics pass through to Ghostty. Sixel follows Bubble
-// Tea's pick and not the attributes, which tmux and the terminal it runs in both give.
+// TestChooseInTmux covers auto inside tmux. Kitty graphics pass through to Ghostty and to a terminal that
+// says it draws placeholders. Sixel follows Bubble Tea's pick and not the attributes, which tmux and the
+// terminal it runs in both give.
 func TestChooseInTmux(t *testing.T) {
 	t.Parallel()
 
@@ -96,6 +98,7 @@ func TestChooseInTmux(t *testing.T) {
 		want    Protocol
 	}{
 		{name: "ghostty", answers: Answers{Name: "ghostty 1.3.1-arch2.1", Cell: cell, Kitty: true}, want: Kitty},
+		{name: "says it draws placeholders", answers: Answers{Name: "new 1.0", Cell: cell, Kitty: true, Placeholders: true}, want: Kitty},
 		{name: "konsole", answers: Answers{Name: "Konsole 26.08.1", Cell: cell, PickedSixel: true}, want: Sixel},
 		{name: "iterm2, whose own images tmux drops", answers: Answers{Name: "iTerm2 3.7.10", Cell: cell, PickedSixel: true}, want: Sixel},
 		{name: "sixel without a cell size", answers: Answers{Name: "foot(1.20)", PickedSixel: true}, want: Blocks},
@@ -123,21 +126,50 @@ func TestChooseForced(t *testing.T) {
 	assert.Equal(t, Blocks, Choose(Mode(0), plain, &nothing), "the zero mode is auto")
 }
 
-// TestGraphics covers only an OK answer counting as kitty graphics, whatever error comes after it, such as
-// one meant for another program.
+// TestGraphics covers an OK answer counting as kitty graphics, and as placeholders too when it repeats both
+// the placeholder and the PNG key. Both still count after an error or a plain OK.
 func TestGraphics(t *testing.T) {
 	t.Parallel()
 
-	var a Answers
+	const failed = "EINVAL:bad"
 
-	a.Graphics("EINVAL:bad")
-	assert.False(t, a.Kitty, "an error")
+	type reply struct {
+		keys    kitty.Options
+		payload string
+	}
 
-	a.Graphics(graphicsOK)
-	assert.True(t, a.Kitty)
+	took := reply{payload: graphicsOK}
+	placeholders := reply{keys: kitty.Options{VirtualPlacement: true, Format: kitty.PNG}, payload: graphicsOK}
 
-	a.Graphics("ENODATA:no data")
-	assert.True(t, a.Kitty, "an error after it")
+	for _, tt := range []struct {
+		name             string
+		replies          []reply
+		wantKitty        bool
+		wantPlaceholders bool
+	}{
+		{name: "an error that repeats the keys", replies: []reply{{keys: placeholders.keys, payload: failed}}},
+		{name: "the query taken", replies: []reply{took}, wantKitty: true},
+		{name: "no PNG", replies: []reply{{keys: kitty.Options{VirtualPlacement: true}, payload: graphicsOK}}, wantKitty: true},
+		{name: "no placeholders", replies: []reply{{keys: kitty.Options{Format: kitty.PNG}, payload: graphicsOK}}, wantKitty: true},
+		{name: "placeholders", replies: []reply{took, placeholders}, wantKitty: true, wantPlaceholders: true},
+		{
+			name: "others after them", replies: []reply{placeholders, took, {payload: failed}},
+			wantKitty: true, wantPlaceholders: true,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var a Answers
+
+			for _, r := range tt.replies {
+				a.Graphics(&r.keys, r.payload)
+			}
+
+			assert.Equal(t, tt.wantKitty, a.Kitty)
+			assert.Equal(t, tt.wantPlaceholders, a.Placeholders)
+		})
+	}
 }
 
 // TestAnswersAfterLast covers a name and a kitty graphics answer that come after the last answer to the
@@ -153,9 +185,10 @@ func TestAnswersAfterLast(t *testing.T) {
 
 	a.Complete()
 	a.Version("kitty(0.49.2)")
-	a.Graphics(graphicsOK)
+	a.Graphics(&kitty.Options{VirtualPlacement: true, Format: kitty.PNG}, graphicsOK)
 	assert.Equal(t, "ghostty 1.3.1", a.Name)
 	assert.False(t, a.Kitty)
+	assert.False(t, a.Placeholders)
 }
 
 // TestTerminalOf covers reading tmux, GNU screen, and zellij from the environment.

@@ -67,12 +67,12 @@ Lyrics come from your [local files](../sources/local/#tags-covers-and-lyrics) or
 
 gofi draws covers with the best method your terminal supports:
 
-| Terminal                                                    | Method         |
-|-------------------------------------------------------------|----------------|
-| kitty, Ghostty                                              | Kitty graphics |
-| iTerm2                                                      | iTerm2 images  |
-| Terminals with Sixel, such as Konsole, WezTerm, and VS Code | Sixel          |
-| Others, zellij, GNU screen                                  | Half blocks    |
+| Terminal                                                     | Method         |
+|--------------------------------------------------------------|----------------|
+| Terminals with Kitty placeholders, such as kitty and Ghostty | Kitty graphics |
+| iTerm2                                                       | iTerm2 images  |
+| Terminals with Sixel, such as Konsole, WezTerm, and VS Code  | Sixel          |
+| Others, zellij, GNU screen                                   | Half blocks    |
 
 - In tmux, add `set -g allow-passthrough on` to its configuration.
 - In VS Code, turn on `terminal.integrated.enableImages`.
