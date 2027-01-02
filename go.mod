@@ -8,7 +8,7 @@ require (
 	filippo.io/age v1.4.0
 	github.com/adrg/xdg v0.5.3
 	github.com/charmbracelet/colorprofile v0.4.3
-	github.com/charmbracelet/ultraviolet v0.0.0-20261229074204-f495e02b24d4
+	github.com/charmbracelet/ultraviolet v0.0.0-20270102062914-c6c7003708e0
 	github.com/charmbracelet/x/ansi v0.12.4
 	github.com/charmbracelet/x/windows v0.2.2
 	github.com/creack/pty v1.1.25
