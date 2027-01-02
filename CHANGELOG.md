@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Update peter-evans/create-pull-request action to v8.1.7 by @renovate[bot] in [#146](https://github.com/nicholas-fedor/gofi/pull/146)
 - Update github.com/charmbracelet/ultraviolet digest to c6c7003 by @renovate[bot] in [#141](https://github.com/nicholas-fedor/gofi/pull/141)
 - Bump copyright year to 2027 by @nicholas-fedor in [#137](https://github.com/nicholas-fedor/gofi/pull/137)
 - Update dependency vale-cli/vale to v3.34.0 by @renovate[bot] in [#131](https://github.com/nicholas-fedor/gofi/pull/131)
