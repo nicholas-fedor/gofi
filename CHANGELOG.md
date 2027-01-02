@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Chores
 
+- Bump copyright year to 2027 by @nicholas-fedor in [#137](https://github.com/nicholas-fedor/gofi/pull/137)
 - Update dependency vale-cli/vale to v3.34.0 by @renovate[bot] in [#131](https://github.com/nicholas-fedor/gofi/pull/131)
 - Update module github.com/rs/zerolog to v1.36.0 by @renovate[bot] in [#127](https://github.com/nicholas-fedor/gofi/pull/127)
 - Update module charm.land/bubbletea/v2 to v2.5.0 by @renovate[bot] in [#123](https://github.com/nicholas-fedor/gofi/pull/123)
