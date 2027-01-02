@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Continuous Integration
 
+- Switch to install-cosign-action by @nicholas-fedor in [#144](https://github.com/nicholas-fedor/gofi/pull/144)
 - Skip the prose check for changelog pull requests by @nicholas-fedor in [#42](https://github.com/nicholas-fedor/gofi/pull/42)
 - Check the prose on pull requests by @nicholas-fedor in [#38](https://github.com/nicholas-fedor/gofi/pull/38)
 
