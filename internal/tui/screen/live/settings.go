@@ -24,8 +24,8 @@ import (
 // Changes made while the program is busy are forwarded as one. Each message gives the settings as
 // they are when it is sent.
 //
-// A failed read is logged and sends nothing until the next change reads again, while the other
-// reads still send their messages.
+// A failed read is logged and sends nothing until changes signals again, while the other reads still
+// send their messages.
 //
 // The TUI follows the settings, and writes none in answer.
 //

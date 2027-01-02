@@ -193,6 +193,10 @@ func (s *Settings) put(ctx context.Context, tx *sql.Tx, def *Def, text string) e
 // busy leave one value in the channel, for which the receiver reads the settings again rather than
 // counting changes. The channel is closed once ctx ends.
 //
+// A failed read of a followed setting starts a wait of 5 seconds. Then the channel receives a value
+// too, and the receiver reads the settings again. The wait doubles with each failure that follows,
+// up to 5 minutes, and starts over once reads have worked for a while.
+//
 // Parameters:
 //   - ctx: the lifetime of the channel.
 //   - keys: the settings to follow, or none to follow every setting.
