@@ -89,6 +89,10 @@ func registerSources(ctx context.Context, sess *session.Session, log *zerolog.Lo
 	over := e2eenv.Read()
 	mirrored := mirror.New(sess.Store)
 	articles := sortkeys.New(sess.Settings, log, scanner.New(sess.Store), mirrored)
+
+	//nolint:errcheck // A failed read keeps the default articles until the follower reads the setting.
+	_ = articles.Load(ctx)
+
 	mirrored.UseArticles(articles.Current)
 
 	runner := ytdlp.Installed()

@@ -48,7 +48,7 @@ import (
 //   - sess: the session with the settings and the store.
 //   - ctrl: the controller they follow.
 //   - srcs: the radio directory, the secrets store, and the podcasts.
-//   - events: the bus that delivers the scrobbler's reports to the TUI.
+//   - events: the bus that tells the TUI of the scrobbler's reports and of a change of the articles.
 //   - log: receives their failures.
 func follow(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, srcs *playerSources,
@@ -62,7 +62,7 @@ func follow(
 	}, srcs.terminal))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { equalizer.Watch(ctx, sess.Settings, ctrl, log) })
-	wg.Go(func() { srcs.articles.Run(ctx) })
+	wg.Go(func() { srcs.articles.Run(ctx, events.ArticlesChanged) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
 	wg.Go(func() { progress.Follow(ctx, ctrl, sess.Store, log) })
 }

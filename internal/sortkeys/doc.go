@@ -5,5 +5,5 @@
 //
 // The local index and the copies of the servers key each name by them, and the servers' own
 // listings sort by them where gofi sorts albums itself. When the setting changes, the stores that
-// keep keys key their names again, and every listing follows the new articles.
+// keep keys key their names again, and the open lists are told to load again in the new order.
 package sortkeys

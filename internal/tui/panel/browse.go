@@ -170,22 +170,23 @@ func (p *Panel) RefreshSource() tea.Cmd {
 	return p.relist(view.Refreshed)
 }
 
-// RelistChanged lists a source again after its listings changed behind it, because a scan changed
-// the index of the local files or gofi made a new copy of a music server's listings.
+// RelistChanged lists the active source again after its listings changed behind it. A scan changed
+// the index of the local files, gofi made a new copy of a music server's listings, or names sort
+// without other articles than before.
 //
 // Unlike a refresh, the cursor and the scroll position stay in the Albums, Artists, and Tracks
 // views. Each cursor goes back to its row once the row loads. An open album detail loads its tracks
 // again.
 //
 // Parameters:
-//   - key: the key of the source whose listings changed.
+//   - key: the key of the source whose listings changed, or "" for every source.
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil while
 //     another source is the active one.
 func (p *Panel) RelistChanged(key string) tea.Cmd {
 	src, ok := p.sources.Active()
-	if !ok || src.Key != key {
+	if !ok || (key != "" && src.Key != key) {
 		return nil
 	}
 

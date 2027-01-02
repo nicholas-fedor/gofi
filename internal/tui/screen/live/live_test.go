@@ -158,6 +158,7 @@ func TestForwardChanges(t *testing.T) {
 			func() { bus.ScanProgress(40, true) }, func() { bus.Scanned(true) },
 			func() { bus.SearchChanged(source.LocalKey, false) }, func() { bus.WatchStatus(status) },
 			func() { bus.ScrobbleReport(report) }, func() { bus.Mirrored("subsonic:3") },
+			bus.ArticlesChanged,
 		} {
 			publish()
 			synctest.Wait()
@@ -176,7 +177,8 @@ func TestForwardChanges(t *testing.T) {
 			SearchMsg{Key: source.LocalKey, On: false},
 			ask.WatchMsg{Status: status},
 			ScrobbleMsg(report),
-			MirroredMsg{Key: "subsonic:3"},
+			ListingsMsg{Key: "subsonic:3"},
+			ListingsMsg{Key: ""},
 		}, sent)
 
 		forwardChanges(t.Context(), nil, func(tea.Msg) { t.Error("no subscription sends nothing") })

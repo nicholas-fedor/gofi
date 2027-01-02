@@ -39,6 +39,8 @@ type fakeStore struct {
 	keyed []keying
 	// failures is how many of the first calls fail.
 	failures int
+	// rows is how many rows each call that works changes.
+	rows int
 	// mu guards keyed.
 	mu sync.Mutex
 }
@@ -49,7 +51,7 @@ type fakeStore struct {
 //   - articles: the articles.
 //
 // Returns:
-//   - int: 0.
+//   - int: how many rows changed, which is 0 for a call that fails.
 //   - error: the failure, or nil.
 func (f *fakeStore) Rekey(_ context.Context, articles catalog.Articles) (int, error) {
 	f.mu.Lock()
@@ -60,7 +62,7 @@ func (f *fakeStore) Rekey(_ context.Context, articles catalog.Articles) (int, er
 		return 0, errRekey
 	}
 
-	return 0, nil
+	return f.rows, nil
 }
 
 // calls returns the calls so far.
@@ -108,7 +110,7 @@ func startRun(ctx context.Context, t *testing.T, cfg *settings.Settings, stores 
 
 	assert.Equal(t, catalog.DefaultArticles(), articles.Current())
 
-	go articles.Run(ctx)
+	go articles.Run(ctx, func() {})
 
 	synctest.Wait()
 
@@ -252,6 +254,79 @@ func TestRunRetries(t *testing.T) {
 
 				assert.Equal(t, tt.wantFailing, failing.calls())
 				assert.Equal(t, tt.wantKept, kept.calls())
+			})
+		})
+	}
+}
+
+// TestRunTellsChanges covers when the run tells that the order of names changed.
+func TestRunTellsChanges(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// saved is the setting before the start, or "" for the default.
+		saved string
+		// change is the setting after the start, or "" for no change.
+		change string
+		// want is when each call came.
+		want []time.Duration
+		// failures is how many of the store's first calls fail.
+		failures int
+		// rows is how many rows each call that works changes.
+		rows int
+		// loaded reports whether the setting is loaded before the run.
+		loaded bool
+	}{
+		{name: "the start under the same articles"},
+		{name: "the start with a store keyed under other articles", rows: 2, want: []time.Duration{0}},
+		{name: "the start under other articles than the default", saved: "Der", want: []time.Duration{0}},
+		{name: "the start after a load of other articles than the default", saved: "Der", loaded: true},
+		{name: "a change with no row to key", change: "Der", want: []time.Duration{time.Minute}},
+		{
+			name:     "a store that works at the third try",
+			saved:    "Der",
+			failures: 2,
+			rows:     2,
+			want:     []time.Duration{0, 15 * time.Second},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				cfg := newSettings(t)
+				if tt.saved != "" {
+					save(t.Context(), t, cfg, tt.saved)
+				}
+
+				start, log := time.Now(), zerolog.Nop()
+				store := &fakeStore{start: start, failures: tt.failures, rows: tt.rows}
+
+				articles := New(cfg, &log, store)
+				if tt.loaded {
+					require.NoError(t, articles.Load(t.Context()))
+				}
+
+				var told []time.Duration
+
+				go articles.Run(t.Context(), func() {
+					assert.NotEmpty(t, store.calls(), "the stores are keyed first")
+
+					told = append(told, time.Since(start))
+				})
+
+				synctest.Sleep(time.Minute)
+
+				if tt.change != "" {
+					save(t.Context(), t, cfg, tt.change)
+				}
+
+				synctest.Sleep(time.Hour)
+				assert.Equal(t, tt.want, told)
 			})
 		})
 	}

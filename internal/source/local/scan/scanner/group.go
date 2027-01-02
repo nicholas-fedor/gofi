@@ -118,7 +118,9 @@ func (g *albumGroup) shortest() credit {
 //   - error: the read or write failure.
 func (s *Scanner) regroup(ctx context.Context, dir string) error {
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
-		return regroupTracks(ctx, tx, dir, s.articles())
+		_, err := regroupTracks(ctx, tx, dir, s.articles())
+
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("group albums: %w", err)
@@ -153,24 +155,27 @@ func (t *tree) folder() string {
 //   - articles: the articles a name sorts without.
 //
 // Returns:
+//   - int: how many tracks are filed under another artist or key than before.
 //   - error: the read or write failure.
-func regroupTracks(ctx context.Context, tx *sql.Tx, dir string, articles catalog.Articles) error {
+func regroupTracks(ctx context.Context, tx *sql.Tx, dir string, articles catalog.Articles) (int, error) {
 	groups, err := untaggedGroups(ctx, tx, dir)
 	if err != nil || len(groups) == 0 {
-		return err
+		return 0, err
 	}
 
 	err = addTags(ctx, tx, dir, groups)
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	update, err := tx.PrepareContext(ctx, "UPDATE tracks SET filed_artist = ?, filed_artist_key = ? WHERE id = ?")
 	if err != nil {
-		return fmt.Errorf("prepare: %w", err)
+		return 0, fmt.Errorf("prepare: %w", err)
 	}
 
 	defer update.Close()
+
+	changed := 0
 
 	for _, group := range groups {
 		artist := group.artist(articles)
@@ -189,12 +194,14 @@ func regroupTracks(ctx context.Context, tx *sql.Tx, dir string, articles catalog
 
 			_, err = update.ExecContext(ctx, filed.name, filed.key, track.id)
 			if err != nil {
-				return fmt.Errorf("file track %d: %w", track.id, err)
+				return 0, fmt.Errorf("file track %d: %w", track.id, err)
 			}
+
+			changed++
 		}
 	}
 
-	return nil
+	return changed, nil
 }
 
 // untaggedGroups reads the tracks at or under dir that have an album title and no album artist.

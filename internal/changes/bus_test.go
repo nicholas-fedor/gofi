@@ -115,6 +115,8 @@ func TestBusFallsBehind(t *testing.T) {
 		bus.Mirrored("subsonic:1")
 		bus.Mirrored("subsonic:2")
 		bus.Mirrored("subsonic:1")
+		bus.ArticlesChanged()
+		bus.ArticlesChanged()
 
 		progress := change(KindProgress)
 		progress.Percent, progress.Running = 90, true
@@ -133,7 +135,7 @@ func TestBusFallsBehind(t *testing.T) {
 
 		assert.Equal(t, []Change{
 			change(KindStations), change(KindHistory), change(KindFavorites), progress, scanned, first, second, copied,
-			copiedToo,
+			copiedToo, change(KindArticles),
 		}, drain(t, changes))
 	})
 }

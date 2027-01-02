@@ -5,6 +5,7 @@ package screen_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"testing/synctest"
 
@@ -403,16 +404,55 @@ func TestLiveMirrored(t *testing.T) {
 
 		before := len(server.Queries)
 
-		r.Send(live.MirroredMsg{Key: "server:9"})
+		r.Send(live.ListingsMsg{Key: "server:9"})
 		assert.Len(t, server.Queries, before, "another source's copy lists nothing again")
 
 		added := catalog.Album{Source: "server:1", Ref: "new", Title: "Just Copied", Artist: "Artist", Year: 2026}
 		server.Listing = append([]catalog.Album{added}, server.Listing...)
 		server.Total = 5
 
-		r.Send(live.MirroredMsg{Key: "server:1"})
+		r.Send(live.ListingsMsg{Key: "server:1"})
 		assert.Greater(t, len(server.Queries), before)
 		assert.Contains(t, r.Frame(), "Just Copied")
+	})
+}
+
+// TestLiveArticles covers a change of the articles names sort without while the albums show. The
+// active source alone is listed again, and its albums move to the new order.
+func TestLiveArticles(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		files, server := rig.ListingBrowser(source.LocalKey, 3, 3), rig.ListingBrowser("server:1", 2, 2)
+
+		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: rig.Over(files, server)})
+		r.Size(120, 36)
+
+		first, second := "Anthology", "The Bends"
+
+		server.Listing = []catalog.Album{
+			{Source: "server:1", Ref: "anthology", Title: first, Artist: "Artist", Year: 2026},
+			{Source: "server:1", Ref: "bends", Title: second, Artist: "Artist", Year: 2026},
+		}
+
+		r.Press("]")
+
+		_, above := r.Cell(first)
+		_, below := r.Cell(second)
+		require.Less(t, above, below)
+
+		filesBefore, before := len(files.Queries), len(server.Queries)
+
+		slices.Reverse(server.Listing)
+
+		r.Send(live.ListingsMsg{Key: ""})
+
+		assert.Len(t, files.Queries, filesBefore)
+		assert.Greater(t, len(server.Queries), before)
+
+		_, below = r.Cell(first)
+		_, above = r.Cell(second)
+		assert.Less(t, above, below)
 	})
 }
 

@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"image/color"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -84,6 +86,43 @@ func ContainsAll(texts ...string) func(screen []string) bool {
 			if !terminal.Contains(screen, text) {
 				return false
 			}
+		}
+
+		return true
+	}
+}
+
+// RowOf returns the first screen row that holds text.
+//
+// Parameters:
+//   - screen: the rows.
+//   - text: the text to find.
+//
+// Returns:
+//   - int: the row, or -1 when no row holds text.
+func RowOf(screen []string, text string) int {
+	return slices.IndexFunc(screen, func(row string) bool { return strings.Contains(row, text) })
+}
+
+// InOrder returns a screen condition that holds once every text shows, each on a row below the one
+// before it. The albums of a listing show this way in its order.
+//
+// Parameters:
+//   - texts: the texts, from the top.
+//
+// Returns:
+//   - func([]string) bool: the condition.
+func InOrder(texts ...string) func(screen []string) bool {
+	return func(screen []string) bool {
+		above := -1
+
+		for _, text := range texts {
+			row := RowOf(screen, text)
+			if row <= above {
+				return false
+			}
+
+			above = row
 		}
 
 		return true
