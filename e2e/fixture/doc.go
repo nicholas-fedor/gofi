@@ -1,4 +1,4 @@
-// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2027 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package fixture writes the audio and library files that gofi's end-to-end tests and fakes read,

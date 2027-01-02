@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+# Copyright (c) Nicholas Fedor 2027 <nick@nickfedor.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Regenerates the HLS segment fixtures in this directory: one second of a 440 Hz sine in AAC.

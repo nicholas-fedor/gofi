@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+# Copyright (c) Nicholas Fedor 2027 <nick@nickfedor.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Regenerates the WebM and MP4 fixtures of the seek package, laid out as YouTube's audio formats are.
