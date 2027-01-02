@@ -37,7 +37,8 @@ type coverGraphics struct {
 func newCoverGraphics() coverGraphics {
 	return coverGraphics{
 		answers: graphics.Answers{
-			Name: "", Cell: graphics.Size{Width: 0, Height: 0}, Kitty: false, Sixel: false, PickedSixel: false,
+			Name: "", Cell: graphics.Size{Width: 0, Height: 0}, Kitty: false, Placeholders: false,
+			Sixel: false, PickedSixel: false,
 		},
 		term: graphics.Terminal{Tmux: false, Hidden: false},
 		mode: graphics.Auto, protocol: 0, env: false, asked: false, settled: false,
@@ -125,7 +126,7 @@ func (a *Artwork) answer(msg tea.Msg) bool {
 
 	switch msg := msg.(type) {
 	case uv.KittyGraphicsEvent:
-		answers.Graphics(string(msg.Payload))
+		answers.Graphics(&msg.Options, string(msg.Payload))
 	case tea.TerminalVersionMsg:
 		answers.Version(msg.Name)
 	case uv.CellSizeEvent:

@@ -336,7 +336,11 @@ func (s *scriptedTerminal) Write(p []byte) (int, error) {
 func TestProbeProgram(t *testing.T) {
 	t.Parallel()
 
-	const cell, took = "\x1b[6;20;10t", "\x1b_Gi=7577;OK\x1b\\"
+	const (
+		cell, took   = "\x1b[6;20;10t", "\x1b_Gi=7577;OK\x1b\\"
+		konsole      = "\x1bP>|Konsole 26.08.1\x1b\\"
+		placeholders = "\x1b_Gi=7578,e=T,f=100,U=1;OK\x1b\\"
+	)
 
 	for _, tt := range []struct {
 		name    string
@@ -348,10 +352,18 @@ func TestProbeProgram(t *testing.T) {
 			name: "kitty", env: "TERM=xterm-kitty",
 			answers: took + "\x1bP>|kitty(0.49.2)\x1b\\" + cell + "\x1b[?62;52c", want: graphics.Kitty,
 		},
+		{
+			name: "says it draws placeholders", env: "TERM=xterm-256color",
+			answers: took + placeholders + "\x1bP>|new 1.0\x1b\\" + cell + "\x1b[?62;4c", want: graphics.Kitty,
+		},
+		{
+			name: "konsole started from ghostty", env: "TERM_PROGRAM=ghostty",
+			answers: took + konsole + cell + "\x1b[?62;1;4c", want: graphics.Sixel,
+		},
 		{name: "foot", env: "TERM=foot", answers: cell + "\x1b[?62;4c", want: graphics.Sixel},
 		{
 			name: "konsole in tmux", env: "TMUX=/nonexistent,1,0",
-			answers: "\x1bP>|Konsole 26.08.1\x1b\\" + cell + "\x1b[?1;2;4c\x1b[?62;1;4c", want: graphics.Sixel,
+			answers: konsole + cell + "\x1b[?1;2;4c\x1b[?62;1;4c", want: graphics.Sixel,
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

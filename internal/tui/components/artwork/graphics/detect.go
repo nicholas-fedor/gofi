@@ -6,6 +6,8 @@ package graphics
 import (
 	"slices"
 	"strings"
+
+	"github.com/charmbracelet/x/ansi/kitty"
 )
 
 // Terminal is what the environment tells of where gofi runs.
@@ -35,6 +37,8 @@ type Answers struct {
 	Cell Size
 	// Kitty reports the terminal took the kitty graphics query.
 	Kitty bool
+	// Placeholders reports the terminal said it draws PNG images at kitty graphics Unicode placeholders.
+	Placeholders bool
 	// Sixel reports the last attributes answer lists sixel. Inside tmux, that answer can be from tmux
 	// or from the terminal it runs in.
 	Sixel bool
@@ -55,11 +59,11 @@ const (
 )
 
 // placeholderTerminals are the names, in lower case, that start the versions of the terminals known
-// to draw kitty graphics Unicode placeholders.
+// to draw kitty graphics Unicode placeholders. Some of their versions cannot say so themselves, such as
+// kitty before 0.50.
 //
-// Others take kitty graphics, such as Konsole, WezTerm, and VS Code. They draw an upload at the
-// cursor and measure placeholders as wide characters, which breaks the frame. The auto mode never
-// sends them kitty graphics for that reason.
+// Others take kitty graphics without placeholders, such as Konsole, WezTerm, and VS Code. They draw an
+// upload at the cursor and measure placeholders as wide characters, which breaks the frame.
 var placeholderTerminals = []string{"kitty", "ghostty"}
 
 // TerminalOf reads where gofi runs from its environment.
@@ -107,13 +111,22 @@ func (a *Answers) Complete() {
 	a.complete = true
 }
 
-// Graphics takes the answer to the probe's kitty graphics query. gofi's uploads and deletes ask the
-// terminal not to answer.
+// Graphics takes an answer to one of the probe's two kitty graphics queries. gofi's uploads and deletes
+// ask the terminal not to answer.
+//
+// The first query is for kitty graphics at all. The second is for PNG images at Unicode placeholders, and
+// its answer repeats the keys of what the terminal supports.
 //
 // Parameters:
+//   - keys: the keys of the answer.
 //   - payload: the answer, such as OK or an error.
-func (a *Answers) Graphics(payload string) {
-	a.Kitty = a.Kitty || payload == graphicsOK && !a.complete
+func (a *Answers) Graphics(keys *kitty.Options, payload string) {
+	if payload != graphicsOK || a.complete {
+		return
+	}
+
+	a.Kitty = true
+	a.Placeholders = a.Placeholders || keys.VirtualPlacement && keys.Format == kitty.PNG
 }
 
 // Version takes the terminal's name and version, unless the probe has its last answer.
@@ -128,7 +141,8 @@ func (a *Answers) Version(name string) {
 
 // Choose picks the protocol covers draw with. A forced mode is taken as it is, and auto takes the
 // first that fits:
-//   - kitty graphics for a terminal known to draw its placeholders that took the query.
+//   - kitty graphics for a terminal that says it draws their placeholders, or is known to and took the
+//     query.
 //   - iTerm2 inline images for iTerm2 outside tmux, which does not pass them on.
 //   - sixel for a terminal that lists it and gave its cell size. When gofi runs inside tmux,
 //     tmux must list sixel too.
@@ -168,7 +182,7 @@ func chooseAuto(term Terminal, answers *Answers) Protocol {
 	switch {
 	case term.Hidden:
 		return Blocks
-	case answers.Kitty && named(answers.Name, placeholderTerminals...):
+	case answers.Placeholders, answers.Kitty && named(answers.Name, placeholderTerminals...):
 		return Kitty
 	case !term.Tmux && named(answers.Name, iterm2Text):
 		// iTerm2 also lists sixel, but some of its versions report the size of a cell in points and
