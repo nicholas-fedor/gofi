@@ -21,8 +21,8 @@ type Fake struct {
 	server *httptest.Server
 	// sections maps each music library's key to its album count.
 	sections map[string]int
-	// library holds the artists, albums, and tracks to browse and search, which only Move changes,
-	// under mu.
+	// library holds the artists, albums, and tracks to browse and search, which only Move and
+	// Retitle change, under mu.
 	library *library
 	// gone holds the part keys of the files Move moved away, which answer 404.
 	gone map[string]bool
@@ -153,14 +153,6 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	return fake
 }
 
-// Change makes each music library say its content changed.
-func (f *Fake) Change() {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.changed++
-}
-
 // Expire gives the server a new token for gofi, so the stored one is refused until gofi looks the
 // new one up on plex.tv.
 func (f *Fake) Expire() {
@@ -168,21 +160,6 @@ func (f *Fake) Expire() {
 	defer f.mu.Unlock()
 
 	f.serverToken += "-new"
-}
-
-// Move moves the file of the track with ratingKey, as a server does once the file is replaced. The
-// track's part key changes, and its old part key answers 404.
-//
-// Parameters:
-//   - ratingKey: the track's rating key, such as 330.
-func (f *Fake) Move(ratingKey string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	part := &f.library.items[ratingKey].item.Media[0].Part[0]
-
-	f.gone[part.Key] = true
-	part.Key = "/library/parts/" + ratingKey + "/2/file.flac"
 }
 
 // RefuseTransient makes the server refuse to issue transient tokens.
@@ -199,17 +176,6 @@ func (f *Fake) Restart() {
 	defer f.mu.Unlock()
 
 	f.transient = ""
-}
-
-// Scan makes each music library say the server scans it now, or that the scan ended.
-//
-// Parameters:
-//   - scanning: whether the server scans its music libraries.
-func (f *Fake) Scan(scanning bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.scanning = scanning
 }
 
 // ServerToken returns the token the server accepts now.
