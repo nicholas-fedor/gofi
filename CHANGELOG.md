@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sort an open list again when the articles change by @nicholas-fedor in [#147](https://github.com/nicholas-fedor/gofi/pull/147)
 - Sort an artist's albums again when the articles change by @nicholas-fedor in [#142](https://github.com/nicholas-fedor/gofi/pull/142)
 - Use kitty graphics in any terminal with placeholders by @nicholas-fedor in [#139](https://github.com/nicholas-fedor/gofi/pull/139)
 - Read settings again after a failed read by @nicholas-fedor in [#135](https://github.com/nicholas-fedor/gofi/pull/135)
