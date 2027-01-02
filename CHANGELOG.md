@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Use kitty graphics in any terminal with placeholders by @nicholas-fedor in [#139](https://github.com/nicholas-fedor/gofi/pull/139)
 - Read settings again after a failed read by @nicholas-fedor in [#135](https://github.com/nicholas-fedor/gofi/pull/135)
 - Retry sorting names under changed articles by @nicholas-fedor in [#129](https://github.com/nicholas-fedor/gofi/pull/129)
 - Keep a refused cover's error out of the shell by @nicholas-fedor in [#121](https://github.com/nicholas-fedor/gofi/pull/121)
